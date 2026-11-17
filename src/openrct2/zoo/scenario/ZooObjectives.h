@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 namespace OpenRCT2
 {
@@ -61,6 +62,9 @@ namespace OpenRCT2::Zoo
 
         bool operator==(const ZooObjectiveFacts&) const = default;
     };
+
+    // The kind's name in stats ("animalsBy", ...); "none" for none.
+    [[nodiscard]] std::string_view ZooObjectiveKindName(ZooObjectiveKind kind);
 
     [[nodiscard]] Scenario::Objective MakeZooObjective(const ZooObjectiveSpec& spec);
     // nullopt when the objective is not one of the zoo's.

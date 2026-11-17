@@ -59,7 +59,15 @@ namespace OpenRCT2::Zoo
             kDefaultSpecies, "zoo.animal.flamingo", "zoo.animal.giant_tortoise", "zoo.animal.meerkat", "zoo.animal.zebra",
         };
 
-        ScriptedParkBuilder(GameState_t& gameState, IContext& context);
+        // build: a fresh park, made in the scenario-editor scene. attach (D-1711): plays on the running
+        // park as a player would, in the playing scene, with no reset (map() is refused).
+        enum class Mode : uint8_t
+        {
+            build,
+            attach,
+        };
+
+        ScriptedParkBuilder(GameState_t& gameState, IContext& context, Mode mode = Mode::build);
         ~ScriptedParkBuilder();
         ScriptedParkBuilder(const ScriptedParkBuilder&) = delete;
         ScriptedParkBuilder& operator=(const ScriptedParkBuilder&) = delete;
@@ -122,6 +130,7 @@ namespace OpenRCT2::Zoo
 
         GameState_t& _gameState;
         IContext& _context;
+        Mode _mode;
         std::string _error;
         bool _finished{};
     };

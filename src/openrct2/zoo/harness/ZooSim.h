@@ -30,6 +30,31 @@ namespace OpenRCT2::Zoo
 {
     constexpr std::string_view kScriptedParkPrefix = "scripted:";
 
+    class ScriptedParkBuilder;
+
+    /**
+     * One move of a scripted player (D-1711). Steps run in order at day boundaries (the start of the
+     * run included), each once; a step waits until `ready` holds, and later steps wait for it. `act`
+     * plays through a builder attached to the running park (game actions, as a player would).
+     */
+    struct PlayerStep
+    {
+        std::string name;
+        // Null means ready at once.
+        std::function<bool(const GameState_t&)> ready;
+        std::function<void(ScriptedParkBuilder&)> act;
+    };
+    using ScenarioPlayer = std::vector<PlayerStep>;
+    // The player for the park just loaded or built (`--set player=1`); nullopt when it has none.
+    using PlayerLookup = std::function<std::optional<ScenarioPlayer>(const GameState_t&)>;
+
+    // A player step that ran, and the run day it ran on (0: before the first day).
+    struct ZooSimPlayerStepRun
+    {
+        std::string name;
+        uint32_t day{};
+    };
+
     /**
      * One headless zoo run (PLAN 4.1, D-113). The CLI (`openrct2-cli zoo-sim`) and the
      * gtests both call RunZooSim in-process, so they can never drift apart.
@@ -38,6 +63,11 @@ namespace OpenRCT2::Zoo
     {
         // A .park path, or "scripted:<name>" for a ScriptedParkBuilder scenario.
         std::string source;
+        // Load the .park as a scenario (ScenarioBegin runs: objective, cash and research start afresh).
+        bool asScenario{};
+        // Steps to play; when empty, `player=1` asks playerLookup for the park's own player.
+        ScenarioPlayer player;
+        PlayerLookup playerLookup;
         uint32_t days{ 30 };
         uint64_t seed{ 1 };
         uint32_t sampleEveryDays{ 1 };
@@ -58,6 +88,7 @@ namespace OpenRCT2::Zoo
         ZooSimMeta meta;
         ZooSimSnapshot final;
         std::vector<ZooSimDaySample> daily;
+        std::vector<ZooSimPlayerStepRun> playerSteps;
         // First violations found when ZooSimConfig::check is set (capped), plus the total.
         std::vector<std::string> violations;
         uint32_t violationCount{};

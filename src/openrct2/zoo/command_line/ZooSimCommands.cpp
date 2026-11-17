@@ -35,6 +35,7 @@ namespace OpenRCT2
             u8string set;
             bool check{};
             bool listScenarios{};
+            bool scenario{};
         };
 
         // The parser writes into static storage; reset after each run so in-process callers start clean.
@@ -52,6 +53,7 @@ namespace OpenRCT2
             { CMDLINE_TYPE_STRING,  &_options.savePark,      kNAC, "save-park",      "save the park here after the run" },
             { CMDLINE_TYPE_STRING,  &_options.set,           kNAC, "set",            "key=value[,key=value...] overrides (see --list-scenarios)" },
             { CMDLINE_TYPE_SWITCH,  &_options.check,         kNAC, "check",          "exit 2 if an animal leaves its enclosure" },
+            { CMDLINE_TYPE_SWITCH,  &_options.scenario,      kNAC, "scenario",       "load the .park as a scenario (objective, cash and research start afresh)" },
             { CMDLINE_TYPE_SWITCH,  &_options.listScenarios, kNAC, "list-scenarios", "list scripted parks and --set keys" },
             kOptionTableEnd
         };
@@ -118,6 +120,7 @@ namespace OpenRCT2
             config.seed = static_cast<uint64_t>(_options.seed);
             config.sampleEveryDays = static_cast<uint32_t>(_options.sampleEvery);
             config.check = _options.check;
+            config.asScenario = _options.scenario;
             if (!_options.savePark.empty())
                 config.savePark = _options.savePark;
             if (!ParseOverrides(_options.set, config.overrides))

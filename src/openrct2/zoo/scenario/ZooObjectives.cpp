@@ -27,6 +27,22 @@ namespace OpenRCT2::Zoo
         constexpr uint32_t kPercent = 100;
     } // namespace
 
+    std::string_view ZooObjectiveKindName(ZooObjectiveKind kind)
+    {
+        switch (kind)
+        {
+            case ZooObjectiveKind::animalsBy:
+                return "animalsBy";
+            case ZooObjectiveKind::speciesCount:
+                return "speciesCount";
+            case ZooObjectiveKind::avgWelfareBy:
+                return "avgWelfareBy";
+            case ZooObjectiveKind::none:
+            default:
+                return "none";
+        }
+    }
+
     Scenario::Objective MakeZooObjective(const ZooObjectiveSpec& spec)
     {
         Scenario::Objective objective{};

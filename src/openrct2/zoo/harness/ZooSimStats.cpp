@@ -15,10 +15,14 @@
 #include "../../entity/Guest.h"
 #include "../../entity/Staff.h"
 #include "../../management/Finance.h"
+#include "../../object/ObjectList.h"
 #include "../../object/ObjectManager.h"
+#include "../../scenario/Scenario.h"
 #include "../../sim/SimModule.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
+#include "../research/AnimalResearch.h"
+#include "../scenario/ZooObjectives.h"
 #include "../welfare/DungLevel.h"
 
 #include <algorithm>
@@ -193,7 +197,60 @@ namespace OpenRCT2::Zoo
             const auto points = GetContext()->GetSimModules().attractionContribution(gameState).ratingPoints;
             return std::clamp(points, -Sim::kMaxModuleRatingPoints, Sim::kMaxModuleRatingPoints);
         }
+
+        ZooSimObjective CaptureObjective(const GameState_t& gameState)
+        {
+            const auto& objective = gameState.scenarioOptions.objective;
+            ZooSimObjective out;
+            out.type = static_cast<uint8_t>(objective.Type);
+            if (const auto spec = ZooObjectiveFromObjective(objective))
+                out.kind = std::string(ZooObjectiveKindName(spec->kind));
+            out.status = std::string(ZooSimObjectiveStatus(gameState));
+            return out;
+        }
+
+        std::vector<ZooSimAwardRow> CaptureAwards(const GameState_t& gameState)
+        {
+            std::vector<ZooSimAwardRow> out;
+            for (const auto& award : gameState.park.currentAwards)
+                out.push_back({ static_cast<uint16_t>(award.type), award.time });
+            return out;
+        }
+
+        std::vector<uint16_t> ActiveAwardTypes(const GameState_t& gameState)
+        {
+            std::vector<uint16_t> out;
+            for (const auto& award : gameState.park.currentAwards)
+                out.push_back(static_cast<uint16_t>(award.type));
+            return out;
+        }
+
+        ZooSimResearch CaptureResearch(const GameState_t& gameState)
+        {
+            ZooSimResearch out;
+            const auto count = getObjectEntryGroupCount(ObjectType::animal);
+            for (size_t i = 0; i < count; i++)
+            {
+                const auto index = static_cast<ObjectEntryIndex>(i);
+                const auto* species = Species(index);
+                if (species == nullptr)
+                    continue;
+                auto& list = IsSpeciesResearched(gameState, index) ? out.inventedAnimals : out.uninventedAnimals;
+                list.emplace_back(species->GetIdentifier());
+            }
+            std::sort(out.inventedAnimals.begin(), out.inventedAnimals.end());
+            std::sort(out.uninventedAnimals.begin(), out.uninventedAnimals.end());
+            return out;
+        }
     } // namespace
+
+    std::string_view ZooSimObjectiveStatus(const GameState_t& gameState)
+    {
+        const auto value = gameState.scenarioCompletedCompanyValue;
+        if (value == kMoney64Undefined)
+            return "undecided";
+        return value == kCompanyValueOnFailedObjective ? "failure" : "success";
+    }
 
     double RoundStat(double value)
     {
@@ -218,7 +275,10 @@ namespace OpenRCT2::Zoo
                                GetZooState(gameState).guestsScared,
                                ExpenditureTotal(gameState, ExpenditureType::donations),
                                ZooRatingPoints(gameState),
-                               static_cast<uint32_t>(GetZooState(gameState).attractionGoals.entries().size()) };
+                               static_cast<uint32_t>(GetZooState(gameState).attractionGoals.entries().size()),
+                               CaptureObjective(gameState),
+                               CaptureAwards(gameState),
+                               CaptureResearch(gameState) };
     }
 
     ZooSimDaySample CaptureZooSimDaySample(GameState_t& gameState, uint32_t day)
@@ -258,6 +318,8 @@ namespace OpenRCT2::Zoo
                                 park.rating, minFullness,          views,              minWelfare,
                                 avgWelfare,  std::move(avgNeeds),  unhoused,           GetZooState(gameState).guestsScared,
                                 ExpenditureTotal(gameState, ExpenditureType::donations),
-                                ZooRatingPoints(gameState) };
+                                ZooRatingPoints(gameState),
+                                std::string(ZooSimObjectiveStatus(gameState)),
+                                ActiveAwardTypes(gameState) };
     }
 } // namespace OpenRCT2::Zoo

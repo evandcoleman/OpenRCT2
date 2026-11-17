@@ -90,6 +90,28 @@ namespace OpenRCT2::Zoo
         std::optional<uint32_t> feedsCompleted; // zookeepers only
     };
 
+    // M7 (D-1711): the scenario objective as the run saw it.
+    struct ZooSimObjective
+    {
+        uint8_t type{};                       // Scenario::ObjectiveType
+        std::optional<std::string> kind;      // zoo objectives only (ZooObjectiveKindName)
+        std::string status{ "undecided" };    // undecided, success or failure
+        std::optional<uint32_t> completedDay; // run day on which it was decided; set by RunZooSim
+    };
+
+    struct ZooSimAwardRow
+    {
+        uint16_t type{}; // AwardType: upstream 0-16, zoo 17-21 (D-1709)
+        uint16_t monthsLeft{};
+    };
+
+    // Species object identifiers, sorted.
+    struct ZooSimResearch
+    {
+        std::vector<std::string> inventedAnimals;
+        std::vector<std::string> uninventedAnimals;
+    };
+
     struct ZooSimSnapshot
     {
         // Calendar date: year from 1, month 3 (March) to 10 (October), day from 1.
@@ -111,6 +133,9 @@ namespace OpenRCT2::Zoo
         money64 donations{};
         int32_t zooRatingPoints{};
         uint32_t activeGoals{};
+        ZooSimObjective objective;
+        std::vector<ZooSimAwardRow> awards;
+        ZooSimResearch research;
     };
 
     struct ZooSimDaySample
@@ -130,11 +155,15 @@ namespace OpenRCT2::Zoo
         uint32_t guestsScared{}; // cumulative
         money64 donations{};     // over the expenditure table's months
         int32_t zooRatingPoints{};
+        std::string objectiveStatus{ "undecided" };
+        std::vector<uint16_t> awards; // active award types
     };
 
     // Rounds to 2 decimal places, the precision the stats JSON promises.
     double RoundStat(double value);
 
+    // "undecided", "success" or "failure", from the scenario's completed company value.
+    std::string_view ZooSimObjectiveStatus(const GameState_t& gameState);
     ZooSimSnapshot CaptureZooSimSnapshot(GameState_t& gameState);
     ZooSimDaySample CaptureZooSimDaySample(GameState_t& gameState, uint32_t day);
 } // namespace OpenRCT2::Zoo

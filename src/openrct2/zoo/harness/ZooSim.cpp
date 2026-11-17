@@ -12,6 +12,7 @@
 #include "../../Context.h"
 #include "../../GameState.h"
 #include "../../Version.h"
+#include "../../config/Config.h"
 #include "../../core/Json.hpp"
 #include "../../entity/EntityList.h"
 #include "../../object/ObjectManager.h"
@@ -20,6 +21,7 @@
 #include "../../sim/SimModule.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
+#include "ScriptedParkBuilder.h"
 #include "Scenarios.h"
 
 #include <charconv>
@@ -41,6 +43,8 @@ namespace OpenRCT2::Zoo
             ScenarioOptions scenario;
             std::optional<uint32_t> viewAttemptChance;
             std::optional<bool> viewGoals;
+            bool player{};
+            std::optional<bool> earlyCompletion;
         };
 
         // splitmix64: spreads small consecutive seeds over the whole RNG state space.
@@ -136,6 +140,15 @@ namespace OpenRCT2::Zoo
                 out.viewGoals = n.value_or(1) == 1;
                 return n ? "" : "goals must be 0 or 1";
             }
+            if (key == "player" || key == "earlyCompletion")
+            {
+                const auto n = ParseNumber<uint32_t>(value, 1);
+                if (key == "player")
+                    out.player = n.value_or(0) == 1;
+                else
+                    out.earlyCompletion = n.value_or(0) == 1;
+                return n ? "" : std::string(key) + " must be 0 or 1";
+            }
             if (key == "viewAttemptChance")
             {
                 const auto n = ParseNumber<uint32_t>(value, Sim::AttractionRegistry::kViewAttemptAlways);
@@ -151,10 +164,12 @@ namespace OpenRCT2::Zoo
             const std::string_view source = config.source;
             if (!source.starts_with(kScriptedParkPrefix))
             {
-                if (!context.LoadParkFromFile(config.source))
+                if (!context.LoadParkFromFile(config.source, false, config.asScenario))
                     return "could not load park: " + config.source;
                 return {};
             }
+            if (config.asScenario)
+                return "--scenario only applies to .park files";
             const auto* scenario = FindScriptedScenario(source.substr(kScriptedParkPrefix.size()));
             if (scenario == nullptr)
                 return "unknown scripted park: " + config.source;
@@ -233,6 +248,61 @@ namespace OpenRCT2::Zoo
             bool _previousGoals;
         };
 
+        // Sets the early-completion option for one run (`--set earlyCompletion=1`), then restores it.
+        class EarlyCompletionScope
+        {
+        public:
+            explicit EarlyCompletionScope(std::optional<bool> value)
+                : _previous(Config::Get().general.allowEarlyCompletion)
+            {
+                if (value)
+                    Config::Get().general.allowEarlyCompletion = *value;
+            }
+            ~EarlyCompletionScope()
+            {
+                Config::Get().general.allowEarlyCompletion = _previous;
+            }
+            EarlyCompletionScope(const EarlyCompletionScope&) = delete;
+            EarlyCompletionScope& operator=(const EarlyCompletionScope&) = delete;
+
+        private:
+            bool _previous;
+        };
+
+        // The steps to play: the config's own, else the park's player when `player=1` asks for it.
+        std::optional<ScenarioPlayer> ResolvePlayer(
+            const ZooSimConfig& config, bool wanted, const GameState_t& gameState, std::string& error)
+        {
+            if (!config.player.empty())
+                return config.player;
+            if (!wanted)
+                return ScenarioPlayer{};
+            auto found = config.playerLookup ? config.playerLookup(gameState) : std::nullopt;
+            if (!found)
+                error = "player=1: no scripted player for " + config.source;
+            return found;
+        }
+
+        // Plays every step that is ready, in order, on `day`; returns an error naming a failed step.
+        std::string PlayReadySteps(
+            IContext& context, GameState_t& gameState, const ScenarioPlayer& player, size_t& next, uint32_t day,
+            std::vector<ZooSimPlayerStepRun>& runs)
+        {
+            for (; next < player.size(); next++)
+            {
+                const auto& step = player[next];
+                if (step.ready && !step.ready(gameState))
+                    break;
+                ScriptedParkBuilder builder(gameState, context, ScriptedParkBuilder::Mode::attach);
+                if (step.act)
+                    step.act(builder);
+                if (const auto played = builder.finish(); !played.success)
+                    return "player step '" + step.name + "' failed on day " + std::to_string(day) + ": " + played.error;
+                runs.push_back({ step.name, day });
+            }
+            return {};
+        }
+
         json_t OptionalToJson(const auto& value)
         {
             return value ? json_t(*value) : json_t(nullptr);
@@ -275,6 +345,8 @@ namespace OpenRCT2::Zoo
             { "donationBoxes", "scripted parks: 1 puts a donation box on every path tile facing a pen (m6 parks)" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
             { "goals", "0: guests never choose a pen to visit and see pens only by chance (default 1)" },
+            { "player", "1 plays the park's scripted player (starter scenarios)" },
+            { "earlyCompletion", "1 decides the objective as soon as it is met (the game option)" },
         };
         return keys;
     }
@@ -306,22 +378,35 @@ namespace OpenRCT2::Zoo
         }
 
         AttractionSettingsScope attractionSettings(context.GetSimModules().attractions(), overrides);
+        const EarlyCompletionScope earlyCompletion(overrides.earlyCompletion);
         if (auto error = PreparePark(context, config, overrides.scenario); !error.empty())
             return fail(error);
         // The seed fully determines the run: a loaded park's saved RNG state is overridden.
         SeedRandom(config.seed);
 
         auto& gameState = getGameState();
+        std::string playerError;
+        const auto player = ResolvePlayer(config, overrides.player, gameState, playerError);
+        if (!player)
+            return fail(playerError);
+        size_t nextStep = 0;
+        std::optional<uint32_t> completedDay;
         for (uint32_t day = 1; day <= config.days; day++)
         {
+            // Steps play at the start of the day, seeing the state the previous day left.
+            if (auto error = PlayReadySteps(context, gameState, *player, nextStep, day, result.playerSteps); !error.empty())
+                return fail(error);
             const auto ticks = TickOneDay(gameState, config, result);
             if (ticks == 0)
                 return fail("the date did not advance on day " + std::to_string(day));
             result.meta.ticks += ticks;
+            if (!completedDay && ZooSimObjectiveStatus(gameState) != "undecided")
+                completedDay = day;
             if (day % config.sampleEveryDays == 0)
                 result.daily.push_back(CaptureZooSimDaySample(gameState, day));
         }
         result.final = CaptureZooSimSnapshot(gameState);
+        result.final.objective.completedDay = completedDay;
 
         if (config.savePark)
         {
@@ -430,6 +515,12 @@ namespace OpenRCT2::Zoo
                 row["feedsCompleted"] = *s.feedsCompleted;
             staff.push_back(std::move(row));
         }
+        auto awards = json_t::array();
+        for (const auto& a : f.awards)
+            awards.push_back({ { "type", a.type }, { "monthsLeft", a.monthsLeft } });
+        auto playerSteps = json_t::array();
+        for (const auto& step : result.playerSteps)
+            playerSteps.push_back({ { "step", step.name }, { "day", step.day } });
         auto daily = json_t::array();
         for (const auto& d : result.daily)
         {
@@ -446,7 +537,9 @@ namespace OpenRCT2::Zoo
                               { "guestsScared", d.guestsScared },
                               { "views", d.views },
                               { "donations", d.donations },
-                              { "zooRatingPoints", d.zooRatingPoints } });
+                              { "zooRatingPoints", d.zooRatingPoints },
+                              { "objectiveStatus", d.objectiveStatus },
+                              { "awards", d.awards } });
         }
         const auto& m = result.meta;
         return json_t{
@@ -465,8 +558,18 @@ namespace OpenRCT2::Zoo
                 { "guestsScared", f.guestsScared },
                 { "donations", f.donations },
                 { "zooRatingPoints", f.zooRatingPoints },
-                { "activeGoals", f.activeGoals } } },
+                { "activeGoals", f.activeGoals },
+                { "objective",
+                  { { "type", f.objective.type },
+                    { "kind", OptionalToJson(f.objective.kind) },
+                    { "status", f.objective.status },
+                    { "completedDay", OptionalToJson(f.objective.completedDay) } } },
+                { "awards", std::move(awards) },
+                { "research",
+                  { { "inventedAnimals", f.research.inventedAnimals },
+                    { "uninventedAnimals", f.research.uninventedAnimals } } } } },
             { "daily", std::move(daily) },
+            { "player", std::move(playerSteps) },
         };
     }
 

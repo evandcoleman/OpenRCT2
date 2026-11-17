@@ -97,16 +97,19 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    ScriptedParkBuilder::ScriptedParkBuilder(GameState_t& gameState, IContext& context)
+    ScriptedParkBuilder::ScriptedParkBuilder(GameState_t& gameState, IContext& context, Mode mode)
         : _gameState(gameState)
         , _context(context)
+        , _mode(mode)
     {
-        gLegacyScene = LegacyScene::scenarioEditor;
+        if (_mode == Mode::build)
+            gLegacyScene = LegacyScene::scenarioEditor;
     }
 
     ScriptedParkBuilder::~ScriptedParkBuilder()
     {
-        gLegacyScene = LegacyScene::playing;
+        if (_mode == Mode::build)
+            gLegacyScene = LegacyScene::playing;
     }
 
     bool ScriptedParkBuilder::canContinue() const
@@ -145,6 +148,11 @@ namespace OpenRCT2::Zoo
     {
         if (!canContinue())
             return *this;
+        if (_mode == Mode::attach)
+        {
+            fail("map() would reset the attached park");
+            return *this;
+        }
         constexpr int32_t kMinMapSize = 8;
         if (width < kMinMapSize || height < kMinMapSize || width > kMaximumMapSizeTechnical
             || height > kMaximumMapSizeTechnical)
@@ -511,7 +519,8 @@ namespace OpenRCT2::Zoo
     ScriptedParkResult ScriptedParkBuilder::finish()
     {
         _finished = true;
-        gLegacyScene = LegacyScene::playing;
+        if (_mode == Mode::build)
+            gLegacyScene = LegacyScene::playing;
         return { _error.empty(), _error };
     }
 } // namespace OpenRCT2::Zoo
