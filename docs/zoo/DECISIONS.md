@@ -523,6 +523,90 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   - Cost: a context built with no sim modules (only tests do this) writes v64 files that a zoo
     build refuses.
 
+## M4 needs & welfare (D-10xx)
+
+- **D-1001 (2026-11-17): Welfare is a weighted mean capped by the worst need.** Five needs, each 0-255
+  (255 = met): food (`fullness`), water (`thirst`, kept under its M1 name so the parallel M2 UI keeps
+  compiling; 255 = fully watered), space, enrichment and health. `welfare = min(Σ wᵢ·needᵢ / 100,
+  lowest need + 64)` with weights food 25, water 25, space 15, enrichment 15, health 20
+  (`zoo/welfare/Welfare.h`, pure functions). Recomputed in the staggered 128-tick needs update.
+  Food and water decay (species rates) and are restored by eating and drinking; space and enrichment
+  drift toward what the pen offers (4 and 2 per update); health falls 2 per update while food or water
+  is under 48 and recovers 1 per update once both are at 96 or more. Social is left for M5/M9.
+  — alternatives: a plain weighted mean (an animal with no water at all still scored ~150, "fine");
+  the minimum need alone (one slightly low need would dominate every reading); instant space and
+  enrichment (placing one animal would jump everyone's welfare in a tick). — why: the cap is the
+  Five Domains idea that one badly unmet need can't be averaged away, and it makes each need's
+  invariant sharp; drift keeps welfare changes gradual and visible in the daily stats.
+- **D-1002 (2026-11-17): Species need properties are required JSON integers.** `thirstDecayPer128Ticks`,
+  `drinkSize`, `thirstyThreshold`, `spacePerAnimal` (tiles; 0 = no space need), `enrichmentWanted`
+  (items; 0 = none) and `feedCostPerRation` (raw money64), validated like D-502 (out of range or
+  missing rejects the object). Capybara: 2, 192, 128, 4, 1, 20 (£2 a ration). — alternatives:
+  optional with defaults. — why: matches the M1 rule; a silently defaulted need is a balance bug.
+- **D-1003 (2026-11-17): Water and enrichment are read from the map through object tags.** Core
+  `Object` gains a generic `tags` list from the JSON root `"tags"` array (`GetTags`/`HasTag`; non-string
+  entries ignored). Small scenery tagged `water` is a trough, `enrichment` an enrichment item; a
+  flooded surface tile (water height above the surface) is also water. `ScanHabitat` builds an
+  `EnclosureHabitat` (water tiles, troughs, enrichment items, drink points) per enclosure after every
+  recompute (any executed non-ghost action, and every load), kept in `ZooState::habitats` and not saved.
+  A trough's drink point is the first neighbouring enclosure tile in direction order across an open
+  edge, a quarter tile from the trough, facing it; a water tile's is its centre. Thirsty animals
+  (water need below `thirstyThreshold`) walk the existing breadth-first route to the nearest drink point
+  and drink for one `eat` loop (+`drinkSize`); when hungry and thirsty, the lower need goes first.
+  Water is unlimited. — alternatives: a new zoo object type for troughs/toys; hard-coding object ids;
+  scanning the map every needs update. — why: tags are a small generic seam other forks can use, keep
+  troughs ordinary scenery (placement, removal, saving all free), and the action-driven rescan costs
+  nothing between edits.
+- **D-1004 (2026-11-17): Feed is paid for when the keeper delivers it.** `ExpenditureType::animalFeed`
+  is appended (the park file stores the column count, so older saves load), scripting name
+  `animal_feed`, a running cost like wages (not in the day's "current expenditure"), skipped in
+  no-money parks. Cost = Σ over the pen's animals of `feedCostPerRation × kRationsPerAnimal`. The finance
+  summary window gains the "Animal feed" row and grows 12 px (the only `openrct2-ui` change).
+  — alternatives: charge per meal eaten; a monthly feed bill. — why: delivery is the player-visible
+  event, and it is deterministic and already re-resolved against the live pen.
+- **D-1005 (2026-11-17): Zoo chunk schema 3 saves health and the fright counter.** Health is the only
+  new per-animal field; instead of bumping the core park version for one entity field, the zoo chunk
+  appends `(entity id, health)` records in entity order and `guestsScared`. `Animal::sanitiseLoaded`
+  sets health to full, so schema 1-2 parks load with healthy animals; records for ids that aren't
+  animals are ignored and more records than `kMaxAnimalsInPark` is corrupt. New `AnimalState`s
+  (`goingToWater`, `drinking`) are appended and the sanitiser now rejects `state >= count`. The desync
+  `serialise` includes health. — alternatives: core version 65 with a conditional read. — why: the core
+  format stays upstream-shaped and zoo state evolves under its own schema.
+- **D-1006 (2026-11-17): Escaped animals wander and frighten guests.** An unhoused animal stands for
+  32-191 ticks, then walks toward a random spot within 3 tiles (ScenarioRand), anywhere in the park that
+  no barrier blocks and no step climbs more than 16 units, footpaths included. Every 16 ticks (staggered
+  by id) each escaped animal frightens in-park guests within one tile: thought `scaredByAnimal`,
+  happiness and happiness target −40, counted in `ZooState::guestsScared`. A guest still holding the
+  thought isn't frightened again. Escapees are only re-housed by a recompute that finds them inside a
+  closed fence (recapture by keepers is M5). — alternatives: escapees heading for guests; panicked
+  guests running. — why: smallest behaviour that makes an open pen costly and visible; no new guest state.
+- **D-1007 (2026-11-17): Guests think about the animals they viewed.** `IAttractionProvider::onViewed`
+  now takes a mutable guest. Mean pen welfare ≥ 192 adds `animalsHappy` (joy animation), < 96 adds
+  `animalsUnhappy` (head shake). Thought types 174-176 are appended (string table 177 entries, action map
+  static_assert). M4 strings use ids 7600+ so the M2 UI branch can use 7510-7599. Animal thoughts for the
+  animal window are derived, not stored: `Animal::thoughts(species)` → `AnimalThought` list (escaped,
+  hungry, thirsty, unwell, cramped, bored, content) with strings 7604-7610.
+- **D-1008 (2026-11-17): M4 scenarios and the m1-capybara re-baseline.** Scripted options `troughs`,
+  `enrichment`, `penSize` (2-5, north-west corner fixed so the feed point still faces the path) and
+  `openPen` (removes the west panel on the middle row after the animals are placed). `m1-capybara` now
+  has one trough (pen SE corner) and one log (NE corner), because without water an M1 pen is now a
+  neglected pen. New scenarios: `m4-no-water`, `m4-no-enrichment`, `m4-small-pen`, `m4-escape`.
+- **D-1009 (2026-11-17): The m1-capybara golden is re-baselined for M4.** Same build, seed 1, 30 days. Old → new:
+  guests 38 → 43, mean happiness 139.95 → 151.05, cash 97749 → 97629 (the 120 is one feed delivery:
+  3 capybaras × 2 rations × 20), rating 699 → 703, views 154 → 168, and per-animal welfare 131 → 194
+  (welfare was `fullness` in M1 and is now the composite of D-1001; water ~136 at the sample keeps it below 255).
+  The guest gains come from `animalsHappy` thoughts (D-1007) and the trough and log the pen now holds
+  (D-1008). New keys: `needs`, `welfareBreakdown`, `thoughts`, the enclosure habitat (`waterTiles`, `troughs`,
+  `enrichmentItems`, `tilesPerAnimal`), daily `minAnimalWelfare`/`avgAnimalWelfare`/`avgAnimalNeeds`/
+  `unhousedAnimals`/`guestsScared`, and final `animalFeedCost`/`guestsScared`. The golden test compares needs within
+  ±24, habitat counts and `guestsScared` exactly, and feed cost within ±50% (minimum 120). — alternatives: keep the
+  M1 pen (no water) as the golden. — why: an M1 pen is now a neglected pen, so the golden would freeze a welfare
+  collapse rather than the baseline zoo.
+- **D-1010 (2026-11-17): The M1 sign-off screenshots stay as they were.** `m1-capybara*.png` record what M1 was signed
+  off on; rerunning their commands now draws the trough and log too. M4 adds `m4-welfare.png` (day 16, the same
+  view) instead. — alternatives: regenerate them. — why: they are the evidence for a closed milestone, and the
+  new image shows the new objects.
+
 ## M4 art (D-10xx)
 
 - **D-1050 (2026-11-17): Full-tile small scenery is anchored at tile-local (15,15), model centred on the tile.**
