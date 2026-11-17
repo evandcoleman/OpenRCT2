@@ -252,6 +252,13 @@ if(MACOS_BUNDLE)
     file(COPY ${TITLE_SEQUENCE_DIR} DESTINATION "${BUNDLE_RESOURCE_DIR}")
     file(COPY ${ASSET_PACK_DIR} DESTINATION "${BUNDLE_RESOURCE_DIR}")
 
+    # Zoo fork (D-2016): the same zoo data the plain install step places (see CMakeLists.txt), so the .app runs with
+    # no RCT2 data. Objects and scenarios go where the repositories scan; the title sequence joins the downloaded ones.
+    file(COPY ${SOURCE_DATA_DIR}/zoo/objects/ DESTINATION "${BUNDLE_RESOURCE_DIR}/object/zoo")
+    file(COPY ${SOURCE_DATA_DIR}/zoo/g1-open/ DESTINATION "${BUNDLE_RESOURCE_DIR}/zoo/g1-open")
+    file(COPY ${SOURCE_DATA_DIR}/zoo/scenarios/ DESTINATION "${BUNDLE_RESOURCE_DIR}/scenario/zoo")
+    file(COPY ${SOURCE_DATA_DIR}/zoo/sequence/ DESTINATION "${BUNDLE_RESOURCE_DIR}/sequence")
+
     # Create as a bundle
     set_target_properties(openrct2 PROPERTIES
         MACOSX_BUNDLE ON

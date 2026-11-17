@@ -1420,3 +1420,19 @@ are decisions made while building.
   have masks, so they draw black there; the fork is unreleased, so only dev builds have such saves. (2) A third-party
   object PNG's `"zoom"` field is now honoured as an in-table offset (D-2004), bounds-checked; the worst case is a
   wrong-looking zoomed sprite on that object.
+- **D-2016 (2026-11-17): a self-contained macOS .app via upstream's `MACOS_BUNDLE`, slimmed to a 50 MB zip.**
+  `tools/zoo-package-mac.sh` configures a separate `build-app/` (Release, arm64, `MACOS_BUNDLE=ON`, `WITH_TESTS=OFF`),
+  builds `openrct2` and runs `cmake --install`, which is upstream's `fixup_bundle` copying the prebuilt dylib set into
+  `Contents/Frameworks` (no Homebrew reference reaches the bundle). The bundle block in `src/openrct2-ui/CMakeLists.txt`
+  now also copies the zoo objects, scenarios, g1-open graphics and title sequence into `Resources`, mirroring the plain
+  install step. No code change is needed for `ZOO_G1_OPEN_PATH`: the default is `<data dir>/zoo/g1-open`, and the data
+  dir of a bundle is `Resources`. Legacy import is off by default, so with no `game_path` the app runs without RCT2 data
+  by itself; with `game_path` set the RCT2-data mode is untouched and no RCT2 data is bundled. The script then slims the
+  copy in `dist/`: dylibs thinned to arm64 (the pinned bundle is universal); `libicudata` rebuilt from its own data with
+  `icupkg` and `genccode` (Homebrew `icu4c`), keeping root/en locales, normalisation, the codepage converters and
+  `uemoji`/`ulayout`, because the game uses ICU for bidi/shaping and legacy codepage conversion only (31 MB to 7 MB);
+  the ride music objects other than the title track, the alternative and cover music packs and the original title
+  sequence are left out (sound effects stay). Result: 39 MB zip, 84 MB app, ad-hoc signed. — alternatives: system ICU
+  (no public headers); lzma/xz zip (not a standard zip); keeping the music (zip about 90 MB). — why: upstream's
+  mechanism already handles the dylib fix-up; the trimmed items are optional audio and locale data no zoo build uses.
+  Cost: a stripped ICU data file means a future non-Latin feature built on ICU locale data would need that item put back.

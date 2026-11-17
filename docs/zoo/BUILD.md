@@ -487,3 +487,16 @@ simulates cleanly either way.
 ### Test data inherited from upstream
 `test/tests/testdata/parks/volcania.sea` is an encrypted RCT Classic scenario. The `.sv6`
 saves there may come from original scenarios. See B-002.
+
+## 9. A self-contained macOS app (D-2016)
+
+```sh
+brew install icu4c           # only for the tools that slim libicudata
+tools/zoo-package-mac.sh     # -> dist/OpenRCT2.app and dist/OpenRCT2-zoo-macos-arm64.zip (about 39 MB)
+```
+
+The script builds in `build-app/` (separate from `build/`), bundles the dylibs with upstream's `fixup_bundle`, thins them to
+arm64, slims the ICU data, leaves out the optional ride/cover music and the RCT2-park title sequence, ad-hoc signs, zips and
+checks for `/opt/homebrew`, `/usr/local` or `/Users` references and for a zip over 50 MB. The app runs without RCT2 data;
+set `game_path` in its `config.ini` for RCT2-data mode. Copied to another Mac it is quarantined: run
+`xattr -cr OpenRCT2.app` once (or right-click, Open).
