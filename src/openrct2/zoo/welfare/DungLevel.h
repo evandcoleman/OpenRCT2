@@ -17,6 +17,11 @@
 #include <span>
 #include <vector>
 
+namespace OpenRCT2
+{
+    struct GameState_t;
+}
+
 namespace OpenRCT2::Zoo
 {
     // Each housed animal drops a pile once per interval (about 4 game days), staggered by entity id.
@@ -41,4 +46,8 @@ namespace OpenRCT2::Zoo
     // Piles per enclosure, by the tile each pile lies on; sorted by enclosure id.
     [[nodiscard]] std::vector<EnclosureDung> CountDungByEnclosure(const EnclosureRegistry& enclosures);
     [[nodiscard]] uint16_t DungIn(std::span<const EnclosureDung> counts, EnclosureId enclosure);
+    // Every pile in the park, in a pen or not (the kMaxDungInPark cap).
+    [[nodiscard]] size_t CountAllDung();
+    // Removes piles on tiles no pen owns: a pen that dissolved or shrank leaves nothing nobody can clean.
+    void RemoveStrayDung(GameState_t& gameState, const EnclosureRegistry& enclosures);
 } // namespace OpenRCT2::Zoo

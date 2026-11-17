@@ -46,6 +46,26 @@ namespace OpenRCT2::Zoo
         return result;
     }
 
+    size_t CountAllDung()
+    {
+        size_t count = 0;
+        for ([[maybe_unused]] const auto* dung : EntityList<Dung>())
+            count++;
+        return count;
+    }
+
+    void RemoveStrayDung(GameState_t& gameState, const EnclosureRegistry& enclosures)
+    {
+        std::vector<Dung*> stray;
+        for (auto* dung : EntityList<Dung>())
+        {
+            if (!enclosures.findByTile(TileCoordsXY{ CoordsXY{ dung->x, dung->y } }).has_value())
+                stray.push_back(dung);
+        }
+        for (auto* dung : stray)
+            dung->remove(gameState);
+    }
+
     uint16_t DungIn(std::span<const EnclosureDung> counts, EnclosureId enclosure)
     {
         const auto it = std::lower_bound(

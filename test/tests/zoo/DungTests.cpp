@@ -11,11 +11,14 @@
 #include "ZooTestFixture.h"
 
 #include <gtest/gtest.h>
+#include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/object/ObjectFactory.h>
+#include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/actions/AnimalRemoveAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
 #include <openrct2/zoo/guest/EnclosureAttractionProvider.h>
@@ -143,4 +146,28 @@ TEST_F(ZooDungImage, AnOutOfRangeOrMistypedDungImageIsIgnored)
         ASSERT_NE(object, nullptr);
         EXPECT_FALSE(static_cast<AnimalObject*>(object.get())->getSpecies().dungImage.has_value()) << value.dump();
     }
+}
+
+// Review P1: a pen that dissolves (last animal sold) or shrinks (fence moved) must not leave piles
+// nobody can clean and the park cap doesn't see.
+TEST_F(ZooDung, StrayDungIsClearedWhenThePenDissolves)
+{
+    build("m5-capybara", 0);
+    tick(3 * kDungIntervalTicks);
+    ASSERT_GT(DungCount(), 0u);
+
+    std::vector<EntityId> animals;
+    for (const auto* animal : EntityList<Animal>())
+        animals.push_back(animal->id);
+    for (const auto id : animals)
+    {
+        const AnimalRemoveAction remove(id);
+        gInUpdateCode = true;
+        const auto result = GameActions::Execute(&remove, gameState());
+        gInUpdateCode = false;
+        ASSERT_EQ(result.error, GameActions::Status::ok);
+    }
+    tick(1);
+    ASSERT_TRUE(GetZooState(gameState()).enclosures.all().empty());
+    EXPECT_EQ(DungCount(), 0u);
 }

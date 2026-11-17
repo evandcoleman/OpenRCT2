@@ -67,6 +67,7 @@ namespace OpenRCT2::Zoo
             }
             if (zoo.enclosures.all().empty() && occupants.empty())
             {
+                RemoveStrayDung(gameState, zoo.enclosures);
                 zoo.habitats.clear();
                 zoo.welfareTargets.clear();
                 return;
@@ -75,6 +76,8 @@ namespace OpenRCT2::Zoo
             const EnclosureMapView map;
             const auto assignment = UnhouseWhereBarriersAreTooWeak(
                 map, zoo.enclosures, zoo.enclosures.recompute(map, occupants), strengths);
+            // Pens only change here: piles left outside every pen go with them (D-1413).
+            RemoveStrayDung(gameState, zoo.enclosures);
             for (size_t i = 0; i < animals.size(); i++)
                 animals[i]->enclosure = assignment[i];
 
@@ -95,11 +98,9 @@ namespace OpenRCT2::Zoo
         }
 
         // One more pile where the animal stands, unless its pen or the park is already full of it.
-        void DropDung(GameState_t& gameState, const Animal& animal, const Enclosure& home, std::vector<EnclosureDung>& dung)
+        void DropDung(
+            GameState_t& gameState, const Animal& animal, const Enclosure& home, std::vector<EnclosureDung>& dung, size_t& total)
         {
-            size_t total = 0;
-            for (const auto& count : dung)
-                total += count.piles;
             auto it = std::lower_bound(dung.begin(), dung.end(), home.id, [](const EnclosureDung& d, EnclosureId id) {
                 return d.enclosure < id;
             });
@@ -108,6 +109,7 @@ namespace OpenRCT2::Zoo
                 return;
             if (Dung::create(gameState, animal.getLocation(), animal.speciesIndex, gameState.currentTicks) == nullptr)
                 return;
+            total++;
             if (it != dung.end() && it->enclosure == home.id)
                 it->piles++;
             else
@@ -151,6 +153,7 @@ namespace OpenRCT2::Zoo
         const EnclosureMapView map;
         const auto headcounts = CountAnimalsByEnclosure();
         auto dung = CountDungByEnclosure(zoo.enclosures);
+        auto totalDung = CountAllDung();
         for (auto* animal : EntityList<Animal>())
         {
             const auto* home = zoo.enclosures.get(animal->enclosure);
@@ -170,7 +173,7 @@ namespace OpenRCT2::Zoo
             }
             animal->update(env);
             if (home != nullptr && animal->isHoused() && IsDungTick(gameState.currentTicks, animal->id))
-                DropDung(gameState, *animal, *home, dung);
+                DropDung(gameState, *animal, *home, dung, totalDung);
         }
     }
 
