@@ -1,0 +1,59 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../core/StringTypes.h"
+#include "../drawing/G1Element.h"
+
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+
+namespace OpenRCT2
+{
+    struct IPlatformEnvironment;
+}
+
+namespace OpenRCT2::Zoo
+{
+    constexpr const char* kEnvG1OpenPath = "ZOO_G1_OPEN_PATH";
+
+    /**
+     * Open, generated stand-ins for the RCT2 base sprites (g1 entries and `$RCT2:OBJDATA/<file>[i]` images)
+     * that a minimal park draws. Produced by tools/zoo-art/make_base_gfx.py into data/zoo/g1-open and used
+     * only in ZOO_NO_RCT2 mode. Every G1Element points into `pixels`, which the set owns.
+     */
+    struct OpenBaseGraphics
+    {
+        std::unique_ptr<uint8_t[]> pixels;
+        std::unordered_map<uint32_t, G1Element> g1;
+        std::map<std::pair<std::string, int32_t>, G1Element> objData;
+    };
+
+    /**
+     * Reads `<directory>/manifest.json` and the sprite sheets it names.
+     * @throws std::runtime_error on a missing or malformed manifest or sheet.
+     */
+    OpenBaseGraphics LoadOpenBaseGraphics(const u8string& directory);
+
+    /** $ZOO_G1_OPEN_PATH if set, otherwise `<openrct2 data dir>/zoo/g1-open`. */
+    u8string FindOpenBaseGraphicsDirectory(const IPlatformEnvironment& env);
+
+    /** Makes `graphics` the process-wide set that FindObjDataImage serves; replaces any previous set. */
+    void InstallOpenBaseGraphics(std::shared_ptr<const OpenBaseGraphics> graphics);
+    void ClearOpenBaseGraphics();
+
+    /** The open replacement for `$RCT2:OBJDATA/<file>[index]`, or nullptr when there is none. */
+    const G1Element* FindObjDataImage(std::string_view file, int32_t index);
+} // namespace OpenRCT2::Zoo

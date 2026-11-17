@@ -29,6 +29,12 @@ namespace OpenRCT2::ZooTest
         return std::string(ZOO_SOURCE_DATA_DIR) + "/objects/" + std::string(objectId) + "/object.json";
     }
 
+    // The committed open base graphics (data/zoo/g1-open) used by ZOO_NO_RCT2 mode.
+    inline std::string G1OpenPath()
+    {
+        return std::string(ZOO_SOURCE_DATA_DIR) + "/g1-open";
+    }
+
     // Geometry truth exported by tools/zoo-art for an animal's sprites (absolute: any cwd works).
     inline std::string SpriteTruthPath(std::string_view objectId)
     {

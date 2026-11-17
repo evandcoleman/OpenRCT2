@@ -23,6 +23,7 @@
 #include "../platform/Platform.h"
 #include "../rct1/Csg.h"
 #include "../ui/UiContext.h"
+#include "../zoo/BaseGraphics.h"
 #include "../zoo/ZooRuntime.h"
 #include "Drawing.h"
 #include "RenderTarget.h"
@@ -494,9 +495,9 @@ static std::vector<G1Element> _imageListElements;
  * base sprites keeps working while nothing from RCT2 is read. Every sprite draws as
  * nothing (zero width/height).
  */
-static void GfxLoadStubG1()
+static void GfxLoadStubG1(const IPlatformEnvironment& env)
 {
-    LOG_INFO("%s set: using blank stub g1 (no RCT2 base graphics)", Zoo::kEnvNoRCT2);
+    LOG_INFO("%s set: using stub g1 (no RCT2 base graphics)", Zoo::kEnvNoRCT2);
     _g1.header = {};
     _g1.header.numEntries = SPR_G1_END;
     _g1.header.totalSize = 1;
@@ -506,6 +507,25 @@ static void GfxLoadStubG1()
     {
         element.offset = _g1.data.get();
     }
+
+    // Fill the entries a minimal park draws from the open, generated base graphics. Anything they
+    // do not cover stays blank, so a missing or broken set only costs pictures.
+    try
+    {
+        auto graphics = std::make_shared<const Zoo::OpenBaseGraphics>(
+            Zoo::LoadOpenBaseGraphics(Zoo::FindOpenBaseGraphicsDirectory(env)));
+        for (const auto& [index, element] : graphics->g1)
+        {
+            if (index < _g1.elements.size())
+                _g1.elements[index] = element;
+        }
+        Zoo::InstallOpenBaseGraphics(std::move(graphics));
+    }
+    catch (const std::exception& e)
+    {
+        Zoo::ClearOpenBaseGraphics();
+        LOG_WARNING("Zoo base graphics unavailable, drawing blank sprites: %s", e.what());
+    }
 }
 
 bool GfxLoadG1(const IPlatformEnvironment& env)
@@ -513,7 +533,7 @@ bool GfxLoadG1(const IPlatformEnvironment& env)
     LOG_VERBOSE("GfxLoadG1(...)");
     if (Zoo::IsNoRCT2Mode())
     {
-        GfxLoadStubG1();
+        GfxLoadStubG1(env);
         return true;
     }
     try
@@ -569,6 +589,7 @@ bool GfxLoadG1(const IPlatformEnvironment& env)
 
 void GfxUnloadG1()
 {
+    Zoo::ClearOpenBaseGraphics();
     _g1.data.reset();
     _g1.elements.clear();
     _g1.elements.shrink_to_fit();

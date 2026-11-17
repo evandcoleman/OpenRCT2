@@ -48,3 +48,4 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
   (probability /16). `m1-capybara` needs a fee at or below its enclosures' value (about £5 with a keeper keeping
   welfare up), more or higher-appeal enclosures, or a deliberate retune of `kValueForMoneyPerPoint`. Not changed
   here: that is scenario pricing, not the attraction gap.
+- **B-701 (2026-11-17): animals are not saved in `.park`, so `zoo demopark` + `screenshot` cannot show them.** `Animal` is missing from `ReadEntitiesOfTypes`/`WriteEntitiesOfTypes` in `park/ParkFile.cpp` (PLAN step 12). The M1 sign-off screenshot with animals needs that step; until then `docs/zoo/screenshots/basegfx-minimal-park-animals.png` is made with a throwaway patch (see BUILD.md). Also note `EntityBase::moveTo` does not update the spatial index, so an entity spawned outside a tick is invisible to the painter until `moveToAndUpdateSpatialIndex`.
