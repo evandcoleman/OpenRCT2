@@ -106,6 +106,14 @@ namespace OpenRCT2::Zoo
 
         // GuestUpdateFavouriteRide's happiness bar for adopting a favourite.
         constexpr uint8_t kFavouriteHappiness = 160;
+
+        // Goals that end with the pen out of reach (D-1512). Offering it again could hold the guest in the park
+        // for good, since a guest with a goal does not leave. A superseded goal says nothing about the pen.
+        bool IsGivingUp(Sim::GoalEnd reason)
+        {
+            return reason == Sim::GoalEnd::unreachable || reason == Sim::GoalEnd::timedOut
+                || reason == Sim::GoalEnd::invalid;
+        }
     } // namespace
 
     int16_t ViewSatisfaction(const EnclosureAudience& audience)
@@ -238,12 +246,14 @@ namespace OpenRCT2::Zoo
         if (zoo == nullptr || zoo->enclosures.all().empty())
             return;
         const auto* record = zoo->viewHistory.find(guest.id, guest.peepId);
+        if (record != nullptr && record->isFull())
+            return;
         const TileCoordsXY from{ CoordsXY{ guest.x, guest.y } };
         const bool hasMap = guest.hasItem(ShopItem::map);
         std::vector<ViewEdge> spots;
         for (const auto& enclosure : zoo->enclosures.all())
         {
-            if (record != nullptr && record->hasViewed(enclosure.id))
+            if (record != nullptr && (record->hasViewed(enclosure.id) || record->hasGivenUp(enclosure.id)))
                 continue;
             const auto satisfaction = ViewSatisfaction(audienceOf(enclosure.id));
             if (satisfaction <= 0)
@@ -293,8 +303,11 @@ namespace OpenRCT2::Zoo
         if (!goal.has_value())
             return;
         zoo->attractionGoals.clear(guest.id);
+        const auto pen = EnclosureOf(goal->ref);
         if (reason == Sim::GoalEnd::arrived)
-            zoo->enclosures.recordGoalArrival(EnclosureOf(goal->ref));
+            zoo->enclosures.recordGoalArrival(pen);
+        else if (IsGivingUp(reason))
+            zoo->viewHistory.recordFor(guest.id, guest.peepId).addGaveUpPen(pen);
     }
 
     bool EnclosureAttractionProvider::moveGoal(GameState_t& gameState, Guest& guest)

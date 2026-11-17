@@ -695,3 +695,113 @@ TEST_F(ZooGuestViewing, PickingAgainWithAGoalChangesNothing)
     EXPECT_TRUE(guest().guestHeadingToRideId.IsNull());
     EXPECT_TRUE(GuestHasAttractionGoal(guest()));
 }
+
+namespace
+{
+    // A 24x10 park: the guest's path along y = 3 runs x 2..8; a second path, joined to nothing, runs x 12..18 with a
+    // capybara pen (13..16, 4..7) south of it. The pen can be seen on the map but never reached.
+    constexpr TileCoordsXY kStrandedStart{ 4, 3 };
+    constexpr TileCoordsXY kFarPenMin{ 13, 4 };
+    constexpr TileCoordsXY kFarPenMax{ 16, 7 };
+    // Upstream's time-based leave check: due 5 x 2048 ticks after entry, run once every 512 ticks
+    // (Guest::tick128UpdateGuest's 0x1FF mask).
+    constexpr uint32_t kLeaveDueTicks = 5 * 2048;
+    constexpr uint32_t kLeaveCheckTicks = 512;
+} // namespace
+
+// P1 (D-1512): with no rides, a pen the guest can never reach must not hold it in the park. It gives the pen up once
+// its goal times out or ends unreachable, and leaves at the next time-based check.
+TEST_F(ZooGuestViewing, AnUnreachablePenDoesNotKeepTheGuestInThePark)
+{
+    auto result = ScriptedParkBuilder(gameState(), *context)
+                      .map(24, 10)
+                      .flatLand(14)
+                      .ownAll()
+                      .pathLine({ 2, 3 }, { 8, 3 })
+                      .pathLine({ 12, 3 }, { 18, 3 })
+                      .fenceRect(kFarPenMin, kFarPenMax)
+                      .finish();
+    ASSERT_TRUE(result.success) << result.error;
+    loadSpecies();
+    context->GetSimModules().attractions().setViewAttemptChance(0);
+    home = encloseAround({ 14, 5 });
+    ASSERT_FALSE(home.IsNull());
+    ASSERT_NE(spawnAnimal({ 14, 5 }, home), nullptr);
+    placeGuest(kStrandedStart);
+    guest().giveItem(ShopItem::map);
+    ASSERT_TRUE(context->GetSimModules().attractions().pickBest(gameState(), guest()).has_value());
+    for (uint32_t i = 0; i < kMaxTicksToStartViewing && guest().state != PeepState::walking; i++)
+        tickWithoutDung(1);
+    ASSERT_EQ(guest().state, PeepState::walking);
+    // Due to leave now.
+    guest().parkEntryTime = gameState().currentTicks - kLeaveDueTicks;
+
+    // Upstream leaves at the first check. Here the first check hands out the pen, the goal runs out its window,
+    // and the check after that finds nothing left to offer.
+    const uint32_t bound = kLeaveCheckTicks + Sim::kAttractionGoalTimeoutTicks + kLeaveCheckTicks;
+    uint32_t ticks = 0;
+    while (ticks < bound && !guest().peepFlags.has(PeepFlag::leavingPark))
+    {
+        tickWithoutDung(1);
+        ticks++;
+    }
+
+    EXPECT_TRUE(guest().peepFlags.has(PeepFlag::leavingPark)) << "still in the park after " << ticks << " ticks";
+    EXPECT_EQ(homeEnclosure().stats.goalsChosen, 1u) << "the pen is offered once";
+    EXPECT_EQ(homeEnclosure().stats.goalArrivals, 0u);
+}
+
+// A guest whose viewed list is full has seen all it will remember: it is offered nothing more, as if satisfied.
+TEST_F(ZooGuestViewing, AFullViewedListOffersNoMorePens)
+{
+    buildViewingPark();
+    auto& record = GetZooState(gameState()).viewHistory.recordFor(guestId, guest().peepId);
+    for (uint16_t id = 1000; record.viewedPens.size() < kMaxViewedPensPerGuest; id++)
+        record.addViewedPen(EnclosureId::FromUnderlying(id));
+    ASSERT_FALSE(record.hasViewed(home));
+
+    EXPECT_FALSE(context->GetSimModules().attractions().pickBest(gameState(), guest()).has_value());
+}
+
+// Likewise once the gave-up list is full: a further pen given up on could not be remembered.
+TEST_F(ZooGuestViewing, AFullGaveUpListOffersNoMorePens)
+{
+    buildViewingPark();
+    auto& record = GetZooState(gameState()).viewHistory.recordFor(guestId, guest().peepId);
+    for (uint16_t id = 1000; record.gaveUpPens.size() < kMaxGaveUpPensPerGuest; id++)
+        record.addGaveUpPen(EnclosureId::FromUnderlying(id));
+    ASSERT_FALSE(record.hasGivenUp(home));
+
+    EXPECT_FALSE(context->GetSimModules().attractions().pickBest(gameState(), guest()).has_value());
+}
+
+namespace
+{
+    struct GaveUpCase
+    {
+        Sim::GoalEnd reason;
+        bool offeredAgain;
+    };
+} // namespace
+
+// A goal that ends unreachable, timed out or invalid gives the pen up for that guest; a superseded one does not.
+TEST_F(ZooGuestViewing, APenGivenUpOnIsNotOfferedAgain)
+{
+    const std::vector<GaveUpCase> cases{ { Sim::GoalEnd::unreachable, false },
+                                         { Sim::GoalEnd::timedOut, false },
+                                         { Sim::GoalEnd::invalid, false },
+                                         { Sim::GoalEnd::superseded, true } };
+    for (const auto& c : cases)
+    {
+        buildViewingPark();
+        auto& attractions = context->GetSimModules().attractions();
+        const auto best = attractions.pickBest(gameState(), guest());
+        ASSERT_TRUE(best.has_value());
+        best->provider->setGoal(gameState(), guest(), *best);
+
+        attractions.clearGoal(gameState(), guest(), c.reason);
+
+        EXPECT_EQ(attractions.pickBest(gameState(), guest()).has_value(), c.offeredAgain)
+            << "reason " << static_cast<int>(c.reason);
+    }
+}

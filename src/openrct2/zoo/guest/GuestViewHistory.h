@@ -27,6 +27,7 @@ namespace OpenRCT2::Zoo
     // Per guest, per visit (D-1505). Past the caps a guest still views pens; it just stops remembering.
     constexpr size_t kMaxViewedPensPerGuest = 32;
     constexpr size_t kMaxSeenSpeciesPerGuest = 32;
+    constexpr size_t kMaxGaveUpPensPerGuest = 32;
     // More guest records than this in a file is corrupt (entity ids are 16-bit).
     constexpr size_t kMaxGuestRecords = 65535;
 
@@ -37,14 +38,21 @@ namespace OpenRCT2::Zoo
         uint32_t peepId{};
         std::vector<EnclosureId> viewedPens;       // sorted, unique
         std::vector<ObjectEntryIndex> seenSpecies; // sorted, unique
+        // Pens whose goal ended unreachable, timed out or invalid (D-1512): not offered again this visit.
+        std::vector<EnclosureId> gaveUpPens; // sorted, unique
         ObjectEntryIndex favouriteSpecies{ kObjectEntryIndexNull };
         uint8_t favouriteRating{};
 
         [[nodiscard]] bool hasViewed(EnclosureId pen) const;
         [[nodiscard]] bool hasSeen(ObjectEntryIndex species) const;
+        [[nodiscard]] bool hasGivenUp(EnclosureId pen) const;
+        // Once either pen list is full it cannot remember another pen, so the guest is offered none: it has seen
+        // what it will (D-1512).
+        [[nodiscard]] bool isFull() const;
         // Each adds to its sorted list unless it is there already or full.
         void addViewedPen(EnclosureId pen);
         void addSeenSpecies(ObjectEntryIndex species);
+        void addGaveUpPen(EnclosureId pen);
 
         bool operator==(const GuestViewRecord&) const = default;
     };

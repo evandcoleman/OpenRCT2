@@ -166,6 +166,7 @@ namespace OpenRCT2::Zoo
                 cs.readWrite(row.record.peepId);
                 cs.readWriteVector(row.record.viewedPens, [&cs](EnclosureId& pen) { cs.readWrite(pen); });
                 cs.readWriteVector(row.record.seenSpecies, [&cs](ObjectEntryIndex& species) { cs.readWrite(species); });
+                cs.readWriteVector(row.record.gaveUpPens, [&cs](EnclosureId& pen) { cs.readWrite(pen); });
                 cs.readWrite(row.record.favouriteSpecies);
                 cs.readWrite(row.record.favouriteRating);
             });
@@ -235,7 +236,8 @@ namespace OpenRCT2::Zoo
             for (auto& row : rows)
             {
                 if (!IsSortedSet(row.record.viewedPens, kMaxViewedPensPerGuest)
-                    || !IsSortedSet(row.record.seenSpecies, kMaxSeenSpeciesPerGuest))
+                    || !IsSortedSet(row.record.seenSpecies, kMaxSeenSpeciesPerGuest)
+                    || !IsSortedSet(row.record.gaveUpPens, kMaxGaveUpPensPerGuest))
                     throw std::runtime_error("Park file has corrupt zoo data: a guest view history is not a sorted set");
                 records.emplace_hint(records.end(), row.guest, std::move(row.record));
             }

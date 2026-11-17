@@ -45,6 +45,16 @@ namespace OpenRCT2::Zoo
         return SortedContains(seenSpecies, species);
     }
 
+    bool GuestViewRecord::hasGivenUp(EnclosureId pen) const
+    {
+        return SortedContains(gaveUpPens, pen);
+    }
+
+    bool GuestViewRecord::isFull() const
+    {
+        return viewedPens.size() >= kMaxViewedPensPerGuest || gaveUpPens.size() >= kMaxGaveUpPensPerGuest;
+    }
+
     void GuestViewRecord::addViewedPen(EnclosureId pen)
     {
         SortedInsert(viewedPens, pen, kMaxViewedPensPerGuest);
@@ -53,6 +63,11 @@ namespace OpenRCT2::Zoo
     void GuestViewRecord::addSeenSpecies(ObjectEntryIndex species)
     {
         SortedInsert(seenSpecies, species, kMaxSeenSpeciesPerGuest);
+    }
+
+    void GuestViewRecord::addGaveUpPen(EnclosureId pen)
+    {
+        SortedInsert(gaveUpPens, pen, kMaxGaveUpPensPerGuest);
     }
 
     GuestViewHistory::GuestViewHistory(Records records)

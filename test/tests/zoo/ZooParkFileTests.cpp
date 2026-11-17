@@ -567,6 +567,8 @@ TEST_F(ZooParkFileGuests, ViewHistoryAndGoalsRoundTrip)
     first.addViewedPen(pen);
     first.addSeenSpecies(3);
     first.addSeenSpecies(1);
+    first.addGaveUpPen(EnclosureId::FromUnderlying(7));
+    first.addGaveUpPen(EnclosureId::FromUnderlying(2));
     first.favouriteSpecies = 3;
     first.favouriteRating = 37;
     zoo().viewHistory.recordFor(guests[1], guest(1).peepId).addViewedPen(pen);
@@ -647,6 +649,12 @@ TEST_F(ZooParkFileGuests, OverfullOrUnsortedListsAreCorrupt)
     zoo().viewHistory.recordFor(guests[0], guest(0).peepId).seenSpecies = { 4, 2 };
     auto unsorted = save();
     expectImportThrows(unsorted);
+
+    buildWithGuests(1);
+    zoo().viewHistory.recordFor(guests[0], guest(0).peepId).gaveUpPens = { EnclosureId::FromUnderlying(3),
+                                                                           EnclosureId::FromUnderlying(3) };
+    auto duplicated = save();
+    expectImportThrows(duplicated);
 }
 
 TEST_F(ZooParkFileGuests, UnsortedOrDuplicateGuestIdsAreCorrupt)

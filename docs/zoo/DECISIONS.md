@@ -898,3 +898,15 @@ Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
   satisfaction 13.21 → 12.95; cash 97629, feed cost 120, welfare 192 ×3 and food stock 6 unchanged. Step 5 (goals keep
   guests from the leave gate and walk them to the pen) moved guests and views; step 6 (+52 rating points) moved the
   rating. The file also gains the M6 keys (donations 0, zooRatingPoints 52, goalsChosen 2, guestsFavourite 3).
+- **D-1512 (2026-11-17): Guests give up on pens they cannot reach.** A guest with a goal skips upstream's time-based
+  leave check (D-1502), and that check (every 512 ticks once a guest has been in the park 5 × 2048 ticks) also hands out
+  goals. With no rides, a pen the guest could not reach was offered again each time, and so was every pen once the
+  32-entry viewed list was full, so guests never left. Now a goal that ends unreachable, timed out or invalid adds the
+  pen to the guest's `gaveUpPens` (sorted set, capped at 32), and that pen is not offered again this visit; a
+  superseded goal does not. A guest whose viewed or gave-up list is full is offered no pens, as if satisfied. Such a
+  guest leaves by the check after its goal times out: at most 512 + 2048 + 512 ticks after it is due, against
+  upstream's 512. `gaveUpPens` is saved in schema 5 after `seenSpecies`, changed in place because schema 5 has not
+  shipped, and the loader treats a list that is not a capped sorted set as corrupt. — alternatives: a new schema 6
+  (nothing to migrate from); a time-limited give-up (a crowded pen could be retried, but an unreachable one would
+  hold the guest again). — why: every goal that does not arrive then removes one pen from the guest's choices, so
+  the leave check is reached after at most 32 failed goals.
