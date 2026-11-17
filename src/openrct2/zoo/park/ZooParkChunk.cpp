@@ -14,10 +14,12 @@
 #include "../../entity/EntityList.h"
 #include "../../entity/EntityRegistry.h"
 #include "../../park/ParkFile.h"
+#include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
 #include "../entity/Animal.h"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -139,6 +141,121 @@ namespace OpenRCT2::Zoo
                 }
             }
         }
+
+        struct HistoryRow
+        {
+            EntityId guest;
+            GuestViewRecord record;
+        };
+
+        std::vector<HistoryRow> ReadWriteViewHistory(
+            OrcaStream::ChunkStream& cs, const GuestViewHistory& history, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaGuestChoice)
+                return {};
+            std::vector<HistoryRow> rows;
+            for (const auto& [guest, record] : history.records())
+                rows.push_back({ guest, record });
+            cs.readWriteVector(rows, [&cs](HistoryRow& row) {
+                cs.readWrite(row.guest);
+                cs.readWrite(row.record.peepId);
+                cs.readWriteVector(row.record.viewedPens, [&cs](EnclosureId& pen) { cs.readWrite(pen); });
+                cs.readWriteVector(row.record.seenSpecies, [&cs](ObjectEntryIndex& species) { cs.readWrite(species); });
+                cs.readWrite(row.record.favouriteSpecies);
+                cs.readWrite(row.record.favouriteRating);
+            });
+            return rows;
+        }
+
+        struct GoalRow
+        {
+            EntityId guest;
+            uint32_t peepId{};
+            uint8_t kind{};
+            uint16_t ref{};
+            TileCoordsXYZ tile;
+            Direction edge{};
+            uint32_t chosenTick{};
+        };
+
+        std::vector<GoalRow> ReadWriteAttractionGoals(
+            OrcaStream::ChunkStream& cs, const AttractionGoals& goals, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaGuestChoice)
+                return {};
+            std::vector<GoalRow> rows;
+            for (const auto& [guest, entry] : goals.entries())
+            {
+                rows.push_back({ guest, entry.peepId, static_cast<uint8_t>(entry.goal.ref.kind), entry.goal.ref.id,
+                                 entry.goal.tile, entry.goal.edge, entry.goal.chosenTick });
+            }
+            cs.readWriteVector(rows, [&cs](GoalRow& row) {
+                cs.readWrite(row.guest);
+                cs.readWrite(row.peepId);
+                cs.readWrite(row.kind);
+                cs.readWrite(row.ref);
+                cs.readWrite(row.tile);
+                cs.readWrite(row.edge);
+                cs.readWrite(row.chosenTick);
+            });
+            return rows;
+        }
+
+        // The maps behind both lists rely on unique, sorted guest ids.
+        template<typename TRow>
+        void CheckGuestIds(const std::vector<TRow>& rows, const char* what)
+        {
+            if (rows.size() > kMaxGuestRecords)
+                throw std::runtime_error(std::string("Park file has corrupt zoo data: too many ") + what);
+            for (size_t i = 0; i < rows.size(); i++)
+            {
+                if (rows[i].guest.IsNull() || (i > 0 && !(rows[i - 1].guest < rows[i].guest)))
+                    throw std::runtime_error(std::string("Park file has corrupt zoo data: ") + what + " are not sorted by guest");
+            }
+        }
+
+        template<typename T>
+        bool IsSortedSet(const std::vector<T>& list, size_t cap)
+        {
+            return list.size() <= cap && std::adjacent_find(list.begin(), list.end(), [](const T& a, const T& b) {
+                                             return !(a < b);
+                                         }) == list.end();
+        }
+
+        // File data is untrusted: history lists are binary-searched, so they must be sorted sets.
+        GuestViewHistory::Records SanitiseViewHistory(std::vector<HistoryRow> rows)
+        {
+            CheckGuestIds(rows, "guest view histories");
+            GuestViewHistory::Records records;
+            for (auto& row : rows)
+            {
+                if (!IsSortedSet(row.record.viewedPens, kMaxViewedPensPerGuest)
+                    || !IsSortedSet(row.record.seenSpecies, kMaxSeenSpeciesPerGuest))
+                    throw std::runtime_error("Park file has corrupt zoo data: a guest view history is not a sorted set");
+                records.emplace_hint(records.end(), row.guest, std::move(row.record));
+            }
+            return records;
+        }
+
+        // A goal must still lead to a view edge of a pen on the map; others are dropped (the guest picks again).
+        AttractionGoals::Entries SanitiseAttractionGoals(
+            const std::vector<GoalRow>& rows, const EnclosureRegistry& enclosures, const GameState_t& gameState)
+        {
+            CheckGuestIds(rows, "attraction goals");
+            AttractionGoals::Entries entries;
+            for (const auto& row : rows)
+            {
+                const auto pen = EnclosureId::FromUnderlying(row.ref);
+                const bool onMap = row.tile.x >= 0 && row.tile.y >= 0 && row.tile.x < gameState.mapSize.x
+                    && row.tile.y < gameState.mapSize.y;
+                if (row.kind != static_cast<uint8_t>(Sim::AttractionKind::enclosure) || enclosures.get(pen) == nullptr
+                    || row.edge >= kNumOrthogonalDirections || !onMap)
+                    continue;
+                const Sim::AttractionGoal goal{ { Sim::AttractionKind::enclosure, row.ref }, row.tile, row.edge, row.chosenTick };
+                entries.emplace_hint(entries.end(), row.guest, GuestGoal{ row.peepId, goal });
+            }
+            return entries;
+        }
     } // namespace
 
     UnsupportedZooSchemaException::UnsupportedZooSchemaException(uint32_t version)
@@ -167,6 +284,8 @@ namespace OpenRCT2::Zoo
             uint32_t guestsScared = state.guestsScared;
             if (schemaVersion >= kZooSchemaAnimalWelfare)
                 cs.readWrite(guestsScared);
+            auto history = ReadWriteViewHistory(cs, state.viewHistory, schemaVersion);
+            const auto goals = ReadWriteAttractionGoals(cs, state.attractionGoals, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -179,6 +298,11 @@ namespace OpenRCT2::Zoo
             state.viewCooldowns = ViewCooldowns(std::move(cooldowns));
             state.guestsScared = guestsScared;
             ApplyAnimalWelfare(gameState, welfare);
+            state.viewHistory = GuestViewHistory(SanitiseViewHistory(std::move(history)));
+            state.attractionGoals = AttractionGoals(SanitiseAttractionGoals(goals, state.enclosures, gameState));
+            // Guests are already loaded (entities chunk): records of guests who have left go now.
+            state.viewHistory.pruneDeparted(gameState);
+            state.attractionGoals.pruneDeparted(gameState);
         });
         // Every build that writes v64+ files writes this chunk. Without it the file came from
         // somewhere else (an upstream v64 means something else), so its animals can't be trusted.

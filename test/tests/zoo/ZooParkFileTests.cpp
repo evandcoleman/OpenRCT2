@@ -21,6 +21,8 @@
 #include <openrct2/core/FileStream.h>
 #include <openrct2/core/MemoryStream.h>
 #include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/EntityRegistry.h>
+#include <openrct2/entity/Guest.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/park/ParkFile.h>
@@ -485,4 +487,212 @@ TEST_F(ZooParkFile, DungSurvivesSaveAndLoad)
     EXPECT_EQ(loaded->getLocation(), location);
     EXPECT_EQ(loaded->speciesIndex, animal->speciesIndex);
     EXPECT_EQ(loaded->droppedTick, 1234u);
+}
+
+namespace
+{
+    // Distinctive peep ids, so a test can find their records' bytes in the zoo chunk.
+    constexpr uint32_t kMarkedPeepIdA = 0xC0FFEE01;
+    constexpr uint32_t kMarkedPeepIdB = 0xC0FFEE02;
+    constexpr TileCoordsXY kGuestTile{ 8, 16 };
+
+    size_t FindBytes(const MemoryStream& ms, size_t from, uint32_t value)
+    {
+        const auto* bytes = static_cast<const uint8_t*>(ms.GetData());
+        for (size_t i = from; i + sizeof(value) <= ms.GetLength(); i++)
+        {
+            if (std::memcmp(bytes + i, &value, sizeof(value)) == 0)
+                return i;
+        }
+        return 0;
+    }
+
+    Sim::AttractionGoal GoalAt(EnclosureId pen, const ViewEdge& edge)
+    {
+        return { { Sim::AttractionKind::enclosure, pen.ToUnderlying() }, edge.pathTile, edge.edge, 1234 };
+    }
+} // namespace
+
+class ZooParkFileGuests : public ZooParkFile
+{
+protected:
+    std::vector<EntityId> guests;
+    EnclosureId pen = EnclosureId::GetNull();
+    ViewEdge edge;
+
+    // The loop park after one tick (enclosures computed), with `count` guests standing on the loop.
+    void buildWithGuests(uint32_t count)
+    {
+        guests.clear();
+        buildZooPark();
+        tick(1);
+        const auto& enclosures = GetZooState(gameState()).enclosures.all();
+        ASSERT_EQ(enclosures.size(), 1u);
+        pen = enclosures.front().id;
+        ASSERT_FALSE(enclosures.front().viewEdges.empty());
+        edge = enclosures.front().viewEdges.front();
+        for (uint32_t i = 0; i < count; i++)
+        {
+            const auto location = CoordsXYZ{ kGuestTile.toCoordsXY().toTileCentre(), 14 * kCoordsZStep };
+            auto* guest = Guest::generate(location);
+            ASSERT_NE(guest, nullptr);
+            guests.push_back(guest->id);
+        }
+    }
+
+    Guest& guest(size_t i)
+    {
+        return *gameState().entities.getEntity<Guest>(guests[i]);
+    }
+
+    ZooState& zoo()
+    {
+        return GetZooState(gameState());
+    }
+
+    void expectImportThrows(MemoryStream& ms)
+    {
+        ms.SetPosition(0);
+        auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
+        auto result = importer->LoadFromStream(&ms, false);
+        context->GetObjectManager().LoadObjects(result.RequiredObjects);
+        EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
+    }
+};
+
+TEST_F(ZooParkFileGuests, ViewHistoryAndGoalsRoundTrip)
+{
+    buildWithGuests(2);
+    auto& first = zoo().viewHistory.recordFor(guests[0], guest(0).peepId);
+    first.addViewedPen(pen);
+    first.addSeenSpecies(3);
+    first.addSeenSpecies(1);
+    first.favouriteSpecies = 3;
+    first.favouriteRating = 37;
+    zoo().viewHistory.recordFor(guests[1], guest(1).peepId).addViewedPen(pen);
+    zoo().attractionGoals.set(guests[1], guest(1).peepId, GoalAt(pen, edge));
+    const auto history = zoo().viewHistory;
+    const auto goals = zoo().attractionGoals;
+    auto ms = save();
+
+    ASSERT_TRUE(load(ms));
+
+    EXPECT_EQ(zoo().viewHistory, history);
+    EXPECT_EQ(zoo().attractionGoals, goals);
+    EXPECT_EQ(zoo().viewHistory.records().size(), 2u);
+    EXPECT_EQ(zoo().attractionGoals.entries().size(), 1u);
+}
+
+TEST_F(ZooParkFileGuests, SchemaFourParkLoadsWithNoHistoryOrGoals)
+{
+    buildWithGuests(1);
+    zoo().viewHistory.recordFor(guests[0], guest(0).peepId).addViewedPen(pen);
+    zoo().attractionGoals.set(guests[0], guest(0).peepId, GoalAt(pen, edge));
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u);
+    const uint32_t schemaFour = 4;
+    std::memcpy(MutableBytes(ms) + chunk, &schemaFour, sizeof(schemaFour));
+    ResealParkFile(ms);
+
+    ASSERT_TRUE(load(ms));
+
+    EXPECT_TRUE(zoo().viewHistory.records().empty());
+    EXPECT_TRUE(zoo().attractionGoals.entries().empty());
+    EXPECT_FALSE(zoo().enclosures.all().empty());
+}
+
+TEST_F(ZooParkFileGuests, StaleRecordsAndBadGoalsAreDroppedOnLoad)
+{
+    buildWithGuests(5);
+    const auto departed = EntityId::FromUnderlying(kMaxEntities - 1);
+    ASSERT_EQ(gameState().entities.getEntity<Guest>(departed), nullptr);
+    zoo().viewHistory.recordFor(guests[0], guest(0).peepId).addViewedPen(pen);
+    zoo().viewHistory.recordFor(departed, 77).addViewedPen(pen);
+    zoo().viewHistory.recordFor(guests[1], guest(1).peepId + 1).addViewedPen(pen); // an earlier guest's
+    auto offMap = GoalAt(pen, edge);
+    offMap.tile = { 200, 200, edge.pathTile.z };
+    auto badEdge = GoalAt(pen, edge);
+    badEdge.edge = 4;
+    auto ride = GoalAt(pen, edge);
+    ride.ref.kind = Sim::AttractionKind::ride;
+    zoo().attractionGoals.set(guests[0], guest(0).peepId, GoalAt(pen, edge));
+    zoo().attractionGoals.set(guests[1], guest(1).peepId, GoalAt(EnclosureId::FromUnderlying(999), edge));
+    zoo().attractionGoals.set(guests[2], guest(2).peepId, offMap);
+    zoo().attractionGoals.set(guests[3], guest(3).peepId, badEdge);
+    zoo().attractionGoals.set(guests[4], guest(4).peepId, ride);
+    zoo().attractionGoals.set(departed, 77, GoalAt(pen, edge));
+    auto ms = save();
+
+    ASSERT_TRUE(load(ms));
+
+    const auto& records = zoo().viewHistory.records();
+    ASSERT_EQ(records.size(), 1u);
+    EXPECT_EQ(records.begin()->first, guests[0]);
+    const auto& goals = zoo().attractionGoals.entries();
+    ASSERT_EQ(goals.size(), 1u);
+    EXPECT_EQ(goals.begin()->first, guests[0]);
+}
+
+TEST_F(ZooParkFileGuests, OverfullOrUnsortedListsAreCorrupt)
+{
+    buildWithGuests(1);
+    auto& record = zoo().viewHistory.recordFor(guests[0], guest(0).peepId);
+    for (uint16_t id = 0; id <= kMaxViewedPensPerGuest; id++)
+        record.viewedPens.push_back(EnclosureId::FromUnderlying(id));
+    auto overfull = save();
+    expectImportThrows(overfull);
+
+    buildWithGuests(1);
+    zoo().viewHistory.recordFor(guests[0], guest(0).peepId).seenSpecies = { 4, 2 };
+    auto unsorted = save();
+    expectImportThrows(unsorted);
+}
+
+TEST_F(ZooParkFileGuests, UnsortedOrDuplicateGuestIdsAreCorrupt)
+{
+    for (const bool duplicate : { false, true })
+    {
+        buildWithGuests(0);
+        const auto low = EntityId::FromUnderlying(10);
+        const auto high = EntityId::FromUnderlying(20);
+        zoo().viewHistory.recordFor(low, kMarkedPeepIdA);
+        zoo().viewHistory.recordFor(high, kMarkedPeepIdB);
+        auto ms = save(Compression::kNoCompressionLevel);
+        const auto chunk = FindChunkData(ms, kZooParkChunkId);
+        ASSERT_NE(chunk, 0u);
+        // Each record starts with its guest id followed by the peep id (OrcaStream stores both as 32 bits).
+        const auto first = FindBytes(ms, chunk, kMarkedPeepIdA);
+        const auto second = FindBytes(ms, chunk, kMarkedPeepIdB);
+        ASSERT_NE(first, 0u);
+        ASSERT_NE(second, 0u);
+        uint32_t storedId{};
+        std::memcpy(&storedId, MutableBytes(ms) + first - sizeof(uint32_t), sizeof(storedId));
+        ASSERT_EQ(storedId, low.ToUnderlying());
+        const uint32_t firstId = duplicate ? 20 : 30;
+        std::memcpy(MutableBytes(ms) + first - sizeof(uint32_t), &firstId, sizeof(firstId));
+        ResealParkFile(ms);
+        expectImportThrows(ms);
+    }
+}
+
+TEST_F(ZooParkFileGuests, PruneDropsDepartedAndReusedIds)
+{
+    buildWithGuests(2);
+    zoo().viewHistory.recordFor(guests[0], guest(0).peepId).addViewedPen(pen);
+    zoo().viewHistory.recordFor(guests[1], guest(1).peepId).addViewedPen(pen);
+    zoo().attractionGoals.set(guests[0], guest(0).peepId, GoalAt(pen, edge));
+    zoo().attractionGoals.set(guests[1], guest(1).peepId, GoalAt(pen, edge));
+
+    guest(1).peepId += 100; // the id now belongs to another guest
+    zoo().viewHistory.pruneDeparted(gameState());
+    zoo().attractionGoals.pruneDeparted(gameState());
+    EXPECT_EQ(zoo().viewHistory.records().size(), 1u);
+    EXPECT_EQ(zoo().attractionGoals.entries().size(), 1u);
+
+    guest(0).remove();
+    zoo().viewHistory.pruneDeparted(gameState());
+    zoo().attractionGoals.pruneDeparted(gameState());
+    EXPECT_TRUE(zoo().viewHistory.records().empty());
+    EXPECT_TRUE(zoo().attractionGoals.entries().empty());
 }

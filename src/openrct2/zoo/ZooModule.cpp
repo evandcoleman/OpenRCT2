@@ -141,8 +141,15 @@ namespace OpenRCT2::Zoo
 
     void ZooModule::onTick(GameState_t& gameState)
     {
-        if (GetZooState(gameState).enclosuresDirty)
+        auto& zoo = GetZooState(gameState);
+        if (zoo.enclosuresDirty)
             RecomputeEnclosures(gameState, _speciesLookup);
+        // Guests who left the park take their history and goal with them (D-1505).
+        if (gameState.date.IsDayStart())
+        {
+            zoo.viewHistory.pruneDeparted(gameState);
+            zoo.attractionGoals.pruneDeparted(gameState);
+        }
         updateAnimals(gameState);
         ScareGuestsNearEscapedAnimals(gameState);
     }

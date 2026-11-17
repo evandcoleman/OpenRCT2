@@ -11,6 +11,8 @@
 
 #include "../sim/SimModule.h"
 #include "enclosure/EnclosureRegistry.h"
+#include "guest/AttractionGoals.h"
+#include "guest/GuestViewHistory.h"
 #include "guest/ViewCooldowns.h"
 #include "welfare/Habitat.h"
 #include "welfare/HabitatScore.h"
@@ -40,6 +42,10 @@ namespace OpenRCT2::Zoo
         EnclosureRegistry enclosures;
         // Guests who viewed an enclosure recently and may not view it again yet (D-805).
         ViewCooldowns viewCooldowns;
+        // What each guest in the park has viewed this visit, and its favourite species (D-1505).
+        GuestViewHistory viewHistory;
+        // The enclosure each guest is heading for (D-1502).
+        AttractionGoals attractionGoals;
 
         // What each enclosure offers (water, enrichment), sorted by id. Derived from the map after
         // every recompute, so it is not saved (D-1003).
