@@ -5,6 +5,7 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -20,6 +21,7 @@
 #include <openrct2/opendata/BaseGraphics.h>
 #include <openrct2/opendata/OpenDataRuntime.h>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace OpenRCT2;
@@ -126,10 +128,10 @@ namespace
     constexpr int32_t kCanvasSize = kCanvasHalf * 2;
     using Canvas = std::vector<Drawing::PaletteIndex>;
 
-    // Draws g1 `image` at the paint origin, as painting a tile does, with no remap.
-    Canvas DrawAtOrigin(ImageIndex image)
+    // Draws g1 `image` with its anchor at `at` (canvas coordinates, origin in the middle), with no remap.
+    // At a zoom level the canvas holds zoomed pixels: canvas pixel (i, j) shows world pixel (i, j) * 2^zoom.
+    void DrawAt(Canvas& canvas, ImageIndex image, ScreenCoordsXY at, ZoomLevel zoom = ZoomLevel{ 0 })
     {
-        Canvas canvas(kCanvasSize * kCanvasSize, Drawing::PaletteIndex::transparent);
         Drawing::RenderTarget rt = {
             .bits = canvas.data(),
             .x = -kCanvasHalf,
@@ -137,10 +139,82 @@ namespace
             .width = kCanvasSize,
             .height = kCanvasSize,
             .pitch = 0,
-            .zoom_level = ZoomLevel{ 0 },
+            .zoom_level = zoom,
         };
-        GfxDrawSpritePaletteSetSoftware(rt, ImageId(image), { 0, 0 }, Drawing::PaletteMap::GetDefault());
+        GfxDrawSpritePaletteSetSoftware(rt, ImageId(image), at, Drawing::PaletteMap::GetDefault());
+    }
+
+    // Draws g1 `image` at the paint origin, as painting a tile does.
+    Canvas DrawAtOrigin(ImageIndex image)
+    {
+        Canvas canvas(kCanvasSize * kCanvasSize, Drawing::PaletteIndex::transparent);
+        DrawAt(canvas, image, { 0, 0 });
         return canvas;
+    }
+
+    using Polygon = std::vector<Screen>;
+
+    // Inclusive point-in-convex-polygon (either winding).
+    bool Inside(const Polygon& poly, Screen p)
+    {
+        bool hasPositive = false, hasNegative = false;
+        for (size_t i = 0; i < poly.size(); i++)
+        {
+            const auto& a = poly[i];
+            const auto& b = poly[(i + 1) % poly.size()];
+            const double cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+            hasPositive |= cross > 1e-9;
+            hasNegative |= cross < -1e-9;
+        }
+        return !(hasPositive && hasNegative);
+    }
+
+    double DistanceToSegment(Screen p, Screen a, Screen b)
+    {
+        const double dx = b.x - a.x, dy = b.y - a.y;
+        const double t = std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy), 0.0, 1.0);
+        return std::hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    }
+
+    bool SamePoint(Screen a, Screen b)
+    {
+        return std::abs(a.x - b.x) < 1e-6 && std::abs(a.y - b.y) < 1e-6;
+    }
+
+    // Edges of the union's outline: polygon edges no other polygon shares.
+    std::vector<std::pair<Screen, Screen>> OutlineEdges(const std::vector<Polygon>& polys)
+    {
+        std::vector<std::pair<Screen, Screen>> outline;
+        for (size_t i = 0; i < polys.size(); i++)
+        {
+            for (size_t e = 0; e < polys[i].size(); e++)
+            {
+                const auto a = polys[i][e], b = polys[i][(e + 1) % polys[i].size()];
+                bool shared = false;
+                for (size_t j = 0; j < polys.size() && !shared; j++)
+                {
+                    for (size_t f = 0; j != i && f < polys[j].size() && !shared; f++)
+                    {
+                        const auto c = polys[j][f], d = polys[j][(f + 1) % polys[j].size()];
+                        shared = (SamePoint(a, c) && SamePoint(b, d)) || (SamePoint(a, d) && SamePoint(b, c));
+                    }
+                }
+                if (!shared)
+                    outline.emplace_back(a, b);
+            }
+        }
+        return outline;
+    }
+
+    Polygon TileDiamond(double x, double y, double z)
+    {
+        return { Project(x, y, z), Project(x, y + 32, z), Project(x + 32, y + 32, z), Project(x + 32, y, z) };
+    }
+
+    ScreenCoordsXY PaintPosition(int32_t x, int32_t y, int32_t z)
+    {
+        // Translate3DTo2DWithZ, rotation 0, in integers as the engine computes it.
+        return { y - x, (x + y) / 2 - z };
     }
 } // namespace
 
@@ -336,6 +410,77 @@ TEST_F(ZooBaseGraphics, BlankTileIsAnOpaqueBlackFlatTile)
             ASSERT_EQ(drawn[i], Drawing::PaletteIndex::transparent) << "pixel (" << x << ", " << y << ") outside the tile";
     }
     EXPECT_GT(covered, 0u);
+}
+
+namespace
+{
+    // A cliff at the map's front corner, painted as Paint.Surface.cpp paints it: a flat tile at z 48, two 16-z rock
+    // faces on each bottom edge (ViewportSurfaceDrawTileSideBottom, painted at (30,0,z) and (0,30,z)) down to z 16,
+    // and the blank tile (z 16) on the three tiles beyond the edge. Returns every canvas pixel inside the ideal
+    // surface, faces and ground, more than 1 px (at that zoom) from the composite's outline, that nothing covers.
+    std::vector<ScreenCoordsXY> CliffGaps(ZoomLevel zoom)
+    {
+        constexpr int32_t kSurfaceZ = 48, kGroundZ = 16, kFaceStep = 16;
+        constexpr uint32_t kBottomRightFaces = 5; // EDGE_BOTTOMRIGHT image offset
+        Canvas canvas(kCanvasSize * kCanvasSize, Drawing::PaletteIndex::transparent);
+        std::vector<Polygon> ideal;
+
+        DrawAt(canvas, static_cast<ImageIndex>(kGrassLaterEntries), PaintPosition(0, 0, kSurfaceZ), zoom);
+        ideal.push_back(TileDiamond(0, 0, kSurfaceZ));
+        for (int32_t z = kGroundZ; z < kSurfaceZ; z += kFaceStep)
+        {
+            DrawAt(canvas, static_cast<ImageIndex>(kEdgeRockBase), PaintPosition(30, 0, z), zoom);
+            ideal.push_back(
+                { Project(32, 0, z), Project(32, 32, z), Project(32, 32, z + kFaceStep), Project(32, 0, z + kFaceStep) });
+            DrawAt(canvas, static_cast<ImageIndex>(kEdgeRockBase + kBottomRightFaces), PaintPosition(0, 30, z), zoom);
+            ideal.push_back(
+                { Project(0, 32, z), Project(32, 32, z), Project(32, 32, z + kFaceStep), Project(0, 32, z + kFaceStep) });
+        }
+        for (const auto [x, y] : { std::pair{ 32, 0 }, std::pair{ 0, 32 }, std::pair{ 32, 32 } })
+        {
+            DrawAt(canvas, static_cast<ImageIndex>(SPR_BLANK_TILE), PaintPosition(x, y, kGroundZ), zoom);
+            ideal.push_back(TileDiamond(x, y, kGroundZ));
+        }
+
+        // Canvas pixel (i, j) samples world pixel (i, j) * scale; tolerance is one canvas pixel.
+        const double scale = zoom.ApplyTo(1);
+        const auto outline = OutlineEdges(ideal);
+        std::vector<ScreenCoordsXY> gaps;
+        for (int32_t py = -kCanvasHalf; py < kCanvasHalf; py++)
+        {
+            for (int32_t px = -kCanvasHalf; px < kCanvasHalf; px++)
+            {
+                const Screen sample{ px * scale + 0.5, py * scale + 0.5 };
+                if (std::none_of(ideal.begin(), ideal.end(), [&](const Polygon& poly) { return Inside(poly, sample); }))
+                    continue;
+                if (std::any_of(outline.begin(), outline.end(), [&](const auto& edge) {
+                        return DistanceToSegment(sample, edge.first, edge.second) <= kTolerancePx * scale;
+                    }))
+                    continue;
+                if (canvas[(py + kCanvasHalf) * kCanvasSize + px + kCanvasHalf] == Drawing::PaletteIndex::transparent)
+                    gaps.push_back({ px, py });
+            }
+        }
+        return gaps;
+    }
+} // namespace
+
+// The pieces of a cliff meet with no seam at every zoom level: a gap shows whatever was drawn there before.
+TEST_F(ZooBaseGraphics, CliffFacesMeetTheSurfaceAndTheGround)
+{
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    ASSERT_TRUE(GfxLoadG1(context->GetPlatformEnvironment()));
+
+    for (int8_t level = 0; level <= 3; level++)
+    {
+        const auto gaps = CliffGaps(ZoomLevel{ level });
+        std::string listed;
+        for (size_t i = 0; i < gaps.size() && i < 24; i++)
+            listed += "(" + std::to_string(gaps[i].x) + ", " + std::to_string(gaps[i].y) + ") ";
+        EXPECT_TRUE(gaps.empty()) << "zoom " << static_cast<int>(level) << ": " << gaps.size()
+                                  << " gap pixels (canvas coordinates, tile origin at 0,0): " << listed;
+    }
 }
 
 TEST_F(ZooBaseGraphics, MissingOpenSetLeavesTheBlankStub)

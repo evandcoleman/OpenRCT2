@@ -75,6 +75,25 @@ class Sprite:
         return rows, x1 - x0 + 1, y1 - y0 + 1, x0 - self.ox, y0 - self.oy
 
 
+ZOOM_ALIGN = 8  # world pixels per screen pixel at the furthest zoom (zoom 3)
+
+
+def align_x(cropped, anchor_x, step=ZOOM_ALIGN):
+    """Pads a cropped sprite on the left so its first column lands on a multiple of `step` world pixels when it is
+    painted with its anchor at screen x `anchor_x`.
+
+    Zoomed out, the engine samples an RLE sprite every 2^zoom pixels starting from its first column
+    (Drawing.Sprite.cpp GfxDrawSpritePaletteSetSoftware). Two abutting sprites that start on different residues
+    sample different columns and open a one-pixel seam where they meet. RCT2's ground sprites all start on a
+    multiple of 8 (flat terrain at x -32, edge faces at -2 / -30 from their (30,0) / (0,30) anchors).
+    """
+    rows, w, h, xo, yo = cropped
+    pad = (anchor_x + xo) % step
+    if w == 0 or pad == 0:
+        return cropped
+    return [[None] * pad + list(row) for row in rows], w + pad, h, xo - pad, yo
+
+
 def hash2(x, y, seed=0):
     """Deterministic 0..1 noise from integer coordinates."""
     n = (x * 374761393 + y * 668265263 + seed * 2246822519) & 0xFFFFFFFF

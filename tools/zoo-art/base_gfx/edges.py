@@ -43,4 +43,4 @@ def render(edge, kind):
         return ramp[min(index, len(ramp) - 1)]
 
     sprite.fill_quad(quad, colour)
-    return sprite.crop()
+    return raster.align_x(sprite.crop(), ox)

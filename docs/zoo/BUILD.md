@@ -306,8 +306,8 @@ export ZOO_USER_DATA_PATH="$SCRATCH/m8-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PW
 ZOO_UI_SHOWCASE="$SCRATCH/m8" ZOO_UI_SHOWCASE_TOUR=m8 build/openrct2 data/zoo/scenarios/willow-meadow.park; echo $?
 ```
 
-With open graphics, a closed window can still leave a 1 px line on a cliff: the rock edge faces do not quite meet
-the surface above them on the right edge or the ground below them on the left (D-1816).
+Ground sprites in the open set (terrain, the blank tile, rock edges) start on a multiple of 8 world pixels from
+their paint position, as RCT2's do, so they meet with no seam at every zoom level (D-1817).
 Run it with `game_path` (see below) for `rct2-m8-*.png`; those are never committed.
 
 ## 9. Tests

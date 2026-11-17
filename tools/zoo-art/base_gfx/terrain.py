@@ -88,7 +88,7 @@ def render(slope_offset, tone):
         sprite.fill_tri(screen, colour)
     if tone.get("grid"):
         _grid_lines(sprite, vert, GRID_DIRT if tone["dirt"] else GRID_GREEN)
-    return sprite.crop()
+    return raster.align_x(sprite.crop(), 0)  # painted at the tile origin, a multiple of 32 on screen
 
 
 def _grid_lines(sprite, vert, colour):

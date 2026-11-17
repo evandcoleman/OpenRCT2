@@ -1071,3 +1071,16 @@ Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
   re-shot. Still open: the open rock edge faces leave 1 px seams, at the surface on the right edge and at the ground
   on the left edge (314 stale pixels in `m8-title-toolbox.png`). Follow-up: make `base_gfx/edges.py` faces meet the
   surface and the blank tile, with a seam test.
+- **D-1817 (2026-11-17): Ground sprites start on a multiple of 8.** D-1816's cliff seams appeared only zoomed out
+  (the title is at zoom 1); at zoom 0 the pieces met exactly. Zoomed out, `GfxDrawSpritePaletteSetSoftware` samples
+  an RLE sprite every 2^zoom world pixels from its first column, so two abutting sprites whose first columns differ
+  modulo 2^zoom sample different columns and leave a 1 px seam. Open terrain started at x -31 or -32 (the crop
+  dropped the empty tip column) and the blank tile at -31, while the rock faces started at -2 / -30 from their
+  (30,0) / (0,30) anchors, as RCT2's do (RCT2: terrain and blank tile at -32, faces at -2 / -30). The cause was
+  the terrain crop, not `edges.py` as D-1816 guessed. `raster.align_x` now pads each terrain, blank tile and edge
+  sprite on the left with transparent columns (at most one) so its first column lands on a multiple of 8 world
+  pixels (zoom 3) at its paint position. `ZooBaseGraphics.CliffFacesMeetTheSurfaceAndTheGround` paints a 32-z
+  cliff at the map's front corner as `Paint.Surface.cpp` does (surface, both faces, the blank tile on the three
+  tiles beyond) at zoom 0-3. It requires every pixel inside the ideal shape, more than 1 px from its outline, to be
+  covered; before the fix it found 16 gap pixels at zoom 1, 3 at zoom 2 and 1 at zoom 3. The re-shot title has no
+  stale pixels on its cliffs. Paths and selection outlines are overlays and keep their crops.
