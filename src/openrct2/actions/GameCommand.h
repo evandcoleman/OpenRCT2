@@ -100,6 +100,8 @@ namespace OpenRCT2
         setGameSpeed,
         setRestrictedScenery,
         setRideVisibility,
+        placeAnimal,  // Zoo fork (D-110); module action registration comes in M3.
+        removeAnimal, // Zoo fork
         count,
     };
 }

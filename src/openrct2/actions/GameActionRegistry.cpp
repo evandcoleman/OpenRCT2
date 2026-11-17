@@ -94,6 +94,8 @@
 #include "track/TrackPlaceAction.h"
 #include "track/TrackRemoveAction.h"
 #include "track/TrackSetBrakeSpeedAction.h"
+#include "../zoo/actions/AnimalPlaceAction.h"
+#include "../zoo/actions/AnimalRemoveAction.h"
 
 #include <array>
 
@@ -131,6 +133,8 @@ namespace OpenRCT2::GameActions
 #define REGISTER_ACTION(type) Register<type>(registry, #type)
 
         REGISTER_ACTION(BalloonPressAction);
+        REGISTER_ACTION(Zoo::AnimalPlaceAction);
+        REGISTER_ACTION(Zoo::AnimalRemoveAction);
         REGISTER_ACTION(BannerPlaceAction);
         REGISTER_ACTION(BannerRemoveAction);
         REGISTER_ACTION(BannerSetColourAction);

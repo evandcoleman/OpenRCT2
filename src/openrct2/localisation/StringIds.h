@@ -1802,6 +1802,14 @@ enum : StringId
 
     // Zoo fork strings live at 7500+ so upstream additions never collide with them.
     STR_OBJECT_SELECTION_ANIMALS = 7500,
+    STR_ZOO_CANT_PLACE_ANIMAL = 7501,
+    STR_ZOO_AREA_NOT_ENCLOSED = 7502,
+    STR_ZOO_ENCLOSURE_HAS_PATH = 7503,
+    STR_ZOO_ENCLOSURE_TOO_LARGE = 7504,
+    STR_ZOO_TOO_MANY_ANIMALS = 7505,
+    STR_ZOO_SPECIES_NOT_AVAILABLE = 7506,
+    STR_ZOO_CANT_REMOVE_ANIMAL = 7507,
+    STR_ZOO_ANIMAL_NOT_FOUND = 7508,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

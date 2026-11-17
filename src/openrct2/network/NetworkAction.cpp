@@ -130,6 +130,8 @@ namespace OpenRCT2::Network
             STR_ACTION_SCENERY,
             "PERMISSION_SCENERY",
             {
+                GameCommand::placeAnimal, // Zoo fork: animals are placed like scenery (D-506)
+                GameCommand::removeAnimal,
                 GameCommand::removeScenery,
                 GameCommand::placeScenery,
                 GameCommand::setBrakesSpeed,

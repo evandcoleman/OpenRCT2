@@ -3876,3 +3876,11 @@ STR_7082    :Track design installed successfully
 STR_7083    :Track design was already installed
 STR_7084    :Land style picker. Click any tile on the map to select the same style for terraforming.
 STR_7500    :Animals
+STR_7501    :Can’t place animal here…
+STR_7502    :Area must be fenced in all round, with no footpath inside
+STR_7503    :Animals can’t be placed on a footpath, ride track or entrance
+STR_7504    :Fenced area is too large
+STR_7505    :Too many animals in the park
+STR_7506    :This animal species is not available
+STR_7507    :Can’t remove animal…
+STR_7508    :Animal not found

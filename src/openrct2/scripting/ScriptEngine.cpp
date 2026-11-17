@@ -1669,6 +1669,8 @@ public:
 
 // clang-format off
 const static EnumMap<GameCommand> ActionNameToType = {
+    { "animalplace", GameCommand::placeAnimal },
+    { "animalremove", GameCommand::removeAnimal },
     { "balloonpress", GameCommand::balloonPress },
     { "bannerplace", GameCommand::placeBanner },
     { "bannerremove", GameCommand::removeBanner },
