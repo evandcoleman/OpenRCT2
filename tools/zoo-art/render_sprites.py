@@ -183,6 +183,25 @@ def load_model_objects():
     return {o.name: o for o in bpy.data.objects}
 
 
+JUVENILE_PREFIX = "juvenile_"
+
+
+def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix):
+    """Every animation, frame and direction of the spec at the model's current scale; images named `prefix + anim`."""
+    dirs = spec.get("directions", 4)
+    for anim, a in spec["animations"].items():
+        name = prefix + anim
+        for frame in range(a["frames"]):
+            module.pose(objs, anim, frame, a["frames"])
+            for d in range(a.get("directions", dirs)):
+                yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * (a.get("facing", d))))
+                fname = f"{name}_f{frame:02d}_d{d}.png"
+                render_to(os.path.join(out, fname))
+                manifest["images"].append({"file": fname, "anim": name, "frame": frame, "dir": d,
+                                           "anchorWorld": list(aw), "marker": 0,
+                                           "geometry": geometry_stats(aw, anchor_px)})
+
+
 def run_asset(spec_path, out):
     spec = json.load(open(spec_path))
     name = spec["asset"]
@@ -196,12 +215,12 @@ def run_asset(spec_path, out):
     # its model about the model origin (feet stay on z=0). A number scales uniformly; [sx, sy, sz] lets a wall keep
     # its tile-edge length and change only its height. The .blend keeps the authored size.
     model_scale = parse_model_scale(spec.get("modelScale", 1.0), spec_path)
-    root.scale = tuple(c * k for c, k in zip(root.scale, model_scale))
+    authored_scale = tuple(root.scale)
+    root.scale = tuple(c * k for c, k in zip(authored_scale, model_scale))
     sc = setup_scene(size, flat=False)
     cam = make_camera(size)
     zs, yaw = build_rig(root)
     os.makedirs(out, exist_ok=True)
-    dirs = spec.get("directions", 4)
     manifest = {"asset": name, "kind": spec["kind"], "renderSize": list(size), "anchorPx": list(anchor_px),
                 "footprintTiles": list(tiles), "images": [], "markers": []}
     manifest["modelScale"] = list(model_scale)
@@ -243,16 +262,17 @@ def run_asset(spec_path, out):
     else:
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
         aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
-        for anim, a in spec["animations"].items():
-            for frame in range(a["frames"]):
-                module.pose(objs, anim, frame, a["frames"])
-                for d in range(a.get("directions", dirs)):
-                    yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * (a.get("facing", d))))
-                    fname = f"{anim}_f{frame:02d}_d{d}.png"
-                    render_to(os.path.join(out, fname))
-                    manifest["images"].append({"file": fname, "anim": anim, "frame": frame, "dir": d,
-                                               "anchorWorld": list(aw), "marker": 0,
-                                               "geometry": geometry_stats(aw, anchor_px)})
+        render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix="")
+        # Juveniles (M9, D-1907): the same animations and frames again at the authored juvenile size, named
+        # `juvenile_<anim>`, packaged after the adult set.
+        juvenile = spec.get("juvenile")
+        if juvenile is not None:
+            if spec["kind"] != "animal":
+                raise SystemExit(f"{spec_path}: only animals have a juvenile set")
+            juvenile_scale = parse_model_scale(juvenile.get("modelScale"), spec_path)
+            root.scale = tuple(c * k for c, k in zip(authored_scale, juvenile_scale))
+            manifest["juvenileModelScale"] = list(juvenile_scale)
+            render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix=JUVENILE_PREFIX)
     manifest["zScale"] = Z_SCALE
     with open(os.path.join(out, "manifest.json"), "w") as fh:
         json.dump(manifest, fh, indent=2)

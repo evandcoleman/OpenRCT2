@@ -4,7 +4,8 @@
 
 The truth comes from the model geometry recorded in the render manifest, never from pixels, so
 `test/tests/zoo/ZooSpriteAnchorTests.cpp` can compare what the engine draws (packaged image + offsets)
-against it. Images are listed in packaged table order (frame-major, direction-minor). Coordinates are
+against it. Images are listed in packaged table order (adult animations, then any `juvenile_<anim>` set; each
+frame-major, direction-minor). Coordinates are
 screen px relative to the entity position (the anchor), view rotation 0:
   bbox     [x0, y0, x1, y1]  analytic projection of every model vertex (continuous, exclusive max)
   contacts [[x, y], ...]     projected ground-contact vertices (z = 0)

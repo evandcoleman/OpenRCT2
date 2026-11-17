@@ -10,6 +10,7 @@
     1
   ],
   "modelScale": 0.27,
+  "juvenile": { "modelScale": 0.18 },
   "anchorWorld": [
     0,
     0,

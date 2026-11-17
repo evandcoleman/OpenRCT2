@@ -10,6 +10,7 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <array>
 #include <filesystem>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/object/ObjectFactory.h>
@@ -150,7 +151,8 @@ TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)
     ASSERT_NE(object, nullptr);
     auto* animal = static_cast<AnimalObject*>(object.get());
 
-    constexpr uint32_t kExpected = (8 + 4 + 6) * AnimalObject::kNumViews;
+    // The adult set, then the juvenile set with the same frames (D-1907).
+    constexpr uint32_t kExpected = 2 * (8 + 4 + 6) * AnimalObject::kNumViews;
     EXPECT_EQ(animal->getRequiredImageCount(), kExpected);
     // Plus the dung pile after the frames (D-1408).
     EXPECT_EQ(animal->GetImageTable().GetCount(), kExpected + 1);
@@ -234,6 +236,7 @@ TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
         ASSERT_NE(object, nullptr);
         auto* animal = static_cast<AnimalObject*>(object.get());
         EXPECT_EQ(animal->GetImageTable().GetCount(), animal->getRequiredImageCount() + 1); // + dung pile
+        EXPECT_TRUE(animal->hasJuvenileImages());
         EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
         EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());
     }
@@ -325,4 +328,80 @@ TEST_F(ZooAnimalObject, LifecycleBlockSanitised)
     ASSERT_TRUE(litter.has_value());
     EXPECT_EQ(litter->litterMin, defaults.litterMin);
     EXPECT_EQ(litter->litterMax, defaults.litterMax);
+}
+
+namespace
+{
+    constexpr std::array kAllAnimations = { AnimalAnimation::walk, AnimalAnimation::idle, AnimalAnimation::eat };
+
+    // Every juvenile image lookup equals the adult one: the object has no juvenile set to use.
+    void ExpectJuvenileUsesAdultImages(const AnimalObject& animal)
+    {
+        for (const auto anim : kAllAnimations)
+        {
+            for (uint8_t frame = 0; frame < animal.getFrameCount(anim); frame++)
+            {
+                for (uint8_t view = 0; view < AnimalObject::kNumViews; view++)
+                {
+                    EXPECT_EQ(
+                        animal.getRelativeImage(anim, frame, view, LifeStage::juvenile),
+                        animal.getRelativeImage(anim, frame, view, LifeStage::adult));
+                }
+            }
+        }
+    }
+} // namespace
+
+// The committed juvenile set follows the adult one image for image; elders draw as adults (D-1907).
+TEST_F(ZooAnimalObject, JuvenileSetFollowsTheAdultSet)
+{
+    auto object = LoadCapybara(true);
+    ASSERT_NE(object, nullptr);
+    const auto& animal = *static_cast<AnimalObject*>(object.get());
+    ASSERT_TRUE(animal.hasJuvenileImages());
+    constexpr uint32_t kAdultImages = (8 + 4 + 6) * AnimalObject::kNumViews;
+    for (const auto anim : kAllAnimations)
+    {
+        for (uint8_t frame = 0; frame < animal.getFrameCount(anim); frame++)
+        {
+            for (uint8_t view = 0; view < AnimalObject::kNumViews; view++)
+            {
+                const auto adult = animal.getRelativeImage(anim, frame, view, LifeStage::adult);
+                EXPECT_EQ(animal.getRelativeImage(anim, frame, view, LifeStage::juvenile), adult + kAdultImages);
+                EXPECT_EQ(animal.getRelativeImage(anim, frame, view, LifeStage::elder), adult);
+            }
+        }
+    }
+}
+
+TEST_F(ZooAnimalObject, JuvenileSetMustMatchAdultFrames)
+{
+    // One frame short of the adult walk: the whole set is dropped with a warning, not just the walk.
+    auto shortWalk = LoadMutatedCapybara("juvenile-short-walk", [](json_t& root) {
+        root["properties"]["juvenileAnimations"]["walk"]["frameOffsets"].erase(0);
+    });
+    ASSERT_NE(shortWalk, nullptr);
+    const auto& shortAnimal = *static_cast<AnimalObject*>(shortWalk.get());
+    EXPECT_FALSE(shortAnimal.hasJuvenileImages());
+    ExpectJuvenileUsesAdultImages(shortAnimal);
+    EXPECT_EQ(shortAnimal.getRequiredImageCount(), (8 + 4 + 6) * AnimalObject::kNumViews);
+
+    // A missing animation drops it too; a malformed one does not fail the object.
+    auto noEat = LoadMutatedCapybara("juvenile-no-eat", [](json_t& root) { root["properties"]["juvenileAnimations"].erase("eat"); });
+    ASSERT_NE(noEat, nullptr);
+    EXPECT_FALSE(static_cast<AnimalObject*>(noEat.get())->hasJuvenileImages());
+    auto badOffset = LoadMutatedCapybara("juvenile-bad-offset", [](json_t& root) {
+        root["properties"]["juvenileAnimations"]["idle"]["offset"] = "later";
+    });
+    ASSERT_NE(badOffset, nullptr);
+    EXPECT_FALSE(static_cast<AnimalObject*>(badOffset.get())->hasJuvenileImages());
+}
+
+TEST_F(ZooAnimalObject, JuvenileFallsBackToAdult)
+{
+    auto object = LoadMutatedCapybara("no-juvenile", [](json_t& root) { root["properties"].erase("juvenileAnimations"); });
+    ASSERT_NE(object, nullptr);
+    const auto& animal = *static_cast<AnimalObject*>(object.get());
+    EXPECT_FALSE(animal.hasJuvenileImages());
+    ExpectJuvenileUsesAdultImages(animal);
 }

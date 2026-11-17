@@ -85,10 +85,14 @@ namespace OpenRCT2::Zoo
         std::optional<LifecycleParams> lifecycle;
     };
 
+    using AnimalAnimationSet = std::array<AnimalAnimationFrames, static_cast<size_t>(AnimalAnimation::count)>;
+
     /**
      * An animal species (ObjectType::animal). Images are frame-major, direction-minor:
      * image(anim, frame, view) = offset(anim) + frameOffsets[frame] * 4 + view, where view
      * is the facing direction 0-3 after viewport rotation (tools/zoo-art/README.md).
+     * `properties.juvenileAnimations` (M9, D-1907) is an optional second set for juveniles with the adult's frame
+     * counts; without a valid one, juveniles draw with the adult set. Elders always do.
      */
     class AnimalObject final : public Object
     {
@@ -105,14 +109,22 @@ namespace OpenRCT2::Zoo
         {
             return _species;
         }
-        [[nodiscard]] const AnimalAnimationFrames& getAnimation(AnimalAnimation animation) const;
+        [[nodiscard]] const AnimalAnimationFrames& getAnimation(
+            AnimalAnimation animation, LifeStage stage = LifeStage::adult) const;
+        // The same for every stage: a juvenile set only loads with the adult's frame counts.
         [[nodiscard]] uint8_t getFrameCount(AnimalAnimation animation) const;
+        [[nodiscard]] bool hasJuvenileImages() const
+        {
+            return _juvenileAnimations.has_value();
+        }
         // Images the animations reference: one past the highest image index used.
         [[nodiscard]] uint32_t getRequiredImageCount() const;
         // Image index relative to the object's first image. frame wraps; view is 0-3.
-        [[nodiscard]] uint32_t getRelativeImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const;
+        [[nodiscard]] uint32_t getRelativeImage(
+            AnimalAnimation animation, uint8_t frame, uint8_t view, LifeStage stage = LifeStage::adult) const;
         // Absolute image index once loaded with images, otherwise kImageIndexUndefined.
-        [[nodiscard]] ImageIndex getImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const;
+        [[nodiscard]] ImageIndex getImage(
+            AnimalAnimation animation, uint8_t frame, uint8_t view, LifeStage stage = LifeStage::adult) const;
         // Absolute image of the species' dung pile, or kImageIndexUndefined.
         [[nodiscard]] ImageIndex getDungImage() const;
         // The species name as a string id while loaded (research items and news name it; D-1704).
@@ -123,7 +135,8 @@ namespace OpenRCT2::Zoo
 
     private:
         AnimalSpecies _species;
-        std::array<AnimalAnimationFrames, static_cast<size_t>(AnimalAnimation::count)> _animations;
+        AnimalAnimationSet _animations;
+        std::optional<AnimalAnimationSet> _juvenileAnimations;
         ImageIndex _baseImageIndex{ kImageIndexUndefined };
         StringId _nameStringId{ kStringIdNone };
     };

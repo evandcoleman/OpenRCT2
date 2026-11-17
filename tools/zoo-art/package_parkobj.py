@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zoo_common as zc  # noqa: E402
 import zoo_palette as zp  # noqa: E402
 
+JUVENILE_PREFIX = "juvenile_"
 SPEC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "zoo")
 
 
@@ -79,6 +80,20 @@ def main():
         for slot, anim in (("walk", "walk"), ("idle", "idle"), ("eat", "eat")):
             props["animations"][slot] = {"offset": offsets[anim]["offset"],
                                          "frameOffsets": list(range(offsets[anim]["frames"]))}
+        # Juveniles (M9, D-1907): rendered after the adult set as `juvenile_<anim>`, same frame counts.
+        props.pop("juvenileAnimations", None)
+        juvenile = {slot: f"{JUVENILE_PREFIX}{slot}" for slot in ("walk", "idle", "eat")}
+        if any(anim in offsets for anim in juvenile.values()):
+            missing = [anim for anim in juvenile.values() if anim not in offsets]
+            if missing:
+                raise SystemExit(f"{manifest['asset']}: juvenile set lacks {', '.join(missing)}")
+            for slot, anim in juvenile.items():
+                if offsets[anim]["frames"] != offsets[slot]["frames"]:
+                    raise SystemExit(f"{manifest['asset']}: {anim} has {offsets[anim]['frames']} frames, "
+                                     f"the adult {slot} {offsets[slot]['frames']}")
+            props["juvenileAnimations"] = {slot: {"offset": offsets[anim]["offset"],
+                                                  "frameOffsets": list(range(offsets[anim]["frames"]))}
+                                           for slot, anim in juvenile.items()}
     elif kind == "peep":
         group = obj["animationGroups"][0]["animations"]
         for anim, info in offsets.items():

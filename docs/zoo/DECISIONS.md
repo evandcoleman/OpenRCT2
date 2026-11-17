@@ -1144,6 +1144,30 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   the module recomputes enclosures in the same tick, so an emptied pen dissolves at once (D-102) and welfare
   targets follow the new headcount; the plan said to set `enclosuresDirty`, which would wait a tick. Elders (the
   last `elderShare` of their lifespan) think `elderly`, a new thought after `content` that is not a complaint.
+- **D-1907 (2026-11-17): Juveniles are a second image set in the same object.** A species' `.sprite.json` may carry
+  `juvenile: {modelScale}`, an absolute scale like `modelScale`. `render_sprites.py` renders the same animations
+  again at that size as `juvenile_<anim>`. `package_parkobj.py` packs them after the adult set and writes
+  `properties.juvenileAnimations`; `make_dung.py` still appends the pile last, which moves `dungImage` from 72 to
+  144. `AnimalObject` loads the set only when every animation parses and has the adult's frame count; otherwise it
+  warns and juveniles draw as adults, as they do for a species without the set. Elders always draw as adults.
+  Because frame counts match, `Animal::getImage` swaps sets on the day an animal grows up while keeping its frame,
+  and the animal neither moves nor restarts its animation (traced in `ZooLifecycle.StageChangeKeepsPositionAndFrame`).
+  The verifier runs the same absolute checks on the juvenile frames and adds a floor: the juvenile's height, measured
+  as in D-1601 (tallest view of the idle frames), must be at least 5 px. A per-image floor cannot hold, because an
+  adult meerkat walking side-on is already 4.2 px tall. Scales are about two-thirds of adult height:
+
+  | Species | Juvenile modelScale | Idle height |
+  |---|---|---|
+  | Capybara | 0.23 | 6.3 px |
+  | Flamingo | 0.175 | 8.3 px |
+  | Giant tortoise | 0.19 | 5.5 px |
+  | Meerkat | 0.21 | 5.8 px |
+  | Zebra | 0.18 | 10.0 px |
+
+  The flamingo's legs are sub-pixel at that size. At 0.16, 0.17, 0.185 and 0.2 they rasterise short of the analytic
+  bbox and fail the 1 px bound, as the zebra's ears did at 0.28 in D-1601; 0.175 passes every check. The engine
+  anchor test now covers the juvenile truth entries too: each image is found by animation, stage, frame and view,
+  and the image count equals the required count.
 - **D-1909 (2026-11-17): m1 golden re-baselined at step 4.** `scripted:m1-capybara --days 30 --seed 1` now
   rolls for conception each day for its two eligible females (one `ScenarioRand` draw each until one conceives),
   which shifts every later draw: guest arrivals, happiness, views and the habitat samples that follow from where

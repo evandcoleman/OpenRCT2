@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 
 namespace OpenRCT2::Zoo
@@ -265,35 +266,74 @@ namespace OpenRCT2::Zoo
             return habitat;
         }
 
-        bool ReadAnimation(IReadObjectContext* context, const json_t& animations, const char* name, AnimalAnimationFrames& out)
+        // Parses one animation into `out`; returns why it is unusable, or nothing.
+        std::optional<std::string> ParseAnimation(const json_t& animations, const char* name, AnimalAnimationFrames& out)
         {
             const auto it = animations.find(name);
             if (it == animations.end() || !it->is_object())
-            {
-                LogError(context, std::string("Animal animation '") + name + "' is missing.");
-                return false;
-            }
+                return std::string("animation '") + name + "' is missing.";
             const auto& animation = *it;
             const auto offset = animation.find("offset");
             const auto frames = animation.find("frameOffsets");
             if (offset == animation.end() || !offset->is_number_unsigned() || frames == animation.end() || !frames->is_array()
                 || frames->empty())
             {
-                LogError(context, std::string("Animal animation '") + name + "' needs an offset and frameOffsets.");
-                return false;
+                return std::string("animation '") + name + "' needs an offset and frameOffsets.";
             }
             out.offset = offset->get<uint32_t>();
             out.frameOffsets.clear();
             for (const auto& frame : *frames)
             {
                 if (!frame.is_number_unsigned() || frame.get<uint32_t>() > std::numeric_limits<uint8_t>::max())
-                {
-                    LogError(context, std::string("Animal animation '") + name + "' has an invalid frame offset.");
-                    return false;
-                }
+                    return std::string("animation '") + name + "' has an invalid frame offset.";
                 out.frameOffsets.push_back(frame.get<uint8_t>());
             }
-            return true;
+            return std::nullopt;
+        }
+
+        // Every animation of a set, or why the set is unusable.
+        std::optional<std::string> ParseAnimationSet(const json_t& animations, AnimalAnimationSet& out)
+        {
+            for (size_t i = 0; i < kAnimationNames.size(); i++)
+            {
+                if (auto error = ParseAnimation(animations, kAnimationNames[i], out[i]))
+                    return error;
+            }
+            return std::nullopt;
+        }
+
+        // `properties.juvenileAnimations` (D-1907): optional; dropped with a warning unless every animation parses
+        // and has the adult's frame count, so a stage change never leaves an animation frame out of range.
+        std::optional<AnimalAnimationSet> ReadJuvenileAnimations(
+            IReadObjectContext* context, const json_t& properties, const AnimalAnimationSet& adult)
+        {
+            const auto* juvenile = FindMember(properties, "juvenileAnimations");
+            if (juvenile == nullptr)
+                return std::nullopt;
+            constexpr const char* kSection = "juvenileAnimations";
+            if (!juvenile->is_object())
+            {
+                LogSectionWarning(context, kSection, "must be an object; juveniles use the adult images.");
+                return std::nullopt;
+            }
+            AnimalAnimationSet set;
+            if (auto error = ParseAnimationSet(*juvenile, set))
+            {
+                LogSectionWarning(context, kSection, *error + " Juveniles use the adult images.");
+                return std::nullopt;
+            }
+            for (size_t i = 0; i < set.size(); i++)
+            {
+                if (set[i].frameOffsets.size() != adult[i].frameOffsets.size())
+                {
+                    LogSectionWarning(
+                        context, kSection,
+                        std::string("animation '") + kAnimationNames[i]
+                            + "' must have as many frames as the adult one; juveniles use the adult images.");
+                    return std::nullopt;
+                }
+            }
+            return set;
         }
     } // namespace
 
@@ -357,11 +397,12 @@ namespace OpenRCT2::Zoo
             LogError(context, "Animal object has no animations.");
             return;
         }
-        for (size_t i = 0; i < kAnimationNames.size(); i++)
+        if (auto error = ParseAnimationSet(*animations, _animations))
         {
-            if (!ReadAnimation(context, *animations, kAnimationNames[i], _animations[i]))
-                return;
+            LogError(context, "Animal " + *error);
+            return;
         }
+        _juvenileAnimations = ReadJuvenileAnimations(context, properties, _animations);
 
         PopulateTablesFromJson(context, root);
 
@@ -402,9 +443,10 @@ namespace OpenRCT2::Zoo
         GfxDrawSprite(rt, ImageId(image), ScreenCoordsXY{ width / 2, (height / 2) + 8 });
     }
 
-    const AnimalAnimationFrames& AnimalObject::getAnimation(AnimalAnimation animation) const
+    const AnimalAnimationFrames& AnimalObject::getAnimation(AnimalAnimation animation, LifeStage stage) const
     {
-        return _animations[static_cast<size_t>(animation)];
+        const auto& set = stage == LifeStage::juvenile && _juvenileAnimations.has_value() ? *_juvenileAnimations : _animations;
+        return set[static_cast<size_t>(animation)];
     }
 
     uint8_t AnimalObject::getFrameCount(AnimalAnimation animation) const
@@ -415,17 +457,22 @@ namespace OpenRCT2::Zoo
     uint32_t AnimalObject::getRequiredImageCount() const
     {
         uint32_t required = 0;
-        for (const auto& animation : _animations)
-        {
-            for (auto frame : animation.frameOffsets)
-                required = std::max(required, animation.offset + (frame + 1u) * kNumViews);
-        }
+        const auto addSet = [&required](const AnimalAnimationSet& set) {
+            for (const auto& animation : set)
+            {
+                for (auto frame : animation.frameOffsets)
+                    required = std::max(required, animation.offset + (frame + 1u) * kNumViews);
+            }
+        };
+        addSet(_animations);
+        if (_juvenileAnimations.has_value())
+            addSet(*_juvenileAnimations);
         return required;
     }
 
-    uint32_t AnimalObject::getRelativeImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const
+    uint32_t AnimalObject::getRelativeImage(AnimalAnimation animation, uint8_t frame, uint8_t view, LifeStage stage) const
     {
-        const auto& frames = getAnimation(animation);
+        const auto& frames = getAnimation(animation, stage);
         if (frames.frameOffsets.empty())
             return frames.offset;
         const auto group = frames.frameOffsets[frame % frames.frameOffsets.size()];
@@ -439,10 +486,10 @@ namespace OpenRCT2::Zoo
         return _baseImageIndex + *_species.dungImage;
     }
 
-    ImageIndex AnimalObject::getImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const
+    ImageIndex AnimalObject::getImage(AnimalAnimation animation, uint8_t frame, uint8_t view, LifeStage stage) const
     {
         if (_baseImageIndex == kImageIndexUndefined)
             return kImageIndexUndefined;
-        return _baseImageIndex + getRelativeImage(animation, frame, view);
+        return _baseImageIndex + getRelativeImage(animation, frame, view, stage);
     }
 } // namespace OpenRCT2::Zoo

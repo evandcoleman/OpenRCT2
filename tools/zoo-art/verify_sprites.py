@@ -19,6 +19,10 @@ import zoo_common as zc  # noqa: E402
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 TOL = 1.0  # px
 CENTROID_STEP_MAX = {"walk": 3.0, "walking": 3.0}  # anything else: <= 1 px
+JUVENILE_PREFIX = "juvenile_"
+# px: a juvenile's height, measured as D-1601 measures every species (the tallest view of the idle frames), is at
+# least this, so a young animal is never a speck (D-1907)
+JUVENILE_MIN_HEIGHT = 5.0
 FAILURES = []
 
 
@@ -166,6 +170,25 @@ def scenery_checks(manifest, img, geo, tag):
         check(near(cx, 0.0) and near(cy, 0.0), f"{tag}: ground contacts centred at ({cx:.2f},{cy:.2f}), not the tile centre")
 
 
+def juvenile_checks(manifest, name):
+    """A juvenile set mirrors the adult one frame for frame, and is never a speck: its idle height (analytic geometry,
+    tallest view, as D-1601) is at least JUVENILE_MIN_HEIGHT px."""
+    frames = {}
+    for img in manifest["images"]:
+        frames.setdefault(img["anim"], set()).add((img["frame"], img["dir"]))
+    juveniles = [anim for anim in frames if anim.startswith(JUVENILE_PREFIX)]
+    if not juveniles:
+        return
+    for anim in frames:
+        if anim.startswith(JUVENILE_PREFIX):
+            continue
+        check(frames.get(JUVENILE_PREFIX + anim) == frames[anim], f"{name}/{JUVENILE_PREFIX}{anim}: frames differ from {anim}")
+    idle = [img["geometry"]["bboxRel"] for img in manifest["images"] if img["anim"] == JUVENILE_PREFIX + "idle"]
+    height = max((box[3] - box[1] for box in idle), default=0.0)
+    check(height >= JUVENILE_MIN_HEIGHT, f"{name}/{JUVENILE_PREFIX}idle: height {height:.2f}px < {JUVENILE_MIN_HEIGHT}px")
+    print(f"{name}: juvenile idle height {height:.2f}px")
+
+
 def verify_package(object_dir, manifest):
     """Check the packaged object as the engine reads it: draw each cropped image at anchor + (x, y) and
     compare its footprint with the analytic projection of the model geometry (+-1 px)."""
@@ -207,15 +230,17 @@ def verify_manifest(path, object_dir=None):
         c = sprite_checks(mdir, manifest, img, tag)
         if c is not None:
             track.setdefault((img["anim"], img["dir"]), {})[img["frame"]] = c
-    # (c) per-animation centroid stability per direction
+    # (c) per-animation centroid stability per direction; a juvenile animation has its adult one's limit
     for (anim, d), frames in track.items():
         if manifest["kind"] == "wall":
             continue
         order = sorted(frames)
-        limit = manifest.get("centroidStepMax", {}).get(anim, CENTROID_STEP_MAX.get(anim, 1.0))
+        base = anim[len(JUVENILE_PREFIX):] if anim.startswith(JUVENILE_PREFIX) else anim
+        limit = manifest.get("centroidStepMax", {}).get(base, CENTROID_STEP_MAX.get(base, 1.0))
         for f0, f1 in zip(order, order[1:] + order[:1]):
             step = max(abs(frames[f0][0] - frames[f1][0]), abs(frames[f0][1] - frames[f1][1]))
             check(step <= limit, f"{name}/{anim} dir{d}: centroid jumps {step:.2f}px between frames {f0}->{f1} (limit {limit})")
+    juvenile_checks(manifest, name)
     print(f"{name}: {len(manifest['images'])} images, {len(manifest['markers'])} markers checked")
     if object_dir:
         verify_package(object_dir, manifest)

@@ -156,6 +156,8 @@ namespace OpenRCT2::Zoo
 
         // Image to draw for the given viewport-adjusted facing (0-31, as entity painting passes it).
         [[nodiscard]] ImageIndex getImage(const AnimalObject& species, int32_t imageDirection) const;
+        // The same image relative to the species' first one (drawable without loaded images).
+        [[nodiscard]] uint32_t getRelativeImage(const AnimalObject& species, int32_t imageDirection) const;
 
     private:
         // The common part of create and createNewborn: a sated animal with no lifecycle, idle with no timer yet.

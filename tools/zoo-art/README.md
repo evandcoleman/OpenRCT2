@@ -38,7 +38,7 @@ deterministic: a second run leaves `git status` clean.
 | `zoo_palette.py` | Parses `StandardPalette` from `src/openrct2/drawing/ImageImporter.h` and snaps opaque pixels to its "normal" (non-special, non-remap) entries. |
 | `export_sprite_truth.py` | Writes per-image geometry ground truth (bbox, projected ground contacts) to `test/tests/testdata/zoo/sprite-truth/<id>.json` for the in-engine anchor test. |
 | `contact_sheet.py` | Draws each packaged frame at anchor + offset over the footprint diamond into `docs/zoo/screenshots/art-contact-sheet.png`. |
-| `art/zoo/<asset>.sprite.json`, `.object.json` | Render spec (animations, frame counts, optional `modelScale`) and object template. |
+| `art/zoo/<asset>.sprite.json`, `.object.json` | Render spec (animations, frame counts, optional `modelScale`, optional `juvenile: {modelScale}` for animals) and object template. |
 
 ## Conventions (verified in source)
 
@@ -70,6 +70,16 @@ deterministic: a second run leaves `git status` clean.
   quantises to the palette's "normal" entries (D-503); remap ranges are excluded until recolour masks (M10).
   `test/tests/zoo/ZooSpriteAnchorTests.cpp` loads the committed object in the engine and checks every image
   against the exported geometry truth (PLAN 5.4 #2).
+
+## Juveniles (M9, D-1907)
+
+An animal spec with `juvenile: {modelScale}` is rendered twice: once at `modelScale`, then once more at the
+juvenile scale (absolute, not relative to the adult). The second pass uses the same animations, frames and
+directions, and its images are named `juvenile_<anim>`. The packager appends the juvenile images after the adult
+set and records `properties.juvenileAnimations`. The dung pile still comes last. The verifier runs every check
+below on the juvenile frames, using the adult animation's centroid limit. It also requires the juvenile set to
+mirror the adult one frame for frame, and the juvenile idle height (tallest view, the D-1601 measure) to be at
+least 5 px. The truth export lists the juvenile entries too, so the engine anchor test covers them.
 
 ## What `verify_sprites.py` asserts (per image, tolerance 1 px)
 

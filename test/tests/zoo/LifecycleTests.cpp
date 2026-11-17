@@ -247,3 +247,81 @@ TEST_F(ZooLifecycle, UnsetAnimalsBecomeYoungAdultsOnTheirFirstDay)
     EXPECT_EQ(first->ageDays, params().maturityDays + 1);
     EXPECT_EQ(first->lifespanDays, PlacedLifespan(params(), firstId.ToUnderlying()));
 }
+
+// Growing up switches the image set at the day start without moving the animal or restarting its animation: per
+// tick, the step never exceeds a walk step, the animation and frame carry on, and the drawn image is the same
+// frame and view of the other set (D-1907).
+TEST_F(ZooLifecycle, StageChangeKeepsPositionAndFrame)
+{
+    buildPark();
+    auto* animal = place({ 5, 5 });
+    ASSERT_NE(animal, nullptr);
+    const auto id = animal->id;
+    const auto* species = context->GetObjectManager().GetLoadedObject<AnimalObject>(capybara);
+    ASSERT_NE(species, nullptr);
+    ASSERT_TRUE(species->hasJuvenileImages());
+    animal->ageDays = static_cast<uint16_t>(params().maturityDays - 1);
+    ASSERT_EQ(animal->lifeStage(species), LifeStage::juvenile);
+    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+
+    struct Sample
+    {
+        CoordsXYZ position;
+        AnimalAnimation anim;
+        uint8_t frame;
+        LifeStage stage;
+        uint32_t image;
+    };
+    std::vector<Sample> trace;
+    const auto sample = [&](const Animal& a) {
+        return Sample{ a.getLocation(), a.anim, a.frame, a.lifeStage(species), a.getRelativeImage(*species, a.orientation) };
+    };
+    trace.push_back(sample(*animal));
+    // The next day start is at most a day (528-546 ticks) away.
+    constexpr uint32_t kMaxTicksPerDay = 1024;
+    for (uint32_t t = 0; t < kMaxTicksPerDay && trace.back().stage == LifeStage::juvenile; t++)
+    {
+        tick(1);
+        animal = gameState().entities.getEntity<Animal>(id);
+        ASSERT_NE(animal, nullptr) << "vanished at tick " << t;
+        trace.push_back(sample(*animal));
+    }
+    ASSERT_EQ(trace.back().stage, LifeStage::adult) << "never grew up";
+    // A few more ticks as an adult.
+    for (int t = 0; t < 16; t++)
+    {
+        tick(1);
+        animal = gameState().entities.getEntity<Animal>(id);
+        ASSERT_NE(animal, nullptr);
+        trace.push_back(sample(*animal));
+    }
+
+    for (size_t i = 0; i < trace.size(); i++)
+    {
+        const auto& s = trace[i];
+        SCOPED_TRACE("tick " + std::to_string(i));
+        EXPECT_NE(s.position.x, kLocationNull) << "invisible";
+        if (i == 0)
+            continue;
+        const auto& before = trace[i - 1];
+        const auto step = std::abs(s.position.x - before.position.x) + std::abs(s.position.y - before.position.y);
+        EXPECT_LE(step, walkSpeed);
+        if (s.stage != before.stage)
+        {
+            // The switch itself: same animation, the frame carries on, and only the set changes.
+            EXPECT_EQ(s.anim, before.anim);
+            const auto frames = species->getFrameCount(s.anim);
+            EXPECT_TRUE(s.frame == before.frame || s.frame == (before.frame + 1) % frames)
+                << int(before.frame) << " -> " << int(s.frame);
+            EXPECT_NE(s.image, before.image);
+        }
+    }
+    // Each sample draws its stage's set: the image is that set's for the animation, frame and view it shows.
+    for (const auto& s : trace)
+    {
+        bool matches = false;
+        for (uint8_t view = 0; view < AnimalObject::kNumViews; view++)
+            matches = matches || s.image == species->getRelativeImage(s.anim, s.frame, view, s.stage);
+        EXPECT_TRUE(matches) << "stage " << LifeStageName(s.stage);
+    }
+}

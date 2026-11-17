@@ -141,6 +141,12 @@ namespace OpenRCT2::Zoo
         {
             return static_cast<uint8_t>(std::min<int32_t>(value + amount, Animal::kMaxNeed));
         }
+
+        // The sprite view 0-3 for a paint image direction (0-31).
+        uint8_t ViewFor(int32_t imageDirection)
+        {
+            return static_cast<uint8_t>((imageDirection >> 3) & 3);
+        }
     } // namespace
 
     Animal* Animal::create(GameState_t& gameState, const CoordsXYZ& position, ObjectEntryIndex species, EnclosureId enclosure)
@@ -255,10 +261,15 @@ namespace OpenRCT2::Zoo
         }
     }
 
+    // Juveniles draw with the species' juvenile set when it has one (D-1907); the frame index carries over.
     ImageIndex Animal::getImage(const AnimalObject& species, int32_t imageDirection) const
     {
-        const auto view = static_cast<uint8_t>((imageDirection >> 3) & 3);
-        return species.getImage(anim, frame, view);
+        return species.getImage(anim, frame, ViewFor(imageDirection), lifeStage(&species));
+    }
+
+    uint32_t Animal::getRelativeImage(const AnimalObject& species, int32_t imageDirection) const
+    {
+        return species.getRelativeImage(anim, frame, ViewFor(imageDirection), lifeStage(&species));
     }
 
     void Animal::setState(AnimalState newState, uint16_t timer)
