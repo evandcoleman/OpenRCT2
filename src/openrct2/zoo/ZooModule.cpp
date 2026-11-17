@@ -233,6 +233,11 @@ namespace OpenRCT2::Zoo
         research.add(_research);
     }
 
+    void ZooModule::registerAwards(Sim::AwardRegistry& awards)
+    {
+        awards.add(_awards);
+    }
+
     std::optional<Scenario::ObjectiveStatus> ZooModule::checkObjective(
         const Scenario::Objective& objective, const Park::ParkData&, const GameState_t& gameState) const
     {

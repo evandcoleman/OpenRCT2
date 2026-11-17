@@ -3968,3 +3968,13 @@ STR_7624    :New animals
 STR_7625    :To have at least {COMMA32} animals living in enclosures at the end of {MONTHYEAR_SENTENCE}
 STR_7626    :To have at least {COMMA32} species living in enclosures at the end of {MONTHYEAR_SENTENCE}
 STR_7627    :To have at least {COMMA32} animals living in enclosures and an average animal welfare of at least {COMMA32}% at the end of {MONTHYEAR_SENTENCE}
+STR_7628    :{WINDOW_COLOUR_2}Best zoo award
+STR_7629    :{WINDOW_COLOUR_2}Best animal care award
+STR_7630    :{WINDOW_COLOUR_2}Worst animal care award
+STR_7631    :{WINDOW_COLOUR_2}Best animal variety award
+STR_7632    :{WINDOW_COLOUR_2}Most loved animals award
+STR_7633    :{TOPAZ}Your zoo has received an award for being ‘The best zoo in the country’!
+STR_7634    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best animal care in the country’!
+STR_7635    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the worst animal care in the country’!
+STR_7636    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best variety of animals in the country’!
+STR_7637    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the most loved animals in the country’!

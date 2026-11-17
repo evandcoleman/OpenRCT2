@@ -12,6 +12,7 @@
 #include "../actions/GameActionRunner.h"
 #include "../object/ObjectTypes.h"
 #include "../sim/SimModule.h"
+#include "awards/ZooAwards.h"
 #include "guest/EnclosureAttractionProvider.h"
 #include "research/AnimalResearch.h"
 
@@ -62,6 +63,7 @@ namespace OpenRCT2::Zoo
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
         // Species as research items (D-1704).
         void registerResearch(Sim::ResearchRegistry& research) override;
+        void registerAwards(Sim::AwardRegistry& awards) override;
         [[nodiscard]] std::optional<Scenario::ObjectiveStatus> checkObjective(
             const Scenario::Objective& objective, const Park::ParkData& park, const GameState_t& gameState) const override;
         bool formatObjective(const Scenario::Objective& objective, Formatter& ft) const override;
@@ -73,6 +75,7 @@ namespace OpenRCT2::Zoo
         SpeciesLookup _speciesLookup;
         EnclosureAttractionProvider _attractions;
         AnimalResearchProvider _research;
+        ZooAwardProvider _awards;
         GameActions::ExecuteListenerSubscription _actionListener;
     };
 } // namespace OpenRCT2::Zoo
