@@ -20,7 +20,7 @@
 #include "../actions/scenery/LargeSceneryRemoveAction.h"
 #include "../actions/scenery/WallRemoveAction.h"
 #include "../core/EnumUtils.hpp"
-#include "../entity/Duck.h"
+#include "../entity/EntityTypeRegistry.h"
 #include "../zoo/entity/Animal.h"
 #include "../entity/EntityTweener.h"
 #include "../entity/JumpingFountain.h"
@@ -2238,16 +2238,6 @@ namespace OpenRCT2
                         }
                         break;
                     }
-                    case EntityType::duck:
-                    {
-                        auto duck = entity->as<Duck>();
-                        if (duck != nullptr)
-                        {
-                            duck->targetX += amountToMove.x;
-                            duck->targetY += amountToMove.y;
-                        }
-                        break;
-                    }
                     case EntityType::animal:
                     {
                         auto animal = entity->as<Zoo::Animal>();
@@ -2266,7 +2256,12 @@ namespace OpenRCT2
                         break;
                     }
                     default:
+                    {
+                        const auto* descriptor = FindEntityTypeDescriptor(entityType);
+                        if (descriptor != nullptr && descriptor->shiftLocation != nullptr)
+                            descriptor->shiftLocation(*entity, amountToMove);
                         break;
+                    }
                 }
                 if (entityType == EntityType::staff)
                 {

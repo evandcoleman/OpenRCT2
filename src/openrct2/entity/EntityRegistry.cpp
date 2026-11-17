@@ -24,7 +24,7 @@
 #include "../ride/Vehicle.h"
 #include "../world/Map.h"
 #include "Balloon.h"
-#include "Duck.h"
+#include "EntityTypeRegistry.h"
 #include "../zoo/entity/Animal.h"
 #include "EntityTweener.h"
 #include "JumpingFountain.h"
@@ -59,7 +59,7 @@ namespace OpenRCT2
         return entity.spatialIndex & ~kSpatialIndexDirtyMask;
     }
 
-    static constexpr bool EntityTypeIsMiscEntity(const EntityType type)
+    static bool EntityTypeIsMiscEntity(const EntityType type)
     {
         switch (type)
         {
@@ -71,10 +71,12 @@ namespace OpenRCT2
             case EntityType::explosionFlare:
             case EntityType::jumpingFountain:
             case EntityType::balloon:
-            case EntityType::duck:
                 return true;
             default:
-                return false;
+            {
+                const auto* descriptor = FindEntityTypeDescriptor(type);
+                return descriptor != nullptr && descriptor->isMisc;
+            }
         }
     }
 
@@ -209,6 +211,11 @@ namespace OpenRCT2
         ChecksumStream ms(checksum.raw);
         DataSerialiser ds(true, ms);
         networkSerialiseEntityTypes<Guest, Staff, Vehicle, Litter, Zoo::Animal>(ds);
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
+        {
+            if (descriptor->isChecksummed)
+                forEachEntityOfType(descriptor->type, [&](EntityBase& entity) { descriptor->serialise(entity, ds); });
+        }
 
         return checksum;
     }
@@ -261,9 +268,14 @@ namespace OpenRCT2
         uint16_t count = 0;
         for (auto id : { EntityType::steamParticle, EntityType::moneyEffect, EntityType::crashedVehicleParticle,
                          EntityType::explosionCloud, EntityType::crashSplash, EntityType::explosionFlare,
-                         EntityType::jumpingFountain, EntityType::balloon, EntityType::duck })
+                         EntityType::jumpingFountain, EntityType::balloon })
         {
             count += getEntityListCount(id);
+        }
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
+        {
+            if (descriptor->isMisc)
+                count += getEntityListCount(descriptor->type);
         }
         return count;
     }
@@ -354,7 +366,12 @@ namespace OpenRCT2
 
         miscUpdateAllTypes<
             SteamParticle, MoneyEffect, VehicleCrashParticle, ExplosionCloud, CrashSplashParticle, ExplosionFlare,
-            JumpingFountain, Balloon, Duck>();
+            JumpingFountain, Balloon>();
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
+        {
+            if (descriptor->isMisc)
+                forEachEntityOfType(descriptor->type, descriptor->update);
+        }
     }
 
     void EntityRegistry::updateMoneyEffect()
@@ -470,13 +487,17 @@ namespace OpenRCT2
             entityRemove(balloon);
             removed++;
         }
-        for (auto* duck : EntityList<Duck>())
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
         {
-            if (duck->isFlying())
-            {
-                entityRemove(duck);
-                removed++;
-            }
+            if (descriptor->isFloating == nullptr)
+                continue;
+            forEachEntityOfType(descriptor->type, [&](EntityBase& entity) {
+                if (descriptor->isFloating(entity))
+                {
+                    entityRemove(&entity);
+                    removed++;
+                }
+            });
         }
         for (auto* money : EntityList<MoneyEffect>())
         {

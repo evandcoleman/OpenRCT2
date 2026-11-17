@@ -11,6 +11,7 @@
 
 #include "../drawing/LightFX.h"
 #include "../entity/EntityList.h"
+#include "../entity/EntityTypeRegistry.h"
 #include "../entity/Staff.h"
 #include "../interface/Viewport.h"
 #include "../profiling/Profiling.h"
@@ -21,7 +22,6 @@
 #include "Paint.h"
 #include "entity/Paint.Balloon.h"
 #include "entity/Paint.CrashSplashParticle.h"
-#include "entity/Paint.Duck.h"
 #include "entity/Paint.ExplosionCloud.h"
 #include "entity/Paint.ExplosionFlare.h"
 #include "entity/Paint.Guest.h"
@@ -170,9 +170,6 @@ void EntityPaintSetup(PaintSession& session, const CoordsXY& pos)
             case EntityType::balloon:
                 PaintBalloon(session, *entity->cast<Balloon>(), image_direction);
                 break;
-            case EntityType::duck:
-                PaintDuck(session, *entity->cast<Duck>(), image_direction);
-                break;
             case EntityType::animal:
                 Zoo::PaintAnimal(session, *entity->cast<Zoo::Animal>(), image_direction);
                 break;
@@ -180,7 +177,10 @@ void EntityPaintSetup(PaintSession& session, const CoordsXY& pos)
                 PaintLitter(session, *entity->cast<Litter>(), image_direction);
                 break;
             default:
-                assert(false);
+                if (const auto* descriptor = FindEntityTypeDescriptor(entity->type))
+                    descriptor->paint(session, *entity, image_direction);
+                else
+                    assert(false);
                 break;
         }
     }

@@ -90,6 +90,22 @@ namespace OpenRCT2
 
         EntityBase* tryGetEntity(EntityId spriteIndex);
 
+        /**
+         * Calls fn(EntityBase&) for every entity of `type`, in list order, the way EntityList<T>
+         * does: the next id is fetched before fn runs, so fn may remove the entity it was given.
+         */
+        template<typename TFn>
+        void forEachEntityOfType(EntityType type, TFn&& fn)
+        {
+            const auto& list = getEntityList(type);
+            for (auto it = list.begin(); it != list.end();)
+            {
+                auto* entity = tryGetEntity(*it++);
+                if (entity != nullptr && entity->type == type)
+                    fn(*entity);
+            }
+        }
+
         template<typename T>
         T* tryGetEntity(EntityId entityId)
         {

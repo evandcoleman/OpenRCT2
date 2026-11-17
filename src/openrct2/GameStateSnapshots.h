@@ -11,6 +11,7 @@
 
 #include "core/DataSerialiser.h"
 
+#include <cstring>
 #include <memory>
 #include <string>
 
@@ -42,6 +43,22 @@ struct GameStateSpriteChange
 
     std::vector<Diff> diffs;
 };
+
+/**
+ * Records a diff in `changeData` when `field` differs between `spriteBase` and `spriteCmp`
+ * (both of type `struc`). For entity-type descriptors' compareSnapshot hooks.
+ */
+#define GAME_STATE_COMPARE_FIELD(struc, field)                                                                                            \
+    if (std::memcmp(&spriteBase.field, &spriteCmp.field, sizeof(struc::field)) != 0)                                           \
+    {                                                                                                                          \
+        uint64_t valA = 0;                                                                                                     \
+        uint64_t valB = 0;                                                                                                     \
+        std::memcpy(&valA, &spriteBase.field, sizeof(struc::field));                                                           \
+        std::memcpy(&valB, &spriteCmp.field, sizeof(struc::field));                                                            \
+        uintptr_t offset = reinterpret_cast<uintptr_t>(&spriteBase.field) - reinterpret_cast<uintptr_t>(&spriteBase);          \
+        changeData.diffs.push_back(                                                                                            \
+            GameStateSpriteChange::Diff{ static_cast<size_t>(offset), sizeof(struc::field), #struc, #field, valA, valB });     \
+    }
 
 struct GameStateCompareData
 {

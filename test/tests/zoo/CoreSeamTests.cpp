@@ -1,0 +1,110 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// The M3 core seams (PLAN 1.6): registries through which a sim module adds entity types,
+// staff types, game actions and object types without the core naming them.
+
+#include "ZooTestFixture.h"
+
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/core/MemoryStream.h>
+#include <openrct2/entity/Duck.h>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/EntityTypeRegistry.h>
+#include <openrct2/park/ParkFile.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <stdexcept>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::ZooTest;
+
+TEST(ZooSeamEntityTypes, RegistryKeepsOneDescriptorPerTypeInIdOrder)
+{
+    EntityTypeRegistry registry;
+    constexpr EntityTypeDescriptor kLater{ .type = EntityType::animal };
+    constexpr EntityTypeDescriptor kEarlier{ .type = EntityType::duck };
+    constexpr EntityTypeDescriptor kClash{ .type = EntityType::duck };
+
+    registry.add(kLater);
+    registry.add(kEarlier);
+    registry.add(kEarlier); // a second Context registering the same module is fine
+
+    ASSERT_EQ(registry.all().size(), 2u);
+    EXPECT_EQ(registry.all()[0], &kEarlier);
+    EXPECT_EQ(registry.all()[1], &kLater);
+    EXPECT_EQ(registry.find(EntityType::duck), &kEarlier);
+    EXPECT_EQ(registry.find(EntityType::guest), nullptr);
+    EXPECT_THROW(registry.add(kClash), std::logic_error);
+}
+
+TEST(ZooSeamEntityTypes, DuckIsACoreDescriptorType)
+{
+    const auto* duck = FindEntityTypeDescriptor(EntityType::duck);
+    ASSERT_NE(duck, nullptr);
+    EXPECT_TRUE(duck->isMisc);
+    EXPECT_FALSE(duck->isChecksummed);
+    EXPECT_EQ(duck->scriptName, "duck");
+    EXPECT_EQ(FindEntityTypeDescriptor(EntityType::guest), nullptr) << "upstream types keep their switch cases";
+}
+
+class ZooSeamDuck : public ZooTestFixture
+{
+protected:
+    void buildPark()
+    {
+        seed();
+        auto result = Zoo::ScriptedParkBuilder(gameState(), *context).map(32, 32).flatLand(14).ownAll().finish();
+        ASSERT_TRUE(result.success) << result.error;
+    }
+
+    std::vector<Duck> ducks()
+    {
+        std::vector<Duck> result;
+        for (auto* duck : EntityList<Duck>())
+            result.push_back(*duck);
+        return result;
+    }
+};
+
+TEST_F(ZooSeamDuck, DucksUpdateAsMiscAndSurviveSaveAndLoad)
+{
+    buildPark();
+    Duck::create({ 16 * 32, 16 * 32 });
+    ASSERT_EQ(ducks().size(), 1u);
+    EXPECT_EQ(gameState().entities.getMiscEntityCount(), 1u);
+
+    const auto before = ducks().front();
+    tick(3);
+    const auto after = ducks().front();
+    EXPECT_NE(after.frame, before.frame) << "updateAllMiscEntities reaches the duck through its descriptor";
+
+    MemoryStream ms;
+    ParkFileExporter().Export(gameState(), ms, 0);
+    ms.SetPosition(0);
+    ASSERT_TRUE(context->LoadParkFromStream(&ms, ""));
+    const auto loaded = ducks();
+    ASSERT_EQ(loaded.size(), 1u);
+    EXPECT_EQ(loaded.front().id, after.id);
+    EXPECT_EQ(loaded.front().frame, after.frame);
+    EXPECT_EQ(loaded.front().targetX, after.targetX);
+    EXPECT_EQ(loaded.front().targetY, after.targetY);
+    EXPECT_EQ(loaded.front().state, after.state);
+}
+
+TEST_F(ZooSeamDuck, FlyingDucksAreFloatingEntities)
+{
+    buildPark();
+    Duck::create({ 16 * 32, 16 * 32 });
+    ASSERT_TRUE(EntityList<Duck>().begin() != EntityList<Duck>().end());
+    ASSERT_TRUE((*EntityList<Duck>().begin())->isFlying());
+
+    EXPECT_EQ(gameState().entities.removeFloatingEntities(), 1u);
+    EXPECT_TRUE(ducks().empty());
+}

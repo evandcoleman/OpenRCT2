@@ -12,7 +12,7 @@
 #include "Diagnostic.h"
 #include "core/CircularBuffer.h"
 #include "entity/Balloon.h"
-#include "entity/Duck.h"
+#include "entity/EntityTypeRegistry.h"
 #include "zoo/entity/Animal.h"
 #include "entity/EntityList.h"
 #include "entity/EntityRegistry.h"
@@ -74,6 +74,19 @@ struct GameStateSnapshot_t
         return (EntitySizeCheck<T>(ds) && ...);
     }
 
+    // The size check for types with a descriptor, in id order.
+    bool DescriptorEntitiesSizeCheck(DataSerialiser& ds)
+    {
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
+        {
+            uint32_t size = descriptor->size;
+            ds << size;
+            if (ds.isLoading() && size != descriptor->size)
+                return false;
+        }
+        return true;
+    }
+
     // Must pass a function that can access the sprite.
     void SerialiseSprites(std::function<EntitySnapshot*(EntityId)> getEntity, const size_t numSprites, bool saving)
     {
@@ -101,7 +114,8 @@ struct GameStateSnapshot_t
 
         // Encodes and checks the size of each of the entity so that we
         // can fail gracefully when fields added/removed
-        if (!EntitiesSizeCheck<Vehicle, Guest, Staff, Litter, MoneyEffect, Balloon, Duck, JumpingFountain, SteamParticle, Zoo::Animal>(ds))
+        if (!EntitiesSizeCheck<Vehicle, Guest, Staff, Litter, MoneyEffect, Balloon, JumpingFountain, SteamParticle, Zoo::Animal>(ds)
+            || !DescriptorEntitiesSizeCheck(ds))
         {
             LOG_ERROR("Entity index corrupted!");
             return;
@@ -148,9 +162,6 @@ struct GameStateSnapshot_t
                 case EntityType::balloon:
                     reinterpret_cast<Balloon&>(sprite).serialise(ds);
                     break;
-                case EntityType::duck:
-                    reinterpret_cast<Duck&>(sprite).serialise(ds);
-                    break;
                 case EntityType::animal:
                     reinterpret_cast<Zoo::Animal&>(sprite).serialise(ds);
                     break;
@@ -163,6 +174,8 @@ struct GameStateSnapshot_t
                 case EntityType::null:
                     break;
                 default:
+                    if (const auto* descriptor = FindEntityTypeDescriptor(sprite.base.type))
+                        descriptor->serialise(sprite.base, ds);
                     break;
             }
         }
@@ -234,17 +247,7 @@ struct GameStateSnapshots final : public IGameStateSnapshots
         return spriteList;
     }
 
-#define COMPARE_FIELD(struc, field)                                                                                            \
-    if (std::memcmp(&spriteBase.field, &spriteCmp.field, sizeof(struc::field)) != 0)                                           \
-    {                                                                                                                          \
-        uint64_t valA = 0;                                                                                                     \
-        uint64_t valB = 0;                                                                                                     \
-        std::memcpy(&valA, &spriteBase.field, sizeof(struc::field));                                                           \
-        std::memcpy(&valB, &spriteCmp.field, sizeof(struc::field));                                                            \
-        uintptr_t offset = reinterpret_cast<uintptr_t>(&spriteBase.field) - reinterpret_cast<uintptr_t>(&spriteBase);          \
-        changeData.diffs.push_back(                                                                                            \
-            GameStateSpriteChange::Diff{ static_cast<size_t>(offset), sizeof(struc::field), #struc, #field, valA, valB });     \
-    }
+#define COMPARE_FIELD GAME_STATE_COMPARE_FIELD
 
     void CompareSpriteDataCommon(
         const EntityBase& spriteBase, const EntityBase& spriteCmp, GameStateSpriteChange& changeData) const
@@ -510,13 +513,6 @@ struct GameStateSnapshots final : public IGameStateSnapshots
         COMPARE_FIELD(VehicleCrashParticle, accelerationZ);
     }
 
-    void CompareSpriteDataDuck(const Duck& spriteBase, const Duck& spriteCmp, GameStateSpriteChange& changeData) const
-    {
-        COMPARE_FIELD(Duck, frame);
-        COMPARE_FIELD(Duck, targetX);
-        COMPARE_FIELD(Duck, targetY);
-        COMPARE_FIELD(Duck, state);
-    }
 
     void CompareSpriteDataBalloon(const Balloon& spriteBase, const Balloon& spriteCmp, GameStateSpriteChange& changeData) const
     {
@@ -619,14 +615,15 @@ struct GameStateSnapshots final : public IGameStateSnapshots
                     CompareSpriteDataBalloon(
                         static_cast<const Balloon&>(spriteBase.base), static_cast<const Balloon&>(spriteCmp.base), changeData);
                     break;
-                case EntityType::duck:
-                    CompareSpriteDataDuck(
-                        static_cast<const Duck&>(spriteBase.base), static_cast<const Duck&>(spriteCmp.base), changeData);
-                    break;
                 case EntityType::null:
                     break;
                 default:
+                {
+                    const auto* descriptor = FindEntityTypeDescriptor(spriteBase.base.type);
+                    if (descriptor != nullptr && descriptor->compareSnapshot != nullptr)
+                        descriptor->compareSnapshot(spriteBase.base, spriteCmp.base, changeData);
                     break;
+                }
             }
         }
     }
@@ -718,11 +715,11 @@ struct GameStateSnapshots final : public IGameStateSnapshots
                 return "Misc: Jumping fountain";
             case EntityType::balloon:
                 return "Misc: Balloon";
-            case EntityType::duck:
-                return "Misc: Duck";
             case EntityType::animal:
                 return "Animal";
             default:
+                if (const auto* descriptor = FindEntityTypeDescriptor(type))
+                    return descriptor->snapshotName;
                 break;
         }
         return "Unknown";

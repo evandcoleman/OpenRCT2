@@ -12,6 +12,7 @@
 #include "../core/DataSerialiser.h"
 #include "../core/Guard.hpp"
 #include "../interface/Viewport.h"
+#include "EntityTypeRegistry.h"
 
 namespace OpenRCT2
 {
@@ -39,9 +40,6 @@ namespace OpenRCT2
             case EntityType::jumpingFountain:
                 maxZoom = ZoomLevel{ 0 };
                 break;
-            case EntityType::duck:
-                maxZoom = ZoomLevel{ 1 };
-                break;
             case EntityType::animal:
                 maxZoom = ZoomLevel{ 2 };
                 break;
@@ -57,6 +55,8 @@ namespace OpenRCT2
                 maxZoom = ZoomLevel{ 0 };
                 break;
             default:
+                if (const auto* descriptor = FindEntityTypeDescriptor(type))
+                    maxZoom = ZoomLevel{ descriptor->invalidateMaxZoom };
                 break;
         }
 

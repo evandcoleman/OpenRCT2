@@ -76,7 +76,7 @@ static constexpr uint8_t kDuckAnimationFlyAway[] =
         return type == EntityType::duck;
     }
 
-    bool Duck::isFlying()
+    bool Duck::isFlying() const
     {
         return this->state == DuckState::flyAway || this->state == DuckState::flyToWater;
     }

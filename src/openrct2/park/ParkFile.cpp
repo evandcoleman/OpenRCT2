@@ -25,7 +25,7 @@
 #include "../core/String.hpp"
 #include "../drawing/Drawing.Screen.h"
 #include "../entity/Balloon.h"
-#include "../entity/Duck.h"
+#include "../entity/EntityTypeRegistry.h"
 #include "../entity/EntityList.h"
 #include "../entity/EntityRegistry.h"
 #include "../entity/JumpingFountain.h"
@@ -2299,6 +2299,10 @@ namespace OpenRCT2
         template<typename... T>
         void ReadEntitiesOfTypes(GameState_t& gameState, OrcaStream& os, OrcaStream::ChunkStream& cs);
 
+        // Entity types with a descriptor, after the core types, in id order (PLAN 1.6 M3).
+        void WriteDescriptorEntities(GameState_t& gameState, OrcaStream& os, OrcaStream::ChunkStream& cs);
+        void ReadDescriptorEntities(GameState_t& gameState, OrcaStream& os, OrcaStream::ChunkStream& cs);
+
         void ReadWriteEntitiesChunk(GameState_t& gameState, OrcaStream& os);
 
         static void ReadWriteStringTable(OrcaStream::ChunkStream& cs, std::string& value, const std::string_view lcode)
@@ -2755,16 +2759,6 @@ namespace OpenRCT2
     }
 
     template<>
-    void ParkFile::ReadWriteEntity(OrcaStream& os, OrcaStream::ChunkStream& cs, Duck& duck)
-    {
-        ReadWriteEntityCommon(cs, duck);
-        cs.readWrite(duck.frame);
-        cs.readWrite(duck.targetX);
-        cs.readWrite(duck.targetY);
-        cs.readWrite(duck.state);
-    }
-
-    template<>
     void ParkFile::ReadWriteEntity(OrcaStream& os, OrcaStream::ChunkStream& cs, Litter& entity)
     {
         ReadWriteEntityCommon(cs, entity);
@@ -2855,6 +2849,53 @@ namespace OpenRCT2
         (ReadEntitiesOfType<T>(gameState, os, cs), ...);
     }
 
+    void ParkFile::WriteDescriptorEntities(GameState_t& gameState, OrcaStream& os, OrcaStream::ChunkStream& cs)
+    {
+        auto& entities = gameState.entities;
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
+        {
+            // Same layout as WriteEntitiesOfType: type, count, then (id, fields) per entity.
+            uint16_t count = 0;
+            entities.forEachEntityOfType(descriptor->type, [&count](EntityBase&) { count++; });
+            cs.write(descriptor->type);
+            cs.write(count);
+            entities.forEachEntityOfType(descriptor->type, [&](EntityBase& entity) {
+                cs.write(entity.id);
+                ReadWriteEntityCommon(cs, entity);
+                descriptor->readWriteParkFile(os, cs, entity);
+            });
+        }
+    }
+
+    void ParkFile::ReadDescriptorEntities(GameState_t& gameState, OrcaStream& os, OrcaStream::ChunkStream& cs)
+    {
+        const auto version = os.getHeader().targetVersion;
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
+        {
+            if (version < descriptor->parkFileMinVersion)
+                continue;
+
+            [[maybe_unused]] auto t = cs.read<EntityType>();
+            assert(t == descriptor->type);
+            auto count = cs.read<uint16_t>();
+            for (auto i = 0; i < count; ++i)
+            {
+                Entity_t placeholder{};
+
+                auto index = cs.read<EntityId>();
+                auto* entity = gameState.entities.createEntityAt(index, descriptor->type);
+                if (entity == nullptr)
+                {
+                    // Unable to allocate entity
+                    entity = &placeholder.base;
+                    entity->type = descriptor->type;
+                }
+                ReadWriteEntityCommon(cs, *entity);
+                descriptor->readWriteParkFile(os, cs, *entity);
+            }
+        }
+    }
+
     void ParkFile::ReadWriteEntitiesChunk(GameState_t& gameState, OrcaStream& os)
     {
         os.readWriteChunk(ParkFileChunkType::entities, [this, &gameState, &os](OrcaStream::ChunkStream& cs) {
@@ -2868,7 +2909,8 @@ namespace OpenRCT2
             {
                 ReadEntitiesOfTypes<
                     Vehicle, Guest, Staff, Litter, SteamParticle, MoneyEffect, VehicleCrashParticle, ExplosionCloud,
-                    CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon, Duck>(gameState, os, cs);
+                    CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon>(gameState, os, cs);
+                ReadDescriptorEntities(gameState, os, cs);
 
                 auto version = os.getHeader().targetVersion;
                 if (version >= kAnimalEntitiesVersion)
@@ -2884,7 +2926,9 @@ namespace OpenRCT2
             {
                 WriteEntitiesOfTypes<
                     Vehicle, Guest, Staff, Litter, SteamParticle, MoneyEffect, VehicleCrashParticle, ExplosionCloud,
-                    CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon, Duck, Zoo::Animal>(gameState, os, cs);
+                    CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon>(gameState, os, cs);
+                WriteDescriptorEntities(gameState, os, cs);
+                WriteEntitiesOfTypes<Zoo::Animal>(gameState, os, cs);
             }
         });
     }

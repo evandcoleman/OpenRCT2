@@ -12,6 +12,7 @@
     #include "ScEntity.hpp"
 
     #include "../../../GameState.h"
+    #include "../../../entity/EntityTypeRegistry.h"
 
 namespace OpenRCT2::Scripting
 {
@@ -47,8 +48,6 @@ namespace OpenRCT2::Scripting
                     return "explosion_flare";
                 case EntityType::balloon:
                     return "balloon";
-                case EntityType::duck:
-                    return "duck";
                 case EntityType::animal:
                     return "animal";
                 case EntityType::jumpingFountain:
@@ -58,6 +57,8 @@ namespace OpenRCT2::Scripting
                 case EntityType::null:
                     return "unknown";
                 default:
+                    if (const auto* descriptor = FindEntityTypeDescriptor(entity->type))
+                        return std::string(descriptor->scriptName);
                     break;
             }
         }
@@ -172,7 +173,6 @@ namespace OpenRCT2::Scripting
                 case EntityType::explosionFlare:
                 case EntityType::jumpingFountain:
                 case EntityType::balloon:
-                case EntityType::duck:
                 case EntityType::litter:
                 case EntityType::animal:
                     getGameState().entities.entityRemove(entity);
@@ -180,6 +180,8 @@ namespace OpenRCT2::Scripting
                 case EntityType::null:
                     break;
                 default:
+                    if (FindEntityTypeDescriptor(entity->type) != nullptr)
+                        getGameState().entities.entityRemove(entity);
                     break;
             }
         }

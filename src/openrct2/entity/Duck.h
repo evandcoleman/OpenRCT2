@@ -16,6 +16,7 @@ struct CoordsXY;
 namespace OpenRCT2
 {
     class DataSerialiser;
+    struct EntityTypeDescriptor;
 
     struct Duck : EntityBase
     {
@@ -38,7 +39,7 @@ namespace OpenRCT2
         void press();
         void update();
         uint32_t getFrameImage(int32_t direction) const;
-        bool isFlying();
+        bool isFlying() const;
         void remove();
         void serialise(DataSerialiser& stream);
 
@@ -49,4 +50,7 @@ namespace OpenRCT2
         void updateDoubleDrink();
         void updateFlyAway();
     };
+
+    // The duck's entry in the entity-type registry (DuckEntityType.cpp).
+    const EntityTypeDescriptor& GetDuckEntityTypeDescriptor();
 } // namespace OpenRCT2
