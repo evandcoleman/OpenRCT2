@@ -20,15 +20,17 @@
 
 namespace OpenRCT2
 {
+    class OrcaStream;
     struct GameState_t;
-}
+} // namespace OpenRCT2
 
 /**
  * Generic park-sim extension seam. A module (the zoo, later a water park or ski
  * resort) plugs game logic into the core without the core knowing about it:
  *  - per-tick update, called from the game logic tick after misc entities;
  *  - per-game state kept in GameState_t::modules, wiped on every new game or load;
- *  - lifecycle hooks for a reset (new map) and after a park has been loaded.
+ *  - lifecycle hooks for a reset (new map) and after a park has been loaded;
+ *  - its own park-file chunk, read and written after the core chunks.
  * Nothing here may name a specific module.
  */
 namespace OpenRCT2::Sim
@@ -91,6 +93,16 @@ namespace OpenRCT2::Sim
         // After a park has been loaded and the core has finished its own load set-up.
         virtual void onPostLoad(GameState_t& gameState) = 0;
 
+        /**
+         * Reads or writes the module's park-file chunk (os.readWriteChunk with an id the core does
+         * not use; 0x40-0x7F are left for modules). Runs after every core chunk, in registration
+         * order, on save and on load. On load the tiles chunk has already reset GameState_t::modules,
+         * so a file without the chunk leaves the module's fresh state. Throw to refuse a file.
+         */
+        virtual void readWriteChunk(OrcaStream&, GameState_t&)
+        {
+        }
+
         // Called once when the module is added: register attraction providers it owns.
         virtual void registerAttractions(AttractionRegistry&)
         {
@@ -116,6 +128,7 @@ namespace OpenRCT2::Sim
         void tick(GameState_t& gameState);
         void reset(GameState_t& gameState);
         void postLoad(GameState_t& gameState);
+        void readWriteChunks(OrcaStream& os, GameState_t& gameState);
         // Sum over modules, in registration order.
         [[nodiscard]] AttractionContribution attractionContribution(const GameState_t& gameState) const;
 

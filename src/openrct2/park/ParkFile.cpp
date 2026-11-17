@@ -49,6 +49,7 @@
 #include "../scenario/Scenario.h"
 #include "../scenario/ScenarioRepository.h"
 #include "../scripting/ScriptEngine.h"
+#include "../sim/SimModule.h"
 #include "../ui/WindowManager.h"
 #include "../world/Entrance.h"
 #include "../world/Map.h"
@@ -62,6 +63,7 @@
 #include "../world/tile_element/SurfaceElement.h"
 #include "../world/tile_element/TrackElement.h"
 #include "../world/tile_element/WallElement.h"
+#include "../zoo/entity/Animal.h"
 #include "Legacy.h"
 #include "ParkPreview.h"
 
@@ -99,6 +101,7 @@ namespace OpenRCT2
         restrictedObjects       = 0x37,
         pluginStorage           = 0x38,
         preview                 = 0x39,
+//      0x40-0x7F: sim-module chunks (ISimModule::readWriteChunk; the zoo uses 0x40)
         packedObjects           = 0x80
         // clang-format on
     };
@@ -180,6 +183,7 @@ namespace OpenRCT2
             ReadWriteCheatsChunk(gameState, os);
             ReadWriteRestrictedObjectsChunk(gameState, os);
             ReadWritePluginStorageChunk(gameState, os);
+            ReadWriteModuleChunks(gameState, os);
 
             auto targetVersion = os.getHeader().targetVersion;
 
@@ -222,6 +226,7 @@ namespace OpenRCT2
             ReadWriteCheatsChunk(gameState, os);
             ReadWriteRestrictedObjectsChunk(gameState, os);
             ReadWritePluginStorageChunk(gameState, os);
+            ReadWriteModuleChunks(gameState, os);
             ReadWritePreviewChunk(gameState, os);
             ReadWritePackedObjectsChunk(os);
         }
@@ -556,6 +561,13 @@ namespace OpenRCT2
                     }
                 });
             }
+        }
+
+        // After every core chunk: each registered sim module reads or writes its own chunk.
+        static void ReadWriteModuleChunks(GameState_t& gameState, OrcaStream& os)
+        {
+            if (auto* context = GetContext(); context != nullptr)
+                context->GetSimModules().readWriteChunks(os, gameState);
         }
 
         void ReadWriteScenarioChunk(GameState_t& gameState, OrcaStream& os)
@@ -2760,6 +2772,32 @@ namespace OpenRCT2
         cs.readWrite(entity.creationTick);
     }
 
+    template<>
+    void ParkFile::ReadWriteEntity(OrcaStream& os, OrcaStream::ChunkStream& cs, Zoo::Animal& animal)
+    {
+        ReadWriteEntityCommon(cs, animal);
+        cs.readWrite(animal.speciesIndex);
+        cs.readWrite(animal.enclosure);
+        cs.readWrite(animal.state);
+        cs.readWrite(animal.subState);
+        cs.readWrite(animal.anim);
+        cs.readWrite(animal.frame);
+        cs.readWrite(animal.frameTimer);
+        cs.readWrite(animal.destination);
+        cs.readWrite(animal.stateTimer);
+        cs.readWrite(animal.fullness);
+        cs.readWrite(animal.thirst);
+        cs.readWrite(animal.space);
+        cs.readWrite(animal.enrichment);
+        cs.readWrite(animal.welfare);
+        cs.readWrite(animal.flags);
+        cs.readWrite(animal.birthDate);
+        cs.readWrite(animal.nameIndex);
+        cs.readWrite(animal.routeFrom);
+        cs.readWrite(animal.routeDirection);
+        cs.readWrite(animal.feedRetryTimer);
+    }
+
     template<typename T>
     void ParkFile::WriteEntitiesOfType(GameState_t& gameState, OrcaStream& os, OrcaStream::ChunkStream& cs)
     {
@@ -2831,6 +2869,10 @@ namespace OpenRCT2
                     CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon, Duck>(gameState, os, cs);
 
                 auto version = os.getHeader().targetVersion;
+                if (version >= kAnimalEntitiesVersion)
+                {
+                    ReadEntitiesOfTypes<Zoo::Animal>(gameState, os, cs);
+                }
                 if (version < kPeepAnimationObjectsVersion)
                 {
                     ConvertPeepAnimationTypeToObjects(gameState);
@@ -2840,7 +2882,7 @@ namespace OpenRCT2
             {
                 WriteEntitiesOfTypes<
                     Vehicle, Guest, Staff, Litter, SteamParticle, MoneyEffect, VehicleCrashParticle, ExplosionCloud,
-                    CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon, Duck>(gameState, os, cs);
+                    CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon, Duck, Zoo::Animal>(gameState, os, cs);
             }
         });
     }

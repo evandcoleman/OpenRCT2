@@ -56,4 +56,10 @@ namespace OpenRCT2::Sim
         for (auto& module : _modules)
             module->onPostLoad(gameState);
     }
+
+    void SimModuleRegistry::readWriteChunks(OrcaStream& os, GameState_t& gameState)
+    {
+        for (auto& module : _modules)
+            module->readWriteChunk(os, gameState);
+    }
 } // namespace OpenRCT2::Sim

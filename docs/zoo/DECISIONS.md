@@ -429,3 +429,22 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   upstream ratings are unchanged. — alternatives: a single "value" the core maps to all three; feeding value into
   the excitement terms; a harness-only generation override. — why: three named fields keep the core free of
   zoo-specific scaling and make each effect testable; excitement/intensity are ride-specific measures.
+
+## Implementation decisions, M1 steps 12-13 (D-8xx)
+
+- **D-801 (2026-11-17):** Save format (step 12). `ISimModule::readWriteChunk(OrcaStream&, GameState_t&)` (PLAN 1.6
+  signature) runs for every module after the core chunks and before the preview chunk, on save and load;
+  `ParkFile` reaches the registry through `GetContext()` as `gameStateTick` does. Ids 0x40-0x7F are left for modules.
+  The zoo chunk stores view edges as well as PLAN's tiles, feed point, stock and stats, so the registry is restored
+  exactly before the post-load recompute, and the reader rejects unsorted/duplicate/null ids (file data is untrusted).
+  A newer `zooSchemaVersion` throws `UnsupportedZooSchemaException` from `Import`, which `LoadParkFromStream` turns
+  into a failed load. Animals follow `Duck` in the entities chunk and are read only from version 64
+  (`kAnimalEntitiesVersion`), so upstream parks load with an empty zoo (the tiles chunk's `gameStateInitAll` already
+  clears module state). Zookeepers and viewing guests needed no new fields: `staffAnimalsFed` shares the saved first
+  stat union and viewing lives in `currentSeat`. Multiplayer map download already goes through `ParkFileExporter`,
+  so it carries the chunk; the desync checksum is unchanged (PLAN does not ask for enclosure state there, and animals
+  are already in it per D-505). `ScriptedParkBuilder` gains `animal()` and `zookeeper()` (auto-positioned hire). —
+  alternatives: injecting the registry into `ParkFile` (a dozen construction sites), checking the schema in the
+  pre-import `Load` step, hashing `foodStock` into the desync checksum. — why: the context global is already how the
+  core reaches modules; a schema check before import needs a second module hook for one rare failure; a divergent
+  stock shows up in animal state (and so the entity checksum) within one meal.

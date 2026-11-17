@@ -1,0 +1,93 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "ZooParkChunk.h"
+
+#include "../../core/OrcaStream.hpp"
+#include "../ZooState.h"
+
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        enum class ZooChunk : uint32_t
+        {
+            zoo = kZooParkChunkId,
+        };
+
+        // File data is untrusted: the registry relies on unique, sorted, non-null ids.
+        bool AreIdsValid(const std::vector<Enclosure>& enclosures)
+        {
+            for (size_t i = 0; i < enclosures.size(); i++)
+            {
+                if (enclosures[i].id.IsNull() || (i > 0 && !(enclosures[i - 1].id < enclosures[i].id)))
+                    return false;
+            }
+            return true;
+        }
+
+        void ReadWriteViewEdge(OrcaStream::ChunkStream& cs, ViewEdge& edge)
+        {
+            cs.readWrite(edge.pathTile);
+            cs.readWrite(edge.edge);
+        }
+
+        void ReadWriteEnclosure(OrcaStream::ChunkStream& cs, Enclosure& enclosure)
+        {
+            cs.readWrite(enclosure.id);
+            cs.readWriteVector(enclosure.tiles, [&cs](TileCoordsXY& tile) { cs.readWrite(tile); });
+            cs.readWriteVector(enclosure.viewEdges, [&cs](ViewEdge& edge) { ReadWriteViewEdge(cs, edge); });
+
+            bool hasFeedPoint = enclosure.feedPoint.has_value();
+            cs.readWrite(hasFeedPoint);
+            ViewEdge feedPoint = enclosure.feedPoint.value_or(ViewEdge{});
+            if (hasFeedPoint)
+                ReadWriteViewEdge(cs, feedPoint);
+            enclosure.feedPoint = hasFeedPoint ? std::optional{ feedPoint } : std::nullopt;
+
+            cs.readWrite(enclosure.foodStock);
+            cs.readWrite(enclosure.stats.views);
+            cs.readWrite(enclosure.stats.satisfactionSum);
+        }
+    } // namespace
+
+    UnsupportedZooSchemaException::UnsupportedZooSchemaException(uint32_t version)
+        : std::runtime_error(
+              "Park was saved with zoo data version " + std::to_string(version) + "; this build reads up to "
+              + std::to_string(kZooSchemaVersion))
+        , schemaVersion(version)
+    {
+    }
+
+    void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state)
+    {
+        os.readWriteChunk(ZooChunk::zoo, [&state](OrcaStream::ChunkStream& cs) {
+            uint32_t schemaVersion = kZooSchemaVersion;
+            cs.readWrite(schemaVersion);
+            if (schemaVersion > kZooSchemaVersion)
+                throw UnsupportedZooSchemaException(schemaVersion);
+
+            uint16_t nextId = state.enclosures.nextId();
+            cs.readWrite(nextId);
+            auto enclosures = state.enclosures.all();
+            cs.readWriteVector(enclosures, [&cs](Enclosure& enclosure) { ReadWriteEnclosure(cs, enclosure); });
+
+            if (cs.getMode() != OrcaStream::Mode::reading)
+                return;
+            if (!AreIdsValid(enclosures))
+                throw std::runtime_error("Park file has corrupt zoo data: enclosure ids are not unique and sorted");
+            state.enclosures = EnclosureRegistry(std::move(enclosures), nextId);
+        });
+    }
+} // namespace OpenRCT2::Zoo

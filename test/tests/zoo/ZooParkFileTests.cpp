@@ -1,0 +1,244 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "../TestData.h"
+#include "ZooTestFixture.h"
+
+#include <cstring>
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/ParkImporter.h>
+#include <openrct2/core/Compression.h>
+#include <openrct2/core/Crypt.h>
+#include <openrct2/core/DataSerialiser.h>
+#include <openrct2/core/FileStream.h>
+#include <openrct2/core/MemoryStream.h>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/Staff.h>
+#include <openrct2/object/ObjectManager.h>
+#include <openrct2/park/ParkFile.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/park/ZooParkChunk.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    constexpr uint32_t kAnimals = 3;
+
+    // Every saved field of an animal, as the desync snapshot serialises it.
+    std::vector<uint8_t> SerialiseAnimal(Animal& animal)
+    {
+        MemoryStream ms;
+        DataSerialiser ds(true, ms);
+        animal.serialise(ds);
+        const auto* data = static_cast<const uint8_t*>(ms.GetData());
+        return { data, data + ms.GetLength() };
+    }
+
+    struct ZooSnapshot
+    {
+        std::vector<Enclosure> enclosures;
+        uint16_t nextId{};
+        std::vector<std::pair<EntityId, std::vector<uint8_t>>> animals;
+        std::vector<std::pair<EntityId, uint32_t>> keepersFed;
+
+        bool operator==(const ZooSnapshot&) const = default;
+    };
+
+    ZooSnapshot TakeSnapshot(GameState_t& gameState)
+    {
+        ZooSnapshot snapshot;
+        const auto& registry = GetZooState(gameState).enclosures;
+        snapshot.enclosures = registry.all();
+        snapshot.nextId = registry.nextId();
+        for (auto* animal : EntityList<Animal>())
+            snapshot.animals.emplace_back(animal->id, SerialiseAnimal(*animal));
+        for (auto* staff : EntityList<Staff>())
+        {
+            if (staff->assignedStaffType == StaffType::zookeeper)
+                snapshot.keepersFed.emplace_back(staff->id, staff->staffAnimalsFed);
+        }
+        return snapshot;
+    }
+
+    uint8_t* MutableBytes(MemoryStream& ms)
+    {
+        return static_cast<uint8_t*>(const_cast<void*>(ms.GetData()));
+    }
+
+    // Offset of a chunk's data inside an uncompressed park file, or 0 when absent.
+    size_t FindChunkData(const MemoryStream& ms, uint32_t chunkId)
+    {
+        constexpr size_t kHeaderSize = 64;
+        constexpr size_t kNumChunksOffset = 12;
+        constexpr size_t kChunkEntrySize = 20; // id u32, offset u64, length u64
+        const auto* bytes = static_cast<const uint8_t*>(ms.GetData());
+        uint32_t numChunks{};
+        std::memcpy(&numChunks, bytes + kNumChunksOffset, sizeof(numChunks));
+        const size_t dataStart = kHeaderSize + numChunks * kChunkEntrySize;
+        for (uint32_t i = 0; i < numChunks; i++)
+        {
+            const auto* entry = bytes + kHeaderSize + i * kChunkEntrySize;
+            uint32_t id{};
+            uint64_t offset{};
+            std::memcpy(&id, entry, sizeof(id));
+            std::memcpy(&offset, entry + sizeof(id), sizeof(offset));
+            if (id == chunkId)
+                return dataStart + offset;
+        }
+        return 0;
+    }
+
+    // Rewrites the FNV-1a checksum in the header after the payload has been patched.
+    void ResealParkFile(MemoryStream& ms)
+    {
+        constexpr size_t kHeaderSize = 64;
+        constexpr size_t kNumChunksOffset = 12;
+        constexpr size_t kChunkEntrySize = 20;
+        constexpr size_t kChecksumOffset = 36; // after magic, versions, chunk count, sizes, compression
+        auto* bytes = MutableBytes(ms);
+        uint32_t numChunks{};
+        std::memcpy(&numChunks, bytes + kNumChunksOffset, sizeof(numChunks));
+        const size_t dataStart = kHeaderSize + numChunks * kChunkEntrySize;
+        const auto checksum = Crypt::FNV1a(bytes + dataStart, ms.GetLength() - dataStart);
+        std::memcpy(bytes + kChecksumOffset, checksum.data(), checksum.size());
+    }
+} // namespace
+
+class ZooParkFile : public ZooTestFixture
+{
+protected:
+    // The 32x32 loop park: a 7x7 pen inside a 9x9 path loop, three capybaras, one keeper, free entry.
+    void buildZooPark()
+    {
+        seed();
+        auto builder = ScriptedParkBuilder(gameState(), *context);
+        builder.map(32, 32)
+            .flatLand(14)
+            .ownAll()
+            .unown({ 1, 16 }, { 2, 16 })
+            .parkEntrance({ 3, 16 }, 2)
+            .pathLine({ 1, 16 }, { 2, 16 })
+            .peepSpawn({ 1, 16 }, 0)
+            .pathLine({ 4, 16 }, { 8, 16 })
+            .pathLine({ 8, 12 }, { 16, 12 })
+            .pathLine({ 16, 12 }, { 16, 20 })
+            .pathLine({ 16, 20 }, { 8, 20 })
+            .pathLine({ 8, 20 }, { 8, 12 })
+            .fenceRect({ 9, 13 }, { 15, 19 });
+        for (uint32_t i = 0; i < kAnimals; i++)
+            builder.animal({ 11 + static_cast<int32_t>(i), 16 });
+        auto result = builder.zookeeper().entranceFee(0).openPark().finish();
+        ASSERT_TRUE(result.success) << result.error;
+        seed();
+    }
+
+    MemoryStream save(int16_t compressionLevel = kParkFileNetCompressionLevel)
+    {
+        MemoryStream ms;
+        ParkFileExporter exporter;
+        exporter.ExportObjectsList = context->GetObjectManager().GetPackableObjects();
+        exporter.Export(gameState(), ms, compressionLevel);
+        ms.SetPosition(0);
+        return ms;
+    }
+
+    bool load(MemoryStream& ms)
+    {
+        ms.SetPosition(0);
+        return context->LoadParkFromStream(&ms, "");
+    }
+};
+
+TEST_F(ZooParkFile, RoundTripPreservesAnimalsAndEnclosures)
+{
+    buildZooPark();
+    tickDays(3);
+    const auto before = TakeSnapshot(gameState());
+    ASSERT_EQ(before.animals.size(), kAnimals);
+    ASSERT_EQ(before.enclosures.size(), 1u);
+    ASSERT_EQ(before.keepersFed.size(), 1u);
+    ASSERT_GT(before.keepersFed[0].second, 0u) << "the keeper should have fed by day 3";
+    ASSERT_GT(before.enclosures[0].stats.views, 0u) << "guests should have viewed by day 3";
+
+    auto ms = save();
+    ASSERT_TRUE(load(ms));
+
+    const auto after = TakeSnapshot(gameState());
+    EXPECT_EQ(after.enclosures, before.enclosures);
+    EXPECT_EQ(after.nextId, before.nextId);
+    EXPECT_EQ(after.animals, before.animals);
+    EXPECT_EQ(after.keepersFed, before.keepersFed);
+}
+
+TEST_F(ZooParkFile, UpstreamFormatFileLoadsWithEmptyZoo)
+{
+    // Leave a zoo behind first, so stale state from the previous game would show.
+    buildZooPark();
+    tick(1);
+    ASSERT_FALSE(GetZooState(gameState()).enclosures.all().empty());
+
+    const auto path = TestData::GetParkPath("EverythingPark.park");
+    FileStream fs(path, FileMode::open);
+    const auto header = fs.ReadValue<std::array<uint32_t, 2>>(); // magic, target version
+    ASSERT_LT(header[1], kParkFileCurrentVersion) << "fixture must be an older version";
+    fs.SetPosition(0);
+    ASSERT_TRUE(context->LoadParkFromStream(&fs, path));
+
+    EXPECT_TRUE(GetZooState(gameState()).enclosures.all().empty());
+    EXPECT_EQ(GetZooState(gameState()).enclosures.nextId(), 0);
+    EXPECT_EQ(EntityList<Animal>().begin(), EntityList<Animal>().end());
+    EXPECT_GT(gameState().park.numGuestsInPark, 0u) << "upstream entities still load";
+}
+
+TEST_F(ZooParkFile, FutureZooSchemaFailsCleanly)
+{
+    buildZooPark();
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u) << "saves must carry the zoo chunk";
+    uint32_t schema{};
+    std::memcpy(&schema, MutableBytes(ms) + chunk, sizeof(schema));
+    ASSERT_EQ(schema, kZooSchemaVersion);
+    const uint32_t future = kZooSchemaVersion + 1;
+    std::memcpy(MutableBytes(ms) + chunk, &future, sizeof(future));
+    ResealParkFile(ms);
+
+    auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
+    auto result = importer->LoadFromStream(&ms, false);
+    context->GetObjectManager().LoadObjects(result.RequiredObjects);
+    EXPECT_THROW(importer->Import(gameState()), UnsupportedZooSchemaException);
+}
+
+TEST_F(ZooParkFile, SimulationContinuesIdenticallyAfterReload)
+{
+    buildZooPark();
+    tickDays(5);
+    auto saved = save();
+
+    const auto ticks = tickDays(5);
+    const auto straightEntities = gameState().entities.getAllEntitiesChecksum().raw;
+    const auto straightZoo = TakeSnapshot(gameState());
+    const auto straightCash = gameState().park.cash;
+    const auto straightGuests = gameState().park.numGuestsInPark;
+    ASSERT_GT(straightGuests, 0u);
+
+    ASSERT_TRUE(load(saved));
+    tick(ticks);
+
+    EXPECT_EQ(gameState().entities.getAllEntitiesChecksum().raw, straightEntities);
+    EXPECT_EQ(TakeSnapshot(gameState()), straightZoo);
+    EXPECT_EQ(gameState().park.cash, straightCash);
+    EXPECT_EQ(gameState().park.numGuestsInPark, straightGuests);
+}

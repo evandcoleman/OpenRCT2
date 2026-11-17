@@ -16,6 +16,7 @@
 #include "ZooState.h"
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
+#include "park/ZooParkChunk.h"
 
 #include <vector>
 
@@ -97,6 +98,11 @@ namespace OpenRCT2::Zoo
 
     void ZooModule::onReset(GameState_t&)
     {
+    }
+
+    void ZooModule::readWriteChunk(OrcaStream& os, GameState_t& gameState)
+    {
+        ReadWriteZooParkChunk(os, GetZooState(gameState));
     }
 
     void ZooModule::onPostLoad(GameState_t& gameState)

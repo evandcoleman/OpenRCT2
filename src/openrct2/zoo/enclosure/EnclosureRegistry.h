@@ -37,6 +37,8 @@ namespace OpenRCT2::Zoo
         std::optional<ViewEdge> feedPoint;
         uint16_t foodStock{}; // rations waiting at the feed point
         EnclosureStats stats;
+
+        bool operator==(const Enclosure&) const = default;
     };
 
     // Something that lives in an enclosure (an animal), as recompute sees it.
@@ -83,6 +85,11 @@ namespace OpenRCT2::Zoo
 
         [[nodiscard]] const Enclosure* get(EnclosureId id) const;
         [[nodiscard]] std::optional<EnclosureId> findByTile(const TileCoordsXY& tile) const;
+        // The id the next new enclosure tries first (saved, so ids are never reused after a load).
+        [[nodiscard]] uint16_t nextId() const
+        {
+            return _nextId;
+        }
         // Sorted by id.
         [[nodiscard]] const std::vector<Enclosure>& all() const
         {

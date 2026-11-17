@@ -50,6 +50,7 @@ namespace OpenRCT2::Zoo
     {
     public:
         static constexpr std::string_view kDefaultFenceObject = "rct2.scenery_wall.wpf";
+        static constexpr std::string_view kDefaultSpecies = "zoo.animal.capybara";
 
         ScriptedParkBuilder(GameState_t& gameState, IContext& context);
         ~ScriptedParkBuilder();
@@ -75,6 +76,12 @@ namespace OpenRCT2::Zoo
         // Switches the park to pay-at-the-gate and sets the admission price.
         ScriptedParkBuilder& entranceFee(money64 fee);
         ScriptedParkBuilder& openPark();
+        // Places one animal (AnimalPlaceAction) on `tile`, which must lie inside a closed fence.
+        // Loads the species object first.
+        ScriptedParkBuilder& animal(const TileCoordsXY& tile, std::string_view species = kDefaultSpecies);
+        // Hires a zookeeper (StaffHireNewAction, auto-positioned): the hire action drops it on a
+        // random park footpath using ScenarioRand, so seed before building for a repeatable park.
+        ScriptedParkBuilder& zookeeper();
 
         ScriptedParkResult finish();
 

@@ -18,11 +18,12 @@ namespace OpenRCT2
     struct GameState_t;
     struct ObjectRepositoryItem;
 
-    // Current version that is saved.
-    constexpr uint32_t kParkFileCurrentVersion = 63;
+    // Current version that is saved. The zoo fork owns its version line from 64 (D-112).
+    constexpr uint32_t kParkFileCurrentVersion = 64;
 
-    // The minimum version that is forwards compatible with the current version.
-    constexpr uint32_t kParkFileMinVersion = 57;
+    // The minimum version that is forwards compatible with the current version. 64, so builds
+    // that predate animals refuse these saves instead of silently dropping them (D-112).
+    constexpr uint32_t kParkFileMinVersion = 64;
 
     // The minimum version that is backwards compatible with the current version.
     // If this is increased beyond 0, uncomment the checks in ParkFile.cpp and Context.cpp!
@@ -64,6 +65,8 @@ namespace OpenRCT2
     constexpr uint16_t kColourableTerrainVersion = 62;
     // Added 18 additional colours, including some removed colours from the RCT1 base game and betas.
     constexpr uint16_t kExtendedColoursGoldVersion = 63;
+    // Animal entities in the entities chunk, and sim-module chunks after the core ones (zoo fork).
+    constexpr uint16_t kAnimalEntitiesVersion = 64;
 
     class ParkFileExporter
     {

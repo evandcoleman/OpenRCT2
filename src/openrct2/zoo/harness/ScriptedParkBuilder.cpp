@@ -21,6 +21,7 @@
 #include "../../actions/park/ParkSetEntranceFeeAction.h"
 #include "../../actions/park/ParkSetParameterAction.h"
 #include "../../actions/peep/PeepSpawnPlaceAction.h"
+#include "../../actions/peep/StaffHireNewAction.h"
 #include "../../actions/scenery/WallPlaceAction.h"
 #include "../../actions/terraform/LandSetHeightAction.h"
 #include "../../object/ObjectManager.h"
@@ -30,6 +31,7 @@
 #include "../../world/tile_element/PathElement.h"
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../MinimalPark.h"
+#include "../actions/AnimalPlaceAction.h"
 
 #include <algorithm>
 #include <array>
@@ -329,6 +331,30 @@ namespace OpenRCT2::Zoo
     {
         if (canContinue())
             execute(GameActions::ParkSetParameterAction(GameActions::ParkParameter::open), "open park");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::animal(const TileCoordsXY& tile, std::string_view species)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        if (objectManager.LoadObject(species) == nullptr)
+        {
+            fail("missing object: " + std::string(species));
+            return *this;
+        }
+        execute(
+            AnimalPlaceAction(tile.toCoordsXY(), objectManager.GetLoadedObjectEntryIndex(species)),
+            std::string(species) + " at " + TileName(tile));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::zookeeper()
+    {
+        if (canContinue())
+            execute(
+                GameActions::StaffHireNewAction(true, StaffType::zookeeper, kObjectEntryIndexNull, 0), "hire zookeeper");
         return *this;
     }
 

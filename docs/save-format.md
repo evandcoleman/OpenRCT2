@@ -162,6 +162,30 @@ Derived:
   company-value:            money32
   park-value:               money32
 
+Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after every core chunk):
+  zoo-schema-version:       uint32              1. A newer value makes the load fail
+                                                (UnsupportedZooSchemaException).
+  next-enclosure-id:        uint16              Next id to try; ids are never reused in a game.
+  enclosures:               enclosure[]         Sorted by id, ids unique and not null.
+    id:                     uint16
+    tiles:                  tile-xy[]           Row-major (y, then x).
+    view-edges:             view-edge[]         Path tiles facing the fence, sorted (y, x, z, edge).
+      path-tile:            tile-xyz
+      edge:                 uint8
+    has-feed-point:         bool
+    feed-point:             view-edge           Only when has-feed-point.
+    food-stock:             uint16              Rations waiting at the feed point.
+    views:                  uint32              Completed guest views.
+    satisfaction-sum:       int32               Sum of view satisfactions.
+
+  Animals (`EntityType::animal`) are not in this chunk: they follow Duck in the entities
+  chunk (version 64+) with the common entity fields and then species, enclosure, state,
+  sub-state, animation, frame, frame-timer, destination, state-timer, fullness, thirst,
+  space, enrichment, welfare, flags, birth-date, name-index, route-from, route-direction and
+  feed-retry-timer. Zookeepers are staff type 4; their feeds count in the first statistic.
+  Chunk ids 0x40-0x7F are left for sim modules. Version 64 is also the minimum version, so
+  builds without animals refuse these files.
+
 
 ## Tile Element
 
