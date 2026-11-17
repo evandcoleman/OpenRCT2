@@ -134,6 +134,7 @@ namespace OpenRCT2::Zoo
     ZooModule::ZooModule(SpeciesLookup speciesLookup)
         : _speciesLookup(std::move(speciesLookup))
         , _attractions(_speciesLookup)
+        , _research(_speciesLookup)
         , _actionListener([](GameState_t& gameState, const GameActions::GameAction& action, const GameActions::Result&) {
             // Ghosts are build-tool previews: the detector ignores them, so they never change an enclosure.
             if (action.GetFlags().has(GameActions::CommandFlag::ghost))
@@ -223,6 +224,11 @@ namespace OpenRCT2::Zoo
     void ZooModule::registerAttractions(Sim::AttractionRegistry& attractions)
     {
         attractions.add(_attractions);
+    }
+
+    void ZooModule::registerResearch(Sim::ResearchRegistry& research)
+    {
+        research.add(_research);
     }
 
     Sim::AttractionContribution ZooModule::attractionContribution(const GameState_t& gameState) const

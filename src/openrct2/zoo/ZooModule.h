@@ -13,6 +13,7 @@
 #include "../object/ObjectTypes.h"
 #include "../sim/SimModule.h"
 #include "guest/EnclosureAttractionProvider.h"
+#include "research/AnimalResearch.h"
 
 #include <functional>
 #include <string_view>
@@ -58,6 +59,8 @@ namespace OpenRCT2::Zoo
         // ScAnimal, the plugin API class for animals.
         void registerScriptBindings(Scripting::ScriptEntityBindingRegistry& bindings) override;
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
+        // Species as research items (D-1704).
+        void registerResearch(Sim::ResearchRegistry& research) override;
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 
     private:
@@ -65,6 +68,7 @@ namespace OpenRCT2::Zoo
 
         SpeciesLookup _speciesLookup;
         EnclosureAttractionProvider _attractions;
+        AnimalResearchProvider _research;
         GameActions::ExecuteListenerSubscription _actionListener;
     };
 } // namespace OpenRCT2::Zoo

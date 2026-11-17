@@ -21,6 +21,7 @@
 #include "../../actions/park/ParkEntrancePlaceAction.h"
 #include "../../actions/park/ParkSetEntranceFeeAction.h"
 #include "../../actions/park/ParkSetParameterAction.h"
+#include "../../actions/park/ParkSetResearchFundingAction.h"
 #include "../../actions/peep/PeepSpawnPlaceAction.h"
 #include "../../actions/peep/StaffHireNewAction.h"
 #include "../../actions/scenery/SmallSceneryPlaceAction.h"
@@ -29,6 +30,7 @@
 #include "../../actions/terraform/LandSetHeightAction.h"
 #include "../../actions/terraform/SurfaceSetStyleAction.h"
 #include "../../actions/terraform/WaterSetHeightAction.h"
+#include "../../core/EnumUtils.hpp"
 #include "../../management/Research.h"
 #include "../../object/ObjectManager.h"
 #include "../../world/Footpath.h"
@@ -38,6 +40,7 @@
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../MinimalPark.h"
 #include "../actions/AnimalPlaceAction.h"
+#include "../research/AnimalResearch.h"
 
 #include <algorithm>
 #include <array>
@@ -468,6 +471,40 @@ namespace OpenRCT2::Zoo
         if (canContinue())
             execute(
                 GameActions::StaffHireNewAction(true, StaffType::zookeeper, kObjectEntryIndexNull, 0), "hire zookeeper");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::researchAnimals(
+        std::span<const std::string_view> invented, std::span<const std::string_view> uninvented)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        const auto place = [&](std::string_view id, bool researched) {
+            if (objectManager.LoadObject(id) == nullptr)
+            {
+                fail("missing object: " + std::string(id));
+                return;
+            }
+            const auto item = AnimalResearchItem(objectManager.GetLoadedObjectEntryIndex(id));
+            std::erase(_gameState.researchItemsInvented, item);
+            std::erase(_gameState.researchItemsUninvented, item);
+            (researched ? _gameState.researchItemsInvented : _gameState.researchItemsUninvented).push_back(item);
+        };
+        for (auto id : invented)
+            place(id, true);
+        for (auto id : uninvented)
+            place(id, false);
+        _gameState.researchPriorities |= EnumToFlag(ResearchCategory::module);
+        ResearchUpdateUncompletedTypes();
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::researchFunding(uint8_t level)
+    {
+        if (canContinue())
+            execute(
+                GameActions::ParkSetResearchFundingAction(_gameState.researchPriorities, level), "set research funding");
         return *this;
     }
 

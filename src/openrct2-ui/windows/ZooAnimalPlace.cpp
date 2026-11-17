@@ -34,6 +34,7 @@
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/research/AnimalResearch.h>
 #include <optional>
 #include <vector>
 
@@ -91,7 +92,8 @@ namespace OpenRCT2::Ui::Windows
             for (size_t i = 0; i < count; i++)
             {
                 const auto index = static_cast<ObjectEntryIndex>(i);
-                if (GetSpecies(index) != nullptr)
+                // Species still waiting in research are hidden (D-1705).
+                if (GetSpecies(index) != nullptr && OpenRCT2::Zoo::IsSpeciesAvailable(getGameState(), index))
                     _species.push_back(index);
             }
 
@@ -224,7 +226,15 @@ namespace OpenRCT2::Ui::Windows
         {
             // Another tool took over (e.g. the footpath window): this window's job is done.
             if (!isToolActive(classification, WIDX_BACKGROUND))
+            {
                 close();
+                return;
+            }
+            // Research may have just made a species available.
+            const auto previous = _species;
+            RefreshSpecies();
+            if (_species != previous)
+                invalidate();
         }
 
         void onPrepareDraw() override

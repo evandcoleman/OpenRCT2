@@ -3961,3 +3961,7 @@ STR_7617    :{BLACK}{STRINGID}
 STR_7618    :This park’s objective needs a game feature this version doesn’t have
 STR_7619    :Special objective
 STR_7620    :{WINDOW_COLOUR_2}{STRINGID}:{NEWLINE}{BLACK}{STRINGID}
+STR_7621    :This species hasn’t been researched yet
+STR_7622    :New species available: {STRINGID}
+STR_7623    :Animals
+STR_7624    :New animals

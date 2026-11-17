@@ -14,6 +14,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -100,6 +101,16 @@ namespace OpenRCT2::Zoo
         // Hires a zookeeper (StaffHireNewAction, auto-positioned): the hire action drops it on a
         // random park footpath using ScenarioRand, so seed before building for a repeatable park.
         ScriptedParkBuilder& zookeeper();
+
+        /**
+         * Puts each species in the research lists as an animal item (D-1704): `invented` ones are
+         * available at once, `uninvented` ones wait for research. Loads the objects first and turns on
+         * the module research priority. Species named in neither list stay as they are.
+         */
+        ScriptedParkBuilder& researchAnimals(
+            std::span<const std::string_view> invented, std::span<const std::string_view> uninvented);
+        // Research funding level (RESEARCH_FUNDING_*), through ParkSetResearchFundingAction.
+        ScriptedParkBuilder& researchFunding(uint8_t level);
 
         ScriptedParkResult finish();
 

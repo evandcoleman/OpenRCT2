@@ -21,6 +21,7 @@
 #include "../enclosure/PlacementCheck.h"
 #include "../entity/Animal.h"
 #include "../object/AnimalObject.h"
+#include "../research/AnimalResearch.h"
 
 namespace OpenRCT2::Zoo
 {
@@ -76,6 +77,8 @@ namespace OpenRCT2::Zoo
         const auto* species = GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(_species);
         if (species == nullptr)
             return Error(Status::invalidParameters, STR_ZOO_SPECIES_NOT_AVAILABLE);
+        if (!IsSpeciesAvailable(gameState, _species))
+            return Error(Status::disallowed, STR_ZOO_SPECIES_NOT_RESEARCHED);
 
         if (gameState.entities.getNumFreeEntities() < kMinFreeEntitiesForAnimal
             || gameState.entities.getEntityListCount(EntityType::animal) >= kMaxAnimalsInPark)

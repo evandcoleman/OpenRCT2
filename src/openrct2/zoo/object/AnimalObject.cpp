@@ -9,9 +9,11 @@
 
 #include "AnimalObject.h"
 
+#include "../../Context.h"
 #include "../../core/Json.hpp"
 #include "../../drawing/Drawing.h"
 #include "../../interface/ScreenCoords.hpp"
+#include "../../localisation/Language.h"
 
 #include <algorithm>
 #include <cmath>
@@ -280,11 +282,16 @@ namespace OpenRCT2::Zoo
     void AnimalObject::Load()
     {
         GetStringTable().Sort();
+        // Object strings live in the context's localisation service; tools without one get no id.
+        _nameStringId = GetContext() != nullptr ? LanguageAllocateObjectString(GetName()) : kStringIdNone;
         _baseImageIndex = LoadImages();
     }
 
     void AnimalObject::Unload()
     {
+        if (_nameStringId != kStringIdNone && GetContext() != nullptr)
+            LanguageFreeObjectString(_nameStringId);
+        _nameStringId = kStringIdNone;
         UnloadImages();
         _baseImageIndex = kImageIndexUndefined;
     }

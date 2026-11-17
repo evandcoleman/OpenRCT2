@@ -1835,6 +1835,12 @@ enum : StringId
     STR_OBJECTIVE_MODULE = 7617,
     STR_OBJECTIVE_MODULE_UNKNOWN = 7618,
     STR_OBJECTIVE_DROPDOWN_MODULE = 7619,
+    // 7620 is the research window's module label (UiStringIds.h).
+    // M7 zoo research (D-1704, D-1705).
+    STR_ZOO_SPECIES_NOT_RESEARCHED = 7621,
+    STR_ZOO_NEWS_NEW_SPECIES = 7622,
+    STR_ZOO_RESEARCH_CATEGORY_ANIMALS = 7623,
+    STR_ZOO_RESEARCH_NEW_ANIMALS = 7624,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

@@ -112,10 +112,16 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] ImageIndex getImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const;
         // Absolute image of the species' dung pile, or kImageIndexUndefined.
         [[nodiscard]] ImageIndex getDungImage() const;
+        // The species name as a string id while loaded (research items and news name it; D-1704).
+        [[nodiscard]] StringId getNameStringId() const
+        {
+            return _nameStringId;
+        }
 
     private:
         AnimalSpecies _species;
         std::array<AnimalAnimationFrames, static_cast<size_t>(AnimalAnimation::count)> _animations;
         ImageIndex _baseImageIndex{ kImageIndexUndefined };
+        StringId _nameStringId{ kStringIdNone };
     };
 } // namespace OpenRCT2::Zoo
