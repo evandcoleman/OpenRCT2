@@ -35,7 +35,10 @@ namespace
     constexpr uint32_t kSelectionCorner = 3043, kSelectionEdge = 3062, kSelectionQuarter = 3081;
     constexpr uint32_t kToolbarFirst = 5597, kToolbarLast = 5634; // SPR_TOOLBAR_PAUSE .. SPR_TOOLBAR_CLEAR_SCENERY pressed
     constexpr uint32_t kFlatFirst = 5160, kFlatLast = 5197;       // SPR_PREVIOUS .. SPR_PARK_ENTRANCE
-    constexpr uint32_t kTabFrame = 5198, kTabLast = 5596;
+    // Tab frames and the first frame of each tab icon animation (SPR_TAB_*_0) the zoo windows use.
+    constexpr uint32_t kTabImages[] = { 5198, 5199, 5200, 5201, 5205, 5221, 5229, 5237, 5245, 5253, 5261, 5269,
+                                        5277, 5319, 5326, 5327, 5335, 5351, 5367, 5375, 5391, 5407, 5423, 5442,
+                                        5459, 5463, 5466, 5467, 5468, 5511, 5527, 5528, 5530, 5568 };
     constexpr uint32_t kResizeGrip = 5058;
     constexpr int kSlopeImageSeenEdgeOn = 16; // slope 27's surface projects to a line: nothing to draw
     constexpr double kTolerancePx = 1.0;
@@ -240,7 +243,7 @@ TEST_F(ZooBaseGraphics, NoRct2ModeFillsTheUiIcons)
         expectFilledIn(i, 30, 27, "toolbar");
     for (uint32_t i = kFlatFirst; i <= kFlatLast; i++)
         expectFilledIn(i, 24, 24, "button icon");
-    for (uint32_t i = kTabFrame; i <= kTabLast; i++)
+    for (uint32_t i : kTabImages)
         expectFilledIn(i, 31, 27, "tab");
     ASSERT_TRUE(IsFilled(GfxGetG1Element(static_cast<ImageIndex>(kResizeGrip)))) << "resize grip";
 }
