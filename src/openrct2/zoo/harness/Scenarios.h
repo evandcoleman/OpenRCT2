@@ -14,8 +14,10 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
+#include <vector>
 
 namespace OpenRCT2::Zoo
 {
@@ -66,6 +68,17 @@ namespace OpenRCT2::Zoo
         bool donationBoxes{}; // a donation box on every spine tile that faces a pen (D-1507)
     };
 
+    // Where a pen's habitat goes (LayOutPen) before it is placed.
+    struct PenLayout
+    {
+        TileCoordsXY min;
+        TileCoordsXY max;
+        std::vector<TileCoordsXY> troughs;
+        std::vector<TileCoordsXY> enrichment;
+        std::vector<TileCoordsXY> ponds;
+        std::vector<TileCoordsXY> foliage;
+    };
+
     constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";
     constexpr std::string_view kEnrichmentLogObject = "zoo.scenery_small.enrichment_log";
     // D-1507: a lamp-style footpath addition flagged isDonationBox.
@@ -81,6 +94,22 @@ namespace OpenRCT2::Zoo
         "zoo.scenery_small.tall_grass",
         "zoo.scenery_small.tree",
     };
+
+    // Troughs fill the south row from the east, enrichment the north row from the east, ponds the row above
+    // the troughs from one tile in from the west; foliage spreads evenly over the tiles left, skipping `keepClear`.
+    PenLayout LayOutPen(
+        const TileCoordsXY& min, int32_t side, const PenSpec& spec, std::optional<TileCoordsXY> keepClear = std::nullopt);
+    void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, std::string_view surface);
+    // Row by row from the middle row, wrapping round the pen.
+    void PlaceAnimals(
+        ScriptedParkBuilder& builder, const PenLayout& pen, uint32_t first, uint32_t count, std::string_view species);
+    /**
+     * An M6 pen off an east-west spine path at row `spineY`: fenced, its habitat and animals placed, and the
+     * spine-facing panel of its west column a gate (keepers' way in, D-1409).
+     */
+    PenLayout BuildSpinePen(
+        ScriptedParkBuilder& builder, const TileCoordsXY& min, int32_t side, int32_t spineY, const PenSpec& spec,
+        std::string_view fence);
 
     using ScenarioBuildFunc = ScriptedParkResult (*)(GameState_t&, IContext&, const ScenarioOptions&);
 

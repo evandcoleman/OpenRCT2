@@ -29,8 +29,16 @@ namespace OpenRCT2::GameActions
     class GameAction;
 }
 
+namespace OpenRCT2::Scenario
+{
+    enum class Category : uint8_t;
+    struct Objective;
+} // namespace OpenRCT2::Scenario
+
 namespace OpenRCT2::Zoo
 {
+    struct AnimalNeeds;
+
     struct ScriptedParkResult
     {
         bool success{};
@@ -119,6 +127,18 @@ namespace OpenRCT2::Zoo
             std::span<const std::string_view> invented, std::span<const std::string_view> uninvented);
         // Research funding level (RESEARCH_FUNDING_*), through ParkSetResearchFundingAction.
         ScriptedParkBuilder& researchFunding(uint8_t level);
+
+        // Scenario name (also the park's name), details and category, written as the editor's options window
+        // writes them.
+        ScriptedParkBuilder& scenarioInfo(std::string_view name, std::string_view details, Scenario::Category category);
+        ScriptedParkBuilder& objective(const Scenario::Objective& objective);
+        // Starting cash, bank loan and loan limit (ScenarioSetSettingAction).
+        ScriptedParkBuilder& finances(money64 cash, money64 loan, money64 maxLoan);
+        // A dung pile in the middle of `tile`, as a species leaves one: an inherited zoo's neglect.
+        ScriptedParkBuilder& dung(const TileCoordsXY& tile, std::string_view species);
+        // The condition an inherited zoo's animals are in: every animal's needs (space included; the sim
+        // recomputes it) set to `needs`, and its welfare to match.
+        ScriptedParkBuilder& animalCondition(const AnimalNeeds& needs);
 
         ScriptedParkResult finish();
 

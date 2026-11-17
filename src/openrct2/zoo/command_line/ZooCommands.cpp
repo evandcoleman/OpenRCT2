@@ -16,6 +16,7 @@
 #include "../../scenario/Scenario.h"
 #include "../MinimalPark.h"
 #include "../harness/DemoPark.h"
+#include "../scenario/StarterScenarios.h"
 #include "../../command_line/CommandLine.hpp"
 
 #include <memory>
@@ -27,10 +28,12 @@ namespace OpenRCT2
     // clang-format off
     static ExitCode HandleZooNewPark(CommandLineArgEnumerator* argEnumerator);
     static ExitCode HandleZooDemoPark(CommandLineArgEnumerator* argEnumerator);
+    static ExitCode HandleZooScenarios(CommandLineArgEnumerator* argEnumerator);
 
     const CommandLineCommand CommandLine::kZooCommands[]{
         DefineCommand("newpark", "<output park> <ticks>", kNoOptions, HandleZooNewPark),
         DefineCommand("demopark", "<output park> <ticks>", kNoOptions, HandleZooDemoPark),
+        DefineCommand("scenarios", "<output directory>", kNoOptions, HandleZooScenarios),
         kCommandTableEnd
     };
     // clang-format on
@@ -112,5 +115,34 @@ namespace OpenRCT2
             Console::WriteLine("Created demo zoo with %d animals and %d staff", result.animals, result.staff);
             return true;
         });
+    }
+
+    // Regenerates the starter scenarios (D-1712) as <dir>/<id>.park, byte for byte as committed.
+    static ExitCode HandleZooScenarios(CommandLineArgEnumerator* argEnumerator)
+    {
+        const utf8* outputDir;
+        if (!argEnumerator->TryPopString(&outputDir))
+        {
+            Console::Error::WriteLine("Expected an output directory");
+            return ExitCode::fail;
+        }
+
+        gOpenRCT2Headless = true;
+        gOpenRCT2NoGraphics = true;
+        std::unique_ptr<IContext> context(CreateContext());
+        if (!context->Initialise())
+        {
+            Console::Error::WriteLine("Context initialization failed.");
+            return ExitCode::fail;
+        }
+
+        if (const auto error = Zoo::WriteStarterScenarios(*context, outputDir); !error.empty())
+        {
+            Console::Error::WriteLine("zoo scenarios: %s", error.c_str());
+            return ExitCode::fail;
+        }
+        for (const auto& scenario : Zoo::StarterScenarios())
+            Console::WriteLine("Saved %s/%s.park (%s)", outputDir, std::string(scenario.id).c_str(), std::string(scenario.name).c_str());
+        return ExitCode::ok;
     }
 } // namespace OpenRCT2

@@ -132,6 +132,8 @@ public:
                   env.GetDirectoryPath(DirBase::rct1, DirId::scenarios),
                   env.GetDirectoryPath(DirBase::rct2, DirId::scenarios),
                   env.GetDirectoryPath(DirBase::user, DirId::scenarios),
+                  // Zoo fork: scenarios shipped in the data folder (scenario/zoo, D-1712).
+                  env.GetDirectoryPath(DirBase::openrct2, DirId::scenarios),
               }))
     {
     }

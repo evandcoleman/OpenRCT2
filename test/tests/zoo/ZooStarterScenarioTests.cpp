@@ -1,0 +1,417 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// The starter scenarios (D-1712) and the M7 acceptance invariants A2-A6 (docs/plans/2026-11-17-zoo-m7.md).
+
+#include "ZooTestData.h"
+#include "ZooTestFixture.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <filesystem>
+#include <map>
+#include <openrct2/Context.h>
+#include <openrct2/Game.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/core/Json.hpp>
+#include <openrct2/GameState.h>
+#include <openrct2/core/Compression.h>
+#include <openrct2/core/FileStream.h>
+#include <openrct2/core/MemoryStream.h>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/localisation/Language.h>
+#include <openrct2/localisation/StringIds.h>
+#include <openrct2/management/Research.h>
+#include <openrct2/object/ObjectManager.h>
+#include <openrct2/scenario/Scenario.h>
+#include <openrct2/scenario/ScenarioRepository.h>
+#include <openrct2/zoo/actions/AnimalPlaceAction.h>
+#include <openrct2/zoo/awards/ZooAwards.h>
+#include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/research/AnimalResearch.h>
+#include <openrct2/zoo/scenario/StarterScenarios.h>
+#include <variant>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    constexpr uint32_t kAuthoringChunkId = 0x01;
+    // Long enough for each player to finish with early completion (Bramble Hill waits ~30 days for zebras).
+    constexpr uint32_t kPlayerDays = 60;
+    // Bramble Hill's third award month (variety is offered in months 3, 8, 13) has passed by then.
+    constexpr uint32_t kVarietyDays = 100;
+    constexpr uint32_t kReloadDay = 30;
+    constexpr uint32_t kAfterReloadDays = 20;
+    constexpr std::array<uint64_t, 3> kSeeds{ 1, 2, 3 };
+    constexpr double kMaxRunSeconds = 5.0;
+
+    std::string CommittedPath(const StarterScenario& scenario)
+    {
+        return std::string(ZOO_SOURCE_DATA_DIR) + "/scenarios/" + std::string(scenario.id) + ".park";
+    }
+
+    // Every chunk of a park file by id, decompressed (header and table layout as OrcaStream writes them).
+    std::map<uint32_t, std::vector<uint8_t>> ParkChunks(IStream& stream)
+    {
+        constexpr size_t kHeaderSize = 64;
+        std::array<uint8_t, kHeaderSize> header{};
+        stream.Read(header.data(), header.size());
+        uint32_t numChunks{};
+        uint64_t uncompressedSize{};
+        uint32_t compression{};
+        uint64_t compressedSize{};
+        std::memcpy(&numChunks, header.data() + 12, sizeof(numChunks));
+        std::memcpy(&uncompressedSize, header.data() + 16, sizeof(uncompressedSize));
+        std::memcpy(&compression, header.data() + 24, sizeof(compression));
+        std::memcpy(&compressedSize, header.data() + 28, sizeof(compressedSize));
+
+        struct Entry
+        {
+            uint32_t id;
+            uint64_t offset;
+            uint64_t length;
+        };
+        std::vector<Entry> entries;
+        for (uint32_t i = 0; i < numChunks; i++)
+        {
+            Entry e{};
+            stream.Read(&e.id, sizeof(e.id));
+            stream.Read(&e.offset, sizeof(e.offset));
+            stream.Read(&e.length, sizeof(e.length));
+            entries.push_back(e);
+        }
+
+        MemoryStream data;
+        constexpr uint32_t kGzip = 1;
+        constexpr uint32_t kZstd = 2;
+        if (compression == kZstd)
+            Compression::zstdDecompress(stream, compressedSize, data, uncompressedSize);
+        else if (compression == kGzip)
+            Compression::zlibDecompress(stream, compressedSize, data, uncompressedSize, Compression::ZlibHeaderType::gzip);
+        else
+            data.CopyFromStream(stream, uncompressedSize);
+
+        std::map<uint32_t, std::vector<uint8_t>> chunks;
+        const auto* bytes = static_cast<const uint8_t*>(data.GetData());
+        for (const auto& e : entries)
+        {
+            if (e.offset + e.length <= data.GetLength())
+                chunks[e.id] = { bytes + e.offset, bytes + e.offset + e.length };
+        }
+        return chunks;
+    }
+
+    ObjectEntryIndex SpeciesIndex(std::string_view id)
+    {
+        return GetContext()->GetObjectManager().GetLoadedObjectEntryIndex(id);
+    }
+
+    bool HasAward(const std::vector<uint16_t>& awards, AwardType type)
+    {
+        return std::find(awards.begin(), awards.end(), static_cast<uint16_t>(type)) != awards.end();
+    }
+
+    // Ticks until `days` day boundaries have passed (the harness's day).
+    void TickDays(GameState_t& gameState, uint32_t days)
+    {
+        for (uint32_t day = 0; day < days; day++)
+        {
+            const auto startDay = gameState.date.GetDay();
+            const auto startMonth = gameState.date.GetMonthsElapsed();
+            while (gameState.date.GetDay() == startDay && gameState.date.GetMonthsElapsed() == startMonth)
+                gameStateUpdateLogic();
+        }
+    }
+
+    // The snapshot the stats report, plus what it leaves out of research, as one comparable string.
+    std::string StateDump(GameState_t& gameState)
+    {
+        ZooSimResult result;
+        result.final = CaptureZooSimSnapshot(gameState);
+        auto json = ZooSimStatsToJson(result);
+        json["research"] = { { "stage", gameState.researchProgressStage },
+                             { "progress", gameState.researchProgress },
+                             { "uninvented", gameState.researchItemsUninvented.size() } };
+        json["rng"] = gameState.scenarioRand.state().s0;
+        return json.dump();
+    }
+
+    // A starter scenario run in the harness, with the days on which species were invented and first placed.
+    struct ScenarioRun
+    {
+        ZooSimResult result;
+        double seconds{};
+        std::map<std::string, uint32_t> inventedDay;
+        std::map<std::string, uint32_t> placedDay;
+        // Awards active right after the first month boundary.
+        std::vector<uint16_t> firstMonthAwards;
+    };
+} // namespace
+
+class ZooStarterScenarios : public ZooTestFixture
+{
+protected:
+    const StarterScenario& scenario(std::string_view id)
+    {
+        const auto* found = FindStarterScenario(id);
+        EXPECT_NE(found, nullptr) << id;
+        return *found;
+    }
+
+    ScenarioRun runScenario(
+        const StarterScenario& s, uint64_t seed, uint32_t days, std::vector<std::pair<std::string, std::string>> overrides,
+        std::optional<std::string> savePark = std::nullopt)
+    {
+        ScenarioRun run;
+        ZooSimConfig config;
+        config.source = CommittedPath(s);
+        config.asScenario = true;
+        config.days = days;
+        config.seed = seed;
+        config.check = true;
+        config.overrides = std::move(overrides);
+        config.playerLookup = FindStarterScenarioPlayer;
+        config.savePark = std::move(savePark);
+        uint32_t day = 1;
+        int32_t lastDay = -1;
+        bool sawFirstMonth = false;
+        config.traceSink = [&](GameState_t& gs) {
+            if (gs.date.GetDay() != lastDay)
+            {
+                if (lastDay != -1)
+                    day++;
+                lastDay = gs.date.GetDay();
+            }
+            for (auto species : ScriptedParkBuilder::kSpeciesObjects)
+            {
+                const std::string id(species);
+                const auto index = SpeciesIndex(species);
+                if (!run.inventedDay.contains(id) && IsSpeciesResearched(gs, index))
+                    run.inventedDay[id] = day;
+                if (!run.placedDay.contains(id))
+                {
+                    for (const auto* animal : EntityList<Animal>())
+                    {
+                        if (animal->speciesIndex == index)
+                        {
+                            run.placedDay[id] = day;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!sawFirstMonth && gs.date.GetMonthsElapsed() == 1)
+            {
+                sawFirstMonth = true;
+                for (const auto& award : gs.park.currentAwards)
+                    run.firstMonthAwards.push_back(static_cast<uint16_t>(award.type));
+            }
+        };
+        const auto start = std::chrono::steady_clock::now();
+        run.result = RunZooSim(*context, config);
+        run.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        return run;
+    }
+
+    // Shared runs: one per scenario per seed with the player and early completion (A2, A4, A6).
+    const ScenarioRun& playerRun(const StarterScenario& s, uint64_t seed)
+    {
+        static std::map<std::pair<std::string, uint64_t>, ScenarioRun> runs;
+        const auto key = std::make_pair(std::string(s.id), seed);
+        if (!runs.contains(key))
+            runs[key] = runScenario(s, seed, kPlayerDays, { { "player", "1" }, { "earlyCompletion", "1" } });
+        return runs[key];
+    }
+
+    void loadAsScenario(const StarterScenario& s)
+    {
+        ASSERT_TRUE(context->LoadParkFromFile(CommittedPath(s), false, true)) << s.id;
+    }
+};
+
+// The committed .park is exactly what the builder makes, chunk by chunk (the authoring chunk holds the build date).
+TEST_F(ZooStarterScenarios, CommittedParksMatchTheBuilder)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        const auto built = BuildStarterScenario(gameState(), *context, s);
+        ASSERT_TRUE(built.success) << s.id << ": " << built.error;
+        MemoryStream fresh;
+        ExportStarterScenario(gameState(), fresh);
+        fresh.SetPosition(0);
+        auto freshChunks = ParkChunks(fresh);
+
+        FileStream committedFile(CommittedPath(s), FileMode::open);
+        auto committedChunks = ParkChunks(committedFile);
+        freshChunks.erase(kAuthoringChunkId);
+        committedChunks.erase(kAuthoringChunkId);
+        ASSERT_FALSE(freshChunks.empty());
+        EXPECT_EQ(freshChunks.size(), committedChunks.size()) << s.id;
+        for (const auto& [id, bytes] : freshChunks)
+        {
+            EXPECT_TRUE(committedChunks.contains(id) && committedChunks[id] == bytes)
+                << s.id << ": chunk 0x" << std::hex << id << " differs; regenerate with `openrct2-cli zoo scenarios "
+                << ZOO_SOURCE_DATA_DIR << "/scenarios`";
+        }
+    }
+}
+
+TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        loadAsScenario(s);
+        const auto& gs = gameState();
+        EXPECT_EQ(gs.scenarioOptions.name, s.name);
+        EXPECT_EQ(gs.scenarioOptions.details, s.details);
+        EXPECT_EQ(gs.scenarioOptions.category, s.category);
+        EXPECT_EQ(ZooObjectiveFromObjective(gs.scenarioOptions.objective), s.objective) << s.id;
+        EXPECT_EQ(gs.park.cash, s.cash) << s.id;
+        EXPECT_EQ(gs.park.bankLoan, s.loan) << s.id;
+        EXPECT_EQ(gs.park.maxBankLoan, s.maxLoan) << s.id;
+        EXPECT_EQ(gs.researchFundingLevel, s.researchFunding) << s.id;
+        EXPECT_EQ(gs.scenarioCompletedCompanyValue, kMoney64Undefined);
+        EXPECT_EQ(gs.date.GetMonthsElapsed(), 0u);
+        for (auto id : s.invented)
+            EXPECT_TRUE(IsSpeciesResearched(gs, SpeciesIndex(id))) << s.id << " " << id;
+        for (auto id : s.uninvented)
+            EXPECT_FALSE(IsSpeciesResearched(gs, SpeciesIndex(id))) << s.id << " " << id;
+        EXPECT_EQ(FindStarterScenarioFor(gs), &s);
+    }
+}
+
+TEST_F(ZooStarterScenarios, ScenarioListShowsAllThree)
+{
+    auto* repository = GetScenarioRepository();
+    ASSERT_NE(repository, nullptr);
+    repository->Scan(LANGUAGE_ENGLISH_UK);
+    for (const auto& s : StarterScenarios())
+    {
+        const ScenarioIndexEntry* found = nullptr;
+        for (size_t i = 0; i < repository->GetCount(); i++)
+        {
+            const auto* entry = repository->GetByIndex(i);
+            if (entry->Path.ends_with("/scenario/zoo/" + std::string(s.id) + ".park"))
+                found = entry;
+        }
+        ASSERT_NE(found, nullptr) << s.id << " not listed (is `ninja install` up to date?)";
+        EXPECT_EQ(found->Category, s.category);
+        EXPECT_EQ(found->ObjectiveType, Scenario::ObjectiveType::module);
+    }
+}
+
+// A2: the player completes each scenario before its deadline, with no animal outside its pen.
+TEST_F(ZooStarterScenarios, PlayerCompletesEachScenario)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        for (const auto seed : kSeeds)
+        {
+            const auto& run = playerRun(s, seed);
+            ASSERT_TRUE(run.result.success) << s.id << " seed " << seed << ": " << run.result.error;
+            const auto& objective = run.result.final.objective;
+            EXPECT_EQ(objective.status, "success") << s.id << " seed " << seed;
+            EXPECT_TRUE(objective.completedDay.has_value()) << s.id << " seed " << seed;
+            EXPECT_EQ(run.result.violationCount, 0u) << s.id << " seed " << seed;
+            RecordProperty(std::string(s.id) + "-seed" + std::to_string(seed) + "-completedDay",
+                           static_cast<int>(objective.completedDay.value_or(0)));
+            EXPECT_LE(run.seconds, kMaxRunSeconds) << s.id << " seed " << seed;
+        }
+    }
+}
+
+// A3: none is won by waiting; at its deadline the untouched scenario fails.
+TEST_F(ZooStarterScenarios, NoScenarioIsWonByWaiting)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        loadAsScenario(s);
+        auto& gs = gameState();
+        gs.date = Date{ static_cast<uint32_t>(MONTH_COUNT * s.objective.year), 0 };
+        EXPECT_EQ(gs.scenarioOptions.objective.Check(gs.park, gs), Scenario::ObjectiveStatus::failure) << s.id;
+    }
+}
+
+// A4: Bramble Hill refuses zebras until they are researched, and the player places each new species only after
+// it is invented.
+TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
+{
+    const auto& brambleHill = scenario("bramble-hill");
+    loadAsScenario(brambleHill);
+    {
+        ScriptedParkBuilder builder(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+        BuildSpinePen(builder, { 14, 17 }, 4, 16, PenSpec{ "zoo.animal.zebra", 0 }, kSteelFenceObject);
+        ASSERT_TRUE(builder.finish().success);
+    }
+    AnimalPlaceAction place(TileCoordsXY{ 15, 18 }.toCoordsXY(), SpeciesIndex("zoo.animal.zebra"));
+    gInUpdateCode = true;
+    const auto refused = GameActions::Execute(&place, gameState());
+    gInUpdateCode = false;
+    EXPECT_EQ(refused.error, GameActions::Status::disallowed);
+    EXPECT_EQ(std::get<StringId>(refused.errorMessage), STR_ZOO_SPECIES_NOT_RESEARCHED);
+
+    const auto& run = playerRun(brambleHill, 1);
+    ASSERT_TRUE(run.result.success) << run.result.error;
+    for (auto id : brambleHill.uninvented)
+    {
+        const std::string species(id);
+        if (!run.placedDay.contains(species))
+            continue;
+        ASSERT_TRUE(run.inventedDay.contains(species)) << species;
+        EXPECT_LT(run.inventedDay.at(species), run.placedDay.at(species)) << species;
+    }
+    EXPECT_TRUE(run.placedDay.contains("zoo.animal.zebra"));
+}
+
+// A5: awards follow care. The neglected Old Quarry earns worst animal care at its first month boundary; Bramble
+// Hill's player earns best animal variety before the objective is decided; upstream awards still come.
+TEST_F(ZooStarterScenarios, AwardsFollowCare)
+{
+    const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, {});
+    ASSERT_TRUE(oldQuarry.result.success) << oldQuarry.result.error;
+    EXPECT_TRUE(HasAward(oldQuarry.firstMonthAwards, ZooAwardId::kWorstAnimalCare));
+
+    const auto brambleHill = runScenario(scenario("bramble-hill"), 1, kVarietyDays, { { "player", "1" } });
+    ASSERT_TRUE(brambleHill.result.success) << brambleHill.result.error;
+    EXPECT_EQ(brambleHill.result.final.objective.status, "undecided");
+    bool variety = false;
+    bool upstream = false;
+    for (const auto& sample : brambleHill.result.daily)
+    {
+        variety = variety || HasAward(sample.awards, ZooAwardId::kBestAnimalVariety);
+        upstream = upstream
+            || std::any_of(sample.awards.begin(), sample.awards.end(), [](uint16_t t) { return t < Sim::kFirstModuleAward; });
+    }
+    EXPECT_TRUE(variety);
+    EXPECT_TRUE(upstream);
+}
+
+// A6: the player's run is deterministic, and a save and reload mid-run continues identically.
+TEST_F(ZooStarterScenarios, PlayerRunIsDeterministicAndSurvivesReload)
+{
+    const auto& brambleHill = scenario("bramble-hill");
+    const auto again = runScenario(brambleHill, 1, kPlayerDays, { { "player", "1" }, { "earlyCompletion", "1" } });
+    EXPECT_EQ(ZooSimStatsToString(again.result), ZooSimStatsToString(playerRun(brambleHill, 1).result));
+
+    const auto savePath = (std::filesystem::temp_directory_path() / "zoo-m7-bramble-hill-day30.park").string();
+    const auto first = runScenario(brambleHill, 1, kReloadDay, { { "player", "1" } }, savePath);
+    ASSERT_TRUE(first.result.success) << first.result.error;
+    TickDays(gameState(), kAfterReloadDays);
+    const auto continued = StateDump(gameState());
+
+    ASSERT_TRUE(context->LoadParkFromFile(savePath));
+    TickDays(gameState(), kAfterReloadDays);
+    EXPECT_EQ(StateDump(gameState()), continued);
+    std::filesystem::remove(savePath);
+}

@@ -31,8 +31,12 @@
 #include "../../actions/terraform/SurfaceSetStyleAction.h"
 #include "../../actions/terraform/WaterSetHeightAction.h"
 #include "../../core/EnumUtils.hpp"
+#include "../../entity/EntityList.h"
 #include "../../management/Research.h"
 #include "../../object/ObjectManager.h"
+#include "../../scenario/Scenario.h"
+#include "../../scenario/ScenarioCategory.h"
+#include "../../scenario/ScenarioObjective.h"
 #include "../../world/Footpath.h"
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
@@ -40,6 +44,8 @@
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../MinimalPark.h"
 #include "../actions/AnimalPlaceAction.h"
+#include "../entity/Animal.h"
+#include "../entity/Dung.h"
 #include "../research/AnimalResearch.h"
 
 #include <algorithm>
@@ -513,6 +519,80 @@ namespace OpenRCT2::Zoo
         if (canContinue())
             execute(
                 GameActions::ParkSetResearchFundingAction(_gameState.researchPriorities, level), "set research funding");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::scenarioInfo(
+        std::string_view name, std::string_view details, Scenario::Category category)
+    {
+        if (!canContinue())
+            return *this;
+        if (name.size() > kScenarioNameMaxLength || details.size() > kScenarioDetailsNameMaxLength)
+        {
+            fail("scenario name or details too long: " + std::string(name));
+            return *this;
+        }
+        _gameState.scenarioOptions.name = name;
+        _gameState.scenarioOptions.details = details;
+        _gameState.scenarioOptions.category = category;
+        _gameState.park.name = name;
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::objective(const Scenario::Objective& objective)
+    {
+        if (canContinue())
+            _gameState.scenarioOptions.objective = objective;
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::finances(money64 cash, money64 loan, money64 maxLoan)
+    {
+        using GameActions::ScenarioSetSetting;
+        using GameActions::ScenarioSetSettingAction;
+        if (canContinue())
+            execute(ScenarioSetSettingAction(ScenarioSetSetting::maximumLoanSize, static_cast<uint32_t>(maxLoan)), "loan limit");
+        if (canContinue())
+            execute(ScenarioSetSettingAction(ScenarioSetSetting::initialLoan, static_cast<uint32_t>(loan)), "loan");
+        if (canContinue())
+            execute(ScenarioSetSettingAction(ScenarioSetSetting::initialCash, static_cast<uint32_t>(cash)), "cash");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::dung(const TileCoordsXY& tile, std::string_view species)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        if (objectManager.LoadObject(species) == nullptr)
+        {
+            fail("missing object: " + std::string(species));
+            return *this;
+        }
+        const auto centre = tile.toCoordsXY().toTileCentre();
+        const CoordsXYZ position{ centre, surfaceZ(tile) };
+        if (Dung::create(_gameState, position, objectManager.GetLoadedObjectEntryIndex(species), _gameState.currentTicks)
+            == nullptr)
+            fail("no room for dung at " + TileName(tile));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::animalCondition(const AnimalNeeds& needs)
+    {
+        if (!canContinue())
+            return *this;
+        const auto welfare = ComputeWelfare(needs).welfare;
+        for (auto* animal : EntityList<Animal>())
+        {
+            animal->fullness = needs.food;
+            animal->thirst = needs.water;
+            animal->space = needs.space;
+            animal->enrichment = needs.enrichment;
+            animal->health = needs.health;
+            animal->habitat = needs.habitat;
+            animal->social = needs.social;
+            animal->welfare = welfare;
+        }
         return *this;
     }
 
