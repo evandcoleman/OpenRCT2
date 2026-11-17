@@ -1,17 +1,20 @@
-"""Placeholder zookeeper: khaki uniform, wide-brim hat, boots. Faces -x. About 30 units tall."""
+"""Placeholder zookeeper: dark wide-brim hat, pale khaki shirt, dark green trousers, black boots. Faces -x. About
+30 units tall. The dark hat over skin and the light-over-dark uniform keep the keeper apart from guests at 18 px
+(D-1603)."""
 import math
 
 from models.blender_helpers import box, cylinder, ellipsoid, empty, material, model_root, set_pitch
 
-KHAKI = (0.74, 0.64, 0.38)
-KHAKI_DARK = (0.56, 0.47, 0.27)
+KHAKI = (0.92, 0.82, 0.52)
+TROUSERS = (0.14, 0.24, 0.12)
+HAT = (0.24, 0.13, 0.05)
 SKIN = (0.87, 0.67, 0.5)
-BOOT = (0.27, 0.17, 0.09)
+BOOT = (0.06, 0.05, 0.04)
 HIP_Z, SHOULDER_Z = 12.0, 21.0
 
 
 def build():
-    khaki, trousers = material("zk_khaki", KHAKI), material("zk_trousers", KHAKI_DARK)
+    khaki, trousers, hat = material("zk_khaki", KHAKI), material("zk_trousers", TROUSERS), material("zk_hat", HAT)
     skin, boot = material("zk_skin", SKIN), material("zk_boot", BOOT)
     root = model_root()
     for side, y in (("l", -2.1), ("r", 2.1)):
@@ -26,8 +29,8 @@ def build():
     box("belt", (4.9, 8.3, 1.2), (0, 0, 0.8), boot, torso)
     head = empty("head", (0, 0, SHOULDER_Z + 0.5), root)
     ellipsoid("head_mesh", (3.3, 3.3, 3.5), (0, 0, 3.0), skin, head, segments=8, rings=5)
-    cylinder("hat_brim", 5.4, 0.8, (0, 0, 5.8), khaki, head, vertices=10)
-    cylinder("hat_crown", 3.4, 2.4, (0, 0, 7.2), khaki, head, vertices=10)
+    cylinder("hat_brim", 5.4, 0.8, (0, 0, 5.8), hat, head, vertices=10)
+    cylinder("hat_crown", 3.4, 2.4, (0, 0, 7.2), hat, head, vertices=10)
 
 
 def _reset(objs):
