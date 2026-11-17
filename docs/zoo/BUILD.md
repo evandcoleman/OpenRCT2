@@ -189,13 +189,17 @@ their animals, so the plain commands above show them.
 ## 9. Tests
 
 ```sh
-ZOO_USER_DATA_PATH="$PWD/build/zoo-user" build/OpenRCT2Tests --gtest_brief=1
+cd build   # test data paths (testdata/parks/...) are relative to the working directory
+ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_brief=1
 # Zoo-only tests:
-ZOO_USER_DATA_PATH="$PWD/build/zoo-user" build/OpenRCT2Tests --gtest_filter='Zoo*'
+ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_filter='Zoo*'
 ```
 
+Run from `build/`. From the repo root, every test that loads a fixture park fails: the upstream
+`RideRatings`, `S6Import*` and `PlayTests`, and the zoo's `ZooUpstreamParity`.
+
 No upstream test needs RCT2 data, because all of them run headless with no graphics. The whole
-suite takes about 15 s. Latest counts are in `docs/zoo/M1-SIGNOFF.md`; on the untouched upstream
+suite takes about 30 s. Latest counts are in `docs/zoo/M1-SIGNOFF.md`; on the untouched upstream
 baseline 277/277 passed (2026-11-16).
 
 ## RCT2 asset dependencies

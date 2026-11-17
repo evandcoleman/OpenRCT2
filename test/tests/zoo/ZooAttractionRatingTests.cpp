@@ -11,21 +11,22 @@
 #include "ZooAnimalFixture.h"
 
 #include <openrct2/Context.h>
-#include <openrct2/PlatformEnvironment.h>
-#include <openrct2/audio/AudioContext.h>
-#include <openrct2/entity/EntityRegistry.h>
-#include <openrct2/ui/UiContext.h>
-#include <openrct2/zoo/ZooState.h>
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
+#include <openrct2/PlatformEnvironment.h>
 #include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/audio/AudioContext.h>
+#include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/sim/Attraction.h>
 #include <openrct2/sim/SimModule.h>
+#include <openrct2/ui/UiContext.h>
 #include <openrct2/world/Park.h>
+#include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/guest/EnclosureAttractionProvider.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <optional>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -146,7 +147,6 @@ TEST_F(ZooAttractions, RideLessParkWithoutAnimalsStaysNearlyEmpty)
     EXPECT_LT(guests, kMeaningfulGuestsAfter30Days);
 }
 
-
 namespace
 {
     struct UpstreamOutcome
@@ -164,15 +164,17 @@ class ZooUpstreamParity : public ZooTestFixture
 {
 protected:
     // An upstream park with rides and guests, run for a while: what the rating code sees.
-    UpstreamOutcome runEverythingPark()
+    // nullopt when the fixture can't load (TestData paths are relative: run from build/).
+    std::optional<UpstreamOutcome> runEverythingPark()
     {
         const auto path = TestData::GetParkPath("EverythingPark.park");
-        EXPECT_TRUE(context->LoadParkFromFile(path));
+        if (!context->LoadParkFromFile(path))
+            return std::nullopt;
         seed();
         tick(2048);
         auto& park = gameState().park;
-        return { Park::CalculateParkRating(park, gameState()), park.suggestedGuestMaximum, park.rating,
-                 gameState().entities.getAllEntitiesChecksum().toString() };
+        return UpstreamOutcome{ Park::CalculateParkRating(park, gameState()), park.suggestedGuestMaximum, park.rating,
+                                gameState().entities.getAllEntitiesChecksum().toString() };
     }
 };
 
@@ -180,8 +182,9 @@ protected:
 TEST_F(ZooUpstreamParity, ParkWithoutZooStateMatchesUpstream)
 {
     const auto withZooModule = runEverythingPark();
+    ASSERT_TRUE(withZooModule.has_value()) << "could not load EverythingPark.park";
     EXPECT_TRUE(GetZooState(gameState()).enclosures.all().empty());
-    EXPECT_GT(withZooModule.suggestedGuestMaximum, 0u);
+    EXPECT_GT(withZooModule->suggestedGuestMaximum, 0u);
 
     context.reset();
     context = CreateContext(
@@ -190,6 +193,7 @@ TEST_F(ZooUpstreamParity, ParkWithoutZooStateMatchesUpstream)
     ASSERT_TRUE(context->Initialise());
     ASSERT_EQ(context->GetSimModules().size(), 0u);
     const auto upstream = runEverythingPark();
+    ASSERT_TRUE(upstream.has_value()) << "could not load EverythingPark.park";
 
-    EXPECT_EQ(withZooModule, upstream);
+    EXPECT_EQ(*withZooModule, *upstream);
 }
