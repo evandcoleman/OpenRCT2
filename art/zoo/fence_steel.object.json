@@ -1,0 +1,25 @@
+{
+  "id": "zoo.wall.fence_steel",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "properties": {
+    "price": 30,
+    "height": 4,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "barrierStrength": 3
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Steel Fence"
+    }
+  }
+}

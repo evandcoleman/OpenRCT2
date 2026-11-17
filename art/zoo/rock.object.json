@@ -1,0 +1,29 @@
+{
+  "id": "zoo.scenery_small.rock",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "tags": [
+    "rock"
+  ],
+  "properties": {
+    "price": 20,
+    "removalPrice": 10,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 12,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Rock"
+    }
+  }
+}

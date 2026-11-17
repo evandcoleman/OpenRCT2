@@ -1,0 +1,50 @@
+{
+  "id": "zoo.scenery_small.tree",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "tags": [
+    "foliage"
+  ],
+  "properties": {
+    "price": 60,
+    "removalPrice": 10,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 36,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true
+  },
+  "images": [
+    {
+      "path": "images/tree_scenery_f00_d0.png",
+      "x": -14,
+      "y": -36
+    },
+    {
+      "path": "images/tree_scenery_f00_d1.png",
+      "x": -15,
+      "y": -36
+    },
+    {
+      "path": "images/tree_scenery_f00_d2.png",
+      "x": -15,
+      "y": -36
+    },
+    {
+      "path": "images/tree_scenery_f00_d3.png",
+      "x": -14,
+      "y": -36
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Tree"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "zoo.scenery_small.bush",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "tags": [
+    "foliage"
+  ],
+  "properties": {
+    "price": 30,
+    "removalPrice": 10,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 14,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true
+  },
+  "images": [
+    {
+      "path": "images/bush_scenery_f00_d0.png",
+      "x": -17,
+      "y": -13
+    },
+    {
+      "path": "images/bush_scenery_f00_d1.png",
+      "x": -10,
+      "y": -14
+    },
+    {
+      "path": "images/bush_scenery_f00_d2.png",
+      "x": -17,
+      "y": -13
+    },
+    {
+      "path": "images/bush_scenery_f00_d3.png",
+      "x": -10,
+      "y": -14
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Bush"
+    }
+  }
+}
