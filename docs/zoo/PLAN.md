@@ -220,8 +220,8 @@ exceptions, removed in M3: the switch-site cases that name `Animal`/zookeeper no
 | Staff | **Extend** | Zookeeper type appended in M1. The staff-type table refactor comes in M3. Handyman, mechanic and security stay. Entertainers stay but can be hidden (§3). |
 | Entity registry | **Extend** | `EntityType::animal` in M1, descriptor registry in M3. |
 | Finances | **Reuse + extend** | Admission, loans, wages and marketing as-is. M4 appends `ExpenditureType::animalFeed` and `animalPurchase` and adds finance window columns. |
-| Research | **Extend (M7)** | New `Research::EntryType::animal` plus categories. Ride categories are hidden in M8. |
-| Scenarios / objectives / awards | **Extend (M7)** | New objectives (`animalsBy`, `speciesCount`, `avgWelfareBy`), zoo awards. Ride objectives are hidden in M8. |
+| Research | **Extend (M7, done)** | New `Research::EntryType::animal` plus categories. Ride categories are hidden in M8. |
+| Scenarios / objectives / awards | **Extend (M7, done)** | New objectives (`animalsBy`, `speciesCount`, `avgWelfareBy`), zoo awards. Ride objectives are hidden in M8. |
 | UI (`openrct2-ui`) | **Reuse framework, add windows (M2/M6)** | Animal placement tool, enclosure window, animal window, zookeeper in the staff list. Ride windows are hidden later. |
 | Rides | **Keep code, hide later (M8)** | Not deleted. Saves with rides still load and run. Guests still ride them if present. |
 | Objects | **Extend** | `ObjectType::animal` in M1. Zoo walls are plain `walls` objects with `isTransparent`. JSON/`.parkobj` only, no `$RCT2`/`$G1`. |
@@ -240,7 +240,7 @@ exceptions, removed in M3: the switch-site cases that name `Animal`/zookeeper no
 | Ride construction UI (track builder, ride/shop picker) | Hide toolbar entries behind `ZooFeatureFlags::ridesEnabled` (M8) | Shops/stalls are reused, so only "thrill/gentle/coaster/water/transport" categories get hidden. |
 | Ride research categories | Filter out of the research list (M8) | Same flag. |
 | Ride-based objectives (`tenRollercoasters`, `finishFiveRollercoasters`, `buildTheBest`, `monthlyRideIncome`, `tenRollercoastersLength`) | Hide in the objective editor (M7/M8) | Old scenarios still evaluate. |
-| Ride-based awards (best coasters, etc.) | Exclude from award rotation (M7) | — |
+| Ride-based awards (best coasters, etc.) | Exclude from award rotation (M8, D-1710) | — |
 | Track designs manager / track designer / `track` CLI | Hide from title menu and CLI help (M8) | — |
 | Mechanics | Keep hireable only while rides exist (M8) | They become relevant again if rides return. |
 | Entertainers | Keep (zoo mascots) | — |
@@ -481,6 +481,11 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   `.park`.
 - **Acceptance:** each scenario is completable in the harness by a scripted "player" (sequence of
   actions), and objective evaluation tests pass.
+- **Done 2026-11-17:** `ZooStarterScenarios.*` (each scenario completed by its player on seeds 1-3, none won by
+  waiting, research gating, awards following care, deterministic across a reload), `ZooObjective*`, `ZooAward*`,
+  `ZooSimPlayer.*` and the seam suites pass; full-length runs succeed at each deadline. Plan
+  `docs/plans/2026-11-17-zoo-m7.md`, decisions D-1702..D-1714, screenshots `docs/zoo/screenshots/m7-*.png`.
+  Ride-award exclusion moved to M8 (D-1710).
 
 ### M8 — Rides off, legacy off
 - **Scope:** `ZooFeatureFlags::ridesEnabled=false` hides ride UI, research and objectives;

@@ -190,6 +190,21 @@ Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after
   Chunk ids 0x40-0x7F are left for sim modules. Version 64 is also the minimum version, so
   builds without animals refuse these files.
 
+Zoo fork, park version 66 (M7; minimum version 66, so M6 and upstream builds refuse the file; D-1703).
+No chunk changes layout; three existing fields gain values:
+  research items:           Entry type 2 (`EntryType::animal`): the entry index is the species object's
+                            index. Category 7 (`ResearchCategory::module`). A species not in the uninvented
+                            list counts as invented, so older saves keep every species. Items that no sim
+                            module supports are dropped on load (D-1704).
+  objective-type:           12 (`ObjectiveType::module`). The kind is in bits 0-7 of the objective currency
+                            and its argument in bits 8-15; the target is objective-guests and the deadline
+                            objective-year. Zoo kinds: 1 animals by, 2 species count, 3 average welfare by
+                            (argument = welfare 0-255). An unknown objective type loads as none (D-1706).
+  award types:              17-31 are sim-module awards (zoo: 17 best zoo, 18 best animal care, 19 worst
+                            animal care, 20 best animal variety, 21 most loved animals). Unknown types are
+                            dropped on load (D-1708).
+  The network stream version is 4.
+
 
 ## Tile Element
 

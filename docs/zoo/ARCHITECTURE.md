@@ -447,8 +447,9 @@ analogue of `shopStock`.
 
 - `enum class ObjectiveType` (`ScenarioObjective.h` ~l.28): `none, guestsBy, parkValueBy, haveFun,
   buildTheBest, tenRollercoasters, guestsAndRating, monthlyRideIncome, tenRollercoastersLength,
-  finishFiveRollercoasters, repayLoanAndParkValue, monthlyFoodIncome`. Checked in `Scenario.cpp`
-  (`ScenarioCheckObjective` and per-objective `ScenarioCheck*` helpers, **verify names** in file);
+  finishFiveRollercoasters, repayLoanAndParkValue, monthlyFoodIncome` (the zoo fork adds `module`, D-1706).
+  `ScenarioCheckObjective` in `Scenario.cpp` calls `Objective::Check`, which dispatches to the
+  per-objective `Objective::Check*` members in `ScenarioObjective.cpp` (`CheckGuestsBy`, … `CheckModule`);
   stored in the `scenario`/`general` chunks of the park file. Adding objectives needs enum +
   check function + (de)serialisation + UI strings + objective selection window.
 - Research: `struct ResearchItem { entryIndex, baseRideType, type (Research::EntryType: scenery

@@ -928,3 +928,72 @@ Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
 - D-1604 (2026-11-17): Zoo fences lowered by height only. `modelScale` takes `[sx, sy, sz]` (`render_sprites.py`), and walls use `[1, 1, sz]`, so the panel still spans the tile edge and the `panel_x`/`panel_y` and door anchors are unchanged (verifier and contact sheet exact). Wood fence and gate: sz 0.6, posts 14.4 px above the edge (0.8 of a guest; 15.9 px on the x panel, whose anchor sits 1.5 px lower). Steel fence: sz 0.5625, posts 18 px (1.0). Wall `height` (8-unit clearance steps) follows: wood and gate 3 → 2, steel 4 → 3. Barrier strength is unchanged; nothing in the sim reads wall height.
 - D-1605 (2026-11-17): Enclosure scenery sized so it cannot hide an animal, measured as rise above the ground point: tall grass 0.31 → 6.5 px (0.36 of a guest), bush 0.4 → 5 px (0.28), log 0.6 → 7 px, rock 0.6 → 7.5 px, trough 0.45 → 6 px. Tree 0.7 → 25 px (1.4), outside the brief's list, because full-size trees (36 px) stood over the capybaras. Small-scenery `height` scales with them (grass 7, bush 6, log 5, rock 8, trough 5, tree 26). Bush and trough sit under the brief's caps (0.7 and the grass 0.4) because in `m5-capybara` on day 12 one capybara stands behind a bush and one drinks behind the trough; at a bush of 0.55 (7.5 px) the first was fully hidden. Visibility check: the installed build copy of each species' frames is recoloured to one unused palette colour, the shot is re-taken into scratch, and the visible pixels are counted per animal. In the `rct2-m5-*` shots: capybara 3 of 3 (31, 21 and 43 px visible; the last behind the near fence and the trough), flamingo 3 of 3, tortoise 2 of 2, meerkat 4 of 4 (one shows 12 px over the log), zebra 3 of 3. — alternatives: change the animal's paint bounding box so it sorts in front of same-tile scenery (engine change, outside this art pass); move the shots to another day or view (hides the problem).
 - D-1701 (2026-11-17): Screenshots rendered with original RCT2 graphics (`docs/zoo/screenshots/rct2-*.png`) are not committed. They contain RCT2 artwork, and the brief forbids committing original RCT2 assets. They are untracked and gitignored, and still produced locally by the BUILD.md "Running with RCT2 data" recipe and shared with the owner out of band. The copies added in 91087824ed..2a8fa6d2fc remain in history, because history is never rewritten; if the fork is ever published, the owner should decide whether that matters. Alternatives: keep them (simplest, but violates the asset rule in spirit); rewrite history (forbidden). Committed screenshots use only our open graphics (`m*.png`).
+
+## Scenarios, research, objectives and awards (D-17xx)
+
+- **D-1702 (2026-11-17): Seams are providers on the Context-owned registry.** The research, award and objective seams
+  are providers on `SimModuleRegistry` (`GetContext()->GetSimModules()`), not process-wide registries, so an empty
+  registry means upstream behaviour exactly (`ZooUpstreamParity.*`). — alternatives: static registries (hidden global
+  state, harder to test). — why: dependency injection, and parity is provable by running with no providers.
+- **D-1703 (2026-11-17): Park version 66, minimum 66.** M6 and upstream builds refuse M7 saves, which may carry animal
+  research items, module awards and a module objective they cannot read. `kStreamVersion` 3 → 4. The zoo chunk stays
+  at schema 5.
+- **D-1704 (2026-11-17): Animal research.** `EntryType::animal = 2` and `ResearchCategory::module = 7`; the provider
+  supplies names and news. A species counts as invented unless it is in `researchItemsUninvented`, so old saves keep
+  every species. Animal news uses the `blank` type. Items no provider supports are dropped in `ResearchFix`.
+- **D-1705 (2026-11-17): Uninvented species cannot be placed,** except in the scenario editor or with the
+  `ignoreResearchStatus` cheat.
+- **D-1706 (2026-11-17): One generic `ObjectiveType::module = 12`.** The kind is `Currency` bits 0-7, its argument
+  (welfare) bits 8-15, the target is `NumGuests` and the deadline year is `Year`, so the scenario chunk and the
+  scenario-select index are unchanged. An out-of-range `Type` loads as `none`, on both the scenario chunk and the
+  scenario-list read. The editor's objective controls do nothing for `module`, and zoo objectives stay out of the
+  editor until M8. — alternatives: one `ObjectiveType` per zoo kind (spends upstream enum values); a new chunk field
+  (changes the index format). — why: orchestrator call; smallest format change.
+- **D-1707 (2026-11-17): Zoo objective kinds.** `animalsBy` (housed animals ≥ target), `speciesCount` (housed species
+  ≥ target) and `avgWelfareBy` (housed animals ≥ target and mean welfare over all animals ≥ the welfare argument). An
+  animal is housed when `isHoused()` and it has an enclosure; escaped animals count as welfare 0 in the mean. Timing is
+  copied from `CheckGuestsBy`: met at the deadline (month 8 × `Year` elapsed) completes, unmet fails, and with
+  `AllowEarlyCompletion` a met objective completes on the daily check. There is no park-rating condition. Kind names
+  (`animalsBy` …) appear in zoo-sim JSON.
+- **D-1708 (2026-11-17): Module awards.** Ids 17..31 share upstream's 4 slots. Upstream's draw runs first and is
+  unchanged; the module candidate is round-robin over the providers' descriptors in registration order
+  (`monthsElapsed % n`), with no RNG. Unknown ids are dropped on load. Icons are the generic award sprite until M10.
+- **D-1709 (2026-11-17): Zoo awards and thresholds,** after tuning on the starter scenarios:
+  best zoo (≥ 3 occupied pens, mean welfare ≥ 192, no unhoused animals, park rating ≥ 600); best animal care (≥ 6
+  housed animals, minimum welfare ≥ 160); worst animal care (any unhoused animal, or welfare < 64 for at least a
+  quarter of housed animals); best animal variety (≥ 4 species with mean welfare ≥ 128); most loved animals (≥ 20
+  guests in the park, at least a quarter with a favourite species). Worst care and the two care awards exclude each
+  other. Registration order, and so the rotation, is best zoo, worst care, best care, variety, most loved: worst care
+  is offered in months 1, 6, 11, 16, so a neglected zoo hears at its first month boundary; variety in months 3, 8, 13.
+- **D-1710 (2026-11-17): Ride awards are not excluded in M7.** With no rides they are never granted, and excluding
+  them would change upstream's draw; that moves to M8 with `ridesEnabled`.
+- **D-1711 (2026-11-17): Scripted player.** A `ScenarioPlayer` is an ordered list of `ready`/`act` steps. At the start
+  of each day (day 1 before the first tick) each step plays once, in order; a step whose `ready` is false blocks the
+  later ones, and a failed step fails the run (`player step '<name>' failed on day N`, exit 1). The player acts through
+  `ScriptedParkBuilder` in attach mode, which never resets the park. zoo-sim gets it from an injected `playerLookup`
+  (`--set player=1`); `--scenario` loads the park as a scenario and reseeds the RNG; `--set earlyCompletion=1` turns
+  on the option for the run only and restores it after. Stats add `final.objective`, `final.awards`,
+  `final.research`, daily `objectiveStatus` and `awards`, and a top-level `player` list. Tests use early completion;
+  one full-length run per scenario ran at the gate and succeeded at the deadline on seeds 1-3.
+- **D-1712 (2026-11-17): Starter scenarios.** Willow Meadow (beginner, 10 animals by year 1), Bramble Hill
+  (challenging, 4 species by year 2, zebra must be researched) and Old Quarry (expert, 12 animals at mean welfare 192
+  by year 2, bare pens with dung, a weak fence panel and tired animals). All share one 32×32 spine park; names and
+  descriptions are placeholders kept at the top of `StarterScenarios.cpp`. They are committed as save-compressed
+  `.park` files in `data/zoo/scenarios` (uncompressed they were 16 MB), installed to `scenario/zoo` and scanned from
+  the data folder, and regenerated by `openrct2-cli zoo scenarios <dir>`. A test pins each file to the builder by
+  comparing decompressed chunks, skipping the authoring chunk. Old Quarry's target stays at 192 although mean welfare
+  swings between 166 and 205 across a run: it completes at the deadline on seeds 1-3 (accepted risk; balancing is
+  later work). Willow Meadow and Old Quarry complete within days under early completion, so the scenarios are easy.
+  The variety-award test runs Bramble Hill for 100 days without early completion, because early completion ends the
+  scenario as soon as the fourth species is housed, before variety comes round.
+- **D-1713 (2026-11-17): Deferred.** An "Animals" research-priority checkbox (bit 7 is always on); zoo objectives and
+  animal research lists in the scenario editor (M8); ride-award exclusion (M8, D-1710); per-award icons (M10);
+  scenario balancing.
+- **D-1714 (2026-11-17): The builder resets what the previous park left.** `gameStateInitAll` keeps older months
+  of the expenditure table, ride-rating update state, weather, research lists and progress, the saved view and the
+  scenario file name. A park built after another one in the same process carried them, so the pin test failed
+  after other suites. `ScriptedParkBuilder::map()` now resets those members to fresh-process values first
+  (`ZooStarterScenarios.BuildIgnoresThePreviousPark`); the committed `.park` files and the m1 golden are unchanged.
+  — alternatives: assign a default `GameState_t` (does not compile: `RotateEngine` has no usable copy
+  assignment, and changing core `Random.hpp` is out of scope); fix `gameStateInitAll` (changes upstream
+  behaviour). — why: built parks must not depend on test order.

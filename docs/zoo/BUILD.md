@@ -133,6 +133,39 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
   command above with `--out` pointing at the golden file, and put the JSON diff and the reason in
   the commit. Current numbers are in `docs/zoo/M1-SIGNOFF.md`.
 
+### Starter scenarios and the scripted player (M7, D-1711, D-1712)
+
+The three starter scenarios are committed as `data/zoo/scenarios/{willow-meadow,bramble-hill,old-quarry}.park`
+and installed to the data folder's `scenario/zoo`, where the scenario list finds them. They are built in code
+(`src/openrct2/zoo/scenario/StarterScenarios.cpp`, which also holds their placeholder names and descriptions)
+and saved by:
+
+```sh
+build/openrct2-cli zoo scenarios data/zoo/scenarios/      # then ZooStarterScenarios.CommittedParksMatchTheBuilder
+```
+
+`ZooStarterScenarios.CommittedParksMatchTheBuilder` fails until the committed files match the builder.
+
+```sh
+# Play a scenario with its scripted player; the objective is decided as soon as it is met.
+build/openrct2-cli zoo-sim data/zoo/scenarios/old-quarry.park --scenario --set player=1,earlyCompletion=1 \
+  --days 200 --check --out "$SCRATCH/s.json"
+# Full length: the objective is decided at its deadline.
+build/openrct2-cli zoo-sim data/zoo/scenarios/old-quarry.park --scenario --set player=1 --days 760 --out "$SCRATCH/s.json"
+```
+
+- **`--scenario`** loads the park as a new scenario: date, cash, awards and research start afresh, as when it is
+  picked from the scenario list.
+- **`player=1`** plays the starter scenario's scripted player: its steps run in order at the start of each day,
+  each once. A failed step exits 1 with `player step '<name>' failed on day N`.
+- **`earlyCompletion=1`** turns on the "allow early scenario completion" option for this run only.
+- **Stats (M7):**
+  - `final.objective` has `type`, `kind`, `status` (undecided, success or failure) and `completedDay`.
+  - `final.awards` lists `{type, monthsLeft}`, and `final.research` has `inventedAnimals` and
+    `uninventedAnimals`.
+  - Each `daily` sample adds `objectiveStatus` and `awards`.
+  - The top-level `player` lists `{step, day}` for each step played.
+
 ## 8. Open base graphics and screenshots
 
 With `ZOO_NO_RCT2=1` the stub g1 is blank except for the entries listed in
@@ -213,6 +246,11 @@ for r in 0 1 2 3; do
 done
 magick \( "$SCRATCH"/m6r0.png "$SCRATCH"/m6r1.png +append \) \( "$SCRATCH"/m6r2.png "$SCRATCH"/m6r3.png +append \) \
   -append docs/zoo/screenshots/m6-choice-rotations.png
+
+# M7: each starter scenario's opening view, at the pens north and south of the spine.
+build/openrct2-cli screenshot data/zoo/scenarios/willow-meadow.park docs/zoo/screenshots/m7-willow-meadow.png 960 640 336 528 112 0 0
+build/openrct2-cli screenshot data/zoo/scenarios/bramble-hill.park docs/zoo/screenshots/m7-bramble-hill.png 960 640 336 528 112 0 0
+build/openrct2-cli screenshot data/zoo/scenarios/old-quarry.park docs/zoo/screenshots/m7-old-quarry.png 960 640 400 528 112 0 0
 
 # The demo zoo.
 build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000
