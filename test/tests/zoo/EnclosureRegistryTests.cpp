@@ -14,11 +14,14 @@
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/scenery/WallPlaceAction.h>
 #include <openrct2/actions/scenery/WallRemoveAction.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/Slope.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/world/tile_element/WallElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
@@ -223,6 +226,50 @@ TEST_F(ZooEnclosureMap, AdapterMatchesFakeForSameLayout)
     // Open land outside the fence runs into the map edge on both.
     EXPECT_EQ(DetectRegion(real, { 10, 10 }).reason, RegionReason::leak);
     EXPECT_EQ(DetectRegion(real, { 3, 5 }).reason, RegionReason::pathInside);
+}
+
+TEST_F(ZooEnclosureMap, FenceOnRidgeBlocks)
+{
+    auto built = ScriptedParkBuilder(gameState(), *context).map(16, 16).flatLand(14).ownAll().fenceRect({ 3, 4 }, { 8, 6 }).finish();
+    ASSERT_TRUE(built.success) << built.error;
+    const auto ground = MapGetSurfaceElementAt(TileCoordsXY{ 5, 5 })->getBaseZ();
+    constexpr int32_t kLandStep = 2 * kCoordsZStep;
+
+    // Ridge between x = 5 and x = 6: (5,y) rises toward +x, (6,y) toward -x.
+    for (int32_t y = 4; y <= 6; y++)
+    {
+        MapGetSurfaceElementAt(TileCoordsXY{ 5, y })->setSlope(kTileSlopeNESideUp);
+        MapGetSurfaceElementAt(TileCoordsXY{ 6, y })->setSlope(kTileSlopeSWSideUp);
+    }
+    // A steep corner elsewhere: three corners up and the east one two steps up.
+    MapGetSurfaceElementAt(TileCoordsXY{ 12, 12 })->setSlope(kTileSlopeWCornerDown | kTileSlopeDiagonalFlag);
+
+    EnclosureMapView real;
+    EXPECT_EQ(real.edgeTopZ({ 5, 5 }, kEast), ground + kLandStep);
+    EXPECT_EQ(real.edgeTopZ({ 6, 5 }, kWest), ground + kLandStep);
+    EXPECT_EQ(real.edgeTopZ({ 5, 5 }, kWest), ground);
+    EXPECT_EQ(real.edgeTopZ({ 5, 5 }, kNorth), ground + kLandStep); // one corner up
+    EXPECT_EQ(real.edgeTopZ({ 12, 12 }, kEast), ground + 2 * kLandStep);
+    EXPECT_EQ(real.edgeTopZ({ 12, 12 }, kWest), ground + kLandStep);
+
+    // Fence the ridge the way the scenery tool does (z = 0: the action picks the height).
+    const auto wallIndex = context->GetObjectManager().GetLoadedObjectEntryIndex(ScriptedParkBuilder::kDefaultFenceObject);
+    gInUpdateCode = true;
+    for (int32_t y = 4; y <= 6; y++)
+    {
+        const GameActions::WallPlaceAction place(
+            wallIndex, { TileCoordsXY{ 5, y }.toCoordsXY(), 0 }, kEast, Drawing::Colour::black, Drawing::Colour::black,
+            Drawing::Colour::black);
+        ASSERT_EQ(GameActions::Execute(&place, gameState()).error, GameActions::Status::ok) << "y " << y;
+    }
+    gInUpdateCode = false;
+    const auto* ridgeWall = MapGetWallElementAt(CoordsXYZD{ TileCoordsXY{ 5, 5 }.toCoordsXY(), ground + kLandStep, kEast });
+    ASSERT_NE(ridgeWall, nullptr) << "the game places a ridge wall one land step above the surface";
+
+    const auto result = DetectRegion(real, { 4, 5 });
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_EQ(result.tiles.size(), 9u); // x 3..5, y 4..6: the far side of the ridge stays out
+    EXPECT_FALSE(std::binary_search(result.tiles.begin(), result.tiles.end(), TileCoordsXY{ 6, 5 }, TileOrder{}));
 }
 
 TEST_F(ZooEnclosureMap, RemovingFenceDissolvesEnclosure)

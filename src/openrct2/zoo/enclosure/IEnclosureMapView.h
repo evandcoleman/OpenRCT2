@@ -50,6 +50,9 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] virtual bool isInPark(const TileCoordsXY& tile) const = 0;
         // World z of the surface. Only called for valid tiles.
         [[nodiscard]] virtual int32_t surfaceZ(const TileCoordsXY& tile) const = 0;
+        // World z of the highest point of the tile's edge in `direction` (its surface plus the
+        // slope: +16 for a raised or sloped edge, +32 at a steep corner). Valid tiles only.
+        [[nodiscard]] virtual int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const = 0;
         [[nodiscard]] virtual TileContents contents(const TileCoordsXY& tile) const = 0;
         [[nodiscard]] virtual std::vector<BarrierWall> barriers(const TileCoordsXY& tile) const = 0;
     };

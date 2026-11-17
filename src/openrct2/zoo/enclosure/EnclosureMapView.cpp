@@ -12,6 +12,7 @@
 #include "../../object/WallSceneryEntry.h"
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
+#include "../../world/Wall.h"
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../../world/tile_element/TileElement.h"
 #include "../../world/tile_element/WallElement.h"
@@ -20,6 +21,11 @@
 
 namespace OpenRCT2::Zoo
 {
+    namespace
+    {
+        constexpr int32_t kLandStep = 2 * kCoordsZStep; // one land height step in world z
+    }
+
     bool IsNonDoorWall(const WallElement& wall)
     {
         const auto* entry = wall.getEntry();
@@ -47,6 +53,22 @@ namespace OpenRCT2::Zoo
     {
         const auto* surface = MapGetSurfaceElementAt(tile);
         return surface == nullptr ? 0 : surface->getBaseZ();
+    }
+
+    int32_t EnclosureMapView::edgeTopZ(const TileCoordsXY& tile, Direction direction) const
+    {
+        const auto* surface = MapGetSurfaceElementAt(tile);
+        if (surface == nullptr)
+            return 0;
+        // The table WallPlaceAction uses: an elevated edge starts one land step up, and a
+        // sloped edge rises one more step from its start.
+        const auto edgeSlope = GetWallSlopeFromEdgeSlope(surface->getSlope(), direction & 3);
+        auto top = surface->getBaseZ();
+        if (edgeSlope & EDGE_SLOPE_ELEVATED)
+            top += kLandStep;
+        if (edgeSlope & (EDGE_SLOPE_UPWARDS | EDGE_SLOPE_DOWNWARDS))
+            top += kLandStep;
+        return top;
     }
 
     TileContents EnclosureMapView::contents(const TileCoordsXY& tile) const

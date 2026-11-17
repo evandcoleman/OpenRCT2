@@ -102,8 +102,12 @@ namespace OpenRCT2::Zoo
         const bool toValid = view.isValid(to);
         const auto surfaceFrom = view.surfaceZ(from);
         const auto surfaceTo = toValid ? view.surfaceZ(to) : surfaceFrom;
+        // From the lower surface to clearance above the higher edge top: a wall on a raised
+        // edge (a ridge) starts at the edge top, not at the surface.
+        const auto edgeTopFrom = view.edgeTopZ(from, direction);
+        const auto edgeTopTo = toValid ? view.edgeTopZ(to, DirectionReverse(direction)) : edgeTopFrom;
         const auto bandLow = std::min(surfaceFrom, surfaceTo);
-        const auto bandHigh = std::max(surfaceFrom, surfaceTo) + animalClearance;
+        const auto bandHigh = std::max(edgeTopFrom, edgeTopTo) + animalClearance;
 
         if (AnyWallOnEdge(view.barriers(from), direction, bandLow, bandHigh))
             return true;

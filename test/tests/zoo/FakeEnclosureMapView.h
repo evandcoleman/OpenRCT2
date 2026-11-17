@@ -24,6 +24,7 @@ namespace OpenRCT2::ZooTest
 
     constexpr int32_t kFakeGroundZ = 14 * kCoordsZStep; // land height 14, as ScriptedParkBuilder::flatLand(14)
     constexpr int32_t kFakeFenceHeight = 2 * kCoordsZStep;
+    constexpr int32_t kFakeEdgeRaise = 2 * kCoordsZStep; // one land step, as a raised tile edge
 
     /**
      * In-memory grid for detector tests. Every tile in [0, width) x [0, height) is valid,
@@ -38,9 +39,10 @@ namespace OpenRCT2::ZooTest
         {
         }
 
+        // Like WallPlaceAction at ground level: on a raised edge the wall starts at the edge top.
         FakeEnclosureMapView& wall(const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0)
         {
-            const auto base = surfaceZ(tile) + baseOffset;
+            const auto base = edgeTopZ(tile, edge) + baseOffset;
             _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight });
             return *this;
         }
@@ -58,6 +60,13 @@ namespace OpenRCT2::ZooTest
                 wall({ x, lo.y }, kSouth);
                 wall({ x, hi.y }, kNorth);
             }
+            return *this;
+        }
+
+        // Raises both corners of the tile's edge by one land step (a slope rising toward it).
+        FakeEnclosureMapView& raiseEdge(const TileCoordsXY& tile, Direction edge)
+        {
+            _raisedEdges.insert({ key(tile), edge });
             return *this;
         }
 
@@ -100,6 +109,11 @@ namespace OpenRCT2::ZooTest
             return kFakeGroundZ;
         }
 
+        int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const override
+        {
+            return surfaceZ(tile) + (_raisedEdges.contains({ key(tile), direction }) ? kFakeEdgeRaise : 0);
+        }
+
         Zoo::TileContents contents(const TileCoordsXY& tile) const override
         {
             Zoo::TileContents result;
@@ -130,5 +144,6 @@ namespace OpenRCT2::ZooTest
         std::set<Key> _tracks;
         std::set<Key> _entrances;
         std::set<Key> _unowned;
+        std::set<std::pair<Key, Direction>> _raisedEdges;
     };
 } // namespace OpenRCT2::ZooTest

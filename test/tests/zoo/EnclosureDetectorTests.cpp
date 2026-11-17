@@ -223,3 +223,20 @@ TEST(ZooEnclosureDetector, IsEdgeBlockedChecksBothSides)
     EXPECT_FALSE(IsEdgeBlocked(view, { 2, 2 }, kNorth));
     EXPECT_FALSE(IsEdgeBlocked(view, { 3, 2 }, kEast));
 }
+
+TEST(ZooEnclosureDetector, FenceOnRidgeBlocks)
+{
+    // Two 3x3 halves (x 2..4 and x 5..7) split by a fence on a ridge: the shared edge is
+    // raised on both tiles, so the wall starts one land step above the surface.
+    FakeEnclosureMapView view(10, 8);
+    view.fenceRect({ 2, 2 }, { 7, 4 });
+    for (int32_t y = 2; y <= 4; y++)
+        view.raiseEdge({ 4, y }, kEast).raiseEdge({ 5, y }, kWest).wall({ 4, y }, kEast);
+    ASSERT_EQ(view.barriers({ 4, 3 }).back().baseZ, kFakeGroundZ + kFakeEdgeRaise);
+
+    EXPECT_TRUE(IsEdgeBlocked(view, { 4, 3 }, kEast));
+    EXPECT_TRUE(IsEdgeBlocked(view, { 5, 3 }, kWest));
+    auto result = DetectRegion(view, { 3, 3 });
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_EQ(result.tiles, Rect({ 2, 2 }, { 4, 4 }));
+}
