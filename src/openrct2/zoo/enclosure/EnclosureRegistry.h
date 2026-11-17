@@ -18,6 +18,15 @@
 
 namespace OpenRCT2::Zoo
 {
+    // Guest views completed at an enclosure. Follows the enclosure id across recomputes.
+    struct EnclosureStats
+    {
+        uint32_t views{};
+        int32_t satisfactionSum{};
+
+        bool operator==(const EnclosureStats&) const = default;
+    };
+
     struct Enclosure
     {
         EnclosureId id;
@@ -27,6 +36,7 @@ namespace OpenRCT2::Zoo
         // (first in sorted order on a tie). None when no footpath touches the fence.
         std::optional<ViewEdge> feedPoint;
         uint16_t foodStock{}; // rations waiting at the feed point
+        EnclosureStats stats;
     };
 
     // Something that lives in an enclosure (an animal), as recompute sees it.
@@ -68,6 +78,8 @@ namespace OpenRCT2::Zoo
         void addFood(EnclosureId id, uint16_t rations);
         // Takes one ration; false when the stock is empty or the id is unknown.
         bool consumeFood(EnclosureId id);
+        // Counts one completed guest view. Ignored for unknown ids.
+        void recordView(EnclosureId id, int16_t satisfaction);
 
         [[nodiscard]] const Enclosure* get(EnclosureId id) const;
         [[nodiscard]] std::optional<EnclosureId> findByTile(const TileCoordsXY& tile) const;

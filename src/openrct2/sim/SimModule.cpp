@@ -17,6 +17,7 @@ namespace OpenRCT2::Sim
     {
         Guard::ArgumentNotNull(module.get());
         _modules.push_back(std::move(module));
+        _modules.back()->registerAttractions(_attractions);
         return *_modules.back();
     }
 

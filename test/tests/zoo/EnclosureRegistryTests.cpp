@@ -126,7 +126,7 @@ TEST(ZooEnclosureRegistry, IdsWrapSkippingNullAndLiveIds)
     view.fenceRect({ 1, 1 }, { 1, 1 }).fenceRect({ 3, 1 }, { 3, 1 }).fenceRect({ 5, 1 }, { 5, 1 });
     auto live = DetectRegion(view, { 1, 1 });
     ASSERT_TRUE(live.enclosed);
-    std::vector<Enclosure> saved{ { Id(0), live.tiles, live.viewEdges, std::nullopt, 0 } };
+    std::vector<Enclosure> saved{ { Id(0), live.tiles, live.viewEdges, std::nullopt, 0, {} } };
     EnclosureRegistry registry(std::move(saved), 0xFFFE);
 
     EXPECT_EQ(registry.createForRegion(view, { 3, 1 }), Id(0xFFFE));

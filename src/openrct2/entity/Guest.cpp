@@ -39,6 +39,7 @@
 #include "../object/PathAdditionEntry.h"
 #include "../object/PeepAnimationsObject.h"
 #include "../object/WallSceneryEntry.h"
+#include "../peep/GuestViewing.h"
 #include "../peep/PeepAnimations.h"
 #include "../peep/PeepThoughts.h"
 #include "../peep/RideUseSystem.h"
@@ -149,41 +150,7 @@ namespace OpenRCT2
         {   0,  32 },
     };
 
-    /** rct2: 0x00981F4C, 0x00981F4E */
-    static constexpr CoordsXY kWatchingPositionOffsets[] = {
-        {  7,  5 },
-        {  5, 25 },
-        { 25,  5 },
-        {  5,  7 },
-        {  7,  9 },
-        {  9, 25 },
-        { 25,  9 },
-        {  9,  7 },
-        {  7, 23 },
-        { 23, 25 },
-        { 25, 23 },
-        { 23,  7 },
-        {  7, 27 },
-        { 27, 25 },
-        { 25, 27 },
-        { 27,  7 },
-        {  7,  0 },
-        {  0, 25 },
-        { 25,  0 },
-        {  0,  7 },
-        {  7,  0 },
-        {  0, 25 },
-        { 25,  0 },
-        {  0,  7 },
-        {  7,  0 },
-        {  0, 25 },
-        { 25,  0 },
-        {  0,  7 },
-        {  7,  0 },
-        {  0, 25 },
-        { 25,  0 },
-        {  0,  7 },
-    };
+    // kWatchingPositionOffsets moved to peep/GuestViewing.h (zoo fork, shared with attraction viewing).
 
     static constexpr RideRating_t NauseaMaximumThresholds[] = {
         300,
@@ -5508,6 +5475,10 @@ namespace OpenRCT2
         if (peepFlags.has(PeepFlag::leavingPark))
             return;
 
+        // Zoo fork (D-107): attractions such as enclosures can cheer up unhappy guests too.
+        if (!isOnLevelCrossing() && GuestTryViewAttraction(*this))
+            return;
+
         if (nausea > 140)
             return;
 
@@ -5891,6 +5862,9 @@ namespace OpenRCT2
             timeToStand--;
             if (timeToStand != 0)
                 return;
+
+            if (currentSeat & kSeatFlagAttraction)
+                GuestFinishViewing(*this);
 
             setState(PeepState::walking);
             updateAnimationGroup();

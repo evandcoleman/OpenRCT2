@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "Attraction.h"
+
 #include <memory>
 #include <string_view>
 #include <type_traits>
@@ -88,6 +90,11 @@ namespace OpenRCT2::Sim
 
         // After a park has been loaded and the core has finished its own load set-up.
         virtual void onPostLoad(GameState_t& gameState) = 0;
+
+        // Called once when the module is added: register attraction providers it owns.
+        virtual void registerAttractions(AttractionRegistry&)
+        {
+        }
     };
 
     /**
@@ -109,7 +116,14 @@ namespace OpenRCT2::Sim
             return _modules.size();
         }
 
+        [[nodiscard]] AttractionRegistry& attractions()
+        {
+            return _attractions;
+        }
+
     private:
+        // Declared before the modules so providers (owned by modules) are never dangling while it lives.
+        AttractionRegistry _attractions;
         std::vector<std::unique_ptr<ISimModule>> _modules;
     };
 } // namespace OpenRCT2::Sim

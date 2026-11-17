@@ -13,6 +13,7 @@
 #include "../../object/Object.h"
 
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <vector>
 
@@ -35,6 +36,10 @@ namespace OpenRCT2::Zoo
     };
 
     // Species tuning read from the object's "properties" (all integer sim state).
+    class AnimalObject;
+    // Resolves a loaded species object by entry index; null when not loaded.
+    using SpeciesLookup = std::function<const AnimalObject*(ObjectEntryIndex)>;
+
     struct AnimalSpecies
     {
         uint8_t appeal{};               // 0-100, how much guests enjoy watching

@@ -12,6 +12,7 @@
 #include "../actions/GameActionRunner.h"
 #include "../object/ObjectTypes.h"
 #include "../sim/SimModule.h"
+#include "guest/EnclosureAttractionProvider.h"
 
 #include <functional>
 #include <string_view>
@@ -31,8 +32,7 @@ namespace OpenRCT2::Zoo
     public:
         static constexpr std::string_view kId = "zoo";
 
-        // Resolves a loaded species object; null when not loaded.
-        using SpeciesLookup = std::function<const AnimalObject*(ObjectEntryIndex)>;
+        using SpeciesLookup = Zoo::SpeciesLookup;
 
         // Looks species up in the context's object manager.
         ZooModule();
@@ -45,11 +45,13 @@ namespace OpenRCT2::Zoo
         void onTick(GameState_t& gameState) override;
         void onReset(GameState_t& gameState) override;
         void onPostLoad(GameState_t& gameState) override;
+        void registerAttractions(Sim::AttractionRegistry& attractions) override;
 
     private:
         void updateAnimals(GameState_t& gameState);
 
         SpeciesLookup _speciesLookup;
+        EnclosureAttractionProvider _attractions;
         GameActions::ExecuteListenerSubscription _actionListener;
     };
 } // namespace OpenRCT2::Zoo

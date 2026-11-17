@@ -398,3 +398,23 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   dereferencing null on execute, and `ScriptedParkBuilder` loads `zoo.peep_animations.zookeeper`. — alternatives: a
   saved `staffZookeeperColour` on the park (needs the step 12 save change). — why: smallest change that keeps every
   switch total under `-Wswitch -Werror`; the UI and colour belong to M2.
+- **D-603 (2026-11-17):** Guest viewing (step 11). `sim/Attraction.h` follows PLAN 1.4, except that every provider
+  call also takes the `GameState_t` (DI instead of the global), the registry sits on `SimModuleRegistry`, which
+  calls a new `ISimModule::registerAttractions` hook when a module is added, and the per-waypoint view chance
+  (default 1/4, `kViewAttemptAlways` in tests) is a registry setting. `GuestTryViewAttraction` first collects the
+  free path edges that face something viewable and only then draws random numbers (chance, edge rotation, slot), so
+  a park with no occupied enclosure in view draws exactly what upstream draws (tested; replays and play tests pass).
+  The level-crossing gate stays in `Guest.cpp` because `isOnLevelCrossing` is protected. `kWatchingPositionOffsets`
+  moved from `Guest.cpp` to `peep/GuestViewing.h` so ride watching and attraction viewing share the slots; the
+  free-slot search is repeated in `GuestViewing.cpp` (12 lines) rather than refactoring the upstream ride-watching
+  block. `kSeatFlagAttraction` is bit 2 of `currentSeat`, which aliases `standingFlags` during watching (bits 0, 1
+  and 7 are in use). — alternatives: PLAN's edge-first RNG order; providers reading `getGameState()`. — why: RNG
+  neutrality keeps upstream saves and replays identical; DI keeps providers testable.
+- **D-604 (2026-11-17):** Enclosure line of sight and statistics. A view edge is blocked by any non-ghost,
+  non-transparent wall on the path tile's edge or the enclosure tile's reverse edge that overlaps the guest eye band
+  (path z + 8 to + 32, the band `GuestFindRideToLookAt` uses). Ghosts are ignored in every network mode, since they
+  never belong to the simulation. Satisfaction is `appealSum x (welfareSum - 64n) / (382 n^2)` (PLAN's formula on
+  the means, without double rounding); the capybara (appeal 40) gives +20 at full welfare and -6 at welfare 0.
+  `Enclosure::stats {views, satisfactionSum}` follow the enclosure id through recomputes like `foodStock`; an
+  enclosure absorbed in a merge loses its stats (they are statistics only). — alternatives: carrying stats to the
+  merge heir. — why: no gameplay depends on them in M1, and the save chunk (step 12) only needs them per id.

@@ -1,0 +1,142 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "EnclosureAttractionProvider.h"
+
+#include "../../GameState.h"
+#include "../../entity/EntityList.h"
+#include "../../object/WallSceneryEntry.h"
+#include "../../world/Map.h"
+#include "../../world/TileElementsView.h"
+#include "../../world/tile_element/WallElement.h"
+#include "../ZooState.h"
+#include "../entity/Animal.h"
+
+#include <algorithm>
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        // Guest eye band above the path surface, as ride watching uses it (Guest.cpp).
+        constexpr int32_t kEyeBandBottom = 1 * kCoordsZStep;
+        constexpr int32_t kEyeBandTop = 4 * kCoordsZStep;
+
+        // True when a non-transparent wall on `tile`, facing `direction`, blocks the eye band at `eyeZ`.
+        bool OpaqueWallOnEdge(const TileCoordsXY& tile, Direction direction, int32_t pathZ)
+        {
+            for (const auto* wall : TileElementsView<WallElement>(tile))
+            {
+                // Ghosts are build previews and never part of the simulation.
+                if (wall->isGhost() || wall->getDirection() != direction)
+                    continue;
+                const auto* entry = wall->getEntry();
+                if (entry == nullptr || entry->flags2.has(WallSceneryFlag2::isTransparent))
+                    continue;
+                if (pathZ + kEyeBandTop <= wall->getBaseZ() || pathZ + kEyeBandBottom >= wall->getClearanceZ())
+                    continue;
+                return true;
+            }
+            return false;
+        }
+
+        // D-120: the edge has no wall at eye height, or only transparent ones (checked on both sides).
+        bool HasLineOfSight(const TileCoordsXYZ& pathTile, Direction edge)
+        {
+            const TileCoordsXY from{ pathTile.x, pathTile.y };
+            const auto to = from + TileDirectionDelta[edge];
+            const auto pathZ = pathTile.z * kCoordsZStep;
+            return !OpaqueWallOnEdge(from, edge, pathZ) && !OpaqueWallOnEdge(to, DirectionReverse(edge), pathZ);
+        }
+
+        const Enclosure* EnclosureFacing(const ZooState& zoo, const ViewEdge& viewEdge)
+        {
+            for (const auto& enclosure : zoo.enclosures.all())
+            {
+                if (std::find(enclosure.viewEdges.begin(), enclosure.viewEdges.end(), viewEdge) != enclosure.viewEdges.end())
+                    return &enclosure;
+            }
+            return nullptr;
+        }
+
+        bool HasAnimal(EnclosureId enclosure)
+        {
+            for (const auto* animal : EntityList<Animal>())
+            {
+                if (animal->enclosure == enclosure)
+                    return true;
+            }
+            return false;
+        }
+
+        Sim::AttractionRef RefTo(EnclosureId id)
+        {
+            return { Sim::AttractionKind::enclosure, id.ToUnderlying() };
+        }
+
+        EnclosureId EnclosureOf(Sim::AttractionRef ref)
+        {
+            return ref.kind == Sim::AttractionKind::enclosure ? EnclosureId::FromUnderlying(ref.id) : EnclosureId::GetNull();
+        }
+    } // namespace
+
+    int16_t ViewSatisfaction(const EnclosureAudience& audience)
+    {
+        if (audience.animals == 0)
+            return 0;
+        // Mean appeal x (mean welfare - neutral), in exact integer maths over the sums.
+        const int64_t n = audience.animals;
+        const int64_t numerator = int64_t{ audience.appealSum } * (int64_t{ audience.welfareSum } - kWelfareNeutral * n);
+        return static_cast<int16_t>(numerator / (kViewScale * n * n));
+    }
+
+    EnclosureAttractionProvider::EnclosureAttractionProvider(SpeciesLookup speciesLookup)
+        : _speciesLookup(std::move(speciesLookup))
+    {
+    }
+
+    std::optional<Sim::AttractionRef> EnclosureAttractionProvider::findViewable(
+        const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const
+    {
+        const auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo == nullptr || zoo->enclosures.all().empty())
+            return std::nullopt;
+        const auto* enclosure = EnclosureFacing(*zoo, ViewEdge{ pathTile, edge });
+        if (enclosure == nullptr || !HasAnimal(enclosure->id) || !HasLineOfSight(pathTile, edge))
+            return std::nullopt;
+        return RefTo(enclosure->id);
+    }
+
+    int16_t EnclosureAttractionProvider::viewSatisfaction(const GameState_t&, Sim::AttractionRef ref, const Guest&) const
+    {
+        return ViewSatisfaction(audienceOf(EnclosureOf(ref)));
+    }
+
+    void EnclosureAttractionProvider::onViewed(GameState_t& gameState, Sim::AttractionRef ref, int16_t satisfaction)
+    {
+        GetZooState(gameState).enclosures.recordView(EnclosureOf(ref), satisfaction);
+    }
+
+    EnclosureAudience EnclosureAttractionProvider::audienceOf(EnclosureId enclosure) const
+    {
+        EnclosureAudience audience;
+        if (enclosure.IsNull())
+            return audience;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->enclosure != enclosure)
+                continue;
+            const auto* species = _speciesLookup(animal->speciesIndex);
+            audience.animals++;
+            audience.appealSum += species != nullptr ? species->getSpecies().appeal : 0;
+            audience.welfareSum += animal->welfare;
+        }
+        return audience;
+    }
+} // namespace OpenRCT2::Zoo

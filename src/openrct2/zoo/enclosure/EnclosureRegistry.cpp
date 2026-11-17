@@ -93,10 +93,10 @@ namespace OpenRCT2::Zoo
                 edges.begin(), edges.end(), [&](const ViewEdge& a, const ViewEdge& b) { return distance(a) < distance(b); });
         }
 
-        Enclosure MakeEnclosure(EnclosureId id, RegionResult&& detected, uint16_t foodStock)
+        Enclosure MakeEnclosure(EnclosureId id, RegionResult&& detected, uint16_t foodStock, EnclosureStats stats = {})
         {
             auto feedPoint = ChooseFeedPoint(detected.tiles, detected.viewEdges);
-            return { id, std::move(detected.tiles), std::move(detected.viewEdges), feedPoint, foodStock };
+            return { id, std::move(detected.tiles), std::move(detected.viewEdges), feedPoint, foodStock, stats };
         }
 
         void CarryOverAbsorbedFood(
@@ -195,7 +195,9 @@ namespace OpenRCT2::Zoo
             for (auto index : region.occupants)
                 assignments[index] = region.assigned;
             const auto* previous = get(region.assigned);
-            next.push_back(MakeEnclosure(region.assigned, std::move(region.detected), previous ? previous->foodStock : 0));
+            next.push_back(MakeEnclosure(
+                region.assigned, std::move(region.detected), previous ? previous->foodStock : 0,
+                previous ? previous->stats : EnclosureStats{}));
         }
         CarryOverAbsorbedFood(_enclosures, regions, next);
         std::sort(next.begin(), next.end(), [](const Enclosure& a, const Enclosure& b) { return a.id < b.id; });
@@ -207,6 +209,15 @@ namespace OpenRCT2::Zoo
     {
         if (auto* enclosure = find(id))
             enclosure->foodStock = SaturatingAdd(enclosure->foodStock, rations);
+    }
+
+    void EnclosureRegistry::recordView(EnclosureId id, int16_t satisfaction)
+    {
+        if (auto* enclosure = find(id))
+        {
+            enclosure->stats.views++;
+            enclosure->stats.satisfactionSum += satisfaction;
+        }
     }
 
     bool EnclosureRegistry::consumeFood(EnclosureId id)
