@@ -22,9 +22,12 @@
 #include <openrct2/entity/EntityTypeRegistry.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/entity/StaffTypeRegistry.h>
+#include <openrct2/object/ObjectFactory.h>
+#include <openrct2/object/ObjectTypes.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/peep/PeepAnimations.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/staff/ZookeeperBehaviour.h>
 #include <stdexcept>
 
@@ -189,4 +192,15 @@ TEST_F(ZooSeamModule, ZooModuleRegistersItsActions)
     ASSERT_NE(action, nullptr);
     EXPECT_EQ(action->GetType(), GameCommand::removeAnimal);
     EXPECT_EQ(GameActions::GetModuleActionRegistry().findByScriptName("animalplace"), GameCommand::placeAnimal);
+}
+
+TEST_F(ZooSeamModule, ZooModuleRegistersTheAnimalObjectType)
+{
+    const auto& registry = ObjectFactory::GetModuleObjectTypeRegistry();
+    ASSERT_NE(registry.find(ObjectType::animal), nullptr);
+    EXPECT_EQ(registry.findByJsonName("animal"), ObjectType::animal);
+    EXPECT_EQ(registry.findByJsonName("ride"), std::nullopt) << "core object types stay in the core map";
+    auto object = ObjectFactory::CreateObject(ObjectType::animal);
+    ASSERT_NE(object, nullptr);
+    EXPECT_NE(dynamic_cast<Zoo::AnimalObject*>(object.get()), nullptr);
 }

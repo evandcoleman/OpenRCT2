@@ -27,6 +27,10 @@ namespace OpenRCT2
     {
         class ModuleActionRegistry;
     }
+    namespace ObjectFactory
+    {
+        class ModuleObjectTypeRegistry;
+    }
     struct GameState_t;
 } // namespace OpenRCT2
 
@@ -125,6 +129,11 @@ namespace OpenRCT2::Sim
 
         // Called once when the module is added: register the game actions it owns (same rules).
         virtual void registerActions(GameActions::ModuleActionRegistry&)
+        {
+        }
+
+        // Called once when the module is added: register the object types it owns (same rules).
+        virtual void registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry&)
         {
         }
 

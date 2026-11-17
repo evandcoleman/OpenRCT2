@@ -10,6 +10,7 @@
 #ifdef ENABLE_SCRIPTING
 
     #include "../../../core/EnumMap.hpp"
+    #include "../../../object/ObjectFactory.h"
     #include "../../../object/ObjectTypes.h"
     #include "ScObject.hpp"
 
@@ -37,19 +38,23 @@ namespace OpenRCT2::Scripting
         { "peep_names", ObjectType::peepNames },
         { "peep_animations", ObjectType::peepAnimations },
         { "climate", ObjectType::climate },
-        { "animal", ObjectType::animal },
     };
 
     std::string_view objectTypeToString(ObjectType type)
     {
         auto result = kObjectTypeMap.find(type);
-        return result != kObjectTypeMap.end() ? result->first : "";
+        if (result != kObjectTypeMap.end())
+            return result->first;
+        const auto* moduleType = ObjectFactory::GetModuleObjectTypeRegistry().find(type);
+        return moduleType != nullptr ? moduleType->jsonName : "";
     }
 
     ObjectType objectTypeFromString(std::string_view string)
     {
         auto result = kObjectTypeMap.find(string);
-        return result != kObjectTypeMap.end() ? result->second : ObjectType::none;
+        if (result != kObjectTypeMap.end())
+            return result->second;
+        return ObjectFactory::GetModuleObjectTypeRegistry().findByJsonName(string).value_or(ObjectType::none);
     }
 } // namespace OpenRCT2::Scripting
 

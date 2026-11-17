@@ -43,7 +43,7 @@ namespace OpenRCT2
         peepNames,
         peepAnimations,
         climate,
-        animal, // Zoo fork (D-110): removed from the core enum in M3.
+        animal, // Zoo fork: id reserved for the zoo module's AnimalObject (ObjectFactory::ModuleObjectTypeRegistry, D-1303).
 
         count,
         none = 255

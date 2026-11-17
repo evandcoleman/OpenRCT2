@@ -13,6 +13,7 @@
 #include "../core/Guard.hpp"
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
+#include "../object/ObjectFactory.h"
 
 namespace OpenRCT2::Sim
 {
@@ -23,6 +24,7 @@ namespace OpenRCT2::Sim
         _modules.back()->registerEntityTypes(GetEntityTypeRegistry());
         _modules.back()->registerStaffTypes(GetStaffTypeRegistry());
         _modules.back()->registerActions(GameActions::GetModuleActionRegistry());
+        _modules.back()->registerObjectTypes(ObjectFactory::GetModuleObjectTypeRegistry());
         _modules.back()->registerAttractions(_attractions);
         return *_modules.back();
     }

@@ -15,6 +15,7 @@
 #include "../entity/EntityList.h"
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
+#include "../object/ObjectFactory.h"
 #include "../object/ObjectManager.h"
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
@@ -22,6 +23,7 @@
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
+#include "object/AnimalObject.h"
 #include "guest/GuestFear.h"
 #include "park/ZooParkChunk.h"
 #include "staff/ZookeeperStaffType.h"
@@ -135,6 +137,13 @@ namespace OpenRCT2::Zoo
         // Same names as the core registry's REGISTER_ACTION gave them in M1.
         actions.add<AnimalPlaceAction>("Zoo::AnimalPlaceAction", "animalplace");
         actions.add<AnimalRemoveAction>("Zoo::AnimalRemoveAction", "animalremove");
+    }
+
+    void ZooModule::registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry& objectTypes)
+    {
+        objectTypes.add(ObjectType::animal, "animal", []() -> std::unique_ptr<Object> {
+            return std::make_unique<AnimalObject>();
+        });
     }
 
     void ZooModule::registerAttractions(Sim::AttractionRegistry& attractions)

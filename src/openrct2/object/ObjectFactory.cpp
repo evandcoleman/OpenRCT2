@@ -25,7 +25,6 @@
 #include "../core/String.hpp"
 #include "../core/Zip.h"
 #include "../sawyer_coding/SawyerChunkReader.h"
-#include "../zoo/object/AnimalObject.h"
 #include "AudioObject.h"
 #include "BannerObject.h"
 #include "ClimateObject.h"
@@ -416,10 +415,12 @@ namespace OpenRCT2::ObjectFactory
             case ObjectType::climate:
                 result = std::make_unique<ClimateObject>();
                 break;
-            case ObjectType::animal:
-                result = std::make_unique<Zoo::AnimalObject>();
-                break;
             default:
+                if (const auto* entry = GetModuleObjectTypeRegistry().find(type))
+                {
+                    result = entry->create();
+                    break;
+                }
                 throw std::runtime_error("Invalid object type");
         }
         return result;
@@ -447,8 +448,51 @@ namespace OpenRCT2::ObjectFactory
         { "peep_names", ObjectType::peepNames },
         { "peep_animations", ObjectType::peepAnimations },
         { "climate", ObjectType::climate },
-        { "animal", ObjectType::animal },
     };
+
+    void ModuleObjectTypeRegistry::add(ObjectType type, std::string_view jsonName, Constructor create)
+    {
+        const auto idx = static_cast<size_t>(type);
+        if (idx >= static_cast<size_t>(ObjectType::count) || create == nullptr)
+            throw std::logic_error("Module object type is out of range or has no constructor");
+        auto& entry = _entries[idx];
+        if (entry.create == create)
+            return; // the same module registered again, e.g. by a second Context
+        if (entry.create != nullptr)
+            throw std::logic_error("Module object type is already registered");
+        entry = { create, jsonName };
+    }
+
+    const ModuleObjectTypeRegistry::Entry* ModuleObjectTypeRegistry::find(ObjectType type) const
+    {
+        const auto idx = static_cast<size_t>(type);
+        return idx < _entries.size() && _entries[idx].create != nullptr ? &_entries[idx] : nullptr;
+    }
+
+    std::optional<ObjectType> ModuleObjectTypeRegistry::findByJsonName(std::string_view jsonName) const
+    {
+        for (size_t idx = 0; idx < _entries.size(); idx++)
+        {
+            if (_entries[idx].create != nullptr && _entries[idx].jsonName == jsonName)
+                return static_cast<ObjectType>(idx);
+        }
+        return std::nullopt;
+    }
+
+    ModuleObjectTypeRegistry& GetModuleObjectTypeRegistry()
+    {
+        static ModuleObjectTypeRegistry registry;
+        return registry;
+    }
+
+    // The core's object types, else a module's (by its JSON "objectType" name).
+    static std::optional<ObjectType> FindObjectTypeByJsonName(std::string_view name)
+    {
+        auto lookup = kObjectTypeMap.find(name);
+        if (lookup != kObjectTypeMap.end())
+            return lookup->second;
+        return GetModuleObjectTypeRegistry().findByJsonName(name);
+    }
 
     std::unique_ptr<Object> CreateObjectFromZipFile(std::string_view path, bool loadImages)
     {
@@ -550,10 +594,10 @@ namespace OpenRCT2::ObjectFactory
 
         std::unique_ptr<Object> result;
 
-        auto lookup = kObjectTypeMap.find(Json::GetString(jRoot["objectType"]));
-        if (lookup != kObjectTypeMap.end())
+        auto lookup = FindObjectTypeByJsonName(Json::GetString(jRoot["objectType"]));
+        if (lookup.has_value())
         {
-            auto objectType = lookup->second;
+            auto objectType = *lookup;
             auto id = Json::GetString(jRoot["id"]);
 
             // Base audio files are renamed to a common, virtual name so asset packs can override it correctly.

@@ -53,6 +53,8 @@ namespace OpenRCT2::Zoo
         void registerStaffTypes(StaffTypeRegistry& staffTypes) override;
         // AnimalPlaceAction and AnimalRemoveAction.
         void registerActions(GameActions::ModuleActionRegistry& actions) override;
+        // AnimalObject (ObjectType::animal, JSON "animal").
+        void registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry& objectTypes) override;
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 
