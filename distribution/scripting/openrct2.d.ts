@@ -4068,7 +4068,7 @@ declare global {
 
     /**
      * Represents an animal entity (zoo fork). Read-only: animals change through the simulation and the
-     * animalplace / animalremove actions.
+     * animalplace / animalremove / animalsell actions.
      */
     interface Animal extends Entity {
         /**
@@ -4096,6 +4096,23 @@ declare global {
          * Each need, 0-255 where 255 is fully met.
          */
         readonly needs: { food: number; water: number; space: number; enrichment: number; health: number };
+        /**
+         * "female" or "male", or null if the species neither ages nor breeds.
+         */
+        readonly sex: "female" | "male" | null;
+        /**
+         * Age in game days, or null if the species neither ages nor breeds.
+         */
+        readonly age: number | null;
+        /**
+         * Life stage: "juvenile" until maturity, then "adult", then "elder" for the last part of its life.
+         * Always "adult" for a species that neither ages nor breeds.
+         */
+        readonly stage: "juvenile" | "adult" | "elder";
+        /**
+         * True while the animal is carrying young.
+         */
+        readonly pregnant: boolean;
     }
 
     /**

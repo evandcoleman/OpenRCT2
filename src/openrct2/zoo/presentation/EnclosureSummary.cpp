@@ -15,6 +15,7 @@
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
+#include "../lifecycle/Lifecycle.h"
 
 #include <algorithm>
 #include <limits>
@@ -89,7 +90,10 @@ namespace OpenRCT2::Zoo
                 continue;
             summary.animals.push_back(animal->id);
             welfareSum += animal->welfare;
-            if (const auto* object = lookUp(animal->speciesIndex); object != nullptr)
+            const auto* object = lookUp(animal->speciesIndex);
+            if (animal->lifeStage(object) == LifeStage::juvenile)
+                summary.juveniles++;
+            if (object != nullptr)
             {
                 const auto& wants = object->getSpecies();
                 summary.spacePerAnimalWanted = std::max(summary.spacePerAnimalWanted, wants.spacePerAnimal);
@@ -99,6 +103,8 @@ namespace OpenRCT2::Zoo
         std::sort(summary.animals.begin(), summary.animals.end());
         if (!summary.animals.empty())
             summary.meanWelfare = static_cast<uint8_t>(welfareSum / summary.animals.size());
+        summary.capacity = PenCapacity(static_cast<uint32_t>(summary.tileCount), summary.spacePerAnimalWanted);
+        summary.breedingAllowed = enclosure->breedingAllowed;
 
         if (const auto* habitat = GetZooState(gameState).findHabitat(id); habitat != nullptr)
         {

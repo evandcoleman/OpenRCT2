@@ -26,6 +26,8 @@
 #include <openrct2/localisation/Formatting.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/zoo/actions/EnclosureSetBreedingAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/presentation/EnclosureSummary.h>
 
@@ -43,6 +45,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_VIEWPORT,
         WIDX_LOCATE,
         WIDX_ANIMAL_LIST,
+        WIDX_BREEDING,
     };
 
     static constexpr ScreenSize kWindowSize = { 260, 329 };
@@ -50,7 +53,9 @@ namespace OpenRCT2::Ui::Windows
     static constexpr int32_t kViewportHeight = 96;
     static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
     static constexpr int32_t kLineHeight = kListRowHeight + 1;
+    // Nine summary lines, then the breeding checkbox (M9, D-1910).
     static constexpr int32_t kInfoLines = 10;
+    static constexpr int32_t kBreedingLine = 9;
     static constexpr int32_t kListTop = kInfoTop + kLineHeight * kInfoLines + 2;
     static constexpr int32_t kStateColumnWidth = 110;
 
@@ -59,7 +64,8 @@ namespace OpenRCT2::Ui::Windows
         makeWindowShim(STR_ZOO_THEME_ENCLOSURE, kWindowSize),
         makeWidget({ 3, 17 },                      { kWindowSize.width - 32, kViewportHeight },         WidgetType::viewport, WindowColour::secondary),
         makeWidget({ kWindowSize.width - 26, 17 }, kButtonSize,                                         WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_LOCATE), STR_ZOO_LOCATE_ENCLOSURE_TIP),
-        makeWidget({ 3, kListTop },                { kWindowSize.width - 6, kWindowSize.height - kListTop - 3 }, WidgetType::scroll, WindowColour::secondary, SCROLL_VERTICAL)
+        makeWidget({ 3, kListTop },                { kWindowSize.width - 6, kWindowSize.height - kListTop - 3 }, WidgetType::scroll, WindowColour::secondary, SCROLL_VERTICAL),
+        makeWidget({ 6, kInfoTop + kLineHeight * kBreedingLine }, { kWindowSize.width - 12, 12 },  WidgetType::checkbox, WindowColour::secondary, STR_ZOO_ENCLOSURE_BREEDING, STR_ZOO_ENCLOSURE_BREEDING_TIP)
     );
     // clang-format on
 
@@ -113,9 +119,12 @@ namespace OpenRCT2::Ui::Windows
             ft.Add<uint16_t>(static_cast<uint16_t>(s.tileCount));
             DrawLine(rt, line, STR_ZOO_ENCLOSURE_SIZE, ft);
 
+            // "Animals: 5 of 9 (2 young)": headcount against capacity (D-1905).
             ft = Formatter();
             ft.Add<uint16_t>(static_cast<uint16_t>(s.animals.size()));
-            DrawLine(rt, line, STR_ZOO_ENCLOSURE_ANIMALS, ft);
+            ft.Add<uint16_t>(static_cast<uint16_t>(s.capacity));
+            ft.Add<uint16_t>(static_cast<uint16_t>(s.juveniles));
+            DrawLine(rt, line, STR_ZOO_ENCLOSURE_ANIMALS_CAPACITY, ft);
 
             ft = Formatter();
             if (HasFeedPoint())
@@ -216,6 +225,15 @@ namespace OpenRCT2::Ui::Windows
                         WindowScrollToLocation(*main, _summary->viewCentre);
                     break;
                 }
+                case WIDX_BREEDING:
+                    if (_summary.has_value())
+                    {
+                        auto action = OpenRCT2::Zoo::EnclosureSetBreedingAction(GetId(), !_summary->breedingAllowed);
+                        GameActions::Execute(&action, getGameState());
+                        Refresh();
+                        invalidate();
+                    }
+                    break;
             }
         }
 
@@ -251,6 +269,7 @@ namespace OpenRCT2::Ui::Windows
         {
             _title = FormatStringID(STR_ZOO_ENCLOSURE_NAME, ZooEnclosureDisplayNumber(GetId()));
             widgets[WIDX_TITLE].setString(_title.c_str());
+            setCheckboxValue(WIDX_BREEDING, _summary.has_value() && _summary->breedingAllowed);
         }
 
         void onDraw(RenderTarget& rt) override

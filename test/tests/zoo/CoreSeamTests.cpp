@@ -27,10 +27,13 @@
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/peep/PeepAnimations.h>
 #include <openrct2/scripting/ScriptEngine.h>
+#include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/staff/ZookeeperBehaviour.h>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::ZooTest;
@@ -251,5 +254,51 @@ TEST_F(ZooSeamModule, PluginsSeeAnimalsThroughScAnimal)
         json,
         R"({"count":2,"type":"animal","species":"zoo.animal.capybara","enclosure":0,"housed":true,"state":"string",)"
         R"("welfare":"number","fed":true,"onTile":true})");
+}
+// M9: plugins read an animal's sex, age, stage and pregnancy (read-only, like the rest of ScAnimal).
+using ZooScripting = ZooSeamModule;
+TEST_F(ZooScripting, AnimalLifecycleProperties)
+{
+    seed();
+    auto builder = Zoo::ScriptedParkBuilder(gameState(), *context);
+    builder.map(32, 32).flatLand(14).ownAll().pathLine({ 8, 12 }, { 16, 12 }).fenceRect({ 9, 13 }, { 15, 19 });
+    builder.animal({ 11, 16 }).animal({ 12, 16 });
+    auto result = builder.finish();
+    ASSERT_TRUE(result.success) << result.error;
+    // The first daily pass gives the spawned pair their young-adult lifecycle (female first).
+    tickDays(1);
+    std::vector<Zoo::Animal*> animals;
+    for (auto* animal : EntityList<Zoo::Animal>())
+        animals.push_back(animal);
+    ASSERT_EQ(animals.size(), 2u);
+    animals[0]->litter = 2;
+    animals[0]->pregnancyDays = 4;
+    animals[1]->ageDays = 3;
+
+    auto& engine = static_cast<Scripting::ScriptEngine&>(context->GetScriptEngine());
+    if (engine.GetContext() == nullptr)
+        engine.Initialise();
+    JSContext* ctx = engine.GetContext();
+    const std::string code = R"js(
+        (function () {
+            var all = map.getAllEntities("animal");
+            return JSON.stringify(all.map(function (a) {
+                return { sex: a.sex, age: a.age, stage: a.stage, pregnant: a.pregnant };
+            }));
+        })()
+    )js";
+    JSValue value = JS_Eval(ctx, code.c_str(), code.size(), "<zoo-lifecycle-test>", JS_EVAL_TYPE_GLOBAL);
+    ASSERT_FALSE(JS_IsException(value));
+    const char* text = JS_ToCString(ctx, value);
+    ASSERT_NE(text, nullptr);
+    const std::string json = text;
+    JS_FreeCString(ctx, text);
+    JS_FreeValue(ctx, value);
+
+    const auto age = std::to_string(animals[0]->ageDays);
+    EXPECT_EQ(
+        json,
+        R"([{"sex":"female","age":)" + age + R"(,"stage":"adult","pregnant":true},)"
+        R"({"sex":"male","age":3,"stage":"juvenile","pregnant":false}])");
 }
 #endif

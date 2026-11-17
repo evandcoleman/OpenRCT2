@@ -24,7 +24,7 @@ namespace OpenRCT2::Zoo
 
     /**
      * Plugin API view of an animal (entity type "animal"). Read-only: the animal's state is
-     * changed by the simulation and by game actions (animalplace / animalremove), never by a
+     * changed by the simulation and by game actions (animalplace / animalremove / animalsell), never by a
      * property write, so a plugin cannot desync a network game through it.
      */
     class ScAnimal final : public Scripting::ScEntity
@@ -42,6 +42,11 @@ namespace OpenRCT2::Zoo
         static JSValue housed_get(JSContext* ctx, JSValue thisVal);
         static JSValue welfare_get(JSContext* ctx, JSValue thisVal);
         static JSValue needs_get(JSContext* ctx, JSValue thisVal);
+        // M9: "female"/"male" and age in days (null without a lifecycle), "juvenile"/"adult"/"elder", pregnant.
+        static JSValue sex_get(JSContext* ctx, JSValue thisVal);
+        static JSValue age_get(JSContext* ctx, JSValue thisVal);
+        static JSValue stage_get(JSContext* ctx, JSValue thisVal);
+        static JSValue pregnant_get(JSContext* ctx, JSValue thisVal);
     };
 
     // The binding ZooModule registers for EntityType::animal.

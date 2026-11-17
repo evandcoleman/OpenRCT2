@@ -139,3 +139,32 @@ TEST_F(ZooEnclosureSummary, EmptyEnclosureWantsNothing)
     EXPECT_EQ(summary->spacePerAnimalWanted, 0);
     EXPECT_EQ(summary->enrichmentWanted, 0);
 }
+
+// M9: how many animals the pen holds before it is crowded (D-1905), how many are young, and whether breeding is on.
+TEST_F(ZooEnclosureSummary, CapacityAndJuveniles)
+{
+    buildPark();
+    const auto pen = encloseAround({ 5, 5 });
+
+    auto summary = SummariseEnclosure(gameState(), pen);
+    ASSERT_TRUE(summary.has_value());
+    EXPECT_EQ(summary->capacity, 16u) << "an empty pen: every tile, as with no space need";
+    EXPECT_EQ(summary->juveniles, 0u);
+    EXPECT_TRUE(summary->breedingAllowed);
+
+    auto* adult = spawnAnimal({ 5, 5 }, pen);
+    auto* young = spawnAnimal({ 6, 6 }, pen);
+    ASSERT_NE(adult, nullptr);
+    ASSERT_NE(young, nullptr);
+    adult->ageDays = 200;
+    adult->lifespanDays = 500;
+    young->ageDays = 2;
+    young->lifespanDays = 500;
+    GetZooState(gameState()).enclosures.setBreedingAllowed(pen, false);
+
+    summary = SummariseEnclosure(gameState(), pen);
+    ASSERT_TRUE(summary.has_value());
+    EXPECT_EQ(summary->capacity, 4u) << "16 tiles at 4 per capybara";
+    EXPECT_EQ(summary->juveniles, 1u);
+    EXPECT_FALSE(summary->breedingAllowed);
+}

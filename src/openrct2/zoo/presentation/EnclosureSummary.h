@@ -41,6 +41,11 @@ namespace OpenRCT2::Zoo
         uint32_t enrichmentItems{};
         uint8_t spacePerAnimalWanted{}; // tiles
         uint8_t enrichmentWanted{};     // items
+        // M9 (D-1905): animals the pen holds before it is crowded, for the most demanding species in it
+        // (every tile when empty); how many of its animals are juveniles; whether they may breed (D-1910).
+        uint32_t capacity{};
+        uint32_t juveniles{};
+        bool breedingAllowed{ true };
         // Where a camera looks at the whole enclosure: its centroid when that lies inside it,
         // otherwise the nearest enclosure tile's centre; z is the ground there.
         CoordsXYZ viewCentre;

@@ -25,7 +25,19 @@ namespace OpenRCT2::Zoo
     namespace
     {
         ScAnimal gScAnimal;
-    }
+
+        const AnimalObject* SpeciesOf(const Animal& animal)
+        {
+            return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(animal.speciesIndex);
+        }
+
+        // Sex and age mean nothing for a species without a lifecycle, or before the animal's is set (M9).
+        bool HasLifecycle(const Animal& animal)
+        {
+            const auto* species = SpeciesOf(animal);
+            return species != nullptr && species->getSpecies().lifecycle.has_value() && animal.lifespanDays > 0;
+        }
+    } // namespace
 
     JSValue ScAnimal::New(JSContext* ctx, EntityId entityId)
     {
@@ -41,6 +53,10 @@ namespace OpenRCT2::Zoo
             JS_CGETSET_DEF("housed", &ScAnimal::housed_get, nullptr),
             JS_CGETSET_DEF("welfare", &ScAnimal::welfare_get, nullptr),
             JS_CGETSET_DEF("needs", &ScAnimal::needs_get, nullptr),
+            JS_CGETSET_DEF("sex", &ScAnimal::sex_get, nullptr),
+            JS_CGETSET_DEF("age", &ScAnimal::age_get, nullptr),
+            JS_CGETSET_DEF("stage", &ScAnimal::stage_get, nullptr),
+            JS_CGETSET_DEF("pregnant", &ScAnimal::pregnant_get, nullptr),
         };
         gScAnimal.RegisterDerived(ctx, gScEntity, funcs);
     }
@@ -55,7 +71,7 @@ namespace OpenRCT2::Zoo
         const auto* animal = GetAnimal(thisVal);
         if (animal == nullptr)
             return JS_NULL;
-        const auto* species = GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(animal->speciesIndex);
+        const auto* species = SpeciesOf(*animal);
         return species == nullptr ? JS_NULL : JSFromStdString(ctx, species->GetIdentifier());
     }
 
@@ -98,6 +114,34 @@ namespace OpenRCT2::Zoo
         JS_SetPropertyStr(ctx, obj, "enrichment", JS_NewInt32(ctx, needs.enrichment));
         JS_SetPropertyStr(ctx, obj, "health", JS_NewInt32(ctx, needs.health));
         return obj;
+    }
+
+    JSValue ScAnimal::sex_get(JSContext* ctx, JSValue thisVal)
+    {
+        const auto* animal = GetAnimal(thisVal);
+        if (animal == nullptr)
+            return JS_UNDEFINED;
+        return HasLifecycle(*animal) ? JSFromStdString(ctx, AnimalSexName(animal->sex)) : JS_NULL;
+    }
+
+    JSValue ScAnimal::age_get(JSContext* ctx, JSValue thisVal)
+    {
+        const auto* animal = GetAnimal(thisVal);
+        if (animal == nullptr)
+            return JS_UNDEFINED;
+        return HasLifecycle(*animal) ? JS_NewInt32(ctx, animal->ageDays) : JS_NULL;
+    }
+
+    JSValue ScAnimal::stage_get(JSContext* ctx, JSValue thisVal)
+    {
+        const auto* animal = GetAnimal(thisVal);
+        return animal == nullptr ? JS_UNDEFINED : JSFromStdString(ctx, LifeStageName(animal->lifeStage(SpeciesOf(*animal))));
+    }
+
+    JSValue ScAnimal::pregnant_get(JSContext* ctx, JSValue thisVal)
+    {
+        const auto* animal = GetAnimal(thisVal);
+        return animal == nullptr ? JS_UNDEFINED : JS_NewBool(ctx, animal->isPregnant());
     }
 
     const ScriptEntityBinding& GetAnimalScriptBinding()

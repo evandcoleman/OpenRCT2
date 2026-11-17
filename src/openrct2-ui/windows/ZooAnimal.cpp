@@ -31,8 +31,11 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/zoo/actions/AnimalRemoveAction.h>
+#include <openrct2/zoo/actions/AnimalSellAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/presentation/AnimalLifeSummary.h>
+#include <openrct2/world/Park.h>
 
 using namespace OpenRCT2::Drawing;
 using OpenRCT2::Zoo::Animal;
@@ -61,19 +64,23 @@ namespace OpenRCT2::Ui::Windows
         WIDX_HEALTH_BAR,
         WIDX_WELFARE_LABEL,
         WIDX_WELFARE_BAR,
+        WIDX_SELL,
     };
 
     // One row per need, then the composite welfare row (D-1001).
     static constexpr int32_t kNeedRows = 6;
-    static constexpr ScreenSize kWindowSize = { 220, 286 };
+    static constexpr ScreenSize kWindowSize = { 220, 320 };
     static constexpr ScreenSize kButtonSize = { 24, 24 };
     static constexpr int32_t kViewportHeight = 96;
     static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
     static constexpr int32_t kLineHeight = kListRowHeight + 2;
-    // Species, home, status and thoughts lines, then the "Needs:" heading; the bars follow it.
-    static constexpr int32_t kInfoLines = 5;
+    // Species, home, life (M9), expecting (M9), status and thoughts lines, then the "Needs:" heading; the bars
+    // follow it, then the sell button.
+    static constexpr int32_t kInfoLines = 7;
     static constexpr int32_t kNeedsTop = kInfoTop + kLineHeight * kInfoLines;
-    static_assert(kNeedsTop + kLineHeight * kNeedRows <= kWindowSize.height, "need bars fit in the window");
+    static constexpr int32_t kSellTop = kNeedsTop + kLineHeight * kNeedRows + 2;
+    static constexpr int32_t kSellHeight = 14;
+    static_assert(kSellTop + kSellHeight + 4 <= kWindowSize.height, "need bars and the sell button fit in the window");
     static constexpr int32_t kBarLeft = 82;
     static constexpr int32_t kBarWidth = kWindowSize.width - kBarLeft - 6;
     // Below this percentage a bar blinks, as the guest window's hunger bar does.
@@ -97,7 +104,8 @@ namespace OpenRCT2::Ui::Windows
         makeWidget     ({ 6, kNeedsTop + kLineHeight * 4 },     { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_HEALTH),
         makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight * 4 }, { kBarWidth, 10 }, Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
         makeWidget     ({ 6, kNeedsTop + kLineHeight * 5 },     { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_WELFARE),
-        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight * 5 }, { kBarWidth, 10 }, Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent)
+        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight * 5 }, { kBarWidth, 10 }, Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
+        makeWidget     ({ 6, kSellTop },                        { kWindowSize.width - 12, kSellHeight }, WidgetType::button, WindowColour::secondary, STR_ZOO_SELL_ANIMAL_FREE, STR_ZOO_SELL_ANIMAL_TIP)
     );
     // clang-format on
 
@@ -184,6 +192,24 @@ namespace OpenRCT2::Ui::Windows
         return FormatStringID(STR_ZOO_ANIMAL_NAME, speciesName.c_str(), static_cast<int32_t>(animal.id.ToUnderlying()));
     }
 
+    static StringId SexString(OpenRCT2::Zoo::AnimalSex sex)
+    {
+        return sex == OpenRCT2::Zoo::AnimalSex::male ? STR_ZOO_SEX_MALE : STR_ZOO_SEX_FEMALE;
+    }
+
+    static StringId StageString(OpenRCT2::Zoo::LifeStage stage)
+    {
+        switch (stage)
+        {
+            case OpenRCT2::Zoo::LifeStage::juvenile:
+                return STR_ZOO_STAGE_JUVENILE;
+            case OpenRCT2::Zoo::LifeStage::elder:
+                return STR_ZOO_STAGE_ELDER;
+            default:
+                return STR_ZOO_STAGE_ADULT;
+        }
+    }
+
     static uint8_t NeedPercent(uint8_t value)
     {
         return static_cast<uint8_t>((value * 100) / Animal::kMaxNeed);
@@ -195,6 +221,8 @@ namespace OpenRCT2::Ui::Windows
         std::string _title;
         std::string _speciesName;
         std::string _thoughts;
+        std::string _sellText;
+        OpenRCT2::Zoo::AnimalLifeSummary _life;
 
         Animal* GetAnimal() const
         {
@@ -282,6 +310,13 @@ namespace OpenRCT2::Ui::Windows
                         GameActions::Execute(&action, getGameState());
                     }
                     break;
+                case WIDX_SELL:
+                    if (animal != nullptr)
+                    {
+                        auto action = OpenRCT2::Zoo::AnimalSellAction(animal->id);
+                        GameActions::Execute(&action, getGameState());
+                    }
+                    break;
             }
         }
 
@@ -314,6 +349,15 @@ namespace OpenRCT2::Ui::Windows
             const auto* species = SpeciesOf(*animal);
             _speciesName = species != nullptr ? std::string(species->GetName()) : std::string();
             _thoughts = ZooAnimalThoughtsLine(*animal, species);
+            const auto& gameState = getGameState();
+            _life = OpenRCT2::Zoo::SummariseAnimalLife(*animal, species, !gameState.park.flags.has(ParkFlag::noMoney));
+            if (gameState.park.flags.has(ParkFlag::noMoney))
+                widgets[WIDX_SELL].setString(STR_ZOO_SELL_ANIMAL_FREE);
+            else
+            {
+                _sellText = FormatStringID(STR_ZOO_SELL_ANIMAL, _life.saleValue);
+                widgets[WIDX_SELL].setString(_sellText.c_str());
+            }
 
             setWidgetDisabled(WIDX_ENCLOSURE, animal->enclosure.IsNull());
             const auto needs = animal->needs();
@@ -351,14 +395,35 @@ namespace OpenRCT2::Ui::Windows
             }
 
             ft = Formatter();
+            if (_life.hasLifecycle)
+            {
+                ft.Add<StringId>(SexString(_life.sex));
+                ft.Add<StringId>(StageString(_life.stage));
+                ft.Add<uint16_t>(_life.ageDays);
+                DrawInfoLine(rt, 2, STR_ZOO_ANIMAL_LIFE, ft);
+            }
+            else
+            {
+                DrawInfoLine(rt, 2, STR_ZOO_ANIMAL_LIFE_NONE, ft);
+            }
+
+            if (_life.daysToBirth.has_value())
+            {
+                ft = Formatter();
+                ft.Add<uint16_t>(_life.expectedYoung);
+                ft.Add<uint16_t>(*_life.daysToBirth);
+                DrawInfoLine(rt, 3, STR_ZOO_ANIMAL_EXPECTING, ft);
+            }
+
+            ft = Formatter();
             ft.Add<StringId>(ZooAnimalStateString(animal->state));
-            DrawInfoLine(rt, 2, STR_ZOO_ANIMAL_DOING, ft);
+            DrawInfoLine(rt, 4, STR_ZOO_ANIMAL_DOING, ft);
 
             ft = Formatter();
             ft.Add<const char*>(_thoughts.c_str());
-            DrawInfoLine(rt, 3, STR_ZOO_ANIMAL_THOUGHTS, ft);
+            DrawInfoLine(rt, 5, STR_ZOO_ANIMAL_THOUGHTS, ft);
 
-            DrawInfoLine(rt, 4, STR_ZOO_NEEDS_HEADING, Formatter());
+            DrawInfoLine(rt, 6, STR_ZOO_NEEDS_HEADING, Formatter());
         }
     };
 
