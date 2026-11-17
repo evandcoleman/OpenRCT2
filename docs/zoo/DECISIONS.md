@@ -1121,3 +1121,17 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   placement lifespan, sexes alternating in list order within each (pen, species), female first, with breeding
   on. Only legacy loads get defaults, so a schema 7 round trip is exact. `kStreamVersion` 5 → 6.
   `docs/save-format.md` now documents schemas 3-7 (it stopped at schema 2).
+- **D-1904 (2026-11-17): Placement draws no randomness.** `AnimalPlaceAction` gains a serialised `sex` parameter
+  (0 female, 1 male, `kAutoSex` 255 = choose; anything else is refused as invalid). With auto, a new animal
+  takes the rarer sex among its species in the pen, female on a tie. A species with a lifecycle arrives as a
+  young adult (age = maturity) with lifespan base ±10 % picked by its entity id. Newborns (step 4) draw their sex
+  and lifespan from `ScenarioRand`. An animal of a lifecycle species whose own is unset (spawned directly, as
+  some tests and tools do, or a species that gained the block) gets the same young-adult defaults at the start
+  of its first daily pass, so no animal is left immortal or dies at age 0.
+- **D-1906 (2026-11-17): Death is from old age only.** In the daily pass an animal dies on the day its age
+  reaches its own lifespan: it is removed, `lifecycleTotals.deaths` counts it and a `blank` news item (as
+  D-1704's research news) says "Your <species> has died of old age". A pregnancy is lost with its mother. Low
+  health keeps its M4 effects and kills nothing (neglect deaths are a follow-up). When the population changes,
+  the module recomputes enclosures in the same tick, so an emptied pen dissolves at once (D-102) and welfare
+  targets follow the new headcount; the plan said to set `enclosuresDirty`, which would wait a tick. Elders (the
+  last `elderShare` of their lifespan) think `elderly`, a new thought after `content` that is not a complaint.

@@ -21,6 +21,7 @@
 #include "../enclosure/PlacementCheck.h"
 #include "../entity/Animal.h"
 #include "../object/AnimalObject.h"
+#include "../lifecycle/AnimalLifecycle.h"
 #include "../research/AnimalResearch.h"
 
 namespace OpenRCT2::Zoo
@@ -36,9 +37,10 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    AnimalPlaceAction::AnimalPlaceAction(const CoordsXY& loc, ObjectEntryIndex species)
+    AnimalPlaceAction::AnimalPlaceAction(const CoordsXY& loc, ObjectEntryIndex species, uint8_t sex)
         : _loc(loc)
         , _species(species)
+        , _sex(sex)
     {
     }
 
@@ -46,12 +48,13 @@ namespace OpenRCT2::Zoo
     {
         visitor.Visit(_loc);
         visitor.Visit("species", _species);
+        visitor.Visit("sex", _sex);
     }
 
     void AnimalPlaceAction::Serialise(DataSerialiser& stream)
     {
         GameAction::Serialise(stream);
-        stream << DS_TAG(_loc) << DS_TAG(_species);
+        stream << DS_TAG(_loc) << DS_TAG(_species) << DS_TAG(_sex);
     }
 
     Result AnimalPlaceAction::Query(GameState_t& gameState, Park::ParkData&) const
@@ -68,6 +71,8 @@ namespace OpenRCT2::Zoo
     {
         if (!MapIsLocationValid(_loc))
             return Error(Status::invalidParameters, STR_OFF_EDGE_OF_MAP);
+        if (_sex != kAutoSex && _sex >= static_cast<uint8_t>(AnimalSex::count))
+            return Error(Status::invalidParameters, kStringIdNone);
 
         const TileCoordsXY tile{ _loc };
         const auto centre = tile.toCoordsXY().toTileCentre();
@@ -104,9 +109,11 @@ namespace OpenRCT2::Zoo
         const auto enclosure = GetZooState(gameState).enclosures.createForRegion(map, tile);
         if (!enclosure.has_value())
             return Error(Status::disallowed, STR_ZOO_AREA_NOT_ENCLOSED);
+        const auto sex = _sex == kAutoSex ? SexForNewcomer(*enclosure, _species) : static_cast<AnimalSex>(_sex);
         auto* animal = Animal::create(gameState, result.position, _species, *enclosure);
         if (animal == nullptr)
             return Error(Status::noFreeElements, STR_ZOO_TOO_MANY_ANIMALS);
+        GiveYoungAdultLifecycle(*animal, species->getSpecies().lifecycle, sex);
 
         result.setData(AnimalPlaceActionResult{ animal->id });
         return result;

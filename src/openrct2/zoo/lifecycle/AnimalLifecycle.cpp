@@ -11,6 +11,12 @@
 
 #include "../../GameState.h"
 #include "../../entity/EntityList.h"
+#include "../../entity/EntityRegistry.h"
+#include "../../localisation/Formatter.h"
+#include "../../localisation/StringIds.h"
+#include "../../management/NewsItem.h"
+#include "../../scenario/Scenario.h"
+#include "../ZooState.h"
 #include "../entity/Animal.h"
 
 #include <algorithm>
@@ -65,5 +71,118 @@ namespace OpenRCT2::Zoo
             animal->lifespanDays = PlacedLifespan(*params, animal->id.ToUnderlying());
             placed++;
         }
+    }
+
+    AnimalSex SexForNewcomer(EnclosureId pen, ObjectEntryIndex species)
+    {
+        uint32_t females = 0;
+        uint32_t males = 0;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->enclosure != pen || animal->speciesIndex != species || animal->lifespanDays == 0)
+                continue;
+            (animal->sex == AnimalSex::male ? males : females)++;
+        }
+        return PlacementSex(females, males);
+    }
+
+    void GiveYoungAdultLifecycle(Animal& animal, const std::optional<LifecycleParams>& lifecycle, AnimalSex sex)
+    {
+        animal.clearLifecycle();
+        animal.sex = sex;
+        if (!lifecycle.has_value())
+            return;
+        animal.ageDays = lifecycle->maturityDays;
+        animal.lifespanDays = PlacedLifespan(*lifecycle, animal.id.ToUnderlying());
+    }
+
+    namespace
+    {
+        LifeRecord RecordOf(const Animal& animal)
+        {
+            LifeRecord record;
+            record.pen = animal.isHoused() ? animal.enclosure : EnclosureId::GetNull();
+            record.species = animal.speciesIndex;
+            record.sex = animal.sex;
+            record.ageDays = animal.ageDays;
+            record.lifespanDays = animal.lifespanDays;
+            record.pregnancyDays = animal.pregnancyDays;
+            record.cooldownDays = animal.breedCooldownDays;
+            record.litter = animal.litter;
+            record.welfare = animal.welfare;
+            return record;
+        }
+
+        void WriteBack(Animal& animal, const LifeRecord& record)
+        {
+            animal.sex = record.sex;
+            animal.ageDays = record.ageDays;
+            animal.lifespanDays = record.lifespanDays;
+            animal.pregnancyDays = record.pregnancyDays;
+            animal.breedCooldownDays = record.cooldownDays;
+            animal.litter = record.litter;
+        }
+
+        void AnnounceDeath(GameState_t& gameState, const AnimalObject* species)
+        {
+            if (species == nullptr || species->getNameStringId() == kStringIdNone)
+                return;
+            Formatter ft;
+            ft.Add<StringId>(species->getNameStringId());
+            gameState.park.newsItems.addItemToQueue(News::ItemType::blank, STR_ZOO_NEWS_ANIMAL_DIED, 0, ft);
+        }
+    } // namespace
+
+    LifecycleDayResult RunLifecycleDay(
+        GameState_t& gameState, const SpeciesLookup& speciesLookup, const PopulationLimits& limits, bool breedingEnabled)
+    {
+        auto& zoo = GetZooState(gameState);
+        std::vector<Animal*> animals;
+        std::vector<LifeRecord> records;
+        for (auto* animal : EntityList<Animal>())
+        {
+            const auto* params = LifecycleOf(speciesLookup, animal->speciesIndex);
+            if (params != nullptr && animal->lifespanDays == 0)
+                GiveYoungAdultLifecycle(*animal, *params, SexForNewcomer(animal->enclosure, animal->speciesIndex));
+            animals.push_back(animal);
+            records.push_back(RecordOf(*animal));
+        }
+        if (animals.empty())
+            return {};
+
+        std::vector<PenFacts> pens;
+        for (const auto& enclosure : zoo.enclosures.all())
+        {
+            pens.push_back({ enclosure.id, static_cast<uint32_t>(enclosure.tiles.size()),
+                             breedingEnabled && enclosure.breedingAllowed });
+        }
+        const SpeciesLifeLookup lifeLookup = [&speciesLookup](ObjectEntryIndex index) {
+            const auto* species = speciesLookup(index);
+            if (species == nullptr)
+                return SpeciesLife{};
+            const auto& data = species->getSpecies();
+            return SpeciesLife{ data.lifecycle.has_value() ? &*data.lifecycle : nullptr, data.spacePerAnimal };
+        };
+        PopulationCounts counts;
+        counts.parkAnimals = gameState.entities.getEntityListCount(EntityType::animal);
+        counts.freeEntities = gameState.entities.getNumFreeEntities();
+        counts.limits = limits;
+        const LifecycleRng rng = [](uint32_t max) { return max == 0 ? 0u : ScenarioRandMax(max); };
+
+        const auto day = AdvanceLifecycleDay(records, pens, lifeLookup, counts, rng);
+        for (size_t i = 0; i < animals.size(); i++)
+            WriteBack(*animals[i], day.records[i]);
+
+        LifecycleDayResult result;
+        result.conceptions = day.conceptions;
+        for (const auto index : day.deaths)
+        {
+            auto* animal = animals[index];
+            AnnounceDeath(gameState, speciesLookup(animal->speciesIndex));
+            animal->remove(gameState);
+            result.deaths++;
+        }
+        zoo.lifecycleTotals.deaths += result.deaths;
+        return result;
     }
 } // namespace OpenRCT2::Zoo

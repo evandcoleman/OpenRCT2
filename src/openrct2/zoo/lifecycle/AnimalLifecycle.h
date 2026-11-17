@@ -9,7 +9,12 @@
 
 #pragma once
 
+#include "../ZooIdentifiers.h"
 #include "../object/AnimalObject.h"
+#include "Lifecycle.h"
+#include "PopulationLimits.h"
+
+#include <optional>
 
 namespace OpenRCT2
 {
@@ -29,4 +34,33 @@ namespace OpenRCT2::Zoo
      * cleared.
      */
     void SanitiseLifecycleOnLoad(GameState_t& gameState, const SpeciesLookup& speciesLookup, bool legacyPark);
+
+    struct Animal;
+
+    // The sex a new animal of `species` joining `pen` gets: the rarer one there, female on a tie (D-1904).
+    [[nodiscard]] AnimalSex SexForNewcomer(EnclosureId pen, ObjectEntryIndex species);
+    // A bought animal: a young adult (age = maturity) with its placement lifespan. Without a lifecycle only the sex is set.
+    void GiveYoungAdultLifecycle(Animal& animal, const std::optional<LifecycleParams>& lifecycle, AnimalSex sex);
+
+    struct LifecycleDayResult
+    {
+        uint32_t births{};
+        uint32_t deaths{};
+        uint32_t conceptions{};
+
+        [[nodiscard]] bool changedPopulation() const
+        {
+            return births > 0 || deaths > 0;
+        }
+    };
+
+    /**
+     * The daily pass (D-1901), run by ZooModule at the start of each day: every animal in entity list order goes
+     * through AdvanceLifecycleDay with ScenarioRand; then the updated fields are written back, and the dead are
+     * removed, each with a news item (D-1906). An animal of a species with a lifecycle whose own is still unset
+     * (spawned directly, or a species that gained a lifecycle) first becomes a young adult of the rarer sex.
+     * `breedingEnabled` false holds every pen's breeding off.
+     */
+    LifecycleDayResult RunLifecycleDay(
+        GameState_t& gameState, const SpeciesLookup& speciesLookup, const PopulationLimits& limits, bool breedingEnabled);
 } // namespace OpenRCT2::Zoo

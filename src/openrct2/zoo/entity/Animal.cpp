@@ -365,6 +365,7 @@ namespace OpenRCT2::Zoo
         inputs.needs = needs();
         inputs.welfare = welfare;
         inputs.isHoused = isHoused();
+        inputs.isElderly = lifeStage(species) == LifeStage::elder;
         if (species != nullptr)
         {
             inputs.hungryThreshold = species->getSpecies().hungryThreshold;

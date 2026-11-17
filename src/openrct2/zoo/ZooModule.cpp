@@ -135,8 +135,14 @@ namespace OpenRCT2::Zoo
     {
     }
 
-    ZooModule::ZooModule(SpeciesLookup speciesLookup)
+    ZooModule::ZooModule(PopulationLimits limits)
+        : ZooModule(LookUpLoadedSpecies, limits)
+    {
+    }
+
+    ZooModule::ZooModule(SpeciesLookup speciesLookup, PopulationLimits limits)
         : _speciesLookup(std::move(speciesLookup))
+        , _limits(limits)
         , _attractions(_speciesLookup)
         , _research(_speciesLookup)
         , _actionListener([](GameState_t& gameState, const GameActions::GameAction& action, const GameActions::Result&) {
@@ -158,6 +164,11 @@ namespace OpenRCT2::Zoo
         {
             zoo.viewHistory.pruneDeparted(gameState);
             zoo.attractionGoals.pruneDeparted(gameState);
+            // Ageing and old-age deaths (D-1901). Breeding joins in M9 step 4. Pens and welfare targets follow
+            // the new population at once: an emptied pen dissolves (D-102).
+            const auto lifecycle = RunLifecycleDay(gameState, _speciesLookup, _limits, false);
+            if (lifecycle.changedPopulation())
+                RecomputeEnclosures(gameState, _speciesLookup);
         }
         updateAnimals(gameState);
         ScareGuestsNearEscapedAnimals(gameState);

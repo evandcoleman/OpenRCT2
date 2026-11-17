@@ -13,6 +13,7 @@
 #include "../object/ObjectTypes.h"
 #include "../sim/SimModule.h"
 #include "awards/ZooAwards.h"
+#include "lifecycle/PopulationLimits.h"
 #include "guest/EnclosureAttractionProvider.h"
 #include "research/AnimalResearch.h"
 
@@ -39,7 +40,8 @@ namespace OpenRCT2::Zoo
 
         // Looks species up in the context's object manager.
         ZooModule();
-        explicit ZooModule(SpeciesLookup speciesLookup);
+        explicit ZooModule(PopulationLimits limits);
+        explicit ZooModule(SpeciesLookup speciesLookup, PopulationLimits limits = {});
 
         [[nodiscard]] std::string_view id() const override
         {
@@ -77,6 +79,7 @@ namespace OpenRCT2::Zoo
         void updateAnimals(GameState_t& gameState);
 
         SpeciesLookup _speciesLookup;
+        PopulationLimits _limits;
         EnclosureAttractionProvider _attractions;
         AnimalResearchProvider _research;
         ZooAwardProvider _awards;
