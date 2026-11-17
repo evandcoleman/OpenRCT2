@@ -21,6 +21,11 @@
 #include <openrct2/zoo/harness/Scenarios.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
+#include <algorithm>
+#include <map>
+#include <string>
+#include <vector>
+
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
 using namespace OpenRCT2::ZooTest;
@@ -101,6 +106,51 @@ TEST_P(ZooSpeciesScenario, PenMeetsTheSpeciesHabitatInFull)
     ASSERT_NE(targets, nullptr);
     EXPECT_EQ(targets->habitat, (HabitatScore{ 255, 255, 255, 255 }));
     EXPECT_EQ(targets->social, 255);
+}
+
+// Per-tick motion invariant for every species (game-presentation rules): no step longer than the
+// species' walk speed, no climb steeper than the ground allows, never hidden, always on the ground.
+// The pens hold water, foliage, troughs and a gate, and the keeper feeds and cleans meanwhile.
+TEST_P(ZooSpeciesScenario, AnimalsMoveWithoutTeleportingForTenDays)
+{
+    build();
+    constexpr uint32_t kTicks = 10 * 546;
+    std::map<EntityId, CoordsXYZ> previous;
+    std::vector<std::string> violations;
+    const auto note = [&](std::string what) {
+        if (violations.size() < 5)
+            violations.push_back(std::move(what));
+    };
+    uint32_t moves = 0;
+    for (uint32_t t = 0; t < kTicks; t++)
+    {
+        tick(1);
+        for (const auto* animal : EntityList<Animal>())
+        {
+            const auto* species = context->GetObjectManager().GetLoadedObject<AnimalObject>(animal->speciesIndex);
+            ASSERT_NE(species, nullptr);
+            const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+            const auto now = animal->getLocation();
+            if (now.x == kLocationNull)
+            {
+                note("hidden at tick " + std::to_string(t));
+                continue;
+            }
+            const auto it = previous.find(animal->id);
+            if (it != previous.end())
+            {
+                const auto step = std::abs(now.x - it->second.x) + std::abs(now.y - it->second.y);
+                moves += step > 0 ? 1 : 0;
+                if (step > walkSpeed)
+                    note("moved " + std::to_string(step) + " at tick " + std::to_string(t));
+                if (std::abs(now.z - it->second.z) > walkSpeed)
+                    note("rose " + std::to_string(now.z - it->second.z) + " at tick " + std::to_string(t));
+            }
+            previous[animal->id] = now;
+        }
+    }
+    EXPECT_TRUE(violations.empty()) << violations.front();
+    EXPECT_GT(moves, kTicks / 10) << "the animals hardly moved: the check proved little";
 }
 
 INSTANTIATE_TEST_SUITE_P(EverySpecies, ZooSpeciesScenario, testing::ValuesIn(kSpeciesCases), CaseName);

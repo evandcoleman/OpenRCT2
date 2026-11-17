@@ -25,6 +25,8 @@
 #include <openrct2/object/ObjectFactory.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
+#include <string>
+
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
 using namespace OpenRCT2::ZooTest;
@@ -126,17 +128,20 @@ namespace
     };
 } // namespace
 
-class ZooSpriteAnchor : public ZooTestFixture
+// Every species (M5): each one's truth file comes from its own model (tools/zoo-art/make_all.sh).
+class ZooSpriteAnchor
+    : public ZooTestFixture
+    , public testing::WithParamInterface<std::string_view>
 {
 };
 
-TEST_F(ZooSpriteAnchor, CapybaraFeetMatchGeometryAtEntityPosition)
+TEST_P(ZooSpriteAnchor, FeetMatchGeometryAtEntityPosition)
 {
-    const auto truth = Json::ReadFromFile(SpriteTruthPath(kCapybaraObjectId));
+    const auto truth = Json::ReadFromFile(SpriteTruthPath(GetParam()));
     ASSERT_TRUE(truth.contains("images"));
     const auto& images = truth.at("images");
 
-    auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(kCapybaraObjectId), true);
+    auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), true);
     ASSERT_NE(object, nullptr);
     auto& animal = static_cast<AnimalObject&>(*object);
     ASSERT_EQ(images.size(), animal.getRequiredImageCount());
@@ -185,3 +190,31 @@ TEST_F(ZooSpriteAnchor, CapybaraFeetMatchGeometryAtEntityPosition)
         }
     }
 }
+
+// The dung pile (D-1408) lies on the ground at the entity position: bottom row on the anchor row,
+// centred, inside the footprint diamond.
+TEST_P(ZooSpriteAnchor, DungPileSitsOnTheGroundAtEntityPosition)
+{
+    auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), true);
+    ASSERT_NE(object, nullptr);
+    auto& animal = static_cast<AnimalObject&>(*object);
+    ScopedGraphics graphics;
+    animal.Load();
+    const auto image = animal.getDungImage();
+    ASSERT_NE(image, kImageIndexUndefined);
+    const auto extent = OpaqueExtent(DrawAtAnchor(image));
+    animal.Unload();
+    ASSERT_FALSE(extent.empty());
+    EXPECT_EQ(extent.y1, 1);
+    EXPECT_LE(std::abs(extent.x0 + extent.x1 - 1), 1); // centred within a pixel
+    // On the anchor row the footprint diamond spans x -32..32.
+    EXPECT_GE(extent.x0, -32);
+    EXPECT_LE(extent.x1 - 1, 32);
+    EXPECT_GE(extent.y0, -16) << "taller than a pile";
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EverySpecies, ZooSpriteAnchor, testing::ValuesIn(kSpeciesObjectIds),
+    [](const testing::TestParamInfo<std::string_view>& info) {
+        return std::string(info.param.substr(info.param.rfind('.') + 1));
+    });
