@@ -8,7 +8,7 @@
  *****************************************************************************/
 
 // PLAN M8 step 7 (D-1810): zoo state survives a multiplayer map transfer, and zoo actions replay without a checksum
-// fault. The transfer goes through the same save and load functions the server and client use
+// fault. M9 step 9 adds a pregnancy carried across a transfer and the breeding switch and sale in a replay. The transfer goes through the same save and load functions the server and client use
 // (park/NetworkPark), then the server's line and the client's line are ticked and compared tick by tick.
 
 #include "ZooTestFixture.h"
@@ -16,6 +16,7 @@
 #include <array>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <openrct2/Context.h>
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
@@ -32,6 +33,8 @@
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalRemoveAction.h>
+#include <openrct2/zoo/actions/AnimalSellAction.h>
+#include <openrct2/zoo/actions/EnclosureSetBreedingAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/ZooSim.h>
@@ -53,6 +56,12 @@ namespace
     // BuildMultiPenPark's pen A (capybara), north of the spine.
     constexpr TileCoordsXY kPenATile{ 8, 12 };
     constexpr std::string_view kCapybara = "zoo.animal.capybara";
+    // M9: a capybara pair in a 6x6 pen, the park closed (guests have their own transfer test above).
+    constexpr std::string_view kBreedingScenario = "scripted:m9-breeding";
+    constexpr uint32_t kMaxDaysToConceive = 120;
+    constexpr uint32_t kMaxTicksPerDay = 546;
+    constexpr uint32_t kGestationDays = 30; // zoo.animal.capybara
+    constexpr uint32_t kMaxTicksToBirth = (kGestationDays + 2) * kMaxTicksPerDay;
 
     uint64_t Fnv1a(const uint8_t* data, size_t length)
     {
@@ -100,8 +109,8 @@ namespace
     }
 
     // Ticks one line, recording the checksum, the zoo digest and the RNG state every tick, and counting goals that
-    // end with their guest watching (an arrival).
-    Line RunLine(GameState_t& gameState, uint32_t ticks)
+    // end with their guest watching (an arrival). Stops early after a tick on which `done` holds.
+    Line RunLine(GameState_t& gameState, uint32_t ticks, const std::function<bool()>& done = {})
     {
         Line line;
         auto previous = GetZooState(gameState).attractionGoals.entries();
@@ -120,8 +129,41 @@ namespace
             line.ticks.push_back(TickRecord{ gameState.currentTicks, gameState.entities.getAllEntitiesChecksum().raw,
                                              ZooStateDigest(gameState), ScenarioRandState().s0,
                                              ScenarioRandState().s1 });
+            if (done && done())
+                break;
         }
         return line;
+    }
+
+    // The first tick at which the two lines differ, as a message; empty when they match tick for tick.
+    std::string FirstDifference(const Line& server, const Line& client)
+    {
+        if (server.ticks.size() != client.ticks.size())
+            return "line lengths differ";
+        for (size_t i = 0; i < server.ticks.size(); i++)
+        {
+            const auto& s = server.ticks[i];
+            const auto& c = client.ticks[i];
+            if (s.tick != c.tick)
+                return "tick numbers differ at line tick " + std::to_string(i);
+            if (s.checksum != c.checksum)
+                return "entity checksum differs at tick " + std::to_string(s.tick);
+            if (s.zooDigest != c.zooDigest)
+                return "zoo state differs at tick " + std::to_string(s.tick);
+            if (s.rngS0 != c.rngS0 || s.rngS1 != c.rngS1)
+                return "RNG differs at tick " + std::to_string(s.tick);
+        }
+        return {};
+    }
+
+    const Animal* FindExpecting()
+    {
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->isPregnant() && animal->pregnancyDays > 0)
+                return animal;
+        }
+        return nullptr;
     }
 
     size_t CountAnimals()
@@ -149,6 +191,21 @@ protected:
             tickDays(1);
         ASSERT_FALSE(GetZooState(gameState()).attractionGoals.entries().empty())
             << "no goal in flight after " << kMaxWarmupDays << " days";
+    }
+
+    // Builds m9-breeding (park closed) and plays it until a female is at least a day into a pregnancy.
+    void startMidPregnancy(uint64_t seed)
+    {
+        ZooSimConfig config;
+        config.source = std::string(kBreedingScenario);
+        config.days = 1;
+        config.seed = seed;
+        config.overrides = { { "parkOpen", "0" } };
+        const auto result = RunZooSim(*context, config);
+        ASSERT_TRUE(result.success) << result.error;
+        for (uint32_t day = 0; day < kMaxDaysToConceive && FindExpecting() == nullptr; day++)
+            tickDays(1);
+        ASSERT_NE(FindExpecting(), nullptr) << "no pregnancy after " << kMaxDaysToConceive << " days";
     }
 };
 
@@ -185,6 +242,91 @@ TEST_F(ZooMultiplayer, GoalsSurviveMapTransfer)
         EXPECT_GT(server.arrivals, 0u) << "no goal arrived on the server";
         EXPECT_GT(client.arrivals, 0u) << "no goal arrived on the client";
     }
+}
+
+// M9: a pregnancy under way crosses the transfer, and both lines stay identical every tick until the young are born.
+TEST_F(ZooMultiplayer, PregnancySurvivesMapTransfer)
+{
+    for (const auto seed : kSeeds)
+    {
+        SCOPED_TRACE("seed " + std::to_string(seed));
+        startMidPregnancy(seed);
+        if (HasFatalFailure())
+            return;
+
+        auto& state = gameState();
+        const auto births = GetZooState(state).lifecycleTotals.births;
+        const auto bornSince = [&state, births]() { return GetZooState(state).lifecycleTotals.births > births; };
+        MemoryStream transfer;
+        ASSERT_TRUE(SaveParkForNetwork(state, transfer, context->GetObjectManager().GetPackableObjects()));
+        const auto server = RunLine(state, kMaxTicksToBirth, bornSince);
+        ASSERT_TRUE(bornSince()) << "no birth on the server within " << kMaxTicksToBirth << " ticks";
+
+        transfer.SetPosition(0);
+        ASSERT_TRUE(LoadParkFromNetwork(transfer, state));
+        GameLoadInit(); // as the client's map handler does after loading
+        ASSERT_EQ(GetZooState(state).lifecycleTotals.births, births);
+        const auto client = RunLine(state, static_cast<uint32_t>(server.ticks.size()));
+        EXPECT_TRUE(bornSince()) << "no birth on the client";
+        const auto difference = FirstDifference(server, client);
+        EXPECT_TRUE(difference.empty()) << difference;
+        RecordProperty("seed" + std::to_string(seed) + "TicksToBirth", static_cast<int>(server.ticks.size()));
+    }
+}
+
+// M9: the breeding switch and a sale replay without a checksum fault.
+TEST_F(ZooMultiplayer, BreedingToggleAndSaleReplay)
+{
+    startMidPregnancy(kSeeds[0]);
+    if (HasFatalFailure())
+        return;
+    auto& state = gameState();
+    auto* replayManager = context->GetReplayManager();
+    ASSERT_NE(replayManager, nullptr);
+    const auto path = (std::filesystem::temp_directory_path() / "zoo-m9-multiplayer.parkrep").string();
+    ASSERT_TRUE(replayManager->StartRecording(path));
+
+    // Both run before the recording's first tick, as in ZooActionsReplayWithoutChecksumFault below. The sale is
+    // of the male, so the expecting mother still gives birth during the replay.
+    const auto& zoo = GetZooState(state);
+    ASSERT_EQ(zoo.enclosures.all().size(), 1u);
+    const auto pen = zoo.enclosures.all().front().id;
+    EntityId male = EntityId::GetNull();
+    for (const auto* animal : EntityList<Animal>())
+    {
+        if (animal->sex == AnimalSex::male)
+            male = animal->id;
+    }
+    ASSERT_FALSE(male.IsNull());
+    {
+        const bool wasInUpdateCode = gInUpdateCode;
+        gInUpdateCode = true; // run now rather than queue it for the end of the next tick
+        const EnclosureSetBreedingAction toggle(pen, false);
+        EXPECT_EQ(GameActions::Execute(&toggle, state).error, GameActions::Status::ok);
+        const AnimalSellAction sell(male);
+        EXPECT_EQ(GameActions::Execute(&sell, state).error, GameActions::Status::ok);
+        gInUpdateCode = wasInUpdateCode;
+    }
+    ASSERT_FALSE(zoo.enclosures.all().front().breedingAllowed);
+    ASSERT_EQ(zoo.lifecycleTotals.sales, 1u);
+    const auto births = zoo.lifecycleTotals.births;
+    tickDays(kGestationDays + 1);
+    EXPECT_GT(GetZooState(state).lifecycleTotals.births, births) << "the pregnancy under way did not end in a birth";
+
+    const auto recordedDigest = ZooStateDigest(state);
+    ASSERT_TRUE(replayManager->StopRecording());
+
+    replayManager->StartPlayback(path);
+    while (replayManager->IsReplaying())
+    {
+        gameStateUpdateLogic();
+        if (replayManager->IsPlaybackStateMismatching())
+            break;
+    }
+    std::filesystem::remove(path);
+    ASSERT_FALSE(replayManager->IsPlaybackStateMismatching()) << "replay hit a faulty checksum";
+    EXPECT_EQ(ZooStateDigest(state), recordedDigest);
+    EXPECT_EQ(GetZooState(state).lifecycleTotals.sales, 1u);
 }
 
 TEST_F(ZooMultiplayer, ZooActionsReplayWithoutChecksumFault)
