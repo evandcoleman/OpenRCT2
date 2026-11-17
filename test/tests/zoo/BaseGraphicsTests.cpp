@@ -6,6 +6,8 @@
 #include "ZooTestFixture.h"
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <cstdlib>
 #include <openrct2/Context.h>
 #include <openrct2/OpenRCT2.h>
@@ -222,3 +224,102 @@ TEST_F(ZooBaseGraphics, MissingOpenSetLeavesTheBlankStub)
     // The stub still has the full element table.
     EXPECT_NE(GfxGetG1Element(static_cast<ImageIndex>(kHandymanLast)), nullptr);
 }
+
+namespace
+{
+    // A scratch copy of the generated set with a hand-written manifest, for malformed-input tests.
+    class ScratchSet
+    {
+    public:
+        explicit ScratchSet(const std::string& manifestJson)
+            : _dir(std::filesystem::temp_directory_path() / ("zoo-g1-open-test-" + std::to_string(++_counter)))
+        {
+            std::filesystem::remove_all(_dir);
+            std::filesystem::create_directories(_dir / "sheets");
+            std::filesystem::copy_file(G1OpenPath() + "/sheets/peeps.png", _dir / "sheets" / "peeps.png");
+            std::ofstream(_dir / "manifest.json") << manifestJson;
+        }
+        ~ScratchSet()
+        {
+            std::error_code ignored;
+            std::filesystem::remove_all(_dir, ignored);
+        }
+        std::string path() const
+        {
+            return _dir.string();
+        }
+
+    private:
+        static inline int _counter = 0;
+        std::filesystem::path _dir;
+    };
+
+    // peeps.png is 1024 wide and about 19 tall; every manifest below slots one sprite at g1[10].
+    std::string ManifestWith(const std::string& sprite, const std::string& g1 = R"([{"start":10,"sprites":["s"]}])")
+    {
+        return R"({"sprites":{"s":)" + sprite + R"(},"g1":)" + g1 + "}";
+    }
+    std::string Sprite(const std::string& fields)
+    {
+        return R"({"sheet":"sheets/peeps.png","x":0,"y":0,)" + fields + "}";
+    }
+    const std::string kGoodRect = R"("srcX":0,"srcY":0,"srcWidth":8,"srcHeight":17)";
+
+    struct MalformedManifest
+    {
+        const char* name;
+        std::string manifest;
+    };
+    void PrintTo(const MalformedManifest& m, std::ostream* os)
+    {
+        *os << m.name;
+    }
+} // namespace
+
+TEST_F(ZooBaseGraphics, AcceptsAWellFormedHandWrittenManifest)
+{
+    ScratchSet set(ManifestWith(Sprite(kGoodRect)));
+    const auto graphics = LoadOpenBaseGraphics(set.path());
+    ASSERT_EQ(graphics.g1.count(10), 1u);
+    EXPECT_EQ(graphics.g1.at(10).width, 8);
+    EXPECT_EQ(graphics.g1.at(10).height, 17);
+}
+
+class ZooBaseGraphicsMalformed : public ZooBaseGraphics, public ::testing::WithParamInterface<MalformedManifest>
+{
+};
+
+TEST_P(ZooBaseGraphicsMalformed, IsRejectedWithoutTouchingMemoryOutsideTheSheet)
+{
+    ScratchSet set(GetParam().manifest);
+    EXPECT_THROW(LoadOpenBaseGraphics(set.path()), std::runtime_error);
+
+    // The engine-facing path degrades to the blank stub instead of failing.
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, set.path());
+    ASSERT_TRUE(GfxLoadG1(context->GetPlatformEnvironment()));
+    EXPECT_FALSE(IsFilled(GfxGetG1Element(static_cast<ImageIndex>(10))));
+    EXPECT_EQ(FindObjDataImage("TARMAC.DAT", 0), nullptr);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ZooBaseGraphics, ZooBaseGraphicsMalformed,
+    ::testing::Values(
+        MalformedManifest{ "RectPastTheRightEdge", ManifestWith(Sprite(R"("srcX":1000,"srcY":0,"srcWidth":100,"srcHeight":10)")) },
+        MalformedManifest{ "RectPastTheBottomEdge", ManifestWith(Sprite(R"("srcX":0,"srcY":10,"srcWidth":8,"srcHeight":200)")) },
+        MalformedManifest{ "OriginBeyondTheSheet", ManifestWith(Sprite(R"("srcX":3000,"srcY":0,"srcWidth":1,"srcHeight":1)")) },
+        MalformedManifest{ "NegativeOffset", ManifestWith(Sprite(R"("srcX":-4,"srcY":0,"srcWidth":8,"srcHeight":8)")) },
+        MalformedManifest{ "NegativeSize", ManifestWith(Sprite(R"("srcX":0,"srcY":0,"srcWidth":-8,"srcHeight":8)")) },
+        MalformedManifest{ "UnknownSpriteId", ManifestWith(Sprite(kGoodRect), R"([{"start":10,"sprites":["nope"]}])") },
+        MalformedManifest{
+            "SheetPathWithDotDot", R"({"sprites":{"s":{"sheet":"../x.png","x":0,"y":0}},"g1":[{"start":10,"sprites":["s"]}]})" },
+        MalformedManifest{
+            "AbsoluteSheetPath", R"({"sprites":{"s":{"sheet":"/etc/hosts","x":0,"y":0}},"g1":[{"start":10,"sprites":["s"]}]})" },
+        MalformedManifest{ "MissingG1", R"({"sprites":{}})" },
+        MalformedManifest{ "MissingSprites", R"({"g1":[]})" },
+        MalformedManifest{
+            "NegativeRangeStart", ManifestWith(Sprite(kGoodRect), R"([{"start":-3,"sprites":["s"]}])") },
+        MalformedManifest{
+            "NonIntegerRangeStart", ManifestWith(Sprite(kGoodRect), R"([{"start":"ten","sprites":["s"]}])") },
+        MalformedManifest{ "NotJson", "this is not json" }),
+    [](const ::testing::TestParamInfo<MalformedManifest>& info) { return std::string(info.param.name); });

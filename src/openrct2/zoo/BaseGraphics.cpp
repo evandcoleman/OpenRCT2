@@ -49,6 +49,7 @@ namespace OpenRCT2::Zoo
                 const auto& sheet = loadSheet(sheetName);
 
                 auto meta = Drawing::createImageImportMetaFromJson(record);
+                requireRectInsideSheet(id, meta, sheet);
                 const auto result = Drawing::ImageImporter{}.Import(sheet, meta);
 
                 ImportedSprite sprite;
@@ -66,6 +67,19 @@ namespace OpenRCT2::Zoo
             }
 
         private:
+            // ImageImporter::GetPixels does no bounds checking, so a manifest rect is validated here.
+            // A zero size means "the rest of the sheet", as in the importer.
+            static void requireRectInsideSheet(const std::string& id, const Drawing::ImageImportMeta& meta, const Image& sheet)
+            {
+                const int64_t x = meta.srcOffset.x;
+                const int64_t y = meta.srcOffset.y;
+                const int64_t width = meta.srcSize.width == 0 ? static_cast<int64_t>(sheet.Width) : meta.srcSize.width;
+                const int64_t height = meta.srcSize.height == 0 ? static_cast<int64_t>(sheet.Height) : meta.srcSize.height;
+                if (x < 0 || y < 0 || meta.srcSize.width < 0 || meta.srcSize.height < 0 || x + width > sheet.Width
+                    || y + height > sheet.Height)
+                    throw std::runtime_error("sprite '" + id + "' has a source rectangle outside its sheet");
+            }
+
             const Image& loadSheet(const std::string& name)
             {
                 if (auto it = _sheets.find(name); it != _sheets.end())
