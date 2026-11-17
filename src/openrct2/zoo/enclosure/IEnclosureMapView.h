@@ -25,6 +25,7 @@ namespace OpenRCT2::Zoo
         int32_t baseZ{};
         int32_t clearanceZ{};
         uint8_t strength{ 1 };
+        bool isDoor{}; // a gate: keepers may pass it (D-1407)
     };
 
     // What occupies a tile, as far as enclosure detection cares.

@@ -118,7 +118,9 @@ namespace OpenRCT2::Zoo
             const auto strength = _strengthOf(*wall);
             if (strength == 0)
                 continue;
-            result.push_back({ wall->getDirection(), wall->getBaseZ(), wall->getClearanceZ(), strength });
+            const auto* entry = wall->getEntry();
+            const bool isDoor = entry != nullptr && entry->flags.has(WallSceneryFlag::isDoor);
+            result.push_back({ wall->getDirection(), wall->getBaseZ(), wall->getClearanceZ(), strength, isDoor });
         }
         return result;
     }

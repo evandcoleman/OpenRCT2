@@ -71,7 +71,7 @@ namespace OpenRCT2::Zoo
         {
             const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee" || key == "troughs"
                 || key == "enrichment" || key == "penSize" || key == "openPen" || key == "foliage" || key == "ponds"
-                || key == "weakPanel";
+                || key == "weakPanel" || key == "gate";
             if (isScenarioKey && !isScripted)
                 return "--set " + std::string(key) + " only applies to scripted parks";
 
@@ -121,11 +121,11 @@ namespace OpenRCT2::Zoo
                 (key == "foliage" ? out.scenario.foliageItems : out.scenario.ponds) = n.value_or(0);
                 return n ? "" : std::string(key) + " must be 0-" + std::to_string(max);
             }
-            if (key == "weakPanel")
+            if (key == "weakPanel" || key == "gate")
             {
                 const auto n = ParseNumber<uint32_t>(value, 1);
-                out.scenario.weakPanel = n.value_or(0) == 1;
-                return n ? "" : "weakPanel must be 0 or 1";
+                (key == "gate" ? out.scenario.gate : out.scenario.weakPanel) = n.value_or(0) == 1;
+                return n ? "" : std::string(key) + " must be 0 or 1";
             }
             if (key == "viewAttemptChance")
             {
@@ -257,6 +257,7 @@ namespace OpenRCT2::Zoo
             { "foliage", "scripted parks: foliage scenery items spread over the pen (0-25)" },
             { "ponds", "scripted parks: flooded tiles inside the pen (0-3)" },
             { "weakPanel", "scripted parks: 1 swaps a fence panel for wood (strength 1) after the animals are in" },
+            { "gate", "scripted parks: 1 makes the east middle fence panel a gate onto the path" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
         };
         return keys;

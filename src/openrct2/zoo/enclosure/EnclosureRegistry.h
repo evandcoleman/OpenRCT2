@@ -37,6 +37,8 @@ namespace OpenRCT2::Zoo
         std::optional<ViewEdge> feedPoint;
         uint16_t foodStock{}; // rations waiting at the feed point
         EnclosureStats stats;
+        // Where keepers go in (RegionResult::gates). Derived on every recompute, not saved.
+        std::vector<ViewEdge> gates;
 
         bool operator==(const Enclosure&) const = default;
     };

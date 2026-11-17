@@ -39,6 +39,25 @@ namespace OpenRCT2::Zoo
             return wall.edge == edge && wall.baseZ < bandHigh && wall.clearanceZ > bandLow;
         }
 
+        struct EdgeBand
+        {
+            int32_t low{};
+            int32_t high{};
+        };
+
+        // From the lower surface to clearance above the higher edge top: a wall on a raised
+        // edge (a ridge) starts at the edge top, not at the surface.
+        EdgeBand BandOf(const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction, int32_t clearance)
+        {
+            const auto to = Neighbour(from, direction);
+            const bool toValid = view.isValid(to);
+            const auto surfaceFrom = view.surfaceZ(from);
+            const auto surfaceTo = toValid ? view.surfaceZ(to) : surfaceFrom;
+            const auto edgeTopFrom = view.edgeTopZ(from, direction);
+            const auto edgeTopTo = toValid ? view.edgeTopZ(to, DirectionReverse(direction)) : edgeTopFrom;
+            return { std::min(surfaceFrom, surfaceTo), std::max(edgeTopFrom, edgeTopTo) + clearance };
+        }
+
         bool AnyWallOnEdge(
             const std::vector<BarrierWall>& walls, Direction edge, int32_t bandLow, int32_t bandHigh, uint8_t minStrength)
         {
@@ -67,7 +86,41 @@ namespace OpenRCT2::Zoo
 
         RegionResult NotEnclosed(RegionReason reason)
         {
-            return { false, reason, {}, {} };
+            return { false, reason, {}, {}, {} };
+        }
+
+        // Every wall on the edge between `from` and its neighbour that stands in the band is a door,
+        // and there is at least one.
+        bool IsDoorOnlyEdge(const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction)
+        {
+            const auto band = BandOf(view, from, direction, kAnimalClearance);
+            bool anyDoor = false;
+            const auto check = [&](const TileCoordsXY& tile, Direction edge) {
+                for (const auto& wall : view.barriers(tile))
+                {
+                    if (!WallOverlapsBand(wall, edge, band.low, band.high))
+                        continue;
+                    if (!wall.isDoor)
+                        return false;
+                    anyDoor = true;
+                }
+                return true;
+            };
+            return check(from, direction) && check(Neighbour(from, direction), DirectionReverse(direction)) && anyDoor;
+        }
+
+        std::vector<ViewEdge> CollectGates(const IEnclosureMapView& view, const std::vector<ViewEdge>& viewEdges)
+        {
+            std::vector<ViewEdge> gates;
+            for (const auto& edge : viewEdges)
+            {
+                const TileCoordsXY pathTile{ edge.pathTile.x, edge.pathTile.y };
+                const auto inside = Neighbour(pathTile, edge.edge);
+                const auto rise = std::abs(edge.pathTile.z * kCoordsZStep - view.surfaceZ(inside));
+                if (rise <= kGateMaxStep && IsDoorOnlyEdge(view, pathTile, edge.edge))
+                    gates.push_back(edge);
+            }
+            return gates;
         }
 
         bool ViewEdgeLess(const ViewEdge& a, const ViewEdge& b)
@@ -103,19 +156,10 @@ namespace OpenRCT2::Zoo
         uint8_t minStrength)
     {
         const auto to = Neighbour(from, direction);
-        const bool toValid = view.isValid(to);
-        const auto surfaceFrom = view.surfaceZ(from);
-        const auto surfaceTo = toValid ? view.surfaceZ(to) : surfaceFrom;
-        // From the lower surface to clearance above the higher edge top: a wall on a raised
-        // edge (a ridge) starts at the edge top, not at the surface.
-        const auto edgeTopFrom = view.edgeTopZ(from, direction);
-        const auto edgeTopTo = toValid ? view.edgeTopZ(to, DirectionReverse(direction)) : edgeTopFrom;
-        const auto bandLow = std::min(surfaceFrom, surfaceTo);
-        const auto bandHigh = std::max(edgeTopFrom, edgeTopTo) + animalClearance;
-
-        if (AnyWallOnEdge(view.barriers(from), direction, bandLow, bandHigh, minStrength))
+        const auto band = BandOf(view, from, direction, animalClearance);
+        if (AnyWallOnEdge(view.barriers(from), direction, band.low, band.high, minStrength))
             return true;
-        return toValid && AnyWallOnEdge(view.barriers(to), DirectionReverse(direction), bandLow, bandHigh, minStrength);
+        return view.isValid(to) && AnyWallOnEdge(view.barriers(to), DirectionReverse(direction), band.low, band.high, minStrength);
     }
 
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
@@ -150,6 +194,7 @@ namespace OpenRCT2::Zoo
         result.reason = RegionReason::enclosed;
         result.tiles.assign(region.begin(), region.end());
         result.viewEdges = CollectViewEdges(view, region);
+        result.gates = CollectGates(view, result.viewEdges);
         return result;
     }
 } // namespace OpenRCT2::Zoo

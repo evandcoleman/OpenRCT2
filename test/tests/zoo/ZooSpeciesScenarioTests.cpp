@@ -151,3 +151,17 @@ TEST_F(ZooMixedPen, IncompatibleSpeciesAreStressedAndThinkSo)
         EXPECT_NE(std::find(thoughts.begin(), thoughts.end(), AnimalThought::stressed), thoughts.end());
     }
 }
+
+TEST_P(ZooSpeciesScenario, PenHasAGateOntoThePathLoop)
+{
+    build();
+    const auto& zoo = GetZooState(gameState());
+    ASSERT_EQ(zoo.enclosures.all().size(), 1u);
+    const auto& gates = zoo.enclosures.all().front().gates;
+    ASSERT_EQ(gates.size(), 1u);
+    EXPECT_EQ(gates.front().pathTile.x, 16);
+    EXPECT_EQ(gates.front().pathTile.y, 16);
+    EXPECT_EQ(gates.front().edge, 0); // the path tile's west edge faces the pen
+    for (const auto* animal : EntityList<Animal>())
+        EXPECT_TRUE(animal->isHoused());
+}

@@ -46,6 +46,7 @@ namespace OpenRCT2::Zoo
         uint32_t secondAnimals{};
         // After the animals are in, the west panel on the middle row becomes a wood fence (strength 1).
         bool weakPanel{};
+        bool gate{}; // the east fence panel on the middle row is a gate onto the path loop (D-1407)
     };
 
     constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";

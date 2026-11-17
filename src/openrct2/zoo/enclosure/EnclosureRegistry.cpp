@@ -97,7 +97,8 @@ namespace OpenRCT2::Zoo
         Enclosure MakeEnclosure(EnclosureId id, RegionResult&& detected, uint16_t foodStock, EnclosureStats stats = {})
         {
             auto feedPoint = ChooseFeedPoint(detected.tiles, detected.viewEdges);
-            return { id, std::move(detected.tiles), std::move(detected.viewEdges), feedPoint, foodStock, stats };
+            return { id,       std::move(detected.tiles), std::move(detected.viewEdges), feedPoint,
+                     foodStock, stats,                     std::move(detected.gates) };
         }
 
         void CarryOverAbsorbedFood(

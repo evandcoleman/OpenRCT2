@@ -132,7 +132,7 @@ protected:
 TEST_F(ZooWallBarrierStrength, ZooFencesDeclareTheirStrength)
 {
     for (const auto& [id, strength] :
-         { std::pair{ "zoo.wall.fence_wood", 1 }, std::pair{ "zoo.wall.fence_steel", 3 }, std::pair{ "zoo.wall.fence_gate", 1 } })
+         { std::pair{ "zoo.wall.fence_wood", 1 }, std::pair{ "zoo.wall.fence_steel", 3 }, std::pair{ "zoo.wall.fence_gate", 3 } })
     {
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), false);
         ASSERT_NE(object, nullptr) << id;

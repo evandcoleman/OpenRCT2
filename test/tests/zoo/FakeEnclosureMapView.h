@@ -40,11 +40,18 @@ namespace OpenRCT2::ZooTest
         }
 
         // Like WallPlaceAction at ground level: on a raised edge the wall starts at the edge top.
-        FakeEnclosureMapView& wall(const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0, uint8_t strength = 1)
+        FakeEnclosureMapView& wall(
+            const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0, uint8_t strength = 1, bool isDoor = false)
         {
             const auto base = edgeTopZ(tile, edge) + baseOffset;
-            _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight, strength });
+            _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight, strength, isDoor });
             return *this;
+        }
+
+        // A gate (door wall) of the given strength, replacing whatever walls the tile had.
+        FakeEnclosureMapView& gate(const TileCoordsXY& tile, Direction edge, uint8_t strength = 3)
+        {
+            return clearWalls(tile).wall(tile, edge, 0, strength, true);
         }
 
         FakeEnclosureMapView& clearWalls(const TileCoordsXY& tile)
@@ -76,9 +83,9 @@ namespace OpenRCT2::ZooTest
             return *this;
         }
 
-        FakeEnclosureMapView& path(const TileCoordsXY& tile)
+        FakeEnclosureMapView& path(const TileCoordsXY& tile, int32_t z = kFakeGroundZ)
         {
-            _paths.insert(key(tile));
+            _paths[key(tile)] = z;
             return *this;
         }
 
@@ -135,8 +142,8 @@ namespace OpenRCT2::ZooTest
         Zoo::TileContents contents(const TileCoordsXY& tile) const override
         {
             Zoo::TileContents result;
-            if (_paths.contains(key(tile)))
-                result.lowestPathZ = kFakeGroundZ;
+            if (const auto path = _paths.find(key(tile)); path != _paths.end())
+                result.lowestPathZ = path->second;
             result.hasTrack = _tracks.contains(key(tile));
             result.hasEntrance = _entrances.contains(key(tile));
             result.hasLargeScenery = _largeScenery.contains(key(tile));
@@ -161,7 +168,7 @@ namespace OpenRCT2::ZooTest
         int32_t _width;
         int32_t _height;
         std::map<Key, std::vector<Zoo::BarrierWall>> _walls;
-        std::set<Key> _paths;
+        std::map<Key, int32_t> _paths;
         std::set<Key> _tracks;
         std::set<Key> _entrances;
         std::set<Key> _unowned;

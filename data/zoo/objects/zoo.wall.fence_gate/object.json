@@ -15,7 +15,7 @@
     "isAllowedOnSlope": false,
     "isTransparent": true,
     "isDoor": true,
-    "barrierStrength": 1
+    "barrierStrength": 3
   },
   "images": [
     {

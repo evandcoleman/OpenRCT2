@@ -376,7 +376,7 @@ TEST_F(ZooParkFile, MoreEnclosuresThanAnimalsCanFillIsCorrupt)
     ASSERT_EQ(enclosures.size(), 1u);
     // Every live enclosure holds an animal, so a park never has more than kMaxAnimalsInPark.
     for (uint16_t id = 1; id <= kMaxAnimalsInPark; id++)
-        enclosures.push_back({ EnclosureId::FromUnderlying(id), {}, {}, std::nullopt, 0, {} });
+        enclosures.push_back({ EnclosureId::FromUnderlying(id), {}, {}, std::nullopt, 0, {}, {} });
     zoo.enclosures = EnclosureRegistry(std::move(enclosures), kMaxAnimalsInPark + 1);
     auto ms = save();
 

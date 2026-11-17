@@ -22,6 +22,8 @@ namespace OpenRCT2::Zoo
     constexpr size_t kDefaultMaxEnclosureTiles = 1024;
     // The weakest barrier that holds any animal; species may need more (HabitatPreferences::barrierStrength).
     constexpr uint8_t kMinAnimalBarrierStrength = 1;
+    // A keeper steps through a gate only onto ground within this height of the path (world z).
+    constexpr int32_t kGateMaxStep = 2 * kCoordsZStep;
 
     struct DetectorOptions
     {
@@ -60,6 +62,9 @@ namespace OpenRCT2::Zoo
         RegionReason reason{ RegionReason::enclosed };
         std::vector<TileCoordsXY> tiles;  // row-major sorted (y, then x); empty unless enclosed
         std::vector<ViewEdge> viewEdges; // sorted (y, x, z, edge); empty unless enclosed
+        // View edges whose walls are all doors, with the path within kGateMaxStep of the ground
+        // inside: where keepers go in (D-1407). Same order as viewEdges.
+        std::vector<ViewEdge> gates;
 
         bool operator==(const RegionResult&) const = default;
     };
