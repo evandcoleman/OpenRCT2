@@ -321,3 +321,6 @@ discord-rpc
 
 # CMake
 cmake-build-*/
+
+# Screenshots rendered with original RCT2 graphics (D-1701): local only
+docs/zoo/screenshots/rct2-*.png
