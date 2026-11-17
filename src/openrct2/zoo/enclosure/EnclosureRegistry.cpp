@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <limits>
 #include <map>
+#include <utility>
 
 namespace OpenRCT2::Zoo
 {
@@ -119,6 +120,8 @@ namespace OpenRCT2::Zoo
                     continue;
                 auto target = std::find_if(
                     next.begin(), next.end(), [&](const Enclosure& e) { return e.id == heir->assigned; });
+                if (target == next.end()) // the heir got no id (allocateId gave up)
+                    continue;
                 target->foodStock = SaturatingAdd(target->foodStock, old.foodStock);
             }
         }
@@ -147,14 +150,17 @@ namespace OpenRCT2::Zoo
 
     EnclosureId EnclosureRegistry::allocateId()
     {
-        // The 16-bit counter wraps: skip the null id and ids still in use. At most
-        // kMaxAnimalsInPark enclosures are live, so a free id is always found.
-        for (;;)
+        // The 16-bit counter wraps: skip the null id and ids still in use. A valid park has at
+        // most kMaxAnimalsInPark live enclosures, so a free id is found; one full lap without one
+        // (only reachable through corrupt data) gives up with the null id.
+        constexpr uint32_t kIdSpace = std::numeric_limits<uint16_t>::max() + 1u;
+        for (uint32_t attempt = 0; attempt < kIdSpace; attempt++)
         {
             const auto id = EnclosureId::FromUnderlying(_nextId++);
             if (!id.IsNull() && get(id) == nullptr)
                 return id;
         }
+        return EnclosureId::GetNull();
     }
 
     std::optional<EnclosureId> EnclosureRegistry::createForRegion(
@@ -166,7 +172,12 @@ namespace OpenRCT2::Zoo
         if (!detected.enclosed)
             return std::nullopt;
         const auto id = allocateId();
-        _enclosures.push_back(MakeEnclosure(id, std::move(detected), 0));
+        if (id.IsNull())
+            return std::nullopt;
+        // After the counter wraps a new id can be lower than live ones: insert in id order.
+        auto at = std::lower_bound(
+            _enclosures.begin(), _enclosures.end(), id, [](const Enclosure& e, EnclosureId key) { return e.id < key; });
+        _enclosures.insert(at, MakeEnclosure(id, std::move(detected), 0));
         return id;
     }
 
@@ -192,6 +203,8 @@ namespace OpenRCT2::Zoo
         std::vector<EnclosureId> assignments(occupants.size(), EnclosureId::GetNull());
         for (auto& region : regions)
         {
+            if (region.assigned.IsNull()) // no id was free: its occupants stay unhoused
+                continue;
             for (auto index : region.occupants)
                 assignments[index] = region.assigned;
             const auto* previous = get(region.assigned);
@@ -231,14 +244,15 @@ namespace OpenRCT2::Zoo
 
     Enclosure* EnclosureRegistry::find(EnclosureId id)
     {
-        auto it = std::find_if(_enclosures.begin(), _enclosures.end(), [id](const Enclosure& e) { return e.id == id; });
-        return it == _enclosures.end() ? nullptr : &*it;
+        return const_cast<Enclosure*>(std::as_const(*this).get(id));
     }
 
     const Enclosure* EnclosureRegistry::get(EnclosureId id) const
     {
-        auto it = std::find_if(_enclosures.begin(), _enclosures.end(), [id](const Enclosure& e) { return e.id == id; });
-        return it == _enclosures.end() ? nullptr : &*it;
+        // _enclosures is kept sorted by id.
+        auto it = std::lower_bound(
+            _enclosures.begin(), _enclosures.end(), id, [](const Enclosure& e, EnclosureId key) { return e.id < key; });
+        return it != _enclosures.end() && it->id == id ? &*it : nullptr;
     }
 
     std::optional<EnclosureId> EnclosureRegistry::findByTile(const TileCoordsXY& tile) const

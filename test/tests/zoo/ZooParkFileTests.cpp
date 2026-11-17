@@ -24,6 +24,7 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/park/ZooParkChunk.h>
@@ -272,4 +273,22 @@ TEST_F(ZooParkFile, OutOfRangeAnimalFieldsAreSanitisedOnLoad)
     }
     tickDays(1); // and it carries on living
     EXPECT_NE(gameState().entities.getEntity<Animal>(corruptId), nullptr);
+}
+
+TEST_F(ZooParkFile, MoreEnclosuresThanAnimalsCanFillIsCorrupt)
+{
+    buildZooPark();
+    auto& zoo = GetZooState(gameState());
+    auto enclosures = zoo.enclosures.all();
+    ASSERT_EQ(enclosures.size(), 1u);
+    // Every live enclosure holds an animal, so a park never has more than kMaxAnimalsInPark.
+    for (uint16_t id = 1; id <= kMaxAnimalsInPark; id++)
+        enclosures.push_back({ EnclosureId::FromUnderlying(id), {}, {}, std::nullopt, 0, {} });
+    zoo.enclosures = EnclosureRegistry(std::move(enclosures), kMaxAnimalsInPark + 1);
+    auto ms = save();
+
+    auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
+    auto result = importer->LoadFromStream(&ms, false);
+    context->GetObjectManager().LoadObjects(result.RequiredObjects);
+    EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
 }

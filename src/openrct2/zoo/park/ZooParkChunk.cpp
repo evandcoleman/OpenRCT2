@@ -11,6 +11,7 @@
 
 #include "../../core/OrcaStream.hpp"
 #include "../ZooState.h"
+#include "../actions/AnimalPlaceAction.h"
 
 #include <stdexcept>
 #include <string>
@@ -113,6 +114,9 @@ namespace OpenRCT2::Zoo
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
+            // Each live enclosure holds an animal; more than that is corrupt (and could exhaust ids).
+            if (enclosures.size() > kMaxAnimalsInPark)
+                throw std::runtime_error("Park file has corrupt zoo data: more enclosures than animals allowed");
             if (!AreIdsValid(enclosures))
                 throw std::runtime_error("Park file has corrupt zoo data: enclosure ids are not unique and sorted");
             state.enclosures = EnclosureRegistry(std::move(enclosures), nextId);

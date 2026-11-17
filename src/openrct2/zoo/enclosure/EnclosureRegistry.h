@@ -97,6 +97,7 @@ namespace OpenRCT2::Zoo
         }
 
     private:
+        // The null id when all 65535 ids are live.
         EnclosureId allocateId();
         Enclosure* find(EnclosureId id);
 

@@ -132,6 +132,32 @@ TEST(ZooEnclosureRegistry, IdsWrapSkippingNullAndLiveIds)
     EXPECT_EQ(registry.createForRegion(view, { 3, 1 }), Id(0xFFFE));
     // The counter wraps past 0xFFFF (the null id) and 0 (still live).
     EXPECT_EQ(registry.createForRegion(view, { 5, 1 }), Id(1));
+    // Kept in id order (saves require it, lookups rely on it).
+    std::vector<uint16_t> ids;
+    for (const auto& enclosure : registry.all())
+        ids.push_back(enclosure.id.ToUnderlying());
+    EXPECT_EQ(ids, (std::vector<uint16_t>{ 0, 1, 0xFFFE }));
+    EXPECT_NE(registry.get(Id(1)), nullptr);
+}
+
+TEST(ZooEnclosureRegistry, AllocationGivesUpWhenEveryIdIsLive)
+{
+    // Only a corrupt save can get here (live enclosures are capped at kMaxAnimalsInPark), but
+    // the id search must still end: every non-null id is taken.
+    FakeEnclosureMapView view(4, 3);
+    view.fenceRect({ 1, 1 }, { 1, 1 });
+    std::vector<Enclosure> saved;
+    for (uint32_t id = 0; id < 0xFFFF; id++)
+        saved.push_back({ Id(static_cast<uint16_t>(id)), {}, {}, std::nullopt, 0, {} });
+    EnclosureRegistry registry(std::move(saved), 0);
+
+    EXPECT_EQ(registry.createForRegion(view, { 1, 1 }), std::nullopt);
+    const std::vector<Occupant> unclaimed = { { EnclosureId::GetNull(), { 1, 1 } } };
+    const auto assignment = registry.recompute(view, unclaimed);
+    ASSERT_EQ(assignment.size(), 1u);
+    EXPECT_TRUE(assignment[0].IsNull()) << "no id left, so the animal stays unhoused";
+    for (const auto& enclosure : registry.all())
+        EXPECT_FALSE(enclosure.id.IsNull());
 }
 
 TEST(ZooEnclosureRegistry, FeedPointIsViewEdgeClosestToCentroid)
