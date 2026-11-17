@@ -1,0 +1,51 @@
+{
+  "id": "zoo.scenery_small.water_trough",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "tags": [
+    "water"
+  ],
+  "properties": {
+    "price": 40,
+    "removalPrice": 10,
+    "cursor": "CURSOR_WATER_DOWN",
+    "height": 8,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true,
+    "prohibitWalls": true
+  },
+  "images": [
+    {
+      "path": "images/water_trough_scenery_f00_d0.png",
+      "x": -15,
+      "y": -14
+    },
+    {
+      "path": "images/water_trough_scenery_f00_d1.png",
+      "x": -15,
+      "y": -14
+    },
+    {
+      "path": "images/water_trough_scenery_f00_d2.png",
+      "x": -15,
+      "y": -14
+    },
+    {
+      "path": "images/water_trough_scenery_f00_d3.png",
+      "x": -15,
+      "y": -14
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Water Trough"
+    }
+  }
+}
