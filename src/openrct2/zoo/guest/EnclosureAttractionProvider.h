@@ -26,6 +26,9 @@ namespace OpenRCT2::Zoo
     // Money (tenths of a pound) an occupied enclosure adds to the park's value for money per point
     // of AttractionValue (D-401): a full-welfare appeal-60 enclosure is worth £12, like a good gentle ride.
     constexpr money64 kValueForMoneyPerPoint = 2;
+    // Park rating points per point of view satisfaction, per occupied enclosure (D-1506): a full-welfare
+    // appeal-40 pen (+20) adds 80; a neglected one takes points away.
+    constexpr int32_t kRatingPerSatisfactionPoint = 4;
 
     // What guests see of one enclosure's animals.
     struct EnclosureAudience
@@ -70,7 +73,8 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] std::optional<Sim::AttractionGoal> goalOf(const GameState_t& gameState, const Guest& guest) const override;
         void clearGoal(GameState_t& gameState, const Guest& guest, Sim::GoalEnd reason) override;
 
-        // Each occupied enclosure is one attraction, valued by AttractionValue (D-401).
+        // Each occupied enclosure is one attraction, valued by AttractionValue (D-401), and rated by what viewing
+        // it gives guests (D-1506).
         [[nodiscard]] Sim::AttractionContribution contribution(const GameState_t& gameState) const;
 
         [[nodiscard]] EnclosureAudience audienceOf(EnclosureId enclosure) const;

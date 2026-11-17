@@ -182,6 +182,10 @@ namespace OpenRCT2::Sim
         uint32_t _viewAttemptChance{ kDefaultViewAttemptChance };
     };
 
+    // What a ride-less park loses on the rating's two excitement and intensity terms (CalculateParkRating), and
+    // so the most module attractions may add to, or take from, the park rating (D-1506).
+    constexpr int32_t kMaxModuleRatingPoints = 300;
+
     /**
      * What a module's attractions add to the park's ride-based ratings (D-401). Summed over
      * modules and added alongside rides in the park rating and guest generation.
@@ -194,12 +198,15 @@ namespace OpenRCT2::Sim
         uint32_t guestCapacity{};
         // Added to the park's total ride value for money, which the entrance fee is judged against.
         money64 valueForMoney{};
+        // Added to the park rating, signed, after the core clamps the sum to +/-kMaxModuleRatingPoints (D-1506).
+        int32_t ratingPoints{};
 
         AttractionContribution& operator+=(const AttractionContribution& other)
         {
             count += other.count;
             guestCapacity += other.guestCapacity;
             valueForMoney += other.valueForMoney;
+            ratingPoints += other.ratingPoints;
             return *this;
         }
         constexpr bool operator==(const AttractionContribution&) const = default;

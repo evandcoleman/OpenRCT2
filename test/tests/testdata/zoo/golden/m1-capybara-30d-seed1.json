@@ -18,7 +18,7 @@
       "guestsScared": 0,
       "minAnimalFullness": 250,
       "minAnimalWelfare": 249,
-      "parkRating": 200,
+      "parkRating": 272,
       "unhousedAnimals": 0,
       "views": 0
     },
@@ -40,7 +40,7 @@
       "guestsScared": 0,
       "minAnimalFullness": 246,
       "minAnimalWelfare": 245,
-      "parkRating": 200,
+      "parkRating": 272,
       "unhousedAnimals": 0,
       "views": 0
     },
@@ -62,7 +62,7 @@
       "guestsScared": 0,
       "minAnimalFullness": 242,
       "minAnimalWelfare": 240,
-      "parkRating": 700,
+      "parkRating": 772,
       "unhousedAnimals": 0,
       "views": 1
     },
@@ -84,7 +84,7 @@
       "guestsScared": 0,
       "minAnimalFullness": 238,
       "minAnimalWelfare": 236,
-      "parkRating": 700,
+      "parkRating": 764,
       "unhousedAnimals": 0,
       "views": 1
     },
@@ -99,14 +99,14 @@
         "water": 213.0
       },
       "avgAnimalWelfare": 232.0,
-      "avgHappiness": 129.43,
+      "avgHappiness": 128.67,
       "cash": 99880,
       "day": 5,
-      "guestsInPark": 7,
+      "guestsInPark": 9,
       "guestsScared": 0,
       "minAnimalFullness": 234,
       "minAnimalWelfare": 232,
-      "parkRating": 628,
+      "parkRating": 638,
       "unhousedAnimals": 0,
       "views": 2
     },
@@ -121,14 +121,14 @@
         "water": 205.0
       },
       "avgAnimalWelfare": 219.0,
-      "avgHappiness": 130.17,
+      "avgHappiness": 131.38,
       "cash": 99880,
       "day": 6,
-      "guestsInPark": 12,
+      "guestsInPark": 13,
       "guestsScared": 0,
       "minAnimalFullness": 230,
       "minAnimalWelfare": 219,
-      "parkRating": 580,
+      "parkRating": 664,
       "unhousedAnimals": 0,
       "views": 3
     },
@@ -143,38 +143,38 @@
         "water": 197.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 131.75,
+      "avgHappiness": 132.71,
       "cash": 99880,
       "day": 7,
-      "guestsInPark": 16,
+      "guestsInPark": 17,
       "guestsScared": 0,
       "minAnimalFullness": 226,
       "minAnimalWelfare": 204,
-      "parkRating": 585,
+      "parkRating": 679,
       "unhousedAnimals": 0,
-      "views": 3
+      "views": 6
     },
     {
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 221.0,
-        "habitat": 130.0,
+        "habitat": 128.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 187.0
       },
-      "avgAnimalWelfare": 194.0,
-      "avgHappiness": 132.65,
+      "avgAnimalWelfare": 192.0,
+      "avgHappiness": 132.29,
       "cash": 98963,
       "day": 8,
-      "guestsInPark": 17,
+      "guestsInPark": 24,
       "guestsScared": 0,
       "minAnimalFullness": 221,
-      "minAnimalWelfare": 194,
-      "parkRating": 553,
+      "minAnimalWelfare": 192,
+      "parkRating": 623,
       "unhousedAnimals": 0,
-      "views": 5
+      "views": 9
     },
     {
       "avgAnimalNeeds": {
@@ -187,16 +187,16 @@
         "water": 179.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 132.42,
+      "avgHappiness": 134.0,
       "cash": 98963,
       "day": 9,
-      "guestsInPark": 19,
+      "guestsInPark": 27,
       "guestsScared": 0,
       "minAnimalFullness": 217,
       "minAnimalWelfare": 204,
-      "parkRating": 533,
+      "parkRating": 593,
       "unhousedAnimals": 0,
-      "views": 8
+      "views": 13
     },
     {
       "avgAnimalNeeds": {
@@ -209,16 +209,16 @@
         "water": 171.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 135.41,
+      "avgHappiness": 135.39,
       "cash": 98963,
       "day": 10,
-      "guestsInPark": 22,
+      "guestsInPark": 31,
       "guestsScared": 0,
       "minAnimalFullness": 213,
       "minAnimalWelfare": 204,
-      "parkRating": 621,
+      "parkRating": 622,
       "unhousedAnimals": 0,
-      "views": 16
+      "views": 17
     },
     {
       "avgAnimalNeeds": {
@@ -231,16 +231,16 @@
         "water": 163.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 137.07,
+      "avgHappiness": 136.91,
       "cash": 98963,
       "day": 11,
-      "guestsInPark": 27,
+      "guestsInPark": 34,
       "guestsScared": 0,
       "minAnimalFullness": 209,
       "minAnimalWelfare": 204,
-      "parkRating": 633,
+      "parkRating": 688,
       "unhousedAnimals": 0,
-      "views": 20
+      "views": 24
     },
     {
       "avgAnimalNeeds": {
@@ -253,60 +253,60 @@
         "water": 155.0
       },
       "avgAnimalWelfare": 192.0,
-      "avgHappiness": 137.03,
+      "avgHappiness": 139.63,
       "cash": 98963,
       "day": 12,
-      "guestsInPark": 29,
+      "guestsInPark": 35,
       "guestsScared": 0,
       "minAnimalFullness": 205,
       "minAnimalWelfare": 192,
-      "parkRating": 652,
+      "parkRating": 726,
       "unhousedAnimals": 0,
-      "views": 23
+      "views": 33
     },
     {
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 201.0,
-        "habitat": 134.0,
+        "habitat": 120.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 147.0
       },
-      "avgAnimalWelfare": 198.0,
-      "avgHappiness": 135.89,
+      "avgAnimalWelfare": 184.0,
+      "avgHappiness": 140.72,
       "cash": 98963,
       "day": 13,
-      "guestsInPark": 35,
+      "guestsInPark": 36,
       "guestsScared": 0,
       "minAnimalFullness": 201,
-      "minAnimalWelfare": 198,
-      "parkRating": 576,
+      "minAnimalWelfare": 184,
+      "parkRating": 712,
       "unhousedAnimals": 0,
-      "views": 27
+      "views": 41
     },
     {
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 197.0,
-        "habitat": 140.0,
+        "habitat": 136.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 139.0
       },
-      "avgAnimalWelfare": 203.0,
-      "avgHappiness": 137.33,
+      "avgAnimalWelfare": 200.0,
+      "avgHappiness": 142.19,
       "cash": 98963,
       "day": 14,
       "guestsInPark": 36,
       "guestsScared": 0,
       "minAnimalFullness": 197,
-      "minAnimalWelfare": 203,
-      "parkRating": 646,
+      "minAnimalWelfare": 200,
+      "parkRating": 754,
       "unhousedAnimals": 0,
-      "views": 36
+      "views": 47
     },
     {
       "avgAnimalNeeds": {
@@ -319,16 +319,16 @@
         "water": 131.0
       },
       "avgAnimalWelfare": 195.0,
-      "avgHappiness": 138.86,
+      "avgHappiness": 143.36,
       "cash": 98963,
       "day": 15,
-      "guestsInPark": 37,
+      "guestsInPark": 36,
       "guestsScared": 0,
       "minAnimalFullness": 193,
       "minAnimalWelfare": 195,
-      "parkRating": 688,
+      "parkRating": 758,
       "unhousedAnimals": 0,
-      "views": 43
+      "views": 54
     },
     {
       "avgAnimalNeeds": {
@@ -341,60 +341,60 @@
         "water": 250.33
       },
       "avgAnimalWelfare": 188.0,
-      "avgHappiness": 141.37,
+      "avgHappiness": 144.24,
       "cash": 98046,
       "day": 16,
-      "guestsInPark": 38,
+      "guestsInPark": 37,
       "guestsScared": 0,
       "minAnimalFullness": 188,
       "minAnimalWelfare": 188,
-      "parkRating": 674,
+      "parkRating": 746,
       "unhousedAnimals": 0,
-      "views": 51
+      "views": 63
     },
     {
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 184.0,
-        "habitat": 132.0,
+        "habitat": 116.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 242.33
       },
-      "avgAnimalWelfare": 196.0,
-      "avgHappiness": 141.36,
+      "avgAnimalWelfare": 180.0,
+      "avgHappiness": 145.66,
       "cash": 98046,
       "day": 17,
-      "guestsInPark": 39,
+      "guestsInPark": 38,
       "guestsScared": 0,
       "minAnimalFullness": 184,
-      "minAnimalWelfare": 196,
-      "parkRating": 679,
+      "minAnimalWelfare": 180,
+      "parkRating": 742,
       "unhousedAnimals": 0,
-      "views": 54
+      "views": 70
     },
     {
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 180.0,
-        "habitat": 140.0,
+        "habitat": 132.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 234.33
       },
-      "avgAnimalWelfare": 204.0,
-      "avgHappiness": 142.66,
+      "avgAnimalWelfare": 196.0,
+      "avgHappiness": 145.95,
       "cash": 98046,
       "day": 18,
-      "guestsInPark": 41,
+      "guestsInPark": 39,
       "guestsScared": 0,
       "minAnimalFullness": 180,
-      "minAnimalWelfare": 204,
-      "parkRating": 703,
+      "minAnimalWelfare": 196,
+      "parkRating": 751,
       "unhousedAnimals": 0,
-      "views": 65
+      "views": 76
     },
     {
       "avgAnimalNeeds": {
@@ -407,16 +407,16 @@
         "water": 226.33
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 144.61,
+      "avgHappiness": 146.85,
       "cash": 98046,
       "day": 19,
       "guestsInPark": 41,
       "guestsScared": 0,
       "minAnimalFullness": 176,
       "minAnimalWelfare": 204,
-      "parkRating": 703,
+      "parkRating": 759,
       "unhousedAnimals": 0,
-      "views": 72
+      "views": 87
     },
     {
       "avgAnimalNeeds": {
@@ -429,16 +429,16 @@
         "water": 218.33
       },
       "avgAnimalWelfare": 194.0,
-      "avgHappiness": 145.98,
+      "avgHappiness": 148.83,
       "cash": 98046,
       "day": 20,
       "guestsInPark": 42,
       "guestsScared": 0,
       "minAnimalFullness": 172,
       "minAnimalWelfare": 194,
-      "parkRating": 703,
+      "parkRating": 751,
       "unhousedAnimals": 0,
-      "views": 81
+      "views": 94
     },
     {
       "avgAnimalNeeds": {
@@ -451,16 +451,16 @@
         "water": 210.33
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 146.84,
+      "avgHappiness": 149.14,
       "cash": 98046,
       "day": 21,
       "guestsInPark": 43,
       "guestsScared": 0,
       "minAnimalFullness": 168,
       "minAnimalWelfare": 204,
-      "parkRating": 703,
+      "parkRating": 759,
       "unhousedAnimals": 0,
-      "views": 91
+      "views": 100
     },
     {
       "avgAnimalNeeds": {
@@ -473,16 +473,16 @@
         "water": 202.33
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 147.5,
+      "avgHappiness": 149.91,
       "cash": 98046,
       "day": 22,
       "guestsInPark": 44,
       "guestsScared": 0,
       "minAnimalFullness": 164,
       "minAnimalWelfare": 204,
-      "parkRating": 703,
+      "parkRating": 759,
       "unhousedAnimals": 0,
-      "views": 98
+      "views": 110
     },
     {
       "avgAnimalNeeds": {
@@ -495,16 +495,16 @@
         "water": 194.33
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 148.28,
+      "avgHappiness": 150.04,
       "cash": 98046,
       "day": 23,
       "guestsInPark": 46,
       "guestsScared": 0,
       "minAnimalFullness": 160,
       "minAnimalWelfare": 204,
-      "parkRating": 703,
+      "parkRating": 759,
       "unhousedAnimals": 0,
-      "views": 105
+      "views": 119
     },
     {
       "avgAnimalNeeds": {
@@ -517,16 +517,16 @@
         "water": 184.33
       },
       "avgAnimalWelfare": 184.0,
-      "avgHappiness": 149.37,
+      "avgHappiness": 152.33,
       "cash": 97629,
       "day": 24,
       "guestsInPark": 46,
       "guestsScared": 0,
       "minAnimalFullness": 155,
       "minAnimalWelfare": 184,
-      "parkRating": 703,
+      "parkRating": 751,
       "unhousedAnimals": 0,
-      "views": 114
+      "views": 127
     },
     {
       "avgAnimalNeeds": {
@@ -539,16 +539,16 @@
         "water": 176.33
       },
       "avgAnimalWelfare": 200.0,
-      "avgHappiness": 148.2,
+      "avgHappiness": 152.45,
       "cash": 97629,
       "day": 25,
-      "guestsInPark": 45,
+      "guestsInPark": 47,
       "guestsScared": 0,
       "minAnimalFullness": 151,
       "minAnimalWelfare": 200,
-      "parkRating": 703,
+      "parkRating": 751,
       "unhousedAnimals": 0,
-      "views": 125
+      "views": 139
     },
     {
       "avgAnimalNeeds": {
@@ -561,16 +561,16 @@
         "water": 168.33
       },
       "avgAnimalWelfare": 202.0,
-      "avgHappiness": 148.15,
+      "avgHappiness": 151.56,
       "cash": 97629,
       "day": 26,
-      "guestsInPark": 47,
+      "guestsInPark": 43,
       "guestsScared": 0,
       "minAnimalFullness": 147,
       "minAnimalWelfare": 202,
-      "parkRating": 703,
+      "parkRating": 759,
       "unhousedAnimals": 0,
-      "views": 134
+      "views": 147
     },
     {
       "avgAnimalNeeds": {
@@ -583,38 +583,38 @@
         "water": 160.33
       },
       "avgAnimalWelfare": 199.0,
-      "avgHappiness": 149.52,
+      "avgHappiness": 148.25,
       "cash": 97629,
       "day": 27,
-      "guestsInPark": 44,
+      "guestsInPark": 40,
       "guestsScared": 0,
       "minAnimalFullness": 143,
       "minAnimalWelfare": 199,
-      "parkRating": 703,
+      "parkRating": 759,
       "unhousedAnimals": 0,
-      "views": 143
+      "views": 150
     },
     {
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 139.0,
-        "habitat": 130.0,
+        "habitat": 128.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 152.33
       },
-      "avgAnimalWelfare": 194.0,
-      "avgHappiness": 149.83,
+      "avgAnimalWelfare": 192.0,
+      "avgHappiness": 145.86,
       "cash": 97629,
       "day": 28,
-      "guestsInPark": 42,
+      "guestsInPark": 37,
       "guestsScared": 0,
       "minAnimalFullness": 139,
-      "minAnimalWelfare": 194,
-      "parkRating": 703,
+      "minAnimalWelfare": 192,
+      "parkRating": 751,
       "unhousedAnimals": 0,
-      "views": 149
+      "views": 159
     },
     {
       "avgAnimalNeeds": {
@@ -627,16 +627,16 @@
         "water": 144.33
       },
       "avgAnimalWelfare": 194.67,
-      "avgHappiness": 148.65,
+      "avgHappiness": 146.49,
       "cash": 97629,
       "day": 29,
-      "guestsInPark": 40,
+      "guestsInPark": 39,
       "guestsScared": 0,
       "minAnimalFullness": 135,
       "minAnimalWelfare": 194,
-      "parkRating": 703,
+      "parkRating": 754,
       "unhousedAnimals": 0,
-      "views": 158
+      "views": 169
     },
     {
       "avgAnimalNeeds": {
@@ -649,16 +649,16 @@
         "water": 136.33
       },
       "avgAnimalWelfare": 192.0,
-      "avgHappiness": 148.78,
+      "avgHappiness": 145.86,
       "cash": 97629,
       "day": 30,
-      "guestsInPark": 40,
+      "guestsInPark": 36,
       "guestsScared": 0,
       "minAnimalFullness": 131,
       "minAnimalWelfare": 192,
-      "parkRating": 703,
+      "parkRating": 755,
       "unhousedAnimals": 0,
-      "views": 166
+      "views": 176
     }
   ],
   "final": {
@@ -675,10 +675,10 @@
           "health": 255,
           "social": 255,
           "space": 255,
-          "water": 135
+          "water": 137
         },
         "species": "zoo.animal.capybara",
-        "state": "roaming",
+        "state": "idle",
         "thoughts": [
           "content"
         ],
@@ -709,7 +709,7 @@
           "health": 255,
           "social": 255,
           "space": 255,
-          "water": 137
+          "water": 135
         },
         "species": "zoo.animal.capybara",
         "state": "idle",
@@ -746,7 +746,7 @@
           "water": 137
         },
         "species": "zoo.animal.capybara",
-        "state": "roaming",
+        "state": "idle",
         "thoughts": [
           "content"
         ],
@@ -767,7 +767,7 @@
         }
       }
     ],
-    "avgHappiness": 148.78,
+    "avgHappiness": 145.86,
     "cash": 97629,
     "date": {
       "day": 31,
@@ -777,7 +777,7 @@
     "enclosures": [
       {
         "animals": 3,
-        "avgViewSatisfaction": 13.36,
+        "avgViewSatisfaction": 12.95,
         "avgWelfare": 192.0,
         "dung": 0,
         "enrichmentItems": 1,
@@ -798,13 +798,13 @@
         "tiles": 25,
         "tilesPerAnimal": 8.33,
         "troughs": 1,
-        "views": 166,
+        "views": 176,
         "waterTiles": 0
       }
     ],
-    "guestsInPark": 40,
+    "guestsInPark": 36,
     "guestsScared": 0,
-    "parkRating": 703,
+    "parkRating": 755,
     "staff": [
       {
         "feedsCompleted": 1,

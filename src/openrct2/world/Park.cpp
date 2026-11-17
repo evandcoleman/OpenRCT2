@@ -436,6 +436,7 @@ namespace OpenRCT2::Park
         }
 
         // Rides
+        int32_t moduleRatingPoints = 0;
         {
             int32_t rideCount = 0;
             int32_t excitingRideCount = 0;
@@ -453,8 +454,10 @@ namespace OpenRCT2::Park
                 }
                 rideCount++;
             }
-            // Module attractions count as open rides at full uptime.
+            // Module attractions count as open rides at full uptime, and add their own rating points (D-1506).
             const auto attractions = moduleAttractions(gameState);
+            moduleRatingPoints = std::clamp(
+                attractions.ratingPoints, -Sim::kMaxModuleRatingPoints, Sim::kMaxModuleRatingPoints);
             rideCount += static_cast<int32_t>(attractions.count);
             totalRideUptime += 100 * static_cast<int32_t>(attractions.count);
             result -= 200;
@@ -501,6 +504,7 @@ namespace OpenRCT2::Park
         }
 
         result -= park.ratingCasualtyPenalty;
+        result += moduleRatingPoints;
         result = std::clamp(result, 0, 999);
         return result;
     }

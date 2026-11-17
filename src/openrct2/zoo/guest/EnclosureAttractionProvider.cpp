@@ -335,6 +335,7 @@ namespace OpenRCT2::Zoo
             total.count++;
             total.guestCapacity += value;
             total.valueForMoney += value * kValueForMoneyPerPoint;
+            total.ratingPoints += kRatingPerSatisfactionPoint * ViewSatisfaction(audience);
         }
         return total;
     }

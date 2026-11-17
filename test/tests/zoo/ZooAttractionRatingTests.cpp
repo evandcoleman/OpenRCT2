@@ -16,6 +16,7 @@
 #include <openrct2/PlatformEnvironment.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/audio/AudioContext.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/sim/Attraction.h>
 #include <openrct2/sim/SimModule.h>
@@ -121,7 +122,9 @@ TEST_F(ZooAttractions, OccupiedEnclosureCountsOnceValuedByAppealAndWelfare)
     // appealSum 80 x welfareSum 255 / (2 x 2 x 255).
     constexpr uint32_t kValue = 20;
     static_assert(kCapybaraAppeal * 2 * Animal::kMaxNeed / (2 * 2 * Animal::kMaxNeed) == kValue);
-    const auto expected = Sim::AttractionContribution{ 1, kValue, kValue * kValueForMoneyPerPoint };
+    // M6 (D-1506): 4 x view satisfaction, 80 x (255 - 2 x 64) / (382 x 2 x 2) = 6.
+    constexpr int32_t kRatingPoints = 4 * 6;
+    const auto expected = Sim::AttractionContribution{ 1, kValue, kValue * kValueForMoneyPerPoint, kRatingPoints };
     EXPECT_EQ(contribution(), expected);
 }
 
@@ -133,7 +136,118 @@ TEST_F(ZooAttractions, ParkRatingCountsOccupiedEnclosureLikeARide)
     ASSERT_NE(spawnAnimal({ 5, 5 }, home), nullptr);
     const auto with = Park::CalculateParkRating(gameState().park, gameState());
 
-    EXPECT_EQ(with - without, kOneRideAtFullUptime);
+    // Plus the zoo's own rating points (M6, D-1506).
+    EXPECT_EQ(with - without, kOneRideAtFullUptime + contribution().ratingPoints);
+}
+
+namespace
+{
+    // Adds a fixed number of rating points, to see the core clamp them.
+    class RatingPointsModule final : public Sim::ISimModule
+    {
+    public:
+        explicit RatingPointsModule(const int32_t& points)
+            : _points(points)
+        {
+        }
+        std::string_view id() const override
+        {
+            return "rating-points";
+        }
+        void onTick(GameState_t&) override
+        {
+        }
+        void onReset(GameState_t&) override
+        {
+        }
+        void onPostLoad(GameState_t&) override
+        {
+        }
+        Sim::AttractionContribution attractionContribution(const GameState_t&) const override
+        {
+            Sim::AttractionContribution contribution;
+            contribution.ratingPoints = _points;
+            return contribution;
+        }
+
+    private:
+        const int32_t& _points;
+    };
+
+    // Welfare that leaves a capybara pen's viewers upset: 40 x (32 - 64) / 382 truncates to -3.
+    constexpr uint8_t kNeglectedWelfare = 32;
+} // namespace
+
+// M6 (D-1506): the zoo rates by what guests get from its pens, so welfare moves the park rating.
+TEST_F(ZooAttractions, PenWelfareMovesTheRatingByExactlyTheModulePoints)
+{
+    buildPark();
+    const auto home = encloseAround({ 5, 5 });
+    auto* animal = spawnAnimal({ 5, 5 }, home);
+    ASSERT_NE(animal, nullptr);
+
+    animal->welfare = Animal::kMaxNeed;
+    const auto contentPoints = contribution().ratingPoints;
+    const auto contentRating = Park::CalculateParkRating(gameState().park, gameState());
+    animal->welfare = kNeglectedWelfare;
+    const auto neglectedPoints = contribution().ratingPoints;
+    const auto neglectedRating = Park::CalculateParkRating(gameState().park, gameState());
+
+    EXPECT_EQ(contentPoints, 4 * 20);
+    EXPECT_EQ(neglectedPoints, 4 * -3);
+    EXPECT_EQ(contentRating - neglectedRating, contentPoints - neglectedPoints);
+}
+
+TEST_F(ZooAttractions, HigherAppealSpeciesRatesHigherAtTheSameWelfare)
+{
+    buildPark();
+    const auto home = encloseAround({ 5, 5 });
+    auto* capybaraAnimal = spawnAnimal({ 5, 5 }, home);
+    ASSERT_NE(capybaraAnimal, nullptr);
+    capybaraAnimal->welfare = Animal::kMaxNeed;
+    const auto capybaraRating = Park::CalculateParkRating(gameState().park, gameState());
+    capybaraAnimal->remove(gameState());
+
+    auto& objectManager = context->GetObjectManager();
+    ASSERT_NE(objectManager.LoadObject("zoo.animal.zebra"), nullptr);
+    const auto zebra = objectManager.GetLoadedObjectEntryIndex("zoo.animal.zebra");
+    auto* zebraAnimal = Animal::create(gameState(), tileCentre({ 5, 5 }), zebra, home);
+    ASSERT_NE(zebraAnimal, nullptr);
+    zebraAnimal->welfare = Animal::kMaxNeed;
+    const auto zebraRating = Park::CalculateParkRating(gameState().park, gameState());
+
+    EXPECT_GT(zebraRating, capybaraRating);
+}
+
+TEST_F(ZooAttractions, ModuleRatingPointsClampAtThreeHundred)
+{
+    // An empty park rates 0 and EverythingPark nearly 999: a casualty penalty brings it mid-range, where the clamp
+    // shows.
+    ASSERT_TRUE(context->LoadParkFromFile(TestData::GetParkPath("EverythingPark.park")));
+    // The penalty lives in the process-wide park data, which a new game does not reset: put it back.
+    struct PenaltyReset
+    {
+        ~PenaltyReset()
+        {
+            getGameState().park.ratingCasualtyPenalty = 0;
+        }
+    } penaltyReset;
+    gameState().park.ratingCasualtyPenalty = 500;
+    int32_t points = 0;
+    context->GetSimModules().add(std::make_unique<RatingPointsModule>(points));
+    const auto rate = [&](int32_t value) {
+        points = value;
+        return Park::CalculateParkRating(gameState().park, gameState());
+    };
+    const auto base = rate(0);
+    ASSERT_GE(base, Sim::kMaxModuleRatingPoints) << "the clamp must not hide behind the 0..999 one";
+    ASSERT_LE(base, 999 - Sim::kMaxModuleRatingPoints);
+
+    EXPECT_EQ(rate(250) - base, 250);
+    EXPECT_EQ(rate(300) - base, 300);
+    EXPECT_EQ(rate(1000) - base, 300);
+    EXPECT_EQ(rate(-300) - base, -300);
+    EXPECT_EQ(rate(-1000) - base, -300);
 }
 
 TEST_F(ZooAttractions, ZooDrawsGuestsWithoutRides)
