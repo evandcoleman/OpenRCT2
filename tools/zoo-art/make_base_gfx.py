@@ -26,6 +26,8 @@ HANDYMAN_FIRST, HANDYMAN_LAST = 11261, 11440
 HANDYMAN_WALKING = 11261
 HANDYMAN_HANGING = (11289, 11300)
 TARMAC_IMAGES = 51                       # $RCT2:OBJDATA/TARMAC.DAT[0..50]
+BLANK_TILE = 3123                        # SPR_BLANK_TILE: BlankTilesPaint, every tile beyond the map edge
+BLANK_TILE_COLOUR = 10                   # black: the darkest palette entry an image can use (0..9 are reserved)
 
 
 def build_terrain():
@@ -36,6 +38,13 @@ def build_terrain():
             named[name] = terrain.render(offset, tone)
             entry_sprites.setdefault(entry, []).append(name)
     return named, entry_sprites
+
+
+def build_blank_tile():
+    """A flat tile's footprint in opaque black. Painted beyond the map edge; without it, stale pixels stay there."""
+    rows, w, h, xo, yo = terrain.render(0, terrain.tones()[0])
+    black = [[None if index is None else BLANK_TILE_COLOUR for index in row] for row in rows]
+    return {"blank.tile": (black, w, h, xo, yo)}
 
 
 def build_edges():
@@ -80,6 +89,7 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     terrain_named, entry_sprites = build_terrain()
+    terrain_named.update(build_blank_tile())
     ui_named, ui_ranges = ui_gfx.build()
     records = {}
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
@@ -91,6 +101,7 @@ def main():
     for first, end, g1_start in TERRAIN_ENTRY_RANGES:
         g1.append({"start": g1_start,
                    "sprites": [n for e in range(first, end) for n in entry_sprites[e]]})
+    g1.append({"start": BLANK_TILE, "sprites": ["blank.tile"]})
     g1.append({"start": EDGE_ROCK_BASE, "sprites": [f"edge.rock.{i}" for i in range(10)]})
     g1.append({"start": GUEST_FIRST,
                "sprites": peep_sequence("guest", GUEST_FIRST, GUEST_LAST, GUEST_WALKING, GUEST_HANGING)})

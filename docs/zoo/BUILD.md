@@ -193,6 +193,7 @@ missing, the stub stays blank and a warning is logged.
 |---|---|
 | `rct2.terrain_surface.grass`: all 23 entries (mown, stripes, grid, grown, long, underground) x 19 slope images | g1 1915..1971, 2663..3042, icon 5579 |
 | `rct2.terrain_edge.rock` faces, offsets 0..9 (straight, wedges, both edges) | g1 1579..1588 |
+| Blank tile (`SPR_BLANK_TILE`): a flat tile in black (palette 10), painted on every tile beyond the map edge | g1 3123 |
 | `rct2.footpath_surface.tarmac`: flat pieces, corner fills, slopes | `$RCT2:OBJDATA/TARMAC.DAT[0..50]` |
 | `rct2.peep_animations.guest`: every animation image (walking has 6 frames x 4 facings, the rest stand) | g1 6409..11228 |
 | `rct2.peep_animations.handyman` | g1 11261..11440 |
@@ -305,7 +306,8 @@ export ZOO_USER_DATA_PATH="$SCRATCH/m8-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PW
 ZOO_UI_SHOWCASE="$SCRATCH/m8" ZOO_UI_SHOWCASE_TOUR=m8 build/openrct2 data/zoo/scenarios/willow-meadow.park; echo $?
 ```
 
-The open g1 has no blank tile yet, so closed windows leave trails beyond the map edge in the `m8-*.png` set.
+With open graphics, a closed window can still leave a 1 px line on a cliff: the rock edge faces do not quite meet
+the surface above them on the right edge or the ground below them on the left (D-1816).
 Run it with `game_path` (see below) for `rct2-m8-*.png`; those are never committed.
 
 ## 9. Tests

@@ -12,10 +12,15 @@
 #include <openrct2/Context.h>
 #include <openrct2/OpenRCT2.h>
 #include <openrct2/PlatformEnvironment.h>
+#include <openrct2/SpriteIds.h>
 #include <openrct2/drawing/Drawing.Sprite.h>
+#include <openrct2/drawing/PaletteIndex.h>
+#include <openrct2/drawing/PaletteMap.h>
+#include <openrct2/drawing/RenderTarget.h>
 #include <openrct2/opendata/BaseGraphics.h>
 #include <openrct2/opendata/OpenDataRuntime.h>
 #include <string>
+#include <vector>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::OpenData;
@@ -114,6 +119,28 @@ namespace
     bool IsFilled(const G1Element* e)
     {
         return e != nullptr && e->width > 0 && e->height > 0;
+    }
+
+    // A palette-index canvas centred on the paint origin, big enough for one tile's sprite.
+    constexpr int32_t kCanvasHalf = 64;
+    constexpr int32_t kCanvasSize = kCanvasHalf * 2;
+    using Canvas = std::vector<Drawing::PaletteIndex>;
+
+    // Draws g1 `image` at the paint origin, as painting a tile does, with no remap.
+    Canvas DrawAtOrigin(ImageIndex image)
+    {
+        Canvas canvas(kCanvasSize * kCanvasSize, Drawing::PaletteIndex::transparent);
+        Drawing::RenderTarget rt = {
+            .bits = canvas.data(),
+            .x = -kCanvasHalf,
+            .y = -kCanvasHalf,
+            .width = kCanvasSize,
+            .height = kCanvasSize,
+            .pitch = 0,
+            .zoom_level = ZoomLevel{ 0 },
+        };
+        GfxDrawSpritePaletteSetSoftware(rt, ImageId(image), { 0, 0 }, Drawing::PaletteMap::GetDefault());
+        return canvas;
     }
 } // namespace
 
@@ -276,6 +303,39 @@ TEST_F(ZooBaseGraphics, SelectionOutlinesFollowTheTileSurface)
                 "selection g1[" + std::to_string(base + i) + "] slope image " + std::to_string(i));
         }
     }
+}
+
+// Paint.TileElement.cpp BlankTilesPaint draws SPR_BLANK_TILE on every tile beyond the map edge, as a flat surface
+// at z 16. Without it nothing repaints there, and closed windows leave trails. It must cover exactly a flat tile,
+// every pixel opaque black (palette 10, the darkest colour an image can use; 0-9 are reserved).
+TEST_F(ZooBaseGraphics, BlankTileIsAnOpaqueBlackFlatTile)
+{
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    ASSERT_TRUE(GfxLoadG1(context->GetPlatformEnvironment()));
+
+    const auto* blank = GfxGetG1Element(static_cast<ImageIndex>(SPR_BLANK_TILE));
+    ASSERT_TRUE(IsFilled(blank)) << "the open g1 has no blank tile";
+    ExpectSpriteBox(
+        *blank, BoxOf({ Project(0, 0, 0), Project(32, 0, 0), Project(0, 32, 0), Project(32, 32, 0) }), "blank tile");
+
+    const auto flat = DrawAtOrigin(static_cast<ImageIndex>(kGrassLaterEntries));
+    const auto drawn = DrawAtOrigin(static_cast<ImageIndex>(SPR_BLANK_TILE));
+    size_t covered = 0;
+    for (size_t i = 0; i < flat.size(); i++)
+    {
+        const bool inTile = flat[i] != Drawing::PaletteIndex::transparent;
+        const auto x = static_cast<int32_t>(i % kCanvasSize) - kCanvasHalf;
+        const auto y = static_cast<int32_t>(i / kCanvasSize) - kCanvasHalf;
+        if (inTile)
+        {
+            covered++;
+            ASSERT_EQ(drawn[i], Drawing::PaletteIndex::pi10) << "pixel (" << x << ", " << y << ") inside the tile";
+        }
+        else
+            ASSERT_EQ(drawn[i], Drawing::PaletteIndex::transparent) << "pixel (" << x << ", " << y << ") outside the tile";
+    }
+    EXPECT_GT(covered, 0u);
 }
 
 TEST_F(ZooBaseGraphics, MissingOpenSetLeavesTheBlankStub)

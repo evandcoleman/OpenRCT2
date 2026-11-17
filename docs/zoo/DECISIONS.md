@@ -1063,3 +1063,11 @@ Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
   beyond the map edge and closed windows leave trails there in no-RCT2 builds (visible in `m8-*.png`; the
   `rct2-m8-*` set has none). Follow-up: add a black blank tile to `data/zoo/g1-open`.
 - D-1815 (2026-11-17): M8 review accepted risks (no P0/P1). (1) `StartupHelpers.cpp:40` also refuses OpenRCT2 `.td7` track designs, because they share `FileType::trackDesign` with legacy `.td6`. Tracks are irrelevant in zoo parks, so this waits until legacy gating is revisited; the fix is to check by extension. (2) An old zoo save or a player-made scenario with a ride objective (for example ten roller coasters) can't be met while rides are off, and M8 has no `ridesEnabled` toggle. The scenario fails at its deadline rather than softlocking. It is fixed with the `ridesEnabled` editor toggle follow-up. (3) A save stopped partway through researching a ride can still finish that ride. This is harmless because ride creation is refused anyway.
+- **D-1816 (2026-11-17): Open blank tile.** `make_base_gfx.py` adds `SPR_BLANK_TILE` (g1 3123), which
+  `BlankTilesPaint` draws on every tile beyond the map edge: the flat grass footprint filled with palette 10, the
+  darkest colour an image can carry (0-9 are reserved), which is also what RCT2's void looks like.
+  `ZooBaseGraphics.BlankTileIsAnOpaqueBlackFlatTile` pins it: it covers exactly a flat tile's pixels, all palette 10.
+  This closes D-1814's follow-up: closed windows no longer leave trails beyond the map edge, and `m8-*.png` were
+  re-shot. Still open: the open rock edge faces leave 1 px seams, at the surface on the right edge and at the ground
+  on the left edge (314 stale pixels in `m8-title-toolbox.png`). Follow-up: make `base_gfx/edges.py` faces meet the
+  surface and the blank tile, with a seam test.
