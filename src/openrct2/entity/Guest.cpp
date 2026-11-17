@@ -39,6 +39,7 @@
 #include "../object/PathAdditionEntry.h"
 #include "../object/PeepAnimationsObject.h"
 #include "../object/WallSceneryEntry.h"
+#include "../peep/GuestAttractionChoice.h"
 #include "../peep/GuestViewing.h"
 #include "../peep/PeepAnimations.h"
 #include "../peep/PeepThoughts.h"
@@ -434,8 +435,6 @@ namespace OpenRCT2
     static bool GuestFindRideToLookAt(Guest& guest, uint8_t edge, RideId* rideToView, uint8_t* rideSeatToView);
     static bool GuestShouldGoToShop(Guest& guest, Ride& ride, bool peepAtShop);
     static bool GuestShouldRideWhileRaining(Guest& guest, const Ride& ride);
-    static void GuestPickRideToGoOn(Guest& guest);
-    static Ride* GuestFindBestRideToGoOn(Guest& guest);
 
     template<>
     bool EntityBase::is<Guest>() const
@@ -932,9 +931,10 @@ namespace OpenRCT2
 
             if (time_duration >= 5)
             {
-                GuestPickRideToGoOn(*this);
+                GuestPickAttractionToGoOn(*this);
 
-                if (guestHeadingToRideId.IsNull())
+                // Zoo fork (D-1502): a guest heading for an enclosure has somewhere to be, too.
+                if (guestHeadingToRideId.IsNull() && !GuestHasAttractionGoal(*this))
                 {
                     happinessTarget = std::max(happinessTarget - 128, 0);
                     GuestLeavePark(*this);
@@ -948,7 +948,7 @@ namespace OpenRCT2
 
         if ((ScenarioRand() & 0xFFFF) <= ((hasItem(ShopItem::map)) ? 8192u : 2184u))
         {
-            GuestPickRideToGoOn(*this);
+            GuestPickAttractionToGoOn(*this);
         }
 
         if ((index & 0x3FF) == (currentTicks & 0x3FF))
@@ -1725,40 +1725,6 @@ namespace OpenRCT2
         ride.windowInvalidateFlags.set(RideInvalidateFlag::customers);
     }
 
-    /**
-     *
-     *  rct2: 0x00695DD2
-     */
-    static void GuestPickRideToGoOn(Guest& guest)
-    {
-        if (guest.state != PeepState::walking)
-            return;
-        if (!guest.guestHeadingToRideId.IsNull())
-            return;
-        if (guest.peepFlags.has(PeepFlag::leavingPark))
-            return;
-        if (guest.hasFoodOrDrink())
-            return;
-        if (guest.x == kLocationNull)
-            return;
-
-        auto* ride = GuestFindBestRideToGoOn(guest);
-        if (ride != nullptr)
-        {
-            // Head to that ride
-            guest.guestHeadingToRideId = ride->id;
-            guest.guestIsLostCountdown = 200;
-            guest.resetPathfindGoal();
-            guest.windowInvalidateFlags |= PEEP_INVALIDATE_PEEP_ACTION;
-
-            // Make peep look at their map if they have one
-            if (guest.hasItem(ShopItem::map))
-            {
-                guest.readMap();
-            }
-        }
-    }
-
     static OpenRCT2::BitSet<Limits::kMaxRidesInPark> GuestFindRidesToGoOn(Guest& guest)
     {
         OpenRCT2::BitSet<Limits::kMaxRidesInPark> rideConsideration;
@@ -1814,7 +1780,7 @@ namespace OpenRCT2
         return rideConsideration;
     }
 
-    static Ride* GuestFindBestRideToGoOn(Guest& guest)
+    Ride* GuestFindBestRideToGoOn(Guest& guest)
     {
         // Pick the most exciting ride
         auto rideConsideration = GuestFindRidesToGoOn(guest);

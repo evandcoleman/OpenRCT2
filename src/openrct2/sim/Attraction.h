@@ -129,6 +129,13 @@ namespace OpenRCT2::Sim
         static constexpr uint32_t kViewAttemptAlways = 65536;
 
         void add(IAttractionProvider& provider);
+        // Core providers (rides) go before every module's, so they win draw ties (D-1501).
+        void addFirst(IAttractionProvider& provider);
+
+        [[nodiscard]] const std::vector<IAttractionProvider*>& providers() const
+        {
+            return _providers;
+        }
 
         [[nodiscard]] std::optional<ViewableAttraction> findViewable(
             const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const;

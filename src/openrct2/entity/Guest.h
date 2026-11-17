@@ -468,6 +468,10 @@ namespace OpenRCT2
     void PeepUpdateRideLeaveEntranceDefault(Guest& peep, Ride& ride, CoordsXYZD& entrance_loc);
 
     CoordsXY GetGuestWaypointLocationDefault(const Vehicle& vehicle, const Ride& ride, const StationIndex& CurrentRideStation);
+
+    // rct2: the most exciting ride the guest would go on now, among those it knows of. May consume
+    // ScenarioRand (unrated rides). Exposed for RideAttractionProvider (D-1501).
+    Ride* GuestFindBestRideToGoOn(Guest& guest);
     CoordsXY GetGuestWaypointLocationEnterprise(
         const Vehicle& vehicle, const Ride& ride, const StationIndex& CurrentRideStation);
 } // namespace OpenRCT2

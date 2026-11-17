@@ -80,6 +80,7 @@
 #include "world/MapAnimation.h"
 #include "world/MapSelection.h"
 #include "world/Park.h"
+#include "ride/RideAttractionProvider.h"
 #include "sim/SimModule.h"
 #include "zoo/ZooModule.h"
 #include "opendata/OpenDataRuntime.h"
@@ -122,6 +123,8 @@ namespace OpenRCT2
         std::unique_ptr<ISceneManager> _sceneManager;
         std::unique_ptr<IReplayManager> _replayManager;
         std::unique_ptr<IGameStateSnapshots> _gameStateSnapshots;
+        // Rides on the attraction choice seam. Declared before the modules' registry, which points at it.
+        RideAttractionProvider _rideAttractions;
         std::unique_ptr<Sim::SimModuleRegistry> const _simModules;
         std::unique_ptr<AssetPackManager> _assetPackManager;
 #ifdef __ENABLE_DISCORD__
@@ -191,6 +194,8 @@ namespace OpenRCT2
 
             Instance = this;
             _mainThreadId = std::this_thread::get_id();
+            // Rides are asked first, before any module's attractions (D-1501).
+            _simModules->attractions().addFirst(_rideAttractions);
         }
 
         ~Context() override

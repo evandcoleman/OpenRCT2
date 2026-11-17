@@ -16,6 +16,11 @@ namespace OpenRCT2::Sim
         _providers.push_back(&provider);
     }
 
+    void AttractionRegistry::addFirst(IAttractionProvider& provider)
+    {
+        _providers.insert(_providers.begin(), &provider);
+    }
+
     std::optional<ViewableAttraction> AttractionRegistry::findViewable(
         const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const
     {
