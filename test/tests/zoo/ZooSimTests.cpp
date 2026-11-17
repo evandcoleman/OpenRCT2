@@ -21,7 +21,11 @@
 #include <openrct2/zoo/harness/Scenarios.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <map>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/zoo/entity/Animal.h>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -175,13 +179,19 @@ protected:
         return *cached;
     }
 
-    uint8_t capybaraFoodDecay()
+    const AnimalObject* capybara()
     {
         auto& objects = context->GetObjectManager();
         objects.LoadObject(kCapybaraObjectId);
         const auto index = objects.GetLoadedObjectEntryIndex(kCapybaraObjectId);
         const auto* species = objects.GetLoadedObject<AnimalObject>(index);
         EXPECT_NE(species, nullptr);
+        return species;
+    }
+
+    uint8_t capybaraFoodDecay()
+    {
+        const auto* species = capybara();
         return species == nullptr ? 1 : species->getSpecies().foodDecayPer128Ticks;
     }
 };
@@ -256,6 +266,71 @@ TEST_F(ZooSim, HungryAnimalsEatWhatTheKeeperDelivers)
         EXPECT_GT(animal.fullness, unfedCeiling) << "animal " << animal.id << " never ate";
     ASSERT_EQ(result.final.staff.size(), 1u);
     EXPECT_GE(result.final.staff[0].feedsCompleted.value_or(0), 1u) << "the pen starts empty; food comes from the keeper";
+}
+
+TEST_F(ZooSim, AnimalMotionIsContinuousThroughAMeal)
+{
+    // Per-tick trace of every animal, through roaming, the walk to the feed point and eating
+    // (the first meal is around day 38). ZooAnimal.NoTeleport only covers a roaming animal.
+    constexpr uint32_t kDays = 40;
+    const auto* species = capybara();
+    ASSERT_NE(species, nullptr);
+    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+
+    struct Previous
+    {
+        CoordsXYZ position;
+        AnimalState state;
+    };
+    std::map<EntityId, Previous> previous;
+    std::set<AnimalState> statesSeen;
+    std::vector<std::string> violations;
+    uint64_t tick = 0;
+    ZooSimConfig config;
+    config.source = kCapybaraScenario;
+    config.days = kDays;
+    config.seed = 1;
+    config.traceSink = [&](GameState_t& gameState) {
+        tick++;
+        auto report = [&](const Animal& animal, const std::string& what) {
+            if (violations.size() < 10)
+                violations.push_back("tick " + std::to_string(tick) + " animal " + std::to_string(animal.id.ToUnderlying()) + ": " + what);
+        };
+        if (auto unhoused = CheckAnimalsHoused(gameState))
+            violations.push_back("tick " + std::to_string(tick) + ": " + *unhoused);
+        size_t count = 0;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            count++;
+            statesSeen.insert(animal->state);
+            const auto position = animal->getLocation();
+            if (animal->x == kLocationNull)
+                report(*animal, "invisible");
+            if (const auto it = previous.find(animal->id); it != previous.end())
+            {
+                const auto& before = it->second.position;
+                const auto step = std::abs(position.x - before.x) + std::abs(position.y - before.y);
+                if (step > walkSpeed)
+                    report(*animal, "moved " + std::to_string(step) + " units in one tick");
+                if (position.z != before.z)
+                    report(*animal, "changed height on flat ground");
+            }
+            previous[animal->id] = { position, animal->state };
+        }
+        if (count != 3)
+            violations.push_back("tick " + std::to_string(tick) + ": " + std::to_string(count) + " animals");
+    };
+    const auto result = RunZooSim(*context, config);
+    ASSERT_TRUE(result.success) << result.error;
+
+    std::string report;
+    for (const auto& violation : violations)
+        report += "  " + violation + "\n";
+    EXPECT_TRUE(violations.empty()) << report;
+    // Not vacuous: the trace covers the feeding transitions too.
+    EXPECT_TRUE(statesSeen.contains(AnimalState::roaming));
+    EXPECT_TRUE(statesSeen.contains(AnimalState::goingToFood));
+    EXPECT_TRUE(statesSeen.contains(AnimalState::eating));
 }
 
 TEST_F(ZooSim, MatchesGoldenWithinTolerance)
