@@ -13,12 +13,15 @@
 #include "../../entity/EntityList.h"
 #include "../../entity/Guest.h"
 #include "../../object/WallSceneryEntry.h"
+#include "../../ride/ShopItem.h"
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
+#include "../../world/tile_element/PathElement.h"
 #include "../../world/tile_element/WallElement.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
 #include "../welfare/DungLevel.h"
+#include "EnclosureChoice.h"
 
 #include <algorithm>
 
@@ -86,6 +89,22 @@ namespace OpenRCT2::Zoo
         {
             return ref.kind == Sim::AttractionKind::enclosure ? EnclosureId::FromUnderlying(ref.id) : EnclosureId::GetNull();
         }
+
+        // Guests only view from a flat path tile, across an edge with no path connection (GuestTryViewAttraction).
+        bool IsViewingSpot(const ViewEdge& edge)
+        {
+            const auto* path = MapGetPathElementAt(edge.pathTile);
+            return path != nullptr && !path->isSloped() && !(path->getEdges() & (1u << edge.edge));
+        }
+
+        bool HasSeenAll(const GuestViewRecord* record, const std::vector<ObjectEntryIndex>& species)
+        {
+            return record != nullptr
+                && std::all_of(species.begin(), species.end(), [record](ObjectEntryIndex s) { return record->hasSeen(s); });
+        }
+
+        // GuestUpdateFavouriteRide's happiness bar for adopting a favourite.
+        constexpr uint8_t kFavouriteHappiness = 160;
     } // namespace
 
     int16_t ViewSatisfaction(const EnclosureAudience& audience)
@@ -142,6 +161,7 @@ namespace OpenRCT2::Zoo
         const auto enclosure = EnclosureOf(ref);
         zoo.enclosures.recordView(enclosure, satisfaction);
         zoo.viewCooldowns.start(guest.id, enclosure, gameState.currentTicks);
+        recordInHistory(zoo.viewHistory.recordFor(guest.id, guest.peepId), enclosure, guest, satisfaction);
 
         // Guests say what they made of the animals (D-1007).
         const auto audience = audienceOf(enclosure);
@@ -157,6 +177,90 @@ namespace OpenRCT2::Zoo
                 break;
             case ViewReaction::none:
                 break;
+        }
+    }
+
+    void EnclosureAttractionProvider::recordInHistory(
+        GuestViewRecord& record, EnclosureId enclosure, const Guest& guest, int16_t satisfaction) const
+    {
+        const auto species = residentSpecies(enclosure);
+        // Like GuestUpdateFavouriteRide: rated draw / 4 + satisfaction, with the draw as the guest saw it before
+        // this view. A pen that didn't please the guest can't be its favourite.
+        const auto draw = EnclosureDraw(satisfaction, HasSeenAll(&record, species));
+        const auto rating = static_cast<uint8_t>(std::clamp<int32_t>(draw / 4 + satisfaction, 0, kPeepMaxHappiness));
+        if (satisfaction > 0 && !species.empty() && rating >= record.favouriteRating && guest.happiness >= kFavouriteHappiness
+            && guest.happinessTarget >= kFavouriteHappiness)
+        {
+            record.favouriteRating = rating;
+            record.favouriteSpecies = mostAppealing(species);
+        }
+        record.addViewedPen(enclosure);
+        for (const auto s : species)
+            record.addSeenSpecies(s);
+    }
+
+    ObjectEntryIndex EnclosureAttractionProvider::mostAppealing(const std::vector<ObjectEntryIndex>& species) const
+    {
+        ObjectEntryIndex best = kObjectEntryIndexNull;
+        int32_t bestAppeal = -1;
+        for (const auto s : species)
+        {
+            const auto* object = _speciesLookup(s);
+            const int32_t appeal = object != nullptr ? object->getSpecies().appeal : 0;
+            if (appeal > bestAppeal)
+            {
+                bestAppeal = appeal;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    std::vector<ObjectEntryIndex> EnclosureAttractionProvider::residentSpecies(EnclosureId enclosure) const
+    {
+        std::vector<ObjectEntryIndex> species;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->enclosure != enclosure)
+                continue;
+            const auto it = std::lower_bound(species.begin(), species.end(), animal->speciesIndex);
+            if (it == species.end() || *it != animal->speciesIndex)
+                species.insert(it, animal->speciesIndex);
+        }
+        return species;
+    }
+
+    void EnclosureAttractionProvider::appendCandidates(
+        const GameState_t& gameState, Guest& guest, std::vector<Sim::AttractionCandidate>& out) const
+    {
+        const auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo == nullptr || zoo->enclosures.all().empty())
+            return;
+        const auto* record = zoo->viewHistory.find(guest.id, guest.peepId);
+        const TileCoordsXY from{ CoordsXY{ guest.x, guest.y } };
+        const bool hasMap = guest.hasItem(ShopItem::map);
+        std::vector<ViewEdge> spots;
+        for (const auto& enclosure : zoo->enclosures.all())
+        {
+            if (record != nullptr && record->hasViewed(enclosure.id))
+                continue;
+            const auto satisfaction = ViewSatisfaction(audienceOf(enclosure.id));
+            if (satisfaction <= 0)
+                continue;
+            spots.clear();
+            for (const auto& edge : enclosure.viewEdges)
+            {
+                if (IsViewingSpot(edge) && findViewable(gameState, edge.pathTile, edge.edge) == RefTo(enclosure.id))
+                    spots.push_back(edge);
+            }
+            const bool isKnown = hasMap || std::any_of(spots.begin(), spots.end(), [&from](const ViewEdge& edge) {
+                return IsWithinSight(from, { edge.pathTile.x, edge.pathTile.y });
+            });
+            const auto goal = NearestViewEdge(spots, from);
+            if (!isKnown || !goal.has_value())
+                continue;
+            const auto draw = EnclosureDraw(satisfaction, HasSeenAll(record, residentSpecies(enclosure.id)));
+            out.push_back({ nullptr, RefTo(enclosure.id), draw, goal->pathTile, goal->edge });
         }
     }
 

@@ -11,9 +11,11 @@
 
 #include "../../sim/Attraction.h"
 #include "../ZooIdentifiers.h"
+#include "GuestViewHistory.h"
 #include "../object/AnimalObject.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace OpenRCT2::Zoo
 {
@@ -55,15 +57,26 @@ namespace OpenRCT2::Zoo
             const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const override;
         // False while the guest's cooldown for this enclosure runs (D-805).
         [[nodiscard]] bool canView(const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const override;
-        // Records the view and starts the guest's cooldown for this enclosure.
+        // Records the view, starts the guest's cooldown for this enclosure, adds the pen and its species to
+        // the guest's history and updates its favourite species (D-1505).
         void onViewed(GameState_t& gameState, Sim::AttractionRef ref, Guest& guest, int16_t satisfaction) override;
+
+        // Occupied pens the guest hasn't viewed this visit, that would please it and that it can see from a path
+        // edge it knows of (D-1503), each with its nearest such edge as the goal. Draws no ScenarioRand.
+        void appendCandidates(
+            const GameState_t& gameState, Guest& guest, std::vector<Sim::AttractionCandidate>& out) const override;
 
         // Each occupied enclosure is one attraction, valued by AttractionValue (D-401).
         [[nodiscard]] Sim::AttractionContribution contribution(const GameState_t& gameState) const;
 
         [[nodiscard]] EnclosureAudience audienceOf(EnclosureId enclosure) const;
+        // The species living in the pen, sorted and unique.
+        [[nodiscard]] std::vector<ObjectEntryIndex> residentSpecies(EnclosureId enclosure) const;
 
     private:
+        void recordInHistory(GuestViewRecord& record, EnclosureId enclosure, const Guest& guest, int16_t satisfaction) const;
+        [[nodiscard]] ObjectEntryIndex mostAppealing(const std::vector<ObjectEntryIndex>& species) const;
+
         SpeciesLookup _speciesLookup;
     };
 } // namespace OpenRCT2::Zoo

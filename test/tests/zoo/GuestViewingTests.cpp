@@ -25,6 +25,7 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/guest/EnclosureAttractionProvider.h>
+#include <openrct2/zoo/guest/EnclosureChoice.h>
 #include <openrct2/zoo/guest/GuestFear.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <vector>
@@ -392,4 +393,57 @@ TEST_F(ZooGuestViewing, RepeatViewOfSameEnclosureWaitsForCooldown)
     EXPECT_FALSE(viewsWithin(kRepeatViewCooldownTicks - kMargin));
     EXPECT_EQ(homeEnclosure().stats.views, 1u);
     EXPECT_TRUE(viewsWithin(kMargin + kMaxTicksToStartViewing));
+}
+
+// M6 (D-1505): a completed view goes into the guest's history for this visit.
+TEST_F(ZooGuestViewing, ViewRecordsPenAndSpeciesInHistory)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    clearDung();
+    animal().welfare = Animal::kMaxNeed;
+
+    GuestFinishViewing(guest());
+
+    const auto* record = GetZooState(gameState()).viewHistory.find(guestId, guest().peepId);
+    ASSERT_NE(record, nullptr);
+    EXPECT_TRUE(record->hasViewed(home));
+    EXPECT_TRUE(record->hasSeen(capybara));
+}
+
+// The favourite follows GuestUpdateFavouriteRide: only a happy guest (happiness and target >= 160) adopts it,
+// rated draw / 4 + satisfaction, and only when that beats the current favourite.
+TEST_F(ZooGuestViewing, HappyViewerAdoptsTheSpeciesAsFavourite)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    clearDung();
+    animal().welfare = Animal::kMaxNeed;
+    guest().happiness = 200;
+    guest().happinessTarget = 200;
+
+    GuestFinishViewing(guest());
+
+    const auto* record = GetZooState(gameState()).viewHistory.find(guestId, guest().peepId);
+    ASSERT_NE(record, nullptr);
+    constexpr int32_t kSatisfaction = 20;
+    EXPECT_EQ(record->favouriteSpecies, capybara);
+    EXPECT_EQ(record->favouriteRating, EnclosureDraw(kSatisfaction, false) / 4 + kSatisfaction);
+}
+
+TEST_F(ZooGuestViewing, UnhappyViewerAdoptsNoFavourite)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    clearDung();
+    animal().welfare = Animal::kMaxNeed;
+    guest().happiness = 100;
+    guest().happinessTarget = 100;
+
+    GuestFinishViewing(guest());
+
+    const auto* record = GetZooState(gameState()).viewHistory.find(guestId, guest().peepId);
+    ASSERT_NE(record, nullptr);
+    EXPECT_EQ(record->favouriteSpecies, kObjectEntryIndexNull);
+    EXPECT_EQ(record->favouriteRating, 0);
 }
