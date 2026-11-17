@@ -749,3 +749,9 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   in `WindowClasses.h`. `Context.cpp` includes `zoo/ZooModule.h` to register the module. — alternatives: dynamic
   ids. — why: changing any value changes the save, replay or network format, which M3 forbids; none of these
   needs a zoo header.
+- **D-1101 (2026-11-17): Open UI sprites are generated flat icons plus palette-block selection outlines; marker palettes 3100-3110 are not replaced.**
+  - Selection (g1 3043-3099): the surface outline projected with each slope's corner heights, anchored at the tile origin like the grass sprite. Pixels use the standard palette's 12-entry blocks that OpenRCT2's own marker palettes (`resources/palettes/marker`, served by palettes.dat as `SPR_PALETTE_*_MARKER`) recolour: block A (10-21) outline, E/B/C/D (58/22/34/46) for markers 0-3. Corner sprites carry a cap per corner, edge sprites one edge per marker (m+1, as Paint.Surface.cpp does), quarters one square per marker. Shape 16 (edge-on) is a traced line.
+  - B-901 listed g1 3100-3110 as blank. `GetPaletteMapForColour` reads `SPR_PALETTE_LAND_MARKER_0..` from palettes.dat, not the g1 `SPR_G1_PALETTE_*` slots, so the remap works already; no palette sprites were added.
+  - Icons: 20x20 glyph grid, flat fills, automatic 1 px dark outline, placed in the widget canvas (toolbar 30x27, flat 24x24, tab 31x27) so g1 offsets are the glyph bbox inside the widget. Pressed = 1 px shift. Tab animations repeat their first frame.
+  - Alternatives: palette-indexed remap ranges so icons recolour with the window theme (more work, no use in zoo windows yet); drawing in Blender (overkill for 2D glyphs).
+  - Why: deterministic stdlib generation, same pipeline as the other base graphics, geometry testable against the engine projection.

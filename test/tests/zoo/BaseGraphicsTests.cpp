@@ -32,6 +32,14 @@ namespace
     constexpr uint32_t kGuestWalkingNormal = 6409;
     constexpr uint32_t kHandymanFirst = 11261, kHandymanLast = 11440;
     constexpr int32_t kTarmacImages = 51;
+    constexpr uint32_t kSelectionCorner = 3043, kSelectionEdge = 3062, kSelectionQuarter = 3081;
+    constexpr uint32_t kToolbarFirst = 5597, kToolbarLast = 5634; // SPR_TOOLBAR_PAUSE .. SPR_TOOLBAR_CLEAR_SCENERY pressed
+    constexpr uint32_t kFlatFirst = 5160, kFlatLast = 5197;       // SPR_PREVIOUS .. SPR_PARK_ENTRANCE
+    // Tab frames and the first frame of each tab icon animation (SPR_TAB_*_0) the zoo windows use.
+    constexpr uint32_t kTabImages[] = { 5198, 5199, 5200, 5201, 5205, 5221, 5229, 5237, 5245, 5253, 5261, 5269,
+                                        5277, 5319, 5326, 5327, 5335, 5351, 5367, 5375, 5391, 5407, 5423, 5442,
+                                        5459, 5463, 5466, 5467, 5468, 5511, 5527, 5528, 5530, 5568 };
+    constexpr uint32_t kResizeGrip = 5058;
     constexpr int kSlopeImageSeenEdgeOn = 16; // slope 27's surface projects to a line: nothing to draw
     constexpr double kTolerancePx = 1.0;
 
@@ -210,6 +218,63 @@ TEST_F(ZooBaseGraphics, SpritesSitWhereThePaintCodePutsThem)
         EXPECT_NEAR(peep->xOffset + peep->width / 2.0, 0, kTolerancePx) << "g1[" << index << "] centred";
         EXPECT_GE(peep->height, 12);
         EXPECT_LE(peep->height, 24);
+    }
+}
+
+TEST_F(ZooBaseGraphics, NoRct2ModeFillsTheUiIcons)
+{
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    ASSERT_TRUE(GfxLoadG1(context->GetPlatformEnvironment()));
+
+    auto expectFilledIn = [](uint32_t index, int width, int height, const std::string& what) {
+        const auto* e = GfxGetG1Element(static_cast<ImageIndex>(index));
+        ASSERT_TRUE(IsFilled(e)) << what << " g1[" << index << "] is blank";
+        // The UI draws these at the widget's top-left, so the glyph must sit inside the widget.
+        EXPECT_GE(e->xOffset, 0) << what << " g1[" << index << "]";
+        EXPECT_GE(e->yOffset, 0) << what << " g1[" << index << "]";
+        EXPECT_LE(e->xOffset + e->width, width) << what << " g1[" << index << "]";
+        EXPECT_LE(e->yOffset + e->height, height) << what << " g1[" << index << "]";
+    };
+    for (uint32_t i = 0; i < kImagesPerEntry; i++)
+        for (uint32_t base : { kSelectionCorner, kSelectionEdge, kSelectionQuarter })
+            ASSERT_TRUE(IsFilled(GfxGetG1Element(static_cast<ImageIndex>(base + i)))) << "selection g1[" << base + i << "]";
+    for (uint32_t i = kToolbarFirst; i <= kToolbarLast; i++)
+        expectFilledIn(i, 30, 27, "toolbar");
+    for (uint32_t i = kFlatFirst; i <= kFlatLast; i++)
+        expectFilledIn(i, 24, 24, "button icon");
+    for (uint32_t i : kTabImages)
+        expectFilledIn(i, 31, 27, "tab");
+    ASSERT_TRUE(IsFilled(GfxGetG1Element(static_cast<ImageIndex>(kResizeGrip)))) << "resize grip";
+}
+
+TEST_F(ZooBaseGraphics, SelectionOutlinesFollowTheTileSurface)
+{
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    ASSERT_TRUE(GfxLoadG1(context->GetPlatformEnvironment()));
+
+    // Corner heights (top, right, bottom, left) in 16 z steps per slope image offset (Paint.Surface.cpp Byte97B444).
+    constexpr int heights[kImagesPerEntry][4] = { { 0, 0, 0, 0 }, { 0, 0, 0, 1 }, { 0, 0, 1, 0 }, { 0, 0, 1, 1 },
+                                                  { 0, 1, 0, 0 }, { 0, 1, 0, 1 }, { 0, 1, 1, 0 }, { 0, 1, 1, 1 },
+                                                  { 1, 0, 0, 0 }, { 1, 0, 0, 1 }, { 1, 0, 1, 0 }, { 1, 0, 1, 1 },
+                                                  { 1, 1, 0, 0 }, { 1, 1, 0, 1 }, { 1, 1, 1, 0 }, { 1, 1, 1, 1 },
+                                                  { 0, 1, 2, 1 }, { 1, 0, 1, 2 }, { 1, 2, 1, 0 } };
+    for (uint32_t i = 0; i < kImagesPerEntry; i++)
+    {
+        // Painted at the tile origin: the outline spans the four projected corners (top (0,0), right (0,32),
+        // bottom (32,32), left (32,0)).
+        const auto& h = heights[i];
+        const auto expected = BoxOf(
+            { Project(0, 0, h[0] * 16), Project(0, 32, h[1] * 16), Project(32, 32, h[2] * 16), Project(32, 0, h[3] * 16) });
+        for (uint32_t base : { kSelectionCorner, kSelectionEdge, kSelectionQuarter })
+        {
+            const auto* e = GfxGetG1Element(static_cast<ImageIndex>(base + i));
+            ASSERT_TRUE(IsFilled(e));
+            // A surface seen edge-on projects to a one pixel line: allow its height.
+            ExpectSpriteBox(*e, { expected.x0, expected.y0, expected.x1, std::max(expected.y1, expected.y0 + 1) },
+                "selection g1[" + std::to_string(base + i) + "] slope image " + std::to_string(i));
+        }
     }
 }
 
