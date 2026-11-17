@@ -17,8 +17,8 @@
 #include "../../object/ObjectManager.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
-#include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
+#include "../enclosure/PlacementCheck.h"
 #include "../entity/Animal.h"
 #include "../object/AnimalObject.h"
 
@@ -29,18 +29,6 @@ namespace OpenRCT2::Zoo
 
     namespace
     {
-        // The detector stops at the first problem its fill meets, so an open field next to a
-        // path reports pathInside. The message is chosen from the clicked tile instead.
-        StringId NotEnclosedMessage(const IEnclosureMapView& map, const TileCoordsXY& tile, RegionReason reason)
-        {
-            const auto contents = map.contents(tile);
-            if (contents.lowestPathZ.has_value() || contents.hasTrack || contents.hasEntrance)
-                return STR_ZOO_ENCLOSURE_HAS_PATH;
-            if (reason == RegionReason::tooLarge)
-                return STR_ZOO_ENCLOSURE_TOO_LARGE;
-            return STR_ZOO_AREA_NOT_ENCLOSED;
-        }
-
         Result Error(Status status, StringId message)
         {
             return Result(status, STR_ZOO_CANT_PLACE_ANIMAL, message);
@@ -95,9 +83,9 @@ namespace OpenRCT2::Zoo
 
         // Always re-detect: the registry may be stale until the next zoo tick recomputes it.
         const EnclosureMapView map;
-        const auto region = DetectRegion(map, tile);
-        if (!region.enclosed)
-            return Error(Status::disallowed, NotEnclosedMessage(map, tile, region.reason));
+        const auto placement = CheckAnimalPlacement(map, tile);
+        if (!placement.enclosed)
+            return Error(Status::disallowed, placement.error);
 
         Result result;
         result.expenditure = ExpenditureType::landscaping;
