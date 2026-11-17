@@ -182,6 +182,12 @@ def run_asset(spec_path, out):
     module = importlib.import_module(f"models.{name}")
     objs = load_model_objects()
     root = objs["MODEL"]
+    # Per-asset size (D-1601): the camera is locked to the game projection, so a species is sized by scaling
+    # its model about the anchor (feet stay on z=0). The .blend keeps the authored size.
+    model_scale = float(spec.get("modelScale", 1.0))
+    if not 0.0 < model_scale <= 4.0:
+        raise SystemExit(f"{spec_path}: modelScale {model_scale} out of range (0, 4]")
+    root.scale = tuple(c * model_scale for c in root.scale)
     sc = setup_scene(size, flat=False)
     cam = make_camera(size)
     zs, yaw = build_rig(root)
@@ -189,6 +195,7 @@ def run_asset(spec_path, out):
     dirs = spec.get("directions", 4)
     manifest = {"asset": name, "kind": spec["kind"], "renderSize": list(size), "anchorPx": list(anchor_px),
                 "footprintTiles": list(tiles), "images": [], "markers": []}
+    manifest["modelScale"] = model_scale
     if "centroidStepMax" in spec:
         manifest["centroidStepMax"] = spec["centroidStepMax"]  # per-animation override of the verifier frame-step limit
     if "paintOffset" in spec:
