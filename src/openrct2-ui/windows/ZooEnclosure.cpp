@@ -1,0 +1,307 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "../zoo/ZooUiStringIds.h"
+#include "ZooWindows.h"
+
+#include <openrct2-ui/interface/Widget.h>
+#include <openrct2-ui/interface/Window.h>
+#include <openrct2/GameState.h>
+#include <openrct2/SpriteIds.h>
+#include <openrct2/drawing/Rectangle.h>
+#include <openrct2/drawing/ColourMap.h>
+#include <openrct2/drawing/Drawing.h>
+#include <openrct2/drawing/RenderTarget.h>
+#include <openrct2/drawing/Text.h>
+#include <openrct2/entity/EntityRegistry.h>
+#include <openrct2/interface/Viewport.h>
+#include <openrct2/localisation/Formatter.h>
+#include <openrct2/localisation/StringIds.h>
+#include <openrct2/localisation/Formatting.h>
+#include <openrct2/ui/WindowManager.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/presentation/EnclosureSummary.h>
+
+using namespace OpenRCT2::Drawing;
+using OpenRCT2::Zoo::Animal;
+using OpenRCT2::Zoo::EnclosureId;
+
+namespace OpenRCT2::Ui::Windows
+{
+    enum WindowZooEnclosureWidgetIdx : WidgetIndex
+    {
+        WIDX_BACKGROUND,
+        WIDX_TITLE,
+        WIDX_CLOSE,
+        WIDX_VIEWPORT,
+        WIDX_LOCATE,
+        WIDX_ANIMAL_LIST,
+    };
+
+    static constexpr ScreenSize kWindowSize = { 260, 290 };
+    static constexpr ScreenSize kButtonSize = { 24, 24 };
+    static constexpr int32_t kViewportHeight = 96;
+    static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
+    static constexpr int32_t kLineHeight = kListRowHeight + 1;
+    static constexpr int32_t kInfoLines = 7;
+    static constexpr int32_t kListTop = kInfoTop + kLineHeight * kInfoLines + 2;
+    static constexpr int32_t kStateColumnWidth = 110;
+
+    // clang-format off
+    static constexpr auto _zooEnclosureWidgets = makeWidgets(
+        makeWindowShim(STR_ZOO_THEME_ENCLOSURE, kWindowSize),
+        makeWidget({ 3, 17 },                      { kWindowSize.width - 32, kViewportHeight },         WidgetType::viewport, WindowColour::secondary),
+        makeWidget({ kWindowSize.width - 26, 17 }, kButtonSize,                                         WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_LOCATE), STR_ZOO_LOCATE_ENCLOSURE_TIP),
+        makeWidget({ 3, kListTop },                { kWindowSize.width - 6, kWindowSize.height - kListTop - 3 }, WidgetType::scroll, WindowColour::secondary, SCROLL_VERTICAL)
+    );
+    // clang-format on
+
+    class ZooEnclosureWindow final : public Window
+    {
+    private:
+        std::optional<OpenRCT2::Zoo::EnclosureSummary> _summary;
+        std::string _title;
+        std::optional<size_t> _highlightedRow;
+        CoordsXYZ _viewCentre{};
+
+        EnclosureId GetId() const
+        {
+            return EnclosureId::FromUnderlying(static_cast<uint16_t>(number));
+        }
+
+        void Refresh()
+        {
+            _summary = OpenRCT2::Zoo::SummariseEnclosure(getGameState(), GetId());
+        }
+
+        void CreateViewport()
+        {
+            const auto& viewportWidget = widgets[WIDX_VIEWPORT];
+            ViewportCreate(
+                *this, windowPos + ScreenCoordsXY{ viewportWidget.left + 1, viewportWidget.top + 1 },
+                viewportWidget.width() - 2, viewportWidget.height() - 2, Focus(_viewCentre));
+            flags |= WindowFlag::noScrolling;
+            invalidate();
+        }
+
+        bool HasFeedPoint() const
+        {
+            const auto* enclosure = OpenRCT2::Zoo::GetZooState(getGameState()).enclosures.get(GetId());
+            return enclosure != nullptr && enclosure->feedPoint.has_value();
+        }
+
+        void DrawLine(RenderTarget& rt, int32_t& line, StringId format, const Formatter& ft)
+        {
+            const auto pos = windowPos + ScreenCoordsXY{ 6, kInfoTop + kLineHeight * line };
+            drawTextEllipsised(rt, pos, width - 12, format, ft);
+            line++;
+        }
+
+        void DrawSummary(RenderTarget& rt)
+        {
+            const auto& s = *_summary;
+            int32_t line = 0;
+
+            auto ft = Formatter();
+            ft.Add<uint16_t>(static_cast<uint16_t>(s.tileCount));
+            DrawLine(rt, line, STR_ZOO_ENCLOSURE_SIZE, ft);
+
+            ft = Formatter();
+            ft.Add<uint16_t>(static_cast<uint16_t>(s.animals.size()));
+            DrawLine(rt, line, STR_ZOO_ENCLOSURE_ANIMALS, ft);
+
+            ft = Formatter();
+            if (HasFeedPoint())
+            {
+                ft.Add<uint16_t>(s.foodStock);
+                DrawLine(rt, line, STR_ZOO_ENCLOSURE_FOOD, ft);
+            }
+            else
+            {
+                DrawLine(rt, line, STR_ZOO_ENCLOSURE_NO_FEED_POINT, ft);
+            }
+
+            ft = Formatter();
+            ft.Add<uint32_t>(s.views);
+            DrawLine(rt, line, STR_ZOO_ENCLOSURE_VIEWS, ft);
+
+            ft = Formatter();
+            if (s.meanViewSatisfaction.has_value())
+            {
+                ft.Add<int16_t>(static_cast<int16_t>(*s.meanViewSatisfaction));
+                DrawLine(rt, line, STR_ZOO_ENCLOSURE_SATISFACTION, ft);
+            }
+            else
+            {
+                DrawLine(rt, line, STR_ZOO_ENCLOSURE_SATISFACTION_NONE, ft);
+            }
+
+            ft = Formatter();
+            if (s.meanWelfare.has_value())
+            {
+                ft.Add<uint16_t>(static_cast<uint16_t>((*s.meanWelfare * 100) / Animal::kMaxNeed));
+                DrawLine(rt, line, STR_ZOO_ENCLOSURE_WELFARE, ft);
+            }
+            else
+            {
+                DrawLine(rt, line, STR_ZOO_ENCLOSURE_WELFARE_NONE, ft);
+            }
+        }
+
+    public:
+        void onOpen() override
+        {
+            setWidgets(_zooEnclosureWidgets);
+            WindowInitScrollWidgets(*this);
+        }
+
+        void initialise(EnclosureId id)
+        {
+            number = id.ToUnderlying();
+            Refresh();
+            if (_summary.has_value())
+                _viewCentre = _summary->viewCentre;
+            CreateViewport();
+        }
+
+        void onMouseUp(WidgetIndex widgetIndex) override
+        {
+            switch (widgetIndex)
+            {
+                case WIDX_CLOSE:
+                    close();
+                    break;
+                case WIDX_LOCATE:
+                {
+                    auto* main = WindowGetMain();
+                    if (main != nullptr && _summary.has_value())
+                        WindowScrollToLocation(*main, _summary->viewCentre);
+                    break;
+                }
+            }
+        }
+
+        void onUpdate() override
+        {
+            // Animals move and eat continuously; the summary is cheap (one pass over animals).
+            if (currentFrame++ % 16 != 0)
+                return;
+            Refresh();
+            if (!_summary.has_value())
+            {
+                // Dissolved: its last animal left or its fence opened.
+                close();
+                return;
+            }
+            if (_summary->viewCentre != _viewCentre)
+            {
+                // The enclosure was rebuilt (merged, split or resized): re-aim the camera.
+                _viewCentre = _summary->viewCentre;
+                removeViewport();
+                CreateViewport();
+            }
+            invalidate();
+        }
+
+        void onViewportRotate() override
+        {
+            removeViewport();
+            CreateViewport();
+        }
+
+        void onPrepareDraw() override
+        {
+            _title = FormatStringID(STR_ZOO_ENCLOSURE_NAME, ZooEnclosureDisplayNumber(GetId()));
+            widgets[WIDX_TITLE].setString(_title.c_str());
+        }
+
+        void onDraw(RenderTarget& rt) override
+        {
+            drawWidgets(rt);
+            if (viewport != nullptr)
+                WindowDrawViewport(rt, *this);
+            if (_summary.has_value())
+                DrawSummary(rt);
+        }
+
+        ScreenSize onScrollGetSize(int32_t) override
+        {
+            const auto rows = _summary.has_value() ? _summary->animals.size() : 0;
+            return { widgets[WIDX_ANIMAL_LIST].width() - 16, static_cast<int32_t>(rows) * kScrollableRowHeight };
+        }
+
+        void onScrollMouseOver(int32_t, const ScreenCoordsXY& screenCoords) override
+        {
+            const auto row = static_cast<size_t>(screenCoords.y / kScrollableRowHeight);
+            if (row != _highlightedRow)
+            {
+                _highlightedRow = row;
+                invalidate();
+            }
+        }
+
+        void onScrollMouseDown(int32_t, const ScreenCoordsXY& screenCoords) override
+        {
+            const auto row = static_cast<size_t>(screenCoords.y / kScrollableRowHeight);
+            if (_summary.has_value() && row < _summary->animals.size())
+                ZooAnimalOpen(_summary->animals[row]);
+        }
+
+        void onScrollDraw(int32_t, RenderTarget& rt) override
+        {
+            Rectangle::fill(
+                rt, { { rt.x, rt.y }, { rt.x + rt.width - 1, rt.y + rt.height - 1 } }, getColourMap(colours[1].colour).midLight);
+            if (!_summary.has_value())
+                return;
+
+            const auto listWidth = widgets[WIDX_ANIMAL_LIST].width() - 16;
+            for (size_t row = 0; row < _summary->animals.size(); row++)
+            {
+                const auto* animal = getGameState().entities.getEntity<Animal>(_summary->animals[row]);
+                if (animal == nullptr)
+                    continue;
+
+                const int32_t y = static_cast<int32_t>(row) * kScrollableRowHeight;
+                StringId nameFormat = STR_BLACK_STRING;
+                if (row == _highlightedRow)
+                {
+                    Rectangle::filter(rt, { 0, y, listWidth, y + kScrollableRowHeight - 1 }, FilterPaletteID::paletteDarken1);
+                    nameFormat = STR_WINDOW_COLOUR_2_STRINGID;
+                }
+
+                const auto name = ZooAnimalDisplayName(*animal);
+                auto ft = Formatter();
+                ft.Add<StringId>(STR_STRING);
+                ft.Add<const char*>(name.c_str());
+                drawTextEllipsised(rt, { 2, y }, listWidth - kStateColumnWidth - 4, nameFormat, ft);
+
+                ft = Formatter();
+                ft.Add<StringId>(ZooAnimalStateString(animal->state));
+                drawTextEllipsised(rt, { listWidth - kStateColumnWidth, y }, kStateColumnWidth, STR_BLACK_STRING, ft);
+            }
+        }
+    };
+
+    WindowBase* ZooEnclosureOpen(EnclosureId id)
+    {
+        auto* windowMgr = GetWindowManager();
+        auto* existing = windowMgr->BringToFrontByNumber(WindowClass::zooEnclosure, id.ToUnderlying());
+        if (existing != nullptr)
+            return existing;
+
+        if (!OpenRCT2::Zoo::SummariseEnclosure(getGameState(), id).has_value())
+            return nullptr;
+
+        auto* w = windowMgr->Create<ZooEnclosureWindow>(WindowClass::zooEnclosure, kWindowSize, {});
+        if (w != nullptr)
+            w->initialise(id);
+        return w;
+    }
+} // namespace OpenRCT2::Ui::Windows

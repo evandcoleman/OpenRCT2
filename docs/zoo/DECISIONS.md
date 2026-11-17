@@ -624,3 +624,39 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 - **D-1053 (2026-11-17): `make_all.sh` reuses committed `.blend` files unless `REBUILD=1`.** Saved .blend bytes embed
   timestamps, so rebuilding every run dirtied `git status` (PNGs/JSON were already deterministic). Alternative: strip
   timestamps from the .blend (not possible via the Blender API).
+- **D-901 (2026-11-17): M2 window data comes from UI-free core helpers.** `Zoo::CheckAnimalPlacement`
+  (`zoo/enclosure/PlacementCheck`) is the enclosure test and error choice `AnimalPlaceAction` already ran, moved out so
+  the placement tool's highlight and the action can never disagree. `Zoo::SummariseEnclosure`
+  (`zoo/presentation/EnclosureSummary`) computes what the enclosure window shows. Both are gtested headless
+  (`ZooPlacementCheck.*`, `ZooEnclosureSummary.*`); the windows only format. — alternatives: compute in the window
+  classes (untestable without a GUI); add a query game action (actions are for changes, not reads). — why: the
+  rules ask for test-first logic, and the UI has no test harness.
+- **D-902 (2026-11-17): no renaming and no zookeeper uniform colour in M2.** Enclosures show as "Enclosure N" (id + 1)
+  and animals as "<species> <entity id>". A player-chosen name or a keeper colour needs a saved field (zoo chunk or park
+  chunk), and the save format is being changed concurrently (M4 / save-format work in the main checkout), so M2 adds
+  none. The staff list hides the colour picker for zookeepers, as it does for entertainers. — alternatives: an
+  unsaved rename (lost on load, misleading); a chunk field now (merge conflict with the concurrent save work). — why:
+  PLAN's M2 scope lists the enclosure name as a display item; renaming can land with the next chunk schema bump.
+- **D-903 (2026-11-17): under `ZOO_NO_RCT2`, a sprite-font language uses system TrueType fonts.** The basic sprite font
+  is g1 3861-4757, blank in the stub, so every UI string drew nothing. `TryLoadFonts` now swaps the sprite family for
+  `TTFFamilySansSerif` in that mode only. — alternatives: generate an open sprite font (≈900 glyphs of art); ask
+  testers to pick a CJK language. — why: one guarded line makes the whole GUI legible without RCT2; RCT2-backed runs
+  are unchanged.
+- **D-904 (2026-11-17): `ZOO_UI_SHOWCASE=<dir>` scripted window tour.** Started from `TopToolbarOpen` (one guarded
+  call), a hidden driver window steps through: Zoo toolbar toggle, placement preview, a click outside the fence,
+  viewport picking at the first animal's projected screen position (`ViewportInteractionLeftClick`), the enclosure
+  window, the staff list's Zookeepers tab and a zookeeper's statistics tab, screenshotting each and quitting. It
+  disables edge scrolling in memory, because the host's real mouse otherwise scrolls the view mid-tour. —
+  alternatives: plugin API (cannot open built-in windows or take full-screen screenshots); new console commands (core
+  edits for a dev tool); manual capture (no human available). — why: repeatable window screenshots and an end-to-end
+  check of picking, with all code in one UI file.
+- **D-905 (2026-11-17): zoo UI strings live in `openrct2-ui/zoo/ZooUiStringIds.h` (7510-7599).** Core keeps 7500-7509.
+  The enum sits directly in `OpenRCT2::Ui`: a nested `Ui::Zoo` namespace would shadow `OpenRCT2::Zoo` in every UI file
+  that includes it. — why: no core header churn for UI-only text.
+- **D-906 (2026-11-17): the animal window shows fullness and welfare bars only.** `thirst`, `space` and `enrichment`
+  exist on `Animal` but are not simulated until M4 (they stay at 255); bars for them would claim needs are met. TODO(M4)
+  in `ZooAnimal.cpp`. — why: no misleading UI.
+- **D-907 (2026-11-17): navigation.** The Zoo toolbar button (right group, after Construct ride) toggles the Animals
+  window directly; the enclosure window opens from an animal's window or by clicking an animal and then its home.
+  There is no enclosure list window yet. — alternatives: a Zoo dropdown (place / enclosures) — deferred until there is
+  a list to show. — why: smallest set of windows that covers PLAN's M2 scope.

@@ -97,6 +97,11 @@ namespace OpenRCT2
         editorParkEntrance = 139,
         editorStepController = 140,
         editorStatusLine = 141,
+        // Zoo fork windows (openrct2-ui/windows/Zoo*.cpp).
+        zooAnimalPlace = 142,
+        zooAnimal = 143,
+        zooEnclosure = 144,
+        zooUiShowcase = 145, // developer tool, ZOO_UI_SHOWCASE
 
         // Only used for colour schemes
         staff = 220,

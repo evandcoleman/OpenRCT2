@@ -45,6 +45,8 @@
 #include <openrct2/windows/Intent.h>
 #include <vector>
 
+#include "../zoo/ZooUiStringIds.h"
+
 using namespace OpenRCT2::Drawing;
 
 namespace OpenRCT2::Ui::Windows
@@ -54,7 +56,8 @@ namespace OpenRCT2::Ui::Windows
         WINDOW_STAFF_LIST_TAB_HANDYMEN,
         WINDOW_STAFF_LIST_TAB_MECHANICS,
         WINDOW_STAFF_LIST_TAB_SECURITY,
-        WINDOW_STAFF_LIST_TAB_ENTERTAINERS
+        WINDOW_STAFF_LIST_TAB_ENTERTAINERS,
+        WINDOW_STAFF_LIST_TAB_ZOOKEEPERS, // zoo fork
     };
 
     enum WindowStaffListWidgetIdx : WidgetIndex
@@ -67,6 +70,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_STAFF_LIST_MECHANICS_TAB,
         WIDX_STAFF_LIST_SECURITY_TAB,
         WIDX_STAFF_LIST_ENTERTAINERS_TAB,
+        WIDX_STAFF_LIST_ZOOKEEPERS_TAB,
         WIDX_STAFF_LIST_LIST,
         WIDX_STAFF_LIST_UNIFORM_COLOUR_PICKER,
         WIDX_STAFF_LIST_HIRE_BUTTON,
@@ -88,6 +92,7 @@ namespace OpenRCT2::Ui::Windows
         makeTab   ({ 34, 17},                                                                                                STR_STAFF_MECHANICS_TAB_TIP                       ), // mechanics tab
         makeTab   ({ 65, 17},                                                                                                STR_STAFF_SECURITY_TAB_TIP                        ), // security guards tab
         makeTab   ({ 96, 17},                                                                                                STR_STAFF_ENTERTAINERS_TAB_TIP                    ), // entertainers tab
+        makeTab   ({127, 17},                                                                                                STR_ZOO_ZOOKEEPER_PLURAL                     ), // zookeepers tab (zoo fork)
         makeWidget({  3, 72}, {kWindowSize.width - 6, 195},                  WidgetType::scroll,    WindowColour::secondary, SCROLL_VERTICAL                                   ), // staff list
         makeWidget({130, 58}, {    12,      12},                             WidgetType::colourBtn, WindowColour::secondary, kStringIdNone,           STR_UNIFORM_COLOUR_TIP   ), // uniform colour picker
         makeWidget({165, 17}, {   145,      13},                             WidgetType::button,    WindowColour::primary  , kStringIdNone,           STR_HIRE_STAFF_TIP       ), // hire button
@@ -209,6 +214,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_STAFF_LIST_MECHANICS_TAB:
                 case WIDX_STAFF_LIST_SECURITY_TAB:
                 case WIDX_STAFF_LIST_ENTERTAINERS_TAB:
+                case WIDX_STAFF_LIST_ZOOKEEPERS_TAB:
                 {
                     auto newSelectedTab = widgetIndex - WIDX_STAFF_LIST_HANDYMEN_TAB;
                     if (_selectedTab != newSelectedTab)
@@ -248,12 +254,13 @@ namespace OpenRCT2::Ui::Windows
             setWidgetPressed(WIDX_STAFF_LIST_MECHANICS_TAB, false);
             setWidgetPressed(WIDX_STAFF_LIST_SECURITY_TAB, false);
             setWidgetPressed(WIDX_STAFF_LIST_ENTERTAINERS_TAB, false);
+            setWidgetPressed(WIDX_STAFF_LIST_ZOOKEEPERS_TAB, false);
             setWidgetPressed(_selectedTab + WIDX_STAFF_LIST_HANDYMEN_TAB, true);
 
             widgets[WIDX_STAFF_LIST_HIRE_BUTTON].text = GetStaffNamingConvention(GetSelectedStaffType()).ActionHire;
             widgets[WIDX_STAFF_LIST_UNIFORM_COLOUR_PICKER].setHidden();
 
-            if (GetSelectedStaffType() != StaffType::entertainer)
+            if (HasUniformColourChoice(GetSelectedStaffType()))
             {
                 widgets[WIDX_STAFF_LIST_UNIFORM_COLOUR_PICKER].setVisible();
                 widgets[WIDX_STAFF_LIST_UNIFORM_COLOUR_PICKER].image = getColourButtonImage(
@@ -286,7 +293,7 @@ namespace OpenRCT2::Ui::Windows
                 drawText(rt, windowPos + ScreenCoordsXY{ width - 155, y }, STR_COST_PER_MONTH, ft);
             }
 
-            if (GetSelectedStaffType() != StaffType::entertainer)
+            if (HasUniformColourChoice(GetSelectedStaffType()))
             {
                 drawText(
                     rt, windowPos + ScreenCoordsXY{ 6, widgets[WIDX_STAFF_LIST_UNIFORM_COLOUR_PICKER].top + 1 },
@@ -601,6 +608,8 @@ namespace OpenRCT2::Ui::Windows
             DrawTabImage(rt, WINDOW_STAFF_LIST_TAB_MECHANICS, AnimationPeepType::mechanic, gameState.park.staffMechanicColour);
             DrawTabImage(rt, WINDOW_STAFF_LIST_TAB_SECURITY, AnimationPeepType::security, gameState.park.staffSecurityColour);
             DrawTabImage(rt, WINDOW_STAFF_LIST_TAB_ENTERTAINERS, AnimationPeepType::entertainer);
+            DrawTabImage(
+                rt, WINDOW_STAFF_LIST_TAB_ZOOKEEPERS, AnimationPeepType::zookeeper, StaffGetColour(StaffType::zookeeper));
         }
 
         void DrawTabImage(RenderTarget& rt, int32_t tabIndex, AnimationPeepType type, Drawing::Colour colour) const
@@ -706,7 +715,15 @@ namespace OpenRCT2::Ui::Windows
                     return { STR_SECURITY_GUARD_PLURAL, STR_SECURITY_GUARD_SINGULAR, STR_HIRE_SECURITY_GUARD };
                 case StaffType::entertainer:
                     return { STR_ENTERTAINER_PLURAL, STR_ENTERTAINER_SINGULAR, STR_HIRE_ENTERTAINER };
+                case StaffType::zookeeper:
+                    return { STR_ZOO_ZOOKEEPER_PLURAL, STR_ZOO_ZOOKEEPER_SINGULAR, STR_ZOO_HIRE_ZOOKEEPER };
             }
+        }
+
+        // Entertainers wear costumes; zookeepers have a fixed uniform until the park saves a colour for them.
+        static constexpr bool HasUniformColourChoice(StaffType type)
+        {
+            return type != StaffType::entertainer && type != StaffType::zookeeper;
         }
 
         static uint32_t GetStaffOrderBaseSprite(StaffType type)

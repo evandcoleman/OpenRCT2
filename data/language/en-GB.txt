@@ -3885,6 +3885,47 @@ STR_7506    :This animal species is not available
 STR_7507    :Can’t remove animal…
 STR_7508    :Animal not found
 STR_7509    :Zookeeper {INT32}
+STR_7510    :Zoo: buy animals
+STR_7511    :Animals
+STR_7512    :Choose a species, then click inside a fenced enclosure
+STR_7513    :{WINDOW_COLOUR_2}Price: {BLACK}{CURRENCY}
+STR_7514    :{WINDOW_COLOUR_2}Appeal: {BLACK}{COMMA16}
+STR_7515    :{WINDOW_COLOUR_2}Click inside a fenced area with no footpath to place this animal
+STR_7516    :Enclosure {COMMA16}
+STR_7517    :{STRING} {COMMA32}
+STR_7518    :{WINDOW_COLOUR_2}Size: {BLACK}{COMMA16} tiles
+STR_7519    :{WINDOW_COLOUR_2}Animals: {BLACK}{COMMA16}
+STR_7520    :{WINDOW_COLOUR_2}Food at feed point: {BLACK}{COMMA16} rations
+STR_7521    :{WINDOW_COLOUR_2}Guest views: {BLACK}{COMMA32}
+STR_7522    :{WINDOW_COLOUR_2}Viewing satisfaction: {BLACK}{COMMA16}
+STR_7523    :{WINDOW_COLOUR_2}Viewing satisfaction: {BLACK}no views yet
+STR_7524    :{WINDOW_COLOUR_2}Average welfare: {BLACK}{COMMA16}%
+STR_7525    :{WINDOW_COLOUR_2}Average welfare: {BLACK}no animals
+STR_7526    :{WINDOW_COLOUR_2}Feed point: {RED}none - build a footpath beside the fence
+STR_7527    :Fullness
+STR_7528    :Welfare
+STR_7529    :{WINDOW_COLOUR_2}Species: {BLACK}{STRING}
+STR_7530    :{WINDOW_COLOUR_2}Home: {BLACK}Enclosure {COMMA16}
+STR_7531    :{WINDOW_COLOUR_2}Home: {RED}none - its fence is open
+STR_7532    :{WINDOW_COLOUR_2}Doing: {BLACK}{STRINGID}
+STR_7533    :Resting
+STR_7534    :Wandering
+STR_7535    :Going to the feed point
+STR_7536    :Eating
+STR_7537    :Lost - no enclosure
+STR_7538    :Show this animal’s enclosure
+STR_7539    :Remove this animal
+STR_7540    :Zookeepers
+STR_7541    :Zookeeper
+STR_7542    :Hire new zookeeper
+STR_7543    :{BLACK}Feeds delivered: {COMMA32}
+STR_7544    :No animal species are available in this park
+STR_7545    :{WINDOW_COLOUR_2}Needs:
+STR_7546    :Locate this enclosure
+STR_7547    :Animal
+STR_7548    :Enclosure
+STR_7549    :{BLACK}{CURRENCY}
+STR_7550    :{STRING}{NEWLINE}({STRINGID})
 STR_7600    :Animal feed
 STR_7601    :The animals here look happy
 STR_7602    :The animals here look miserable

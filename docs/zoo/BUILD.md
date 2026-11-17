@@ -199,6 +199,21 @@ included. `basegfx-minimal-park-animals.png` predates step 12 (animals
 were not saved then, B-701) and was made with a throwaway patch; `zoo demopark` parks now keep
 their animals, so the plain commands above show them.
 
+### Window screenshots (M2 UI)
+
+The GUI renders its windows without RCT2 data: under `ZOO_NO_RCT2` text uses system TrueType fonts (D-903),
+though g1 icons stay blank (B-901). `ZOO_UI_SHOWCASE=<dir>` runs a scripted tour of the zoo windows on any park
+with an enclosure, saves one PNG per step into `<dir>` and quits (D-904). It needs a desktop session (it opens a
+real window) and prints `[zoo-ui-showcase]` lines, including whether viewport picking hit the animal.
+
+```sh
+export ZOO_USER_DATA_PATH="$PWD/build/zoo-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+build/openrct2-cli zoo-sim scripted:m1-capybara --days 20 --seed 1 --save-park "$SCRATCH/m2.park" --out /dev/null
+ZOO_UI_SHOWCASE=docs/zoo/screenshots build/openrct2 "$SCRATCH/m2.park"
+#  -> m2-main-view, m2-animal-place, m2-area-not-enclosed, m2-animal-window,
+#     m2-enclosure-window, m2-staff-zookeepers, m2-zookeeper-window (.png)
+```
+
 ## 9. Tests
 
 ```sh
