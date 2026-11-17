@@ -19,6 +19,7 @@
 #include "ride/RideRatings.h"
 #include "scenario/ScenarioOptions.h"
 #include "scenes/editor/EditorStep.h"
+#include "sim/SimModule.h"
 #include "world/Banner.h"
 #include "world/Location.hpp"
 #include "world/ParkData.h"
@@ -94,6 +95,10 @@ namespace OpenRCT2
         ObjectEntryIndex lastEntranceStyle;
 
         CheatsState cheats;
+
+        // Per-game state of park-sim modules (see sim/SimModule.h). Not saved here:
+        // each module persists what it needs. Cleared by gameStateInitAll.
+        Sim::ModuleStateStore modules;
     };
 
     GameState_t& getGameState();

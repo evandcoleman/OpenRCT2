@@ -1,0 +1,29 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../sim/SimModule.h"
+
+namespace OpenRCT2::Zoo
+{
+    /**
+     * All per-game zoo state. Lives in GameState_t::modules, so a new game or a load
+     * starts from a fresh instance.
+     */
+    struct ZooState final : Sim::IModuleState
+    {
+
+        // Set when an executed action may have changed fences or land; the next zoo tick
+        // recomputes enclosures and clears it.
+        bool enclosuresDirty{};
+    };
+
+    ZooState& GetZooState(GameState_t& gameState);
+} // namespace OpenRCT2::Zoo

@@ -11,6 +11,9 @@
 
 #include "GameAction.hpp"
 
+#include <cstdint>
+#include <functional>
+
 namespace OpenRCT2::GameActions
 {
     // Halts the queue processing until ResumeQueue is called, any calls to ProcessQueue
@@ -33,4 +36,27 @@ namespace OpenRCT2::GameActions
     // This should be used from within game actions.
     Result QueryNested(const GameAction* action, GameState_t& gameState);
     Result ExecuteNested(const GameAction* action, GameState_t& gameState);
+
+    // Called after every successful top-level Execute, on every peer (server, clients,
+    // single player, replays), once the action and its payment have been applied.
+    // Nested actions are not reported separately: they are part of their parent.
+    // Listeners run in subscription order and must not execute actions themselves.
+    using ExecuteListener = std::function<void(GameState_t&, const GameAction&, const Result&)>;
+    using ExecuteListenerId = uint32_t;
+
+    ExecuteListenerId addExecuteListener(ExecuteListener listener);
+    void removeExecuteListener(ExecuteListenerId id);
+
+    // RAII subscription: removes the listener when destroyed.
+    class ExecuteListenerSubscription
+    {
+    public:
+        explicit ExecuteListenerSubscription(ExecuteListener listener);
+        ~ExecuteListenerSubscription();
+        ExecuteListenerSubscription(const ExecuteListenerSubscription&) = delete;
+        ExecuteListenerSubscription& operator=(const ExecuteListenerSubscription&) = delete;
+
+    private:
+        ExecuteListenerId _id;
+    };
 } // namespace OpenRCT2::GameActions

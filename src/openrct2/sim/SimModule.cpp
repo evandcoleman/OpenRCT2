@@ -1,0 +1,50 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "SimModule.h"
+
+#include "../core/Guard.hpp"
+
+namespace OpenRCT2::Sim
+{
+    ISimModule& SimModuleRegistry::add(std::unique_ptr<ISimModule> module)
+    {
+        Guard::ArgumentNotNull(module.get());
+        _modules.push_back(std::move(module));
+        return *_modules.back();
+    }
+
+    ISimModule* SimModuleRegistry::find(std::string_view id) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (module->id() == id)
+                return module.get();
+        }
+        return nullptr;
+    }
+
+    void SimModuleRegistry::tick(GameState_t& gameState)
+    {
+        for (auto& module : _modules)
+            module->onTick(gameState);
+    }
+
+    void SimModuleRegistry::reset(GameState_t& gameState)
+    {
+        for (auto& module : _modules)
+            module->onReset(gameState);
+    }
+
+    void SimModuleRegistry::postLoad(GameState_t& gameState)
+    {
+        for (auto& module : _modules)
+            module->onPostLoad(gameState);
+    }
+} // namespace OpenRCT2::Sim

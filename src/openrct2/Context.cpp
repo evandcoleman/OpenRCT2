@@ -80,6 +80,8 @@
 #include "world/MapAnimation.h"
 #include "world/MapSelection.h"
 #include "world/Park.h"
+#include "sim/SimModule.h"
+#include "zoo/ZooModule.h"
 #include "zoo/ZooRuntime.h"
 
 #include <chrono>
@@ -120,6 +122,7 @@ namespace OpenRCT2
         std::unique_ptr<ISceneManager> _sceneManager;
         std::unique_ptr<IReplayManager> _replayManager;
         std::unique_ptr<IGameStateSnapshots> _gameStateSnapshots;
+        std::unique_ptr<Sim::SimModuleRegistry> const _simModules;
         std::unique_ptr<AssetPackManager> _assetPackManager;
 #ifdef __ENABLE_DISCORD__
         std::unique_ptr<Network::DiscordService> _discordService;
@@ -167,13 +170,14 @@ namespace OpenRCT2
     public:
         Context(
             std::unique_ptr<IPlatformEnvironment>&& env, std::unique_ptr<IAudioContext>&& audioContext,
-            std::unique_ptr<IUiContext>&& uiContext)
+            std::unique_ptr<IUiContext>&& uiContext, std::unique_ptr<Sim::SimModuleRegistry>&& simModules)
             : _env(std::move(env))
             , _audioContext(std::move(audioContext))
             , _uiContext(std::move(uiContext))
             , _localisationService(std::make_unique<Localisation::LocalisationService>(*_env))
             , _replayManager(CreateReplayManager())
             , _gameStateSnapshots(CreateGameStateSnapshots())
+            , _simModules(std::move(simModules))
 #ifdef ENABLE_SCRIPTING
             , _scriptEngine(_stdInOutConsole, *_env)
 #endif
@@ -283,6 +287,11 @@ namespace OpenRCT2
         IGameStateSnapshots* GetGameStateSnapshots() override
         {
             return _gameStateSnapshots.get();
+        }
+
+        Sim::SimModuleRegistry& GetSimModules() override
+        {
+            return *_simModules;
         }
 
         AssetPackManager* GetAssetPackManager() override
@@ -1580,7 +1589,23 @@ namespace OpenRCT2
         std::unique_ptr<IPlatformEnvironment>&& env, std::unique_ptr<IAudioContext>&& audioContext,
         std::unique_ptr<IUiContext>&& uiContext)
     {
-        return std::make_unique<Context>(std::move(env), std::move(audioContext), std::move(uiContext));
+        return CreateContext(std::move(env), std::move(audioContext), std::move(uiContext), CreateDefaultSimModules());
+    }
+
+    std::unique_ptr<IContext> CreateContext(
+        std::unique_ptr<IPlatformEnvironment>&& env, std::unique_ptr<IAudioContext>&& audioContext,
+        std::unique_ptr<IUiContext>&& uiContext, std::unique_ptr<Sim::SimModuleRegistry>&& simModules)
+    {
+        Guard::ArgumentNotNull(simModules.get());
+        return std::make_unique<Context>(
+            std::move(env), std::move(audioContext), std::move(uiContext), std::move(simModules));
+    }
+
+    std::unique_ptr<Sim::SimModuleRegistry> CreateDefaultSimModules()
+    {
+        auto modules = std::make_unique<Sim::SimModuleRegistry>();
+        modules->add(std::make_unique<Zoo::ZooModule>());
+        return modules;
     }
 
     IContext* GetContext()

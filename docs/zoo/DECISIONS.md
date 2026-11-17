@@ -227,3 +227,17 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   flag would lie about the action's origin to scripting and error reporting. Spawns must be off park land
   and paths at the border spawn guests by themselves, hence the two extra calls. Park entrances face into
   the park (guests enter only when walking in the entrance's direction).
+
+- **D-302 (2026-11-16):** Sim module seam details. `GameActions::ExecuteListener` takes
+  `(GameState_t&, const GameAction&, const Result&)` and fires once per successful **top-level** execute, after
+  payment, on every peer; nested actions are not reported. Subscriptions are RAII
+  (`ExecuteListenerSubscription`). `Context` receives its `SimModuleRegistry` through a new `CreateContext`
+  overload; the existing overloads pass `CreateDefaultSimModules()`, which registers `ZooModule`. Modules are
+  reset at the end of `gameStateInitAll` (after `GameState_t::modules` is cleared), ticked right after
+  `updateAllMiscEntities()`, and told about loads from `GameLoadInit`. `ISimModule::readWriteChunk` is left
+  for step 12, where the park-file chunk lands. — alternatives: PLAN's two-argument listener, reporting
+  nested actions too, a post-load call in `Context::LoadParkFromStream` only. — why: listeners need the game
+  state they act on without reaching for the global; a nested action is part of its parent and reporting it
+  would double-count; `GameLoadInit` is the one place every load path (file, network, replay, scenario)
+  goes through. The chunk hook has no caller or test until the save format changes.
+

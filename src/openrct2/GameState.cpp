@@ -95,6 +95,10 @@ namespace OpenRCT2
 #endif
 
         EntityTweener::get().reset();
+
+        gameState.modules.clear();
+        if (auto* context = GetContext(); context != nullptr)
+            context->GetSimModules().reset(gameState);
     }
 
     /**
@@ -321,6 +325,7 @@ namespace OpenRCT2
         ContextBroadcastIntent(&restoreProvisionalIntent);
         VehicleUpdateAll();
         gameState.entities.updateAllMiscEntities();
+        GetContext()->GetSimModules().tick(gameState);
         Ride::updateAll();
         auto& park = gameState.park;
 

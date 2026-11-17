@@ -26,6 +26,7 @@
 #include "../world/Scenery.h"
 
 #include <set>
+#include <vector>
 
 namespace OpenRCT2::GameActions
 {
@@ -261,6 +262,8 @@ namespace OpenRCT2::GameActions
         Network::AppendServerLog(text);
     }
 
+    static void NotifyExecuteListeners(GameState_t& gameState, const GameAction& action, const Result& result);
+
     static Result ExecuteInternal(const GameAction* action, GameState_t& gameState, bool topLevel)
     {
         Guard::ArgumentNotNull(action);
@@ -403,6 +406,11 @@ namespace OpenRCT2::GameActions
                 }
             }
 
+            if (result.error == Status::ok)
+            {
+                NotifyExecuteListeners(gameState, *action, result);
+            }
+
             // Allow autosave to commence
             if (gLastAutoSaveUpdate == kAutosavePause)
             {
@@ -451,4 +459,44 @@ namespace OpenRCT2::GameActions
         return ExecuteInternal(action, gameState, false);
     }
 
+    namespace
+    {
+        struct ListenerEntry
+        {
+            ExecuteListenerId id;
+            ExecuteListener listener;
+        };
+        std::vector<ListenerEntry> _executeListeners;
+        ExecuteListenerId _nextExecuteListenerId = 1;
+    } // namespace
+
+    static void NotifyExecuteListeners(GameState_t& gameState, const GameAction& action, const Result& result)
+    {
+        // Copy so a listener that unsubscribes (or subscribes) cannot invalidate the loop.
+        const auto listeners = _executeListeners;
+        for (const auto& entry : listeners)
+            entry.listener(gameState, action, result);
+    }
+
+    ExecuteListenerId addExecuteListener(ExecuteListener listener)
+    {
+        const auto id = _nextExecuteListenerId++;
+        _executeListeners.push_back({ id, std::move(listener) });
+        return id;
+    }
+
+    void removeExecuteListener(ExecuteListenerId id)
+    {
+        std::erase_if(_executeListeners, [id](const ListenerEntry& entry) { return entry.id == id; });
+    }
+
+    ExecuteListenerSubscription::ExecuteListenerSubscription(ExecuteListener listener)
+        : _id(addExecuteListener(std::move(listener)))
+    {
+    }
+
+    ExecuteListenerSubscription::~ExecuteListenerSubscription()
+    {
+        removeExecuteListener(_id);
+    }
 } // namespace OpenRCT2::GameActions

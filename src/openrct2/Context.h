@@ -67,6 +67,11 @@ namespace OpenRCT2
         class ScriptEngine;
     }
 
+    namespace Sim
+    {
+        class SimModuleRegistry;
+    }
+
     namespace Ui
     {
         struct FileDialogDesc;
@@ -100,6 +105,7 @@ namespace OpenRCT2
         virtual ISceneManager* GetSceneManager() = 0;
         virtual AssetPackManager* GetAssetPackManager() = 0;
         virtual IGameStateSnapshots* GetGameStateSnapshots() = 0;
+        virtual Sim::SimModuleRegistry& GetSimModules() = 0;
         virtual DrawingEngine GetDrawingEngineType() = 0;
         virtual Drawing::IDrawingEngine* GetDrawingEngine() = 0;
         virtual Paint::Painter* GetPainter() = 0;
@@ -141,6 +147,11 @@ namespace OpenRCT2
     [[nodiscard]] std::unique_ptr<IContext> CreateContext(
         std::unique_ptr<IPlatformEnvironment>&& env, std::unique_ptr<Audio::IAudioContext>&& audioContext,
         std::unique_ptr<Ui::IUiContext>&& uiContext);
+    [[nodiscard]] std::unique_ptr<IContext> CreateContext(
+        std::unique_ptr<IPlatformEnvironment>&& env, std::unique_ptr<Audio::IAudioContext>&& audioContext,
+        std::unique_ptr<Ui::IUiContext>&& uiContext, std::unique_ptr<Sim::SimModuleRegistry>&& simModules);
+    // The park-sim modules every context gets unless the caller injects its own.
+    [[nodiscard]] std::unique_ptr<Sim::SimModuleRegistry> CreateDefaultSimModules();
     [[nodiscard]] IContext* GetContext();
 
     void ContextInit();

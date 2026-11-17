@@ -1,0 +1,115 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include <memory>
+#include <string_view>
+#include <type_traits>
+#include <typeindex>
+#include <unordered_map>
+#include <vector>
+
+namespace OpenRCT2
+{
+    struct GameState_t;
+}
+
+/**
+ * Generic park-sim extension seam. A module (the zoo, later a water park or ski
+ * resort) plugs game logic into the core without the core knowing about it:
+ *  - per-tick update, called from the game logic tick after misc entities;
+ *  - per-game state kept in GameState_t::modules, wiped on every new game or load;
+ *  - lifecycle hooks for a reset (new map) and after a park has been loaded.
+ * Nothing here may name a specific module.
+ */
+namespace OpenRCT2::Sim
+{
+    // Base for any per-game state a module keeps in GameState_t::modules.
+    class IModuleState
+    {
+    public:
+        virtual ~IModuleState() = default;
+    };
+
+    /**
+     * Type-indexed store of module state. Owned by GameState_t, so it lives and dies
+     * with the game: gameStateInitAll clears it. Lookup only; iteration order is never
+     * observed, so the hash map does not affect determinism.
+     */
+    class ModuleStateStore
+    {
+    public:
+        template<typename T>
+        T& getOrCreate()
+        {
+            static_assert(std::is_base_of_v<IModuleState, T>);
+            auto& slot = _states[std::type_index(typeid(T))];
+            if (slot == nullptr)
+                slot = std::make_unique<T>();
+            return static_cast<T&>(*slot);
+        }
+
+        template<typename T>
+        T* find() const
+        {
+            static_assert(std::is_base_of_v<IModuleState, T>);
+            auto it = _states.find(std::type_index(typeid(T)));
+            return it == _states.end() ? nullptr : static_cast<T*>(it->second.get());
+        }
+
+        void clear()
+        {
+            _states.clear();
+        }
+
+    private:
+        std::unordered_map<std::type_index, std::unique_ptr<IModuleState>> _states;
+    };
+
+    class ISimModule
+    {
+    public:
+        virtual ~ISimModule() = default;
+
+        [[nodiscard]] virtual std::string_view id() const = 0;
+
+        // Once per game logic tick, after misc entities have updated.
+        virtual void onTick(GameState_t& gameState) = 0;
+
+        // After gameStateInitAll has cleared GameState_t::modules for a new map.
+        virtual void onReset(GameState_t& gameState) = 0;
+
+        // After a park has been loaded and the core has finished its own load set-up.
+        virtual void onPostLoad(GameState_t& gameState) = 0;
+    };
+
+    /**
+     * Owns the modules for one Context. Calls run in registration order, which is
+     * fixed at start-up, so module ticks stay deterministic across peers.
+     */
+    class SimModuleRegistry
+    {
+    public:
+        ISimModule& add(std::unique_ptr<ISimModule> module);
+        [[nodiscard]] ISimModule* find(std::string_view id) const;
+
+        void tick(GameState_t& gameState);
+        void reset(GameState_t& gameState);
+        void postLoad(GameState_t& gameState);
+
+        [[nodiscard]] size_t size() const
+        {
+            return _modules.size();
+        }
+
+    private:
+        std::vector<std::unique_ptr<ISimModule>> _modules;
+    };
+} // namespace OpenRCT2::Sim

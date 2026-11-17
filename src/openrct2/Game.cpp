@@ -45,6 +45,7 @@
 #include "scenario/Scenario.h"
 #include "scenes/SceneManager.h"
 #include "scripting/ScriptEngine.h"
+#include "sim/SimModule.h"
 #include "ui/UiContext.h"
 #include "ui/WindowManager.h"
 #include "windows/Intent.h"
@@ -371,6 +372,8 @@ void GameLoadInit()
     }
     getGameState().entities.resetEntitySpatialIndices();
     ResetAllSpriteQuadrantPlacements();
+
+    context->GetSimModules().postLoad(getGameState());
 
     gWindowUpdateTicks = 0;
     gCurrentRealTimeTicks = 0;
