@@ -106,6 +106,49 @@ TEST_F(ZooAnimalNeeds, HabitatCountsTroughsAndEnrichment)
     EXPECT_EQ(point.facing, kEast);
 }
 
+// M5: the scan also counts terrain and foliage (scenery tagged "foliage"), one count per tile.
+TEST_F(ZooAnimalNeeds, HabitatCountsFoliageTilesAndTerrain)
+{
+    buildPen();
+    place({ 5, 5 }, kFoliageObjects[0]);
+    place({ 6, 6 }, kFoliageObjects[2]);
+    place({ 7, 7 }, kTroughObject);
+    tick(1);
+
+    const auto* scanned = habitat();
+    ASSERT_NE(scanned, nullptr);
+    EXPECT_EQ(scanned->tiles, 16);
+    EXPECT_EQ(scanned->foliageTiles, 2);
+    const auto grass = context->GetObjectManager().GetLoadedObjectEntryIndex("rct2.terrain_surface.grass");
+    EXPECT_EQ(scanned->surfaces, (std::vector<SurfaceTileCount>{ { grass, 16 } }));
+}
+
+// The habitat need eases toward what the enclosure offers the species, like space.
+TEST_F(ZooAnimalNeeds, HabitatNeedDriftsTowardTheEnclosuresScore)
+{
+    buildPen();
+    place({ 7, 7 }, kTroughObject); // the action makes the next tick rescan and score the pen
+    tick(1);
+
+    // Capybara: grass (all 16 tiles), wants 40 % foliage (none) and a flooded tile (a trough scores half).
+    const auto* targets = GetZooState(gameState()).findWelfareTargets(home, capybara);
+    ASSERT_NE(targets, nullptr);
+    EXPECT_EQ(targets->habitat.surface, 255);
+    EXPECT_EQ(targets->habitat.foliage, 0);
+    EXPECT_EQ(targets->habitat.water, kTroughOnlyWaterScore);
+    constexpr uint8_t kExpected = (255 * kHabitatSurfaceWeight + kTroughOnlyWaterScore * kHabitatWaterWeight) / 100;
+    EXPECT_EQ(targets->habitat.overall, kExpected);
+
+    const auto before = animal().habitat;
+    tick(kTenUpdates);
+    EXPECT_EQ(animal().habitat, before - 10 * kHabitatDriftPerUpdate);
+
+    tick(kTenUpdates * 4);
+    EXPECT_EQ(animal().habitat, kExpected);
+    EXPECT_EQ(animal().welfareBreakdown().contributions[static_cast<size_t>(AnimalNeed::habitat)],
+              kExpected * kNeedWeights[static_cast<size_t>(AnimalNeed::habitat)] / 100);
+}
+
 TEST_F(ZooAnimalNeeds, FloodedTileCountsAsWater)
 {
     buildPen();

@@ -177,6 +177,8 @@ namespace OpenRCT2::Zoo
         animal->routeDirection = 0;
         animal->feedRetryTimer = 0;
         animal->health = kMaxNeed;
+        animal->habitat = kMaxNeed;
+        animal->social = kMaxNeed;
         animal->startIdle();
         animal->moveTo(position);
         return animal;
@@ -193,13 +195,15 @@ namespace OpenRCT2::Zoo
         EntityBase::serialise(stream);
         stream << speciesIndex << enclosure << state << subState << anim << frame << frameTimer << destination << stateTimer
                << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex << routeFrom
-               << routeDirection << feedRetryTimer << health;
+               << routeDirection << feedRetryTimer << health << habitat << social;
     }
 
     void Animal::sanitiseLoaded()
     {
-        // Not in the entities chunk: the zoo chunk (schema 3+) restores it afterwards; older parks start healthy.
+        // Not in the entities chunk: the zoo chunk (schema 3+, 4+) restores them afterwards; older parks start content.
         health = kMaxNeed;
+        habitat = kMaxNeed;
+        social = kMaxNeed;
         if (state >= AnimalState::count || anim >= AnimalAnimation::count)
         {
             setState(AnimalState::idle, kMinIdleTicks);
@@ -332,6 +336,8 @@ namespace OpenRCT2::Zoo
             const uint32_t items = env.habitat != nullptr ? env.habitat->enrichmentItems : 0;
             enrichment = DriftToward(
                 enrichment, EnrichmentTarget(items, species.enrichmentWanted), kEnrichmentDriftPerUpdate);
+            habitat = DriftToward(habitat, env.habitatTarget, kHabitatDriftPerUpdate);
+            social = DriftToward(social, env.socialTarget, kSocialDriftPerUpdate);
         }
         health = NextHealth(health, fullness, thirst);
         welfare = ComputeWelfare(needs()).welfare;

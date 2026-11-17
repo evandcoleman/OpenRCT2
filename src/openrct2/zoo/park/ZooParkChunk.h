@@ -28,9 +28,11 @@ namespace OpenRCT2::Zoo
     // 1: next enclosure id, then enclosures (id, tiles, view edges, feed point, food stock, stats).
     // 2: then guest view cooldowns (guest, enclosure, until tick), D-805.
     // 3: then per-animal welfare records (entity id, health) and the guests-scared counter, D-1005.
-    constexpr uint32_t kZooSchemaVersion = 3;
+    // 4: each welfare record also holds the M5 habitat and social needs, D-14xx.
+    constexpr uint32_t kZooSchemaVersion = 4;
     constexpr uint32_t kZooSchemaViewCooldowns = 2;
     constexpr uint32_t kZooSchemaAnimalWelfare = 3;
+    constexpr uint32_t kZooSchemaHabitatNeeds = 4;
 
     // Thrown while loading a park saved by a newer build whose zoo chunk this build cannot read.
     class UnsupportedZooSchemaException final : public std::runtime_error
@@ -45,7 +47,7 @@ namespace OpenRCT2::Zoo
      * Reads or writes the zoo chunk, depending on the stream's mode. Reading replaces the
      * enclosure registry and view cooldowns (schema 1 files have none), and applies saved animal
      * health to the animals the entities chunk already loaded (schema 2 and older: animals keep the
-     * full health Animal::sanitiseLoaded gave them). A pre-v64 park without the chunk (upstream or
+     * full health Animal::sanitiseLoaded gave them; schema 3 and older leave habitat and social full). A pre-v64 park without the chunk (upstream or
      * pre-zoo) leaves the fresh state the tiles chunk's gameStateInitAll created; a v64+ park
      * without it is rejected.
      */

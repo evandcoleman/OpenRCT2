@@ -30,6 +30,7 @@
 #include "scripting/ScAnimal.hpp"
 #include "staff/ZookeeperStaffType.h"
 #include "welfare/Habitat.h"
+#include "welfare/WelfareTargets.h"
 
 #include <algorithm>
 #include <vector>
@@ -39,7 +40,7 @@ namespace OpenRCT2::Zoo
     namespace
     {
         // Animals, in entity list (id) order, are the occupants that keep enclosures alive (D-102, D-104).
-        void RecomputeEnclosures(GameState_t& gameState)
+        void RecomputeEnclosures(GameState_t& gameState, const SpeciesLookup& speciesLookup)
         {
             auto& zoo = GetZooState(gameState);
             zoo.enclosuresDirty = false;
@@ -54,6 +55,7 @@ namespace OpenRCT2::Zoo
             if (zoo.enclosures.all().empty() && occupants.empty())
             {
                 zoo.habitats.clear();
+                zoo.welfareTargets.clear();
                 return;
             }
 
@@ -66,6 +68,8 @@ namespace OpenRCT2::Zoo
             zoo.habitats.clear();
             for (const auto& enclosure : zoo.enclosures.all())
                 zoo.habitats.push_back(ScanHabitat(enclosure, map, LoadedSceneryHasTag));
+            // Who lives where only changes through actions too (placing, removing, a pen opening).
+            zoo.welfareTargets = ComputeWelfareTargets(zoo.habitats, CountAnimalsBySpecies(), speciesLookup, LoadedSurfaceIndex);
         }
 
         uint16_t HousematesOf(const std::vector<EnclosureHeadcount>& headcounts, EnclosureId enclosure)
@@ -102,7 +106,7 @@ namespace OpenRCT2::Zoo
     void ZooModule::onTick(GameState_t& gameState)
     {
         if (GetZooState(gameState).enclosuresDirty)
-            RecomputeEnclosures(gameState);
+            RecomputeEnclosures(gameState, _speciesLookup);
         updateAnimals(gameState);
         ScareGuestsNearEscapedAnimals(gameState);
     }
@@ -114,12 +118,17 @@ namespace OpenRCT2::Zoo
         const auto headcounts = CountAnimalsByEnclosure();
         for (auto* animal : EntityList<Animal>())
         {
-            const AnimalEnvironment env{ _speciesLookup(animal->speciesIndex),
-                                         zoo.enclosures,
-                                         map,
-                                         gameState.currentTicks,
-                                         zoo.findHabitat(animal->enclosure),
-                                         HousematesOf(headcounts, animal->enclosure) };
+            AnimalEnvironment env{ _speciesLookup(animal->speciesIndex),
+                                   zoo.enclosures,
+                                   map,
+                                   gameState.currentTicks,
+                                   zoo.findHabitat(animal->enclosure),
+                                   HousematesOf(headcounts, animal->enclosure) };
+            if (const auto* targets = zoo.findWelfareTargets(animal->enclosure, animal->speciesIndex))
+            {
+                env.habitatTarget = targets->habitat.overall;
+                env.socialTarget = targets->social;
+            }
             animal->update(env);
         }
     }
@@ -176,6 +185,6 @@ namespace OpenRCT2::Zoo
 
     void ZooModule::onPostLoad(GameState_t& gameState)
     {
-        RecomputeEnclosures(gameState);
+        RecomputeEnclosures(gameState, _speciesLookup);
     }
 } // namespace OpenRCT2::Zoo

@@ -47,6 +47,17 @@ namespace OpenRCT2::Zoo
         std::vector<std::string> thoughts;
     };
 
+    struct ZooSimSpeciesHabitatRow
+    {
+        std::string species; // object identifier
+        uint32_t animals{};
+        uint8_t habitat{}; // overall score
+        uint8_t surface{};
+        uint8_t foliage{};
+        uint8_t water{};
+        uint8_t social{};
+    };
+
     struct ZooSimEnclosureRow
     {
         uint16_t id{};
@@ -61,6 +72,9 @@ namespace OpenRCT2::Zoo
         uint16_t troughs{};
         uint16_t enrichmentItems{};
         double tilesPerAnimal{};
+        // M5: foliage tiles, and per resident species its habitat score and social target.
+        uint16_t foliageTiles{};
+        std::vector<ZooSimSpeciesHabitatRow> species;
     };
 
     struct ZooSimStaffRow

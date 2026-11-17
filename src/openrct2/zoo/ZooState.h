@@ -13,11 +13,24 @@
 #include "enclosure/EnclosureRegistry.h"
 #include "guest/ViewCooldowns.h"
 #include "welfare/Habitat.h"
+#include "welfare/HabitatScore.h"
 
 #include <vector>
 
 namespace OpenRCT2::Zoo
 {
+    // What one species finds in one enclosure (M5): its habitat score and how at ease it is with the
+    // other species there. Derived after every recompute, like the habitats; never saved.
+    struct SpeciesWelfareTargets
+    {
+        EnclosureId enclosure;
+        ObjectEntryIndex species{ kObjectEntryIndexNull };
+        HabitatScore habitat;
+        uint8_t social{ 255 };
+
+        bool operator==(const SpeciesWelfareTargets&) const = default;
+    };
+
     /**
      * All per-game zoo state. Lives in GameState_t::modules, so a new game or a load
      * starts from a fresh instance.
@@ -31,11 +44,15 @@ namespace OpenRCT2::Zoo
         // What each enclosure offers (water, enrichment), sorted by id. Derived from the map after
         // every recompute, so it is not saved (D-1003).
         std::vector<EnclosureHabitat> habitats;
+        // Per (enclosure, species) habitat and social targets, sorted by enclosure then species (D-14xx).
+        std::vector<SpeciesWelfareTargets> welfareTargets;
         // Guests frightened by an escaped animal, over the whole game (saved, D-1006).
         uint32_t guestsScared{};
 
         // Null when the enclosure is unknown or has not been scanned yet.
         [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;
+        // Null when the species has no housed animal in the enclosure, or it has not been scanned yet.
+        [[nodiscard]] const SpeciesWelfareTargets* findWelfareTargets(EnclosureId id, ObjectEntryIndex species) const;
 
         // Set when an executed action may have changed fences or land; the next zoo tick
         // recomputes enclosures and clears it.
@@ -53,4 +70,17 @@ namespace OpenRCT2::Zoo
 
     // Housed animals per enclosure, sorted by enclosure id (unhoused animals are left out).
     std::vector<EnclosureHeadcount> CountAnimalsByEnclosure();
+
+    // How many animals of one species live in one enclosure.
+    struct SpeciesHeadcount
+    {
+        EnclosureId enclosure;
+        ObjectEntryIndex species{ kObjectEntryIndexNull };
+        uint16_t animals{};
+
+        bool operator==(const SpeciesHeadcount&) const = default;
+    };
+
+    // Housed animals per (enclosure, species), sorted by enclosure then species.
+    std::vector<SpeciesHeadcount> CountAnimalsBySpecies();
 } // namespace OpenRCT2::Zoo

@@ -22,14 +22,19 @@ TEST(ZooWelfare, AllNeedsMetGivesFullWelfare)
 
 TEST(ZooWelfare, WeightedMeanFollowsTheNeedWeights)
 {
-    // food 25 %, water 25 %, space 15 %, enrichment 15 %, health 20 %.
-    const AnimalNeeds needs{ 200, 200, 200, 200, 200 };
+    // M5 (D-14xx): food 20 %, water 20 %, space 12 %, enrichment 12 %, health 16 %, habitat 12 %, social 8 %.
+    const AnimalNeeds needs{ 200, 200, 200, 200, 200, 200, 200 };
     EXPECT_EQ(ComputeWelfare(needs).weightedMean, 200);
 
     const AnimalNeeds noSpace{ 255, 255, 155, 255, 255 };
     const auto result = ComputeWelfare(noSpace);
-    EXPECT_EQ(result.weightedMean, 240); // 255 - 0.15 x 100
-    EXPECT_EQ(result.contributions[static_cast<size_t>(AnimalNeed::space)], 23);
+    EXPECT_EQ(result.weightedMean, 243); // 255 - 0.12 x 100
+    EXPECT_EQ(result.contributions[static_cast<size_t>(AnimalNeed::space)], 18);
+
+    const AnimalNeeds poorHabitat{ 255, 255, 255, 255, 255, 55, 255 };
+    EXPECT_EQ(ComputeWelfare(poorHabitat).weightedMean, 231); // 255 - 0.12 x 200
+    const AnimalNeeds stressed{ 255, 255, 255, 255, 255, 255, 55 };
+    EXPECT_EQ(ComputeWelfare(stressed).weightedMean, 239); // 255 - 0.08 x 200
 }
 
 TEST(ZooWelfare, WorstNeedCapsWelfare)
@@ -41,6 +46,22 @@ TEST(ZooWelfare, WorstNeedCapsWelfare)
     EXPECT_EQ(result.cap, 10 + kWorstNeedAllowance);
     EXPECT_EQ(result.welfare, result.cap);
     EXPECT_EQ(result.limitingNeed, AnimalNeed::water);
+}
+
+TEST(ZooWelfare, NeedWeightsSumToOneHundred)
+{
+    uint32_t sum = 0;
+    for (const auto weight : kNeedWeights)
+        sum += weight;
+    EXPECT_EQ(sum, 100u);
+}
+
+TEST(ZooWelfare, HabitatOrSocialCanBeTheLimitingNeed)
+{
+    const auto result = ComputeWelfare(AnimalNeeds{ 255, 255, 255, 255, 255, 40, 200 });
+    EXPECT_EQ(result.limitingNeed, AnimalNeed::habitat);
+    EXPECT_EQ(result.welfare, 40 + kWorstNeedAllowance);
+    EXPECT_EQ(ComputeWelfare(AnimalNeeds{ 255, 255, 255, 255, 255, 255, 30 }).limitingNeed, AnimalNeed::social);
 }
 
 TEST(ZooWelfare, LimitingNeedTieGoesToFirstNeed)
@@ -91,13 +112,14 @@ TEST(ZooWelfare, HealthFallsWhenStarvingOrParchedAndRecoversWhenFed)
 TEST(ZooWelfare, ThoughtsListEveryUnmetNeedMostPressingFirst)
 {
     AnimalThoughtInputs inputs;
-    inputs.needs = { 50, 60, 100, 100, 100 };
+    inputs.needs = { 50, 60, 100, 100, 100, 100, 100 };
     inputs.welfare = 80;
     inputs.isHoused = false;
     inputs.hungryThreshold = 96;
     inputs.thirstyThreshold = 128;
-    const std::vector<AnimalThought> expected{ AnimalThought::escaped, AnimalThought::hungry, AnimalThought::thirsty,
-                                               AnimalThought::unwell,  AnimalThought::cramped, AnimalThought::bored };
+    const std::vector<AnimalThought> expected{ AnimalThought::escaped, AnimalThought::hungry,   AnimalThought::thirsty,
+                                               AnimalThought::unwell,  AnimalThought::cramped,  AnimalThought::bored,
+                                               AnimalThought::homesick, AnimalThought::stressed };
     EXPECT_EQ(AnimalThoughtsFor(inputs), expected);
 }
 

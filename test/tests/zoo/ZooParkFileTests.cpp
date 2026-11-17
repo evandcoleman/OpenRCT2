@@ -11,6 +11,7 @@
 #include "ZooTestFixture.h"
 
 #include <cstring>
+#include <tuple>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/ParkImporter.h>
@@ -224,6 +225,32 @@ TEST_F(ZooParkFile, AnimalHealthAndFrightsSurviveSaveAndLoad)
         EXPECT_EQ(animal->health, expected);
     }
     EXPECT_EQ(GetZooState(gameState()).guestsScared, 5u);
+}
+
+// M5: habitat and social needs are saved with health in zoo chunk schema 4.
+TEST_F(ZooParkFile, HabitatAndSocialNeedsSurviveSaveAndLoad)
+{
+    buildZooPark();
+    tick(1);
+    std::vector<std::tuple<EntityId, uint8_t, uint8_t>> expected;
+    uint8_t next = 30;
+    for (auto* animal : EntityList<Animal>())
+    {
+        animal->habitat = next++;
+        animal->social = next++;
+        expected.emplace_back(animal->id, animal->habitat, animal->social);
+    }
+
+    auto ms = save();
+    ASSERT_TRUE(load(ms));
+
+    for (const auto& [id, habitat, social] : expected)
+    {
+        auto* animal = gameState().entities.getEntity<Animal>(id);
+        ASSERT_NE(animal, nullptr);
+        EXPECT_EQ(animal->habitat, habitat);
+        EXPECT_EQ(animal->social, social);
+    }
 }
 
 TEST_F(ZooParkFile, SchemaTwoParkLoadsWithHealthyAnimals)

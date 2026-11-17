@@ -98,6 +98,25 @@ namespace OpenRCT2::Zoo
             return rows;
         }
 
+        std::vector<ZooSimSpeciesHabitatRow> CaptureSpeciesHabitat(GameState_t& gameState, EnclosureId enclosure)
+        {
+            std::vector<ZooSimSpeciesHabitatRow> rows;
+            const auto& zoo = GetZooState(gameState);
+            auto& objects = GetContext()->GetObjectManager();
+            for (const auto& count : CountAnimalsBySpecies())
+            {
+                if (count.enclosure != enclosure)
+                    continue;
+                const auto* object = objects.GetLoadedObject<AnimalObject>(count.species);
+                const auto* targets = zoo.findWelfareTargets(enclosure, count.species);
+                const auto score = targets != nullptr ? targets->habitat : HabitatScore{};
+                rows.push_back({ object != nullptr ? std::string(object->GetIdentifier()) : std::string{}, count.animals,
+                                 score.overall, score.surface, score.foliage, score.water,
+                                 targets != nullptr ? targets->social : uint8_t{} });
+            }
+            return rows;
+        }
+
         std::vector<ZooSimEnclosureRow> CaptureEnclosures(GameState_t& gameState)
         {
             std::vector<ZooSimEnclosureRow> rows;
@@ -121,7 +140,9 @@ namespace OpenRCT2::Zoo
                                  habitat != nullptr ? habitat->waterTiles : uint16_t{},
                                  habitat != nullptr ? habitat->troughs : uint16_t{},
                                  habitat != nullptr ? habitat->enrichmentItems : uint16_t{},
-                                 animals == 0 ? 0.0 : RoundStat(static_cast<double>(tiles) / animals) });
+                                 animals == 0 ? 0.0 : RoundStat(static_cast<double>(tiles) / animals),
+                                 habitat != nullptr ? habitat->foliageTiles : uint16_t{},
+                                 CaptureSpeciesHabitat(gameState, enclosure.id) });
             }
             return rows;
         }

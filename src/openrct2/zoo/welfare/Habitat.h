@@ -26,6 +26,7 @@ namespace OpenRCT2::Zoo
     // Small scenery tags the zoo understands (object.json root "tags", D-1003).
     constexpr std::string_view kWaterTag = "water";
     constexpr std::string_view kEnrichmentTag = "enrichment";
+    constexpr std::string_view kFoliageTag = "foliage";
 
     // Where an animal stands to drink, and which way it faces while it does.
     struct DrinkPoint
@@ -37,14 +38,27 @@ namespace OpenRCT2::Zoo
         bool operator==(const DrinkPoint&) const = default;
     };
 
+    // How many of an enclosure's tiles have one terrain surface.
+    struct SurfaceTileCount
+    {
+        ObjectEntryIndex surface{ kObjectEntryIndexNull };
+        uint16_t tiles{};
+
+        bool operator==(const SurfaceTileCount&) const = default;
+    };
+
     /**
      * What an enclosure offers its animals, read from the map: water (flooded tiles or scenery
-     * tagged "water") and enrichment (scenery tagged "enrichment"). Derived state: rebuilt after
-     * every enclosure recompute (which follows any executed action and every load), never saved.
+     * tagged "water"), enrichment (scenery tagged "enrichment"), and since M5 its terrain and
+     * foliage (tiles holding scenery tagged "foliage"). Derived state: rebuilt after every
+     * enclosure recompute (which follows any executed action and every load), never saved.
      */
     struct EnclosureHabitat
     {
         EnclosureId id;
+        uint16_t tiles{};
+        uint16_t foliageTiles{};               // tiles with at least one foliage item
+        std::vector<SurfaceTileCount> surfaces; // sorted by surface index
         uint16_t waterTiles{};
         uint16_t troughs{};
         uint16_t enrichmentItems{};

@@ -30,6 +30,7 @@
 #include <openrct2/object/ObjectTypes.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/peep/PeepAnimations.h>
+#include <openrct2/zoo/entity/Animal.h>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::ZooTest;
@@ -38,9 +39,12 @@ namespace
 {
     constexpr uint32_t kEntitiesChunkId = 0x31;
 
-    // Recorded from the pre-M3 build (94325479f7).
-    constexpr const char* kChecksumAtLoad = "db1a7026fa2ef35d";
-    constexpr const char* kChecksumAfter500Ticks = "f9cf0ac6a368da40";
+    // Recorded from the pre-M3 build (94325479f7) as db1a7026fa2ef35d / f9cf0ac6a368da40, re-recorded for M5
+    // (D-14xx): the animal's desync serialisation gained the habitat and social needs (full at load, since the
+    // fixture's zoo chunk is schema 3), and after 500 ticks the habitat need has started to drift. The entities
+    // chunk hash below is unchanged: the new needs live in the zoo chunk.
+    constexpr const char* kChecksumAtLoad = "d576e07c4472121f";
+    constexpr const char* kChecksumAfter500Ticks = "2f708caec075eb7d";
     // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
     constexpr const char* kEntitiesChunkHash = "f036860affbb233d";
 
@@ -148,6 +152,12 @@ TEST_F(ZooFormatPin, PreM3ParkLoadsAndSimulatesIdentically)
     for (auto* staff : EntityList<Staff>())
         keepers += staff->assignedStaffType == StaffType::zookeeper ? 1 : 0;
     EXPECT_EQ(keepers, 1u);
+    // A schema 3 zoo chunk has no habitat or social needs: they start full (D-14xx).
+    for (const auto* animal : EntityList<Zoo::Animal>())
+    {
+        EXPECT_EQ(animal->habitat, Zoo::Animal::kMaxNeed);
+        EXPECT_EQ(animal->social, Zoo::Animal::kMaxNeed);
+    }
 
     EXPECT_EQ(ShortChecksum(gameState()), kChecksumAtLoad);
     tick(500);

@@ -793,3 +793,26 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   `weakPanel`. `m1-capybara` is unchanged. — alternatives: a `species=` `--set` key (string values don't fit the
   numeric parser, and a species without its habitat is a neglected pen). — why: the harness can show each species
   thriving in a pen built for it, and the screenshots come from the same scenarios.
+- **D-1403 (2026-11-17): Habitat is a sixth welfare need, scored per enclosure × species; the weights are
+  re-balanced by scaling.** `ScoreHabitat` (`zoo/welfare/HabitatScore.h`, pure integer maths) gives surface (share of
+  tiles with the preferred terrain; 0 when that terrain object isn't loaded), foliage (share of tiles holding scenery
+  tagged `foliage`, against the share wanted; more is not worse), water (any source, or for `waterDepth` 1 a flooded
+  tile, where a trough scores 128) and overall = 40 % surface + 30 % foliage + 30 % water. `ScanHabitat` now also
+  counts tiles, foliage tiles and per-surface tile counts. After every recompute `ComputeWelfareTargets` stores the
+  score for each (enclosure, species) in `ZooState::welfareTargets` (derived, not saved); the animal's `habitat` need
+  drifts toward it by 4 per needs update like space. Weights: the M4 five (25/25/15/15/20) scaled by 0.8 to
+  20/20/12/12/16, and the freed 20 % goes to habitat 12 and social 8 (D-1404), so the M4 needs keep their ratios.
+  New thoughts `homesick` (habitat ≤ 128) and `stressed` (social ≤ 128), strings 7611-7612. Zoo chunk schema 4 saves
+  `habitat` and `social` with health; schema 1-3 parks start them full. The animal's desync serialisation includes
+  them, so the M3 format pin's checksums were re-recorded (the entities chunk hash is unchanged). — alternatives: fold
+  habitat into enrichment (hides why an animal is unhappy); give habitat its weight by cutting only space and
+  enrichment (changes the M4 balance between survival and comfort). — why: one more need on the same drift-and-cap
+  model is easy to read in the window and the stats, and proportional scaling keeps M4's tuning.
+- **D-1405 (2026-11-17): m1-capybara golden re-baselined for the habitat need.** Same build otherwise, seed 1, 30 days.
+  The M1 pen (grass, a trough, no foliage, no pond) scores the capybara 140 (surface 255, foliage 0, water 128), so
+  habitat drifts to 140 and welfare 194 → 192, just at `kGuestHappyWelfare`: fewer `animalsHappy` thoughts, mean
+  happiness 151.05 → 144.14 and views 168 → 160. Guests 43, cash 97629, rating 703 and feed cost 120 unchanged. New
+  keys: `needs.habitat/social`, `welfareBreakdown` entries, enclosure `foliageTiles` and `species` rows (habitat parts
+  and social per resident species). `ZooAttractions.ZooDrawsGuestsWithoutRides` gives its pen a trough and expects 20
+  guests (seed 1: 30 with animals, 3 without), since a plain pen now draws fewer. — alternatives: give m1-capybara a
+  pond and foliage (that is `m5-capybara`; the golden should keep tracking the M1 pen).

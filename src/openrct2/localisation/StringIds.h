@@ -1824,6 +1824,11 @@ enum : StringId
     STR_ZOO_ANIMAL_THOUGHT_CRAMPED = 7608,
     STR_ZOO_ANIMAL_THOUGHT_BORED = 7609,
     STR_ZOO_ANIMAL_THOUGHT_CONTENT = 7610,
+    // M5 multiple species & habitat.
+    STR_ZOO_ANIMAL_THOUGHT_HOMESICK = 7611,
+    STR_ZOO_ANIMAL_THOUGHT_STRESSED = 7612,
+    STR_ZOO_INCOMPATIBLE_SPECIES = 7613,
+    STR_ZOO_FENCE_TOO_WEAK = 7614,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

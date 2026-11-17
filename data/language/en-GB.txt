@@ -3951,3 +3951,7 @@ STR_7607    :I feel unwell
 STR_7608    :It’s too crowded in here
 STR_7609    :I’m bored
 STR_7610    :I’m content
+STR_7611    :This isn’t the kind of place I’m used to
+STR_7612    :I don’t feel safe with the others in here
+STR_7613    :Warning: these species don’t get on and will be stressed
+STR_7614    :This fence isn’t strong enough to hold this animal

@@ -142,6 +142,10 @@ namespace OpenRCT2::Ui::Windows
                 return STR_ZOO_ANIMAL_THOUGHT_CRAMPED;
             case AnimalThought::bored:
                 return STR_ZOO_ANIMAL_THOUGHT_BORED;
+            case AnimalThought::homesick:
+                return STR_ZOO_ANIMAL_THOUGHT_HOMESICK;
+            case AnimalThought::stressed:
+                return STR_ZOO_ANIMAL_THOUGHT_STRESSED;
             case AnimalThought::content:
                 return STR_ZOO_ANIMAL_THOUGHT_CONTENT;
             case AnimalThought::count:

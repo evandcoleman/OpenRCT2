@@ -57,6 +57,9 @@ namespace OpenRCT2::Zoo
         uint32_t currentTicks{}; // staggers the 128-tick needs update across animals
         const EnclosureHabitat* habitat{}; // its enclosure's water and enrichment; null when unknown
         uint16_t housemates{};             // animals in its enclosure, itself included
+        // M5: what its enclosure offers its species (ZooState::welfareTargets); 255 when unknown.
+        uint8_t habitatTarget{ 255 };
+        uint8_t socialTarget{ 255 };
     };
 
     enum class WalkResult : uint8_t
@@ -101,6 +104,9 @@ namespace OpenRCT2::Zoo
         // M4 (D-1001). `thirst` above is the water need: 255 = fully watered, like `fullness`.
         // Health is not in the entities chunk; the zoo chunk (schema 3) saves it per animal.
         uint8_t health;
+        // M5 needs (D-14xx), saved by the zoo chunk (schema 4) like health.
+        uint8_t habitat;
+        uint8_t social;
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -114,10 +120,10 @@ namespace OpenRCT2::Zoo
         // unknown state or animation becomes idle, a bad route is dropped). Draws no randomness.
         void sanitiseLoaded();
 
-        // The five needs, 255 = fully met (read by the animal window and the stats).
+        // The seven needs, 255 = fully met (read by the animal window and the stats).
         [[nodiscard]] AnimalNeeds needs() const
         {
-            return { fullness, thirst, space, enrichment, health };
+            return { fullness, thirst, space, enrichment, health, habitat, social };
         }
         [[nodiscard]] WelfareBreakdown welfareBreakdown() const
         {

@@ -225,6 +225,25 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    namespace
+    {
+        json_t SpeciesHabitatToJson(const std::vector<ZooSimSpeciesHabitatRow>& rows)
+        {
+            auto out = json_t::array();
+            for (const auto& row : rows)
+            {
+                out.push_back({ { "species", row.species },
+                                { "animals", row.animals },
+                                { "habitat", row.habitat },
+                                { "surface", row.surface },
+                                { "foliage", row.foliage },
+                                { "water", row.water },
+                                { "social", row.social } });
+            }
+            return out;
+        }
+    } // namespace
+
     const std::vector<std::pair<std::string_view, std::string_view>>& ZooSimOverrideKeys()
     {
         static const std::vector<std::pair<std::string_view, std::string_view>> keys{
@@ -378,7 +397,9 @@ namespace OpenRCT2::Zoo
                                    { "waterTiles", e.waterTiles },
                                    { "troughs", e.troughs },
                                    { "enrichmentItems", e.enrichmentItems },
-                                   { "tilesPerAnimal", e.tilesPerAnimal } });
+                                   { "tilesPerAnimal", e.tilesPerAnimal },
+                                   { "foliageTiles", e.foliageTiles },
+                                   { "species", SpeciesHabitatToJson(e.species) } });
         }
         auto staff = json_t::array();
         for (const auto& s : f.staff)

@@ -28,6 +28,8 @@ namespace OpenRCT2::Zoo
         space,
         enrichment,
         health,
+        habitat, // M5: how well the enclosure suits the species (HabitatScore)
+        social,  // M5: at ease with its housemates (no incompatible species)
         count,
     };
     constexpr size_t kAnimalNeedCount = static_cast<size_t>(AnimalNeed::count);
@@ -42,13 +44,16 @@ namespace OpenRCT2::Zoo
         uint8_t space{ 255 };
         uint8_t enrichment{ 255 };
         uint8_t health{ 255 };
+        uint8_t habitat{ 255 };
+        uint8_t social{ 255 };
 
         [[nodiscard]] uint8_t get(AnimalNeed need) const;
         bool operator==(const AnimalNeeds&) const = default;
     };
 
-    // Weights of the composite, in percent (they sum to 100). Social joins in M5/M9.
-    constexpr std::array<uint8_t, kAnimalNeedCount> kNeedWeights = { 25, 25, 15, 15, 20 };
+    // Weights of the composite, in percent (they sum to 100). M5 scaled the five M4 weights by 0.8 and gave the
+    // freed 20 % to habitat (12) and social (8), D-14xx.
+    constexpr std::array<uint8_t, kAnimalNeedCount> kNeedWeights = { 20, 20, 12, 12, 16, 12, 8 };
     // An animal is only as well as its worst-met need allows: welfare never exceeds that need plus this.
     constexpr uint8_t kWorstNeedAllowance = 64;
 
@@ -79,6 +84,9 @@ namespace OpenRCT2::Zoo
     // Space and enrichment ease toward what the enclosure offers, per 128-tick needs update.
     constexpr uint8_t kSpaceDriftPerUpdate = 4;
     constexpr uint8_t kEnrichmentDriftPerUpdate = 2;
+    // Habitat and social ease toward the enclosure's score for the species, like space.
+    constexpr uint8_t kHabitatDriftPerUpdate = 4;
+    constexpr uint8_t kSocialDriftPerUpdate = 4;
 
     [[nodiscard]] uint8_t NextHealth(uint8_t health, uint8_t food, uint8_t water);
 
@@ -94,6 +102,8 @@ namespace OpenRCT2::Zoo
         unwell,
         cramped,
         bored,
+        homesick, // M5: habitat need low
+        stressed, // M5: social need low
         content,
         count,
     };

@@ -26,6 +26,7 @@
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/guest/EnclosureAttractionProvider.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/harness/Scenarios.h>
 #include <optional>
 
 using namespace OpenRCT2;
@@ -39,9 +40,10 @@ namespace
     // CalculateParkRating: no rides costs 200; one ride at 100 % uptime gives it back.
     constexpr int32_t kOneRideAtFullUptime = 200;
     constexpr uint32_t kDays = 30;
-    // B-301: with no attractions a park draws about 0.4 guests a day. Seeds 1-4 give 43-53 guests
-    // with three capybaras and 2-9 without, so 30 separates them with margin.
-    constexpr uint32_t kMeaningfulGuestsAfter30Days = 30;
+    // B-301: with no attractions a park draws about 0.4 guests a day. M4 seeds 1-4 gave 43-53 guests with
+    // three capybaras and 2-9 without. Since M5 the plain pen (a trough, no foliage, no pond) scores about 140
+    // of 255 on the capybara's habitat, so seed 1 gives 30 with animals and 3 without: 20 still separates them.
+    constexpr uint32_t kMeaningfulGuestsAfter30Days = 20;
 } // namespace
 
 class ZooAttractions : public ZooAnimalFixture
@@ -70,6 +72,9 @@ protected:
                           .pathLine({ 16, 20 }, { 8, 20 })
                           .pathLine({ 8, 20 }, { 8, 12 })
                           .fenceRect({ 9, 13 }, { 15, 19 })
+                          // Since M4 a pen without water is a neglected one, and M5's habitat need pulls a
+                          // neglected pen's welfare lower still; a trough keeps this about attraction, not care.
+                          .scenery({ 15, 19 }, kTroughObject)
                           // Free entry: with one appeal-40 pen worth £4-8 of value for money, any fee above
                           // that hits the upstream overpricing penalty (see B-301 note), which is pricing,
                           // not the attraction gap this test covers.

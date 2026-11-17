@@ -20,6 +20,7 @@
 #include "../enclosure/EnclosureRegistry.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace OpenRCT2::Zoo
 {
@@ -31,6 +32,16 @@ namespace OpenRCT2::Zoo
         bool InEnclosure(const Enclosure& enclosure, const TileCoordsXY& tile)
         {
             return std::binary_search(enclosure.tiles.begin(), enclosure.tiles.end(), tile, TileOrder{});
+        }
+
+        void CountSurface(std::vector<SurfaceTileCount>& counts, ObjectEntryIndex surface)
+        {
+            auto it = std::lower_bound(counts.begin(), counts.end(), surface, [](const SurfaceTileCount& c, ObjectEntryIndex key) {
+                return c.surface < key;
+            });
+            if (it == counts.end() || it->surface != surface)
+                it = counts.insert(it, { surface, 0 });
+            it->tiles++;
         }
 
         bool IsFlooded(const TileCoordsXY& tile)
@@ -66,6 +77,7 @@ namespace OpenRCT2::Zoo
     {
         EnclosureHabitat habitat;
         habitat.id = enclosure.id;
+        habitat.tiles = static_cast<uint16_t>(std::min<size_t>(enclosure.tiles.size(), std::numeric_limits<uint16_t>::max()));
         for (const auto& tile : enclosure.tiles)
         {
             if (IsFlooded(tile))
@@ -73,11 +85,15 @@ namespace OpenRCT2::Zoo
                 habitat.waterTiles++;
                 habitat.drinkPoints.push_back({ tile, tile.toCoordsXY().toTileCentre(), 0 });
             }
+            if (const auto* surface = MapGetSurfaceElementAt(tile))
+                CountSurface(habitat.surfaces, surface->getSurfaceObjectIndex());
+            bool hasFoliage = false;
             for (const auto* scenery : TileElementsView<SmallSceneryElement>(tile))
             {
                 if (scenery->isGhost())
                     continue;
                 const auto entry = scenery->getEntryIndex();
+                hasFoliage = hasFoliage || hasTag(entry, kFoliageTag);
                 if (hasTag(entry, kWaterTag))
                 {
                     habitat.troughs++;
@@ -86,6 +102,8 @@ namespace OpenRCT2::Zoo
                 if (hasTag(entry, kEnrichmentTag))
                     habitat.enrichmentItems++;
             }
+            if (hasFoliage)
+                habitat.foliageTiles++;
         }
         return habitat;
     }

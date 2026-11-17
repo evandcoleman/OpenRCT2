@@ -14,6 +14,7 @@
 #include "entity/Animal.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace OpenRCT2::Zoo
 {
@@ -27,6 +28,35 @@ namespace OpenRCT2::Zoo
         const auto it = std::lower_bound(
             habitats.begin(), habitats.end(), id, [](const EnclosureHabitat& h, EnclosureId key) { return h.id < key; });
         return it != habitats.end() && it->id == id ? &*it : nullptr;
+    }
+
+    const SpeciesWelfareTargets* ZooState::findWelfareTargets(EnclosureId id, ObjectEntryIndex species) const
+    {
+        const auto it = std::lower_bound(
+            welfareTargets.begin(), welfareTargets.end(), std::pair{ id, species },
+            [](const SpeciesWelfareTargets& t, const std::pair<EnclosureId, ObjectEntryIndex>& key) {
+                return t.enclosure != key.first ? t.enclosure < key.first : t.species < key.second;
+            });
+        return it != welfareTargets.end() && it->enclosure == id && it->species == species ? &*it : nullptr;
+    }
+
+    std::vector<SpeciesHeadcount> CountAnimalsBySpecies()
+    {
+        std::vector<SpeciesHeadcount> counts;
+        const auto less = [](const SpeciesHeadcount& h, const SpeciesHeadcount& key) {
+            return h.enclosure != key.enclosure ? h.enclosure < key.enclosure : h.species < key.species;
+        };
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->enclosure.IsNull())
+                continue;
+            const SpeciesHeadcount key{ animal->enclosure, animal->speciesIndex, 0 };
+            auto it = std::lower_bound(counts.begin(), counts.end(), key, less);
+            if (it == counts.end() || it->enclosure != key.enclosure || it->species != key.species)
+                it = counts.insert(it, key);
+            it->animals++;
+        }
+        return counts;
     }
 
     std::vector<EnclosureHeadcount> CountAnimalsByEnclosure()

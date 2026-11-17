@@ -97,6 +97,8 @@ namespace OpenRCT2::Zoo
         {
             EntityId animal;
             uint8_t health{};
+            uint8_t habitat{ Animal::kMaxNeed };
+            uint8_t social{ Animal::kMaxNeed };
         };
 
         // Animal state the entities chunk doesn't hold (D-1005), in entity list order.
@@ -108,11 +110,16 @@ namespace OpenRCT2::Zoo
             if (cs.getMode() != OrcaStream::Mode::reading)
             {
                 for (const auto* animal : EntityList<Animal>())
-                    records.push_back({ animal->id, animal->health });
+                    records.push_back({ animal->id, animal->health, animal->habitat, animal->social });
             }
-            cs.readWriteVector(records, [&cs](AnimalWelfareRecord& r) {
+            cs.readWriteVector(records, [&cs, schemaVersion](AnimalWelfareRecord& r) {
                 cs.readWrite(r.animal);
                 cs.readWrite(r.health);
+                if (schemaVersion >= kZooSchemaHabitatNeeds)
+                {
+                    cs.readWrite(r.habitat);
+                    cs.readWrite(r.social);
+                }
             });
             return records;
         }
@@ -125,7 +132,11 @@ namespace OpenRCT2::Zoo
             for (const auto& record : records)
             {
                 if (auto* animal = gameState.entities.getEntity<Animal>(record.animal))
+                {
                     animal->health = record.health;
+                    animal->habitat = record.habitat;
+                    animal->social = record.social;
+                }
             }
         }
     } // namespace

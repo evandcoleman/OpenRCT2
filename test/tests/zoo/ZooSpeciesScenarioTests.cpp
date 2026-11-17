@@ -90,4 +90,17 @@ TEST_P(ZooSpeciesScenario, BuildsAHousedPenOfTheSpecies)
         EXPECT_EQ(MapGetSurfaceElementAt(tile)->getSurfaceObjectIndex(), surfaceIndex);
 }
 
+// Each scripted pen is built to the species' habitat (foliage, terrain, water), so it scores full marks.
+TEST_P(ZooSpeciesScenario, PenMeetsTheSpeciesHabitatInFull)
+{
+    build();
+    const auto& zoo = GetZooState(gameState());
+    ASSERT_EQ(zoo.enclosures.all().size(), 1u);
+    const auto species = context->GetObjectManager().GetLoadedObjectEntryIndex(GetParam().species);
+    const auto* targets = zoo.findWelfareTargets(zoo.enclosures.all().front().id, species);
+    ASSERT_NE(targets, nullptr);
+    EXPECT_EQ(targets->habitat, (HabitatScore{ 255, 255, 255, 255 }));
+    EXPECT_EQ(targets->social, 255);
+}
+
 INSTANTIATE_TEST_SUITE_P(EverySpecies, ZooSpeciesScenario, testing::ValuesIn(kSpeciesCases), CaseName);
