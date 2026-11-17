@@ -57,7 +57,10 @@ namespace OpenRCT2::Zoo
 
     ZooModule::ZooModule(SpeciesLookup speciesLookup)
         : _speciesLookup(std::move(speciesLookup))
-        , _actionListener([](GameState_t& gameState, const GameActions::GameAction&, const GameActions::Result&) {
+        , _actionListener([](GameState_t& gameState, const GameActions::GameAction& action, const GameActions::Result&) {
+            // Ghosts are build-tool previews: the detector ignores them, so they never change an enclosure.
+            if (action.GetFlags().has(GameActions::CommandFlag::ghost))
+                return;
             GetZooState(gameState).enclosuresDirty = true;
         })
     {

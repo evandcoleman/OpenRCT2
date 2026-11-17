@@ -18,6 +18,7 @@
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/zoo/ZooModule.h>
+#include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <string>
 #include <vector>
@@ -173,4 +174,21 @@ TEST_F(ZooSimModule, ExecuteListenerStopsWhenSubscriptionEnds)
     GameActions::Execute(&second, gameState());
 
     EXPECT_EQ(calls, 1);
+}
+
+TEST_F(ZooSimModule, GhostActionsDoNotDirtyEnclosures)
+{
+    // Build-tool hover previews execute ghost actions every tick; they never change a fence.
+    auto& zoo = Zoo::GetZooState(gameState());
+    zoo.enclosuresDirty = false;
+    ScopedInUpdate inUpdate;
+
+    GameActions::ParkSetEntranceFeeAction ghost(5.00_GBP);
+    ghost.SetFlags({ GameActions::CommandFlag::ghost });
+    ASSERT_EQ(GameActions::Execute(&ghost, gameState()).error, GameActions::Status::ok);
+    EXPECT_FALSE(zoo.enclosuresDirty);
+
+    const GameActions::ParkSetEntranceFeeAction real(5.00_GBP);
+    ASSERT_EQ(GameActions::Execute(&real, gameState()).error, GameActions::Status::ok);
+    EXPECT_TRUE(zoo.enclosuresDirty);
 }
