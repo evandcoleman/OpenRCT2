@@ -172,7 +172,9 @@ def verify_package(object_dir, manifest):
     name = manifest["asset"]
     obj = json.load(open(os.path.join(object_dir, "object.json")))
     imgs = zc.ordered_manifest_images(manifest)
-    check(len(obj["images"]) == len(imgs), f"{name} package: {len(obj['images'])} images != {len(imgs)} rendered")
+    # Images from properties.dungImage on are drawn by make_dung.py, not rendered: not checked here.
+    rendered = obj["images"][: obj.get("properties", {}).get("dungImage", len(obj["images"]))]
+    check(len(rendered) == len(imgs), f"{name} package: {len(rendered)} images != {len(imgs)} rendered")
     text = open(os.path.join(object_dir, "object.json")).read()
     check('"$' not in text, f"{name} package: contains a $-prefixed reference")
     ax, ay = manifest["anchorPx"]

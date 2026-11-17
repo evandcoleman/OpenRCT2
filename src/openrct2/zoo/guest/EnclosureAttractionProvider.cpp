@@ -18,6 +18,7 @@
 #include "../../world/tile_element/WallElement.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
+#include "../welfare/DungLevel.h"
 
 #include <algorithm>
 
@@ -93,7 +94,8 @@ namespace OpenRCT2::Zoo
             return 0;
         // Mean appeal x (mean welfare - neutral), in exact integer maths over the sums.
         const int64_t n = audience.animals;
-        const int64_t numerator = int64_t{ audience.appealSum } * (int64_t{ audience.welfareSum } - kWelfareNeutral * n);
+        const int64_t neutral = kWelfareNeutral + audience.dungPenalty / 2;
+        const int64_t numerator = int64_t{ audience.appealSum } * (int64_t{ audience.welfareSum } - neutral * n);
         return static_cast<int16_t>(numerator / (kViewScale * n * n));
     }
 
@@ -171,6 +173,13 @@ namespace OpenRCT2::Zoo
             audience.animals++;
             audience.appealSum += species != nullptr ? species->getSpecies().appeal : 0;
             audience.welfareSum += animal->welfare;
+        }
+        if (audience.animals > 0)
+        {
+            const auto* zoo = getGameState().modules.find<ZooState>();
+            const auto* pen = zoo != nullptr ? zoo->enclosures.get(enclosure) : nullptr;
+            if (pen != nullptr)
+                audience.dungPenalty = DungPenalty(DungIn(CountDungByEnclosure(zoo->enclosures), enclosure), pen->tiles.size());
         }
         return audience;
     }

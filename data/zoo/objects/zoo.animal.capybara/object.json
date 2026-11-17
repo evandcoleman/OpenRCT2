@@ -70,7 +70,8 @@
           5
         ]
       }
-    }
+    },
+    "dungImage": 72
   },
   "images": [
     {
@@ -432,6 +433,11 @@
       "path": "images/capybara_eat_f05_d3.png",
       "x": -19,
       "y": -20
+    },
+    {
+      "path": "images/capybara_dung.png",
+      "x": -3,
+      "y": -4
     }
   ],
   "strings": {

@@ -31,6 +31,7 @@ namespace OpenRCT2::Zoo
         uint16_t animals{};
         uint32_t appealSum{};  // species appeal, summed over its animals
         uint32_t welfareSum{}; // 0-255 each
+        uint8_t dungPenalty{}; // DungPenalty of the pen: viewers see welfare this much / 2 lower (D-1408)
     };
 
     // Satisfaction of a guest who viewed animals with these sums. 0 with no animals.

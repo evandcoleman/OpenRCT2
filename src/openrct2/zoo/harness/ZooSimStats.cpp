@@ -18,6 +18,7 @@
 #include "../../object/ObjectManager.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
+#include "../welfare/DungLevel.h"
 
 #include <algorithm>
 #include <array>
@@ -120,6 +121,7 @@ namespace OpenRCT2::Zoo
         std::vector<ZooSimEnclosureRow> CaptureEnclosures(GameState_t& gameState)
         {
             std::vector<ZooSimEnclosureRow> rows;
+            const auto dung = CountDungByEnclosure(GetZooState(gameState).enclosures);
             for (const auto& enclosure : GetZooState(gameState).enclosures.all())
             {
                 uint32_t animals = 0;
@@ -142,7 +144,8 @@ namespace OpenRCT2::Zoo
                                  habitat != nullptr ? habitat->enrichmentItems : uint16_t{},
                                  animals == 0 ? 0.0 : RoundStat(static_cast<double>(tiles) / animals),
                                  habitat != nullptr ? habitat->foliageTiles : uint16_t{},
-                                 CaptureSpeciesHabitat(gameState, enclosure.id) });
+                                 CaptureSpeciesHabitat(gameState, enclosure.id),
+                                 DungIn(dung, enclosure.id) });
             }
             return rows;
         }

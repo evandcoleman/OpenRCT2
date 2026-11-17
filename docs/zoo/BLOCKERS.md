@@ -75,3 +75,9 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
 - **Also not done:** PLAN's "manual run builds the M1 scenario by hand from a blank park (recorded capture)". It needs
   a person driving the footpath and fence tools, whose icons are blank. The showcase (D-904) covers each M2 window and
   picking instead.
+
+## M5 deferrals (2026-11-17)
+
+- Gate door animation: keepers pass through the zoo gate while its sprite stays shut. Wall door animation is driven by ride vehicles in the core; a peep-driven trigger is a core hook for later (D-1409).
+- Vet task: optional in M5 and not done; animals have health but no keeper or vet treatment loop.
+- Staff window action text for feeding and cleaning still reads "Walking".

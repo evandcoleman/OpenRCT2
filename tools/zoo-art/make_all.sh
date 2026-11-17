@@ -41,7 +41,9 @@ for asset in $ASSETS; do
   case "$id" in
     zoo.animal.*)
       # ground truth for the in-engine anchor test (test/tests/zoo/ZooSpriteAnchorTests.cpp)
-      python3 -I tools/zoo-art/export_sprite_truth.py "$BUILD/$asset/manifest.json" --out "$TRUTH/$id.json" ;;
+      python3 -I tools/zoo-art/export_sprite_truth.py "$BUILD/$asset/manifest.json" --out "$TRUTH/$id.json"
+      # the dung pile is drawn, not rendered: appended after the rendered frames (D-1408)
+      python3 -I tools/zoo-art/make_dung.py "$OBJECTS/$id/" ;;
   esac
 done
 

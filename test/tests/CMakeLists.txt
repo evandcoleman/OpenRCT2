@@ -48,6 +48,8 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SpeciesCompatibilityTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/BarrierStrengthTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/GateTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/DungTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/KeeperTendingTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SimModuleTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFormatPinTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/CoreSeamTests.cpp"

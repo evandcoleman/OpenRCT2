@@ -27,6 +27,7 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/entity/Dung.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/park/ZooParkChunk.h>
 
@@ -463,4 +464,25 @@ TEST_F(ZooParkFile, TruncatedZooChunkFailsCleanly)
         else
             EXPECT_THROW(importer->Import(gameState()), IOException) << "zoo chunk cut after " << cut << " bytes";
     }
+}
+
+TEST_F(ZooParkFile, DungSurvivesSaveAndLoad)
+{
+    buildZooPark();
+    tick(1);
+    const auto* animal = *EntityList<Animal>().begin();
+    ASSERT_NE(animal, nullptr);
+    const auto* dung = Dung::create(gameState(), animal->getLocation(), animal->speciesIndex, 1234);
+    ASSERT_NE(dung, nullptr);
+    const auto id = dung->id;
+    const auto location = dung->getLocation();
+
+    auto ms = save();
+    ASSERT_TRUE(load(ms));
+
+    const auto* loaded = gameState().entities.getEntity<Dung>(id);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ(loaded->getLocation(), location);
+    EXPECT_EQ(loaded->speciesIndex, animal->speciesIndex);
+    EXPECT_EQ(loaded->droppedTick, 1234u);
 }

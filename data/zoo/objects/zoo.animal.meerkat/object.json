@@ -70,7 +70,8 @@
           5
         ]
       }
-    }
+    },
+    "dungImage": 72
   },
   "images": [
     {
@@ -432,6 +433,11 @@
       "path": "images/meerkat_eat_f05_d3.png",
       "x": -10,
       "y": -13
+    },
+    {
+      "path": "images/meerkat_dung.png",
+      "x": -2,
+      "y": -3
     }
   ],
   "strings": {

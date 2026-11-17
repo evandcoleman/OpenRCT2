@@ -140,10 +140,10 @@ TEST_F(ZooAnimalNeeds, HabitatNeedDriftsTowardTheEnclosuresScore)
     EXPECT_EQ(targets->habitat.overall, kExpected);
 
     const auto before = animal().habitat;
-    tick(kTenUpdates);
+    tickWithoutDung(kTenUpdates);
     EXPECT_EQ(animal().habitat, before - 10 * kHabitatDriftPerUpdate);
 
-    tick(kTenUpdates * 4);
+    tickWithoutDung(kTenUpdates * 4);
     EXPECT_EQ(animal().habitat, kExpected);
     EXPECT_EQ(animal().welfareBreakdown().contributions[static_cast<size_t>(AnimalNeed::habitat)],
               kExpected * kNeedWeights[static_cast<size_t>(AnimalNeed::habitat)] / 100);

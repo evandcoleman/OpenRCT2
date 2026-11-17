@@ -32,6 +32,7 @@ namespace OpenRCT2::Zoo
         constexpr int64_t kMaxSpacePerAnimal = 64;       // tiles
         constexpr int64_t kMaxEnrichmentWanted = 16;     // items
         constexpr int64_t kMaxFeedCostPerRation = 10000; // £1,000 a ration
+        constexpr uint64_t kMaxDungImage = 0xFFFF;       // a sanity bound; the image table check follows
 
         void LogError(IReadObjectContext* context, const std::string& message)
         {
@@ -228,6 +229,13 @@ namespace OpenRCT2::Zoo
         _species.feedCostPerRation = ReadRequired<money64>(context, properties, "feedCostPerRation", 0, kMaxFeedCostPerRation);
 
         _species.habitat = ReadHabitat(context, properties);
+        if (const auto* dung = FindMember(properties, "dungImage"); dung != nullptr)
+        {
+            if (dung->is_number_unsigned() && dung->get<uint64_t>() <= kMaxDungImage)
+                _species.dungImage = dung->get<uint32_t>();
+            else
+                context->LogWarning(ObjectError::invalidProperty, "Animal property 'dungImage' must be an image index.");
+        }
 
         const auto* footprint = FindMember(properties, "footprint");
         if (footprint != nullptr && footprint->is_array() && footprint->size() == 2 && footprint->at(0).is_number_unsigned()
@@ -261,6 +269,11 @@ namespace OpenRCT2::Zoo
         if (context->ShouldLoadImages() && GetImageTable().GetCount() < getRequiredImageCount())
         {
             context->LogError(ObjectError::badImageTable, "Animal object has fewer images than its animations use.");
+        }
+        if (context->ShouldLoadImages() && _species.dungImage.has_value() && *_species.dungImage >= GetImageTable().GetCount())
+        {
+            context->LogWarning(ObjectError::invalidProperty, "Animal property 'dungImage' is past the last image.");
+            _species.dungImage.reset();
         }
     }
 
@@ -312,6 +325,13 @@ namespace OpenRCT2::Zoo
             return frames.offset;
         const auto group = frames.frameOffsets[frame % frames.frameOffsets.size()];
         return frames.offset + group * kNumViews + (view % kNumViews);
+    }
+
+    ImageIndex AnimalObject::getDungImage() const
+    {
+        if (_baseImageIndex == kImageIndexUndefined || !_species.dungImage.has_value())
+            return kImageIndexUndefined;
+        return _baseImageIndex + *_species.dungImage;
     }
 
     ImageIndex AnimalObject::getImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const

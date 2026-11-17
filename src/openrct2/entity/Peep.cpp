@@ -174,6 +174,7 @@ namespace OpenRCT2
             case PeepState::watering:
             case PeepState::headingToInspection:
             case PeepState::feedingAnimals:
+            case PeepState::tendingEnclosure:
                 return true;
         }
         return false;
@@ -1375,7 +1376,8 @@ namespace OpenRCT2
             case PeepState::inspecting:
                 return { PeepActionDescriptionType::inspectingRide, currentRide };
             case PeepState::feedingAnimals:
-                // Zoo fork: a dedicated "Feeding animals" description comes with the M2 staff window.
+            case PeepState::tendingEnclosure:
+                // Zoo fork: dedicated "Feeding animals" / "Cleaning enclosure" descriptions come with the staff window.
                 return { PeepActionDescriptionType::walking };
         }
 

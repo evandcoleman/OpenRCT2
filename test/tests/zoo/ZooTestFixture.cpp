@@ -11,10 +11,14 @@
 
 #include <openrct2/GameState.h>
 #include <openrct2/OpenRCT2.h>
+#include <openrct2/entity/EntityList.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/PathElement.h>
+#include <openrct2/zoo/entity/Dung.h>
+
+#include <vector>
 
 namespace OpenRCT2::ZooTest
 {
@@ -57,6 +61,24 @@ namespace OpenRCT2::ZooTest
     {
         for (uint32_t i = 0; i < ticks; i++)
             gameStateUpdateLogic();
+    }
+
+    void ZooTestFixture::tickWithoutDung(uint32_t ticks)
+    {
+        for (uint32_t i = 0; i < ticks; i++)
+        {
+            gameStateUpdateLogic();
+            clearDung();
+        }
+    }
+
+    void ZooTestFixture::clearDung()
+    {
+        std::vector<Zoo::Dung*> piles;
+        for (auto* dung : EntityList<Zoo::Dung>())
+            piles.push_back(dung);
+        for (auto* dung : piles)
+            dung->remove(getGameState());
     }
 
     uint32_t ZooTestFixture::tickDays(uint32_t days)

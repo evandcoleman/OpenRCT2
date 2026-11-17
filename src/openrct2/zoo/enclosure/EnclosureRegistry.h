@@ -43,6 +43,8 @@ namespace OpenRCT2::Zoo
         bool operator==(const Enclosure&) const = default;
     };
 
+    [[nodiscard]] bool TileInEnclosure(const Enclosure& enclosure, const TileCoordsXY& tile);
+
     // Something that lives in an enclosure (an animal), as recompute sees it.
     struct Occupant
     {

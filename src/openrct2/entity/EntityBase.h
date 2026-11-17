@@ -24,6 +24,7 @@ namespace OpenRCT2
         balloon,
         duck,
         animal, // Zoo fork: id reserved for the zoo module's Animal, registered in EntityTypeRegistry (D-1300).
+        dung,   // Zoo fork: the zoo module's Dung (D-1408).
         count,
         null = 255
     };

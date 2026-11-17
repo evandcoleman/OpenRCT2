@@ -25,11 +25,13 @@
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
+#include "entity/Dung.h"
 #include "object/AnimalObject.h"
 #include "guest/GuestFear.h"
 #include "park/ZooParkChunk.h"
 #include "scripting/ScAnimal.hpp"
 #include "staff/ZookeeperStaffType.h"
+#include "welfare/DungLevel.h"
 #include "welfare/Habitat.h"
 #include "welfare/WelfareTargets.h"
 
@@ -92,6 +94,26 @@ namespace OpenRCT2::Zoo
             return it != headcounts.end() && it->enclosure == enclosure ? it->animals : 0;
         }
 
+        // One more pile where the animal stands, unless its pen or the park is already full of it.
+        void DropDung(GameState_t& gameState, const Animal& animal, const Enclosure& home, std::vector<EnclosureDung>& dung)
+        {
+            size_t total = 0;
+            for (const auto& count : dung)
+                total += count.piles;
+            auto it = std::lower_bound(dung.begin(), dung.end(), home.id, [](const EnclosureDung& d, EnclosureId id) {
+                return d.enclosure < id;
+            });
+            const size_t piles = it != dung.end() && it->enclosure == home.id ? it->piles : 0u;
+            if (piles >= home.tiles.size() || total >= kMaxDungInPark)
+                return;
+            if (Dung::create(gameState, animal.getLocation(), animal.speciesIndex, gameState.currentTicks) == nullptr)
+                return;
+            if (it != dung.end() && it->enclosure == home.id)
+                it->piles++;
+            else
+                dung.insert(it, { home.id, 1 });
+        }
+
         const AnimalObject* LookUpLoadedSpecies(ObjectEntryIndex index)
         {
             return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
@@ -128,8 +150,11 @@ namespace OpenRCT2::Zoo
         auto& zoo = GetZooState(gameState);
         const EnclosureMapView map;
         const auto headcounts = CountAnimalsByEnclosure();
+        auto dung = CountDungByEnclosure(zoo.enclosures);
         for (auto* animal : EntityList<Animal>())
         {
+            const auto* home = zoo.enclosures.get(animal->enclosure);
+            const auto piles = home == nullptr ? 0 : DungIn(dung, animal->enclosure);
             AnimalEnvironment env{ _speciesLookup(animal->speciesIndex),
                                    zoo.enclosures,
                                    map,
@@ -138,16 +163,21 @@ namespace OpenRCT2::Zoo
                                    HousematesOf(headcounts, animal->enclosure) };
             if (const auto* targets = zoo.findWelfareTargets(animal->enclosure, animal->speciesIndex))
             {
-                env.habitatTarget = targets->habitat.overall;
+                // Dung fouls the habitat (D-1408).
+                const auto penalty = DungPenalty(piles, home == nullptr ? 0 : home->tiles.size());
+                env.habitatTarget = static_cast<uint8_t>(std::max(0, targets->habitat.overall - penalty));
                 env.socialTarget = targets->social;
             }
             animal->update(env);
+            if (home != nullptr && animal->isHoused() && IsDungTick(gameState.currentTicks, animal->id))
+                DropDung(gameState, *animal, *home, dung);
         }
     }
 
     void ZooModule::registerEntityTypes(EntityTypeRegistry& entityTypes)
     {
         entityTypes.add(GetAnimalEntityTypeDescriptor());
+        entityTypes.add(GetDungEntityTypeDescriptor());
     }
 
     void ZooModule::registerStaffTypes(StaffTypeRegistry& staffTypes)

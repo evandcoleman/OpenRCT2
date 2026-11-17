@@ -400,7 +400,8 @@ namespace OpenRCT2::Zoo
                                    { "enrichmentItems", e.enrichmentItems },
                                    { "tilesPerAnimal", e.tilesPerAnimal },
                                    { "foliageTiles", e.foliageTiles },
-                                   { "species", SpeciesHabitatToJson(e.species) } });
+                                   { "species", SpeciesHabitatToJson(e.species) },
+                                   { "dung", e.dung } });
         }
         auto staff = json_t::array();
         for (const auto& s : f.staff)

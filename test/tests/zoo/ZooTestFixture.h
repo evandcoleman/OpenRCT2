@@ -43,6 +43,10 @@ namespace OpenRCT2::ZooTest
         void seed(uint32_t seed = kDefaultSeed);
 
         void tick(uint32_t ticks);
+        // Ticks with every dung pile removed after each tick: for tests of needs or viewing that
+        // must not depend on how dirty their gateless pens get (D-1408).
+        void tickWithoutDung(uint32_t ticks);
+        void clearDung();
 
         // Ticks until `days` day-boundary transitions have happened; returns the ticks run.
         uint32_t tickDays(uint32_t days);

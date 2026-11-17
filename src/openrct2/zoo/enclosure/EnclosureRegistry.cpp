@@ -143,6 +143,11 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    bool TileInEnclosure(const Enclosure& enclosure, const TileCoordsXY& tile)
+    {
+        return std::binary_search(enclosure.tiles.begin(), enclosure.tiles.end(), tile, TileOrder{});
+    }
+
     EnclosureRegistry::EnclosureRegistry(std::vector<Enclosure> enclosures, uint16_t nextId)
         : _enclosures(std::move(enclosures))
         , _nextId(nextId)

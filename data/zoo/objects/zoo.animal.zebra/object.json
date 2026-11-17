@@ -70,7 +70,8 @@
           5
         ]
       }
-    }
+    },
+    "dungImage": 72
   },
   "images": [
     {
@@ -432,6 +433,11 @@
       "path": "images/zebra_eat_f05_d3.png",
       "x": -31,
       "y": -42
+    },
+    {
+      "path": "images/zebra_dung.png",
+      "x": -4,
+      "y": -5
     }
   ],
   "strings": {

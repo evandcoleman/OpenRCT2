@@ -1,0 +1,76 @@
+"""Add a dung-pile sprite to each packaged animal object (M5, D-1408).
+
+Run after package_parkobj.py, which rewrites the image list: appends `images/<asset>_dung.png` as the
+object's last image and records its index as `properties.dungImage`. The pile is drawn from a small
+hand-made mask (no render), sized per species, and snapped to the game palette. Idempotent.
+
+    python3 -I tools/zoo-art/make_dung.py data/zoo/objects/zoo.animal.capybara [...]
+"""
+
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zoo_common as zc  # noqa: E402
+import zoo_palette as zp  # noqa: E402
+
+# '.' clear, 'o' outline, 'b' body, 'h' highlight. The bottom row sits on the ground point.
+MASKS = {
+    1: ("..oo.",
+        ".obho",
+        "obbbo",
+        "ooooo"),
+    2: ("..oo...",
+        ".obho..",
+        "obbbbo.",
+        "obbhbbo",
+        "ooooooo"),
+    3: ("...ooo...",
+        "..obhbo..",
+        ".obbbbbo.",
+        "obbbhbbbo",
+        "obbbbbbbo",
+        "ooooooooo"),
+}
+COLOURS = {"o": (58, 38, 20), "b": (104, 70, 38), "h": (150, 112, 64)}
+PILE_SIZE = {"capybara": 2, "flamingo": 1, "giant_tortoise": 2, "meerkat": 1, "zebra": 3}
+
+
+def draw(mask: tuple) -> tuple:
+    rows = []
+    for line in mask:
+        row = bytearray()
+        for ch in line:
+            row += bytes((*zp.nearest_rgb(COLOURS[ch]), 255)) if ch in COLOURS else bytes(4)
+        rows.append(bytes(row))
+    return len(mask[0]), len(mask), rows
+
+
+def add_dung(object_dir: str) -> None:
+    path = os.path.join(object_dir, "object.json")
+    obj = json.load(open(path))
+    asset = obj["id"].split(".")[-1]
+    width, height, rows = draw(MASKS[PILE_SIZE.get(asset, 2)])
+    name = f"images/{asset}_dung.png"
+    zc.write_png(os.path.join(object_dir, name), width, height, rows)
+
+    images = [e for e in obj["images"] if e.get("path") != name]
+    images.append({"path": name, "x": -(width // 2), "y": -(height - 1)})
+    obj["images"] = images
+    obj["properties"]["dungImage"] = len(images) - 1
+    with open(path, "w") as fh:
+        fh.write(json.dumps(obj, indent=2) + "\n")
+    print(f"dung image {len(images) - 1} -> {object_dir}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("objects", nargs="+")
+    for object_dir in ap.parse_args().objects:
+        add_dung(object_dir)
+
+
+if __name__ == "__main__":
+    main()

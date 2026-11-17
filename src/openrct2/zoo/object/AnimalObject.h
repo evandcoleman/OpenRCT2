@@ -15,6 +15,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -78,6 +79,7 @@ namespace OpenRCT2::Zoo
         uint8_t footprintX{ 1 };        // tiles
         uint8_t footprintY{ 1 };        // tiles
         HabitatPreferences habitat;
+        std::optional<uint32_t> dungImage; // relative image of a dung pile (D-1408); none draws nothing
     };
 
     /**
@@ -108,6 +110,8 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] uint32_t getRelativeImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const;
         // Absolute image index once loaded with images, otherwise kImageIndexUndefined.
         [[nodiscard]] ImageIndex getImage(AnimalAnimation animation, uint8_t frame, uint8_t view) const;
+        // Absolute image of the species' dung pile, or kImageIndexUndefined.
+        [[nodiscard]] ImageIndex getDungImage() const;
 
     private:
         AnimalSpecies _species;

@@ -139,6 +139,7 @@ TEST_F(ZooGuestViewing, FinishingRaisesHappinessTargetBySatisfaction)
 {
     buildViewingPark();
     ASSERT_TRUE(tickUntilViewing());
+    clearDung(); // a dirty pen lowers satisfaction (D-1408): not what these tests measure
     animal().welfare = Animal::kMaxNeed; // needs decay may have run while the guest walked up
     guest().happinessTarget = kStartHappinessTarget;
 
@@ -198,6 +199,7 @@ TEST_F(ZooGuestViewing, LowWelfareGivesNonPositiveSatisfaction)
 {
     buildViewingPark();
     ASSERT_TRUE(tickUntilViewing());
+    clearDung(); // a dirty pen lowers satisfaction (D-1408): not what these tests measure
     animal().fullness = 0;
     animal().welfare = 0;
     guest().happinessTarget = kStartHappinessTarget;
@@ -216,6 +218,7 @@ TEST_F(ZooGuestViewing, HappyAnimalsGiveAHappyThought)
 {
     buildViewingPark();
     ASSERT_TRUE(tickUntilViewing());
+    clearDung(); // a dirty pen lowers satisfaction (D-1408): not what these tests measure
     animal().welfare = 255;
 
     GuestFinishViewing(guest());
@@ -227,6 +230,7 @@ TEST_F(ZooGuestViewing, MiserableAnimalsGiveAnUnhappyThought)
 {
     buildViewingPark();
     ASSERT_TRUE(tickUntilViewing());
+    clearDung(); // a dirty pen lowers satisfaction (D-1408): not what these tests measure
     animal().welfare = kGuestSadWelfare - 1;
 
     GuestFinishViewing(guest());
@@ -238,6 +242,7 @@ TEST_F(ZooGuestViewing, MiddlingWelfareGivesNoThought)
 {
     buildViewingPark();
     ASSERT_TRUE(tickUntilViewing());
+    clearDung(); // a dirty pen lowers satisfaction (D-1408): not what these tests measure
     animal().welfare = kGuestSadWelfare;
 
     GuestFinishViewing(guest());
@@ -307,6 +312,7 @@ TEST_F(ZooGuestViewing, EnclosureRemovedMidViewGivesNoEffect)
 {
     buildViewingPark();
     ASSERT_TRUE(tickUntilViewing());
+    clearDung(); // a dirty pen lowers satisfaction (D-1408): not what these tests measure
     animal().remove(gameState());
     guest().happinessTarget = kStartHappinessTarget;
 

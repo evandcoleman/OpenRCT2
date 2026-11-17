@@ -141,11 +141,6 @@ namespace OpenRCT2::Zoo
         {
             return static_cast<uint8_t>(std::min<int32_t>(value + amount, Animal::kMaxNeed));
         }
-
-        bool TileInEnclosure(const Enclosure& enclosure, const TileCoordsXY& tile)
-        {
-            return std::binary_search(enclosure.tiles.begin(), enclosure.tiles.end(), tile, TileOrder{});
-        }
     } // namespace
 
     Animal* Animal::create(GameState_t& gameState, const CoordsXYZ& position, ObjectEntryIndex species, EnclosureId enclosure)

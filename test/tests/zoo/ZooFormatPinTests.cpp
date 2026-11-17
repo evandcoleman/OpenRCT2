@@ -46,7 +46,7 @@ namespace
     constexpr const char* kChecksumAtLoad = "d576e07c4472121f";
     constexpr const char* kChecksumAfter500Ticks = "2f708caec075eb7d";
     // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
-    constexpr const char* kEntitiesChunkHash = "f036860affbb233d";
+    constexpr const char* kEntitiesChunkHash = "d04f62f35e62537e";
 
     std::string FormatPinPath()
     {
@@ -126,7 +126,8 @@ TEST(ZooFormatPinIds, EntityTypeIdsAreFixed)
     EXPECT_EQ(EnumValue(EntityType::balloon), 11);
     EXPECT_EQ(EnumValue(EntityType::duck), 12);
     EXPECT_EQ(EnumValue(EntityType::animal), 13);
-    EXPECT_EQ(EnumValue(EntityType::count), 14);
+    EXPECT_EQ(EnumValue(EntityType::dung), 14);
+    EXPECT_EQ(EnumValue(EntityType::count), 15);
     EXPECT_EQ(EnumValue(EntityType::null), 255);
 }
 

@@ -29,10 +29,17 @@ namespace OpenRCT2::Zoo
 
         bool UpdateZookeeperState(Staff& keeper)
         {
-            if (keeper.state != PeepState::feedingAnimals)
-                return false;
-            ZookeeperBehaviour::updateFeeding(keeper);
-            return true;
+            switch (keeper.state)
+            {
+                case PeepState::feedingAnimals:
+                    ZookeeperBehaviour::updateFeeding(keeper);
+                    return true;
+                case PeepState::tendingEnclosure:
+                    ZookeeperBehaviour::updateTending(keeper);
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         const StaffTypeDescriptor kZookeeper{

@@ -75,6 +75,7 @@ namespace OpenRCT2::Zoo
         // M5: foliage tiles, and per resident species its habitat score and social target.
         uint16_t foliageTiles{};
         std::vector<ZooSimSpeciesHabitatRow> species;
+        uint16_t dung{}; // piles lying in the pen (D-1408)
     };
 
     struct ZooSimStaffRow

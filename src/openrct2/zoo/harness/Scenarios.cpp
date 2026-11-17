@@ -148,23 +148,24 @@ namespace OpenRCT2::Zoo
             return builder.entranceFee(options.entranceFee).openPark().finish();
         }
 
-        constexpr ScenarioOptions kM1Defaults{ kM1Animals, kM1Keepers, kM1EntranceFee, kM1Troughs, kM1EnrichmentItems, 5, false };
-
         constexpr ScenarioOptions With(ScenarioOptions options, auto&& change)
         {
             change(options);
             return options;
         }
 
+        // Every pen has a gate on its east panel so keepers can go in and clean (D-1409).
+        constexpr ScenarioOptions kM1Defaults = With(
+            ScenarioOptions{ kM1Animals, kM1Keepers, kM1EntranceFee, kM1Troughs, kM1EnrichmentItems, 5, false },
+            [](ScenarioOptions& o) { o.gate = true; });
+
         // M5 species pens: each species' habitat (data/zoo/objects/zoo.animal.*/object.json) met in full.
-        // Foliage covers the species' foliageDensity of the 25 tiles, rounded up. Every M5 pen has a gate
-        // so keepers can go in and clean.
-        constexpr ScenarioOptions kM5Defaults = With(kM1Defaults, [](ScenarioOptions& o) { o.gate = true; });
-        constexpr ScenarioOptions kM5Capybara = With(kM5Defaults, [](ScenarioOptions& o) {
+        // Foliage covers the species' foliageDensity of the 25 tiles, rounded up.
+        constexpr ScenarioOptions kM5Capybara = With(kM1Defaults, [](ScenarioOptions& o) {
             o.foliageItems = 10;
             o.ponds = 1;
         });
-        constexpr ScenarioOptions kM5Flamingo = With(kM5Defaults, [](ScenarioOptions& o) {
+        constexpr ScenarioOptions kM5Flamingo = With(kM1Defaults, [](ScenarioOptions& o) {
             o.species = "zoo.animal.flamingo";
             o.surface = kSandSurfaceObject;
             o.troughs = 0;
@@ -172,20 +173,20 @@ namespace OpenRCT2::Zoo
             o.foliageItems = 3;
             o.ponds = 2;
         });
-        constexpr ScenarioOptions kM5Tortoise = With(kM5Defaults, [](ScenarioOptions& o) {
+        constexpr ScenarioOptions kM5Tortoise = With(kM1Defaults, [](ScenarioOptions& o) {
             o.species = "zoo.animal.giant_tortoise";
             o.animals = 2;
             o.fence = kSteelFenceObject;
             o.foliageItems = 8;
         });
-        constexpr ScenarioOptions kM5Meerkat = With(kM5Defaults, [](ScenarioOptions& o) {
+        constexpr ScenarioOptions kM5Meerkat = With(kM1Defaults, [](ScenarioOptions& o) {
             o.species = "zoo.animal.meerkat";
             o.animals = 4;
             o.surface = kSandSurfaceObject;
             o.enrichmentItems = 2;
             o.foliageItems = 3;
         });
-        constexpr ScenarioOptions kM5Zebra = With(kM5Defaults, [](ScenarioOptions& o) {
+        constexpr ScenarioOptions kM5Zebra = With(kM1Defaults, [](ScenarioOptions& o) {
             o.species = "zoo.animal.zebra";
             o.fence = kSteelFenceObject;
             o.foliageItems = 7;

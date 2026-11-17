@@ -19,7 +19,7 @@ namespace OpenRCT2
     struct ObjectRepositoryItem;
 
     // Current version that is saved. The zoo fork owns its version line from 64 (D-112).
-    constexpr uint32_t kParkFileCurrentVersion = 64;
+    constexpr uint32_t kParkFileCurrentVersion = 65;
 
     // The minimum version that is forwards compatible with the current version. 64, so builds
     // that predate animals refuse these saves instead of silently dropping them (D-112).
@@ -67,6 +67,8 @@ namespace OpenRCT2
     constexpr uint16_t kExtendedColoursGoldVersion = 63;
     // Animal entities in the entities chunk, and sim-module chunks after the core ones (zoo fork).
     constexpr uint16_t kAnimalEntitiesVersion = 64;
+    // Dung entities after the animals in the entities chunk (zoo fork, D-1408).
+    constexpr uint16_t kDungEntitiesVersion = 65;
 
     class ParkFileExporter
     {

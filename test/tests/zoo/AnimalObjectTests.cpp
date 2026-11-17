@@ -152,7 +152,8 @@ TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)
 
     constexpr uint32_t kExpected = (8 + 4 + 6) * AnimalObject::kNumViews;
     EXPECT_EQ(animal->getRequiredImageCount(), kExpected);
-    EXPECT_EQ(animal->GetImageTable().GetCount(), kExpected);
+    // Plus the dung pile after the frames (D-1408).
+    EXPECT_EQ(animal->GetImageTable().GetCount(), kExpected + 1);
 }
 
 TEST_F(ZooAnimalObject, RepositoryFindsInstalledCapybara)
@@ -232,7 +233,7 @@ TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
         ASSERT_NE(object, nullptr);
         auto* animal = static_cast<AnimalObject*>(object.get());
-        EXPECT_EQ(animal->GetImageTable().GetCount(), animal->getRequiredImageCount());
+        EXPECT_EQ(animal->GetImageTable().GetCount(), animal->getRequiredImageCount() + 1); // + dung pile
         EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
         EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());
     }

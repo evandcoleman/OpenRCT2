@@ -21,6 +21,7 @@
 #include "../ZooState.h"
 #include "../enclosure/EnclosureRegistry.h"
 #include "../entity/Animal.h"
+#include "../welfare/DungLevel.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -119,7 +120,20 @@ namespace OpenRCT2::Zoo
             zoo.enclosures, headcounts, { here.x, here.y },
             [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); });
         if (!target.has_value())
-            return keeper.doMiscPathFinding();
+        {
+            const auto dung = CountDungByEnclosure(zoo.enclosures);
+            const auto gate = FindGateToClean(
+                zoo.enclosures, dung, { here.x, here.y },
+                [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); });
+            if (!gate.has_value())
+                return keeper.doMiscPathFinding();
+            if (gate->pathTile == here)
+            {
+                startTending(keeper, *gate);
+                return false;
+            }
+            return headToward(keeper, here, gate->pathTile);
+        }
 
         const auto& feedPoint = *zoo.enclosures.get(*target)->feedPoint;
         if (feedPoint.pathTile == here)
@@ -127,8 +141,12 @@ namespace OpenRCT2::Zoo
             startFeeding(keeper, feedPoint.edge);
             return false;
         }
+        return headToward(keeper, here, feedPoint.pathTile);
+    }
 
-        const auto direction = PathFinding::ChooseDirection(here, feedPoint.pathTile, keeper, false, RideId::GetNull());
+    bool ZookeeperBehaviour::headToward(Staff& keeper, const TileCoordsXYZ& here, const TileCoordsXYZ& goal)
+    {
+        const auto direction = PathFinding::ChooseDirection(here, goal, keeper, false, RideId::GetNull());
         if (direction == kInvalidDirection)
         {
             // No route (path edited, or the goal is on another level): wander and retry from the next tile.
