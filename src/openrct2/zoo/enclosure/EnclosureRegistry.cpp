@@ -10,6 +10,7 @@
 #include "EnclosureRegistry.h"
 
 #include <algorithm>
+#include <limits>
 #include <map>
 
 namespace OpenRCT2::Zoo
@@ -62,6 +63,66 @@ namespace OpenRCT2::Zoo
             return regions;
         }
 
+        uint16_t SaturatingAdd(uint16_t a, uint16_t b)
+        {
+            const auto sum = static_cast<uint32_t>(a) + b;
+            return static_cast<uint16_t>(std::min<uint32_t>(sum, std::numeric_limits<uint16_t>::max()));
+        }
+
+        // The view edge whose path tile is closest to the region's centroid; ties go to the
+        // first edge in sorted order. Integer maths (scaled by the tile count) so it is exact.
+        std::optional<ViewEdge> ChooseFeedPoint(const std::vector<TileCoordsXY>& tiles, const std::vector<ViewEdge>& edges)
+        {
+            if (tiles.empty() || edges.empty())
+                return std::nullopt;
+            const auto n = static_cast<int64_t>(tiles.size());
+            int64_t sumX = 0;
+            int64_t sumY = 0;
+            for (const auto& tile : tiles)
+            {
+                sumX += tile.x;
+                sumY += tile.y;
+            }
+            const auto distance = [&](const ViewEdge& edge) {
+                const auto dx = n * edge.pathTile.x - sumX;
+                const auto dy = n * edge.pathTile.y - sumY;
+                return dx * dx + dy * dy;
+            };
+            // min_element keeps the first of equal elements.
+            return *std::min_element(
+                edges.begin(), edges.end(), [&](const ViewEdge& a, const ViewEdge& b) { return distance(a) < distance(b); });
+        }
+
+        Enclosure MakeEnclosure(EnclosureId id, RegionResult&& detected, uint16_t foodStock)
+        {
+            auto feedPoint = ChooseFeedPoint(detected.tiles, detected.viewEdges);
+            return { id, std::move(detected.tiles), std::move(detected.viewEdges), feedPoint, foodStock };
+        }
+
+        void CarryOverAbsorbedFood(
+            const std::vector<Enclosure>& previous, const std::vector<Region>& regions, std::vector<Enclosure>& next)
+        {
+            // An enclosure that kept no region of its own (absorbed in a merge) hands its stock
+            // to the first region its occupants now live in. Dissolved enclosures lose theirs.
+            for (const auto& old : previous)
+            {
+                if (old.foodStock == 0)
+                    continue;
+                const auto kept = std::any_of(
+                    regions.begin(), regions.end(), [&](const Region& r) { return r.assigned == old.id; });
+                if (kept)
+                    continue;
+                const auto heir = std::find_if(regions.begin(), regions.end(), [&](const Region& r) {
+                    return std::binary_search(r.previousIds.begin(), r.previousIds.end(), old.id);
+                });
+                if (heir == regions.end())
+                    continue;
+                auto target = std::find_if(
+                    next.begin(), next.end(), [&](const Enclosure& e) { return e.id == heir->assigned; });
+                target->foodStock = SaturatingAdd(target->foodStock, old.foodStock);
+            }
+        }
+
         // Largest unassigned region holding an occupant of `id`; ties go to the earlier region.
         Region* PreferredRegion(std::vector<Region>& regions, EnclosureId id)
         {
@@ -92,7 +153,7 @@ namespace OpenRCT2::Zoo
         if (!detected.enclosed)
             return std::nullopt;
         const auto id = allocateId();
-        _enclosures.push_back({ id, std::move(detected.tiles), std::move(detected.viewEdges) });
+        _enclosures.push_back(MakeEnclosure(id, std::move(detected), 0));
         return id;
     }
 
@@ -120,11 +181,34 @@ namespace OpenRCT2::Zoo
         {
             for (auto index : region.occupants)
                 assignments[index] = region.assigned;
-            next.push_back({ region.assigned, std::move(region.detected.tiles), std::move(region.detected.viewEdges) });
+            const auto* previous = get(region.assigned);
+            next.push_back(MakeEnclosure(region.assigned, std::move(region.detected), previous ? previous->foodStock : 0));
         }
+        CarryOverAbsorbedFood(_enclosures, regions, next);
         std::sort(next.begin(), next.end(), [](const Enclosure& a, const Enclosure& b) { return a.id < b.id; });
         _enclosures = std::move(next);
         return assignments;
+    }
+
+    void EnclosureRegistry::addFood(EnclosureId id, uint16_t rations)
+    {
+        if (auto* enclosure = find(id))
+            enclosure->foodStock = SaturatingAdd(enclosure->foodStock, rations);
+    }
+
+    bool EnclosureRegistry::consumeFood(EnclosureId id)
+    {
+        auto* enclosure = find(id);
+        if (enclosure == nullptr || enclosure->foodStock == 0)
+            return false;
+        enclosure->foodStock--;
+        return true;
+    }
+
+    Enclosure* EnclosureRegistry::find(EnclosureId id)
+    {
+        auto it = std::find_if(_enclosures.begin(), _enclosures.end(), [id](const Enclosure& e) { return e.id == id; });
+        return it == _enclosures.end() ? nullptr : &*it;
     }
 
     const Enclosure* EnclosureRegistry::get(EnclosureId id) const

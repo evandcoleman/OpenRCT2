@@ -43,6 +43,14 @@ namespace OpenRCT2::Zoo
         const AnimalObject* species{}; // null when the species object is not loaded
         EnclosureRegistry& enclosures;
         const IEnclosureMapView& map;
+        uint32_t currentTicks{}; // staggers the 128-tick needs update across animals
+    };
+
+    enum class WalkResult : uint8_t
+    {
+        moving,
+        arrived,
+        blocked,
     };
 
     /**
@@ -91,8 +99,14 @@ namespace OpenRCT2::Zoo
         void updateAnimation(const AnimalObject& species);
         void startIdle();
         void startRoaming(const AnimalEnvironment& env);
-        // Moves up to walkSpeed units toward destination. True on arrival or when stuck.
-        bool walkTowardDestination(const AnimalEnvironment& env);
+        // Needs decay once every 128 ticks, staggered by entity id. M1: welfare = fullness.
+        void updateNeeds(const AnimalEnvironment& env);
+        // Heads for the feed point when hungry and its enclosure has food. True if it did.
+        bool tryStartFeeding(const AnimalEnvironment& env);
+        void updateGoingToFood(const AnimalEnvironment& env);
+        void updateEating(const AnimalEnvironment& env);
+        // Moves up to walkSpeed units toward destination, one axis per tick.
+        WalkResult walkTowardDestination(const AnimalEnvironment& env);
         bool canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to, Direction direction) const;
     };
     static_assert(sizeof(Animal) <= 512, "Animal must fit in an entity slot (Entity_t is 512 bytes)");

@@ -23,6 +23,10 @@ namespace OpenRCT2::Zoo
         EnclosureId id;
         std::vector<TileCoordsXY> tiles;  // row-major sorted
         std::vector<ViewEdge> viewEdges; // sorted, see ViewEdge
+        // Where keepers drop food and animals eat: the view edge closest to the centroid
+        // (first in sorted order on a tie). None when no footpath touches the fence.
+        std::optional<ViewEdge> feedPoint;
+        uint16_t foodStock{}; // rations waiting at the feed point
     };
 
     // Something that lives in an enclosure (an animal), as recompute sees it.
@@ -56,6 +60,11 @@ namespace OpenRCT2::Zoo
         std::vector<EnclosureId> recompute(
             const IEnclosureMapView& view, std::span<const Occupant> occupants, const DetectorOptions& options = {});
 
+        // Adds rations to an enclosure's stock (saturating). Ignored for unknown ids.
+        void addFood(EnclosureId id, uint16_t rations);
+        // Takes one ration; false when the stock is empty or the id is unknown.
+        bool consumeFood(EnclosureId id);
+
         [[nodiscard]] const Enclosure* get(EnclosureId id) const;
         [[nodiscard]] std::optional<EnclosureId> findByTile(const TileCoordsXY& tile) const;
         // Sorted by id.
@@ -66,6 +75,7 @@ namespace OpenRCT2::Zoo
 
     private:
         EnclosureId allocateId();
+        Enclosure* find(EnclosureId id);
 
         std::vector<Enclosure> _enclosures;
         uint16_t _nextId{};

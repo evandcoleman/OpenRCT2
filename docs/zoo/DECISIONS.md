@@ -341,6 +341,22 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   permission needs a new name, string and group-file migration for no M1 benefit; a stale registry would
   accept placement into a region whose fence was removed earlier in the same tick.
 
+- **D-507 (2026-11-16):** Food need and eating (step 9). The feed point is the view edge whose path tile
+  is closest to the region centroid, computed in exact integer maths scaled by the tile count, first in
+  sorted order on a tie, and absent (`std::optional`) when no footpath touches the fence; animals then never
+  get hungry-walking, they just starve. It is recomputed whenever the enclosure is. `foodStock` follows
+  identity: the region keeping an id keeps its stock, a new split-off enclosure starts at 0, an enclosure
+  absorbed in a merge hands its stock to the first region its occupants moved to, and a dissolved one loses
+  it. Needs update when `(currentTicks & 127) == (id & 127)` (ZooModule passes `currentTicks` in
+  `AnimalEnvironment`). Idle or roaming animals with `fullness < hungryThreshold`, stock and a feed point walk
+  to the feed tile, standing a quarter tile in from the fence; they eat for two loops of the `eat`
+  animation and take the ration when the meal ends (no gain if the stock ran dry meanwhile). They give up and
+  idle if the stock empties, the feed point moves, or the walk is blocked. — alternatives: per-animal
+  reserved rations; stagger by list index like guests; splitting stock by area on a split. — why: id
+  stagger survives list reordering and removal, so it stays deterministic across save/load; taking the
+  ration at the end is the simplest rule that never double-books a ration; split-by-area adds rounding
+  rules for no M1 benefit, since keepers refill per animal anyway.
+
 ## Orchestrator decisions
 
 - **D-401 (2026-11-16): B-301 resolution. Occupied enclosures count as park attractions for park rating and guest generation.** We add a generic core hook, an `ISimModule` "attraction contribution" with a count and a value. `ParkCalculateParkRating` and the guest-generation probability sum it alongside rides. The zoo module reports one attraction per enclosure with ≥1 animal, valued by species appeal × welfare. — alternatives: (a) keep a placeholder ride in harness parks; (b) seed the park rating or guest count in the harness; (c) relax the harness invariants to relative-only. — why: a zoo with no rides must attract guests, or the game does not work. A generic hook keeps the core reusable for water park and ski resort. (a) and (b) would hide the real gameplay gap. It lands with M1 step 11 (guest viewing), before the step 13 golden test.

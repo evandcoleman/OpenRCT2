@@ -76,7 +76,7 @@ namespace OpenRCT2::Zoo
         const EnclosureMapView map;
         for (auto* animal : EntityList<Animal>())
         {
-            const AnimalEnvironment env{ _speciesLookup(animal->speciesIndex), zoo.enclosures, map };
+            const AnimalEnvironment env{ _speciesLookup(animal->speciesIndex), zoo.enclosures, map, gameState.currentTicks };
             animal->update(env);
         }
     }

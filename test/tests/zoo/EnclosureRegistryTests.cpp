@@ -117,6 +117,77 @@ TEST(ZooEnclosureRegistry, OpenedOrEmptyEnclosuresDissolve)
     EXPECT_TRUE(assignment[0].IsNull());
 }
 
+TEST(ZooEnclosureRegistry, FeedPointIsViewEdgeClosestToCentroid)
+{
+    // 4x3 region (x 4..7, y 4..6): centroid (5.5, 5). Path tiles (5,3) and (5,7) tie at
+    // squared distance 4.25; (8,5) is 6.25.
+    FakeEnclosureMapView view(16, 12);
+    view.fenceRect({ 4, 4 }, { 7, 6 });
+    for (int32_t x = 3; x <= 8; x++)
+        view.path({ x, 3 });
+    view.path({ 8, 5 }).path({ 5, 7 }).path({ 6, 7 });
+    EnclosureRegistry registry;
+    const auto id = registry.createForRegion(view, { 5, 5 });
+    ASSERT_TRUE(id.has_value());
+
+    const auto& feedPoint = registry.get(*id)->feedPoint;
+    ASSERT_TRUE(feedPoint.has_value());
+    // Ties go to the first view edge in sorted order (the y = 3 row first). The edge points
+    // from the path tile into the enclosure (+y).
+    EXPECT_EQ(TileCoordsXY(feedPoint->pathTile), TileCoordsXY(5, 3));
+    EXPECT_EQ(feedPoint->edge, kNorth);
+
+    // Without the y = 3 row, (5,7) wins although (8,5) sorts first.
+    FakeEnclosureMapView fewerPaths(16, 12);
+    fewerPaths.fenceRect({ 4, 4 }, { 7, 6 });
+    fewerPaths.path({ 8, 5 }).path({ 5, 7 }).path({ 6, 7 });
+    EnclosureRegistry other;
+    const auto otherId = other.createForRegion(fewerPaths, { 5, 5 });
+    ASSERT_TRUE(other.get(*otherId)->feedPoint.has_value());
+    EXPECT_EQ(TileCoordsXY(other.get(*otherId)->feedPoint->pathTile), TileCoordsXY(5, 7));
+
+    // No adjacent path: no feed point.
+    FakeEnclosureMapView noPath(16, 12);
+    noPath.fenceRect({ 4, 4 }, { 7, 6 });
+    EnclosureRegistry none;
+    const auto noneId = none.createForRegion(noPath, { 5, 5 });
+    EXPECT_FALSE(none.get(*noneId)->feedPoint.has_value());
+}
+
+TEST(ZooEnclosureRegistry, FoodStockFollowsEnclosureIdentity)
+{
+    FakeEnclosureMapView view(12, 8);
+    view.fenceRect({ 2, 2 }, { 7, 4 });
+    EnclosureRegistry registry;
+    ASSERT_EQ(registry.createForRegion(view, { 2, 3 }), Id(0));
+    registry.addFood(Id(0), 5);
+    EXPECT_EQ(registry.get(Id(0))->foodStock, 5);
+
+    // Split: the part keeping the id keeps the stock; the new enclosure starts empty.
+    for (int32_t y = 2; y <= 4; y++)
+        view.wall({ 3, y }, kEast);
+    const std::vector<Occupant> split = { { Id(0), { 2, 3 } }, { Id(0), { 6, 3 } } };
+    registry.recompute(view, split);
+    EXPECT_EQ(registry.get(Id(0))->foodStock, 5);
+    EXPECT_EQ(registry.get(Id(1))->foodStock, 0);
+
+    // Merge: the surviving (lowest) id receives the absorbed enclosure's stock.
+    registry.addFood(Id(1), 3);
+    FakeEnclosureMapView merged(12, 8);
+    merged.fenceRect({ 2, 2 }, { 7, 4 });
+    const std::vector<Occupant> both = { { Id(1), { 6, 3 } }, { Id(0), { 2, 3 } } };
+    registry.recompute(merged, both);
+    ASSERT_EQ(registry.all().size(), 1u);
+    EXPECT_EQ(registry.get(Id(0))->foodStock, 8);
+
+    // Eating takes one ration at a time and never goes below zero.
+    for (int32_t i = 0; i < 8; i++)
+        EXPECT_TRUE(registry.consumeFood(Id(0)));
+    EXPECT_FALSE(registry.consumeFood(Id(0)));
+    EXPECT_EQ(registry.get(Id(0))->foodStock, 0);
+    EXPECT_FALSE(registry.consumeFood(Id(7)));
+}
+
 class ZooEnclosureMap : public ZooTestFixture
 {
 protected:
