@@ -283,3 +283,8 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 - **D-205 (2026-11-16):** Fence M1 art is two images (`panel_x` = image 0, `panel_y` = image 1) anchored at tile-local (2,1) and
   (0,0), matching the paint offsets in `Paint.Wall.cpp`, wall height 3 (24 units). — alternatives: full 6-image slope set.
   — why: `isAllowedOnSlope: false` in M1.
+
+## Orchestrator decisions
+
+- **D-401 (2026-11-16): B-301 resolution. Occupied enclosures count as park attractions for park rating and guest generation.** We add a generic core hook, an `ISimModule` "attraction contribution" with a count and a value. `ParkCalculateParkRating` and the guest-generation probability sum it alongside rides. The zoo module reports one attraction per enclosure with ≥1 animal, valued by species appeal × welfare. — alternatives: (a) keep a placeholder ride in harness parks; (b) seed the park rating or guest count in the harness; (c) relax the harness invariants to relative-only. — why: a zoo with no rides must attract guests, or the game does not work. A generic hook keeps the core reusable for water park and ski resort. (a) and (b) would hide the real gameplay gap. It lands with M1 step 11 (guest viewing), before the step 13 golden test.
+- **D-402 (2026-11-16): B-002 (encrypted `.sea` / possibly-original `.sv6` files in upstream test data) is left in place for now.** They came from upstream and we didn't add them. Removal is in PLAN's proposed-removal list, for the owner to decide. — why: deleting upstream test fixtures overnight breaks existing tests for no gameplay gain.
