@@ -11,6 +11,9 @@
 
 #include <filesystem>
 #include <memory>
+#include <openrct2/interface/ScreenCoords.hpp>
+#include <openrct2/world/Location.hpp>
+#include <optional>
 #include <string>
 
 namespace OpenRCT2::Ui::Windows::Showcase
@@ -25,9 +28,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
     };
 
     void Log(const std::string& message);
+    // Where a world position appears on the screen through the main view; nullopt without one.
+    std::optional<ScreenCoordsXY> WorldToScreen(const CoordsXYZ& world);
     // Saves the current frame as `outDir/name`; logs the result.
     void SaveScreenshot(const std::filesystem::path& outDir, const std::string& name);
 
     // ZOO_UI_SHOWCASE_TOUR=m8 (PLAN M8 step 10): the rides-off and legacy-off walk.
     std::unique_ptr<ITour> CreateM8Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m9 (M9 step 10): the lifecycle windows, a sale and a birth.
+    std::unique_ptr<ITour> CreateM9Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

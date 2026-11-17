@@ -495,7 +495,11 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 - **Acceptance:** no ride construction is reachable in UI (screenshot walk), and rides in old saves
   still simulate (test).
 
-### M9 — Breeding & lifecycle
+### M9 — Breeding & lifecycle (done, 2026-11-17)
+- **Status:** done. Decisions D-1901..D-1912; plan `docs/plans/2026-11-17-zoo-m9.md`; screenshots
+  `docs/zoo/screenshots/m9-*.png`. Approved calls: a compressed life pace, deaths from old age only, trading as
+  selling, a breeding switch per enclosure. Three-year harness runs (`ZooLifecycleHarness.*`, seeds 1-3) hold
+  invariants L1-L6.
 - **Scope:** age, sex, maturity, pregnancy, juveniles (scaled sprites), old age/death, trading
   animals.
 - **Acceptance:** harness population trajectories within bounds over 3 in-game years, and

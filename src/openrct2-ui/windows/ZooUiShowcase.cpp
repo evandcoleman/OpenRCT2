@@ -78,19 +78,6 @@ namespace OpenRCT2::Ui::Windows
             return nullptr;
         }
 
-        // Where a world point appears on screen in the main window's viewport.
-        std::optional<ScreenCoordsXY> WorldToScreen(const CoordsXYZ& world)
-        {
-            auto* main = WindowGetMain();
-            if (main == nullptr || main->viewport == nullptr)
-                return std::nullopt;
-            const auto& vp = *main->viewport;
-            const auto projected = Translate3DTo2DWithZ(vp.rotation, world);
-            const ScreenCoordsXY relative{ vp.zoom.ApplyInversedTo(projected.x - vp.viewPos.x),
-                                           vp.zoom.ApplyInversedTo(projected.y - vp.viewPos.y) };
-            return vp.pos + relative;
-        }
-
         // A tile on the main view that is plain grass outside every fence.
         std::optional<TileCoordsXY> OpenGroundTile(const OpenRCT2::Zoo::EnclosureSummary& pen)
         {
@@ -227,7 +214,7 @@ namespace OpenRCT2::Ui::Windows
                     return;
                 }
                 // Aim a little above the feet, inside the sprite.
-                const auto feet = WorldToScreen(animal->getLocation());
+                const auto feet = Showcase::WorldToScreen(animal->getLocation());
                 if (!feet.has_value())
                     return;
                 const auto click = *feet + ScreenCoordsXY{ 0, -6 };
@@ -312,12 +299,26 @@ namespace OpenRCT2::Ui::Windows
             const char* tour = std::getenv("ZOO_UI_SHOWCASE_TOUR");
             if (tour != nullptr && std::string_view(tour) == "m8")
                 return Showcase::CreateM8Tour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "m9")
+                return Showcase::CreateM9Tour(outDir);
             return std::make_unique<M2Tour>(outDir);
         }
     } // namespace
 
     namespace Showcase
     {
+        std::optional<ScreenCoordsXY> WorldToScreen(const CoordsXYZ& world)
+        {
+            auto* main = WindowGetMain();
+            if (main == nullptr || main->viewport == nullptr)
+                return std::nullopt;
+            const auto& vp = *main->viewport;
+            const auto projected = Translate3DTo2DWithZ(vp.rotation, world);
+            const ScreenCoordsXY relative{ vp.zoom.ApplyInversedTo(projected.x - vp.viewPos.x),
+                                           vp.zoom.ApplyInversedTo(projected.y - vp.viewPos.y) };
+            return vp.pos + relative;
+        }
+
         void Log(const std::string& message)
         {
             std::fprintf(stdout, "[zoo-ui-showcase] %s\n", message.c_str());

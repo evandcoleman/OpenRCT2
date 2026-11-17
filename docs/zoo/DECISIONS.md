@@ -1205,3 +1205,12 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   m4-no-water conceives once in its first days, while the founders are still well watered (welfare 166-249);
   the check is that no female in any run conceives below her minimum, and m4-no-water never conceives after
   its welfare first falls under it (day 12).
+- **D-1912 (2026-11-17): M9 UI walk, and the windows' text.** `ZOO_UI_SHOWCASE_TOUR=m9` (`ZooUiShowcaseM9.cpp`)
+  checks what the player reads, not the model behind it: the animal and enclosure windows build their info rows
+  once (`infoLines`, `summaryLines`) for both drawing and `ZooAnimalWindowText`/`ZooEnclosureWindowText`, and the
+  walk compares those rows with strings formatted from `SummariseAnimalLife` and `SummariseEnclosure`. Buttons are
+  pressed by tooltip, not widget index. A window's action runs on the next tick, so the sale is checked a step
+  later. The walk stages what a park lacks and says so; the committed screenshots come from m9-breeding at day
+  120, where only the due date is brought forward. Finding: neither Willow Meadow pen can ever breed. Its 4x4
+  capybara pen holds 4 and starts with 3, and a litter of up to 3 needs room for all 3 (D-1905); its 6-meerkat
+  pen holds 8 against a litter of 4. This is left for balance work (follow-up), not changed in M9.

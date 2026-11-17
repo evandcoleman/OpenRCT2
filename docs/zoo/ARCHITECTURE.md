@@ -675,3 +675,35 @@ command line ask the predicates. The importers (`S4Importer`, `S6Importer`, TD4/
 
 **Network** (D-1810). `park/NetworkPark.{h,cpp}` holds the map save and load the server and client use, so tests
 transfer a park exactly as multiplayer does.
+
+## 16. Animal lifecycle (M9)
+
+**Rules** (D-1901, D-1905). `zoo/lifecycle/Lifecycle.{h,cpp}` is pure: `LifecycleParams` (an object's optional
+`properties.lifecycle`, D-1902), `StageFor`, `PenCapacity` (⌊tiles ÷ spacePerAnimal⌋), `CanConceive` (adult
+female, housed, breeding allowed, an adult male of her species in the pen, welfare at or above the minimum, room
+for her largest litter), `ClampLitter` (pen room, park cap, entity reserve from the injected `PopulationLimits`)
+and `SaleValue` (D-1908). `AdvanceLifecycleDay` takes `LifeRecord`s and a `LifecycleRng` and returns the next
+day's records, the deaths and the births, so it is tested without a park.
+
+**Game side.** `zoo/lifecycle/AnimalLifecycle.{h,cpp}` reads and writes `Animal` entities. `RunLifecycleDay` runs
+from `ZooModule::onTick` at each day start, after the animals have moved: every animal ages a day in entity list
+order with `ScenarioRand`, the dead are removed with a news item (old age only, D-1906), and each litter is born
+where its mother stands. A population change recomputes the enclosures at once. Placement gives a young adult of
+the pen's rarer sex with a lifespan spread by entity id, so no RNG is drawn (D-1904). `SanitiseLifecycleOnLoad`
+clamps loaded values and gives pre-M9 animals young-adult lifecycles.
+
+**State** (D-1903). Lifecycle fields live on the entity (`Animal::serialise`, so the entity checksum covers
+them); `Enclosure::breedingAllowed` and `ZooState::lifecycleTotals` (births, deaths, sales) are in zoo chunk
+schema 7. The network stream version is 6.
+
+**Actions.** `EnclosureSetBreedingAction` (D-1910) and `AnimalSellAction` (D-1908), whose refund and the purchase
+price both book to `ExpenditureType::animalTrade`.
+
+**Presentation.** Juveniles use a second image set in the same object, `properties.juvenileAnimations`, rendered
+by `tools/zoo-art` at a per-species scale (D-1907); `AnimalObject::getImage(..., LifeStage)` falls back to the
+adult set. `zoo/presentation/AnimalLifeSummary` feeds the animal window's life, expecting and sell lines;
+`EnclosureSummary` adds capacity, juveniles and the breeding switch. `ZooAnimalWindowText` and
+`ZooEnclosureWindowText` return what those windows draw, for the M9 walk (D-1912).
+
+**Harness** (D-1911). `m9-*` scripted scenarios, `--set parkOpen=0|1,breeding=0|1`, lifecycle stats keys, and
+`ZooLifecycleHarness.*` (three years, seeds 1-3, traced every tick).

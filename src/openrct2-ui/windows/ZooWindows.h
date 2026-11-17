@@ -15,10 +15,12 @@
 #include <openrct2/interface/ScreenCoords.hpp>
 #include <openrct2/zoo/ZooIdentifiers.h>
 #include <string>
+#include <vector>
 
 namespace OpenRCT2
 {
     struct WindowBase;
+    struct Widget;
 }
 
 namespace OpenRCT2::Drawing
@@ -51,6 +53,14 @@ namespace OpenRCT2::Ui::Windows
 
     // One enclosure: size, animals, food stock, guest views, welfare.
     WindowBase* ZooEnclosureOpen(Zoo::EnclosureId enclosure);
+
+    // What an open animal or enclosure window shows the player, as text: its info rows in order, then its button
+    // or checkbox caption (the sell button; the breeding checkbox, prefixed "[x] " when ticked). Empty for any
+    // other window. The M9 walk (ZooUiShowcaseM9.cpp) checks these.
+    std::vector<std::string> ZooAnimalWindowText(WindowBase& window);
+    std::vector<std::string> ZooEnclosureWindowText(WindowBase& window);
+    // A widget's caption, whether it holds a string id or a string.
+    std::string ZooWidgetCaption(const Widget& widget);
 
     // "Capybara 12": species name and entity number (animals have no stored names yet).
     std::string ZooAnimalDisplayName(const Zoo::Animal& animal);

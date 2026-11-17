@@ -314,6 +314,27 @@ export ZOO_USER_DATA_PATH="$SCRATCH/m8-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PW
 ZOO_UI_SHOWCASE="$SCRATCH/m8" ZOO_UI_SHOWCASE_TOUR=m8 build/openrct2 data/zoo/scenarios/willow-meadow.park; echo $?
 ```
 
+### M9 UI walk (lifecycle)
+
+`ZOO_UI_SHOWCASE_TOUR=m9` (D-1912) picks the first pen with three or more animals that age and an adult female.
+It shows the pen, the animal window of an expecting female and of a juvenile, the enclosure window before and
+after its breeding switch is pressed, an animal's sell button and the sale, and the finance summary. It then
+brings the mother's birth forward to the next day start and saves a frame every 16 ticks across it into
+`<dir>/birth/`, logging the mother's screen position per frame. A pregnancy or juvenile the park lacks is staged
+on the animal and listed under `staged` in `walk.json`. The process exits 2 if a window line, caption or effect is
+missing, or if a newborn appears away from its mother.
+
+```sh
+export ZOO_USER_DATA_PATH="$SCRATCH/m9-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+ZOO_UI_SHOWCASE="$SCRATCH/m9" ZOO_UI_SHOWCASE_TOUR=m9 build/openrct2 data/zoo/scenarios/willow-meadow.park; echo $?
+# The committed m9-*.png come from m9-breeding at day 120, where the pregnancy and juveniles are real:
+build/openrct2-cli zoo-sim scripted:m9-breeding --days 120 --seed 1 --save-park "$SCRATCH/d120.park" --out /dev/null
+ZOO_UI_SHOWCASE="$SCRATCH/m9b" ZOO_UI_SHOWCASE_TOUR=m9 build/openrct2 "$SCRATCH/d120.park"; echo $?
+```
+
+For `rct2-m9-*.png`, unset `ZOO_NO_RCT2` and `ZOO_G1_OPEN_PATH` and add `--rct2-data-path "<install>"` after the
+park (options go last).
+
 Ground sprites in the open set (terrain, the blank tile, rock edges) start on a multiple of 8 world pixels from
 their paint position, as RCT2's do, so they meet with no seam at every zoom level (D-1817).
 Run it with `game_path` (see below) for `rct2-m8-*.png`; those are never committed.

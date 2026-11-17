@@ -252,10 +252,17 @@ namespace OpenRCT2::Ui::Windows
             gDropdown.defaultIndex = 0;
         }
 
-        void DrawInfoLine(RenderTarget& rt, int32_t line, StringId format, const Formatter& ft)
+        struct InfoLine
         {
-            const auto pos = windowPos + ScreenCoordsXY{ 6, kInfoTop + kLineHeight * line };
-            drawTextEllipsised(rt, pos, width - 12, format, ft);
+            int32_t row{};
+            StringId format{};
+            Formatter ft;
+        };
+
+        void DrawInfoLine(RenderTarget& rt, const InfoLine& line)
+        {
+            const auto pos = windowPos + ScreenCoordsXY{ 6, kInfoTop + kLineHeight * line.row };
+            drawTextEllipsised(rt, pos, width - 12, line.format, line.ft);
         }
 
     public:
@@ -375,23 +382,31 @@ namespace OpenRCT2::Ui::Windows
             if (viewport != nullptr)
                 WindowDrawViewport(rt, *this);
 
+            for (const auto& line : infoLines())
+                DrawInfoLine(rt, line);
+        }
+
+        // What the info rows say, from the state onPrepareDraw cached; the expecting row only during a pregnancy.
+        std::vector<InfoLine> infoLines() const
+        {
             const auto* animal = GetAnimal();
             if (animal == nullptr)
-                return;
+                return {};
 
+            std::vector<InfoLine> lines;
             auto ft = Formatter();
             ft.Add<const char*>(_speciesName.c_str());
-            DrawInfoLine(rt, 0, STR_ZOO_ANIMAL_SPECIES, ft);
+            lines.push_back({ 0, STR_ZOO_ANIMAL_SPECIES, ft });
 
             ft = Formatter();
             if (animal->enclosure.IsNull())
             {
-                DrawInfoLine(rt, 1, STR_ZOO_ANIMAL_HOME_NONE, ft);
+                lines.push_back({ 1, STR_ZOO_ANIMAL_HOME_NONE, ft });
             }
             else
             {
                 ft.Add<uint16_t>(ZooEnclosureDisplayNumber(animal->enclosure));
-                DrawInfoLine(rt, 1, STR_ZOO_ANIMAL_HOME, ft);
+                lines.push_back({ 1, STR_ZOO_ANIMAL_HOME, ft });
             }
 
             ft = Formatter();
@@ -400,11 +415,11 @@ namespace OpenRCT2::Ui::Windows
                 ft.Add<StringId>(SexString(_life.sex));
                 ft.Add<StringId>(StageString(_life.stage));
                 ft.Add<uint16_t>(_life.ageDays);
-                DrawInfoLine(rt, 2, STR_ZOO_ANIMAL_LIFE, ft);
+                lines.push_back({ 2, STR_ZOO_ANIMAL_LIFE, ft });
             }
             else
             {
-                DrawInfoLine(rt, 2, STR_ZOO_ANIMAL_LIFE_NONE, ft);
+                lines.push_back({ 2, STR_ZOO_ANIMAL_LIFE_NONE, ft });
             }
 
             if (_life.daysToBirth.has_value())
@@ -412,20 +427,46 @@ namespace OpenRCT2::Ui::Windows
                 ft = Formatter();
                 ft.Add<uint16_t>(_life.expectedYoung);
                 ft.Add<uint16_t>(*_life.daysToBirth);
-                DrawInfoLine(rt, 3, STR_ZOO_ANIMAL_EXPECTING, ft);
+                lines.push_back({ 3, STR_ZOO_ANIMAL_EXPECTING, ft });
             }
 
             ft = Formatter();
             ft.Add<StringId>(ZooAnimalStateString(animal->state));
-            DrawInfoLine(rt, 4, STR_ZOO_ANIMAL_DOING, ft);
+            lines.push_back({ 4, STR_ZOO_ANIMAL_DOING, ft });
 
             ft = Formatter();
             ft.Add<const char*>(_thoughts.c_str());
-            DrawInfoLine(rt, 5, STR_ZOO_ANIMAL_THOUGHTS, ft);
+            lines.push_back({ 5, STR_ZOO_ANIMAL_THOUGHTS, ft });
 
-            DrawInfoLine(rt, 6, STR_ZOO_NEEDS_HEADING, Formatter());
+            lines.push_back({ 6, STR_ZOO_NEEDS_HEADING, Formatter() });
+            return lines;
+        }
+
+        // The rows as text, then the sell button's caption (ZooAnimalWindowText).
+        std::vector<std::string> text()
+        {
+            onPrepareDraw();
+            std::vector<std::string> out;
+            for (const auto& line : infoLines())
+                out.push_back(FormatStringIDLegacy(line.format, line.ft.Data()));
+            out.push_back(ZooWidgetCaption(widgets[WIDX_SELL]));
+            return out;
         }
     };
+
+    std::string ZooWidgetCaption(const Widget& widget)
+    {
+        if (widget.flags.has(WidgetFlag::textIsString))
+            return widget.string != nullptr ? std::string(widget.string) : std::string();
+        return widget.text == kStringIdNone ? std::string() : FormatStringID(widget.text);
+    }
+
+    std::vector<std::string> ZooAnimalWindowText(WindowBase& window)
+    {
+        if (window.classification != WindowClass::zooAnimal)
+            return {};
+        return static_cast<ZooAnimalWindow&>(window).text();
+    }
 
     void ZooAnimalSetMapTooltip(EntityId animalId)
     {

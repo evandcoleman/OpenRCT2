@@ -103,81 +103,94 @@ namespace OpenRCT2::Ui::Windows
             return enclosure != nullptr && enclosure->feedPoint.has_value();
         }
 
-        void DrawLine(RenderTarget& rt, int32_t& line, StringId format, const Formatter& ft)
+        struct InfoLine
         {
-            const auto pos = windowPos + ScreenCoordsXY{ 6, kInfoTop + kLineHeight * line };
-            drawTextEllipsised(rt, pos, width - 12, format, ft);
-            line++;
-        }
+            StringId format{};
+            Formatter ft;
+        };
 
         void DrawSummary(RenderTarget& rt)
         {
+            int32_t row = 0;
+            for (const auto& line : summaryLines())
+            {
+                const auto pos = windowPos + ScreenCoordsXY{ 6, kInfoTop + kLineHeight * row++ };
+                drawTextEllipsised(rt, pos, width - 12, line.format, line.ft);
+            }
+        }
+
+        // The info rows, top to bottom, from the cached summary.
+        std::vector<InfoLine> summaryLines() const
+        {
+            if (!_summary.has_value())
+                return {};
             const auto& s = *_summary;
-            int32_t line = 0;
+            std::vector<InfoLine> lines;
 
             auto ft = Formatter();
             ft.Add<uint16_t>(static_cast<uint16_t>(s.tileCount));
-            DrawLine(rt, line, STR_ZOO_ENCLOSURE_SIZE, ft);
+            lines.push_back({ STR_ZOO_ENCLOSURE_SIZE, ft });
 
             // "Animals: 5 of 9 (2 young)": headcount against capacity (D-1905).
             ft = Formatter();
             ft.Add<uint16_t>(static_cast<uint16_t>(s.animals.size()));
             ft.Add<uint16_t>(static_cast<uint16_t>(s.capacity));
             ft.Add<uint16_t>(static_cast<uint16_t>(s.juveniles));
-            DrawLine(rt, line, STR_ZOO_ENCLOSURE_ANIMALS_CAPACITY, ft);
+            lines.push_back({ STR_ZOO_ENCLOSURE_ANIMALS_CAPACITY, ft });
 
             ft = Formatter();
             if (HasFeedPoint())
             {
                 ft.Add<uint16_t>(s.foodStock);
-                DrawLine(rt, line, STR_ZOO_ENCLOSURE_FOOD, ft);
+                lines.push_back({ STR_ZOO_ENCLOSURE_FOOD, ft });
             }
             else
             {
-                DrawLine(rt, line, STR_ZOO_ENCLOSURE_NO_FEED_POINT, ft);
+                lines.push_back({ STR_ZOO_ENCLOSURE_NO_FEED_POINT, ft });
             }
 
             ft = Formatter();
             ft.Add<uint32_t>(s.views);
-            DrawLine(rt, line, STR_ZOO_ENCLOSURE_VIEWS, ft);
+            lines.push_back({ STR_ZOO_ENCLOSURE_VIEWS, ft });
 
             ft = Formatter();
             if (s.meanViewSatisfaction.has_value())
             {
                 ft.Add<int16_t>(static_cast<int16_t>(*s.meanViewSatisfaction));
-                DrawLine(rt, line, STR_ZOO_ENCLOSURE_SATISFACTION, ft);
+                lines.push_back({ STR_ZOO_ENCLOSURE_SATISFACTION, ft });
             }
             else
             {
-                DrawLine(rt, line, STR_ZOO_ENCLOSURE_SATISFACTION_NONE, ft);
+                lines.push_back({ STR_ZOO_ENCLOSURE_SATISFACTION_NONE, ft });
             }
 
             ft = Formatter();
             if (s.meanWelfare.has_value())
             {
                 ft.Add<uint16_t>(static_cast<uint16_t>((*s.meanWelfare * 100) / Animal::kMaxNeed));
-                DrawLine(rt, line, STR_ZOO_ENCLOSURE_WELFARE, ft);
+                lines.push_back({ STR_ZOO_ENCLOSURE_WELFARE, ft });
             }
             else
             {
-                DrawLine(rt, line, STR_ZOO_ENCLOSURE_WELFARE_NONE, ft);
+                lines.push_back({ STR_ZOO_ENCLOSURE_WELFARE_NONE, ft });
             }
 
-            DrawHabitat(rt, line);
+            AddHabitatLines(lines);
+            return lines;
         }
 
         // Water, space and enrichment against what the housed animals want (D-1011).
-        void DrawHabitat(RenderTarget& rt, int32_t& line)
+        void AddHabitatLines(std::vector<InfoLine>& lines) const
         {
             const auto& s = *_summary;
             auto ft = Formatter();
             ft.Add<uint16_t>(static_cast<uint16_t>(s.waterSources));
-            DrawLine(rt, line, s.waterSources > 0 ? STR_ZOO_ENCLOSURE_WATER : STR_ZOO_ENCLOSURE_WATER_NONE, ft);
+            lines.push_back({ s.waterSources > 0 ? STR_ZOO_ENCLOSURE_WATER : STR_ZOO_ENCLOSURE_WATER_NONE, ft });
 
             ft = Formatter();
             if (s.animals.empty())
             {
-                DrawLine(rt, line, STR_ZOO_ENCLOSURE_SPACE_NONE, ft);
+                lines.push_back({ STR_ZOO_ENCLOSURE_SPACE_NONE, ft });
             }
             else
             {
@@ -185,14 +198,14 @@ namespace OpenRCT2::Ui::Windows
                 ft.Add<uint16_t>(static_cast<uint16_t>(tilesPerAnimal));
                 ft.Add<uint16_t>(s.spacePerAnimalWanted);
                 const bool isCramped = s.tileCount < s.animals.size() * s.spacePerAnimalWanted;
-                DrawLine(rt, line, isCramped ? STR_ZOO_ENCLOSURE_SPACE_LOW : STR_ZOO_ENCLOSURE_SPACE, ft);
+                lines.push_back({ isCramped ? STR_ZOO_ENCLOSURE_SPACE_LOW : STR_ZOO_ENCLOSURE_SPACE, ft });
             }
 
             ft = Formatter();
             ft.Add<uint16_t>(static_cast<uint16_t>(s.enrichmentItems));
             ft.Add<uint16_t>(s.enrichmentWanted);
             const bool isBare = s.enrichmentItems < s.enrichmentWanted;
-            DrawLine(rt, line, isBare ? STR_ZOO_ENCLOSURE_ENRICHMENT_LOW : STR_ZOO_ENCLOSURE_ENRICHMENT, ft);
+            lines.push_back({ isBare ? STR_ZOO_ENCLOSURE_ENRICHMENT_LOW : STR_ZOO_ENCLOSURE_ENRICHMENT, ft });
         }
 
     public:
@@ -281,6 +294,18 @@ namespace OpenRCT2::Ui::Windows
                 DrawSummary(rt);
         }
 
+        // The rows as text, then the breeding checkbox (ZooEnclosureWindowText).
+        std::vector<std::string> text()
+        {
+            Refresh();
+            onPrepareDraw();
+            std::vector<std::string> out;
+            for (const auto& line : summaryLines())
+                out.push_back(FormatStringIDLegacy(line.format, line.ft.Data()));
+            out.push_back((isWidgetPressed(WIDX_BREEDING) ? "[x] " : "[ ] ") + ZooWidgetCaption(widgets[WIDX_BREEDING]));
+            return out;
+        }
+
         ScreenSize onScrollGetSize(int32_t) override
         {
             const auto rows = _summary.has_value() ? _summary->animals.size() : 0;
@@ -338,6 +363,13 @@ namespace OpenRCT2::Ui::Windows
             }
         }
     };
+
+    std::vector<std::string> ZooEnclosureWindowText(WindowBase& window)
+    {
+        if (window.classification != WindowClass::zooEnclosure)
+            return {};
+        return static_cast<ZooEnclosureWindow&>(window).text();
+    }
 
     WindowBase* ZooEnclosureOpen(EnclosureId id)
     {
