@@ -616,6 +616,13 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   most demanding one sets the requirement. UI strings 7551-7564. — alternatives: show only the limiting need; a
   separate needs tab. — why: one glance shows which need is short and why, without new tabs.
 
+- **D-1012 (2026-11-17): Escaped animals keep off built tiles and deep water (M4 review).** `CanEscapeeStep`
+  (`zoo/entity/EscapeTerrain.h`, pure over `IEnclosureMapView`) adds to D-1006's rules: no step onto a tile holding
+  ride track (stations and stalls are track too), a ride or park entrance, or large scenery, nor into water deeper
+  than the 16-unit climb limit. `TileContents` gains `hasLargeScenery` and `waterDepth`. Ground-level footpaths stay
+  walkable. — alternatives: route escapees with the guest pathfinder. — why: the smallest rule that keeps them out
+  of rides and lakes without a second movement system.
+
 ## M4 art (D-10xx)
 
 - **D-1050 (2026-11-17): Full-tile small scenery is anchored at tile-local (15,15), model centred on the tile.**

@@ -31,6 +31,8 @@ namespace OpenRCT2::Zoo
         std::optional<int32_t> lowestPathZ; // world z of the lowest footpath, if any
         bool hasTrack{};
         bool hasEntrance{};
+        bool hasLargeScenery{};
+        int32_t waterDepth{}; // world z of water above the surface; 0 when dry
     };
 
     /**

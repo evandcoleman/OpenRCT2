@@ -92,6 +92,15 @@ namespace OpenRCT2::Zoo
                 case TileElementType::entrance:
                     result.hasEntrance = true;
                     break;
+                case TileElementType::largeScenery:
+                    result.hasLargeScenery = true;
+                    break;
+                case TileElementType::surface:
+                {
+                    const auto* surface = element->asSurface();
+                    result.waterDepth = std::max(0, surface->getWaterHeight() - surface->getBaseZ());
+                    break;
+                }
                 default:
                     break;
             }

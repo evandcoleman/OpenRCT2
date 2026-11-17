@@ -18,6 +18,7 @@
 #include "../enclosure/EnclosureRegistry.h"
 #include "../welfare/Habitat.h"
 #include "AnimalRoute.h"
+#include "EscapeTerrain.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -52,8 +53,6 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kDrinkAnimationLoops = 1;
         // An escaped animal picks somewhere within this many tiles of where it stands (D-1006).
         constexpr int32_t kEscapeRadiusTiles = 3;
-        // It won't climb or drop more than this between neighbouring tiles (world z units).
-        constexpr int32_t kEscapeMaxClimb = 16;
 
         uint8_t Decay(uint8_t value, uint8_t amount)
         {
@@ -260,9 +259,7 @@ namespace OpenRCT2::Zoo
     bool Animal::canStepFree(
         const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const
     {
-        if (!env.map.isValid(to) || !env.map.isInPark(to) || IsEdgeBlocked(env.map, from, direction))
-            return false;
-        return std::abs(env.map.surfaceZ(to) - env.map.surfaceZ(from)) <= kEscapeMaxClimb;
+        return CanEscapeeStep(env.map, from, to, direction);
     }
 
     WalkResult Animal::walkToward(const AnimalEnvironment& env, const CoordsXY& target)

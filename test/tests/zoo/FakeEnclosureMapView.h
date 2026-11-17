@@ -88,6 +88,18 @@ namespace OpenRCT2::ZooTest
             return *this;
         }
 
+        FakeEnclosureMapView& largeScenery(const TileCoordsXY& tile)
+        {
+            _largeScenery.insert(key(tile));
+            return *this;
+        }
+
+        FakeEnclosureMapView& water(const TileCoordsXY& tile, int32_t depth)
+        {
+            _waterDepth[key(tile)] = depth;
+            return *this;
+        }
+
         FakeEnclosureMapView& unowned(const TileCoordsXY& tile)
         {
             _unowned.insert(key(tile));
@@ -121,6 +133,9 @@ namespace OpenRCT2::ZooTest
                 result.lowestPathZ = kFakeGroundZ;
             result.hasTrack = _tracks.contains(key(tile));
             result.hasEntrance = _entrances.contains(key(tile));
+            result.hasLargeScenery = _largeScenery.contains(key(tile));
+            const auto water = _waterDepth.find(key(tile));
+            result.waterDepth = water == _waterDepth.end() ? 0 : water->second;
             return result;
         }
 
@@ -144,6 +159,8 @@ namespace OpenRCT2::ZooTest
         std::set<Key> _tracks;
         std::set<Key> _entrances;
         std::set<Key> _unowned;
+        std::set<Key> _largeScenery;
+        std::map<Key, int32_t> _waterDepth;
         std::set<std::pair<Key, Direction>> _raisedEdges;
     };
 } // namespace OpenRCT2::ZooTest

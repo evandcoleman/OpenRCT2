@@ -17,6 +17,7 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/Scenarios.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
@@ -221,4 +222,17 @@ TEST_F(ZooAnimalNeeds, OpenedPenLetsAnimalsEscape)
     }
     EXPECT_TRUE(leftThePen) << "an escaped animal wanders out through the gap";
     EXPECT_EQ(animal().state, AnimalState::unhoused);
+}
+
+TEST_F(ZooAnimalNeeds, MapViewReportsWaterDepth)
+{
+    buildPen();
+    const TileCoordsXY tile{ 5, 6 };
+    const auto surfaceZ = TileElementHeight(tileCentre(tile));
+    auto action = GameActions::WaterSetHeightAction(tile.toCoordsXY(), (surfaceZ / kCoordsZStep) + 4);
+    ASSERT_EQ(GameActions::Execute(&action, gameState()).error, GameActions::Status::ok);
+    tick(1);
+
+    EXPECT_EQ(EnclosureMapView().contents(tile).waterDepth, 4 * kCoordsZStep);
+    EXPECT_EQ(EnclosureMapView().contents({ 5, 5 }).waterDepth, 0);
 }
