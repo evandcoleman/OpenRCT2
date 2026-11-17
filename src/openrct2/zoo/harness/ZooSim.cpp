@@ -1,0 +1,341 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "ZooSim.h"
+
+#include "../../Context.h"
+#include "../../GameState.h"
+#include "../../Version.h"
+#include "../../core/Json.hpp"
+#include "../../entity/EntityList.h"
+#include "../../object/ObjectManager.h"
+#include "../../park/ParkFile.h"
+#include "../../scenario/Scenario.h"
+#include "../../sim/SimModule.h"
+#include "../ZooState.h"
+#include "../entity/Animal.h"
+#include "Scenarios.h"
+
+#include <charconv>
+#include <exception>
+#include <limits>
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        constexpr int32_t kSchemaVersion = 1;
+        // A day is 528-546 ticks; the cap only guards against a stalled date.
+        constexpr uint32_t kMaxTicksPerDay = 1024;
+        constexpr size_t kMaxReportedViolations = 10;
+
+        // What the --set overrides resolve to.
+        struct ResolvedOverrides
+        {
+            ScenarioOptions scenario;
+            std::optional<uint32_t> viewAttemptChance;
+        };
+
+        // splitmix64: spreads small consecutive seeds over the whole RNG state space.
+        uint32_t SplitMix(uint64_t value)
+        {
+            value += 0x9E3779B97F4A7C15ull;
+            value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9ull;
+            value = (value ^ (value >> 27)) * 0x94D049BB133111EBull;
+            return static_cast<uint32_t>(value ^ (value >> 31));
+        }
+
+        void SeedRandom(uint64_t seed)
+        {
+            ScenarioRandSeed(SplitMix(seed), SplitMix(seed + 1));
+        }
+
+        template<typename T>
+        std::optional<T> ParseNumber(std::string_view text, T max = std::numeric_limits<T>::max())
+        {
+            T value{};
+            const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+            if (error != std::errc{} || end != text.data() + text.size() || value > max)
+                return std::nullopt;
+            return value;
+        }
+
+        // Applies one key=value; returns an error message, empty on success.
+        std::string ApplyOverride(ResolvedOverrides& out, std::string_view key, std::string_view value, bool isScripted)
+        {
+            const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee";
+            if (isScenarioKey && !isScripted)
+                return "--set " + std::string(key) + " only applies to scripted parks";
+
+            constexpr uint32_t kMaxAnimals = 100;
+            constexpr uint32_t kMaxKeepers = 20;
+            if (key == "animals")
+            {
+                const auto n = ParseNumber<uint32_t>(value, kMaxAnimals);
+                out.scenario.animals = n.value_or(0);
+                return n ? "" : "animals must be 0-" + std::to_string(kMaxAnimals);
+            }
+            if (key == "keepers")
+            {
+                const auto n = ParseNumber<uint32_t>(value, kMaxKeepers);
+                out.scenario.keepers = n.value_or(0);
+                return n ? "" : "keepers must be 0-" + std::to_string(kMaxKeepers);
+            }
+            if (key == "entranceFee")
+            {
+                const auto n = ParseNumber<int64_t>(value, 999.00_GBP);
+                out.scenario.entranceFee = n.value_or(0);
+                return n && *n >= 0 ? "" : "entranceFee must be raw money (10 = £1), 0-9990";
+            }
+            if (key == "viewAttemptChance")
+            {
+                const auto n = ParseNumber<uint32_t>(value, Sim::AttractionRegistry::kViewAttemptAlways);
+                out.viewAttemptChance = n;
+                return n ? "" : "viewAttemptChance must be 0-65536 (out of 65536)";
+            }
+            return "unknown --set key: " + std::string(key);
+        }
+
+        // Builds the scripted park or loads the .park file into the context's game state.
+        std::string PreparePark(IContext& context, const ZooSimConfig& config, const ScenarioOptions& options)
+        {
+            const std::string_view source = config.source;
+            if (!source.starts_with(kScriptedParkPrefix))
+            {
+                if (!context.LoadParkFromFile(config.source))
+                    return "could not load park: " + config.source;
+                return {};
+            }
+            const auto* scenario = FindScriptedScenario(source.substr(kScriptedParkPrefix.size()));
+            if (scenario == nullptr)
+                return "unknown scripted park: " + config.source;
+            // Seed before building too: hiring auto-positions staff with ScenarioRand.
+            SeedRandom(config.seed);
+            const auto built = scenario->build(getGameState(), context, options);
+            return built.success ? std::string{} : "building " + config.source + " failed: " + built.error;
+        }
+
+        // Ticks until the date's day changes; returns the ticks run, 0 if the date stalled.
+        uint32_t TickOneDay(GameState_t& gameState, const ZooSimConfig& config, ZooSimResult& result)
+        {
+            const auto startDay = gameState.date.GetDay();
+            const auto startMonth = gameState.date.GetMonthsElapsed();
+            uint32_t ticks = 0;
+            while (gameState.date.GetDay() == startDay && gameState.date.GetMonthsElapsed() == startMonth)
+            {
+                if (++ticks > kMaxTicksPerDay)
+                    return 0;
+                gameStateUpdateLogic();
+                if (config.traceSink)
+                    config.traceSink(gameState);
+                if (!config.check)
+                    continue;
+                if (auto violation = CheckAnimalsHoused(gameState))
+                {
+                    if (result.violations.size() < kMaxReportedViolations)
+                        result.violations.push_back("tick " + std::to_string(gameState.currentTicks) + ": " + *violation);
+                    result.violationCount++;
+                }
+            }
+            return ticks;
+        }
+
+        std::string SavePark(GameState_t& gameState, const std::string& path)
+        {
+            try
+            {
+                // Like an ordinary save, objects are referenced by id, not embedded (zoo objects are
+                // folders, not .parkobj files, and embedding logs a warning per object to stdout).
+                ParkFileExporter exporter;
+                exporter.Export(gameState, path, kParkFileSaveCompressionLevel);
+                return {};
+            }
+            catch (const std::exception& e)
+            {
+                return "could not save park to " + path + ": " + e.what();
+            }
+        }
+
+        // Restores the registry's view chance when a run that overrode it ends.
+        class ViewChanceScope
+        {
+        public:
+            ViewChanceScope(Sim::AttractionRegistry& attractions, std::optional<uint32_t> chance)
+                : _attractions(attractions)
+                , _previous(attractions.viewAttemptChance())
+            {
+                if (chance)
+                    _attractions.setViewAttemptChance(*chance);
+            }
+            ~ViewChanceScope()
+            {
+                _attractions.setViewAttemptChance(_previous);
+            }
+            ViewChanceScope(const ViewChanceScope&) = delete;
+            ViewChanceScope& operator=(const ViewChanceScope&) = delete;
+
+        private:
+            Sim::AttractionRegistry& _attractions;
+            uint32_t _previous;
+        };
+
+        json_t OptionalToJson(const auto& value)
+        {
+            return value ? json_t(*value) : json_t(nullptr);
+        }
+    } // namespace
+
+    const std::vector<std::pair<std::string_view, std::string_view>>& ZooSimOverrideKeys()
+    {
+        static const std::vector<std::pair<std::string_view, std::string_view>> keys{
+            { "animals", "scripted parks: number of animals placed" },
+            { "keepers", "scripted parks: number of zookeepers hired" },
+            { "entranceFee", "scripted parks: entrance fee, raw money (10 = £1)" },
+            { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
+        };
+        return keys;
+    }
+
+    ZooSimResult RunZooSim(IContext& context, const ZooSimConfig& config)
+    {
+        ZooSimResult result;
+        result.meta = { config.source, config.seed, config.days, 0, gVersionInfoFull };
+        const auto fail = [&result](std::string error) {
+            result.error = std::move(error);
+            return result;
+        };
+        if (config.sampleEveryDays == 0)
+            return fail("sample interval must be at least one day");
+
+        const bool isScripted = std::string_view(config.source).starts_with(kScriptedParkPrefix);
+        ResolvedOverrides overrides;
+        if (isScripted)
+        {
+            const auto* scenario = FindScriptedScenario(std::string_view(config.source).substr(kScriptedParkPrefix.size()));
+            if (scenario == nullptr)
+                return fail("unknown scripted park: " + config.source);
+            overrides.scenario = scenario->defaults;
+        }
+        for (const auto& [key, value] : config.overrides)
+        {
+            if (auto error = ApplyOverride(overrides, key, value, isScripted); !error.empty())
+                return fail(error);
+        }
+
+        ViewChanceScope viewChance(context.GetSimModules().attractions(), overrides.viewAttemptChance);
+        if (auto error = PreparePark(context, config, overrides.scenario); !error.empty())
+            return fail(error);
+        // The seed fully determines the run: a loaded park's saved RNG state is overridden.
+        SeedRandom(config.seed);
+
+        auto& gameState = getGameState();
+        for (uint32_t day = 1; day <= config.days; day++)
+        {
+            const auto ticks = TickOneDay(gameState, config, result);
+            if (ticks == 0)
+                return fail("the date did not advance on day " + std::to_string(day));
+            result.meta.ticks += ticks;
+            if (day % config.sampleEveryDays == 0)
+                result.daily.push_back(CaptureZooSimDaySample(gameState, day));
+        }
+        result.final = CaptureZooSimSnapshot(gameState);
+
+        if (config.savePark)
+        {
+            if (auto error = SavePark(gameState, *config.savePark); !error.empty())
+                return fail(error);
+        }
+        result.success = true;
+        return result;
+    }
+
+    std::optional<std::string> CheckAnimalsHoused(GameState_t& gameState)
+    {
+        const auto& registry = GetZooState(gameState).enclosures;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->enclosure.IsNull())
+                continue;
+            const TileCoordsXY tile{ CoordsXY{ animal->x, animal->y } };
+            if (registry.findByTile(tile) != animal->enclosure)
+            {
+                return "animal " + std::to_string(animal->id.ToUnderlying()) + " at tile (" + std::to_string(tile.x) + ", "
+                    + std::to_string(tile.y) + ") is outside enclosure " + std::to_string(animal->enclosure.ToUnderlying());
+            }
+        }
+        return std::nullopt;
+    }
+
+    json_t ZooSimStatsToJson(const ZooSimResult& result)
+    {
+        const auto& f = result.final;
+        auto animals = json_t::array();
+        for (const auto& a : f.animals)
+        {
+            animals.push_back({ { "id", a.id },
+                                { "species", a.species },
+                                { "enclosure", OptionalToJson(a.enclosure) },
+                                { "state", a.state },
+                                { "fullness", a.fullness },
+                                { "welfare", a.welfare },
+                                { "needs", { { "food", a.fullness } } } });
+        }
+        auto enclosures = json_t::array();
+        for (const auto& e : f.enclosures)
+        {
+            enclosures.push_back({ { "id", e.id },
+                                   { "tiles", e.tiles },
+                                   { "animals", e.animals },
+                                   { "foodStock", e.foodStock },
+                                   { "views", e.views },
+                                   { "avgViewSatisfaction", e.avgViewSatisfaction },
+                                   { "avgWelfare", e.avgWelfare } });
+        }
+        auto staff = json_t::array();
+        for (const auto& s : f.staff)
+        {
+            json_t row{ { "id", s.id }, { "type", s.type } };
+            if (s.feedsCompleted)
+                row["feedsCompleted"] = *s.feedsCompleted;
+            staff.push_back(std::move(row));
+        }
+        auto daily = json_t::array();
+        for (const auto& d : result.daily)
+        {
+            daily.push_back({ { "day", d.day },
+                              { "guestsInPark", d.guestsInPark },
+                              { "avgHappiness", d.avgHappiness },
+                              { "cash", d.cash },
+                              { "parkRating", d.parkRating },
+                              { "minAnimalFullness", OptionalToJson(d.minAnimalFullness) },
+                              { "views", d.views } });
+        }
+        const auto& m = result.meta;
+        return json_t{
+            { "schemaVersion", kSchemaVersion },
+            { "meta", { { "park", m.park }, { "seed", m.seed }, { "days", m.days }, { "ticks", m.ticks }, { "build", m.build } } },
+            { "final",
+              { { "date", { { "year", f.year }, { "month", f.month }, { "day", f.day } } },
+                { "guestsInPark", f.guestsInPark },
+                { "avgHappiness", f.avgHappiness },
+                { "cash", f.cash },
+                { "parkRating", f.parkRating },
+                { "animals", std::move(animals) },
+                { "enclosures", std::move(enclosures) },
+                { "staff", std::move(staff) } } },
+            { "daily", std::move(daily) },
+        };
+    }
+
+    std::string ZooSimStatsToString(const ZooSimResult& result)
+    {
+        // nlohmann's default object is a std::map, so keys come out sorted.
+        return ZooSimStatsToJson(result).dump(2) + "\n";
+    }
+} // namespace OpenRCT2::Zoo

@@ -1,0 +1,280 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "ZooTestData.h"
+#include "ZooTestFixture.h"
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <openrct2/Context.h>
+#include <openrct2/OpenRCT2.h>
+#include <openrct2/command_line/CommandLine.hpp>
+#include <openrct2/core/Json.hpp>
+#include <openrct2/object/ObjectManager.h>
+#include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/harness/ZooSim.h>
+#include <openrct2/zoo/object/AnimalObject.h>
+#include <optional>
+#include <sstream>
+#include <string>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    constexpr std::string_view kCapybaraScenario = "scripted:m1-capybara";
+    constexpr std::string_view kControlScenario = "scripted:m1-control";
+    constexpr uint32_t kDeterminismDays = 10;
+    constexpr uint32_t kAcceptanceDays = 30;
+    // PLAN 4.4: animals must lift mean guest happiness by at least this much at day 30.
+    constexpr double kMinHappinessGain = 8.0;
+    // A day is 528-546 ticks, so needs update at least this many times a day (every 128 ticks).
+    constexpr uint32_t kMinNeedsUpdatesPerDay = 528 / 128;
+
+    std::string GoldenPath()
+    {
+        return std::string(ZOO_TEST_DATA_DIR) + "/golden/m1-capybara-30d-seed1.json";
+    }
+
+    // The 30-day seed-1 m1-capybara run several tests inspect; it is pure data, so it is run once.
+    struct AcceptanceRun
+    {
+        ZooSimResult result;
+        uint32_t ticksWithUnhousedViolations{};
+    };
+
+    // ---- Golden envelope (PLAN 4.4 item 3) ---------------------------------------------------
+
+    class GoldenComparison
+    {
+    public:
+        std::vector<std::string> failures;
+
+        void exact(const std::string& field, const json_t& actual, const json_t& golden)
+        {
+            if (actual != golden)
+                fail(field, actual, golden, "exact");
+        }
+
+        void within(const std::string& field, const json_t& actual, const json_t& golden, double tolerance)
+        {
+            const auto a = actual.get<double>();
+            const auto g = golden.get<double>();
+            if (std::abs(a - g) > tolerance)
+            {
+                std::ostringstream rule;
+                rule << "+/-" << tolerance;
+                fail(field, actual, golden, rule.str());
+            }
+        }
+
+        void withinPercent(const std::string& field, const json_t& actual, const json_t& golden, double percent, double min = 0)
+        {
+            within(field, actual, golden, std::max(std::abs(golden.get<double>()) * percent / 100.0, min));
+        }
+
+    private:
+        void fail(const std::string& field, const json_t& actual, const json_t& golden, const std::string& rule)
+        {
+            failures.push_back(field + ": got " + actual.dump() + ", golden " + golden.dump() + " (" + rule + ")");
+        }
+    };
+
+    std::vector<std::string> CompareWithGolden(const json_t& actual, const json_t& golden)
+    {
+        GoldenComparison c;
+        const auto& a = actual.at("final");
+        const auto& g = golden.at("final");
+        c.exact("schemaVersion", actual.at("schemaVersion"), golden.at("schemaVersion"));
+        c.exact("final.date", a.at("date"), g.at("date"));
+        c.withinPercent("final.guestsInPark", a.at("guestsInPark"), g.at("guestsInPark"), 5, 2);
+        c.within("final.avgHappiness", a.at("avgHappiness"), g.at("avgHappiness"), 4.0);
+        c.withinPercent("final.cash", a.at("cash"), g.at("cash"), 2);
+        c.within("final.parkRating", a.at("parkRating"), g.at("parkRating"), 25);
+
+        const auto& aAnimals = a.at("animals");
+        const auto& gAnimals = g.at("animals");
+        c.exact("final.animals.size", aAnimals.size(), gAnimals.size());
+        for (size_t i = 0; i < std::min(aAnimals.size(), gAnimals.size()); i++)
+        {
+            const auto prefix = "final.animals[" + std::to_string(i) + "].";
+            for (const auto* key : { "id", "species", "enclosure" })
+                c.exact(prefix + key, aAnimals[i].at(key), gAnimals[i].at(key));
+            c.within(prefix + "welfare", aAnimals[i].at("welfare"), gAnimals[i].at("welfare"), 16);
+        }
+
+        const auto& aPens = a.at("enclosures");
+        const auto& gPens = g.at("enclosures");
+        c.exact("final.enclosures.size", aPens.size(), gPens.size());
+        for (size_t i = 0; i < std::min(aPens.size(), gPens.size()); i++)
+        {
+            const auto prefix = "final.enclosures[" + std::to_string(i) + "].";
+            for (const auto* key : { "id", "tiles", "animals" })
+                c.exact(prefix + key, aPens[i].at(key), gPens[i].at(key));
+            c.withinPercent(prefix + "views", aPens[i].at("views"), gPens[i].at("views"), 10);
+            c.within(prefix + "foodStock", aPens[i].at("foodStock"), gPens[i].at("foodStock"), 2);
+        }
+
+        const auto& aStaff = a.at("staff");
+        const auto& gStaff = g.at("staff");
+        c.exact("final.staff.size", aStaff.size(), gStaff.size());
+        for (size_t i = 0; i < std::min(aStaff.size(), gStaff.size()); i++)
+        {
+            const auto prefix = "final.staff[" + std::to_string(i) + "].";
+            for (const auto* key : { "id", "type" })
+                c.exact(prefix + key, aStaff[i].at(key), gStaff[i].at(key));
+        }
+        return c.failures;
+    }
+} // namespace
+
+class ZooSim : public ZooTestFixture
+{
+protected:
+    ZooSimResult run(
+        std::string_view source, uint32_t days, uint64_t seed = 1,
+        std::vector<std::pair<std::string, std::string>> overrides = {})
+    {
+        ZooSimConfig config;
+        config.source = source;
+        config.days = days;
+        config.seed = seed;
+        config.overrides = std::move(overrides);
+        auto result = RunZooSim(*context, config);
+        EXPECT_TRUE(result.success) << result.error;
+        return result;
+    }
+
+    const AcceptanceRun& acceptanceRun()
+    {
+        static std::optional<AcceptanceRun> cached;
+        if (!cached)
+        {
+            AcceptanceRun accepted;
+            ZooSimConfig config;
+            config.source = kCapybaraScenario;
+            config.days = kAcceptanceDays;
+            config.seed = 1;
+            config.traceSink = [&accepted](GameState_t& gameState) {
+                if (CheckAnimalsHoused(gameState).has_value())
+                    accepted.ticksWithUnhousedViolations++;
+            };
+            accepted.result = RunZooSim(*context, config);
+            cached = std::move(accepted);
+        }
+        EXPECT_TRUE(cached->result.success) << cached->result.error;
+        return *cached;
+    }
+
+    uint8_t capybaraFoodDecay()
+    {
+        auto& objects = context->GetObjectManager();
+        objects.LoadObject(kCapybaraObjectId);
+        const auto index = objects.GetLoadedObjectEntryIndex(kCapybaraObjectId);
+        const auto* species = objects.GetLoadedObject<AnimalObject>(index);
+        EXPECT_NE(species, nullptr);
+        return species == nullptr ? 1 : species->getSpecies().foodDecayPer128Ticks;
+    }
+};
+
+TEST_F(ZooSim, Deterministic)
+{
+    const auto first = ZooSimStatsToString(run(kCapybaraScenario, kDeterminismDays, 1));
+    const auto second = ZooSimStatsToString(run(kCapybaraScenario, kDeterminismDays, 1));
+    const auto otherSeed = ZooSimStatsToString(run(kCapybaraScenario, kDeterminismDays, 2));
+
+    EXPECT_EQ(first, second);
+    EXPECT_NE(first, otherSeed);
+}
+
+TEST_F(ZooSim, AnimalsRaiseHappinessVsControl)
+{
+    const auto zoo = acceptanceRun().result.final.avgHappiness;
+    const auto controlRun = run(kControlScenario, kAcceptanceDays, 1);
+    // With no guests the control's mean is 0 and the comparison would pass vacuously (D-802).
+    ASSERT_GT(controlRun.final.guestsInPark, 0u);
+    const auto control = controlRun.final.avgHappiness;
+    RecordProperty("zooHappiness", std::to_string(zoo));
+    RecordProperty("controlHappiness", std::to_string(control));
+
+    EXPECT_GE(zoo - control, kMinHappinessGain) << "zoo " << zoo << " vs control " << control;
+}
+
+TEST_F(ZooSim, KeeperPreventsStarvation)
+{
+    const auto& result = acceptanceRun().result;
+    ASSERT_EQ(result.daily.size(), kAcceptanceDays);
+    for (const auto& day : result.daily)
+    {
+        ASSERT_TRUE(day.minAnimalFullness.has_value()) << "day " << day.day;
+        EXPECT_GT(*day.minAnimalFullness, 0) << "day " << day.day;
+    }
+}
+
+TEST_F(ZooSim, AnimalsStayHousedAndAreViewed)
+{
+    const auto& accepted = acceptanceRun();
+    ASSERT_EQ(accepted.result.final.enclosures.size(), 1u);
+    EXPECT_GT(accepted.result.final.enclosures[0].views, 0u);
+    EXPECT_EQ(accepted.ticksWithUnhousedViolations, 0u);
+}
+
+TEST_F(ZooSim, NoKeeperStarves)
+{
+    // Fullness 255 drops by at least `decay` every 128 ticks, so it must hit 0 by this day.
+    const auto decayPerDay = capybaraFoodDecay() * kMinNeedsUpdatesPerDay;
+    const auto deadline = (255 + decayPerDay - 1) / decayPerDay + 1;
+    const auto result = run(kCapybaraScenario, deadline, 1, { { "keepers", "0" } });
+
+    ASSERT_TRUE(result.final.staff.empty());
+    const auto starved = std::find_if(result.daily.begin(), result.daily.end(), [](const ZooSimDaySample& day) {
+        return day.minAnimalFullness == 0;
+    });
+    EXPECT_NE(starved, result.daily.end()) << "no animal starved within " << deadline << " days";
+}
+
+TEST_F(ZooSim, MatchesGoldenWithinTolerance)
+{
+    const auto actual = ZooSimStatsToJson(acceptanceRun().result);
+    const auto golden = Json::ReadFromFile(GoldenPath());
+
+    const auto failures = CompareWithGolden(actual, golden);
+    std::string report;
+    for (const auto& failure : failures)
+        report += "  " + failure + "\n";
+    EXPECT_TRUE(failures.empty()) << "outside the golden envelope (regenerate with `openrct2-cli zoo-sim "
+                                  << kCapybaraScenario << " --days 30 --seed 1 --out " << GoldenPath()
+                                  << "` and give a reason in the commit):\n"
+                                  << report;
+}
+
+TEST(ZooSimCli, WritesStatsJson)
+{
+    const auto out = (std::filesystem::path(testing::TempDir()) / "zoo-sim-smoke.json").string();
+    std::filesystem::remove(out);
+    const char* argv[] = { "openrct2", "zoo-sim", kCapybaraScenario.data(), "--days", "1", "--seed", "3", "--out", out.c_str() };
+
+    ASSERT_EQ(CommandLineRun(argv, std::size(argv)), CommandLine::ExitCode::ok);
+
+    const auto stats = Json::ReadFromFile(out);
+    EXPECT_EQ(stats.at("schemaVersion"), 1);
+    EXPECT_EQ(stats.at("meta").at("park"), kCapybaraScenario);
+    EXPECT_EQ(stats.at("meta").at("seed"), 3);
+    EXPECT_EQ(stats.at("daily").size(), 1u);
+    EXPECT_EQ(stats.at("final").at("animals").size(), 3u);
+}
+
+TEST(ZooSimCli, RejectsUnknownScenario)
+{
+    const char* argv[] = { "openrct2", "zoo-sim", "scripted:no-such-park", "--days", "1" };
+    EXPECT_EQ(CommandLineRun(argv, std::size(argv)), CommandLine::ExitCode::fail);
+}

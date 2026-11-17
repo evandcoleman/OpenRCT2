@@ -148,7 +148,6 @@ protected:
     {
         MemoryStream ms;
         ParkFileExporter exporter;
-        exporter.ExportObjectsList = context->GetObjectManager().GetPackableObjects();
         exporter.Export(gameState(), ms, compressionLevel);
         ms.SetPosition(0);
         return ms;

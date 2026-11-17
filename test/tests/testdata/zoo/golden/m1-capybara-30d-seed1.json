@@ -1,0 +1,346 @@
+{
+  "daily": [
+    {
+      "avgHappiness": 117.0,
+      "cash": 100000,
+      "day": 1,
+      "guestsInPark": 1,
+      "minAnimalFullness": 250,
+      "parkRating": 200,
+      "views": 0
+    },
+    {
+      "avgHappiness": 118.0,
+      "cash": 100000,
+      "day": 2,
+      "guestsInPark": 1,
+      "minAnimalFullness": 246,
+      "parkRating": 200,
+      "views": 1
+    },
+    {
+      "avgHappiness": 134.0,
+      "cash": 100000,
+      "day": 3,
+      "guestsInPark": 1,
+      "minAnimalFullness": 242,
+      "parkRating": 700,
+      "views": 1
+    },
+    {
+      "avgHappiness": 126.75,
+      "cash": 100000,
+      "day": 4,
+      "guestsInPark": 4,
+      "minAnimalFullness": 238,
+      "parkRating": 400,
+      "views": 2
+    },
+    {
+      "avgHappiness": 130.5,
+      "cash": 100000,
+      "day": 5,
+      "guestsInPark": 4,
+      "minAnimalFullness": 234,
+      "parkRating": 350,
+      "views": 3
+    },
+    {
+      "avgHappiness": 134.83,
+      "cash": 100000,
+      "day": 6,
+      "guestsInPark": 6,
+      "minAnimalFullness": 230,
+      "parkRating": 500,
+      "views": 6
+    },
+    {
+      "avgHappiness": 142.71,
+      "cash": 100000,
+      "day": 7,
+      "guestsInPark": 7,
+      "minAnimalFullness": 226,
+      "parkRating": 542,
+      "views": 10
+    },
+    {
+      "avgHappiness": 140.73,
+      "cash": 99083,
+      "day": 8,
+      "guestsInPark": 11,
+      "minAnimalFullness": 221,
+      "parkRating": 532,
+      "views": 14
+    },
+    {
+      "avgHappiness": 141.92,
+      "cash": 99083,
+      "day": 9,
+      "guestsInPark": 13,
+      "minAnimalFullness": 217,
+      "parkRating": 450,
+      "views": 17
+    },
+    {
+      "avgHappiness": 140.28,
+      "cash": 99083,
+      "day": 10,
+      "guestsInPark": 18,
+      "minAnimalFullness": 213,
+      "parkRating": 425,
+      "views": 22
+    },
+    {
+      "avgHappiness": 140.86,
+      "cash": 99083,
+      "day": 11,
+      "guestsInPark": 21,
+      "minAnimalFullness": 209,
+      "parkRating": 471,
+      "views": 25
+    },
+    {
+      "avgHappiness": 145.59,
+      "cash": 99083,
+      "day": 12,
+      "guestsInPark": 22,
+      "minAnimalFullness": 205,
+      "parkRating": 543,
+      "views": 37
+    },
+    {
+      "avgHappiness": 148.33,
+      "cash": 99083,
+      "day": 13,
+      "guestsInPark": 24,
+      "minAnimalFullness": 201,
+      "parkRating": 643,
+      "views": 42
+    },
+    {
+      "avgHappiness": 146.72,
+      "cash": 99083,
+      "day": 14,
+      "guestsInPark": 29,
+      "minAnimalFullness": 197,
+      "parkRating": 640,
+      "views": 54
+    },
+    {
+      "avgHappiness": 146.64,
+      "cash": 99083,
+      "day": 15,
+      "guestsInPark": 33,
+      "minAnimalFullness": 193,
+      "parkRating": 588,
+      "views": 60
+    },
+    {
+      "avgHappiness": 148.76,
+      "cash": 98166,
+      "day": 16,
+      "guestsInPark": 34,
+      "minAnimalFullness": 188,
+      "parkRating": 620,
+      "views": 72
+    },
+    {
+      "avgHappiness": 150.94,
+      "cash": 98166,
+      "day": 17,
+      "guestsInPark": 35,
+      "minAnimalFullness": 184,
+      "parkRating": 664,
+      "views": 86
+    },
+    {
+      "avgHappiness": 154.37,
+      "cash": 98166,
+      "day": 18,
+      "guestsInPark": 35,
+      "minAnimalFullness": 180,
+      "parkRating": 682,
+      "views": 100
+    },
+    {
+      "avgHappiness": 157.11,
+      "cash": 98166,
+      "day": 19,
+      "guestsInPark": 35,
+      "minAnimalFullness": 176,
+      "parkRating": 702,
+      "views": 113
+    },
+    {
+      "avgHappiness": 158.25,
+      "cash": 98166,
+      "day": 20,
+      "guestsInPark": 36,
+      "minAnimalFullness": 172,
+      "parkRating": 702,
+      "views": 123
+    },
+    {
+      "avgHappiness": 160.67,
+      "cash": 98166,
+      "day": 21,
+      "guestsInPark": 36,
+      "minAnimalFullness": 168,
+      "parkRating": 702,
+      "views": 137
+    },
+    {
+      "avgHappiness": 160.84,
+      "cash": 98166,
+      "day": 22,
+      "guestsInPark": 38,
+      "minAnimalFullness": 164,
+      "parkRating": 702,
+      "views": 150
+    },
+    {
+      "avgHappiness": 162.89,
+      "cash": 98166,
+      "day": 23,
+      "guestsInPark": 38,
+      "minAnimalFullness": 160,
+      "parkRating": 702,
+      "views": 162
+    },
+    {
+      "avgHappiness": 161.18,
+      "cash": 97749,
+      "day": 24,
+      "guestsInPark": 38,
+      "minAnimalFullness": 155,
+      "parkRating": 702,
+      "views": 179
+    },
+    {
+      "avgHappiness": 161.3,
+      "cash": 97749,
+      "day": 25,
+      "guestsInPark": 37,
+      "minAnimalFullness": 151,
+      "parkRating": 702,
+      "views": 188
+    },
+    {
+      "avgHappiness": 161.49,
+      "cash": 97749,
+      "day": 26,
+      "guestsInPark": 39,
+      "minAnimalFullness": 147,
+      "parkRating": 702,
+      "views": 204
+    },
+    {
+      "avgHappiness": 160.95,
+      "cash": 97749,
+      "day": 27,
+      "guestsInPark": 37,
+      "minAnimalFullness": 143,
+      "parkRating": 703,
+      "views": 215
+    },
+    {
+      "avgHappiness": 161.7,
+      "cash": 97749,
+      "day": 28,
+      "guestsInPark": 37,
+      "minAnimalFullness": 139,
+      "parkRating": 702,
+      "views": 229
+    },
+    {
+      "avgHappiness": 163.2,
+      "cash": 97749,
+      "day": 29,
+      "guestsInPark": 35,
+      "minAnimalFullness": 135,
+      "parkRating": 702,
+      "views": 240
+    },
+    {
+      "avgHappiness": 163.5,
+      "cash": 97749,
+      "day": 30,
+      "guestsInPark": 34,
+      "minAnimalFullness": 131,
+      "parkRating": 702,
+      "views": 254
+    }
+  ],
+  "final": {
+    "animals": [
+      {
+        "enclosure": 0,
+        "fullness": 131,
+        "id": 0,
+        "needs": {
+          "food": 131
+        },
+        "species": "zoo.animal.capybara",
+        "state": "idle",
+        "welfare": 131
+      },
+      {
+        "enclosure": 0,
+        "fullness": 131,
+        "id": 1,
+        "needs": {
+          "food": 131
+        },
+        "species": "zoo.animal.capybara",
+        "state": "idle",
+        "welfare": 131
+      },
+      {
+        "enclosure": 0,
+        "fullness": 131,
+        "id": 2,
+        "needs": {
+          "food": 131
+        },
+        "species": "zoo.animal.capybara",
+        "state": "idle",
+        "welfare": 131
+      }
+    ],
+    "avgHappiness": 163.5,
+    "cash": 97749,
+    "date": {
+      "day": 31,
+      "month": 3,
+      "year": 1
+    },
+    "enclosures": [
+      {
+        "animals": 3,
+        "avgViewSatisfaction": 10.93,
+        "avgWelfare": 131.0,
+        "foodStock": 6,
+        "id": 0,
+        "tiles": 25,
+        "views": 254
+      }
+    ],
+    "guestsInPark": 34,
+    "parkRating": 702,
+    "staff": [
+      {
+        "feedsCompleted": 1,
+        "id": 3,
+        "type": "zookeeper"
+      }
+    ]
+  },
+  "meta": {
+    "build": "OpenRCT2, v0.5.7-71 (469a1560aa on zoo/foundation)",
+    "days": 30,
+    "park": "scripted:m1-capybara",
+    "seed": 1,
+    "ticks": 15856
+  },
+  "schemaVersion": 1
+}

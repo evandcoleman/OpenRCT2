@@ -34,5 +34,9 @@ int main(int argc, const char** argv)
     {
         rc = EXIT_FAILURE;
     }
+    else if (runGame == ExitCode::invariantViolation)
+    {
+        rc = kExitInvariantViolation;
+    }
     return rc;
 }

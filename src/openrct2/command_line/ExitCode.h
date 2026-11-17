@@ -19,5 +19,12 @@ namespace OpenRCT2::CommandLine
          * Launch game after executing command.
          */
         launch,
+        /**
+         * The command ran but a checked invariant failed (zoo-sim --check). Process exit code 2.
+         */
+        invariantViolation,
     };
+
+    // Process exit status for ExitCode::invariantViolation.
+    constexpr int kExitInvariantViolation = 2;
 }

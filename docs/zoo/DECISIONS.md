@@ -448,3 +448,37 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   pre-import `Load` step, hashing `foodStock` into the desync checksum. — why: the context global is already how the
   core reaches modules; a schema check before import needs a second module hook for one rare failure; a divergent
   stock shows up in animal state (and so the entity checksum) within one meal.
+- **D-802 (2026-11-17), orchestrator-delegated: `m1-capybara` and `m1-control` have free entry, not PLAN's £10.**
+  At £10, guests stay away (B-301 note). At £5 the zoo still fills (37-43 guests at day 30, seeds 1-3), but the
+  control park with no animals gets 0-1 guests. Its mean happiness is then 0, so "zoo minus control >= 8" passes
+  without meaning anything. With free entry the control gets 4-8 guests at happiness 124-146, against 34-46 at
+  155-173 for the zoo (seed 1: 163.5 vs 124.25). `ZooSim.AnimalsRaiseHappinessVsControl` now also asserts that
+  the control has guests. — alternatives: £5 for both parks (vacuous invariant); £5 for the zoo and free for
+  the control (the parks would no longer be identical); retuning `kValueForMoneyPerPoint`. — why: the
+  invariant is M1's real acceptance and must compare guests with guests. Pricing and balance belong to M2.
+  `--set entranceFee=50` reproduces the £5 park.
+- **D-803 (2026-11-17): `ScriptedParkBuilder::map()` resets research progress.** It sets the stage to initial
+  research, progress to 0, and the last item to none. `gameStateInitAll` doesn't reset research. A
+  rides-free park runs out of research during its first game ("finished all", and funding is forced to none
+  through a game action), and a second game in the same process inherited that stage. Its weekly research
+  payment was then skipped, so two seed-1 runs in one process differed by £50 from day 8. That was caught by
+  `ZooSim.Deterministic`. — alternatives: reset in `gameStateInitAll` (changes upstream new-map behaviour,
+  which real games cover through scenario set-up); `ResearchResetCurrentItem` (also un-invents rides). —
+  why: smallest change that makes in-process runs independent of what ran before.
+- **D-804 (2026-11-17): `zoo-sim` harness shape (step 13).** It follows PLAN 4.1-4.4, with these
+  differences:
+  - The command is `zoo-sim`, as in PLAN, not `zoo sim`.
+  - `--set` takes `key=value[,key=value...]`, because the CLI parser keeps only the last value of a
+    repeated option.
+  - The RNG is seeded before a scripted build as well as after it, because hiring auto-positions the
+    keeper with ScenarioRand.
+  - `--check` tests one invariant, that housed animals stay on their enclosure's tiles, through
+    `CheckAnimalsHoused`. The gtest traces the same check through `ZooSimConfig::traceSink`.
+  - A new `ExitCode::invariantViolation` maps to process exit 2 in both front ends.
+  - `minAnimalFullness` is null when there are no animals.
+  - `--save-park` references objects by id, as an ordinary save does. It doesn't embed them, because
+    zoo objects are folders and embedding logs warnings to stdout.
+  - The 30-day acceptance run is computed once and shared by four tests, since it is pure data. Each
+    test stays under 0.6 s.
+  - Alternatives were a subprocess smoke test, and repeatable options through a parser change. The
+    smoke test calls `CommandLineRun` in-process instead, as `CLITests` does.

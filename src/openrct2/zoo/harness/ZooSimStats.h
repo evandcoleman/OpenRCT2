@@ -1,0 +1,95 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../../core/Money.hpp"
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace OpenRCT2
+{
+    struct GameState_t;
+}
+
+namespace OpenRCT2::Zoo
+{
+    // Integer sim state is the source of truth; the doubles are means, rounded to 2 dp.
+    struct ZooSimMeta
+    {
+        std::string park;
+        uint64_t seed{};
+        uint32_t days{};
+        uint32_t ticks{};
+        std::string build;
+    };
+
+    struct ZooSimAnimalRow
+    {
+        uint16_t id{};
+        std::string species;
+        std::optional<uint16_t> enclosure; // nullopt when unhoused
+        std::string state;
+        uint8_t fullness{};
+        uint8_t welfare{};
+    };
+
+    struct ZooSimEnclosureRow
+    {
+        uint16_t id{};
+        uint32_t tiles{};
+        uint32_t animals{};
+        uint16_t foodStock{};
+        uint32_t views{};
+        double avgViewSatisfaction{};
+        double avgWelfare{};
+    };
+
+    struct ZooSimStaffRow
+    {
+        uint16_t id{};
+        std::string type;
+        std::optional<uint32_t> feedsCompleted; // zookeepers only
+    };
+
+    struct ZooSimSnapshot
+    {
+        // Calendar date: year from 1, month 3 (March) to 10 (October), day from 1.
+        int32_t year{};
+        int32_t month{};
+        int32_t day{};
+        uint32_t guestsInPark{};
+        double avgHappiness{};
+        money64 cash{};
+        uint16_t parkRating{};
+        std::vector<ZooSimAnimalRow> animals;
+        std::vector<ZooSimEnclosureRow> enclosures;
+        std::vector<ZooSimStaffRow> staff;
+    };
+
+    struct ZooSimDaySample
+    {
+        uint32_t day{};
+        uint32_t guestsInPark{};
+        double avgHappiness{};
+        money64 cash{};
+        uint16_t parkRating{};
+        std::optional<uint8_t> minAnimalFullness; // nullopt with no animals
+        uint32_t views{};                         // all enclosures, cumulative
+    };
+
+    // Rounds to 2 decimal places, the precision the stats JSON promises.
+    double RoundStat(double value);
+
+    ZooSimSnapshot CaptureZooSimSnapshot(GameState_t& gameState);
+    ZooSimDaySample CaptureZooSimDaySample(GameState_t& gameState, uint32_t day);
+} // namespace OpenRCT2::Zoo

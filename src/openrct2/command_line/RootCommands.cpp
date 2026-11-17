@@ -148,6 +148,7 @@ namespace OpenRCT2
         DefineSubCommand("parkinfo",        kParkInfoCommands         ),
         DefineSubCommand("track",           Track::kTrackCommands     ),
         DefineSubCommand("zoo",             kZooCommands              ),
+        DefineSubCommand("zoo-sim",         kZooSimCommands           ),
         kCommandTableEnd
     };
 

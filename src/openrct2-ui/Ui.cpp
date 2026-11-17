@@ -80,6 +80,10 @@ int main(int argc, const char** argv)
     {
         rc = EXIT_FAILURE;
     }
+    else if (runGame == OpenRCT2::CommandLine::ExitCode::invariantViolation)
+    {
+        rc = OpenRCT2::CommandLine::kExitInvariantViolation;
+    }
     return rc;
 }
 

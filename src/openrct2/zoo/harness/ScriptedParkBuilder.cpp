@@ -24,6 +24,7 @@
 #include "../../actions/peep/StaffHireNewAction.h"
 #include "../../actions/scenery/WallPlaceAction.h"
 #include "../../actions/terraform/LandSetHeightAction.h"
+#include "../../management/Research.h"
 #include "../../object/ObjectManager.h"
 #include "../../world/Footpath.h"
 #include "../../world/Map.h"
@@ -143,6 +144,11 @@ namespace OpenRCT2::Zoo
             return *this;
         }
         gameStateInitAll(_gameState, { width, height });
+        // gameStateInitAll leaves research progress alone, so a game that ran out of research
+        // ("finished all", funding forced to none) would leak into this one (D-803).
+        _gameState.researchProgressStage = RESEARCH_STAGE_INITIAL_RESEARCH;
+        _gameState.researchProgress = 0;
+        _gameState.researchLastItem = std::nullopt;
         if (auto err = LoadMinimalParkObjects(_context.GetObjectManager(), kBuilderObjects); !err.empty())
         {
             fail(err);

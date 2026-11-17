@@ -77,6 +77,54 @@ Exit code 0 means success. `simulate` prints the entity checksum after N ticks. 
 is the same whether or not object images are loaded (checked on EverythingPark.park and
 bpb.sv6), so object images do not affect the simulation.
 
+### Headless zoo harness: `zoo-sim` (PLAN 4, D-113)
+
+`zoo-sim` builds a scripted park (or loads a `.park`), seeds the RNG, simulates N in-game days
+headless and writes stats JSON (schema v1, PLAN 4.3). It needs no RCT2 data and no
+`ZOO_NO_RCT2`, because it runs with no graphics. The gtests call the same `RunZooSim` in-process.
+
+```sh
+export ZOO_USER_DATA_PATH="$PWD/build/zoo-user"
+
+build/openrct2-cli zoo-sim --list-scenarios      # scripted parks and --set keys
+build/openrct2-cli zoo-sim scripted:m1-capybara --days 30 --seed 1 --out "$SCRATCH/stats.json"
+build/openrct2-cli zoo-sim scripted:m1-capybara --days 10 --save-park "$SCRATCH/m1.park"
+build/openrct2-cli zoo-sim "$SCRATCH/m1.park" --days 5 --seed 4 --check
+build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entranceFee=50
+```
+
+- **Park:** a `.park` file, or `scripted:<name>`. Today these are `m1-capybara` (a 32x32 loop
+  park with one 5x5 pen, 3 capybaras, 1 zookeeper and free entry, D-802) and `m1-control` (the
+  same park with no animals).
+- **Options** go after the park. `--days N` (default 30) counts day boundaries, not fixed ticks.
+  `--seed S` (default 1) fully determines the run, overriding a loaded park's saved RNG.
+  `--sample-every D` sets the daily sample interval. `--out FILE` writes the JSON there, and
+  stdout is the default. `--save-park FILE` saves the park after the run.
+- **`--set key=value[,key=value...]`:**
+  - `animals`, `keepers` and `entranceFee` apply to scripted parks only. `entranceFee` is raw
+    money: 10 = £1.
+  - `viewAttemptChance` is out of 65536.
+  - The flag can't be repeated, because the CLI parser keeps only the last value of an option.
+- **`--check`:** exit code 2 if a housed animal ever stands outside its enclosure.
+  The other exit codes are 0 for ok and 1 for a load, build or argument error.
+- **Determinism:** the same build, park and seed give byte-identical JSON (keys sorted, 2-space
+  indent, means rounded to 2 dp). `meta.build` names the binary.
+- **Stats:**
+  - `final` has the calendar date, guests in park, mean happiness of guests in the park, cash
+    (raw money64), and park rating.
+  - Each animal has species, enclosure (null if unhoused), state, fullness and welfare.
+  - Each enclosure has tiles, animals, food stock, views, mean view satisfaction and mean welfare.
+  - Each staff member has a type. Zookeepers also have `feedsCompleted`.
+  - `daily` has the same headline numbers plus `minAnimalFullness` (null with no animals) and
+    cumulative `views`.
+- **m1-capybara, 30 days, seed 1** (15856 ticks, under 0.4 s): 34 guests, mean happiness 163.5,
+  park rating 702, 254 views, all three capybaras at welfare 131, food stock 6, and 1 feed.
+  m1-control has 4 guests at mean happiness 124.25.
+- **Golden:** `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json`. `ZooSim.*`
+  compares the run against it within PLAN 4.4's tolerances. To regenerate it, run the command
+  above with `--out` pointing at the golden file, and put the JSON diff and the reason in the
+  commit.
+
 ### Environment switches (`src/openrct2/zoo/ZooRuntime.h`)
 
 | Variable | Effect |
