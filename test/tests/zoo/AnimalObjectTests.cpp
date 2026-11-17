@@ -26,6 +26,21 @@ namespace
     {
         return ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(kCapybaraObjectId), loadImages);
     }
+
+    // Loads a copy of the committed capybara JSON after `mutate` edits it (no images).
+    template<typename Mutate>
+    std::unique_ptr<Object> LoadMutatedCapybara(const std::string& name, Mutate mutate)
+    {
+        auto root = Json::ReadFromFile(CommittedObjectJsonPath(kCapybaraObjectId));
+        mutate(root);
+        const auto dir = std::filesystem::temp_directory_path() / ("zoo-animal-object-" + name);
+        std::filesystem::create_directories(dir);
+        const auto path = (dir / "object.json").string();
+        Json::WriteToFile(path, root);
+        auto object = ObjectFactory::CreateObjectFromJsonFile(path, false);
+        std::filesystem::remove_all(dir);
+        return object;
+    }
 } // namespace
 
 class ZooAnimalObject : public ZooTestFixture
@@ -75,6 +90,22 @@ TEST_F(ZooAnimalObject, RejectsMissingRequiredAnimation)
     std::filesystem::remove_all(dir);
 
     EXPECT_EQ(object, nullptr);
+}
+
+// Missing keys fail the load cleanly instead of tripping nlohmann's const operator[] assert.
+TEST_F(ZooAnimalObject, RejectsMissingFootprint)
+{
+    EXPECT_EQ(LoadMutatedCapybara("no-footprint", [](json_t& root) { root["properties"].erase("footprint"); }), nullptr);
+}
+
+TEST_F(ZooAnimalObject, RejectsMissingAnimations)
+{
+    EXPECT_EQ(LoadMutatedCapybara("no-animations", [](json_t& root) { root["properties"].erase("animations"); }), nullptr);
+}
+
+TEST_F(ZooAnimalObject, RejectsMissingProperties)
+{
+    EXPECT_EQ(LoadMutatedCapybara("no-properties", [](json_t& root) { root.erase("properties"); }), nullptr);
 }
 
 TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)

@@ -33,6 +33,16 @@ namespace OpenRCT2::Zoo
             context->LogError(ObjectError::invalidProperty, message.c_str());
         }
 
+        // The member `name` of `object`, or nullptr when `object` is not an object or lacks it.
+        // Never use const operator[] on loaded JSON: a missing key is an assert / UB in nlohmann.
+        const json_t* FindMember(const json_t& object, const char* name)
+        {
+            if (!object.is_object())
+                return nullptr;
+            const auto it = object.find(name);
+            return it == object.end() ? nullptr : &*it;
+        }
+
         // Reads an integer property that must be present and within [min, max].
         template<typename T>
         T ReadRequired(IReadObjectContext* context, const json_t& properties, const char* name, int64_t min, int64_t max)
@@ -86,12 +96,13 @@ namespace OpenRCT2::Zoo
 
     void AnimalObject::ReadJson(IReadObjectContext* context, json_t& root)
     {
-        const auto& properties = root["properties"];
-        if (!properties.is_object())
+        const auto* propertiesMember = FindMember(root, "properties");
+        if (propertiesMember == nullptr || !propertiesMember->is_object())
         {
             LogError(context, "Animal object has no properties.");
             return;
         }
+        const auto& properties = *propertiesMember;
 
         _species.appeal = ReadRequired<uint8_t>(context, properties, "appeal", 0, kMaxAppeal);
         _species.price = ReadRequired<money64>(context, properties, "price", 0, std::numeric_limits<int32_t>::max());
@@ -100,28 +111,29 @@ namespace OpenRCT2::Zoo
         _species.mealSize = ReadRequired<uint8_t>(context, properties, "mealSize", 1, 255);
         _species.hungryThreshold = ReadRequired<uint8_t>(context, properties, "hungryThreshold", 0, 255);
 
-        const auto& footprint = properties["footprint"];
-        if (footprint.is_array() && footprint.size() == 2 && footprint[0].is_number_unsigned()
-            && footprint[1].is_number_unsigned() && footprint[0].get<uint32_t>() >= 1 && footprint[1].get<uint32_t>() >= 1)
+        const auto* footprint = FindMember(properties, "footprint");
+        if (footprint != nullptr && footprint->is_array() && footprint->size() == 2 && footprint->at(0).is_number_unsigned()
+            && footprint->at(1).is_number_unsigned() && footprint->at(0).get<uint32_t>() >= 1
+            && footprint->at(1).get<uint32_t>() >= 1)
         {
             // M1 animals are one tile; larger species come with multi-part painting (M5).
-            _species.footprintX = static_cast<uint8_t>(std::min<uint32_t>(footprint[0].get<uint32_t>(), 255));
-            _species.footprintY = static_cast<uint8_t>(std::min<uint32_t>(footprint[1].get<uint32_t>(), 255));
+            _species.footprintX = static_cast<uint8_t>(std::min<uint32_t>(footprint->at(0).get<uint32_t>(), 255));
+            _species.footprintY = static_cast<uint8_t>(std::min<uint32_t>(footprint->at(1).get<uint32_t>(), 255));
         }
         else
         {
             LogError(context, "Animal property 'footprint' must be [x, y] with both at least 1.");
         }
 
-        const auto& animations = properties["animations"];
-        if (!animations.is_object())
+        const auto* animations = FindMember(properties, "animations");
+        if (animations == nullptr || !animations->is_object())
         {
             LogError(context, "Animal object has no animations.");
             return;
         }
         for (size_t i = 0; i < kAnimationNames.size(); i++)
         {
-            if (!ReadAnimation(context, animations, kAnimationNames[i], _animations[i]))
+            if (!ReadAnimation(context, *animations, kAnimationNames[i], _animations[i]))
                 return;
         }
 
