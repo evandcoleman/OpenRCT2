@@ -27,6 +27,7 @@ namespace OpenRCT2::Zoo
         };
 
         constexpr int32_t kMaxAppeal = 100;
+        constexpr uint8_t kMaxWalkSpeed = 2; // world units per tick (the no-teleport bound)
 
         void LogError(IReadObjectContext* context, const std::string& message)
         {
@@ -107,6 +108,12 @@ namespace OpenRCT2::Zoo
         _species.appeal = ReadRequired<uint8_t>(context, properties, "appeal", 0, kMaxAppeal);
         _species.price = ReadRequired<money64>(context, properties, "price", 0, std::numeric_limits<int32_t>::max());
         _species.walkSpeed = ReadRequired<uint8_t>(context, properties, "walkSpeed", 1, 16);
+        if (_species.walkSpeed > kMaxWalkSpeed)
+        {
+            // Animals move one axis per tick; above 2 units a tick they would visibly jump.
+            context->LogWarning(ObjectError::invalidProperty, "Animal walkSpeed is above 2 and was clamped to 2.");
+            _species.walkSpeed = kMaxWalkSpeed;
+        }
         _species.foodDecayPer128Ticks = ReadRequired<uint8_t>(context, properties, "foodDecayPer128Ticks", 0, 255);
         _species.mealSize = ReadRequired<uint8_t>(context, properties, "mealSize", 1, 255);
         _species.hungryThreshold = ReadRequired<uint8_t>(context, properties, "hungryThreshold", 0, 255);

@@ -108,6 +108,14 @@ TEST_F(ZooAnimalObject, RejectsMissingProperties)
     EXPECT_EQ(LoadMutatedCapybara("no-properties", [](json_t& root) { root.erase("properties"); }), nullptr);
 }
 
+// Animals move at most 2 units per tick (the no-teleport bound); faster species are clamped.
+TEST_F(ZooAnimalObject, ClampsWalkSpeedToTwo)
+{
+    auto object = LoadMutatedCapybara("fast", [](json_t& root) { root["properties"]["walkSpeed"] = 9; });
+    ASSERT_NE(object, nullptr);
+    EXPECT_EQ(static_cast<AnimalObject*>(object.get())->getSpecies().walkSpeed, 2);
+}
+
 TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)
 {
     auto object = LoadCapybara(true);
