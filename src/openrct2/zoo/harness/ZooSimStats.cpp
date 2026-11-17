@@ -21,6 +21,8 @@
 #include "../../sim/SimModule.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
+#include "../lifecycle/Lifecycle.h"
+#include "../presentation/EnclosureSummary.h"
 #include "../research/AnimalResearch.h"
 #include "../scenario/ZooObjectives.h"
 #include "../welfare/DungLevel.h"
@@ -69,6 +71,12 @@ namespace OpenRCT2::Zoo
             return object == nullptr ? std::string("unknown") : std::string(object->GetIdentifier());
         }
 
+        bool HasLifecycle(const Animal& animal)
+        {
+            const auto* species = Species(animal.speciesIndex);
+            return species != nullptr && species->getSpecies().lifecycle.has_value() && animal.lifespanDays > 0;
+        }
+
         std::vector<std::string> ThoughtNames(const Animal& animal)
         {
             std::vector<std::string> names;
@@ -97,10 +105,15 @@ namespace OpenRCT2::Zoo
             std::vector<ZooSimAnimalRow> rows;
             for (const auto* animal : EntityList<Animal>())
             {
+                const bool hasLifecycle = HasLifecycle(*animal);
                 rows.push_back({ animal->id.ToUnderlying(), SpeciesName(animal->speciesIndex),
                                  animal->enclosure.IsNull() ? std::nullopt : std::optional{ animal->enclosure.ToUnderlying() },
                                  std::string(AnimalStateName(animal->state)), animal->fullness, animal->welfare,
-                                 animal->needs(), animal->welfareBreakdown(), ThoughtNames(*animal) });
+                                 animal->needs(), animal->welfareBreakdown(), ThoughtNames(*animal),
+                                 hasLifecycle ? std::optional{ std::string(AnimalSexName(animal->sex)) } : std::nullopt,
+                                 hasLifecycle ? std::optional{ animal->ageDays } : std::nullopt,
+                                 std::string(LifeStageName(animal->lifeStage(Species(animal->speciesIndex)))),
+                                 animal->isPregnant() ? std::optional{ animal->pregnancyDays } : std::nullopt });
             }
             return rows;
         }
@@ -151,6 +164,7 @@ namespace OpenRCT2::Zoo
                     residents.insert(animal->speciesIndex);
                 }
                 const auto& stats = enclosure.stats;
+                const auto summary = SummariseEnclosure(gameState, enclosure.id);
                 const auto* habitat = GetZooState(gameState).findHabitat(enclosure.id);
                 const auto tiles = static_cast<uint32_t>(enclosure.tiles.size());
                 rows.push_back({ enclosure.id.ToUnderlying(), tiles, animals, enclosure.foodStock, stats.views,
@@ -165,7 +179,10 @@ namespace OpenRCT2::Zoo
                                  DungIn(dung, enclosure.id),
                                  stats.goalsChosen,
                                  stats.goalArrivals,
-                                 CountFavouring(gameState, residents) });
+                                 CountFavouring(gameState, residents),
+                                 summary ? summary->capacity : 0u,
+                                 summary ? summary->juveniles : 0u,
+                                 enclosure.breedingAllowed });
             }
             return rows;
         }
@@ -261,6 +278,7 @@ namespace OpenRCT2::Zoo
     {
         const auto& date = gameState.date;
         const auto& park = gameState.park;
+        const auto& totals = GetZooState(gameState).lifecycleTotals;
         return ZooSimSnapshot{ date.GetYear() + 1,
                                date.GetMonth() + kFirstCalendarMonth,
                                date.GetDay() + 1,
@@ -278,7 +296,10 @@ namespace OpenRCT2::Zoo
                                static_cast<uint32_t>(GetZooState(gameState).attractionGoals.entries().size()),
                                CaptureObjective(gameState),
                                CaptureAwards(gameState),
-                               CaptureResearch(gameState) };
+                               CaptureResearch(gameState),
+                               totals.births,
+                               totals.deaths,
+                               totals.sales };
     }
 
     ZooSimDaySample CaptureZooSimDaySample(GameState_t& gameState, uint32_t day)
@@ -289,8 +310,12 @@ namespace OpenRCT2::Zoo
         std::array<uint64_t, kAnimalNeedCount> needSums{};
         uint32_t animals = 0;
         uint32_t unhoused = 0;
+        uint32_t juveniles = 0;
+        uint32_t pregnant = 0;
         for (const auto* animal : EntityList<Animal>())
         {
+            juveniles += animal->lifeStage(Species(animal->speciesIndex)) == LifeStage::juvenile ? 1 : 0;
+            pregnant += animal->isPregnant() ? 1 : 0;
             minFullness = std::min<uint8_t>(minFullness.value_or(Animal::kMaxNeed), animal->fullness);
             minWelfare = std::min<uint8_t>(minWelfare.value_or(Animal::kMaxNeed), animal->welfare);
             welfareSum += animal->welfare;
@@ -314,12 +339,18 @@ namespace OpenRCT2::Zoo
             views += enclosure.stats.views;
 
         const auto& park = gameState.park;
+        const auto& totals = GetZooState(gameState).lifecycleTotals;
         return ZooSimDaySample{ day,        park.numGuestsInPark, AverageHappiness(), park.cash,
                                 park.rating, minFullness,          views,              minWelfare,
                                 avgWelfare,  std::move(avgNeeds),  unhoused,           GetZooState(gameState).guestsScared,
                                 ExpenditureTotal(gameState, ExpenditureType::donations),
                                 ZooRatingPoints(gameState),
                                 std::string(ZooSimObjectiveStatus(gameState)),
-                                ActiveAwardTypes(gameState) };
+                                ActiveAwardTypes(gameState),
+                                animals,
+                                juveniles,
+                                pregnant,
+                                totals.births,
+                                totals.deaths };
     }
 } // namespace OpenRCT2::Zoo

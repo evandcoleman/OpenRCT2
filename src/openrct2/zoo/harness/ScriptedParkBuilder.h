@@ -11,9 +11,11 @@
 
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
+#include "../lifecycle/Lifecycle.h"
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -112,8 +114,9 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& entranceFee(money64 fee);
         ScriptedParkBuilder& openPark();
         // Places one animal (AnimalPlaceAction) on `tile`, which must lie inside a closed fence.
-        // Loads the species object first.
-        ScriptedParkBuilder& animal(const TileCoordsXY& tile, std::string_view species = kDefaultSpecies);
+        // Loads the species object first. Without `sex` it gets the rarer one in its pen (D-1904).
+        ScriptedParkBuilder& animal(
+            const TileCoordsXY& tile, std::string_view species = kDefaultSpecies, std::optional<AnimalSex> sex = std::nullopt);
         // Hires a zookeeper (StaffHireNewAction, auto-positioned): the hire action drops it on a
         // random park footpath using ScenarioRand, so seed before building for a repeatable park.
         ScriptedParkBuilder& zookeeper();

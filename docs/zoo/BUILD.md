@@ -106,7 +106,10 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
   park with one 5x5 pen, 3 capybaras, 1 zookeeper, free entry, and since M4 one water trough and
   one enrichment log, D-802/D-1008) and `m1-control` (the same park with no animals). The M4
   scenarios each take one need away: `m4-no-water` (no trough), `m4-no-enrichment` (no log),
-  `m4-small-pen` (a 2x2 pen) and `m4-escape` (the pen's west panel removed).
+  `m4-small-pen` (a 2x2 pen) and `m4-escape` (the pen's west panel removed). The M9 scenarios
+  use a 6x6 pen: `m9-breeding` (a capybara pair), `m9-crowded` (9 capybaras, the pen's capacity),
+  `m9-no-male` (two females) and `m9-savanna` (a pair each of zebras and meerkats). The lifecycle
+  tests run them for 735 days with `--set parkOpen=0` (D-1911).
 - **Options** go after the park. `--days N` (default 30) counts day boundaries, not fixed ticks.
   `--seed S` (default 1) fully determines the run, overriding a loaded park's saved RNG.
   `--sample-every D` sets the daily sample interval. `--out FILE` writes the JSON there, and
@@ -114,8 +117,9 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
 - **`--set key=value[,key=value...]`:**
   - `animals`, `keepers` and `entranceFee` apply to scripted parks only. `entranceFee` is raw
     money: 10 = £1.
-  - `troughs` and `enrichment` (0-2 each), `penSize` (2-5) and `openPen` (0/1) also apply to
-    scripted parks only.
+  - `troughs` and `enrichment` (0-2 each), `penSize` (2-6), `openPen` (0/1) and `parkOpen` (0/1,
+    default 1) also apply to scripted parks only.
+  - `breeding=0` switches breeding off in every pen for the whole run (M9, any park).
   - `viewAttemptChance` is out of 65536.
   - The flag can't be repeated, because the CLI parser keeps only the last value of an option.
 - **`--check`:** exit code 2 if a housed animal ever stands outside its enclosure.
@@ -134,6 +138,10 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
   - `daily` has the same headline numbers plus `minAnimalFullness`, `minAnimalWelfare`,
     `avgAnimalWelfare`, `avgAnimalNeeds` (null with no animals), `unhousedAnimals`, `guestsScared`
     and cumulative `views`.
+  - M9 adds lifecycle keys. Each animal has `sex` and `ageDays` (null without a lifecycle), `stage` and
+    `pregnancyDays` (null unless pregnant). Each enclosure has `capacity`, `juveniles` and `breeding`.
+    `daily` has `animals`, `juveniles`, `pregnant` and cumulative `births` and `deaths`, and `final` has
+    `births`, `deaths` and `sales`. The keys are additive, so `schemaVersion` stays 1.
 - **Golden:** `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json`. `ZooSim.*`
   compares the run against it within PLAN 4.4's tolerances. To regenerate it, run the 30-day
   command above with `--out` pointing at the golden file, and put the JSON diff and the reason in

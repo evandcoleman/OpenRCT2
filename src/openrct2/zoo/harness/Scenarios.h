@@ -66,6 +66,10 @@ namespace OpenRCT2::Zoo
         std::array<PenSpec, kMaxExtraPens> extraPens{};
         uint32_t extraPenCount{};
         bool donationBoxes{}; // a donation box on every spine tile that faces a pen (D-1507)
+        // M9: whether the park opens to guests (the three-year lifecycle runs keep it closed, D-1911), and
+        // whether every animal is placed female (a pen with no male to breed with).
+        bool parkOpen{ true };
+        bool allFemale{};
     };
 
     // Where a pen's habitat goes (LayOutPen) before it is placed.
@@ -84,7 +88,8 @@ namespace OpenRCT2::Zoo
     // D-1507: a lamp-style footpath addition flagged isDonationBox.
     constexpr std::string_view kDonationBoxObject = "zoo.footpath_addition.donation_box";
     constexpr uint32_t kMinPenSize = 2;
-    constexpr uint32_t kMaxPenSize = 5;
+    // A 6x6 pen (M9's breeding pens) widens BuildPenPark's path loop by a tile; up to 5x5 it is unchanged.
+    constexpr uint32_t kMaxPenSize = 6;
     // Scenery slots inside a pen: troughs fill the south row from the east, enrichment the north row.
     constexpr uint32_t kMaxPenItems = kMinPenSize;
     constexpr uint32_t kMaxPonds = kMaxPenSize - 2;
@@ -100,9 +105,10 @@ namespace OpenRCT2::Zoo
     PenLayout LayOutPen(
         const TileCoordsXY& min, int32_t side, const PenSpec& spec, std::optional<TileCoordsXY> keepClear = std::nullopt);
     void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, std::string_view surface);
-    // Row by row from the middle row, wrapping round the pen.
+    // Row by row from the middle row, wrapping round the pen. Without `sex` each gets the rarer sex (D-1904).
     void PlaceAnimals(
-        ScriptedParkBuilder& builder, const PenLayout& pen, uint32_t first, uint32_t count, std::string_view species);
+        ScriptedParkBuilder& builder, const PenLayout& pen, uint32_t first, uint32_t count, std::string_view species,
+        std::optional<AnimalSex> sex = std::nullopt);
     /**
      * An M6 pen off an east-west spine path at row `spineY`: fenced, its habitat and animals placed, and the
      * spine-facing panel of its west column a gate (keepers' way in, D-1409).

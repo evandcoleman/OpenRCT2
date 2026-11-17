@@ -45,6 +45,11 @@ namespace OpenRCT2::Zoo
         AnimalNeeds needs;
         WelfareBreakdown breakdown;
         std::vector<std::string> thoughts;
+        // M9: sex and age are nullopt without a lifecycle; pregnancyDays is nullopt unless pregnant.
+        std::optional<std::string> sex;
+        std::optional<uint16_t> ageDays;
+        std::string stage;
+        std::optional<uint16_t> pregnancyDays;
     };
 
     struct ZooSimSpeciesHabitatRow
@@ -81,6 +86,11 @@ namespace OpenRCT2::Zoo
         uint32_t goalsChosen{};
         uint32_t goalArrivals{};
         uint32_t guestsFavourite{};
+        // M9, as the enclosure window shows them: animals the pen holds for its most space-hungry resident,
+        // its juveniles, and its breeding switch.
+        uint32_t capacity{};
+        uint32_t juveniles{};
+        bool breeding{ true };
     };
 
     struct ZooSimStaffRow
@@ -136,6 +146,10 @@ namespace OpenRCT2::Zoo
         ZooSimObjective objective;
         std::vector<ZooSimAwardRow> awards;
         ZooSimResearch research;
+        // M9: lifecycle totals over the park's life (ZooState::lifecycleTotals).
+        uint32_t births{};
+        uint32_t deaths{};
+        uint32_t sales{};
     };
 
     struct ZooSimDaySample
@@ -157,6 +171,12 @@ namespace OpenRCT2::Zoo
         int32_t zooRatingPoints{};
         std::string objectiveStatus{ "undecided" };
         std::vector<uint16_t> awards; // active award types
+        // M9: the population today, and births and deaths so far (cumulative).
+        uint32_t animals{};
+        uint32_t juveniles{};
+        uint32_t pregnant{};
+        uint32_t births{};
+        uint32_t deaths{};
     };
 
     // Rounds to 2 decimal places, the precision the stats JSON promises.

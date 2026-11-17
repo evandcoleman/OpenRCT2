@@ -45,6 +45,7 @@ namespace OpenRCT2::Zoo
             std::optional<bool> viewGoals;
             bool player{};
             std::optional<bool> earlyCompletion;
+            bool breeding{ true }; // false holds every pen's breeding switch off for the whole run
         };
 
         // splitmix64: spreads small consecutive seeds over the whole RNG state space.
@@ -76,7 +77,7 @@ namespace OpenRCT2::Zoo
         {
             const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee" || key == "troughs"
                 || key == "enrichment" || key == "penSize" || key == "openPen" || key == "foliage" || key == "ponds"
-                || key == "weakPanel" || key == "gate" || key == "donationBoxes";
+                || key == "weakPanel" || key == "gate" || key == "donationBoxes" || key == "parkOpen";
             if (isScenarioKey && !isScripted)
                 return "--set " + std::string(key) + " only applies to scripted parks";
 
@@ -125,6 +126,12 @@ namespace OpenRCT2::Zoo
                 const auto n = ParseNumber<uint32_t>(value, max);
                 (key == "foliage" ? out.scenario.foliageItems : out.scenario.ponds) = n.value_or(0);
                 return n ? "" : std::string(key) + " must be 0-" + std::to_string(max);
+            }
+            if (key == "parkOpen" || key == "breeding")
+            {
+                const auto n = ParseNumber<uint32_t>(value, 1);
+                (key == "parkOpen" ? out.scenario.parkOpen : out.breeding) = n.value_or(1) == 1;
+                return n ? "" : std::string(key) + " must be 0 or 1";
             }
             if (key == "weakPanel" || key == "gate" || key == "donationBoxes")
             {
@@ -179,8 +186,19 @@ namespace OpenRCT2::Zoo
             return built.success ? std::string{} : "building " + config.source + " failed: " + built.error;
         }
 
+        // `breeding=0`: every pen's switch off, as a player would set it (a pen found later starts on, D-1910).
+        void HoldBreedingOff(GameState_t& gameState)
+        {
+            auto& registry = GetZooState(gameState).enclosures;
+            for (const auto& enclosure : registry.all())
+            {
+                if (enclosure.breedingAllowed)
+                    registry.setBreedingAllowed(enclosure.id, false);
+            }
+        }
+
         // Ticks until the date's day changes; returns the ticks run, 0 if the date stalled.
-        uint32_t TickOneDay(GameState_t& gameState, const ZooSimConfig& config, ZooSimResult& result)
+        uint32_t TickOneDay(GameState_t& gameState, const ZooSimConfig& config, bool breeding, ZooSimResult& result)
         {
             const auto startDay = gameState.date.GetDay();
             const auto startMonth = gameState.date.GetMonthsElapsed();
@@ -190,6 +208,8 @@ namespace OpenRCT2::Zoo
                 if (++ticks > kMaxTicksPerDay)
                     return 0;
                 gameStateUpdateLogic();
+                if (!breeding)
+                    HoldBreedingOff(gameState);
                 if (config.traceSink)
                     config.traceSink(gameState);
                 if (!config.check)
@@ -336,13 +356,15 @@ namespace OpenRCT2::Zoo
             { "entranceFee", "scripted parks: entrance fee, raw money (10 = £1)" },
             { "troughs", "scripted parks: water troughs in the pen (0-2)" },
             { "enrichment", "scripted parks: enrichment logs in the pen (0-2)" },
-            { "penSize", "scripted parks: pen side length in tiles (2-5)" },
+            { "penSize", "scripted parks: pen side length in tiles (2-6)" },
             { "openPen", "scripted parks: 1 removes a fence panel after the animals are in" },
-            { "foliage", "scripted parks: foliage scenery items spread over the pen (0-25)" },
-            { "ponds", "scripted parks: flooded tiles inside the pen (0-3)" },
+            { "foliage", "scripted parks: foliage scenery items spread over the pen (0-36)" },
+            { "ponds", "scripted parks: flooded tiles inside the pen (0-4)" },
             { "weakPanel", "scripted parks: 1 swaps a fence panel for wood (strength 1) after the animals are in" },
             { "gate", "scripted parks: 1 makes the east middle fence panel a gate onto the path" },
             { "donationBoxes", "scripted parks: 1 puts a donation box on every path tile facing a pen (m6 parks)" },
+            { "parkOpen", "scripted parks: 0 keeps the park closed to guests (default 1)" },
+            { "breeding", "0 switches breeding off in every pen for the whole run (default 1)" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
             { "goals", "0: guests never choose a pen to visit and see pens only by chance (default 1)" },
             { "player", "1 plays the park's scripted player (starter scenarios)" },
@@ -385,6 +407,8 @@ namespace OpenRCT2::Zoo
         SeedRandom(config.seed);
 
         auto& gameState = getGameState();
+        if (!overrides.breeding)
+            HoldBreedingOff(gameState);
         std::string playerError;
         const auto player = ResolvePlayer(config, overrides.player, gameState, playerError);
         if (!player)
@@ -396,7 +420,7 @@ namespace OpenRCT2::Zoo
             // Steps play at the start of the day, seeing the state the previous day left.
             if (auto error = PlayReadySteps(context, gameState, *player, nextStep, day, result.playerSteps); !error.empty())
                 return fail(error);
-            const auto ticks = TickOneDay(gameState, config, result);
+            const auto ticks = TickOneDay(gameState, config, overrides.breeding, result);
             if (ticks == 0)
                 return fail("the date did not advance on day " + std::to_string(day));
             result.meta.ticks += ticks;
@@ -484,7 +508,11 @@ namespace OpenRCT2::Zoo
                                 { "welfare", a.welfare },
                                 { "needs", NeedsToJson(a.needs) },
                                 { "welfareBreakdown", BreakdownToJson(a.breakdown) },
-                                { "thoughts", a.thoughts } });
+                                { "thoughts", a.thoughts },
+                                { "sex", OptionalToJson(a.sex) },
+                                { "ageDays", OptionalToJson(a.ageDays) },
+                                { "stage", a.stage },
+                                { "pregnancyDays", OptionalToJson(a.pregnancyDays) } });
         }
         auto enclosures = json_t::array();
         for (const auto& e : f.enclosures)
@@ -505,7 +533,10 @@ namespace OpenRCT2::Zoo
                                    { "dung", e.dung },
                                    { "goalsChosen", e.goalsChosen },
                                    { "goalArrivals", e.goalArrivals },
-                                   { "guestsFavourite", e.guestsFavourite } });
+                                   { "guestsFavourite", e.guestsFavourite },
+                                   { "capacity", e.capacity },
+                                   { "juveniles", e.juveniles },
+                                   { "breeding", e.breeding } });
         }
         auto staff = json_t::array();
         for (const auto& s : f.staff)
@@ -539,7 +570,12 @@ namespace OpenRCT2::Zoo
                               { "donations", d.donations },
                               { "zooRatingPoints", d.zooRatingPoints },
                               { "objectiveStatus", d.objectiveStatus },
-                              { "awards", d.awards } });
+                              { "awards", d.awards },
+                              { "animals", d.animals },
+                              { "juveniles", d.juveniles },
+                              { "pregnant", d.pregnant },
+                              { "births", d.births },
+                              { "deaths", d.deaths } });
         }
         const auto& m = result.meta;
         return json_t{
@@ -567,7 +603,10 @@ namespace OpenRCT2::Zoo
                 { "awards", std::move(awards) },
                 { "research",
                   { { "inventedAnimals", f.research.inventedAnimals },
-                    { "uninventedAnimals", f.research.uninventedAnimals } } } } },
+                    { "uninventedAnimals", f.research.uninventedAnimals } } },
+                { "births", f.births },
+                { "deaths", f.deaths },
+                { "sales", f.sales } } },
             { "daily", std::move(daily) },
             { "player", std::move(playerSteps) },
         };

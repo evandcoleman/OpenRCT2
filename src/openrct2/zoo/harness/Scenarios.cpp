@@ -39,11 +39,19 @@ namespace OpenRCT2::Zoo
             return std::find(tiles.begin(), tiles.end(), tile) != tiles.end();
         }
 
+        ScriptedParkBuilder& OpenIfAsked(ScriptedParkBuilder& builder, const ScenarioOptions& options)
+        {
+            return options.parkOpen ? builder.openPark() : builder;
+        }
+
         PenSpec PenOf(const ScenarioOptions& options)
         {
             return { options.species, options.animals, options.troughs, options.enrichmentItems,
                      options.foliageItems, options.ponds, options.surface };
         }
+
+        // The loop's far corner: (16, 19) round a pen of up to 5x5, a tile further for a 6x6 one.
+        constexpr int32_t kLoopMinSide = 5;
 
         /**
          * PLAN 7 step 13: a 32x32 flat park. Guests spawn at (1,16) outside the park, enter at
@@ -54,6 +62,9 @@ namespace OpenRCT2::Zoo
         {
             const auto side = static_cast<int32_t>(std::clamp(options.penSize, kMinPenSize, kMaxPenSize));
             const auto pen = LayOutPen(kPenMin, side, PenOf(options));
+            const TileCoordsXY loopMin{ kPenMin.x - 1, kPenMin.y - 1 };
+            const TileCoordsXY loopMax{ kPenMin.x + std::max(side, kLoopMinSide), kPenMin.y + std::max(side, kLoopMinSide) };
+            const auto sex = options.allFemale ? std::optional{ AnimalSex::female } : std::nullopt;
             ScriptedParkBuilder builder(gameState, context);
             builder.map(32, 32)
                 .flatLand(14)
@@ -62,16 +73,16 @@ namespace OpenRCT2::Zoo
                 .parkEntrance({ 3, 16 }, 2)
                 .pathLine({ 1, 16 }, { 2, 16 })
                 .peepSpawn({ 1, 16 }, 0)
-                .pathLine({ 4, 16 }, { 10, 16 })
-                .pathLine({ 10, 13 }, { 16, 13 })
-                .pathLine({ 16, 13 }, { 16, 19 })
-                .pathLine({ 16, 19 }, { 10, 19 })
-                .pathLine({ 10, 19 }, { 10, 13 })
+                .pathLine({ 4, 16 }, { loopMin.x, 16 })
+                .pathLine(loopMin, { loopMax.x, loopMin.y })
+                .pathLine({ loopMax.x, loopMin.y }, loopMax)
+                .pathLine(loopMax, { loopMin.x, loopMax.y })
+                .pathLine({ loopMin.x, loopMax.y }, loopMin)
                 .fenceRect(kPenMin, pen.max, options.fence);
             PlaceHabitat(builder, pen, options.surface);
-            PlaceAnimals(builder, pen, 0, options.animals, options.species);
+            PlaceAnimals(builder, pen, 0, options.animals, options.species, sex);
             if (!options.secondSpecies.empty())
-                PlaceAnimals(builder, pen, options.animals, options.secondAnimals, options.secondSpecies);
+                PlaceAnimals(builder, pen, options.animals, options.secondAnimals, options.secondSpecies, sex);
             const TileCoordsXY westMiddle{ kPenMin.x, kPenMin.y + side / 2 };
             // An escape: the west fence panel on the middle row opens onto the path loop.
             if (options.openPen)
@@ -86,7 +97,7 @@ namespace OpenRCT2::Zoo
             }
             for (uint32_t i = 0; i < options.keepers; i++)
                 builder.zookeeper();
-            return builder.entranceFee(options.entranceFee).openPark().finish();
+            return OpenIfAsked(builder.entranceFee(options.entranceFee), options).finish();
         }
 
         // M6: guests enter at the west end of an east-west spine path (y 16). 4x4 pens sit off it: pen A north
@@ -131,7 +142,7 @@ namespace OpenRCT2::Zoo
                 PlaceDonationBoxes(builder, pens);
             for (uint32_t i = 0; i < options.keepers; i++)
                 builder.zookeeper();
-            return builder.entranceFee(options.entranceFee).openPark().finish();
+            return OpenIfAsked(builder.entranceFee(options.entranceFee), options).finish();
         }
 
         constexpr ScenarioOptions With(ScenarioOptions options, auto&& change)
@@ -202,6 +213,23 @@ namespace OpenRCT2::Zoo
             return options;
         }
 
+        // M9 (D-1911): 6x6 pens, the park closed by the lifecycle tests (parkOpen=0). The capybara pen holds 9
+        // (36 tiles at 4 each); its pond, trough and log stay, foliage covers 40% (15 tiles).
+        constexpr ScenarioOptions kM9Capybara = With(kM5Capybara, [](ScenarioOptions& o) {
+            o.penSize = 6;
+            o.animals = 2;
+            o.foliageItems = 15;
+        });
+        // Zebras' 25% foliage of 36 tiles; 2 logs for the meerkats.
+        constexpr ScenarioOptions kM9Savanna = With(kM5Zebra, [](ScenarioOptions& o) {
+            o.penSize = 6;
+            o.animals = 2;
+            o.secondSpecies = "zoo.animal.meerkat";
+            o.secondAnimals = 2;
+            o.enrichmentItems = 2;
+            o.foliageItems = 9;
+        });
+
         constexpr ScenarioOptions kM6Choice = WithPens(kM1Defaults, { kM6CapybaraPen, kM6DryCapybaraPen });
         constexpr ScenarioOptions kM6Variety = WithPens(kM1Defaults, { kM6CapybaraPen, kM6CapybaraPen, kM6MeerkatPen });
 
@@ -253,6 +281,14 @@ namespace OpenRCT2::Zoo
                               kM6Choice, BuildMultiPenPark },
             ScriptedScenario{ "m6-variety", "spine park: capybara pens A and B and meerkat pen C, all in full habitat",
                               kM6Variety, BuildMultiPenPark },
+            ScriptedScenario{ "m9-breeding", "a capybara pair (one of each sex) in a 6x6 pen in full habitat", kM9Capybara,
+                              BuildPenPark },
+            ScriptedScenario{ "m9-crowded", "m9-breeding with the pen at its capacity of 9 capybaras",
+                              With(kM9Capybara, [](ScenarioOptions& o) { o.animals = 9; }), BuildPenPark },
+            ScriptedScenario{ "m9-no-male", "m9-breeding with both capybaras female",
+                              With(kM9Capybara, [](ScenarioOptions& o) { o.allFemale = true; }), BuildPenPark },
+            ScriptedScenario{ "m9-savanna", "2 zebras and 2 meerkats (one of each sex per species) in a 6x6 steel pen",
+                              kM9Savanna, BuildPenPark },
         };
     } // namespace
 
@@ -290,7 +326,8 @@ namespace OpenRCT2::Zoo
     }
 
     void PlaceAnimals(
-        ScriptedParkBuilder& builder, const PenLayout& pen, uint32_t first, uint32_t count, std::string_view species)
+        ScriptedParkBuilder& builder, const PenLayout& pen, uint32_t first, uint32_t count, std::string_view species,
+        std::optional<AnimalSex> sex)
     {
         // Row by row from the middle row, wrapping round the pen (tiles may hold several animals).
         const auto penWidth = pen.max.x - pen.min.x + 1;
@@ -299,7 +336,7 @@ namespace OpenRCT2::Zoo
         for (int32_t i = static_cast<int32_t>(first); i < static_cast<int32_t>(first + count); i++)
         {
             const auto row = (startRow + i / penWidth) % penHeight;
-            builder.animal({ pen.min.x + i % penWidth, pen.min.y + row }, species);
+            builder.animal({ pen.min.x + i % penWidth, pen.min.y + row }, species, sex);
         }
     }
 

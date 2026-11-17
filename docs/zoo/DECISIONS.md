@@ -1191,3 +1191,17 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   id, allowed) flips `Enclosure::breedingAllowed`, saved in schema 7 and carried across recomputes; a split pen
   starts allowed. It is allowed while paused and sits in the scenery permission group with placement. Older saves
   load with every pen allowed. Off stops new conceptions only: a pregnancy already under way still ends in a birth.
+- **D-1911 (2026-11-17): Three-year lifecycle runs: park closed, 5 s CPU budget, kept in the suite.**
+  `ZooLifecycleHarness.*` runs the m9 harness scenarios for 735 days (three game years) on seeds 1-3 with
+  `parkOpen=0`, traced every tick, each run once per process. A run takes 1.1-1.2 s on an idle host and at
+  most 2.0 s of CPU at a load of 70, under M7's 5 s `kMaxRunSeconds`, so the 16 runs stay in `Zoo*` (about
+  17 s for the file when idle) and `ZooLifecycleLong.*` is not needed. The budget is CPU time (`std::clock`),
+  not wall clock: the run is single-threaded, and at a load of 40 the same runs took 5-7 s of wall clock. The m9 scenarios use 6x6 pens, so `BuildPenPark` widens its path
+  loop by a tile for a 6-tile pen (smaller pens keep the M1 loop) and `penSize` goes up to 6. `m9-no-male`
+  places every animal female (`ScenarioOptions::allFemale`); `breeding=0` is a run key that holds every pen's
+  switch off after each tick, for any park. The savanna runs inject a park cap of 12 (meerkats would reach 17).
+  Two invariants are read precisely rather than literally. m9-crowded has no births while its founders live
+  (over a year), not over all three years: once deaths free room for a litter the pen breeds again. And
+  m4-no-water conceives once in its first days, while the founders are still well watered (welfare 166-249);
+  the check is that no female in any run conceives below her minimum, and m4-no-water never conceives after
+  its welfare first falls under it (day 12).

@@ -102,6 +102,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/LifecycleTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/BreedingTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/TradeTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLifecycleHarnessTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalLifeSummaryTests.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})

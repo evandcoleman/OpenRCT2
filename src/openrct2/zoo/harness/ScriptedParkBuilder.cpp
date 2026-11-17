@@ -498,7 +498,8 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
-    ScriptedParkBuilder& ScriptedParkBuilder::animal(const TileCoordsXY& tile, std::string_view species)
+    ScriptedParkBuilder& ScriptedParkBuilder::animal(
+        const TileCoordsXY& tile, std::string_view species, std::optional<AnimalSex> sex)
     {
         if (!canContinue())
             return *this;
@@ -509,7 +510,9 @@ namespace OpenRCT2::Zoo
             return *this;
         }
         execute(
-            AnimalPlaceAction(tile.toCoordsXY(), objectManager.GetLoadedObjectEntryIndex(species)),
+            AnimalPlaceAction(
+                tile.toCoordsXY(), objectManager.GetLoadedObjectEntryIndex(species),
+                sex ? static_cast<uint8_t>(*sex) : AnimalPlaceAction::kAutoSex),
             std::string(species) + " at " + TileName(tile));
         return *this;
     }
