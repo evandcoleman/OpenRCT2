@@ -93,7 +93,8 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooRideGateTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooRidesOffTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEditorResearchTests.cpp"
-   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEditorObjectiveTests.cpp")
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEditorObjectiveTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooMultiplayerTests.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})
 add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)

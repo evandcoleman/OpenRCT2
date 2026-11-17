@@ -30,6 +30,7 @@
 #include "../localisation/Formatter.h"
 #include "../localisation/Formatting.h"
 #include "../localisation/LocalisationService.h"
+#include "../park/NetworkPark.h"
 #include "../park/ParkFile.h"
 #include "../platform/Platform.h"
 #include "../scripting/ScriptEngine.h"
@@ -2875,51 +2876,12 @@ namespace OpenRCT2::Network
 
     bool NetworkBase::LoadMap(IStream* stream)
     {
-        bool result = false;
-        try
-        {
-            auto& context = GetContext();
-            auto& objManager = context.GetObjectManager();
-            auto importer = ParkImporter::CreateParkFile(context.GetObjectRepository());
-            auto loadResult = importer->LoadFromStream(stream, false);
-            objManager.LoadObjects(loadResult.RequiredObjects);
-
-            MapAnimations::ClearAll();
-            // TODO: Have a separate GameState and exchange once loaded.
-            auto& gameState = getGameState();
-            importer->Import(gameState);
-
-            EntityTweener::get().reset();
-            MapAnimations::MarkAllTiles();
-
-            gLastAutoSaveUpdate = kAutosavePause;
-            result = true;
-        }
-        catch (const std::exception& e)
-        {
-            Console::Error::WriteLine("Unable to read map from server: %s", e.what());
-        }
-        return result;
+        return LoadParkFromNetwork(*stream, getGameState());
     }
 
     bool NetworkBase::SaveMap(IStream* stream, const std::vector<const ObjectRepositoryItem*>& objects) const
     {
-        bool result = false;
-        PrepareMapForSave();
-        try
-        {
-            auto exporter = std::make_unique<ParkFileExporter>();
-            exporter->ExportObjectsList = objects;
-
-            auto& gameState = getGameState();
-            exporter->Export(gameState, *stream, kParkFileNetCompressionLevel);
-            result = true;
-        }
-        catch (const std::exception& e)
-        {
-            Console::Error::WriteLine("Unable to serialise map: %s", e.what());
-        }
-        return result;
+        return SaveParkForNetwork(getGameState(), *stream, objects);
     }
 
     void NetworkBase::Client_Handle_CHAT([[maybe_unused]] Connection& connection, Packet& packet)
