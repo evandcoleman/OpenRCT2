@@ -10,7 +10,7 @@
   "objectType": "scenery_wall",
   "properties": {
     "price": 60,
-    "height": 3,
+    "height": 2,
     "cursor": "fence_down",
     "isAllowedOnSlope": false,
     "isTransparent": true,
@@ -21,182 +21,182 @@
     {
       "path": "images/fence_gate_00_leaf_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_00_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_02_leaf_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_02_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_04_leaf_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_04_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_06_leaf_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_06_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_08_leaf_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_08_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_10_leaf_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_10_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_12_leaf_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_12_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_14_leaf_f00_d0.png",
       "x": -15,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_14_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_16_leaf_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_16_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_18_leaf_f00_d0.png",
       "x": -25,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_18_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_20_leaf_f00_d0.png",
       "x": -34,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_20_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_22_leaf_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_22_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_24_leaf_f00_d0.png",
       "x": -37,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_24_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_26_leaf_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_26_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_28_leaf_f00_d0.png",
       "x": -34,
-      "y": -29
+      "y": -20
     },
     {
       "path": "images/fence_gate_28_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_30_leaf_f00_d0.png",
       "x": -2,
-      "y": -27
+      "y": -19
     },
     {
       "path": "images/fence_gate_30_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     },
     {
       "path": "images/fence_gate_32_leaf_f00_d0.png",
       "x": -31,
-      "y": -34
+      "y": -25
     },
     {
       "path": "images/fence_gate_32_lintel_f00_d0.png",
       "x": -31,
-      "y": -25
+      "y": -16
     },
     {
       "path": "images/fence_gate_34_leaf_f00_d0.png",
       "x": -2,
-      "y": -32
+      "y": -24
     },
     {
       "path": "images/fence_gate_34_lintel_f00_d0.png",
       "x": -2,
-      "y": -24
+      "y": -14
     }
   ],
   "strings": {

@@ -1,12 +1,13 @@
-"""Placeholder meerkat: slim sandy body, dark eye patches, banded dark-tipped tail. Faces -x. About 12 units long
+"""Placeholder meerkat: slim sandy body with a dark back stripe, dark eye patches and a dark tail tip (sized to
+hold at about 8 px tall, D-1603). Faces -x. About 12 units long
 on all fours; the idle pose is the upright sentry stance (about 22 units tall) propped on its tail."""
 import math
 
 from models.blender_helpers import box, ellipsoid, empty, material, model_root, set_pitch
 
-FUR = (0.72, 0.56, 0.36)
-FUR_PALE = (0.86, 0.75, 0.55)
-DARK = (0.22, 0.14, 0.08)
+FUR = (0.42, 0.27, 0.13)
+FUR_PALE = (0.66, 0.44, 0.22)
+DARK = (0.12, 0.07, 0.03)
 HIP = (5.0, 0.0, 5.0)  # pivot of the upper body (hips)
 
 
@@ -16,12 +17,13 @@ def build():
     body = empty("torso", HIP, root)  # everything above the hips pivots together
     ellipsoid("body", (7.0, 3.2, 3.2), (-4.0, 0, 1.5), fur, body, segments=10, rings=6)
     ellipsoid("belly", (4.6, 2.2, 2.4), (-5.0, 0, 0.6), pale, body, segments=8, rings=5)
+    ellipsoid("back_stripe", (6.4, 2.0, 1.4), (-3.6, 0, 3.6), dark, body, segments=8, rings=4)
     head = empty("head", (-9.5, 0, 2.5), body)
     ellipsoid("head_mesh", (2.8, 2.2, 2.4), (-1.0, 0, 0.6), pale, head, segments=8, rings=5)
     box("snout", (2.2, 1.6, 1.6), (-3.6, 0, 0.0), pale, head)
     box("nose", (0.8, 1.0, 1.0), (-4.8, 0, 0.1), dark, head)
     for sy in (-1, 1):
-        box(f"patch_{sy}", (1.8, 0.9, 1.7), (-2.2, sy * 2.0, 1.3), dark, head)
+        box(f"patch_{sy}", (2.8, 1.3, 2.4), (-2.2, sy * 1.8, 1.2), dark, head)
         box(f"ear_{sy}", (1.0, 0.9, 1.0), (0.4, sy * 1.8, 2.4), dark, head)
     for name, sy in (("arm_l", -2.2), ("arm_r", 2.2)):
         arm = empty(name, (-7.5, sy, 1.5), body)
@@ -32,7 +34,7 @@ def build():
         box(name + "_foot", (3.4, 1.6, 0.8), (-0.6, 0, -HIP[2] + 0.4), dark, leg)
     tail = empty("tail", (6.0, 0, 3.5), root)
     box("tail_mesh", (8.0, 1.4, 1.2), (4.0, 0, -2.5), fur, tail)
-    box("tail_tip", (2.0, 1.5, 1.3), (8.6, 0, -2.5), dark, tail)
+    box("tail_tip", (3.6, 2.0, 2.0), (8.4, 0, -2.5), dark, tail)
 
 
 def pose(objs, animation, frame, frames):

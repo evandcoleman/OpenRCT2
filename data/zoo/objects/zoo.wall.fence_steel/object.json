@@ -10,7 +10,7 @@
   "objectType": "scenery_wall",
   "properties": {
     "price": 30,
-    "height": 4,
+    "height": 3,
     "cursor": "fence_down",
     "isAllowedOnSlope": false,
     "isTransparent": true,
@@ -20,12 +20,12 @@
     {
       "path": "images/fence_steel_panel_x_f00_d0.png",
       "x": -31,
-      "y": -33
+      "y": -19
     },
     {
       "path": "images/fence_steel_panel_y_f00_d0.png",
       "x": -2,
-      "y": -32
+      "y": -18
     }
   ],
   "strings": {

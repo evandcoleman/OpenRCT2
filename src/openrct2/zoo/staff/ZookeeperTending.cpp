@@ -14,6 +14,7 @@
 #include "../../entity/Staff.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
+#include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
 #include "../enclosure/EnclosureRegistry.h"
 #include "../entity/AnimalRoute.h"
@@ -22,7 +23,9 @@
 #include "ZookeeperBehaviour.h"
 
 #include <cstdlib>
+#include <deque>
 #include <limits>
+#include <unordered_set>
 
 namespace OpenRCT2::Zoo
 {
@@ -35,6 +38,7 @@ namespace OpenRCT2::Zoo
             walking,  // tile to tile toward the nearest pile, or the gate when done
             cleaning, // the clean-up animation over a pile
             exiting,  // first tile inside -> path tile, through the gate
+            escaping, // pen gone mid-visit, still walled in: tile to tile toward a gate (D-1414)
         };
         constexpr uint8_t kStepMask = 0x07;
         constexpr uint8_t kLoopShift = 3;
@@ -144,6 +148,25 @@ namespace OpenRCT2::Zoo
             return best;
         }
 
+        // pathfindGoal holds the gate the keeper will leave by: its path tile (z in height units) and
+        // edge. Set on entry, so the way out does not depend on the pen still being registered.
+        void SetExitGate(Staff& keeper, const ViewEdge& gate)
+        {
+            keeper.pathfindGoal = { gate.pathTile.x, gate.pathTile.y, gate.pathTile.z, gate.edge };
+            SetVisit(keeper, gate.edge, PilesCleaned(keeper));
+        }
+        std::optional<ViewEdge> ExitGate(const Staff& keeper)
+        {
+            const auto& goal = keeper.pathfindGoal;
+            if (goal.isNull() || goal.direction == kInvalidDirection)
+                return std::nullopt;
+            return ViewEdge{ { goal.x, goal.y, goal.z }, static_cast<Direction>(goal.direction & kEdgeMask) };
+        }
+        TileCoordsXY InsideOf(const ViewEdge& gate)
+        {
+            return TileCoordsXY{ gate.pathTile.x, gate.pathTile.y } + kStep[gate.edge];
+        }
+
         void PlayCleanAnimation(Staff& keeper)
         {
             keeper.action = PeepActionType::staffWatering;
@@ -152,11 +175,92 @@ namespace OpenRCT2::Zoo
             keeper.updateCurrentAnimationType();
         }
 
-        // Lost the pen or its gate mid-visit: hand the keeper back to the core's off-path wandering.
-        void Abandon(Staff& keeper)
+        void Release(Staff& keeper)
         {
-            SetNextTile(keeper, TileOf(keeper), std::nullopt);
+            keeper.resetPathfindGoal();
             keeper.stateReset();
+        }
+
+        // No way out on foot: put the keeper on the nearest footpath, by tile distance through the map
+        // (walls ignored). The only place a keeper jumps; without any path, off-path wandering.
+        void PlaceOnNearestPath(Staff& keeper)
+        {
+            const EnclosureMapView map;
+            const auto start = TileOf(keeper);
+            std::deque<TileCoordsXY> frontier{ start };
+            std::unordered_set<int32_t> seen{ (start.y << 16) | start.x };
+            while (!frontier.empty())
+            {
+                const auto tile = frontier.front();
+                frontier.pop_front();
+                if (const auto pathZ = map.contents(tile).lowestPathZ; pathZ.has_value())
+                {
+                    keeper.moveTo({ CentreOf(tile), *pathZ });
+                    SetNextTile(keeper, tile, *pathZ);
+                    Release(keeper);
+                    return;
+                }
+                for (const auto& step : kStep)
+                {
+                    const auto next = tile + step;
+                    if (map.isValid(next) && seen.insert((next.y << 16) | next.x).second)
+                        frontier.push_back(next);
+                }
+            }
+            SetNextTile(keeper, start, std::nullopt);
+            Release(keeper);
+        }
+
+        void HeadForGate(Staff& keeper, const ViewEdge& gate)
+        {
+            SetStep(keeper, TendStep::exiting);
+            keeper.setDestination(CentreOf({ gate.pathTile.x, gate.pathTile.y }), 0);
+        }
+
+        // On arrival at a tile with the pen gone: if fences still ring the keeper, walk to the exit gate
+        // (or any gate of the ring if that one is gone) and out; otherwise nothing holds the keeper in.
+        void Escape(Staff& keeper)
+        {
+            const auto here = TileOf(keeper);
+            const EnclosureMapView map;
+            // Every wall a keeper cannot walk through bounds the ring, whatever stands inside it.
+            auto ring = DetectRegion(map, here, DetectorOptions{ .requireEmptyTiles = false });
+            if (!ring.enclosed)
+            {
+                SetNextTile(keeper, here, std::nullopt);
+                Release(keeper);
+                return;
+            }
+            const auto entry = ExitGate(keeper);
+            const auto kept = entry.has_value()
+                && std::any_of(ring.gates.begin(), ring.gates.end(), [&](const ViewEdge& g) { return g == *entry; });
+            if (!kept)
+            {
+                if (ring.gates.empty())
+                {
+                    PlaceOnNearestPath(keeper);
+                    return;
+                }
+                SetExitGate(keeper, ring.gates.front());
+            }
+            const auto gate = *ExitGate(keeper);
+            const auto inside = InsideOf(gate);
+            if (inside == here)
+            {
+                HeadForGate(keeper, gate);
+                return;
+            }
+            const Enclosure walls{ .tiles = std::move(ring.tiles) };
+            const auto direction = NextStepToward(walls, map, here, inside);
+            if (!direction.has_value())
+            {
+                PlaceOnNearestPath(keeper);
+                return;
+            }
+            SetStep(keeper, TendStep::escaping);
+            const auto next = here + kStep[*direction];
+            SetNextTile(keeper, next, std::nullopt);
+            keeper.setDestination(CentreOf(next), 0);
         }
     } // namespace
 
@@ -191,6 +295,7 @@ namespace OpenRCT2::Zoo
         keeper.setState(PeepState::tendingEnclosure);
         SetStep(keeper, TendStep::entering);
         SetVisit(keeper, gate.edge, 0);
+        SetExitGate(keeper, gate);
         const TileCoordsXY pathTile{ gate.pathTile.x, gate.pathTile.y };
         keeper.nextLoc = { pathTile.toCoordsXY(), gate.pathTile.z * kCoordsZStep };
         keeper.setDestination(CentreOf(pathTile + kStep[gate.edge]), 0);
@@ -226,7 +331,7 @@ namespace OpenRCT2::Zoo
                 const auto* pen = PenAt(here);
                 if (pen == nullptr)
                 {
-                    Abandon(keeper);
+                    Escape(keeper);
                     return;
                 }
                 const bool full = PilesCleaned(keeper) >= kMaxPilesPerVisit;
@@ -238,24 +343,19 @@ namespace OpenRCT2::Zoo
                     return;
                 }
                 const auto pile = full ? std::nullopt : NearestPile(*pen, here);
-                const auto inside = [&]() {
-                    for (const auto& gate : pen->gates)
-                        if (gate.edge == edge)
-                            return TileCoordsXY{ gate.pathTile.x, gate.pathTile.y } + kStep[edge];
-                    return here;
-                }();
+                const auto exitGate = ExitGate(keeper);
+                if (!exitGate.has_value() || !GateOf(*pen, InsideOf(*exitGate), edge).has_value())
+                {
+                    // The gate went (a fence moved): find another way out.
+                    Escape(keeper);
+                    return;
+                }
+                const auto inside = InsideOf(*exitGate);
                 const auto goal = pile.value_or(inside);
                 if (goal == here)
                 {
                     // At the gate with nothing left to do (or no pile reachable): out.
-                    const auto gate = GateOf(*pen, here, edge);
-                    if (!gate.has_value())
-                    {
-                        Abandon(keeper);
-                        return;
-                    }
-                    SetStep(keeper, TendStep::exiting);
-                    keeper.setDestination(CentreOf({ gate->pathTile.x, gate->pathTile.y }), 0);
+                    HeadForGate(keeper, *exitGate);
                     return;
                 }
                 const EnclosureMapView map;
@@ -268,7 +368,7 @@ namespace OpenRCT2::Zoo
                 }
                 if (!direction.has_value())
                 {
-                    Abandon(keeper);
+                    Escape(keeper);
                     return;
                 }
                 const auto next = here + kStep[*direction];
@@ -298,14 +398,23 @@ namespace OpenRCT2::Zoo
                 SetStep(keeper, TendStep::walking);
                 return;
             }
+            case TendStep::escaping:
+            {
+                if (auto loc = keeper.updateAction(); loc.has_value())
+                {
+                    keeper.moveTo({ *loc, TileElementHeight(*loc) });
+                    return;
+                }
+                Escape(keeper);
+                return;
+            }
             case TendStep::exiting:
             {
-                const auto inside = TileOf(keeper);
-                const auto* pen = PenAt(TileCoordsXY{ keeper.nextLoc });
-                const auto gate = pen != nullptr ? GateOf(*pen, TileCoordsXY{ keeper.nextLoc }, edge) : std::nullopt;
+                // Crossing a gate the keeper already stands at: finish it whatever the pen does now.
+                const auto gate = ExitGate(keeper);
                 if (!gate.has_value())
                 {
-                    Abandon(keeper);
+                    PlaceOnNearestPath(keeper);
                     return;
                 }
                 const TileCoordsXY pathTile{ gate->pathTile.x, gate->pathTile.y };
@@ -315,9 +424,8 @@ namespace OpenRCT2::Zoo
                     keeper.moveTo({ *loc, CrossingZ(*loc, pathTile, pathZ, TileCoordsXY{ keeper.nextLoc }) });
                     return;
                 }
-                (void)inside;
                 SetNextTile(keeper, pathTile, pathZ);
-                keeper.stateReset();
+                Release(keeper);
                 return;
             }
         }

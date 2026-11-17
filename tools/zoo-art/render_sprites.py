@@ -169,6 +169,16 @@ def run_calibration(out):
     print("calibration cube rendered")
 
 
+def parse_model_scale(value, spec_path):
+    """`modelScale` as an (sx, sy, sz) tuple; each factor in (0, 4]."""
+    factors = [value] * 3 if isinstance(value, (int, float)) else value
+    if not isinstance(factors, list) or len(factors) != 3:
+        raise SystemExit(f"{spec_path}: modelScale must be a number or [sx, sy, sz], got {value!r}")
+    if not all(isinstance(k, (int, float)) and 0.0 < k <= 4.0 for k in factors):
+        raise SystemExit(f"{spec_path}: modelScale factors must be in (0, 4], got {value!r}")
+    return tuple(float(k) for k in factors)
+
+
 def load_model_objects():
     return {o.name: o for o in bpy.data.objects}
 
@@ -182,6 +192,11 @@ def run_asset(spec_path, out):
     module = importlib.import_module(f"models.{name}")
     objs = load_model_objects()
     root = objs["MODEL"]
+    # Per-asset size (D-1601, D-1602): the camera is locked to the game projection, so an asset is sized by scaling
+    # its model about the model origin (feet stay on z=0). A number scales uniformly; [sx, sy, sz] lets a wall keep
+    # its tile-edge length and change only its height. The .blend keeps the authored size.
+    model_scale = parse_model_scale(spec.get("modelScale", 1.0), spec_path)
+    root.scale = tuple(c * k for c, k in zip(root.scale, model_scale))
     sc = setup_scene(size, flat=False)
     cam = make_camera(size)
     zs, yaw = build_rig(root)
@@ -189,6 +204,7 @@ def run_asset(spec_path, out):
     dirs = spec.get("directions", 4)
     manifest = {"asset": name, "kind": spec["kind"], "renderSize": list(size), "anchorPx": list(anchor_px),
                 "footprintTiles": list(tiles), "images": [], "markers": []}
+    manifest["modelScale"] = list(model_scale)
     if "centroidStepMax" in spec:
         manifest["centroidStepMax"] = spec["centroidStepMax"]  # per-animation override of the verifier frame-step limit
     if "paintOffset" in spec:

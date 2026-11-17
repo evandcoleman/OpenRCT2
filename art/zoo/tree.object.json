@@ -15,7 +15,7 @@
     "price": 60,
     "removalPrice": 10,
     "cursor": "CURSOR_TREE_DOWN",
-    "height": 36,
+    "height": 26,
     "shape": "4/4",
     "isRotatable": true,
     "requiresFlatSurface": true

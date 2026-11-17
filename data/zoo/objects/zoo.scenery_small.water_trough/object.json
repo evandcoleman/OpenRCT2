@@ -15,7 +15,7 @@
     "price": 40,
     "removalPrice": 10,
     "cursor": "CURSOR_WATER_DOWN",
-    "height": 8,
+    "height": 5,
     "shape": "4/4",
     "isRotatable": true,
     "requiresFlatSurface": true
@@ -23,23 +23,23 @@
   "images": [
     {
       "path": "images/water_trough_scenery_f00_d0.png",
-      "x": -15,
-      "y": -14
+      "x": -7,
+      "y": -6
     },
     {
       "path": "images/water_trough_scenery_f00_d1.png",
-      "x": -15,
-      "y": -14
+      "x": -7,
+      "y": -6
     },
     {
       "path": "images/water_trough_scenery_f00_d2.png",
-      "x": -15,
-      "y": -14
+      "x": -7,
+      "y": -6
     },
     {
       "path": "images/water_trough_scenery_f00_d3.png",
-      "x": -15,
-      "y": -14
+      "x": -7,
+      "y": -6
     }
   ],
   "strings": {

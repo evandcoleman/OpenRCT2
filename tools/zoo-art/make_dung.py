@@ -17,22 +17,16 @@ import zoo_common as zc  # noqa: E402
 import zoo_palette as zp  # noqa: E402
 
 # '.' clear, 'o' outline, 'b' body, 'h' highlight. The bottom row sits on the ground point.
-MASKS = {
-    1: ("..oo.",
+MASKS = {  # sized to the D-1601 species scales (guest = 18 px), with 3x2 as the smallest pile that still reads
+    1: (".o.",
+        "obo"),
+    2: (".oo.",
+        "obho",
+        "oooo"),
+    3: ("..oo.",
         ".obho",
         "obbbo",
         "ooooo"),
-    2: ("..oo...",
-        ".obho..",
-        "obbbbo.",
-        "obbhbbo",
-        "ooooooo"),
-    3: ("...ooo...",
-        "..obhbo..",
-        ".obbbbbo.",
-        "obbbhbbbo",
-        "obbbbbbbo",
-        "ooooooooo"),
 }
 COLOURS = {"o": (58, 38, 20), "b": (104, 70, 38), "h": (150, 112, 64)}
 PILE_SIZE = {"capybara": 2, "flamingo": 1, "giant_tortoise": 2, "meerkat": 1, "zebra": 3}

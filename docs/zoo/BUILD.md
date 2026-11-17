@@ -255,6 +255,31 @@ No upstream test needs RCT2 data, because all of them run headless with no graph
 suite takes about 30 s. Latest counts are in `docs/zoo/M1-SIGNOFF.md`; on the untouched upstream
 baseline 277/277 passed (2026-11-16).
 
+## Running with RCT2 data
+
+The real RCT2 files are supplied locally and never enter the repo: copy nothing from them, commit nothing
+derived from them. Point the game at an install (the Triple Thrill Pack works) through a scratch user
+directory, not `~/Library`:
+
+```sh
+export ZOO_USER_DATA_PATH="$SCRATCH/user"      # first run writes config.ini here
+build/openrct2-cli screenshot ...              # once, so config.ini exists
+sed -i '' 's|^game_path = ""|game_path = "/path/to/RCT2 install"|' "$ZOO_USER_DATA_PATH/config.ini"
+unset ZOO_NO_RCT2 ZOO_G1_OPEN_PATH             # both must be unset
+```
+
+`--rct2-data-path` does not exist on `openrct2-cli` ("Unknown option"); `game_path` in `config.ini` is the
+mechanism. The first run copies the install's saved games and scenarios into the scratch directory.
+`config.ini` and its copies live under `$ZOO_USER_DATA_PATH`, outside the repo.
+
+What depends on it: `g1.dat` base graphics (terrain, sand, water, path, peep sprites, UI icons), every
+`$RCT2:OBJDATA` object (scenery, footpaths, entrance, rides) and the screenshots `docs/zoo/screenshots/rct2-*.png`.
+What does not: simulation (`zoo-sim` JSON for `scripted:m1-capybara --days 30 --seed 1` is byte-identical with
+and without the data, `meta.build` excepted) and the gtest suite (`Zoo*` passes 270/270 with the data present).
+
+Screenshot recipe: the M5 loop in section 8 with `ZOO_NO_RCT2` unset, output `rct2-m5-$sp.png`; the overview
+is `zoo-sim scripted:m1-capybara --days 84` then `screenshot ... 1280 800 400 480 112 0 0` into `rct2-overview.png`.
+
 ## RCT2 asset dependencies
 
 Each entry gives what assumes RCT1/RCT2 data, where that happens, and what goes wrong

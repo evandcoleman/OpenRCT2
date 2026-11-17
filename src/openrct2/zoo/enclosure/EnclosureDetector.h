@@ -31,6 +31,9 @@ namespace OpenRCT2::Zoo
         int32_t animalClearance = kAnimalClearance;
         // Walls weaker than this are open edges (D-1406).
         uint8_t minBarrierStrength = kMinAnimalBarrierStrength;
+        // false: only walls bound the region (a keeper's fence ring, D-1414). Paths, track, entrances,
+        // unowned land and size do not end it; only reaching the map edge (a leak) does.
+        bool requireEmptyTiles = true;
     };
 
     enum class RegionReason : uint8_t

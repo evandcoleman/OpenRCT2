@@ -164,7 +164,12 @@ namespace OpenRCT2::Zoo
 
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
     {
-        if (auto reason = TileReason(view, seed); reason != RegionReason::enclosed)
+        const auto reasonAt = [&](const TileCoordsXY& tile) {
+            if (options.requireEmptyTiles)
+                return TileReason(view, tile);
+            return view.isValid(tile) ? RegionReason::enclosed : RegionReason::leak;
+        };
+        if (auto reason = reasonAt(seed); reason != RegionReason::enclosed)
             return NotEnclosed(reason);
 
         std::set<TileCoordsXY, TileOrder> region{ seed };
@@ -180,9 +185,9 @@ namespace OpenRCT2::Zoo
                 const auto next = Neighbour(tile, d);
                 if (region.contains(next))
                     continue;
-                if (auto reason = TileReason(view, next); reason != RegionReason::enclosed)
+                if (auto reason = reasonAt(next); reason != RegionReason::enclosed)
                     return NotEnclosed(reason);
-                if (region.size() >= options.maxTiles)
+                if (options.requireEmptyTiles && region.size() >= options.maxTiles)
                     return NotEnclosed(RegionReason::tooLarge);
                 region.insert(next);
                 frontier.push_back(next);

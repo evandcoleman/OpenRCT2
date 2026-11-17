@@ -76,368 +76,368 @@
   "images": [
     {
       "path": "images/flamingo_walk_f00_d0.png",
-      "x": -13,
-      "y": -45
+      "x": -3,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f00_d1.png",
-      "x": -13,
-      "y": -35
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f00_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f00_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f01_d0.png",
-      "x": -13,
-      "y": -44
+      "x": -3,
+      "y": -11
     },
     {
       "path": "images/flamingo_walk_f01_d1.png",
-      "x": -13,
-      "y": -36
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f01_d2.png",
-      "x": -14,
-      "y": -36
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f01_d3.png",
-      "x": -14,
-      "y": -44
+      "x": -3,
+      "y": -11
     },
     {
       "path": "images/flamingo_walk_f02_d0.png",
-      "x": -13,
-      "y": -45
+      "x": -3,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f02_d1.png",
-      "x": -13,
-      "y": -35
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f02_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f02_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f03_d0.png",
-      "x": -13,
-      "y": -45
+      "x": -3,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f03_d1.png",
-      "x": -13,
-      "y": -35
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f03_d2.png",
-      "x": -17,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f03_d3.png",
-      "x": -17,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f04_d0.png",
-      "x": -13,
-      "y": -45
+      "x": -3,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f04_d1.png",
-      "x": -13,
-      "y": -35
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f04_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f04_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f05_d0.png",
-      "x": -13,
-      "y": -44
+      "x": -3,
+      "y": -11
     },
     {
       "path": "images/flamingo_walk_f05_d1.png",
-      "x": -13,
-      "y": -36
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f05_d2.png",
-      "x": -14,
-      "y": -36
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f05_d3.png",
-      "x": -14,
-      "y": -44
+      "x": -3,
+      "y": -11
     },
     {
       "path": "images/flamingo_walk_f06_d0.png",
-      "x": -13,
-      "y": -45
+      "x": -3,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f06_d1.png",
-      "x": -13,
-      "y": -35
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f06_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f06_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f07_d0.png",
-      "x": -13,
-      "y": -45
+      "x": -3,
+      "y": -12
     },
     {
       "path": "images/flamingo_walk_f07_d1.png",
-      "x": -13,
-      "y": -35
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f07_d2.png",
-      "x": -17,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_walk_f07_d3.png",
-      "x": -17,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f00_d0.png",
-      "x": -21,
-      "y": -45
+      "x": -5,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f00_d1.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f00_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f00_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f01_d0.png",
-      "x": -21,
-      "y": -44
+      "x": -5,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f01_d1.png",
-      "x": -16,
-      "y": -36
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f01_d2.png",
-      "x": -15,
-      "y": -36
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f01_d3.png",
-      "x": -15,
-      "y": -44
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f02_d0.png",
-      "x": -21,
-      "y": -45
+      "x": -5,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f02_d1.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f02_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f02_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f03_d0.png",
-      "x": -21,
-      "y": -45
+      "x": -5,
+      "y": -12
     },
     {
       "path": "images/flamingo_idle_f03_d1.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f03_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_idle_f03_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_eat_f00_d0.png",
-      "x": -13,
-      "y": -45
+      "x": -3,
+      "y": -12
     },
     {
       "path": "images/flamingo_eat_f00_d1.png",
-      "x": -13,
-      "y": -35
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_eat_f00_d2.png",
-      "x": -16,
-      "y": -35
+      "x": -4,
+      "y": -9
     },
     {
       "path": "images/flamingo_eat_f00_d3.png",
-      "x": -16,
-      "y": -45
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/flamingo_eat_f01_d0.png",
-      "x": -13,
-      "y": -44
+      "x": -3,
+      "y": -11
     },
     {
       "path": "images/flamingo_eat_f01_d1.png",
-      "x": -13,
-      "y": -30
+      "x": -3,
+      "y": -8
     },
     {
       "path": "images/flamingo_eat_f01_d2.png",
-      "x": -20,
-      "y": -30
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/flamingo_eat_f01_d3.png",
-      "x": -20,
-      "y": -44
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/flamingo_eat_f02_d0.png",
-      "x": -13,
-      "y": -36
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_eat_f02_d1.png",
-      "x": -13,
-      "y": -29
+      "x": -3,
+      "y": -7
     },
     {
       "path": "images/flamingo_eat_f02_d2.png",
-      "x": -21,
-      "y": -29
+      "x": -6,
+      "y": -7
     },
     {
       "path": "images/flamingo_eat_f02_d3.png",
-      "x": -21,
-      "y": -36
+      "x": -6,
+      "y": -9
     },
     {
       "path": "images/flamingo_eat_f03_d0.png",
-      "x": -13,
-      "y": -31
+      "x": -3,
+      "y": -8
     },
     {
       "path": "images/flamingo_eat_f03_d1.png",
-      "x": -13,
-      "y": -29
+      "x": -3,
+      "y": -7
     },
     {
       "path": "images/flamingo_eat_f03_d2.png",
-      "x": -20,
-      "y": -29
+      "x": -5,
+      "y": -7
     },
     {
       "path": "images/flamingo_eat_f03_d3.png",
-      "x": -20,
-      "y": -31
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/flamingo_eat_f04_d0.png",
-      "x": -13,
-      "y": -36
+      "x": -3,
+      "y": -9
     },
     {
       "path": "images/flamingo_eat_f04_d1.png",
-      "x": -13,
-      "y": -29
+      "x": -3,
+      "y": -7
     },
     {
       "path": "images/flamingo_eat_f04_d2.png",
-      "x": -21,
-      "y": -29
+      "x": -6,
+      "y": -7
     },
     {
       "path": "images/flamingo_eat_f04_d3.png",
-      "x": -21,
-      "y": -36
+      "x": -6,
+      "y": -9
     },
     {
       "path": "images/flamingo_eat_f05_d0.png",
-      "x": -13,
-      "y": -44
+      "x": -3,
+      "y": -11
     },
     {
       "path": "images/flamingo_eat_f05_d1.png",
-      "x": -13,
-      "y": -30
+      "x": -3,
+      "y": -8
     },
     {
       "path": "images/flamingo_eat_f05_d2.png",
-      "x": -20,
-      "y": -30
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/flamingo_eat_f05_d3.png",
-      "x": -20,
-      "y": -44
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/flamingo_dung.png",
-      "x": -2,
-      "y": -3
+      "x": -1,
+      "y": -1
     }
   ],
   "strings": {

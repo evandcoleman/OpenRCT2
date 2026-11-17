@@ -38,7 +38,7 @@ deterministic: a second run leaves `git status` clean.
 | `zoo_palette.py` | Parses `StandardPalette` from `src/openrct2/drawing/ImageImporter.h` and snaps opaque pixels to its "normal" (non-special, non-remap) entries. |
 | `export_sprite_truth.py` | Writes per-image geometry ground truth (bbox, projected ground contacts) to `test/tests/testdata/zoo/sprite-truth/<id>.json` for the in-engine anchor test. |
 | `contact_sheet.py` | Draws each packaged frame at anchor + offset over the footprint diamond into `docs/zoo/screenshots/art-contact-sheet.png`. |
-| `art/zoo/<asset>.sprite.json`, `.object.json` | Render spec (animations, frame counts) and object template. |
+| `art/zoo/<asset>.sprite.json`, `.object.json` | Render spec (animations, frame counts, optional `modelScale`) and object template. |
 
 ## Conventions (verified in source)
 
@@ -46,6 +46,10 @@ deterministic: a second run leaves `git status` clean.
   Camera: ortho, elevation 30 deg, azimuth 135 deg (view direction (-1,-1)), model Z scaled by
   sqrt(2/3), `ortho_scale = W*sqrt(2)/64`. Renders are 128x128 and the anchor world point projects to the
   corner of pixel (64,64).
+- Size: the camera never changes (it is the game projection). An asset is sized by `modelScale` in its
+  `.sprite.json`: a number scales the model root uniformly, `[sx, sy, sz]` per axis (walls use `[1, 1, sz]` so the
+  panel still spans the tile edge). Feet stay on z=0 and the `.blend` keeps its authored size. Scales are D-1601 to
+  D-1602 (guest = 18 px).
 - Directions: sprite index `d` shows the entity facing engine direction `d` (0 = -x, 1 = +y, 2 = +x,
   3 = -y). The model yaws by -90 deg * d while the camera stays fixed. The engine adds the viewport
   rotation to the facing before choosing `d` (`Paint.Peep.cpp:33-39`, `Duck.cpp`).
