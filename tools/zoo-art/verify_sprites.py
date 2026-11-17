@@ -32,8 +32,6 @@ READABILITY_MIN_HEIGHT = {0: 8, 1: 4, 2: 2}  # px; zoom 0 is D-1601's floor, hal
 READABILITY_MIN_GROUPS = 2
 READABILITY_MIN_GROUP_SHARE = 0.15
 READABILITY_MIN_LUMA_SPAN = 64.0  # Rec. 601 luma, max - min over opaque pixels
-# Known failures (asset names) reported as KNOWN rather than FAIL; the art that fixes them empties this.
-READABILITY_KNOWN_FAILURES = {"meerkat"}  # step 5 of the M10 plan
 FAILURES = []
 
 
@@ -317,7 +315,6 @@ def readability_checks(manifest_dir, manifest, name):
     anim = "walking" if manifest["kind"] == "peep" else "idle"
     frames = [img for img in manifest["images"] if img["anim"] == anim and img["frame"] == 0]
     tallest = max(frames, key=lambda img: (img["geometry"]["bboxRel"][3] - img["geometry"]["bboxRel"][1], -img["dir"]))
-    known = name in READABILITY_KNOWN_FAILURES
     for level in [0] + manifest.get("zoomLevels", []):
         file = tallest["file"] if level == 0 else f"z{level}_{tallest['file']}"
         height, shares, span = readability(*zc.read_png(os.path.join(manifest_dir, file)))
@@ -333,8 +330,6 @@ def readability_checks(manifest_dir, manifest, name):
                    f"{[round(v, 2) for v in shares[:4]]}, luma span {span:.1f}")
         if not problems:
             print(f"{summary}: ok")
-        elif known:
-            print(f"KNOWN {summary}: {'; '.join(problems)}")
         else:
             check(False, f"{summary}: {'; '.join(problems)}")
 
