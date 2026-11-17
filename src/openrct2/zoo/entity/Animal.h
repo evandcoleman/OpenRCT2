@@ -107,6 +107,13 @@ namespace OpenRCT2::Zoo
         // M5 needs (D-14xx), saved by the zoo chunk (schema 4) like health.
         uint8_t habitat;
         uint8_t social;
+        // M9 lifecycle (D-1903). Like health, saved by the zoo chunk (schema 7), not the entities chunk.
+        AnimalSex sex;
+        uint8_t litter; // young expected; 0 when not pregnant
+        uint16_t ageDays;
+        uint16_t lifespanDays; // 0 until set: a species without a lifecycle, or a park saved before M9
+        uint16_t pregnancyDays;
+        uint16_t breedCooldownDays;
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -119,6 +126,8 @@ namespace OpenRCT2::Zoo
         // Park files are untrusted: puts any field used as an array index back in range (an
         // unknown state or animation becomes idle, a bad route is dropped). Draws no randomness.
         void sanitiseLoaded();
+        // Lifecycle unset (lifespan 0): ZooModule gives it one on placement, birth or post-load.
+        void clearLifecycle();
 
         // The seven needs, 255 = fully met (read by the animal window and the stats).
         [[nodiscard]] AnimalNeeds needs() const
@@ -133,6 +142,12 @@ namespace OpenRCT2::Zoo
         {
             return state != AnimalState::unhoused;
         }
+        [[nodiscard]] bool isPregnant() const
+        {
+            return litter > 0;
+        }
+        // Adult when the species is unknown or has no lifecycle.
+        [[nodiscard]] LifeStage lifeStage(const AnimalObject* species) const;
         // What the animal thinks right now, most pressing first. Null species: no hunger/thirst thresholds.
         [[nodiscard]] std::vector<AnimalThought> thoughts(const AnimalObject* species) const;
 

@@ -43,6 +43,16 @@ namespace OpenRCT2::Zoo
         bool operator==(const ZooFeatureFlags&) const = default;
     };
 
+    // Births, deaths and sales over the whole game (M9, saved from schema 7, D-1903).
+    struct LifecycleTotals
+    {
+        uint32_t births{};
+        uint32_t deaths{};
+        uint32_t sales{};
+
+        bool operator==(const LifecycleTotals&) const = default;
+    };
+
     /**
      * All per-game zoo state. Lives in GameState_t::modules, so a new game or a load
      * starts from a fresh instance.
@@ -66,6 +76,11 @@ namespace OpenRCT2::Zoo
         uint32_t guestsScared{};
         // Saved (schema 6, D-1802).
         ZooFeatureFlags features;
+        // Saved (schema 7, D-1903).
+        LifecycleTotals lifecycleTotals;
+        // Set while loading a park whose zoo chunk predates schema 7: post-load gives its animals young-adult
+        // lifecycles (D-1903). Never saved.
+        bool lifecycleFromLegacyPark{};
 
         // Null when the enclosure is unknown or has not been scanned yet.
         [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;

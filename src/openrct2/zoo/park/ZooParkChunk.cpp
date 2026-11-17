@@ -72,6 +72,14 @@ namespace OpenRCT2::Zoo
                 cs.readWrite(enclosure.stats.goalsChosen);
                 cs.readWrite(enclosure.stats.goalArrivals);
             }
+            if (schemaVersion >= kZooSchemaLifecycle)
+            {
+                uint8_t breedingAllowed = enclosure.breedingAllowed ? 1 : 0;
+                cs.readWrite(breedingAllowed);
+                if (breedingAllowed > 1)
+                    throw std::runtime_error("Park file has corrupt zoo data: a breeding flag is not 0 or 1");
+                enclosure.breedingAllowed = breedingAllowed == 1;
+            }
         }
         struct CooldownRecord
         {
@@ -145,6 +153,83 @@ namespace OpenRCT2::Zoo
                     animal->social = record.social;
                 }
             }
+        }
+
+        struct LifecycleRecord
+        {
+            EntityId animal;
+            uint8_t sex{};
+            uint16_t ageDays{};
+            uint16_t lifespanDays{};
+            uint16_t pregnancyDays{};
+            uint8_t litter{};
+            uint16_t cooldownDays{};
+        };
+
+        // Schema 7 (D-1903): the lifecycle the entities chunk doesn't hold, in entity list (id) order.
+        std::vector<LifecycleRecord> ReadWriteLifecycle(OrcaStream::ChunkStream& cs, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaLifecycle)
+                return {};
+            std::vector<LifecycleRecord> records;
+            if (cs.getMode() != OrcaStream::Mode::reading)
+            {
+                for (const auto* animal : EntityList<Animal>())
+                {
+                    records.push_back({ animal->id, static_cast<uint8_t>(animal->sex), animal->ageDays, animal->lifespanDays,
+                                        animal->pregnancyDays, animal->litter, animal->breedCooldownDays });
+                }
+            }
+            cs.readWriteVector(records, [&cs](LifecycleRecord& r) {
+                cs.readWrite(r.animal);
+                cs.readWrite(r.sex);
+                cs.readWrite(r.ageDays);
+                cs.readWrite(r.lifespanDays);
+                cs.readWrite(r.pregnancyDays);
+                cs.readWrite(r.litter);
+                cs.readWrite(r.cooldownDays);
+            });
+            return records;
+        }
+
+        // File data is untrusted: the records must be sorted by id with no repeats and a known sex. Records for ids
+        // that aren't animals are skipped; a record with no litter is not pregnant. Pregnancy is clamped to the
+        // species' gestation on post-load, where the species is known.
+        void ApplyLifecycle(GameState_t& gameState, const std::vector<LifecycleRecord>& records)
+        {
+            if (records.size() > kMaxAnimalsInPark)
+                throw std::runtime_error("Park file has corrupt zoo data: more lifecycle records than animals allowed");
+            for (size_t i = 0; i < records.size(); i++)
+            {
+                if (i > 0 && !(records[i - 1].animal < records[i].animal))
+                    throw std::runtime_error("Park file has corrupt zoo data: lifecycle records are not sorted by animal");
+                if (records[i].sex >= static_cast<uint8_t>(AnimalSex::count))
+                    throw std::runtime_error("Park file has corrupt zoo data: an animal's sex is not 0 or 1");
+            }
+            for (const auto& record : records)
+            {
+                auto* animal = gameState.entities.getEntity<Animal>(record.animal);
+                if (animal == nullptr)
+                    continue;
+                animal->sex = static_cast<AnimalSex>(record.sex);
+                animal->ageDays = record.ageDays;
+                animal->lifespanDays = record.lifespanDays;
+                animal->litter = record.litter;
+                animal->pregnancyDays = record.litter > 0 ? record.pregnancyDays : 0;
+                animal->breedCooldownDays = record.cooldownDays;
+            }
+        }
+
+        LifecycleTotals ReadWriteLifecycleTotals(
+            OrcaStream::ChunkStream& cs, const LifecycleTotals& totals, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaLifecycle)
+                return {};
+            auto result = totals;
+            cs.readWrite(result.births);
+            cs.readWrite(result.deaths);
+            cs.readWrite(result.sales);
+            return result;
         }
 
         struct HistoryRow
@@ -308,6 +393,8 @@ namespace OpenRCT2::Zoo
             auto history = ReadWriteViewHistory(cs, state.viewHistory, schemaVersion);
             const auto goals = ReadWriteAttractionGoals(cs, state.attractionGoals, schemaVersion);
             const auto features = ReadWriteFeatureFlags(cs, state.features, schemaVersion);
+            const auto lifecycle = ReadWriteLifecycle(cs, schemaVersion);
+            const auto totals = ReadWriteLifecycleTotals(cs, state.lifecycleTotals, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -320,7 +407,10 @@ namespace OpenRCT2::Zoo
             state.viewCooldowns = ViewCooldowns(std::move(cooldowns));
             state.guestsScared = guestsScared;
             state.features = features;
+            state.lifecycleTotals = totals;
+            state.lifecycleFromLegacyPark = schemaVersion < kZooSchemaLifecycle;
             ApplyAnimalWelfare(gameState, welfare);
+            ApplyLifecycle(gameState, lifecycle);
             state.viewHistory = GuestViewHistory(SanitiseViewHistory(std::move(history)));
             state.attractionGoals = AttractionGoals(SanitiseAttractionGoals(goals, state.enclosures, gameState));
             // Guests are already loaded (entities chunk): records of guests who have left go now.

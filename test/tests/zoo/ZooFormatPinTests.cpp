@@ -42,9 +42,11 @@ namespace
     // Recorded from the pre-M3 build (94325479f7) as db1a7026fa2ef35d / f9cf0ac6a368da40, re-recorded for M5
     // (D-14xx): the animal's desync serialisation gained the habitat and social needs (full at load, since the
     // fixture's zoo chunk is schema 3), and after 500 ticks the habitat need has started to drift. The entities
-    // chunk hash below is unchanged: the new needs live in the zoo chunk.
-    constexpr const char* kChecksumAtLoad = "d576e07c4472121f";
-    constexpr const char* kChecksumAfter500Ticks = "2f708caec075eb7d";
+    // chunk hash below is unchanged: the new needs live in the zoo chunk. Re-recorded for M9 (D-1903) from
+    // d576e07c4472121f / 2f708caec075eb7d: the desync serialisation gained the lifecycle fields, which a schema 3
+    // chunk leaves to post-load (young adults, sexes alternating). The entities chunk hash is unchanged again.
+    constexpr const char* kChecksumAtLoad = "0b29b8d18f39ac4d";
+    constexpr const char* kChecksumAfter500Ticks = "c15ff50391e4799e";
     // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
     constexpr const char* kEntitiesChunkHash = "d04f62f35e62537e";
 
@@ -158,6 +160,9 @@ TEST_F(ZooFormatPin, PreM3ParkLoadsAndSimulatesIdentically)
     {
         EXPECT_EQ(animal->habitat, Zoo::Animal::kMaxNeed);
         EXPECT_EQ(animal->social, Zoo::Animal::kMaxNeed);
+        // Nor a lifecycle: the animals are young adults (D-1903).
+        EXPECT_GT(animal->lifespanDays, animal->ageDays);
+        EXPECT_FALSE(animal->isPregnant());
     }
 
     EXPECT_EQ(ShortChecksum(gameState()), kChecksumAtLoad);

@@ -31,6 +31,8 @@
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/lifecycle/Lifecycle.h>
+#include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/park/ZooParkChunk.h>
 
 using namespace OpenRCT2;
@@ -121,6 +123,46 @@ namespace
         return kHeaderSize + numChunks * kChunkEntrySize + offset;
     }
 
+    // Offset of the one 32-bit field in the zoo chunk where two uncompressed saves of the same park differ (the
+    // first differing byte: integers are stored little-endian as uint32, D-1903). Fails the test unless exactly one
+    // field differs.
+    size_t DifferingZooField(const MemoryStream& a, const MemoryStream& b)
+    {
+        const auto entry = FindChunkEntry(a, kZooParkChunkId);
+        const auto chunk = FindChunkData(a, kZooParkChunkId);
+        EXPECT_NE(chunk, 0u);
+        EXPECT_EQ(a.GetLength(), b.GetLength());
+        uint64_t length{};
+        std::memcpy(&length, static_cast<const uint8_t*>(a.GetData()) + entry + sizeof(uint32_t) + sizeof(uint64_t), sizeof(length));
+        const auto* x = static_cast<const uint8_t*>(a.GetData());
+        const auto* y = static_cast<const uint8_t*>(b.GetData());
+        size_t first = 0;
+        size_t last = 0;
+        for (size_t i = chunk; i < chunk + length; i++)
+        {
+            if (x[i] == y[i])
+                continue;
+            if (first == 0)
+                first = i;
+            last = i;
+        }
+        EXPECT_NE(first, 0u) << "the saves do not differ";
+        EXPECT_LT(last - first, sizeof(uint32_t)) << "more than one field differs";
+        return first;
+    }
+
+    void WriteWord(MemoryStream& ms, size_t offset, uint32_t value)
+    {
+        std::memcpy(MutableBytes(ms) + offset, &value, sizeof(value));
+    }
+
+    uint32_t ReadWord(const MemoryStream& ms, size_t offset)
+    {
+        uint32_t value{};
+        std::memcpy(&value, static_cast<const uint8_t*>(ms.GetData()) + offset, sizeof(value));
+        return value;
+    }
+
     // Rewrites the FNV-1a checksum in the header after the payload has been patched.
     void ResealParkFile(MemoryStream& ms)
     {
@@ -178,6 +220,44 @@ protected:
     {
         ms.SetPosition(0);
         return context->LoadParkFromStream(&ms, "");
+    }
+
+    void expectCorrupt(MemoryStream& ms)
+    {
+        ResealParkFile(ms);
+        ms.SetPosition(0);
+        auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
+        auto result = importer->LoadFromStream(&ms, false);
+        context->GetObjectManager().LoadObjects(result.RequiredObjects);
+        EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
+    }
+
+    std::vector<Animal*> animals()
+    {
+        std::vector<Animal*> list;
+        for (auto* animal : EntityList<Animal>())
+            list.push_back(animal);
+        return list;
+    }
+
+    const LifecycleParams& lifecycleOf(const Animal& animal)
+    {
+        const auto* species = context->GetObjectManager().GetLoadedObject<AnimalObject>(animal.speciesIndex);
+        EXPECT_NE(species, nullptr);
+        EXPECT_TRUE(species->getSpecies().lifecycle.has_value());
+        return *species->getSpecies().lifecycle;
+    }
+
+    // Saves once as is and once with `change` applied, then undoes it; returns the first save and the field that moved.
+    template<typename Change>
+    std::pair<MemoryStream, size_t> locateField(Change change)
+    {
+        auto base = save(Compression::kNoCompressionLevel);
+        change(true);
+        auto changed = save(Compression::kNoCompressionLevel);
+        change(false);
+        const auto field = DifferingZooField(base, changed);
+        return { std::move(base), field };
     }
 };
 
@@ -316,26 +396,188 @@ TEST_F(ZooParkFile, Schema5LoadsRidesOff)
 TEST_F(ZooParkFile, CorruptRidesEnabledRefused)
 {
     buildZooPark();
-    GetZooState(gameState()).features.ridesEnabled = true;
+    // OrcaStream stores integers up to 32 bits as uint32; the flag is the field that moves when it is switched on.
+    auto [ms, flag] = locateField([this](bool on) { GetZooState(gameState()).features.ridesEnabled = on; });
+    ASSERT_EQ(ReadWord(ms, flag), 0u);
+    WriteWord(ms, flag, 2);
+    expectCorrupt(ms);
+}
+
+// M9 (D-1903): lifecycle records, each pen's breeding flag and the lifecycle totals are saved in zoo chunk schema 7.
+TEST_F(ZooParkFile, Schema7RoundTripsLifecycle)
+{
+    buildZooPark();
+    tick(1);
+    auto& zoo = GetZooState(gameState());
+    const auto pen = zoo.enclosures.all().front().id;
+    zoo.enclosures.setBreedingAllowed(pen, false);
+    zoo.lifecycleTotals = { 4, 2, 1 };
+    using Fields = std::tuple<EntityId, AnimalSex, uint16_t, uint16_t, uint16_t, uint8_t, uint16_t>;
+    std::vector<Fields> expected;
+    uint16_t n = 0;
+    for (auto* animal : animals())
+    {
+        const bool mother = n % 2 == 1;
+        animal->sex = mother ? AnimalSex::female : AnimalSex::male;
+        animal->ageDays = static_cast<uint16_t>(100 + n);
+        animal->lifespanDays = static_cast<uint16_t>(480 + n);
+        animal->pregnancyDays = mother ? static_cast<uint16_t>(7 + n) : 0;
+        animal->litter = mother ? 2 : 0;
+        animal->breedCooldownDays = static_cast<uint16_t>(3 + n);
+        expected.emplace_back(
+            animal->id, animal->sex, animal->ageDays, animal->lifespanDays, animal->pregnancyDays, animal->litter,
+            animal->breedCooldownDays);
+        n++;
+    }
+    auto ms = save();
+    for (auto* animal : animals())
+    {
+        animal->sex = AnimalSex::female;
+        animal->ageDays = 1;
+        animal->lifespanDays = 2;
+        animal->pregnancyDays = 0;
+        animal->litter = 0;
+        animal->breedCooldownDays = 0;
+    }
+    zoo.enclosures.setBreedingAllowed(pen, true);
+    zoo.lifecycleTotals = {};
+
+    ASSERT_TRUE(load(ms));
+
+    std::vector<Fields> loaded;
+    for (const auto* animal : animals())
+    {
+        loaded.emplace_back(
+            animal->id, animal->sex, animal->ageDays, animal->lifespanDays, animal->pregnancyDays, animal->litter,
+            animal->breedCooldownDays);
+    }
+    EXPECT_EQ(loaded, expected);
+    const auto& reloaded = GetZooState(gameState());
+    ASSERT_NE(reloaded.enclosures.get(pen), nullptr);
+    EXPECT_FALSE(reloaded.enclosures.get(pen)->breedingAllowed);
+    EXPECT_EQ(reloaded.lifecycleTotals, (LifecycleTotals{ 4, 2, 1 }));
+}
+
+// Older parks: every animal is a young adult, sexes alternate in list order within each pen and species, breeding is on.
+TEST_F(ZooParkFile, Schema6LoadsYoungAdultsAlternatingSex)
+{
+    buildZooPark();
+    tick(1);
+    for (auto* animal : animals())
+    {
+        animal->sex = AnimalSex::male;
+        animal->ageDays = 300;
+        animal->lifespanDays = 999;
+    }
+    auto& zoo = GetZooState(gameState());
+    zoo.enclosures.setBreedingAllowed(zoo.enclosures.all().front().id, false);
+    zoo.lifecycleTotals = { 9, 9, 9 };
     auto ms = save(Compression::kNoCompressionLevel);
-    const auto entry = FindChunkEntry(ms, kZooParkChunkId);
     const auto chunk = FindChunkData(ms, kZooParkChunkId);
     ASSERT_NE(chunk, 0u);
-    uint64_t length{};
-    std::memcpy(&length, MutableBytes(ms) + entry + sizeof(uint32_t) + sizeof(uint64_t), sizeof(length));
-    // The flag ends the chunk; OrcaStream stores integers up to 32 bits as uint32.
-    auto* flag = MutableBytes(ms) + chunk + length - sizeof(uint32_t);
-    uint32_t stored{};
-    std::memcpy(&stored, flag, sizeof(stored));
-    ASSERT_EQ(stored, 1u);
-    const uint32_t corrupt = 2;
-    std::memcpy(flag, &corrupt, sizeof(corrupt));
+    WriteWord(ms, chunk, 6);
     ResealParkFile(ms);
 
-    auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
-    auto result = importer->LoadFromStream(&ms, false);
-    context->GetObjectManager().LoadObjects(result.RequiredObjects);
-    EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
+    ASSERT_TRUE(load(ms));
+
+    const std::array<AnimalSex, kAnimals> sexes = { AnimalSex::female, AnimalSex::male, AnimalSex::female };
+    size_t i = 0;
+    for (const auto* animal : animals())
+    {
+        const auto& lifecycle = lifecycleOf(*animal);
+        ASSERT_LT(i, sexes.size());
+        EXPECT_EQ(animal->sex, sexes[i]) << i;
+        EXPECT_EQ(animal->ageDays, lifecycle.maturityDays);
+        EXPECT_EQ(animal->lifespanDays, PlacedLifespan(lifecycle, animal->id.ToUnderlying()));
+        EXPECT_EQ(animal->pregnancyDays, 0);
+        EXPECT_EQ(animal->litter, 0);
+        EXPECT_EQ(animal->breedCooldownDays, 0);
+        i++;
+    }
+    EXPECT_EQ(i, kAnimals);
+    for (const auto& enclosure : GetZooState(gameState()).enclosures.all())
+        EXPECT_TRUE(enclosure.breedingAllowed);
+    EXPECT_EQ(GetZooState(gameState()).lifecycleTotals, LifecycleTotals{});
+}
+
+TEST_F(ZooParkFile, UnsortedLifecycleRecordsRefused)
+{
+    buildZooPark();
+    tick(1);
+    const auto list = animals();
+    ASSERT_GE(list.size(), 2u);
+    // A record is (id, sex, ...): its id is the field before its sex.
+    const auto flipSex = [](Animal* animal) {
+        return [animal](bool on) { animal->sex = on ? AnimalSex::male : AnimalSex::female; };
+    };
+    for (auto* animal : list)
+        animal->sex = AnimalSex::female;
+    auto [base, sex0] = locateField(flipSex(list[0]));
+    const auto sex1 = locateField(flipSex(list[1])).second;
+    const auto id0 = sex0 - sizeof(uint32_t);
+    const auto id1 = sex1 - sizeof(uint32_t);
+    ASSERT_EQ(ReadWord(base, id0), list[0]->id.ToUnderlying());
+    ASSERT_EQ(ReadWord(base, id1), list[1]->id.ToUnderlying());
+
+    for (const bool duplicate : { false, true })
+    {
+        MemoryStream ms(base);
+        const auto first = ReadWord(ms, id0);
+        const auto second = ReadWord(ms, id1);
+        WriteWord(ms, id0, duplicate ? first : second);
+        WriteWord(ms, id1, first);
+        expectCorrupt(ms);
+    }
+}
+
+TEST_F(ZooParkFile, CorruptSexRefused)
+{
+    buildZooPark();
+    tick(1);
+    auto* animal = animals().front();
+    auto [ms, sex] = locateField([animal](bool on) { animal->sex = on ? AnimalSex::male : AnimalSex::female; });
+    WriteWord(ms, sex, 2);
+    expectCorrupt(ms);
+}
+
+TEST_F(ZooParkFile, CorruptBreedingFlagRefused)
+{
+    buildZooPark();
+    tick(1);
+    auto& zoo = GetZooState(gameState());
+    const auto pen = zoo.enclosures.all().front().id;
+    auto [ms, flag] = locateField([&zoo, pen](bool on) { zoo.enclosures.setBreedingAllowed(pen, !on); });
+    ASSERT_EQ(ReadWord(ms, flag), 1u);
+    WriteWord(ms, flag, 2);
+    expectCorrupt(ms);
+}
+
+TEST_F(ZooParkFile, PregnancyClampedOnLoad)
+{
+    buildZooPark();
+    tick(1);
+    const auto list = animals();
+    ASSERT_GE(list.size(), 2u);
+    list[0]->sex = AnimalSex::female;
+    list[0]->litter = 2;
+    list[0]->pregnancyDays = 9999;
+    list[1]->sex = AnimalSex::female;
+    list[1]->litter = 0;
+    list[1]->pregnancyDays = 12; // no litter: not pregnant
+    const auto first = list[0]->id;
+    const auto second = list[1]->id;
+    const auto gestation = lifecycleOf(*list[0]).gestationDays;
+    auto ms = save();
+
+    ASSERT_TRUE(load(ms));
+
+    const auto* mother = gameState().entities.getEntity<Animal>(first);
+    const auto* other = gameState().entities.getEntity<Animal>(second);
+    ASSERT_NE(mother, nullptr);
+    ASSERT_NE(other, nullptr);
+    EXPECT_EQ(mother->pregnancyDays, gestation);
+    EXPECT_EQ(mother->litter, 2);
+    EXPECT_EQ(other->pregnancyDays, 0);
 }
 
 TEST_F(ZooParkFile, UpstreamFormatFileLoadsWithEmptyZoo)

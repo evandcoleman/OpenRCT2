@@ -94,11 +94,12 @@ namespace OpenRCT2::Zoo
                 edges.begin(), edges.end(), [&](const ViewEdge& a, const ViewEdge& b) { return distance(a) < distance(b); });
         }
 
-        Enclosure MakeEnclosure(EnclosureId id, RegionResult&& detected, uint16_t foodStock, EnclosureStats stats = {})
+        Enclosure MakeEnclosure(
+            EnclosureId id, RegionResult&& detected, uint16_t foodStock, EnclosureStats stats = {}, bool breedingAllowed = true)
         {
             auto feedPoint = ChooseFeedPoint(detected.tiles, detected.viewEdges);
             return { id,       std::move(detected.tiles), std::move(detected.viewEdges), feedPoint,
-                     foodStock, stats,                     std::move(detected.gates) };
+                     foodStock, stats,                     std::move(detected.gates), breedingAllowed };
         }
 
         void CarryOverAbsorbedFood(
@@ -216,7 +217,7 @@ namespace OpenRCT2::Zoo
             const auto* previous = get(region.assigned);
             next.push_back(MakeEnclosure(
                 region.assigned, std::move(region.detected), previous ? previous->foodStock : 0,
-                previous ? previous->stats : EnclosureStats{}));
+                previous ? previous->stats : EnclosureStats{}, previous ? previous->breedingAllowed : true));
         }
         CarryOverAbsorbedFood(_enclosures, regions, next);
         std::sort(next.begin(), next.end(), [](const Enclosure& a, const Enclosure& b) { return a.id < b.id; });
@@ -249,6 +250,12 @@ namespace OpenRCT2::Zoo
             enclosure->stats.views++;
             enclosure->stats.satisfactionSum += satisfaction;
         }
+    }
+
+    void EnclosureRegistry::setBreedingAllowed(EnclosureId id, bool allowed)
+    {
+        if (auto* enclosure = find(id))
+            enclosure->breedingAllowed = allowed;
     }
 
     bool EnclosureRegistry::consumeFood(EnclosureId id)

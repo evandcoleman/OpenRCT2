@@ -42,6 +42,8 @@ namespace OpenRCT2::Zoo
         EnclosureStats stats;
         // Where keepers go in (RegionResult::gates). Derived on every recompute, not saved.
         std::vector<ViewEdge> gates;
+        // M9 (D-1910): the player's breeding switch. Follows the id like the stats; saved from schema 7.
+        bool breedingAllowed{ true };
 
         bool operator==(const Enclosure&) const = default;
     };
@@ -92,6 +94,8 @@ namespace OpenRCT2::Zoo
         // Counts a guest choosing the enclosure as its goal, and one arriving at the goal edge (D-1504).
         void recordGoalChosen(EnclosureId id);
         void recordGoalArrival(EnclosureId id);
+        // Switches breeding in an enclosure on or off (D-1910). Ignored for unknown ids.
+        void setBreedingAllowed(EnclosureId id, bool allowed);
 
         [[nodiscard]] const Enclosure* get(EnclosureId id) const;
         [[nodiscard]] std::optional<EnclosureId> findByTile(const TileCoordsXY& tile) const;

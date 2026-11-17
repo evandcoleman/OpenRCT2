@@ -163,8 +163,10 @@ Derived:
   park-value:               money32
 
 Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after every core chunk):
-  zoo-schema-version:       uint32              2. A newer value makes the load fail
-                                                (UnsupportedZooSchemaException).
+  zoo-schema-version:       uint32              7 (M9). A newer value makes the load fail
+                                                (UnsupportedZooSchemaException). Fields marked "Schema N+" are
+                                                only present from that schema on; older files load with the
+                                                defaults given.
   next-enclosure-id:        uint16              Next id to try; ids are never reused in a game.
   enclosures:               enclosure[]         Sorted by id, ids unique and not null.
     id:                     uint16
@@ -177,10 +179,56 @@ Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after
     food-stock:             uint16              Rations waiting at the feed point.
     views:                  uint32              Completed guest views.
     satisfaction-sum:       int32               Sum of view satisfactions.
+    goals-chosen:           uint32              Schema 5+. Guests who chose the pen as their goal (D-1504).
+    goal-arrivals:          uint32              Schema 5+. Of those, how many viewed it from the goal edge.
+    breeding-allowed:       uint8               Schema 7+. 0 or 1; any other value refuses the file. Older
+                                                files load with breeding on (D-1910).
   view-cooldowns:           cooldown[]          Schema 2+. Sorted by (guest, enclosure).
     guest:                  uint16              Entity id of the guest.
     enclosure:              uint16
     until-tick:             uint32              First tick the guest may view that enclosure again.
+  animal-welfare:           welfare[]           Schema 3+. In entity id order; ids that are not animals are
+                                                skipped, more than 1000 records refuses the file (D-1005).
+    animal:                 uint16              Entity id.
+    health:                 uint8               Older files: full.
+    habitat:                uint8               Schema 4+. Older files: full (D-14xx).
+    social:                 uint8               Schema 4+. Older files: full.
+  guests-scared:            uint32              Schema 3+. Guests frightened by escaped animals, whole game.
+  view-histories:           history[]           Schema 5+. Sorted by guest; each list a sorted set (D-1508).
+    guest:                  uint16
+    peep-id:                uint32
+    viewed-pens:            uint16[]
+    seen-species:           uint16[]
+    gave-up-pens:           uint16[]
+    favourite-species:      uint16
+    favourite-rating:       uint8
+  attraction-goals:         goal[]              Schema 5+. Sorted by guest; goals that no longer lead to a
+                                                pen's view edge are dropped.
+    guest:                  uint16
+    peep-id:                uint32
+    kind:                   uint8
+    ref:                    uint16
+    tile:                   tile-xyz
+    edge:                   uint8
+    chosen-tick:            uint32
+  rides-enabled:            uint8               Schema 6+ (see M8 below).
+  animal-lifecycle:         lifecycle[]         Schema 7+ (M9, D-1903). Strictly sorted by entity id (unsorted
+                                                or repeated ids refuse the file), at most 1000 records; ids
+                                                that are not animals are skipped.
+    animal:                 uint16              Entity id.
+    sex:                    uint8               0 female, 1 male; any other value refuses the file.
+    age-days:               uint16
+    lifespan-days:          uint16              0 = unset (a species without a lifecycle).
+    pregnancy-days:         uint16              Clamped to the species' gestation on load.
+    litter:                 uint8               Young expected; 0 = not pregnant (pregnancy-days then reads 0).
+    cooldown-days:          uint16              A mother's rest after a birth.
+  lifecycle-totals:                             Schema 7+. Over the whole game.
+    births:                 uint32
+    deaths:                 uint32
+    sales:                  uint32
+  Schema 6 and older have no lifecycle: on load every animal of a species with one becomes a young adult
+  (age = maturity, lifespan from its entity id), and sexes alternate in list order within each pen and
+  species, female first; no randomness is drawn.
 
   Animals (`EntityType::animal`) are not in this chunk: they follow Duck in the entities
   chunk (version 64+) with the common entity fields and then species, enclosure, state,
@@ -211,6 +259,11 @@ Zoo fork, M8 (park version stays 66; zoo chunk schema 6, D-1802). The zoo chunk 
                                                 with rides off. Whether a park is a zoo park is not saved: it
                                                 is one when any species (animal object) is loaded (D-1801).
   The network stream version is 5.
+
+Zoo fork, M9 (park version stays 66; zoo chunk schema 7, D-1903). The entities chunk is unchanged. Each enclosure
+gains its breeding flag, and the animal lifecycle records and lifecycle totals follow rides-enabled (above).
+The animal's network/desync serialisation gains sex, litter, age, lifespan, pregnancy and cooldown.
+  The network stream version is 6.
 
 
 ## Tile Element

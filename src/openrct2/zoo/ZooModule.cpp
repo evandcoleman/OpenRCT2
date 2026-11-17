@@ -30,6 +30,7 @@
 #include "entity/Dung.h"
 #include "object/AnimalObject.h"
 #include "guest/GuestFear.h"
+#include "lifecycle/AnimalLifecycle.h"
 #include "park/ZooParkChunk.h"
 #include "scenario/ZooObjectives.h"
 #include "scripting/ScAnimal.hpp"
@@ -281,5 +282,8 @@ namespace OpenRCT2::Zoo
     void ZooModule::onPostLoad(GameState_t& gameState)
     {
         RecomputeEnclosures(gameState, _speciesLookup);
+        auto& zoo = GetZooState(gameState);
+        SanitiseLifecycleOnLoad(gameState, _speciesLookup, zoo.lifecycleFromLegacyPark);
+        zoo.lifecycleFromLegacyPark = false;
     }
 } // namespace OpenRCT2::Zoo

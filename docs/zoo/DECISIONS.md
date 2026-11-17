@@ -1106,3 +1106,18 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   stored as a whole percentage, like `foliageDensity`. Lifespans are compressed so 3 game years show births,
   maturity and deaths: capybara 90/500 days (maturity/lifespan), meerkat 60/400, flamingo 150/900, zebra
   180/1000, giant tortoise 400/3000. Each animal's lifespan varies by ±10 %.
+- **D-1903 (2026-11-17): Zoo chunk schema 7.** The animal's lifecycle (sex, age, lifespan, pregnancy, litter,
+  cooldown) is on the `Animal` entity and in its desync serialisation, but saved in the zoo chunk as per-animal
+  records, as D-1005 did for health, so park version 66 and the entities chunk stay unchanged
+  (`ZooFormatPin.SaveRoundTripKeepsTheEntitiesChunk` keeps its hash; the desync checksums were re-recorded).
+  Each enclosure record ends with its breeding flag (inside the record, as schema 5 did for its goal stats,
+  rather than a list after the feature flags as the plan said: the flag follows the enclosure). The lifecycle
+  records and the births/deaths/sales totals follow the feature flags. Records must be strictly sorted by id, at
+  most 1000, with sex 0 or 1, and a breeding flag must be 0 or 1, or the file is refused; ids that are not
+  animals are skipped and a record with no litter is not pregnant. Range checks that need the species (pregnancy
+  against gestation, litter against the largest litter, cooldown against the interval, males never pregnant)
+  run on post-load (`SanitiseLifecycleOnLoad`). Schema 6 and older: the chunk reader flags the load as legacy
+  (`ZooState::lifecycleFromLegacyPark`, never saved) and post-load makes every animal a young adult with its
+  placement lifespan, sexes alternating in list order within each (pen, species), female first, with breeding
+  on. Only legacy loads get defaults, so a schema 7 round trip is exact. `kStreamVersion` 5 → 6.
+  `docs/save-format.md` now documents schemas 3-7 (it stopped at schema 2).

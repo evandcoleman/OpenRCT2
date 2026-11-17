@@ -174,6 +174,7 @@ namespace OpenRCT2::Zoo
         animal->health = kMaxNeed;
         animal->habitat = kMaxNeed;
         animal->social = kMaxNeed;
+        animal->clearLifecycle();
         animal->startIdle();
         animal->moveTo(position);
         return animal;
@@ -190,7 +191,25 @@ namespace OpenRCT2::Zoo
         EntityBase::serialise(stream);
         stream << speciesIndex << enclosure << state << subState << anim << frame << frameTimer << destination << stateTimer
                << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex << routeFrom
-               << routeDirection << feedRetryTimer << health << habitat << social;
+               << routeDirection << feedRetryTimer << health << habitat << social << sex << litter << ageDays
+               << lifespanDays << pregnancyDays << breedCooldownDays;
+    }
+
+    void Animal::clearLifecycle()
+    {
+        sex = AnimalSex::female;
+        litter = 0;
+        ageDays = 0;
+        lifespanDays = 0;
+        pregnancyDays = 0;
+        breedCooldownDays = 0;
+    }
+
+    LifeStage Animal::lifeStage(const AnimalObject* species) const
+    {
+        if (species == nullptr || !species->getSpecies().lifecycle.has_value() || lifespanDays == 0)
+            return LifeStage::adult;
+        return StageFor(*species->getSpecies().lifecycle, ageDays, lifespanDays);
     }
 
     void Animal::sanitiseLoaded()
@@ -199,6 +218,8 @@ namespace OpenRCT2::Zoo
         health = kMaxNeed;
         habitat = kMaxNeed;
         social = kMaxNeed;
+        // Unset until the zoo chunk (schema 7) restores it; older parks get young adults on post-load (D-1903).
+        clearLifecycle();
         if (state >= AnimalState::count || anim >= AnimalAnimation::count)
         {
             setState(AnimalState::idle, kMinIdleTicks);
