@@ -10,10 +10,12 @@
 #pragma once
 
 #include "../../scenario/ScenarioObjective.h"
+#include "../../sim/ObjectiveOption.h"
 
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace OpenRCT2
 {
@@ -80,4 +82,8 @@ namespace OpenRCT2::Zoo
 
     // Adds the objective's description string and its arguments; false when it is not the zoo's.
     bool FormatZooObjective(const Scenario::Objective& objective, Formatter& ft);
+
+    // The scenario editor's options for the three kinds (D-1809): animals 1-500, species 1-32, years 1-25 and
+    // welfare 0-255 in steps of 8.
+    [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> ZooObjectiveOptions();
 } // namespace OpenRCT2::Zoo

@@ -3979,3 +3979,11 @@ STR_7635    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the
 STR_7636    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best variety of animals in the country’!
 STR_7637    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the most loved animals in the country’!
 STR_7638    :Rides are disabled in this park
+STR_7639    :Number of animals at a given date
+STR_7640    :Number of species at a given date
+STR_7641    :Animals and their average welfare at a given date
+STR_7642    :{WINDOW_COLOUR_2}Number of animals:
+STR_7643    :{WINDOW_COLOUR_2}Number of species:
+STR_7644    :{WINDOW_COLOUR_2}Average welfare:
+STR_7645    :{WINDOW_COLOUR_2}{COMMA32}%
+STR_7646    :{WINDOW_COLOUR_2}Objective Date:

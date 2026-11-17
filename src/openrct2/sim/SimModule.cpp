@@ -18,6 +18,7 @@
 #include "../scripting/ScriptEntityBindings.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace OpenRCT2::Sim
 {
@@ -93,6 +94,17 @@ namespace OpenRCT2::Sim
     {
         return std::any_of(
             _modules.begin(), _modules.end(), [&gameState](const auto& module) { return module->hidesRides(gameState); });
+    }
+
+    std::vector<ModuleObjectiveOption> SimModuleRegistry::objectiveOptions(const GameState_t& gameState) const
+    {
+        std::vector<ModuleObjectiveOption> options;
+        for (const auto& module : _modules)
+        {
+            auto own = module->objectiveOptions(gameState);
+            options.insert(options.end(), std::make_move_iterator(own.begin()), std::make_move_iterator(own.end()));
+        }
+        return options;
     }
 
     void SimModuleRegistry::postLoad(GameState_t& gameState)

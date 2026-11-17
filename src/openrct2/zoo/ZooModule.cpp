@@ -264,6 +264,11 @@ namespace OpenRCT2::Zoo
         return RidesHidden(gameState, _speciesLookup);
     }
 
+    std::vector<Sim::ModuleObjectiveOption> ZooModule::objectiveOptions(const GameState_t&) const
+    {
+        return IsZooPark(_speciesLookup) ? ZooObjectiveOptions() : std::vector<Sim::ModuleObjectiveOption>{};
+    }
+
     void ZooModule::onReset(GameState_t&)
     {
     }

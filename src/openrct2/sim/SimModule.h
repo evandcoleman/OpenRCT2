@@ -11,6 +11,7 @@
 
 #include "Attraction.h"
 #include "AwardProvider.h"
+#include "ObjectiveOption.h"
 #include "ResearchProvider.h"
 
 #include <memory>
@@ -206,6 +207,13 @@ namespace OpenRCT2::Sim
         {
             return false;
         }
+
+        // The module's objectives the scenario editor offers for this park, after upstream's (D-1809). Empty in a
+        // park the module does not own.
+        [[nodiscard]] virtual std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t&) const
+        {
+            return {};
+        }
     };
 
     /**
@@ -231,6 +239,8 @@ namespace OpenRCT2::Sim
         bool formatObjective(const Scenario::Objective& objective, Formatter& ft) const;
         // True when any module hides rides in this park.
         [[nodiscard]] bool ridesHidden(const GameState_t& gameState) const;
+        // Every module's options, in registration order.
+        [[nodiscard]] std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const;
 
         [[nodiscard]] size_t size() const
         {

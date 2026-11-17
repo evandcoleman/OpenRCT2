@@ -144,4 +144,36 @@ namespace OpenRCT2::Zoo
                 return false;
         }
     }
+
+    std::vector<Sim::ModuleObjectiveOption> ZooObjectiveOptions()
+    {
+        using Sim::ObjectiveArgDisplay;
+        using Sim::ObjectiveField;
+        constexpr int32_t kMaxAnimalsTarget = 500;
+        constexpr int32_t kMaxSpeciesTarget = 32;
+        constexpr int32_t kMaxYear = 25;
+        constexpr int32_t kWelfareStep = 8;
+        const Sim::ObjectiveArgSpec animals{
+            STR_ZOO_OBJECTIVE_ARG_ANIMALS, ObjectiveField::numGuests, ObjectiveArgDisplay::count, 1, kMaxAnimalsTarget, 1
+        };
+        const Sim::ObjectiveArgSpec species{
+            STR_ZOO_OBJECTIVE_ARG_SPECIES, ObjectiveField::numGuests, ObjectiveArgDisplay::count, 1, kMaxSpeciesTarget, 1
+        };
+        const Sim::ObjectiveArgSpec year{ STR_ZOO_OBJECTIVE_ARG_DATE, ObjectiveField::year, ObjectiveArgDisplay::date, 1,
+                                          kMaxYear, 1 };
+        const Sim::ObjectiveArgSpec welfare{ STR_ZOO_OBJECTIVE_ARG_WELFARE,
+                                             ObjectiveField::moduleArg,
+                                             ObjectiveArgDisplay::percentOfUnit8,
+                                             0,
+                                             static_cast<int32_t>(kMaxWelfare),
+                                             kWelfareStep };
+        return {
+            { STR_ZOO_OBJECTIVE_DROPDOWN_ANIMALS_BY, MakeZooObjective({ ZooObjectiveKind::animalsBy, 2, 10, 0 }),
+              { animals, year } },
+            { STR_ZOO_OBJECTIVE_DROPDOWN_SPECIES_BY, MakeZooObjective({ ZooObjectiveKind::speciesCount, 2, 3, 0 }),
+              { species, year } },
+            { STR_ZOO_OBJECTIVE_DROPDOWN_WELFARE_BY, MakeZooObjective({ ZooObjectiveKind::avgWelfareBy, 3, 10, 160 }),
+              { animals, year, welfare } },
+        };
+    }
 } // namespace OpenRCT2::Zoo

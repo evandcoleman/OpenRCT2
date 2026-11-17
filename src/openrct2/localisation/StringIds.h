@@ -1858,6 +1858,15 @@ enum : StringId
     STR_ZOO_NEWS_AWARD_MOST_LOVED_ANIMALS = 7637,
     // M8 ride gates (D-1806).
     STR_RIDES_DISABLED_IN_PARK = 7638,
+    // M8 zoo objectives in the scenario editor (D-1809).
+    STR_ZOO_OBJECTIVE_DROPDOWN_ANIMALS_BY = 7639,
+    STR_ZOO_OBJECTIVE_DROPDOWN_SPECIES_BY = 7640,
+    STR_ZOO_OBJECTIVE_DROPDOWN_WELFARE_BY = 7641,
+    STR_ZOO_OBJECTIVE_ARG_ANIMALS = 7642,
+    STR_ZOO_OBJECTIVE_ARG_SPECIES = 7643,
+    STR_ZOO_OBJECTIVE_ARG_WELFARE = 7644,
+    STR_ZOO_OBJECTIVE_VALUE_PERCENT = 7645,
+    STR_ZOO_OBJECTIVE_ARG_DATE = 7646,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

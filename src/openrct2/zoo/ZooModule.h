@@ -70,6 +70,8 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
         // In a zoo park (any species loaded, D-1801) unless its ridesEnabled flag is on (D-1802).
         [[nodiscard]] bool hidesRides(const GameState_t& gameState) const override;
+        // The zoo objectives, in a zoo park only.
+        [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const override;
 
     private:
         void updateAnimals(GameState_t& gameState);

@@ -32,7 +32,9 @@
 #include <openrct2/management/Finance.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideManager.hpp>
+#include <openrct2/sim/ObjectiveOption.h>
 #include <openrct2/sim/RideGate.h>
+#include <openrct2/sim/SimModule.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/world/Park.h>
 
@@ -41,6 +43,11 @@ using namespace OpenRCT2::Drawing;
 namespace OpenRCT2::Ui::Windows
 {
     static constexpr ScreenSize kSizeObjective = { 450, 122 };
+    // A module objective with a third argument (zoo fork, D-1809) adds one row.
+    static constexpr ScreenSize kSizeObjectiveThreeArgs = { 450, 141 };
+    static constexpr int32_t kObjectiveRowHeight = 19;
+    // Dropdown values at or above this pick a module objective option (D-1809).
+    static constexpr uint32_t kModuleObjectiveOptionBase = 0x100;
     static constexpr ScreenSize kSizeScenarioDetails = { 450, 169 };
     static constexpr ScreenSize kSizeFinancial = { 380, 233 };
     static constexpr ScreenSize kSizeGuests = { 380, 164 };
@@ -129,6 +136,11 @@ namespace OpenRCT2::Ui::Windows
         WIDX_OBJECTIVE_ARG_2_INCREASE,
         WIDX_OBJECTIVE_ARG_2_DECREASE,
         WIDX_HARD_PARK_RATING,
+        // A module objective's third argument (zoo fork, D-1809).
+        WIDX_OBJECTIVE_ARG_3_LABEL,
+        WIDX_OBJECTIVE_ARG_3,
+        WIDX_OBJECTIVE_ARG_3_INCREASE,
+        WIDX_OBJECTIVE_ARG_3_DECREASE,
 
         // Scenario details tab
         WIDX_PARK_NAME = WIDX_PAGE_START,
@@ -226,7 +238,9 @@ namespace OpenRCT2::Ui::Windows
         makeHoldableSpinnerWidgets({158,  65}, {120,  14}, WidgetType::spinner,      WindowColour::secondary                                                                          ), // NB: 3 widgets
         makeWidget                ({ 28,  85}, {140,  12}, WidgetType::label,        WindowColour::secondary, STR_WINDOW_OBJECTIVE_DATE                                               ),
         makeHoldableSpinnerWidgets({158,  84}, {120,  14}, WidgetType::spinner,      WindowColour::secondary                                                                          ), // NB: 3 widgets
-        makeWidget        ({ 14, 103}, {340,  12}, WidgetType::checkbox,     WindowColour::secondary, STR_HARD_PARK_RATING,         STR_HARD_PARK_RATING_TIP                  )
+        makeWidget        ({ 14, 103}, {340,  12}, WidgetType::checkbox,     WindowColour::secondary, STR_HARD_PARK_RATING,         STR_HARD_PARK_RATING_TIP                  ),
+        makeWidget                ({ 28, 104}, {140,  12}, WidgetType::label,        WindowColour::secondary, kStringIdEmpty                                                          ),
+        makeHoldableSpinnerWidgets({158, 103}, {120,  14}, WidgetType::spinner,      WindowColour::secondary                                                                          )  // NB: 3 widgets
     );
 
     static constexpr auto window_editor_scenario_options_scenario_details_widgets = makeWidgets(
@@ -725,6 +739,17 @@ namespace OpenRCT2::Ui::Windows
                 }
             }
 
+            // The park's module objectives follow upstream's (D-1809).
+            const auto options = ModuleObjectiveOptions();
+            const auto* current = Sim::FindObjectiveOption(options, scenarioOptions.objective);
+            for (size_t o = 0; o < options.size() && numItems < Dropdown::kItemsMaxSize; o++)
+            {
+                gDropdown.items[numItems] = Dropdown::MenuLabel(options[o].name);
+                gDropdown.items[numItems].value = kModuleObjectiveOptionBase + static_cast<uint32_t>(o);
+                gDropdown.items[numItems].setChecked(current == &options[o]);
+                numItems++;
+            }
+
             Widget* dropdownWidget = &widgets[WIDX_OBJECTIVE];
             WindowDropdownShowTextCustomWidth(
                 { windowPos.x + dropdownWidget->left, windowPos.y + dropdownWidget->top }, dropdownWidget->height(), colours[1],
@@ -750,9 +775,12 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
-            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            // A module objective's arguments follow its option's specs (D-1809).
             if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+            {
+                StepModuleObjectiveArg(0, 1);
                 return;
+            }
 
             switch (scenarioOptions.objective.Type)
             {
@@ -820,9 +848,12 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
-            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            // A module objective's arguments follow its option's specs (D-1809).
             if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+            {
+                StepModuleObjectiveArg(0, -1);
                 return;
+            }
 
             switch (scenarioOptions.objective.Type)
             {
@@ -890,9 +921,12 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
-            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            // A module objective's arguments follow its option's specs (D-1809).
             if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+            {
+                StepModuleObjectiveArg(1, 1);
                 return;
+            }
 
             if (scenarioOptions.objective.Year >= kObjectiveYearMax)
             {
@@ -909,9 +943,12 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
-            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            // A module objective's arguments follow its option's specs (D-1809).
             if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+            {
+                StepModuleObjectiveArg(1, -1);
                 return;
+            }
 
             if (scenarioOptions.objective.Year <= kObjectiveYearMin)
             {
@@ -930,7 +967,61 @@ namespace OpenRCT2::Ui::Windows
          */
         void ObjectiveOnResize()
         {
-            WindowSetResize(*this, kSizeObjective, kSizeObjective);
+            const auto size = HasThirdObjectiveArg() ? kSizeObjectiveThreeArgs : kSizeObjective;
+            WindowSetResize(*this, size, size);
+        }
+
+        std::vector<Sim::ModuleObjectiveOption> ModuleObjectiveOptions() const
+        {
+            return GetContext()->GetSimModules().objectiveOptions(getGameState());
+        }
+
+        bool HasThirdObjectiveArg() const
+        {
+            const auto options = ModuleObjectiveOptions();
+            const auto* option = Sim::FindObjectiveOption(options, getGameState().scenarioOptions.objective);
+            return option != nullptr && option->args.size() > 2;
+        }
+
+        void StepModuleObjectiveArg(size_t argIndex, int32_t steps)
+        {
+            auto& objective = getGameState().scenarioOptions.objective;
+            const auto options = ModuleObjectiveOptions();
+            const auto* option = Sim::FindObjectiveOption(options, objective);
+            if (option == nullptr || argIndex >= option->args.size())
+                return;
+            if (Sim::ApplyObjectiveArg(objective, option->args[argIndex], steps))
+                invalidate();
+            else
+                ContextShowError(steps > 0 ? STR_CANT_INCREASE_FURTHER : STR_CANT_REDUCE_FURTHER, kStringIdNone, {});
+        }
+
+        void DrawModuleObjectiveArg(
+            RenderTarget& rt, WidgetIndex valueWidget, const Sim::ObjectiveArgSpec& spec, const Scenario::Objective& objective)
+        {
+            const auto value = Sim::GetObjectiveArg(objective, spec.field);
+            auto ft = Formatter();
+            StringId stringId = STR_WINDOW_COLOUR_2_COMMA32;
+            switch (spec.display)
+            {
+                case Sim::ObjectiveArgDisplay::count:
+                    ft.Add<int32_t>(value);
+                    break;
+                case Sim::ObjectiveArgDisplay::date:
+                    stringId = STR_WINDOW_OBJECTIVE_VALUE_DATE;
+                    ft.Add<uint16_t>(static_cast<uint16_t>((value * MONTH_COUNT) - 1));
+                    break;
+                case Sim::ObjectiveArgDisplay::percentOfUnit8:
+                {
+                    constexpr int32_t kPercent = 100;
+                    constexpr int32_t kUnit8Max = 255;
+                    stringId = STR_ZOO_OBJECTIVE_VALUE_PERCENT;
+                    ft.Add<int32_t>((value * kPercent + kUnit8Max / 2) / kUnit8Max);
+                    break;
+                }
+            }
+            const auto& widget = widgets[valueWidget];
+            drawText(rt, windowPos + ScreenCoordsXY{ widget.left + 1, widget.top + 1 }, stringId, ft, colours[1]);
         }
 
         void ObjectiveOnMouseUp(WidgetIndex widgetIndex)
@@ -973,6 +1064,12 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_OBJECTIVE_ARG_2_DECREASE:
                     Arg2Decrease();
                     break;
+                case WIDX_OBJECTIVE_ARG_3_INCREASE:
+                    StepModuleObjectiveArg(2, 1);
+                    break;
+                case WIDX_OBJECTIVE_ARG_3_DECREASE:
+                    StepModuleObjectiveArg(2, -1);
+                    break;
             }
         }
 
@@ -990,10 +1087,24 @@ namespace OpenRCT2::Ui::Windows
             switch (widgetIndex)
             {
                 case WIDX_OBJECTIVE_DROPDOWN:
-                    auto newObjectiveType = static_cast<Scenario::ObjectiveType>(gDropdown.items[dropdownIndex].value);
+                {
+                    const auto value = gDropdown.items[dropdownIndex].value;
+                    if (value >= kModuleObjectiveOptionBase)
+                    {
+                        const auto options = ModuleObjectiveOptions();
+                        const auto index = value - kModuleObjectiveOptionBase;
+                        if (index < options.size())
+                        {
+                            gameState.scenarioOptions.objective = options[index].initial;
+                            invalidate();
+                        }
+                        break;
+                    }
+                    auto newObjectiveType = static_cast<Scenario::ObjectiveType>(value);
                     if (gameState.scenarioOptions.objective.Type != newObjectiveType)
                         SetObjective(newObjectiveType);
                     break;
+                }
             }
         }
 
@@ -1004,6 +1115,7 @@ namespace OpenRCT2::Ui::Windows
         void ObjectiveOnUpdate()
         {
             currentFrame++;
+            ObjectiveOnResize();
             onPrepareDraw();
             invalidateWidget(WIDX_TAB_1);
 
@@ -1054,6 +1166,30 @@ namespace OpenRCT2::Ui::Windows
                     break;
             }
 
+            // A module objective shows one row per argument of its option (D-1809).
+            const auto moduleOptions = ModuleObjectiveOptions();
+            const auto* moduleOption = Sim::FindObjectiveOption(moduleOptions, gameState.scenarioOptions.objective);
+            const size_t moduleArgs = moduleOption != nullptr ? moduleOption->args.size() : 0;
+            if (moduleOption != nullptr)
+            {
+                hasPrimaryObjectiveArg = moduleArgs > 0;
+                hasSecondaryObjectiveArg = moduleArgs > 1;
+            }
+            const bool hasThirdObjectiveArg = moduleArgs > 2;
+            widgets[WIDX_OBJECTIVE_ARG_3_LABEL].setVisible(hasThirdObjectiveArg);
+            widgets[WIDX_OBJECTIVE_ARG_3].setVisible(hasThirdObjectiveArg);
+            widgets[WIDX_OBJECTIVE_ARG_3_INCREASE].setVisible(hasThirdObjectiveArg);
+            widgets[WIDX_OBJECTIVE_ARG_3_DECREASE].setVisible(hasThirdObjectiveArg);
+            widgets[WIDX_OBJECTIVE_ARG_2_LABEL].text = hasSecondaryObjectiveArg && moduleOption != nullptr
+                ? moduleOption->args[1].label
+                : STR_WINDOW_OBJECTIVE_DATE;
+            if (hasThirdObjectiveArg)
+                widgets[WIDX_OBJECTIVE_ARG_3_LABEL].text = moduleOption->args[2].label;
+            // The third row takes the checkbox's place; the checkbox moves down a row.
+            const int32_t checkboxTop = hasThirdObjectiveArg ? 103 + kObjectiveRowHeight : 103;
+            widgets[WIDX_HARD_PARK_RATING].top = checkboxTop;
+            widgets[WIDX_HARD_PARK_RATING].bottom = checkboxTop + 11;
+
             widgets[WIDX_OBJECTIVE_ARG_1_LABEL].setVisible(hasPrimaryObjectiveArg);
             widgets[WIDX_OBJECTIVE_ARG_1].setVisible(hasPrimaryObjectiveArg);
             widgets[WIDX_OBJECTIVE_ARG_1_INCREASE].setVisible(hasPrimaryObjectiveArg);
@@ -1065,7 +1201,11 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_OBJECTIVE_ARG_2_DECREASE].setVisible(hasSecondaryObjectiveArg);
 
             auto arg1StringId = kStringIdEmpty;
-            if (widgets[WIDX_OBJECTIVE_ARG_1_LABEL].isVisible())
+            if (moduleOption != nullptr && hasPrimaryObjectiveArg)
+            {
+                arg1StringId = moduleOption->args[0].label;
+            }
+            else if (widgets[WIDX_OBJECTIVE_ARG_1_LABEL].isVisible())
             {
                 // Objective argument 1 label
                 switch (gameState.scenarioOptions.objective.Type)
@@ -1114,9 +1254,21 @@ namespace OpenRCT2::Ui::Windows
 
             // Objective value
             auto screenCoords = windowPos + ScreenCoordsXY{ widgets[WIDX_OBJECTIVE].left + 1, widgets[WIDX_OBJECTIVE].top + 1 };
+            const auto moduleOptions = ModuleObjectiveOptions();
+            const auto* moduleOption = Sim::FindObjectiveOption(moduleOptions, scenarioOptions.objective);
             auto ft = Formatter();
-            ft.Add<StringId>(ObjectiveDropdownOptionNames[EnumValue(scenarioOptions.objective.Type)]);
+            ft.Add<StringId>(
+                moduleOption != nullptr ? moduleOption->name
+                                        : ObjectiveDropdownOptionNames[EnumValue(scenarioOptions.objective.Type)]);
             drawText(rt, screenCoords, STR_WINDOW_COLOUR_2_STRINGID, ft);
+
+            if (moduleOption != nullptr)
+            {
+                constexpr WidgetIndex kValueWidgets[] = { WIDX_OBJECTIVE_ARG_1, WIDX_OBJECTIVE_ARG_2, WIDX_OBJECTIVE_ARG_3 };
+                for (size_t i = 0; i < moduleOption->args.size() && i < std::size(kValueWidgets); i++)
+                    DrawModuleObjectiveArg(rt, kValueWidgets[i], moduleOption->args[i], scenarioOptions.objective);
+                return;
+            }
 
             if (widgets[WIDX_OBJECTIVE_ARG_1].isVisible())
             {
