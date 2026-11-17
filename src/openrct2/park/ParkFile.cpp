@@ -1067,6 +1067,10 @@ namespace OpenRCT2
                             cs.readWrite(award.type);
                         });
                     }
+                    if (cs.getMode() == OrcaStream::Mode::reading)
+                    {
+                        AwardDropUnknown(currentAwards);
+                    }
                     cs.readWrite(park.value);
                     cs.readWrite(park.companyValue);
                     cs.readWrite(park.size);

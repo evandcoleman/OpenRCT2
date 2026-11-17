@@ -9,6 +9,8 @@
 
 #include "Award.h"
 
+#include "../Context.h"
+#include "../Diagnostic.h"
 #include "../GameState.h"
 #include "../SpriteIds.h"
 #include "../config/Config.h"
@@ -21,13 +23,13 @@
 #include "../ride/RideData.h"
 #include "../ride/RideManager.hpp"
 #include "../scenario/Scenario.h"
+#include "../sim/AwardProvider.h"
+#include "../sim/SimModule.h"
 #include "../ui/WindowManager.h"
 #include "../world/Park.h"
 #include "NewsItem.h"
 
 using namespace OpenRCT2;
-
-using AwardTypes = FlagHolder<uint32_t, AwardType>;
 
 enum class AwardEffect : uint8_t
 {
@@ -65,24 +67,68 @@ static constexpr AwardData_t kAwardData[] = {
 };
 // clang-format on
 
+static bool IsUpstreamAward(AwardType type)
+{
+    return EnumValue(type) < EnumValue(AwardType::count);
+}
+
+// The context's module awards (D-1708); null without a context, e.g. in tools that only read files.
+static const Sim::AwardRegistry* ModuleAwards()
+{
+    auto* context = GetContext();
+    return context != nullptr ? &context->GetSimModules().awards() : nullptr;
+}
+
+static const Sim::ModuleAwardDescriptor* FindModuleAward(AwardType type)
+{
+    const auto* registry = ModuleAwards();
+    return registry != nullptr ? registry->find(type) : nullptr;
+}
+
 bool AwardIsPositive(AwardType type)
 {
-    return kAwardData[EnumValue(type)].effect == AwardEffect::positive;
+    if (IsUpstreamAward(type))
+        return kAwardData[EnumValue(type)].effect == AwardEffect::positive;
+    const auto* descriptor = FindModuleAward(type);
+    return descriptor != nullptr && descriptor->positive;
 }
 
 ImageIndex AwardGetSprite(AwardType type)
 {
-    return kAwardData[EnumValue(type)].sprite;
+    if (IsUpstreamAward(type))
+        return kAwardData[EnumValue(type)].sprite;
+    const auto* descriptor = FindModuleAward(type);
+    return descriptor != nullptr ? descriptor->icon : static_cast<ImageIndex>(SPR_AWARD);
 }
 
 StringId AwardGetText(AwardType type)
 {
-    return kAwardData[EnumValue(type)].text;
+    if (IsUpstreamAward(type))
+        return kAwardData[EnumValue(type)].text;
+    const auto* descriptor = FindModuleAward(type);
+    return descriptor != nullptr ? descriptor->text : kStringIdEmpty;
 }
 
 StringId AwardGetNews(AwardType type)
 {
-    return kAwardData[EnumValue(type)].news;
+    if (IsUpstreamAward(type))
+        return kAwardData[EnumValue(type)].news;
+    const auto* descriptor = FindModuleAward(type);
+    return descriptor != nullptr ? descriptor->news : kStringIdEmpty;
+}
+
+void AwardDropUnknown(std::vector<Award>& awards)
+{
+    std::erase_if(awards, [](const Award& award) {
+        if (IsUpstreamAward(award.type))
+            return false;
+        if (EnumValue(award.type) >= Sim::kAwardTypeLimit || FindModuleAward(award.type) == nullptr)
+        {
+            LOG_WARNING("Dropping unknown park award %u", EnumValue(award.type));
+            return true;
+        }
+        return false;
+    });
 }
 
 #pragma region Award checks
@@ -630,6 +676,29 @@ static void AwardAdd(AwardType type)
 }
 
 /**
+ * After upstream's pick (D-1708): offers this month's module award when a slot is still free. The
+ * candidate is round-robin by month, so no random numbers are drawn and parks without module awards
+ * keep upstream's sequence exactly.
+ */
+static void AwardUpdateModuleCandidate(GameState_t& gameState, Park::ParkData& park)
+{
+    const auto* registry = ModuleAwards();
+    if (registry == nullptr || registry->empty() || park.currentAwards.size() >= Limits::kMaxAwards)
+        return;
+
+    AwardTypes activeAwardTypes = {};
+    for (const auto& award : park.currentAwards)
+        activeAwardTypes.set(award.type);
+
+    const auto candidate = registry->candidateForMonth(gameState.date.GetMonthsElapsed());
+    if (candidate.has_value() && !activeAwardTypes.has(*candidate)
+        && registry->deserved(*candidate, gameState, park, activeAwardTypes))
+    {
+        AwardAdd(*candidate);
+    }
+}
+
+/**
  *
  *  rct2: 0x0066A86C
  */
@@ -684,6 +753,8 @@ void AwardUpdateAll()
                 AwardAdd(awardType);
             }
         }
+
+        AwardUpdateModuleCandidate(gameState, park);
     }
 }
 

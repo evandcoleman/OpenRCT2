@@ -30,6 +30,7 @@ namespace OpenRCT2::Sim
         _modules.back()->registerScriptBindings(Scripting::GetScriptEntityBindingRegistry());
 #endif
         _modules.back()->registerAttractions(_attractions);
+        _modules.back()->registerAwards(_awards);
         return *_modules.back();
     }
 

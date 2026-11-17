@@ -9,10 +9,12 @@
 
 #pragma once
 
+#include "../core/FlagHolder.hpp"
 #include "../drawing/ImageIndexType.h"
 #include "../localisation/StringIdType.h"
 
 #include <cstdint>
+#include <vector>
 
 enum class AwardType : uint16_t
 {
@@ -37,6 +39,9 @@ enum class AwardType : uint16_t
 };
 static_assert(static_cast<uint32_t>(AwardType::count) < 32); // Awards are used in a 32bit bitset
 
+// Upstream's ids are below AwardType::count; park-sim modules may add ids up to 31 (sim/AwardProvider.h).
+using AwardTypes = FlagHolder<uint32_t, AwardType>;
+
 struct Award
 {
     uint16_t time;
@@ -50,3 +55,5 @@ StringId AwardGetNews(AwardType type);
 void AwardGrant(AwardType type);
 void AwardReset();
 void AwardUpdateAll();
+// Drops awards whose type is neither upstream's nor registered by a park-sim module (D-1708).
+void AwardDropUnknown(std::vector<Award>& awards);

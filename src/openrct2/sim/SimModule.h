@@ -10,6 +10,7 @@
 #pragma once
 
 #include "Attraction.h"
+#include "AwardProvider.h"
 
 #include <memory>
 #include <string_view>
@@ -152,6 +153,11 @@ namespace OpenRCT2::Sim
         {
         }
 
+        // Called once when the module is added: register the park awards it owns (D-1708).
+        virtual void registerAwards(AwardRegistry&)
+        {
+        }
+
         // What the module's attractions add to park rating and guest generation (D-401).
         [[nodiscard]] virtual AttractionContribution attractionContribution(const GameState_t&) const
         {
@@ -186,9 +192,15 @@ namespace OpenRCT2::Sim
             return _attractions;
         }
 
+        [[nodiscard]] const AwardRegistry& awards() const
+        {
+            return _awards;
+        }
+
     private:
-        // Declared before the modules so providers (owned by modules) are never dangling while it lives.
+        // Declared before the modules so providers (owned by modules) are never dangling while they live.
         AttractionRegistry _attractions;
+        AwardRegistry _awards;
         std::vector<std::unique_ptr<ISimModule>> _modules;
     };
 } // namespace OpenRCT2::Sim

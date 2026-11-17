@@ -47,7 +47,7 @@
 // It is used for making sure only compatible builds get connected, even within
 // single OpenRCT2 version.
 
-constexpr uint8_t kStreamVersion = 3; // zoo fork: M3 snapshot order, M5 dung entity (D-1412); M6 zoo chunk schema 5 (D-1508)
+constexpr uint8_t kStreamVersion = 4; // zoo fork: M3 snapshot order, M5 dung entity (D-1412); M6 zoo chunk schema 5 (D-1508); M7 park v66 (D-1703)
 
 const std::string kStreamID = std::string(kOpenRCT2Version) + "-" + std::to_string(kStreamVersion);
 

@@ -11,10 +11,10 @@
 
 #ifdef ENABLE_SCRIPTING
 
+    #include "../../../Context.h"
+    #include "../../../management/Award.h"
+    #include "../../../sim/SimModule.h"
     #include "../../ScriptEngine.h"
-
-struct Award;
-enum class AwardType : uint16_t;
 
 namespace OpenRCT2::Scripting
 {
@@ -45,6 +45,13 @@ namespace OpenRCT2::Scripting
         {
             return kAwardTypes[index];
         }
+        // Park-sim module awards name themselves (D-1708).
+        if (auto* context = GetContext(); context != nullptr)
+        {
+            const auto* descriptor = context->GetSimModules().awards().find(awardType);
+            if (descriptor != nullptr && descriptor->scriptName != nullptr)
+                return descriptor->scriptName;
+        }
         return std::nullopt;
     }
 
@@ -54,6 +61,12 @@ namespace OpenRCT2::Scripting
         if (it != std::end(kAwardTypes))
         {
             return std::optional(static_cast<AwardType>(std::distance(std::begin(kAwardTypes), it)));
+        }
+        if (auto* context = GetContext(); context != nullptr)
+        {
+            const auto* descriptor = context->GetSimModules().awards().findByScriptName(awardType);
+            if (descriptor != nullptr)
+                return descriptor->id;
         }
         return std::nullopt;
     }

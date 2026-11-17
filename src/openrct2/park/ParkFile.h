@@ -18,12 +18,14 @@ namespace OpenRCT2
     struct GameState_t;
     struct ObjectRepositoryItem;
 
-    // Current version that is saved. The zoo fork owns its version line from 64 (D-112).
-    constexpr uint32_t kParkFileCurrentVersion = 65;
+    // Current version that is saved. The zoo fork owns its version line from 64 (D-112); 66 adds module
+    // research entries, objectives and awards (D-1703).
+    constexpr uint32_t kParkFileCurrentVersion = 66;
 
-    // The minimum version that is forwards compatible with the current version. 64, so builds
-    // that predate animals refuse these saves instead of silently dropping them (D-112).
-    constexpr uint32_t kParkFileMinVersion = 64;
+    // The minimum version that is forwards compatible with the current version. 66, so builds that
+    // predate module research, objectives and awards refuse these saves instead of misreading them
+    // (D-112, D-1703).
+    constexpr uint32_t kParkFileMinVersion = 66;
 
     // The minimum version that is backwards compatible with the current version.
     // If this is increased beyond 0, uncomment the checks in ParkFile.cpp and Context.cpp!
