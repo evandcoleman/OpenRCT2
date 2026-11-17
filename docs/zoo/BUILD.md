@@ -141,10 +141,15 @@ missing, the stub stays blank and a warning is logged.
 | `rct2.footpath_surface.tarmac`: flat pieces, corner fills, slopes | `$RCT2:OBJDATA/TARMAC.DAT[0..50]` |
 | `rct2.peep_animations.guest`: every animation image (walking has 6 frames x 4 facings, the rest stand) | g1 6409..11228 |
 | `rct2.peep_animations.handyman` | g1 11261..11440 |
+| Tile selection outlines (corner, edge, quarter) x 19 slope shapes, drawn with the engine's marker palettes | g1 3043..3099 |
+| Toolbar buttons (normal, pressed, zoom disabled) | g1 5597..5634 |
+| Flat button icons (previous .. park entrance) | g1 5160..5197 |
+| Tab frames and tab icons (each animation repeats one drawing) | g1 5198..5200 and the `SPR_TAB_*` animation ranges in 5201..5568 |
+| Resize grip | g1 5058 |
 
 Zoo objects (capybara, zookeeper, wooden fence) carry their own images in `data/zoo/objects/` and
 draw in any mode. Still blank: path railings and bridges (only drawn on elevated or sloped
-paths), terrain smoothing masks, edge tunnels and underground edges, UI/toolbar/font sprites,
+paths), terrain smoothing masks, edge tunnels and underground edges, font sprites, peep faces, land tool sizes, ride construction and other UI sprites,
 mechanic/security/entertainer peeps, peep icons, scenery, and every `$RCT2:OBJDATA` object
 other than TARMAC.DAT. Slope image 16 (`slope 27`) of each terrain entry is empty on purpose:
 its surface projects to a line.
