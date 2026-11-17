@@ -94,6 +94,9 @@ namespace OpenRCT2::Zoo
         void update(const AnimalEnvironment& env);
         void remove(GameState_t& gameState);
         void serialise(DataSerialiser& stream);
+        // Park files are untrusted: puts any field used as an array index back in range (an
+        // unknown state or animation becomes idle, a bad route is dropped). Draws no randomness.
+        void sanitiseLoaded();
 
         // Image to draw for the given viewport-adjusted facing (0-31, as entity painting passes it).
         [[nodiscard]] ImageIndex getImage(const AnimalObject& species, int32_t imageDirection) const;

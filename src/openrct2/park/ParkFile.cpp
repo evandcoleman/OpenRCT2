@@ -2796,6 +2796,8 @@ namespace OpenRCT2
         cs.readWrite(animal.routeFrom);
         cs.readWrite(animal.routeDirection);
         cs.readWrite(animal.feedRetryTimer);
+        if (os.getMode() == OrcaStream::Mode::reading)
+            animal.sanitiseLoaded();
     }
 
     template<typename T>

@@ -128,6 +128,22 @@ namespace OpenRCT2::Zoo
                << routeDirection << feedRetryTimer;
     }
 
+    void Animal::sanitiseLoaded()
+    {
+        if (state > AnimalState::unhoused || anim >= AnimalAnimation::count)
+        {
+            setState(AnimalState::idle, kMinIdleTicks);
+            anim = AnimalAnimation::idle;
+            frame = 0;
+            frameTimer = 0;
+        }
+        if (routeDirection >= std::size(CoordsDirectionDelta))
+        {
+            routeDirection = 0;
+            routeFrom = kNoRoute;
+        }
+    }
+
     ImageIndex Animal::getImage(const AnimalObject& species, int32_t imageDirection) const
     {
         const auto view = static_cast<uint8_t>((imageDirection >> 3) & 3);

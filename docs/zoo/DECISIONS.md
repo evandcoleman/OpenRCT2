@@ -506,3 +506,12 @@ Append-only. Each entry: what was decided, alternatives considered, why.
     (it would stop a guest from viewing a second pen next door); a longer window (it would push the happiness
     gain toward the invariant bar before M2 tuning).
   - Why: a per-enclosure cooldown in module state keeps the core generic, survives saves and is deterministic.
+- **D-806 (2026-11-17): Untrusted animal fields are sanitised on load, with no random draws.**
+  `ParkFile::ReadWriteEntity<Animal>` calls `Animal::sanitiseLoaded()` after reading. That call resets
+  any value that is later used as an array index:
+  - An unknown `state` or `anim` makes the animal idle for `kMinIdleTicks`, showing the idle animation.
+  - A `routeDirection` above 7 becomes 0, and `routeFrom` is set to no route.
+  - Alternatives: call `startIdle()`. It draws from `ScenarioRand` in the middle of an import, so the
+    result would depend on chunk order. Or reject the whole park. Repairing the animal keeps the
+    rest of the save playable.
+  - Why: the repair is deterministic and cheap, and a valid save never triggers it.

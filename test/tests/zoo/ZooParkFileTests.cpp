@@ -245,3 +245,31 @@ TEST_F(ZooParkFile, SimulationContinuesIdenticallyAfterReload)
     EXPECT_EQ(gameState().park.cash, straightCash);
     EXPECT_EQ(gameState().park.numGuestsInPark, straightGuests);
 }
+
+TEST_F(ZooParkFile, OutOfRangeAnimalFieldsAreSanitisedOnLoad)
+{
+    buildZooPark();
+    tick(1);
+    auto* corrupt = *EntityList<Animal>().begin();
+    const auto corruptId = corrupt->id;
+    corrupt->anim = static_cast<AnimalAnimation>(200);   // indexes the species' animation table
+    corrupt->state = static_cast<AnimalState>(99);       // no such state
+    corrupt->routeDirection = 200;                       // indexes CoordsDirectionDelta
+    corrupt->routeFrom = { 3, 3 };
+    auto ms = save();
+    ASSERT_TRUE(load(ms));
+
+    const auto* animal = gameState().entities.getEntity<Animal>(corruptId);
+    ASSERT_NE(animal, nullptr);
+    EXPECT_EQ(animal->anim, AnimalAnimation::idle);
+    EXPECT_EQ(animal->state, AnimalState::idle);
+    EXPECT_EQ(animal->routeDirection, 0);
+    EXPECT_EQ(animal->routeFrom, TileCoordsXY(-1, -1));
+    for (const auto* other : EntityList<Animal>())
+    {
+        EXPECT_LT(other->anim, AnimalAnimation::count);
+        EXPECT_LT(other->routeDirection, 8);
+    }
+    tickDays(1); // and it carries on living
+    EXPECT_NE(gameState().entities.getEntity<Animal>(corruptId), nullptr);
+}
