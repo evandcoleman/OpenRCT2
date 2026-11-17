@@ -1,0 +1,445 @@
+{
+  "id": "zoo.animal.meerkat",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 65,
+    "price": 3500,
+    "walkSpeed": 2,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 128,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 2,
+    "enrichmentWanted": 2,
+    "feedCostPerRation": 12,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.sand",
+      "foliageDensity": 0.1,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 1,
+      "compatibilityGroups": [
+        "african_savanna",
+        "burrower"
+      ]
+    },
+    "animations": {
+      "walk": {
+        "offset": 0,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "idle": {
+        "offset": 32,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "eat": {
+        "offset": 48,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    }
+  },
+  "images": [
+    {
+      "path": "images/meerkat_walk_f00_d0.png",
+      "x": -16,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f00_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f00_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f00_d3.png",
+      "x": -10,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f01_d0.png",
+      "x": -16,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f01_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f01_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f01_d3.png",
+      "x": -10,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f02_d0.png",
+      "x": -16,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f02_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f02_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f02_d3.png",
+      "x": -10,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f03_d0.png",
+      "x": -16,
+      "y": -14
+    },
+    {
+      "path": "images/meerkat_walk_f03_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f03_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f03_d3.png",
+      "x": -10,
+      "y": -14
+    },
+    {
+      "path": "images/meerkat_walk_f04_d0.png",
+      "x": -16,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f04_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f04_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f04_d3.png",
+      "x": -10,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f05_d0.png",
+      "x": -16,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f05_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f05_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f05_d3.png",
+      "x": -10,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f06_d0.png",
+      "x": -16,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f06_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f06_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f06_d3.png",
+      "x": -10,
+      "y": -15
+    },
+    {
+      "path": "images/meerkat_walk_f07_d0.png",
+      "x": -16,
+      "y": -14
+    },
+    {
+      "path": "images/meerkat_walk_f07_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f07_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_walk_f07_d3.png",
+      "x": -10,
+      "y": -14
+    },
+    {
+      "path": "images/meerkat_idle_f00_d0.png",
+      "x": -16,
+      "y": -18
+    },
+    {
+      "path": "images/meerkat_idle_f00_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f00_d2.png",
+      "x": -1,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f00_d3.png",
+      "x": -1,
+      "y": -18
+    },
+    {
+      "path": "images/meerkat_idle_f01_d0.png",
+      "x": -16,
+      "y": -18
+    },
+    {
+      "path": "images/meerkat_idle_f01_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f01_d2.png",
+      "x": 0,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f01_d3.png",
+      "x": -2,
+      "y": -18
+    },
+    {
+      "path": "images/meerkat_idle_f02_d0.png",
+      "x": -16,
+      "y": -18
+    },
+    {
+      "path": "images/meerkat_idle_f02_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f02_d2.png",
+      "x": -1,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f02_d3.png",
+      "x": -1,
+      "y": -18
+    },
+    {
+      "path": "images/meerkat_idle_f03_d0.png",
+      "x": -16,
+      "y": -18
+    },
+    {
+      "path": "images/meerkat_idle_f03_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f03_d2.png",
+      "x": -2,
+      "y": -21
+    },
+    {
+      "path": "images/meerkat_idle_f03_d3.png",
+      "x": -1,
+      "y": -17
+    },
+    {
+      "path": "images/meerkat_eat_f00_d0.png",
+      "x": -16,
+      "y": -13
+    },
+    {
+      "path": "images/meerkat_eat_f00_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f00_d2.png",
+      "x": -11,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f00_d3.png",
+      "x": -11,
+      "y": -13
+    },
+    {
+      "path": "images/meerkat_eat_f01_d0.png",
+      "x": -16,
+      "y": -13
+    },
+    {
+      "path": "images/meerkat_eat_f01_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f01_d2.png",
+      "x": -11,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f01_d3.png",
+      "x": -10,
+      "y": -13
+    },
+    {
+      "path": "images/meerkat_eat_f02_d0.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f02_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f02_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f02_d3.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f03_d0.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f03_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f03_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f03_d3.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f04_d0.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f04_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f04_d2.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f04_d3.png",
+      "x": -10,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f05_d0.png",
+      "x": -16,
+      "y": -13
+    },
+    {
+      "path": "images/meerkat_eat_f05_d1.png",
+      "x": -16,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f05_d2.png",
+      "x": -11,
+      "y": -12
+    },
+    {
+      "path": "images/meerkat_eat_f05_d3.png",
+      "x": -10,
+      "y": -13
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Meerkat"
+    },
+    "description": {
+      "en-GB": "A tiny sentry that stands guard on its hind legs and loves to dig."
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "zoo.animal.flamingo",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 55,
+    "price": 5500,
+    "walkSpeed": 1,
+    "foodDecayPer128Ticks": 1,
+    "mealSize": 48,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 3,
+    "drinkSize": 160,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 3,
+    "enrichmentWanted": 0,
+    "feedCostPerRation": 18,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.sand",
+      "foliageDensity": 0.1,
+      "needsWater": true,
+      "waterDepth": 1,
+      "barrierStrength": 1,
+      "compatibilityGroups": [
+        "wetland",
+        "bird"
+      ]
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Flamingo"
+    },
+    "description": {
+      "en-GB": "A tall wading bird that stands on one leg and wants shallow water and company."
+    }
+  }
+}

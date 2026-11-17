@@ -1,0 +1,50 @@
+{
+  "id": "zoo.animal.meerkat",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 65,
+    "price": 3500,
+    "walkSpeed": 2,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 128,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 2,
+    "enrichmentWanted": 2,
+    "feedCostPerRation": 12,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.sand",
+      "foliageDensity": 0.1,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 1,
+      "compatibilityGroups": [
+        "african_savanna",
+        "burrower"
+      ]
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Meerkat"
+    },
+    "description": {
+      "en-GB": "A tiny sentry that stands guard on its hind legs and loves to dig."
+    }
+  }
+}

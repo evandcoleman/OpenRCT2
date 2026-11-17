@@ -1,0 +1,445 @@
+{
+  "id": "zoo.animal.zebra",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 70,
+    "price": 8000,
+    "walkSpeed": 2,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 8,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 28,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.25,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 2,
+      "compatibilityGroups": [
+        "african_savanna",
+        "herbivore"
+      ]
+    },
+    "animations": {
+      "walk": {
+        "offset": 0,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "idle": {
+        "offset": 32,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "eat": {
+        "offset": 48,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    }
+  },
+  "images": [
+    {
+      "path": "images/zebra_walk_f00_d0.png",
+      "x": -17,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f00_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f00_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f00_d3.png",
+      "x": -28,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f01_d0.png",
+      "x": -21,
+      "y": -47
+    },
+    {
+      "path": "images/zebra_walk_f01_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f01_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f01_d3.png",
+      "x": -28,
+      "y": -47
+    },
+    {
+      "path": "images/zebra_walk_f02_d0.png",
+      "x": -23,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f02_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f02_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f02_d3.png",
+      "x": -28,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f03_d0.png",
+      "x": -21,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f03_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f03_d2.png",
+      "x": -29,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f03_d3.png",
+      "x": -29,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f04_d0.png",
+      "x": -17,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f04_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f04_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f04_d3.png",
+      "x": -28,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f05_d0.png",
+      "x": -17,
+      "y": -47
+    },
+    {
+      "path": "images/zebra_walk_f05_d1.png",
+      "x": -21,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f05_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f05_d3.png",
+      "x": -28,
+      "y": -47
+    },
+    {
+      "path": "images/zebra_walk_f06_d0.png",
+      "x": -17,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f06_d1.png",
+      "x": -23,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f06_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f06_d3.png",
+      "x": -28,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f07_d0.png",
+      "x": -17,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_walk_f07_d1.png",
+      "x": -21,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f07_d2.png",
+      "x": -29,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_walk_f07_d3.png",
+      "x": -29,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_idle_f00_d0.png",
+      "x": -17,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_idle_f00_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f00_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f00_d3.png",
+      "x": -28,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_idle_f01_d0.png",
+      "x": -17,
+      "y": -47
+    },
+    {
+      "path": "images/zebra_idle_f01_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f01_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f01_d3.png",
+      "x": -28,
+      "y": -47
+    },
+    {
+      "path": "images/zebra_idle_f02_d0.png",
+      "x": -17,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_idle_f02_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f02_d2.png",
+      "x": -28,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f02_d3.png",
+      "x": -28,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_idle_f03_d0.png",
+      "x": -17,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_idle_f03_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f03_d2.png",
+      "x": -29,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_idle_f03_d3.png",
+      "x": -29,
+      "y": -46
+    },
+    {
+      "path": "images/zebra_eat_f00_d0.png",
+      "x": -17,
+      "y": -43
+    },
+    {
+      "path": "images/zebra_eat_f00_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f00_d2.png",
+      "x": -31,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f00_d3.png",
+      "x": -31,
+      "y": -43
+    },
+    {
+      "path": "images/zebra_eat_f01_d0.png",
+      "x": -17,
+      "y": -42
+    },
+    {
+      "path": "images/zebra_eat_f01_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f01_d2.png",
+      "x": -31,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f01_d3.png",
+      "x": -31,
+      "y": -42
+    },
+    {
+      "path": "images/zebra_eat_f02_d0.png",
+      "x": -17,
+      "y": -41
+    },
+    {
+      "path": "images/zebra_eat_f02_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f02_d2.png",
+      "x": -31,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f02_d3.png",
+      "x": -31,
+      "y": -41
+    },
+    {
+      "path": "images/zebra_eat_f03_d0.png",
+      "x": -17,
+      "y": -41
+    },
+    {
+      "path": "images/zebra_eat_f03_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f03_d2.png",
+      "x": -30,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f03_d3.png",
+      "x": -30,
+      "y": -41
+    },
+    {
+      "path": "images/zebra_eat_f04_d0.png",
+      "x": -17,
+      "y": -41
+    },
+    {
+      "path": "images/zebra_eat_f04_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f04_d2.png",
+      "x": -31,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f04_d3.png",
+      "x": -31,
+      "y": -41
+    },
+    {
+      "path": "images/zebra_eat_f05_d0.png",
+      "x": -17,
+      "y": -42
+    },
+    {
+      "path": "images/zebra_eat_f05_d1.png",
+      "x": -17,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f05_d2.png",
+      "x": -31,
+      "y": -32
+    },
+    {
+      "path": "images/zebra_eat_f05_d3.png",
+      "x": -31,
+      "y": -42
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Zebra"
+    },
+    "description": {
+      "en-GB": "A striped grazer that wants open grass, a trough and a strong fence."
+    }
+  }
+}
