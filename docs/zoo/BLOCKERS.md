@@ -37,3 +37,14 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
 - **Options for step 13:** let enclosures count toward `totalRideValueForMoney`/suggested
   maximum early (pulls part of M6 forward), add a harness override for the generation
   probability, or start the scenario with a marketing campaign. Needs an owner call.
+
+## B-301 — resolved (2026-11-17)
+- **Resolution:** D-401 / D-605. Occupied enclosures now count as attractions in the park rating, the suggested
+  guest maximum and the park's value for money. Proven by `ZooAttractions.ZooDrawsGuestsWithoutRides`: the
+  32x32 loop park with three capybaras and free entry has 43-53 guests at day 30 (seeds 1-4), against 2-9 for the
+  same park without animals (`RideLessParkWithoutAnimalsStaysNearlyEmpty`).
+- **Note for step 13:** with a £10 entrance fee the same park still gets ~0 guests. One capybara pen is worth
+  £4-8 of value for money (appeal 40), so £10 trips the upstream "entrance fee above total ride value" penalty
+  (probability /16). `m1-capybara` needs a fee at or below its enclosures' value (about £5 with a keeper keeping
+  welfare up), more or higher-appeal enclosures, or a deliberate retune of `kValueForMoneyPerPoint`. Not changed
+  here: that is scenario pricing, not the attraction gap.

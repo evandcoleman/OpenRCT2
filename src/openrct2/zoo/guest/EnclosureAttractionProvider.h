@@ -21,6 +21,9 @@ namespace OpenRCT2::Zoo
     // appeal 60 at full welfare gives +30 (a toilet visit) and welfare below 64 upsets guests.
     constexpr int32_t kWelfareNeutral = 64;
     constexpr int32_t kViewScale = 382;
+    // Money (tenths of a pound) an occupied enclosure adds to the park's value for money per point
+    // of AttractionValue (D-401): a full-welfare appeal-60 enclosure is worth £12, like a good gentle ride.
+    constexpr money64 kValueForMoneyPerPoint = 2;
 
     // What guests see of one enclosure's animals.
     struct EnclosureAudience
@@ -32,6 +35,8 @@ namespace OpenRCT2::Zoo
 
     // Satisfaction of a guest who viewed animals with these sums. 0 with no animals.
     int16_t ViewSatisfaction(const EnclosureAudience& audience);
+    // Mean appeal x mean welfare / 255 (0-100) of an occupied enclosure; 0 with no animals.
+    uint32_t AttractionValue(const EnclosureAudience& audience);
 
     /**
      * Enclosures as attractions (D-108): a guest on a view-edge path tile sees an enclosure
@@ -48,6 +53,9 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] int16_t viewSatisfaction(
             const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const override;
         void onViewed(GameState_t& gameState, Sim::AttractionRef ref, int16_t satisfaction) override;
+
+        // Each occupied enclosure is one attraction, valued by AttractionValue (D-401).
+        [[nodiscard]] Sim::AttractionContribution contribution(const GameState_t& gameState) const;
 
         [[nodiscard]] EnclosureAudience audienceOf(EnclosureId enclosure) const;
 

@@ -43,6 +43,14 @@ namespace OpenRCT2::Sim
             module->onReset(gameState);
     }
 
+    AttractionContribution SimModuleRegistry::attractionContribution(const GameState_t& gameState) const
+    {
+        AttractionContribution total;
+        for (const auto& module : _modules)
+            total += module->attractionContribution(gameState);
+        return total;
+    }
+
     void SimModuleRegistry::postLoad(GameState_t& gameState)
     {
         for (auto& module : _modules)

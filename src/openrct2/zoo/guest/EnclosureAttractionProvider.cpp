@@ -96,6 +96,14 @@ namespace OpenRCT2::Zoo
         return static_cast<int16_t>(numerator / (kViewScale * n * n));
     }
 
+    uint32_t AttractionValue(const EnclosureAudience& audience)
+    {
+        if (audience.animals == 0)
+            return 0;
+        const uint64_t n = audience.animals;
+        return static_cast<uint32_t>((uint64_t{ audience.appealSum } * audience.welfareSum) / (n * n * Animal::kMaxNeed));
+    }
+
     EnclosureAttractionProvider::EnclosureAttractionProvider(SpeciesLookup speciesLookup)
         : _speciesLookup(std::move(speciesLookup))
     {
@@ -138,5 +146,24 @@ namespace OpenRCT2::Zoo
             audience.welfareSum += animal->welfare;
         }
         return audience;
+    }
+
+    Sim::AttractionContribution EnclosureAttractionProvider::contribution(const GameState_t& gameState) const
+    {
+        Sim::AttractionContribution total;
+        const auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo == nullptr)
+            return total;
+        for (const auto& enclosure : zoo->enclosures.all())
+        {
+            const auto audience = audienceOf(enclosure.id);
+            if (audience.animals == 0)
+                continue;
+            const auto value = AttractionValue(audience);
+            total.count++;
+            total.guestCapacity += value;
+            total.valueForMoney += value * kValueForMoneyPerPoint;
+        }
+        return total;
     }
 } // namespace OpenRCT2::Zoo

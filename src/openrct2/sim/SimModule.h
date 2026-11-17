@@ -95,6 +95,12 @@ namespace OpenRCT2::Sim
         virtual void registerAttractions(AttractionRegistry&)
         {
         }
+
+        // What the module's attractions add to park rating and guest generation (D-401).
+        [[nodiscard]] virtual AttractionContribution attractionContribution(const GameState_t&) const
+        {
+            return {};
+        }
     };
 
     /**
@@ -110,6 +116,8 @@ namespace OpenRCT2::Sim
         void tick(GameState_t& gameState);
         void reset(GameState_t& gameState);
         void postLoad(GameState_t& gameState);
+        // Sum over modules, in registration order.
+        [[nodiscard]] AttractionContribution attractionContribution(const GameState_t& gameState) const;
 
         [[nodiscard]] size_t size() const
         {

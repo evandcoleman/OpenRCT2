@@ -29,6 +29,7 @@
 #include "../ride/RideManager.hpp"
 #include "../scenario/Scenario.h"
 #include "../scripting/ScriptEngine.h"
+#include "../sim/SimModule.h"
 #include "../ui/WindowManager.h"
 #include "../util/Util.h"
 #include "../windows/Intent.h"
@@ -72,6 +73,15 @@ namespace OpenRCT2::Park
         return result;
     }
 
+    // What park-sim modules' attractions (zoo enclosures, ...) add next to rides (D-401). Zero
+    // when no module has any, so parks without module content rate exactly as upstream.
+    static Sim::AttractionContribution moduleAttractions(const GameState_t& gameState)
+    {
+        auto* context = GetContext();
+        return context != nullptr ? context->GetSimModules().attractionContribution(gameState)
+                                  : Sim::AttractionContribution{};
+    }
+
     static money64 calculateTotalRideValueForMoney(const ParkData& park, const GameState_t& gameState)
     {
         money64 totalRideValue = 0;
@@ -97,6 +107,7 @@ namespace OpenRCT2::Park
                 }
             }
         }
+        totalRideValue += moduleAttractions(gameState).valueForMoney;
         return totalRideValue;
     }
 
@@ -133,6 +144,7 @@ namespace OpenRCT2::Park
                 difficultGenerationBonus += ride.getRideTypeDescriptor().BonusValue * 2;
             }
         }
+        suggestedMaxGuests += moduleAttractions(gameState).guestCapacity;
 
         if (park.flags.has(ParkFlag::difficultGuestGeneration))
         {
@@ -441,6 +453,10 @@ namespace OpenRCT2::Park
                 }
                 rideCount++;
             }
+            // Module attractions count as open rides at full uptime.
+            const auto attractions = moduleAttractions(gameState);
+            rideCount += static_cast<int32_t>(attractions.count);
+            totalRideUptime += 100 * static_cast<int32_t>(attractions.count);
             result -= 200;
             if (rideCount > 0)
             {

@@ -90,6 +90,11 @@ namespace OpenRCT2::Zoo
         attractions.add(_attractions);
     }
 
+    Sim::AttractionContribution ZooModule::attractionContribution(const GameState_t& gameState) const
+    {
+        return _attractions.contribution(gameState);
+    }
+
     void ZooModule::onReset(GameState_t&)
     {
     }

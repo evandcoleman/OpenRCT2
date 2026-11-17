@@ -418,3 +418,14 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   `Enclosure::stats {views, satisfactionSum}` follow the enclosure id through recomputes like `foodStock`; an
   enclosure absorbed in a merge loses its stats (they are statistics only). — alternatives: carrying stats to the
   merge heir. — why: no gameplay depends on them in M1, and the save chunk (step 12) only needs them per id.
+- **D-605 (2026-11-17):** D-401 shape. `Sim::AttractionContribution {count, guestCapacity, valueForMoney}`, from
+  `ISimModule::attractionContribution` (default zero) summed by `SimModuleRegistry`. `Park.cpp` adds `count` to the
+  rating's ride count at 100 % uptime (+200 rating for the first), `guestCapacity` to the suggested guest maximum
+  (before the difficult-generation cap and the scripting hook) and `valueForMoney` to the total ride value for
+  money that the entrance fee is judged against. The zoo reports one attraction per enclosure with at least one
+  animal, `value = mean appeal x mean welfare / 255` (0-100, exact over sums), capacity = value and value for
+  money = 2 x value (tenths of a pound, so a full-welfare appeal-60 pen is worth £12, about one good gentle ride).
+  Enclosures don't feed the rating's excitement/intensity terms. With no module content every term is zero and
+  upstream ratings are unchanged. — alternatives: a single "value" the core maps to all three; feeding value into
+  the excitement terms; a harness-only generation override. — why: three named fields keep the core free of
+  zoo-specific scaling and make each effect testable; excitement/intensity are ride-specific measures.

@@ -46,6 +46,7 @@ namespace OpenRCT2::Zoo
         void onReset(GameState_t& gameState) override;
         void onPostLoad(GameState_t& gameState) override;
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
+        [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 
     private:
         void updateAnimals(GameState_t& gameState);
