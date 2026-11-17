@@ -522,3 +522,21 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   - Alternative: load it with an empty zoo. Animals would then point at enclosures that don't exist.
   - Cost: a context built with no sim modules (only tests do this) writes v64 files that a zoo
     build refuses.
+
+## M4 art (D-10xx)
+
+- **D-1050 (2026-11-17): Full-tile small scenery is anchored at tile-local (15,15), model centred on the tile.**
+  `Paint.SmallScenery.cpp:140-141` paints `occupiesFullTile` objects (no `vOffsetCentre`) at offset {15,15,height}, so
+  the sprite anchor is world (-1,-1) from the tile centre; the verifier asserts the manifest anchor equals the engine
+  offset and the ground contacts are centred on (0,0) within 1 unit. Image `baseImageIndex = image + direction`, so 4
+  images, index = direction. Alternatives: anchor at (16,16) (1 px off the engine); `vOffsetCentre` {3,3} (for
+  non-full-tile objects). Why: absolute placement, not relative.
+- **D-1051 (2026-11-17): Scenery reuses the animal render path as `kind: scenery`** (one frame, 4 directions, model
+  yawed per direction) rather than the wall variant path; walls need per-edge anchors, scenery does not.
+- **D-1052 (2026-11-17): Object props.** Trough: height 8, price 40, removalPrice 10, cursor `CURSOR_WATER_DOWN`, root
+  `tags: ["water"]`. Log: height 8 (7-unit diameter, plus margin), price 25, removalPrice 10, `CURSOR_TREE_DOWN`, root
+  `tags: ["enrichment"]`. Both `shape: "4/4"`, `isRotatable`, `requiresFlatSurface`, `prohibitWalls`. Cursors use the
+  real enum strings (the fence's `fence_down` silently falls back to the default; left untouched).
+- **D-1053 (2026-11-17): `make_all.sh` reuses committed `.blend` files unless `REBUILD=1`.** Saved .blend bytes embed
+  timestamps, so rebuilding every run dirtied `git status` (PNGs/JSON were already deterministic). Alternative: strip
+  timestamps from the .blend (not possible via the Blender API).

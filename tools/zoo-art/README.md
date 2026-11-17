@@ -11,7 +11,8 @@ PNG I/O is stdlib (`zoo_common.py`).
 
 ```sh
 tools/zoo-art/make_all.sh                # calibrate, build .blend, render, package, verify, contact sheet
-SKIP_BUILD=1 tools/zoo-art/make_all.sh   # render from the committed .blend files
+REBUILD=1 tools/zoo-art/make_all.sh      # also rebuild .blend files (after editing models/*.py; blend bytes are not reproducible, so otherwise committed ones are reused)
+SKIP_BUILD=1 tools/zoo-art/make_all.sh   # never build .blend files
 ```
 
 Verification only (after a render):
@@ -80,6 +81,13 @@ deterministic: a second run leaves `git status` clean.
 
 Calibration (`--calibrate`) runs first: a 32x32x32-unit cube must give a 64x32 top diamond at rows
 ay-48..ay-16 and 32 px vertical edges. With the common wrong elevation of 26.565 deg it fails.
+
+## Small scenery (`kind: scenery`)
+
+`water_trough`, `enrichment_log`: 4 images (index = direction 0..3, `Paint.SmallScenery.cpp:176`). Full-tile
+without `vOffsetCentre` paints at tile-local offset {15,15} (`:140-141`), so the anchor is world (-1,-1) from the
+tile centre (`paintOffset` in the sprite spec; the verifier asserts they agree) and the model is centred on
+(0,0). Extra checks: ground contacts centred on the tile centre +-1 unit, lowest z on the terrain.
 
 ## Notes for downstream steps
 

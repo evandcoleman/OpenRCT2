@@ -25,10 +25,18 @@ ASSETS=$(grep -v '^#' "$ART/assets.txt" | grep -v '^$')
 # 0. calibration cube (must pass before any asset)
 python3 -I tools/zoo-art/verify_sprites.py --calibrate
 
-# 1. models (.blend) -- skip with SKIP_BUILD=1 to render from the committed .blend files
+# 1. models (.blend). Saved .blend bytes are not reproducible (Blender embeds timestamps), so a committed
+#    .blend is only rebuilt with REBUILD=1 (after editing models/<asset>.py) or when it is missing.
+#    SKIP_BUILD=1 never builds.
 if [ -z "${SKIP_BUILD:-}" ]; then
-  # shellcheck disable=SC2086
-  "$BLENDER" -b -P tools/zoo-art/build_models.py -- --out "$ART" $ASSETS >/dev/null; rm -f "$ART"/*.blend1
+  TO_BUILD=""
+  for asset in $ASSETS; do
+    if [ -n "${REBUILD:-}" ] || [ ! -f "$ART/$asset.blend" ]; then TO_BUILD="$TO_BUILD $asset"; fi
+  done
+  if [ -n "$TO_BUILD" ]; then
+    # shellcheck disable=SC2086
+    "$BLENDER" -b -P tools/zoo-art/build_models.py -- --out "$ART" $TO_BUILD >/dev/null; rm -f "$ART"/*.blend1
+  fi
 fi
 
 for asset in $ASSETS; do
