@@ -49,6 +49,12 @@ namespace OpenRCT2::Zoo
         void clear(EntityId guest);
         // Drops goals whose guest has left the park (no such guest, or another peepId).
         void pruneDeparted(GameState_t& gameState);
+        // Drops goals at enclosures `exists` no longer knows (a pen opened up or emptied).
+        template<typename TPredicate>
+        void dropUnless(TPredicate exists)
+        {
+            std::erase_if(_entries, [&exists](const auto& entry) { return !exists(entry.second.goal.ref); });
+        }
 
         [[nodiscard]] const Entries& entries() const
         {

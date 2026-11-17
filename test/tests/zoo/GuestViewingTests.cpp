@@ -17,7 +17,9 @@
 #include <openrct2/actions/GameActionResult.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/Guest.h>
+#include <openrct2/peep/GuestAttractionChoice.h>
 #include <openrct2/peep/GuestViewing.h>
+#include <openrct2/ride/ShopItem.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/sim/Attraction.h>
 #include <openrct2/sim/SimModule.h>
@@ -446,4 +448,147 @@ TEST_F(ZooGuestViewing, UnhappyViewerAdoptsNoFavourite)
     ASSERT_NE(record, nullptr);
     EXPECT_EQ(record->favouriteSpecies, kObjectEntryIndexNull);
     EXPECT_EQ(record->favouriteRating, 0);
+}
+
+namespace
+{
+    // A 32x8 park: a path along y = 3 from x = 2 to 20, with a loop north between x = 10 and 14
+    // (so the junction at (10,3) offers two ways on), and a capybara pen (16..19, 4..7) south of it.
+    constexpr TileCoordsXY kSeekerStart{ 4, 3 };
+    constexpr TileCoordsXY kSeekerPenMin{ 16, 4 };
+    constexpr TileCoordsXY kSeekerPenMax{ 19, 7 };
+    constexpr TileCoordsXYZ kSeekerGoalTile{ 16, 3, 14 };
+    constexpr Direction kSeekerGoalEdge = 1;
+    constexpr uint32_t kMaxSeekTicks = 2000;
+
+    struct SeekerFrame
+    {
+        uint32_t tick{};
+        CoordsXYZ position;
+        PeepState state{};
+        bool hasHeading{};
+        std::optional<Sim::AttractionGoal> goal;
+    };
+} // namespace
+
+// M6 motion fixture (D-1504): a guest given an enclosure goal walks to the goal edge and views across it,
+// with a per-tick trace: no teleports, never hidden, never a ride heading and a goal at once.
+TEST_F(ZooGuestViewing, GoalSeekerReachesViewEdge)
+{
+    auto result = ScriptedParkBuilder(gameState(), *context)
+                      .map(32, 12)
+                      .flatLand(14)
+                      .ownAll()
+                      .pathLine({ 2, 3 }, { 20, 3 })
+                      .pathLine({ 10, 1 }, { 10, 2 })
+                      .pathLine({ 10, 1 }, { 14, 1 })
+                      .pathLine({ 14, 1 }, { 14, 2 })
+                      .fenceRect(kSeekerPenMin, kSeekerPenMax)
+                      .finish();
+    ASSERT_TRUE(result.success) << result.error;
+    loadSpecies();
+    // Chance views would let the guest stop on the way; this fixture is about the goal.
+    context->GetSimModules().attractions().setViewAttemptChance(0);
+    home = encloseAround({ 17, 5 });
+    ASSERT_FALSE(home.IsNull());
+    auto* resident = spawnAnimal({ 17, 5 }, home);
+    ASSERT_NE(resident, nullptr);
+    animalId = resident->id;
+    placeGuest(kSeekerStart);
+    guest().peepDirection = 2; // east, toward the junction
+    guest().parkEntryTime = gameState().currentTicks;
+    // 12 tiles is beyond the 10-tile sight square: only a guest with a map knows of the pen.
+    guest().giveItem(ShopItem::map);
+
+    // Hand the guest the pen through the seam, as GuestPickAttractionToGoOn would.
+    auto& attractions = context->GetSimModules().attractions();
+    const auto best = attractions.pickBest(gameState(), guest());
+    ASSERT_TRUE(best.has_value());
+    ASSERT_EQ(best->ref, (Sim::AttractionRef{ Sim::AttractionKind::enclosure, home.ToUnderlying() }));
+    ASSERT_EQ(best->goalTile, kSeekerGoalTile);
+    ASSERT_EQ(best->goalEdge, kSeekerGoalEdge);
+    const auto pathDistance = best->goalTile.x - kSeekerStart.x;
+    ASSERT_EQ(pathDistance, 12);
+    best->provider->setGoal(gameState(), guest(), *best);
+    ASSERT_TRUE(attractions.goalOf(gameState(), guest()).has_value());
+
+    std::vector<SeekerFrame> trace;
+    trace.push_back({ 0, guest().getLocation(), guest().state, !guest().guestHeadingToRideId.IsNull(),
+                      attractions.goalOf(gameState(), guest()) });
+    for (uint32_t t = 1; t <= kMaxSeekTicks && !isViewing(); t++)
+    {
+        tickWithoutDung(1);
+        trace.push_back({ t, guest().getLocation(), guest().state, !guest().guestHeadingToRideId.IsNull(),
+                          attractions.goalOf(gameState(), guest()) });
+    }
+
+    for (size_t i = 1; i < trace.size(); i++)
+    {
+        const auto& previous = trace[i - 1];
+        const auto& frame = trace[i];
+        ASSERT_NE(frame.position.x, kLocationNull) << "hidden at tick " << frame.tick;
+        ASSERT_LE(std::abs(frame.position.x - previous.position.x), kMaxPeepStepPerTick) << "tick " << frame.tick;
+        ASSERT_LE(std::abs(frame.position.y - previous.position.y), kMaxPeepStepPerTick) << "tick " << frame.tick;
+        ASSERT_FALSE(frame.hasHeading && frame.goal.has_value()) << "ride heading and goal at tick " << frame.tick;
+        const TileCoordsXY tile{ CoordsXY{ frame.position.x, frame.position.y } };
+        ASSERT_EQ(tile.y == 1 || (tile.x == 10 && tile.y == 2), false) << "took the long way at tick " << frame.tick;
+    }
+    ASSERT_TRUE(isViewing()) << "never viewed within " << kMaxSeekTicks << " ticks";
+    EXPECT_EQ(TileCoordsXYZ{ guest().nextLoc }, kSeekerGoalTile);
+    EXPECT_EQ(guest().var37 & 3, kSeekerGoalEdge);
+    EXPECT_FALSE(trace.back().goal.has_value()) << "the goal ends on arrival";
+    // Every frame before arrival still held the goal: it was not dropped and re-found on the way.
+    for (size_t i = 0; i + 1 < trace.size(); i++)
+        EXPECT_TRUE(trace[i].goal.has_value()) << "goal lost at tick " << trace[i].tick;
+    EXPECT_EQ(homeEnclosure().stats.goalsChosen, 1u);
+    EXPECT_EQ(homeEnclosure().stats.goalArrivals, 1u);
+}
+
+TEST_F(ZooGuestViewing, GoalTimesOutAfterItsWindow)
+{
+    buildViewingPark();
+    auto& attractions = context->GetSimModules().attractions();
+    const auto best = attractions.pickBest(gameState(), guest());
+    ASSERT_TRUE(best.has_value());
+    best->provider->setGoal(gameState(), guest(), *best);
+    // Chosen just over the window ago: the guest gives up at its next waypoint instead of arriving.
+    auto& goals = GetZooState(gameState()).attractionGoals;
+    auto stale = *goals.find(guestId, guest().peepId);
+    stale.chosenTick = gameState().currentTicks - Sim::kAttractionGoalTimeoutTicks - 1;
+    goals.set(guestId, guest().peepId, stale);
+
+    for (uint32_t i = 0; i < kMaxTicksToStartViewing && GuestHasAttractionGoal(guest()); i++)
+        tickWithoutDung(1);
+
+    EXPECT_FALSE(GuestHasAttractionGoal(guest()));
+    EXPECT_EQ(homeEnclosure().stats.goalsChosen, 1u);
+    EXPECT_EQ(homeEnclosure().stats.goalArrivals, 0u);
+}
+
+TEST_F(ZooGuestViewing, LeavingTheParkEndsTheGoal)
+{
+    buildViewingPark();
+    auto& attractions = context->GetSimModules().attractions();
+    const auto best = attractions.pickBest(gameState(), guest());
+    ASSERT_TRUE(best.has_value());
+    best->provider->setGoal(gameState(), guest(), *best);
+    ASSERT_TRUE(GuestHasAttractionGoal(guest()));
+
+    GuestEndAttractionGoal(guest(), Sim::GoalEnd::left);
+
+    EXPECT_FALSE(GuestHasAttractionGoal(guest()));
+}
+
+TEST_F(ZooGuestViewing, PickingAgainWithAGoalChangesNothing)
+{
+    buildViewingPark();
+    auto& attractions = context->GetSimModules().attractions();
+    const auto best = attractions.pickBest(gameState(), guest());
+    ASSERT_TRUE(best.has_value());
+    best->provider->setGoal(gameState(), guest(), *best);
+
+    // With a goal, picking again changes nothing (upstream's early return for a heading, generalised).
+    GuestPickAttractionToGoOn(guest());
+    EXPECT_TRUE(guest().guestHeadingToRideId.IsNull());
+    EXPECT_TRUE(GuestHasAttractionGoal(guest()));
 }

@@ -65,6 +65,10 @@ namespace OpenRCT2::Zoo
         // edge it knows of (D-1503), each with its nearest such edge as the goal. Draws no ScenarioRand.
         void appendCandidates(
             const GameState_t& gameState, Guest& guest, std::vector<Sim::AttractionCandidate>& out) const override;
+        // Goals live in ZooState::attractionGoals, keyed by guest and checked against its peepId (D-1502).
+        void setGoal(GameState_t& gameState, Guest& guest, const Sim::AttractionCandidate& candidate) override;
+        [[nodiscard]] std::optional<Sim::AttractionGoal> goalOf(const GameState_t& gameState, const Guest& guest) const override;
+        void clearGoal(GameState_t& gameState, const Guest& guest, Sim::GoalEnd reason) override;
 
         // Each occupied enclosure is one attraction, valued by AttractionValue (D-401).
         [[nodiscard]] Sim::AttractionContribution contribution(const GameState_t& gameState) const;

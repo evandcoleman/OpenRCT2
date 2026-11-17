@@ -23,6 +23,9 @@ namespace OpenRCT2::Zoo
     {
         uint32_t views{};
         int32_t satisfactionSum{};
+        // Guests who chose this pen as their goal, and how many of them viewed it from the goal edge (D-1504).
+        uint32_t goalsChosen{};
+        uint32_t goalArrivals{};
 
         bool operator==(const EnclosureStats&) const = default;
     };
@@ -86,6 +89,9 @@ namespace OpenRCT2::Zoo
         bool consumeFood(EnclosureId id);
         // Counts one completed guest view. Ignored for unknown ids.
         void recordView(EnclosureId id, int16_t satisfaction);
+        // Counts a guest choosing the enclosure as its goal, and one arriving at the goal edge (D-1504).
+        void recordGoalChosen(EnclosureId id);
+        void recordGoalArrival(EnclosureId id);
 
         [[nodiscard]] const Enclosure* get(EnclosureId id) const;
         [[nodiscard]] std::optional<EnclosureId> findByTile(const TileCoordsXY& tile) const;

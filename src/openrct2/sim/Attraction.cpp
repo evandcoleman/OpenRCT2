@@ -65,4 +65,10 @@ namespace OpenRCT2::Sim
         }
         return std::nullopt;
     }
+
+    void AttractionRegistry::clearGoal(GameState_t& gameState, const Guest& guest, GoalEnd reason) const
+    {
+        for (auto* provider : _providers)
+            provider->clearGoal(gameState, guest, reason);
+    }
 } // namespace OpenRCT2::Sim

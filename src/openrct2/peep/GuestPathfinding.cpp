@@ -26,6 +26,7 @@
 #include "../world/tile_element/PathElement.h"
 #include "../world/tile_element/TileElement.h"
 #include "../world/tile_element/TrackElement.h"
+#include "GuestAttractionChoice.h"
 
 #include <cassert>
 #include <cstring>
@@ -548,6 +549,24 @@ namespace OpenRCT2::PathFinding
                 return PeepMoveOneTile(direction, peep);
             }
         }
+    }
+
+    /**
+     * Zoo fork (D-1504): heads for the goal's path tile like a ride heading heads for its entrance. With no
+     * way there the goal ends and the guest walks aimlessly, as a guest whose ride search failed does.
+     */
+    static int32_t GuestPathfindToAttractionGoal(Guest& peep, const Sim::AttractionGoal& goal, uint8_t edges)
+    {
+        const auto direction = ChooseDirection(TileCoordsXYZ{ peep.nextLoc }, goal.tile, peep, true, RideId::GetNull());
+        if (direction == kInvalidDirection)
+        {
+            peep.resetPathfindGoal();
+            GuestEndAttractionGoal(peep, Sim::GoalEnd::unreachable);
+            LogPathfinding(&peep, "Completed CalculateNextDestination - no way to the attraction goal == aimless.");
+            return GuestPathfindAimless(peep, edges);
+        }
+        LogPathfinding(&peep, "Completed CalculateNextDestination - heading for attraction goal: %d.", direction);
+        return PeepMoveOneTile(direction, peep);
     }
 
     /**
@@ -2019,11 +2038,17 @@ namespace OpenRCT2::PathFinding
         {
             LogPathfinding(&peep, "Completed CalculateNextDestination - peep is leaving the park.");
 
+            // Zoo fork (D-1504): a guest on its way out drops any attraction goal.
+            GuestEndAttractionGoal(peep, Sim::GoalEnd::left);
             return GuestPathFindParkEntranceLeaving(peep, edges);
         }
 
         if (peep.guestHeadingToRideId.IsNull())
         {
+            // Zoo fork (D-1502): no ride to head for, but perhaps an attraction such as an enclosure.
+            if (const auto goal = GuestCurrentAttractionGoal(peep); goal.has_value())
+                return GuestPathfindToAttractionGoal(peep, *goal, edges);
+
             LogPathfinding(&peep, "Completed CalculateNextDestination - peep is aimless.");
 
             return GuestPathfindAimless(peep, edges);

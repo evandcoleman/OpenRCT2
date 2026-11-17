@@ -264,6 +264,38 @@ namespace OpenRCT2::Zoo
         }
     }
 
+    void EnclosureAttractionProvider::setGoal(GameState_t& gameState, Guest& guest, const Sim::AttractionCandidate& candidate)
+    {
+        auto& zoo = GetZooState(gameState);
+        const auto enclosure = EnclosureOf(candidate.ref);
+        if (zoo.enclosures.get(enclosure) == nullptr)
+            return;
+        zoo.attractionGoals.set(
+            guest.id, guest.peepId, { candidate.ref, candidate.goalTile, candidate.goalEdge, gameState.currentTicks });
+        zoo.enclosures.recordGoalChosen(enclosure);
+        guest.resetPathfindGoal();
+        guest.windowInvalidateFlags |= PEEP_INVALIDATE_PEEP_ACTION;
+    }
+
+    std::optional<Sim::AttractionGoal> EnclosureAttractionProvider::goalOf(const GameState_t& gameState, const Guest& guest) const
+    {
+        const auto* zoo = gameState.modules.find<ZooState>();
+        return zoo == nullptr ? std::nullopt : zoo->attractionGoals.find(guest.id, guest.peepId);
+    }
+
+    void EnclosureAttractionProvider::clearGoal(GameState_t& gameState, const Guest& guest, Sim::GoalEnd reason)
+    {
+        auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo == nullptr)
+            return;
+        const auto goal = zoo->attractionGoals.find(guest.id, guest.peepId);
+        if (!goal.has_value())
+            return;
+        zoo->attractionGoals.clear(guest.id);
+        if (reason == Sim::GoalEnd::arrived)
+            zoo->enclosures.recordGoalArrival(EnclosureOf(goal->ref));
+    }
+
     EnclosureAudience EnclosureAttractionProvider::audienceOf(EnclosureId enclosure) const
     {
         EnclosureAudience audience;

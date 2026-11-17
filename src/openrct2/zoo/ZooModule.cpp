@@ -68,6 +68,7 @@ namespace OpenRCT2::Zoo
             if (zoo.enclosures.all().empty() && occupants.empty())
             {
                 RemoveStrayDung(gameState, zoo.enclosures);
+                zoo.attractionGoals = {};
                 zoo.habitats.clear();
                 zoo.welfareTargets.clear();
                 return;
@@ -76,8 +77,11 @@ namespace OpenRCT2::Zoo
             const EnclosureMapView map;
             const auto assignment = UnhouseWhereBarriersAreTooWeak(
                 map, zoo.enclosures, zoo.enclosures.recompute(map, occupants), strengths);
-            // Pens only change here: piles left outside every pen go with them (D-1413).
+            // Pens only change here: piles left outside every pen go with them (D-1413), and so do goals (D-1504).
             RemoveStrayDung(gameState, zoo.enclosures);
+            zoo.attractionGoals.dropUnless([&zoo](Sim::AttractionRef ref) {
+                return zoo.enclosures.get(EnclosureId::FromUnderlying(ref.id)) != nullptr;
+            });
             for (size_t i = 0; i < animals.size(); i++)
                 animals[i]->enclosure = assignment[i];
 

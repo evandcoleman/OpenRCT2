@@ -51,7 +51,7 @@ namespace OpenRCT2::Zoo
             cs.readWrite(edge.edge);
         }
 
-        void ReadWriteEnclosure(OrcaStream::ChunkStream& cs, Enclosure& enclosure)
+        void ReadWriteEnclosure(OrcaStream::ChunkStream& cs, Enclosure& enclosure, uint32_t schemaVersion)
         {
             cs.readWrite(enclosure.id);
             cs.readWriteVector(enclosure.tiles, [&cs](TileCoordsXY& tile) { cs.readWrite(tile); });
@@ -67,6 +67,11 @@ namespace OpenRCT2::Zoo
             cs.readWrite(enclosure.foodStock);
             cs.readWrite(enclosure.stats.views);
             cs.readWrite(enclosure.stats.satisfactionSum);
+            if (schemaVersion >= kZooSchemaGuestChoice)
+            {
+                cs.readWrite(enclosure.stats.goalsChosen);
+                cs.readWrite(enclosure.stats.goalArrivals);
+            }
         }
         struct CooldownRecord
         {
@@ -277,7 +282,8 @@ namespace OpenRCT2::Zoo
             uint16_t nextId = state.enclosures.nextId();
             cs.readWrite(nextId);
             auto enclosures = state.enclosures.all();
-            cs.readWriteVector(enclosures, [&cs](Enclosure& enclosure) { ReadWriteEnclosure(cs, enclosure); });
+            cs.readWriteVector(
+                enclosures, [&cs, schemaVersion](Enclosure& enclosure) { ReadWriteEnclosure(cs, enclosure, schemaVersion); });
 
             auto cooldowns = ReadWriteViewCooldowns(cs, state.viewCooldowns, schemaVersion);
             const auto welfare = ReadWriteAnimalWelfare(cs, schemaVersion);

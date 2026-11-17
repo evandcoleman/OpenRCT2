@@ -1691,6 +1691,7 @@ namespace OpenRCT2
 
         if (GuestShouldGoOnRideAgain(*this, ride))
         {
+            GuestEndAttractionGoal(*this, Sim::GoalEnd::superseded); // zoo fork (D-1502): one destination at a time
             guestHeadingToRideId = ride.id;
             guestIsLostCountdown = 200;
             resetPathfindGoal();
@@ -3123,6 +3124,7 @@ namespace OpenRCT2
         if (closestRide != nullptr)
         {
             // Head to that ride
+            GuestEndAttractionGoal(guest, Sim::GoalEnd::superseded); // zoo fork (D-1502): one destination at a time
             guest.guestHeadingToRideId = closestRide->id;
             guest.guestIsLostCountdown = 200;
             guest.resetPathfindGoal();

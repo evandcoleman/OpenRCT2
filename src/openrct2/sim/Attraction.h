@@ -57,6 +57,20 @@ namespace OpenRCT2::Sim
         Direction goalEdge{};
     };
 
+    // A guest gives up on a goal it hasn't reached in this long (D-1504; about four in-game days).
+    constexpr uint32_t kAttractionGoalTimeoutTicks = 2048;
+
+    // Why a goal ended (D-1504).
+    enum class GoalEnd : uint8_t
+    {
+        arrived,     // viewing from the goal edge
+        unreachable, // the pathfinder found no way there
+        invalid,     // the goal edge no longer views the attraction, or has no free slot
+        timedOut,    // not reached within kAttractionGoalTimeoutTicks
+        superseded,  // the guest is heading for a ride instead
+        left,        // the guest is leaving the park
+    };
+
     // A guest's chosen attraction, kept by the provider that owns it (D-1502).
     struct AttractionGoal
     {
@@ -105,7 +119,8 @@ namespace OpenRCT2::Sim
         {
             return std::nullopt;
         }
-        virtual void clearGoal(GameState_t&, const Guest&)
+        // Ends the guest's goal at one of this provider's attractions, if it has one.
+        virtual void clearGoal(GameState_t&, const Guest&, GoalEnd)
         {
         }
     };
@@ -145,6 +160,8 @@ namespace OpenRCT2::Sim
         [[nodiscard]] std::optional<AttractionCandidate> pickBest(const GameState_t& gameState, Guest& guest) const;
         // The first provider's goal for `guest`, in registration order.
         [[nodiscard]] std::optional<AttractionGoal> goalOf(const GameState_t& gameState, const Guest& guest) const;
+        // Ends the guest's goal with every provider.
+        void clearGoal(GameState_t& gameState, const Guest& guest, GoalEnd reason) const;
 
         [[nodiscard]] bool empty() const
         {

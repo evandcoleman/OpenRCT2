@@ -54,4 +54,31 @@ namespace OpenRCT2
     {
         return ContextAttractions().goalOf(getGameState(), guest).has_value();
     }
+
+    std::optional<Sim::AttractionGoal> GuestCurrentAttractionGoal(
+        Guest& guest, Sim::AttractionRegistry& attractions, GameState_t& gameState)
+    {
+        const auto goal = attractions.goalOf(gameState, guest);
+        if (!goal.has_value())
+            return std::nullopt;
+        if (gameState.currentTicks - goal->chosenTick > Sim::kAttractionGoalTimeoutTicks)
+        {
+            attractions.clearGoal(gameState, guest, Sim::GoalEnd::timedOut);
+            return std::nullopt;
+        }
+        return goal;
+    }
+
+    std::optional<Sim::AttractionGoal> GuestCurrentAttractionGoal(Guest& guest)
+    {
+        return GuestCurrentAttractionGoal(guest, ContextAttractions(), getGameState());
+    }
+
+    void GuestEndAttractionGoal(Guest& guest, Sim::GoalEnd reason)
+    {
+        auto& attractions = ContextAttractions();
+        auto& gameState = getGameState();
+        if (attractions.goalOf(gameState, guest).has_value())
+            attractions.clearGoal(gameState, guest, reason);
+    }
 } // namespace OpenRCT2

@@ -29,7 +29,7 @@ namespace OpenRCT2::Zoo
     // 2: then guest view cooldowns (guest, enclosure, until tick), D-805.
     // 3: then per-animal welfare records (entity id, health) and the guests-scared counter, D-1005.
     // 4: each welfare record also holds the M5 habitat and social needs, D-14xx.
-    // 5: then guest view histories and attraction goals, D-1508.
+    // 5: enclosure stats gain goals chosen and arrivals; then guest view histories and attraction goals, D-1508.
     constexpr uint32_t kZooSchemaVersion = 5;
     constexpr uint32_t kZooSchemaViewCooldowns = 2;
     constexpr uint32_t kZooSchemaAnimalWelfare = 3;

@@ -19,6 +19,7 @@
 #include "../sim/SimModule.h"
 #include "../world/Map.h"
 #include "../world/tile_element/PathElement.h"
+#include "GuestAttractionChoice.h"
 
 #include <algorithm>
 
@@ -71,6 +72,40 @@ namespace OpenRCT2
         {
             return GetContext()->GetSimModules().attractions();
         }
+
+        void StartViewing(Guest& guest, uint8_t edge, uint8_t position)
+        {
+            guest.currentRide = RideId::GetNull();
+            guest.currentSeat = kSeatFlagAttraction;
+            guest.var37 = edge | (position << 2);
+            guest.setState(PeepState::watching);
+            guest.subState = 0;
+            const auto offset = kWatchingPositionOffsets[guest.var37 & 0x1F];
+            guest.setDestination(CoordsXY{ guest.x & 0xFFE0, guest.y & 0xFFE0 } + offset, kWatchingDestinationTolerance);
+        }
+
+        // D-1504: on its goal tile a guest views across the goal edge without the chance or edge roll (it came
+        // for this). It still draws for a free slot. The goal ends either way: arrived, or invalid when the edge
+        // no longer shows the attraction or has no slot free.
+        bool ArriveAtGoal(
+            Guest& guest, const Sim::AttractionGoal& goal, const PathElement& path, Sim::AttractionRegistry& attractions,
+            GameState_t& gameState)
+        {
+            const TileCoordsXYZ tile{ guest.nextLoc };
+            const bool isFreeEdge = goal.edge < kNumOrthogonalDirections && !(path.getEdges() & (1u << goal.edge));
+            const auto viewable = isFreeEdge ? attractions.findViewable(gameState, tile, goal.edge) : std::nullopt;
+            const bool isStillThere = viewable.has_value() && viewable->ref == goal.ref
+                && viewable->provider->canView(gameState, viewable->ref, guest);
+            const auto freePositions = isStillThere ? FreePositions(guest, path, goal.edge) : uint8_t{ 0 };
+            if (freePositions == 0)
+            {
+                attractions.clearGoal(gameState, guest, Sim::GoalEnd::invalid);
+                return false;
+            }
+            StartViewing(guest, goal.edge, RotateToSetBit(freePositions, ScenarioRand() & 3));
+            attractions.clearGoal(gameState, guest, Sim::GoalEnd::arrived);
+            return true;
+        }
     } // namespace
 
     bool GuestTryViewAttraction(Guest& guest)
@@ -89,7 +124,12 @@ namespace OpenRCT2
         if (path == nullptr)
             return false;
 
-        // Edges without a path connection that face something viewable. No RNG until one does.
+        const auto goal = GuestCurrentAttractionGoal(guest, attractions, gameState);
+        if (goal.has_value() && goal->tile == tile)
+            return ArriveAtGoal(guest, *goal, *path, attractions, gameState);
+
+        // Edges without a path connection that face something viewable. No RNG until one does. A guest with a
+        // goal saves its goal attraction for the goal edge.
         const auto freeEdges = static_cast<uint8_t>(path->getEdges() ^ 0xF);
         uint8_t viewableEdges = 0;
         for (uint8_t edge = 0; edge < kNumOrthogonalDirections; edge++)
@@ -97,7 +137,9 @@ namespace OpenRCT2
             if (!(freeEdges & (1u << edge)))
                 continue;
             const auto viewable = attractions.findViewable(gameState, tile, edge);
-            if (viewable.has_value() && viewable->provider->canView(gameState, viewable->ref, guest))
+            if (!viewable.has_value() || (goal.has_value() && viewable->ref == goal->ref))
+                continue;
+            if (viewable->provider->canView(gameState, viewable->ref, guest))
                 viewableEdges |= 1u << edge;
         }
         if (viewableEdges == 0)
@@ -109,15 +151,7 @@ namespace OpenRCT2
         const auto freePositions = FreePositions(guest, *path, edge);
         if (freePositions == 0)
             return false;
-        const auto position = RotateToSetBit(freePositions, ScenarioRand() & 3);
-
-        guest.currentRide = RideId::GetNull();
-        guest.currentSeat = kSeatFlagAttraction;
-        guest.var37 = edge | (position << 2);
-        guest.setState(PeepState::watching);
-        guest.subState = 0;
-        const auto offset = kWatchingPositionOffsets[guest.var37 & 0x1F];
-        guest.setDestination(CoordsXY{ guest.x & 0xFFE0, guest.y & 0xFFE0 } + offset, kWatchingDestinationTolerance);
+        StartViewing(guest, edge, RotateToSetBit(freePositions, ScenarioRand() & 3));
         return true;
     }
 

@@ -230,6 +230,18 @@ namespace OpenRCT2::Zoo
             enclosure->foodStock = SaturatingAdd(enclosure->foodStock, rations);
     }
 
+    void EnclosureRegistry::recordGoalChosen(EnclosureId id)
+    {
+        if (auto* enclosure = find(id))
+            enclosure->stats.goalsChosen++;
+    }
+
+    void EnclosureRegistry::recordGoalArrival(EnclosureId id)
+    {
+        if (auto* enclosure = find(id))
+            enclosure->stats.goalArrivals++;
+    }
+
     void EnclosureRegistry::recordView(EnclosureId id, int16_t satisfaction)
     {
         if (auto* enclosure = find(id))
