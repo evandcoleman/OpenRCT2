@@ -49,6 +49,12 @@ namespace OpenRCT2::Zoo
                 const auto& sheet = loadSheet(sheetName);
 
                 auto meta = Drawing::createImageImportMetaFromJson(record);
+                // Zoomed variants point at other g1 slots and "keep" reads the RGBA sheet as indices: neither
+                // is meaningful for generated sprites, so a manifest asking for them is malformed.
+                if (meta.zoomedOffset != 0)
+                    throw std::runtime_error("sprite '" + id + "' sets a zoom offset");
+                if (meta.palette != Drawing::Palette::openRCT2)
+                    throw std::runtime_error("sprite '" + id + "' sets a palette mode");
                 requireRectInsideSheet(id, meta, sheet);
                 const auto result = Drawing::ImageImporter{}.Import(sheet, meta);
 

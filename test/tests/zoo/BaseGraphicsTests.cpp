@@ -310,6 +310,8 @@ INSTANTIATE_TEST_SUITE_P(
         MalformedManifest{ "OriginBeyondTheSheet", ManifestWith(Sprite(R"("srcX":3000,"srcY":0,"srcWidth":1,"srcHeight":1)")) },
         MalformedManifest{ "NegativeOffset", ManifestWith(Sprite(R"("srcX":-4,"srcY":0,"srcWidth":8,"srcHeight":8)")) },
         MalformedManifest{ "NegativeSize", ManifestWith(Sprite(R"("srcX":0,"srcY":0,"srcWidth":-8,"srcHeight":8)")) },
+        MalformedManifest{ "ZoomOffsetNonZero", ManifestWith(Sprite(kGoodRect + R"(,"zoom":5)")) },
+        MalformedManifest{ "KeepPaletteOnAnRgbaSheet", ManifestWith(Sprite(kGoodRect + R"(,"palette":"keep")")) },
         MalformedManifest{ "UnknownSpriteId", ManifestWith(Sprite(kGoodRect), R"([{"start":10,"sprites":["nope"]}])") },
         MalformedManifest{
             "SheetPathWithDotDot", R"({"sprites":{"s":{"sheet":"../x.png","x":0,"y":0}},"g1":[{"start":10,"sprites":["s"]}]})" },
