@@ -10,14 +10,7 @@ BUILD=build/zoo-art
 OBJECTS=data/zoo/objects
 TRUTH=test/tests/testdata/zoo/sprite-truth
 declare_ids() {
-  case "$1" in
-    capybara) echo zoo.animal.capybara ;;
-    zookeeper) echo zoo.peep_animations.zookeeper ;;
-    fence_wood) echo zoo.wall.fence_wood ;;
-    water_trough) echo zoo.scenery_small.water_trough ;;
-    enrichment_log) echo zoo.scenery_small.enrichment_log ;;
-    *) echo "unknown asset $1" >&2; exit 1 ;;
-  esac
+  python3 -I -c 'import sys; sys.path.insert(0, "tools/zoo-art"); import zoo_common as zc; print(zc.ASSET_IDS[sys.argv[1]])' "$1"
 }
 
 ASSETS=$(grep -v '^#' "$ART/assets.txt" | grep -v '^$')
@@ -53,7 +46,10 @@ for asset in $ASSETS; do
 done
 
 python3 -I tools/zoo-art/verify_sprites.py --objects "$OBJECTS" "$BUILD"/*/manifest.json
-python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/art-contact-sheet.png
+python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/art-contact-sheet.png \
+  --only capybara zookeeper fence_wood water_trough enrichment_log
+python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/m5-art-contact-sheet.png --compact \
+  --only flamingo giant_tortoise meerkat zebra bush tall_grass rock tree fence_gate fence_steel
 
 if grep -r --include='*.json' '"\$' "$OBJECTS"; then
   echo "FAIL: \$-prefixed reference in open objects" >&2

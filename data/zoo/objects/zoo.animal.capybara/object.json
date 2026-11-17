@@ -25,6 +25,17 @@
       1,
       1
     ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.4,
+      "needsWater": true,
+      "waterDepth": 1,
+      "barrierStrength": 1,
+      "compatibilityGroups": [
+        "south_america",
+        "herbivore"
+      ]
+    },
     "animations": {
       "walk": {
         "offset": 0,

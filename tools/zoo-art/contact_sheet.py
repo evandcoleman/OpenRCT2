@@ -19,8 +19,7 @@ ANCHOR = (255, 64, 64, 255)
 ZOOM = 2
 TILE_W, TILE_H = 80, 76          # source px; anchor at (TILE_W/2, TILE_H - 20)
 ANCHOR_IN_TILE = (TILE_W // 2, TILE_H - 22)
-IDS = {"capybara": "zoo.animal.capybara", "zookeeper": "zoo.peep_animations.zookeeper", "fence_wood": "zoo.wall.fence_wood",
-       "water_trough": "zoo.scenery_small.water_trough", "enrichment_log": "zoo.scenery_small.enrichment_log"}
+COMPACT_COLS = 18
 
 
 def new_canvas(w, h, colour):
@@ -84,20 +83,49 @@ def asset_blocks(obj_dir, manifest):
     return blocks
 
 
+def compact_rows(blocks, kind):
+    """Cells for the compact layout: animals/peeps one row per direction (animations side by side), scenery one
+    row (directions side by side), walls wrapped into rows of COMPACT_COLS variants."""
+    if kind in ("animal", "peep"):
+        dirs = sorted({d for a in blocks.values() for d in a})
+        return [[cell for anim in blocks.values() for _f, cell in sorted(anim.get(d, {}).items())] for d in dirs]
+    cells = [cell for anim in blocks.values() for d in sorted(anim) for _f, cell in sorted(anim[d].items())]
+    return [cells[i:i + COMPACT_COLS] for i in range(0, len(cells), COMPACT_COLS)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--objects", required=True)
     ap.add_argument("--renders", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--only", nargs="*", default=None, help="asset names to draw (default: all in zoo_common.ASSET_IDS)")
+    ap.add_argument("--compact", action="store_true", help="one row per direction, animations side by side")
     args = ap.parse_args()
 
     tw, th = TILE_W * ZOOM, TILE_H * ZOOM
     sections = []
-    for asset, oid in IDS.items():
+    for asset in args.only or list(zc.ASSET_IDS):
+        oid = zc.ASSET_IDS[asset]
         manifest = json.load(open(os.path.join(args.renders, asset, "manifest.json")))
         sections.append((asset, manifest, asset_blocks(os.path.join(args.objects, oid), manifest), os.path.join(args.objects, oid)))
-    cols = max(len(frames) for _, _, blocks, _ in sections for dirs in blocks.values() for frames in dirs.values())
     gap = 16
+    if args.compact:
+        layouts = [compact_rows(blocks, manifest["kind"]) for _a, manifest, blocks, _d in sections]
+        cols = max(len(row) for rows in layouts for row in rows)
+        height = sum(len(rows) * th + gap for rows in layouts)
+        sheet = new_canvas(cols * tw, height, (28, 32, 28, 255))
+        y = 0
+        for (asset, manifest, _blocks, obj_dir), rows in zip(sections, layouts):
+            for row in rows:
+                for i, (entry, img) in enumerate(row):
+                    tile = draw_tile(obj_dir, entry, img["anchorWorld"], manifest["footprintTiles"])
+                    blit(sheet, zoom(tile, ZOOM), i * tw, y)
+                y += th
+            y += gap
+        zc.write_png(args.out, cols * tw, height, sheet)
+        print(f"wrote {args.out} ({cols * tw}x{height})")
+        return
+    cols = max(len(frames) for _, _, blocks, _ in sections for dirs in blocks.values() for frames in dirs.values())
     height = sum(sum(len(dirs) for dirs in blocks.values()) * th + len(blocks) * gap for _, _, blocks, _ in sections)
     sheet = new_canvas(cols * tw, height, (28, 32, 28, 255))
     y = 0

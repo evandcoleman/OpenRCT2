@@ -210,7 +210,7 @@ def verify_manifest(path, object_dir=None):
         if manifest["kind"] == "wall":
             continue
         order = sorted(frames)
-        limit = CENTROID_STEP_MAX.get(anim, 1.0)
+        limit = manifest.get("centroidStepMax", {}).get(anim, CENTROID_STEP_MAX.get(anim, 1.0))
         for f0, f1 in zip(order, order[1:] + order[:1]):
             step = max(abs(frames[f0][0] - frames[f1][0]), abs(frames[f0][1] - frames[f1][1]))
             check(step <= limit, f"{name}/{anim} dir{d}: centroid jumps {step:.2f}px between frames {f0}->{f1} (limit {limit})")
@@ -232,9 +232,7 @@ def main():
         object_dir = None
         if args.objects:
             asset = os.path.basename(os.path.dirname(os.path.abspath(m)))
-            ids = {"capybara": "zoo.animal.capybara", "zookeeper": "zoo.peep_animations.zookeeper", "fence_wood": "zoo.wall.fence_wood",
-                   "water_trough": "zoo.scenery_small.water_trough", "enrichment_log": "zoo.scenery_small.enrichment_log"}
-            object_dir = os.path.join(args.objects, ids[asset]) if asset in ids else None
+            object_dir = os.path.join(args.objects, zc.ASSET_IDS[asset]) if asset in zc.ASSET_IDS else None
         verify_manifest(m, object_dir)
     if FAILURES:
         print(f"{len(FAILURES)} check(s) failed")

@@ -755,3 +755,20 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   - Icons: 20x20 glyph grid, flat fills, automatic 1 px dark outline, placed in the widget canvas (toolbar 30x27, flat 24x24, tab 31x27) so g1 offsets are the glyph bbox inside the widget. Pressed = 1 px shift. Tab animations repeat their first frame.
   - Alternatives: palette-indexed remap ranges so icons recolour with the window theme (more work, no use in zoo windows yet); drawing in Blender (overkill for 2D glyphs).
   - Why: deterministic stdlib generation, same pipeline as the other base graphics, geometry testable against the engine projection.
+- **D-1201 (2026-11-17): habitat fields live under `properties.habitat`; space and enrichment are not repeated.** The loaders
+  ignore unknown keys, so this is only for grouping. `spacePerAnimal` and `enrichmentWanted` already exist at the top level
+  (M4), so `habitat` carries only `preferredSurface`, `foliageDensity`, `needsWater`, `waterDepth`, `barrierStrength` and
+  `compatibilityGroups`. Walls provide `properties.barrierStrength` (wood 1, gate 1, steel 3). — alternatives: duplicate
+  space/enrichment under `habitat` (two sources of truth). — why: no drift.
+- **D-1202 (2026-11-17): no `drink` animation for the M5 species.** The capybara (and `AnimalObject`) has only walk/idle/eat,
+  so the new species match it: walk 8, idle 4, eat 6 frames, 4 directions.
+- **D-1203 (2026-11-17): `fence_gate` is a 36-image door wall.** `PaintWallDoor` indexes images 0..35 through
+  `DirectionToDoorImageOffset`, so every offset pair (leaf, lintel) is rendered: closed + four swing steps to each side, per edge
+  orientation. Which side the engine calls forward differs per direction, so both sides exist. — alternatives: closed-only
+  gate (breaks when a door animates). — why: the engine would read past the table.
+- **D-1204 (2026-11-17): per-animation verifier step override.** Sprite specs may set `centroidStepMax`; the flamingo's eat
+  uses 2.0 px (the neck sweeps a long way) instead of 1 px. — alternatives: shrink the dip until the head no longer
+  reaches the ground. — why: the limit guards teleport-like jumps, and a 2 px step in a 6-frame neck dip is not one.
+- **D-1205 (2026-11-17): saturated model colours for pinks.** The palette has no soft pink; a mid-saturation pink quantised
+  to tan. Flamingo materials use (1.0, 0.24, 0.32) so they land on palette entries 64-66. Zebra uses pure white and black
+  materials (the lit white reaches palette greys 131-175, stripes 35).

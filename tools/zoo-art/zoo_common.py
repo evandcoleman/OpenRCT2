@@ -16,6 +16,26 @@ TILE_UNITS = 32
 FLOOR_DIV = 2  # the engine halves (x+y) with a right shift
 
 
+# Render-spec asset name -> object id (single source for make_all.sh, verify_sprites.py and contact_sheet.py).
+ASSET_IDS = {
+    "capybara": "zoo.animal.capybara",
+    "flamingo": "zoo.animal.flamingo",
+    "giant_tortoise": "zoo.animal.giant_tortoise",
+    "meerkat": "zoo.animal.meerkat",
+    "zebra": "zoo.animal.zebra",
+    "zookeeper": "zoo.peep_animations.zookeeper",
+    "fence_wood": "zoo.wall.fence_wood",
+    "fence_gate": "zoo.wall.fence_gate",
+    "fence_steel": "zoo.wall.fence_steel",
+    "water_trough": "zoo.scenery_small.water_trough",
+    "enrichment_log": "zoo.scenery_small.enrichment_log",
+    "bush": "zoo.scenery_small.bush",
+    "tall_grass": "zoo.scenery_small.tall_grass",
+    "rock": "zoo.scenery_small.rock",
+    "tree": "zoo.scenery_small.tree",
+}
+
+
 def project(x, y, z=0.0):
     """Game screen offset (px, continuous) of a world offset (units) at view rotation 0."""
     return (y - x, (x + y) / 2.0 - z)

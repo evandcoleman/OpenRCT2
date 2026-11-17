@@ -1,0 +1,445 @@
+{
+  "id": "zoo.animal.giant_tortoise",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 60,
+    "price": 9000,
+    "walkSpeed": 1,
+    "foodDecayPer128Ticks": 1,
+    "mealSize": 96,
+    "hungryThreshold": 64,
+    "thirstDecayPer128Ticks": 1,
+    "drinkSize": 255,
+    "thirstyThreshold": 96,
+    "spacePerAnimal": 6,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 15,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.3,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 2,
+      "compatibilityGroups": [
+        "tropical_island",
+        "reptile"
+      ]
+    },
+    "animations": {
+      "walk": {
+        "offset": 0,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "idle": {
+        "offset": 32,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "eat": {
+        "offset": 48,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    }
+  },
+  "images": [
+    {
+      "path": "images/giant_tortoise_walk_f00_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f00_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f00_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f00_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f01_d0.png",
+      "x": -17,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f01_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f01_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f01_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f02_d0.png",
+      "x": -17,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f02_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f02_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f02_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f03_d0.png",
+      "x": -17,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f03_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f03_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f03_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f04_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f04_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f04_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f04_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f05_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f05_d1.png",
+      "x": -17,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f05_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f05_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f06_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f06_d1.png",
+      "x": -17,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f06_d2.png",
+      "x": -19,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f06_d3.png",
+      "x": -19,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f07_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_walk_f07_d1.png",
+      "x": -17,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f07_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_walk_f07_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f00_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f00_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f00_d2.png",
+      "x": -19,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f00_d3.png",
+      "x": -19,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f01_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f01_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f01_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f01_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f02_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f02_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f02_d2.png",
+      "x": -21,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f02_d3.png",
+      "x": -21,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f03_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_idle_f03_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f03_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_idle_f03_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f00_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f00_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f00_d2.png",
+      "x": -21,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f00_d3.png",
+      "x": -21,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f01_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f01_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f01_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f01_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f02_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f02_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f02_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f02_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f03_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f03_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f03_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f03_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f04_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f04_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f04_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f04_d3.png",
+      "x": -20,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f05_d0.png",
+      "x": -16,
+      "y": -20
+    },
+    {
+      "path": "images/giant_tortoise_eat_f05_d1.png",
+      "x": -16,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f05_d2.png",
+      "x": -20,
+      "y": -21
+    },
+    {
+      "path": "images/giant_tortoise_eat_f05_d3.png",
+      "x": -20,
+      "y": -20
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Giant Tortoise"
+    },
+    "description": {
+      "en-GB": "A slow, heavy grazer that needs room, a trough and a sturdy fence."
+    }
+  }
+}

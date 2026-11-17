@@ -1,0 +1,50 @@
+{
+  "id": "zoo.animal.giant_tortoise",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 60,
+    "price": 9000,
+    "walkSpeed": 1,
+    "foodDecayPer128Ticks": 1,
+    "mealSize": 96,
+    "hungryThreshold": 64,
+    "thirstDecayPer128Ticks": 1,
+    "drinkSize": 255,
+    "thirstyThreshold": 96,
+    "spacePerAnimal": 6,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 15,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.3,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 2,
+      "compatibilityGroups": [
+        "tropical_island",
+        "reptile"
+      ]
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Giant Tortoise"
+    },
+    "description": {
+      "en-GB": "A slow, heavy grazer that needs room, a trough and a sturdy fence."
+    }
+  }
+}

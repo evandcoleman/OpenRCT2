@@ -1,0 +1,50 @@
+{
+  "id": "zoo.scenery_small.tall_grass",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "tags": [
+    "foliage"
+  ],
+  "properties": {
+    "price": 15,
+    "removalPrice": 10,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 20,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true
+  },
+  "images": [
+    {
+      "path": "images/tall_grass_scenery_f00_d0.png",
+      "x": -14,
+      "y": -23
+    },
+    {
+      "path": "images/tall_grass_scenery_f00_d1.png",
+      "x": -12,
+      "y": -23
+    },
+    {
+      "path": "images/tall_grass_scenery_f00_d2.png",
+      "x": -14,
+      "y": -23
+    },
+    {
+      "path": "images/tall_grass_scenery_f00_d3.png",
+      "x": -12,
+      "y": -23
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Tall Grass"
+    }
+  }
+}
