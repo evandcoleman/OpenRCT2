@@ -10,6 +10,7 @@
 #include "ZooParkChunk.h"
 
 #include "../../core/OrcaStream.hpp"
+#include "../../park/ParkFile.h"
 #include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
 
@@ -99,7 +100,7 @@ namespace OpenRCT2::Zoo
 
     void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state)
     {
-        os.readWriteChunk(ZooChunk::zoo, [&state](OrcaStream::ChunkStream& cs) {
+        const bool found = os.readWriteChunk(ZooChunk::zoo, [&state](OrcaStream::ChunkStream& cs) {
             uint32_t schemaVersion = kZooSchemaVersion;
             cs.readWrite(schemaVersion);
             if (schemaVersion > kZooSchemaVersion)
@@ -122,5 +123,10 @@ namespace OpenRCT2::Zoo
             state.enclosures = EnclosureRegistry(std::move(enclosures), nextId);
             state.viewCooldowns = ViewCooldowns(std::move(cooldowns));
         });
+        // Every build that writes v64+ files writes this chunk. Without it the file came from
+        // somewhere else (an upstream v64 means something else), so its animals can't be trusted.
+        if (os.getMode() == OrcaStream::Mode::reading && !found
+            && os.getHeader().targetVersion >= kAnimalEntitiesVersion)
+            throw std::runtime_error("Park file has no zoo data although its version requires it");
     }
 } // namespace OpenRCT2::Zoo

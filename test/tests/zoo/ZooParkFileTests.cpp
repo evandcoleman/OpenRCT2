@@ -80,27 +80,41 @@ namespace
         return static_cast<uint8_t*>(const_cast<void*>(ms.GetData()));
     }
 
+    // Offset of a chunk's entry in the chunk table, or 0 when absent.
+    size_t FindChunkEntry(const MemoryStream& ms, uint32_t chunkId)
+    {
+        constexpr size_t kHeaderSize = 64;
+        constexpr size_t kNumChunksOffset = 12;
+        constexpr size_t kChunkEntrySize = 20;
+        const auto* bytes = static_cast<const uint8_t*>(ms.GetData());
+        uint32_t numChunks{};
+        std::memcpy(&numChunks, bytes + kNumChunksOffset, sizeof(numChunks));
+        for (uint32_t i = 0; i < numChunks; i++)
+        {
+            const size_t entry = kHeaderSize + i * kChunkEntrySize;
+            uint32_t id{};
+            std::memcpy(&id, bytes + entry, sizeof(id));
+            if (id == chunkId)
+                return entry;
+        }
+        return 0;
+    }
+
     // Offset of a chunk's data inside an uncompressed park file, or 0 when absent.
     size_t FindChunkData(const MemoryStream& ms, uint32_t chunkId)
     {
         constexpr size_t kHeaderSize = 64;
         constexpr size_t kNumChunksOffset = 12;
         constexpr size_t kChunkEntrySize = 20; // id u32, offset u64, length u64
+        const auto entry = FindChunkEntry(ms, chunkId);
+        if (entry == 0)
+            return 0;
         const auto* bytes = static_cast<const uint8_t*>(ms.GetData());
         uint32_t numChunks{};
+        uint64_t offset{};
         std::memcpy(&numChunks, bytes + kNumChunksOffset, sizeof(numChunks));
-        const size_t dataStart = kHeaderSize + numChunks * kChunkEntrySize;
-        for (uint32_t i = 0; i < numChunks; i++)
-        {
-            const auto* entry = bytes + kHeaderSize + i * kChunkEntrySize;
-            uint32_t id{};
-            uint64_t offset{};
-            std::memcpy(&id, entry, sizeof(id));
-            std::memcpy(&offset, entry + sizeof(id), sizeof(offset));
-            if (id == chunkId)
-                return dataStart + offset;
-        }
-        return 0;
+        std::memcpy(&offset, bytes + entry + sizeof(uint32_t), sizeof(offset));
+        return kHeaderSize + numChunks * kChunkEntrySize + offset;
     }
 
     // Rewrites the FNV-1a checksum in the header after the payload has been patched.
@@ -286,6 +300,23 @@ TEST_F(ZooParkFile, MoreEnclosuresThanAnimalsCanFillIsCorrupt)
         enclosures.push_back({ EnclosureId::FromUnderlying(id), {}, {}, std::nullopt, 0, {} });
     zoo.enclosures = EnclosureRegistry(std::move(enclosures), kMaxAnimalsInPark + 1);
     auto ms = save();
+
+    auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
+    auto result = importer->LoadFromStream(&ms, false);
+    context->GetObjectManager().LoadObjects(result.RequiredObjects);
+    EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
+}
+
+TEST_F(ZooParkFile, CurrentVersionParkWithoutZooChunkIsRejected)
+{
+    // A v64+ file with no zoo chunk wasn't written by this build (perhaps by an upstream build
+    // whose v64 means something else), so its animal entities can't be trusted.
+    buildZooPark();
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto entry = FindChunkEntry(ms, kZooParkChunkId);
+    ASSERT_NE(entry, 0u);
+    const uint32_t unknownChunk = 0x7F; // a module id nothing registers
+    std::memcpy(MutableBytes(ms) + entry, &unknownChunk, sizeof(unknownChunk));
 
     auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
     auto result = importer->LoadFromStream(&ms, false);

@@ -40,8 +40,8 @@ namespace OpenRCT2::Zoo
 
     /**
      * Reads or writes the zoo chunk, depending on the stream's mode. Reading replaces the
-     * enclosure registry and view cooldowns (schema 1 files have none); a park without the chunk (an upstream or pre-zoo save) leaves the
-     * fresh state the tiles chunk's gameStateInitAll created.
+     * enclosure registry and view cooldowns (schema 1 files have none); a pre-v64 park without the chunk (upstream or pre-zoo) leaves the
+     * fresh state the tiles chunk's gameStateInitAll created; a v64+ park without it is rejected.
      */
     void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state);
 } // namespace OpenRCT2::Zoo

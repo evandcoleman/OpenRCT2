@@ -515,3 +515,10 @@ Append-only. Each entry: what was decided, alternatives considered, why.
     result would depend on chunk order. Or reject the whole park. Repairing the animal keeps the
     rest of the save playable.
   - Why: the repair is deterministic and cheap, and a valid save never triggers it.
+- **D-807 (2026-11-17): A v64+ park with no zoo chunk is rejected.** Every zoo build that writes
+  version 64 or later writes chunk 0x40. A file without it was written by something else, for
+  example a future upstream build whose v64 means something different. Its animal entities and
+  missing enclosures can't be trusted, so the load fails with a clear error.
+  - Alternative: load it with an empty zoo. Animals would then point at enclosures that don't exist.
+  - Cost: a context built with no sim modules (only tests do this) writes v64 files that a zoo
+    build refuses.
