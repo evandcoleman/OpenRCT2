@@ -75,6 +75,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAttractionRatingTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooUpstreamParityTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AwardSeamTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ObjectiveSeamTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooParkFileTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSimTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooChoiceHarnessTests.cpp"

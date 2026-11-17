@@ -13,6 +13,7 @@
 #include "AwardProvider.h"
 
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <type_traits>
 #include <typeindex>
@@ -22,6 +23,7 @@
 namespace OpenRCT2
 {
     class OrcaStream;
+    class Formatter;
     class EntityTypeRegistry;
     class StaffTypeRegistry;
     namespace GameActions
@@ -37,6 +39,15 @@ namespace OpenRCT2
         class ScriptEntityBindingRegistry;
     }
     struct GameState_t;
+    namespace Park
+    {
+        struct ParkData;
+    }
+    namespace Scenario
+    {
+        struct Objective;
+        enum class ObjectiveStatus : uint8_t;
+    } // namespace Scenario
 } // namespace OpenRCT2
 
 /**
@@ -163,6 +174,22 @@ namespace OpenRCT2::Sim
         {
             return {};
         }
+
+        /**
+         * ObjectiveType::module (D-1706): the status of an objective this module owns, or nullopt when the
+         * objective is not the module's (another module, or none, may own it). Must not draw random numbers.
+         */
+        [[nodiscard]] virtual std::optional<Scenario::ObjectiveStatus> checkObjective(
+            const Scenario::Objective&, const Park::ParkData&, const GameState_t&) const
+        {
+            return std::nullopt;
+        }
+
+        // Adds a StringId and its arguments describing an objective this module owns; false when not its own.
+        virtual bool formatObjective(const Scenario::Objective&, Formatter&) const
+        {
+            return false;
+        }
     };
 
     /**
@@ -181,6 +208,11 @@ namespace OpenRCT2::Sim
         void readWriteChunks(OrcaStream& os, GameState_t& gameState);
         // Sum over modules, in registration order.
         [[nodiscard]] AttractionContribution attractionContribution(const GameState_t& gameState) const;
+        // The first module, in registration order, that owns the objective; nullopt when none does.
+        [[nodiscard]] std::optional<Scenario::ObjectiveStatus> checkObjective(
+            const Scenario::Objective& objective, const Park::ParkData& park, const GameState_t& gameState) const;
+        // Same order; false when no module describes it.
+        bool formatObjective(const Scenario::Objective& objective, Formatter& ft) const;
 
         [[nodiscard]] size_t size() const
         {

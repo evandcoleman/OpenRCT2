@@ -34,6 +34,7 @@ namespace OpenRCT2::Scripting
             { "finish5Rollercoasters", ObjectiveType::finishFiveRollercoasters },
             { "repayLoanAndParkValue", ObjectiveType::repayLoanAndParkValue },
             { "monthlyFoodIncome", ObjectiveType::monthlyFoodIncome },
+            { "module", ObjectiveType::module },
         });
 
     class ScScenarioObjective;

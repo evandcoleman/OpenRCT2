@@ -14,6 +14,7 @@
 #include "ZooTestFixture.h"
 
 #include <openrct2/Context.h>
+#include <openrct2/Date.h>
 #include <openrct2/GameState.h>
 #include <openrct2/PlatformEnvironment.h>
 #include <openrct2/audio/AudioContext.h>
@@ -21,11 +22,13 @@
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/management/Award.h>
 #include <openrct2/scenario/Scenario.h>
+#include <openrct2/scenario/ScenarioObjective.h>
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/ui/UiContext.h>
 #include <openrct2/world/Park.h>
 #include <openrct2/zoo/ZooState.h>
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <utility>
@@ -58,6 +61,10 @@ namespace
     };
 
     constexpr int32_t kAwardMonths = 24;
+
+    // Objective statuses for every upstream type, before, at and after its deadline.
+    using ObjectiveStatuses = std::vector<Scenario::ObjectiveStatus>;
+    constexpr uint8_t kObjectiveYear = 1;
 } // namespace
 
 class ZooUpstreamParity : public ZooTestFixture
@@ -115,6 +122,27 @@ protected:
     }
 };
 
+// Every upstream objective type on a fixed state, around its deadline.
+static std::optional<ObjectiveStatuses> CheckUpstreamObjectives(GameState_t& gameState)
+{
+    ObjectiveStatuses statuses;
+    for (auto type = 0; type < EnumValue(Scenario::ObjectiveType::module); type++)
+    {
+        for (uint32_t months : { 0u, uint32_t{ MONTH_COUNT * kObjectiveYear }, uint32_t{ MONTH_COUNT * kObjectiveYear + 1 } })
+        {
+            Scenario::Objective objective{};
+            objective.Type = static_cast<Scenario::ObjectiveType>(type);
+            objective.Year = kObjectiveYear;
+            objective.NumGuests = 1;
+            objective.Currency = 1;
+            gameState.scenarioCompletedCompanyValue = kMoney64Undefined;
+            gameState.date = Date{ months, 0 };
+            statuses.push_back(objective.Check(gameState.park, gameState));
+        }
+    }
+    return statuses;
+}
+
 // A park without zoo content must rate, size and simulate exactly as upstream (no modules at all).
 TEST_F(ZooUpstreamParity, ParkWithoutZooStateMatchesUpstream)
 {
@@ -148,4 +176,20 @@ TEST_F(ZooUpstreamParity, AwardsUnchanged)
     ASSERT_EQ(withZooModule->size(), upstream->size());
     for (size_t i = 0; i < upstream->size(); i++)
         EXPECT_EQ((*withZooModule)[i], (*upstream)[i]) << "month " << i;
+}
+
+// D-1706: the module objective type is new; every upstream type is checked exactly as before.
+TEST_F(ZooUpstreamParity, ObjectivesUnchanged)
+{
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    const auto withZooModule = CheckUpstreamObjectives(gameState());
+
+    useNoModules();
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    const auto upstream = CheckUpstreamObjectives(gameState());
+
+    ASSERT_TRUE(withZooModule.has_value() && upstream.has_value());
+    EXPECT_EQ(*withZooModule, *upstream);
+    EXPECT_NE(std::count(upstream->begin(), upstream->end(), Scenario::ObjectiveStatus::success), 0)
+        << "some objectives should be met on the fixture, or the comparison proves little";
 }

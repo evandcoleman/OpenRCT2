@@ -112,6 +112,16 @@ namespace OpenRCT2
         { "#RCT2SIP", Drawing::Colour::brightPurple },
     });
 
+    // A type this build doesn't know becomes `none` (D-1706): the editor, the scenario list and the
+    // objective check all index tables by it.
+    static Scenario::ObjectiveType SanitiseObjectiveType(Scenario::ObjectiveType type)
+    {
+        if (EnumValue(type) < EnumValue(Scenario::ObjectiveType::count))
+            return type;
+        LOG_WARNING("Unknown scenario objective type %u, loading as none", EnumValue(type));
+        return Scenario::ObjectiveType::none;
+    }
+
     class ParkFile
     {
     public:
@@ -256,7 +266,7 @@ namespace OpenRCT2
                 entry.Details = scenarioDetails;
 
                 // wrong order is intentional here due to ReadWriteScenarioChunk writing guests first
-                entry.ObjectiveType = cs.read<Scenario::ObjectiveType>();
+                entry.ObjectiveType = SanitiseObjectiveType(cs.read<Scenario::ObjectiveType>());
                 entry.ObjectiveArg1 = cs.read<uint8_t>();
                 entry.ObjectiveArg3 = cs.read<uint16_t>();
                 entry.ObjectiveArg2 = cs.read<int32_t>();
@@ -581,6 +591,11 @@ namespace OpenRCT2
                 cs.readWrite(gameState.scenarioOptions.objective.Year);
                 cs.readWrite(gameState.scenarioOptions.objective.NumGuests);
                 cs.readWrite(gameState.scenarioOptions.objective.Currency);
+                if (cs.getMode() == OrcaStream::Mode::reading)
+                {
+                    gameState.scenarioOptions.objective.Type = SanitiseObjectiveType(
+                        gameState.scenarioOptions.objective.Type);
+                }
 
                 cs.readWrite(gameState.park.scenarioParkRatingWarningDays);
 

@@ -9,6 +9,7 @@
 
 #include "ScenarioObjective.h"
 
+#include "../Context.h"
 #include "../GameState.h"
 #include "../config/Config.h"
 #include "../core/UnitConversion.h"
@@ -16,6 +17,7 @@
 #include "../localisation/StringIds.h"
 #include "../object/ObjectLimits.h"
 #include "../ride/RideManager.hpp"
+#include "../sim/SimModule.h"
 #include "Scenario.h"
 
 namespace OpenRCT2::Scenario
@@ -215,6 +217,15 @@ namespace OpenRCT2::Scenario
         return ObjectiveStatus::undecided;
     }
 
+    // A module objective no module claims (its module is missing) stays undecided (D-1706).
+    ObjectiveStatus Objective::CheckModule(const Park::ParkData& park, const GameState_t& gameState) const
+    {
+        auto* context = GetContext();
+        if (context == nullptr)
+            return ObjectiveStatus::undecided;
+        return context->GetSimModules().checkObjective(*this, park, gameState).value_or(ObjectiveStatus::undecided);
+    }
+
     /**
      * Checks the win/lose conditions of the current objective.
      *  rct2: 0x0066A4B2
@@ -246,6 +257,8 @@ namespace OpenRCT2::Scenario
                 return CheckRepayLoanAndParkValue(park, gameState);
             case ObjectiveType::monthlyFoodIncome:
                 return CheckMonthlyFoodIncome(park, gameState);
+            case ObjectiveType::module:
+                return CheckModule(park, gameState);
             default:
                 return ObjectiveStatus::undecided;
         }

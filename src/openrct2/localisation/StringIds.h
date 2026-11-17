@@ -1831,6 +1831,10 @@ enum : StringId
     STR_ZOO_FENCE_TOO_WEAK = 7614,
     STR_ZOO_PLACEMENT_NOTICE = 7615,
     STR_ZOO_FINANCES_SUMMARY_DONATIONS = 7616,
+    // M7 core seams: objectives owned by a park-sim module (D-1706).
+    STR_OBJECTIVE_MODULE = 7617,
+    STR_OBJECTIVE_MODULE_UNKNOWN = 7618,
+    STR_OBJECTIVE_DROPDOWN_MODULE = 7619,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

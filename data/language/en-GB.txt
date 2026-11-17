@@ -3957,3 +3957,6 @@ STR_7613    :Warning: these species don’t get on and will be stressed
 STR_7614    :This fence isn’t strong enough to hold this animal
 STR_7615    :{RED}{STRINGID}
 STR_7616    :Donations
+STR_7617    :{BLACK}{STRINGID}
+STR_7618    :This park’s objective needs a game feature this version doesn’t have
+STR_7619    :Special objective

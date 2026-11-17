@@ -14,6 +14,7 @@
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectFactory.h"
+#include "../scenario/ScenarioObjective.h"
 #include "../scripting/ScriptEntityBindings.h"
 
 namespace OpenRCT2::Sim
@@ -62,6 +63,27 @@ namespace OpenRCT2::Sim
         for (const auto& module : _modules)
             total += module->attractionContribution(gameState);
         return total;
+    }
+
+    std::optional<Scenario::ObjectiveStatus> SimModuleRegistry::checkObjective(
+        const Scenario::Objective& objective, const Park::ParkData& park, const GameState_t& gameState) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (auto status = module->checkObjective(objective, park, gameState))
+                return status;
+        }
+        return std::nullopt;
+    }
+
+    bool SimModuleRegistry::formatObjective(const Scenario::Objective& objective, Formatter& ft) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (module->formatObjective(objective, ft))
+                return true;
+        }
+        return false;
     }
 
     void SimModuleRegistry::postLoad(GameState_t& gameState)

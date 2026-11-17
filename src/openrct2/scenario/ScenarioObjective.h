@@ -39,6 +39,9 @@ namespace OpenRCT2::Scenario
         finishFiveRollercoasters,
         repayLoanAndParkValue,
         monthlyFoodIncome,
+        // Checked and described by a park-sim module (D-1706); Year, NumGuests and the low bytes of
+        // Currency hold its parameters, so saves and the scenario index keep their layout.
+        module,
 
         count
     };
@@ -75,6 +78,21 @@ namespace OpenRCT2::Scenario
             return ObjectiveNeedsMoney(Type);
         }
 
+        // ObjectiveType::module: which of the module's objectives (Currency bits 0-7) and one small
+        // argument (bits 8-15).
+        [[nodiscard]] uint8_t moduleKind() const
+        {
+            return static_cast<uint8_t>(Currency & 0xFF);
+        }
+        [[nodiscard]] uint8_t moduleArg() const
+        {
+            return static_cast<uint8_t>((Currency >> 8) & 0xFF);
+        }
+        [[nodiscard]] static money64 packModuleCurrency(uint8_t kind, uint8_t arg)
+        {
+            return static_cast<money64>(kind) | (static_cast<money64>(arg) << 8);
+        }
+
         bool IsValid(bool useMoney, bool canAskMoneyForRides) const
         {
             const bool objectiveAllowedByMoneyUsage = useMoney || !NeedsMoney();
@@ -96,5 +114,6 @@ namespace OpenRCT2::Scenario
         ObjectiveStatus CheckFinish5RollerCoasters(const Park::ParkData& park, const GameState_t& gameState) const;
         ObjectiveStatus CheckRepayLoanAndParkValue(const Park::ParkData& park, const GameState_t& gameState) const;
         ObjectiveStatus CheckMonthlyFoodIncome(const Park::ParkData& park, const GameState_t& gameState) const;
+        ObjectiveStatus CheckModule(const Park::ParkData& park, const GameState_t& gameState) const;
     };
 } // namespace OpenRCT2::Scenario

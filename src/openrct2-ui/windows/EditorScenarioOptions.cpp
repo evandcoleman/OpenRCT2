@@ -97,7 +97,9 @@ namespace OpenRCT2::Ui::Windows
         STR_OBJECTIVE_DROPDOWN_FINISH_BUILDING_5_ROLLER_COASTERS,
         STR_OBJECTIVE_DROPDOWN_REPAY_LOAN_AND_ACHIEVE_A_GIVEN_PARK_VALUE,
         STR_OBJECTIVE_DROPDOWN_MONTHLY_PROFIT_FROM_FOOD_MERCHANDISE,
+        STR_OBJECTIVE_DROPDOWN_MODULE,
     };
+    static_assert(std::size(ObjectiveDropdownOptionNames) == EnumValue(Scenario::ObjectiveType::count));
 
     enum WindowEditorScenarioOptionsWidgetIdx : WidgetIndex
     {
@@ -706,7 +708,9 @@ namespace OpenRCT2::Ui::Windows
             for (auto i = 0; i < EnumValue(Scenario::ObjectiveType::count); i++)
             {
                 auto obj = Scenario::ObjectiveType(i);
-                if (obj == Scenario::ObjectiveType::none || obj == Scenario::ObjectiveType::buildTheBest)
+                // Module objectives are set by the module's own scenarios, not here (D-1706).
+                if (obj == Scenario::ObjectiveType::none || obj == Scenario::ObjectiveType::buildTheBest
+                    || obj == Scenario::ObjectiveType::module)
                     continue;
 
                 const bool objectiveAllowedByMoneyUsage = !gameState.park.flags.has(ParkFlag::noMoney)
@@ -753,6 +757,9 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
+            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+                return;
 
             switch (scenarioOptions.objective.Type)
             {
@@ -820,6 +827,9 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
+            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+                return;
 
             switch (scenarioOptions.objective.Type)
             {
@@ -887,6 +897,9 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
+            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+                return;
 
             if (scenarioOptions.objective.Year >= kObjectiveYearMax)
             {
@@ -903,6 +916,9 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& scenarioOptions = gameState.scenarioOptions;
+            // A module objective's fields are the module's packed parameters (D-1706): not editable here.
+            if (scenarioOptions.objective.Type == Scenario::ObjectiveType::module)
+                return;
 
             if (scenarioOptions.objective.Year <= kObjectiveYearMin)
             {

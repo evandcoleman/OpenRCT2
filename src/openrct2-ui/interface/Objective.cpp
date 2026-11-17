@@ -10,11 +10,15 @@
 #include "Objective.h"
 
 #include <cstdint>
+#include <iterator>
+#include <openrct2/Context.h>
 #include <openrct2/Date.h>
+#include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/localisation/Formatter.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideData.h>
 #include <openrct2/scenario/ScenarioObjective.h>
+#include <openrct2/sim/SimModule.h>
 
 namespace OpenRCT2::Ui
 {
@@ -31,10 +35,20 @@ namespace OpenRCT2::Ui
         STR_OBJECTIVE_FINISH_5_ROLLERCOASTERS,
         STR_OBJECTIVE_REPLAY_LOAN_AND_PARK_VALUE,
         STR_OBJECTIVE_MONTHLY_FOOD_INCOME,
+        STR_OBJECTIVE_MODULE,
     };
+    static_assert(std::size(kObjectiveNames) == EnumValue(Scenario::ObjectiveType::count));
 
     void formatObjective(Formatter& ft, const Scenario::Objective& objective)
     {
+        if (objective.Type == Scenario::ObjectiveType::module)
+        {
+            // The owning park-sim module describes it (D-1706); without one it is unknown here.
+            auto* context = GetContext();
+            if (context == nullptr || !context->GetSimModules().formatObjective(objective, ft))
+                ft.Add<StringId>(STR_OBJECTIVE_MODULE_UNKNOWN);
+            return;
+        }
         if (objective.Type == Scenario::ObjectiveType::buildTheBest)
         {
             StringId rideTypeString = kStringIdNone;
