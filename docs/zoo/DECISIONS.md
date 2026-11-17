@@ -1168,6 +1168,17 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   bbox and fail the 1 px bound, as the zebra's ears did at 0.28 in D-1601; 0.175 passes every check. The engine
   anchor test now covers the juvenile truth entries too: each image is found by animation, stage, frame and view,
   and the image count equals the required count.
+- **D-1908 (2026-11-17): Trading is selling.** `AnimalSellAction` (`GameCommand::sellAnimal`, script name
+  `animalsell`, entity id) removes the animal and refunds `SaleValue`. That is the species price times a stage share
+  (juvenile 50 %, adult 75 %, elder 25 %), scaled by welfare from half (welfare 0) to all of it (255). The query shows
+  the refund as a negative cost. A park without money gets nothing, because the action runner skips costs there.
+  `lifecycleTotals.sales` counts every sale. Buying and selling both book to a new `ExpenditureType::animalTrade`,
+  appended after `donations` (script name `animal_trade`). It counts towards the day's current expenditure, like
+  landscaping, which purchases used before. The finance summary gains a row and grows 12 px (the D-1507 pattern).
+  Old saves read the column as zero, since loading resets the history first, and a park without zoo content keeps
+  every upstream figure (`ZooUpstreamParity.FinanceUnchangedWithoutModule`). `AnimalRemoveAction` is unchanged: it
+  is the free removal that tools and tests use. Selling sits beside it in the scenery permission group. Trading
+  between zoos is a follow-up.
 - **D-1909 (2026-11-17): m1 golden re-baselined at step 4.** `scripted:m1-capybara --days 30 --seed 1` now
   rolls for conception each day for its two eligible females (one `ScenarioRand` draw each until one conceives),
   which shifts every later draw: guest arrivals, happiness, views and the habitat samples that follow from where

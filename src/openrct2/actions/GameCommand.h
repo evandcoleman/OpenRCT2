@@ -103,6 +103,7 @@ namespace OpenRCT2
         placeAnimal,  // Zoo fork: ids reserved for the zoo module's actions, which it registers
         removeAnimal, // in GameActions::ModuleActionRegistry (D-1302).
         setEnclosureBreeding, // M9 (D-1910)
+        sellAnimal,           // M9 (D-1908)
         count,
     };
 }

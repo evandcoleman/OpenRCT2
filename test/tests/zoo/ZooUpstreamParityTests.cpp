@@ -86,6 +86,8 @@ namespace
         bool operator==(const ResearchOutcome&) const = default;
     };
     constexpr int32_t kResearchSteps = 20000;
+    // Past a day boundary so daily finance updates run too.
+    constexpr uint32_t kFinanceTicks = 2048;
 
     std::vector<std::pair<uint32_t, uint8_t>> ResearchList(const std::vector<ResearchItem>& items)
     {
@@ -126,6 +128,35 @@ protected:
         auto& park = gameState().park;
         return UpstreamOutcome{ Park::CalculateParkRating(park, gameState()), park.suggestedGuestMaximum, park.rating,
                                 gameState().entities.getAllEntitiesChecksum().toString() };
+    }
+
+    // Finances after the park has run a while with money: every column of every month, cash and today's spending.
+    struct FinanceOutcome
+    {
+        std::vector<money64> table;
+        money64 cash{};
+        money64 currentExpenditure{};
+        money64 currentProfit{};
+
+        bool operator==(const FinanceOutcome&) const = default;
+    };
+
+    std::optional<FinanceOutcome> runFinances()
+    {
+        if (!loadEverythingPark())
+            return std::nullopt;
+        seed();
+        gameState().park.flags.unset(ParkFlag::noMoney);
+        gameState().park.flags.set(ParkFlag::parkOpen);
+        tick(kFinanceTicks);
+        FinanceOutcome outcome;
+        const auto& park = gameState().park;
+        for (const auto& month : park.expenditureTable)
+            outcome.table.insert(outcome.table.end(), std::begin(month), std::end(month));
+        outcome.cash = park.cash;
+        outcome.currentExpenditure = park.currentExpenditure;
+        outcome.currentProfit = park.currentProfit;
+        return outcome;
     }
 
     // ResearchFix (as a load runs it), then research at maximum funding for kResearchSteps updates.
@@ -254,6 +285,33 @@ TEST_F(ZooUpstreamParity, ResearchUnchanged)
 
     EXPECT_FALSE(upstream->invented.empty());
     EXPECT_EQ(*withZooModule, *upstream);
+}
+
+// D-1908 (and D-1507's columns before it): the zoo's finance columns are appended after upstream's and stay at zero
+// in a park without zoo content, so every upstream figure is the same with or without the zoo module.
+TEST_F(ZooUpstreamParity, FinanceUnchangedWithoutModule)
+{
+    const auto withZooModule = runFinances();
+    ASSERT_TRUE(withZooModule.has_value()) << "could not load EverythingPark.park";
+
+    useNoModules();
+    const auto upstream = runFinances();
+    ASSERT_TRUE(upstream.has_value()) << "could not load EverythingPark.park";
+
+    EXPECT_EQ(*withZooModule, *upstream);
+    constexpr auto kColumns = static_cast<size_t>(EnumValue(ExpenditureType::count));
+    ASSERT_EQ(upstream->table.size() % kColumns, 0u);
+    bool anyMoney = false;
+    for (size_t i = 0; i < upstream->table.size(); i++)
+    {
+        const auto column = static_cast<ExpenditureType>(i % kColumns);
+        if (column == ExpenditureType::animalFeed || column == ExpenditureType::donations
+            || column == ExpenditureType::animalTrade)
+            EXPECT_EQ(upstream->table[i], 0) << "zoo column " << EnumValue(column);
+        else
+            anyMoney |= upstream->table[i] != 0;
+    }
+    EXPECT_TRUE(anyMoney) << "the fixture should move money, or the comparison proves little";
 }
 
 // D-1801/D-1803: an upstream park loads no species, so no ride gate applies, with or without the zoo module.

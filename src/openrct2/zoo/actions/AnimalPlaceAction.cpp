@@ -100,7 +100,7 @@ namespace OpenRCT2::Zoo
             return Error(Status::disallowed, placement.error);
 
         Result result;
-        result.expenditure = ExpenditureType::landscaping;
+        result.expenditure = ExpenditureType::animalTrade; // D-1908
         result.cost = species->getSpecies().price;
         result.position = { centre, TileElementHeight(centre) };
         if (!execute)

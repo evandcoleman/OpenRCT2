@@ -90,8 +90,9 @@ namespace OpenRCT2::Ui::Windows
     static constexpr ScreenSize kWindowSizeResearch = { 320, 207 };
     static constexpr ScreenSize kTabContentSizeResearch = kWindowSizeResearch - ScreenSize(0, kTabBarHeight);
 
-    // Zoo: 24 px taller than upstream for the animal feed and donations rows (ExpenditureType::animalFeed, donations).
-    static constexpr ScreenSize kWindowSizeSummary = { 530, 333 };
+    // Zoo: 36 px taller than upstream for the animal feed, donations and animal trade rows (ExpenditureType::animalFeed,
+    // donations, animalTrade).
+    static constexpr ScreenSize kWindowSizeSummary = { 530, 345 };
     static constexpr ScreenSize kTabContentSizeSummary = kWindowSizeSummary - ScreenSize(0, kTabBarHeight);
 
     static constexpr ScreenSize kWindowSizeGraphsMarketing = { 530, 257 };
@@ -119,8 +120,8 @@ namespace OpenRCT2::Ui::Windows
 
     static constexpr auto _windowFinancesSummaryWidgets = makeWidgets(
         makeFinancesWidgets(STR_FINANCIAL_SUMMARY, kTabContentSizeSummary, kWindowSizeSummary),
-        makeWidget                ({130,  50}, {391, 235}, WidgetType::scroll,  WindowColour::secondary, SCROLL_HORIZONTAL              ),
-        makeHoldableSpinnerWidgets({ 64, 301}, { 97,  14}, WidgetType::spinner, WindowColour::secondary                                 ) // NB: 3 widgets
+        makeWidget                ({130,  50}, {391, 247}, WidgetType::scroll,  WindowColour::secondary, SCROLL_HORIZONTAL              ),
+        makeHoldableSpinnerWidgets({ 64, 313}, { 97,  14}, WidgetType::spinner, WindowColour::secondary                                 ) // NB: 3 widgets
     );
 
     static constexpr auto _windowFinancesCashWidgets = makeWidgets(
@@ -194,6 +195,7 @@ namespace OpenRCT2::Ui::Windows
         STR_FINANCES_SUMMARY_LOAN_INTEREST,
         STR_ZOO_FINANCES_SUMMARY_ANIMAL_FEED,
         STR_ZOO_FINANCES_SUMMARY_DONATIONS,
+        STR_ZOO_FINANCES_SUMMARY_ANIMAL_TRADE,
     };
 
     static constexpr int32_t _windowFinancesTabAnimationFrames[] = {
@@ -609,24 +611,24 @@ namespace OpenRCT2::Ui::Windows
             // Horizontal rule below expenditure / income table
             Rectangle::fillInset(
                 rt,
-                { windowPos + ScreenCoordsXY{ 8, titleBarBottom + 282 },
-                  windowPos + ScreenCoordsXY{ 8 + 513, titleBarBottom + 282 + 1 } },
+                { windowPos + ScreenCoordsXY{ 8, titleBarBottom + 294 },
+                  windowPos + ScreenCoordsXY{ 8 + 513, titleBarBottom + 294 + 1 } },
                 colours[1], Rectangle::BorderStyle::inset);
 
             // Loan and interest rate
-            drawText(rt, windowPos + ScreenCoordsXY{ 8, titleBarBottom + 289 }, STR_FINANCES_SUMMARY_LOAN);
+            drawText(rt, windowPos + ScreenCoordsXY{ 8, titleBarBottom + 301 }, STR_FINANCES_SUMMARY_LOAN);
             if (!_parkData.flags.has(ParkFlag::rct1Interest))
             {
                 auto ft = Formatter();
                 ft.Add<uint16_t>(_parkData.bankLoanInterestRate);
-                drawText(rt, windowPos + ScreenCoordsXY{ 167, titleBarBottom + 289 }, STR_FINANCES_SUMMARY_AT_X_PER_YEAR, ft);
+                drawText(rt, windowPos + ScreenCoordsXY{ 167, titleBarBottom + 301 }, STR_FINANCES_SUMMARY_AT_X_PER_YEAR, ft);
             }
 
             // Current cash
             auto ft = Formatter();
             ft.Add<money64>(_parkData.cash);
             StringId stringId = _parkData.cash >= 0 ? STR_CASH_LABEL : STR_CASH_NEGATIVE_LABEL;
-            drawText(rt, windowPos + ScreenCoordsXY{ 8, titleBarBottom + 304 }, stringId, ft);
+            drawText(rt, windowPos + ScreenCoordsXY{ 8, titleBarBottom + 316 }, stringId, ft);
 
             // Objective related financial information
             if (gameState.scenarioOptions.objective.Type == Scenario::ObjectiveType::monthlyFoodIncome)
@@ -635,7 +637,7 @@ namespace OpenRCT2::Ui::Windows
                 ft = Formatter();
                 ft.Add<money64>(lastMonthProfit);
                 drawText(
-                    rt, windowPos + ScreenCoordsXY{ 280, titleBarBottom + 289 },
+                    rt, windowPos + ScreenCoordsXY{ 280, titleBarBottom + 301 },
                     STR_LAST_MONTH_PROFIT_FROM_FOOD_DRINK_MERCHANDISE_SALES_LABEL, ft);
             }
             else
@@ -643,10 +645,10 @@ namespace OpenRCT2::Ui::Windows
                 // Park value and company value
                 ft = Formatter();
                 ft.Add<money64>(_parkData.value);
-                drawText(rt, windowPos + ScreenCoordsXY{ 280, titleBarBottom + 289 }, STR_PARK_VALUE_LABEL, ft);
+                drawText(rt, windowPos + ScreenCoordsXY{ 280, titleBarBottom + 301 }, STR_PARK_VALUE_LABEL, ft);
                 ft = Formatter();
                 ft.Add<money64>(_parkData.companyValue);
-                drawText(rt, windowPos + ScreenCoordsXY{ 280, titleBarBottom + 304 }, STR_COMPANY_VALUE_LABEL, ft);
+                drawText(rt, windowPos + ScreenCoordsXY{ 280, titleBarBottom + 316 }, STR_COMPANY_VALUE_LABEL, ft);
             }
         }
 

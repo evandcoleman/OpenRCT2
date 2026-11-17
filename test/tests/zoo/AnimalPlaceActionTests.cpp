@@ -122,7 +122,7 @@ TEST_F(ZooAnimalPlace, ChargesPrice)
     auto result = place({ 5, 5 });
     ASSERT_EQ(result.error, GameActions::Status::ok);
     EXPECT_EQ(result.cost, 4000);
-    EXPECT_EQ(result.expenditure, ExpenditureType::landscaping);
+    EXPECT_EQ(result.expenditure, ExpenditureType::animalTrade); // D-1908
     EXPECT_EQ(gameState().park.cash, cashBefore - 4000);
 }
 

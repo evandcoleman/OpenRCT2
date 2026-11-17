@@ -133,6 +133,7 @@ namespace OpenRCT2::Network
                 GameCommand::placeAnimal, // Zoo fork: animals are placed like scenery (D-506)
                 GameCommand::removeAnimal,
                 GameCommand::setEnclosureBreeding, // M9: pen management, like placing animals
+                GameCommand::sellAnimal,           // M9: like removing an animal
                 GameCommand::removeScenery,
                 GameCommand::placeScenery,
                 GameCommand::setBrakesSpeed,

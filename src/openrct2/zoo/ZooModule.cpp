@@ -23,6 +23,7 @@
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
 #include "actions/AnimalRemoveAction.h"
+#include "actions/AnimalSellAction.h"
 #include "actions/EnclosureSetBreedingAction.h"
 #include "enclosure/BarrierSecurity.h"
 #include "enclosure/EnclosureMapView.h"
@@ -226,6 +227,7 @@ namespace OpenRCT2::Zoo
         actions.add<AnimalPlaceAction>("Zoo::AnimalPlaceAction", "animalplace");
         actions.add<AnimalRemoveAction>("Zoo::AnimalRemoveAction", "animalremove");
         actions.add<EnclosureSetBreedingAction>("Zoo::EnclosureSetBreedingAction", "enclosuresetbreeding");
+        actions.add<AnimalSellAction>("Zoo::AnimalSellAction", "animalsell");
     }
 
     void ZooModule::registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry& objectTypes)
