@@ -200,8 +200,10 @@ namespace
     class FakeChoiceProvider final : public Sim::IAttractionProvider
     {
     public:
-        explicit FakeChoiceProvider(std::vector<std::pair<uint16_t, int32_t>> offers)
+        explicit FakeChoiceProvider(
+            std::vector<std::pair<uint16_t, int32_t>> offers, Sim::AttractionKind kind = Sim::AttractionKind::enclosure)
             : _offers(std::move(offers))
+            , _kind(kind)
         {
         }
 
@@ -219,7 +221,7 @@ namespace
         void appendCandidates(const GameState_t&, Guest&, std::vector<Sim::AttractionCandidate>& out) const override
         {
             for (const auto& [id, draw] : _offers)
-                out.push_back({ nullptr, { Sim::AttractionKind::enclosure, id }, draw, TileCoordsXYZ{ id, 1, 2 }, 1 });
+                out.push_back({ nullptr, { _kind, id }, draw, TileCoordsXYZ{ id, 1, 2 }, 1 });
         }
         std::optional<Sim::AttractionGoal> goalOf(const GameState_t&, const Guest&) const override
         {
@@ -230,6 +232,7 @@ namespace
 
     private:
         std::vector<std::pair<uint16_t, int32_t>> _offers;
+        Sim::AttractionKind _kind;
     };
 } // namespace
 
@@ -273,6 +276,25 @@ TEST_F(ZooSeamChoice, TiesGoToRegistrationOrderThenLowerId)
     ASSERT_TRUE(best.has_value());
     EXPECT_EQ(best->provider, &first);
     EXPECT_EQ(best->ref.id, 4);
+}
+
+// zoo-sim --set goals=0: guests choose among rides only, and see pens by chance as in M5.
+TEST_F(ZooSeamChoice, ViewGoalsOffLeavesOnlyRides)
+{
+    FakeChoiceProvider rides({ { 5, 100 } }, Sim::AttractionKind::ride);
+    FakeChoiceProvider pens({ { 1, 900 } });
+    registry.add(rides);
+    registry.add(pens);
+
+    registry.setViewGoalsEnabled(false);
+    const auto ridesOnly = pick();
+    registry.setViewGoalsEnabled(true);
+    const auto withPens = pick();
+
+    ASSERT_TRUE(ridesOnly.has_value());
+    EXPECT_EQ(ridesOnly->provider, &rides);
+    ASSERT_TRUE(withPens.has_value());
+    EXPECT_EQ(withPens->provider, &pens);
 }
 
 TEST_F(ZooSeamChoice, NoCandidatesPicksNothing)

@@ -44,7 +44,7 @@ namespace OpenRCT2::Sim
             provider->appendCandidates(gameState, guest, candidates);
             for (auto& candidate : candidates)
             {
-                if (candidate.draw <= 0)
+                if (candidate.draw <= 0 || (!_viewGoalsEnabled && candidate.ref.kind != AttractionKind::ride))
                     continue;
                 candidate.provider = provider;
                 // A later provider only wins with a strictly higher draw; within one, the lower id wins ties.

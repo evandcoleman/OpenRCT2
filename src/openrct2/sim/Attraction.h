@@ -184,10 +184,20 @@ namespace OpenRCT2::Sim
         {
             _viewAttemptChance = chance;
         }
+        // Off: pickBest ignores every candidate but rides, so guests see pens only by chance (zoo-sim goals=0).
+        [[nodiscard]] bool viewGoalsEnabled() const
+        {
+            return _viewGoalsEnabled;
+        }
+        void setViewGoalsEnabled(bool enabled)
+        {
+            _viewGoalsEnabled = enabled;
+        }
 
     private:
         std::vector<IAttractionProvider*> _providers;
         uint32_t _viewAttemptChance{ kDefaultViewAttemptChance };
+        bool _viewGoalsEnabled{ true };
     };
 
     // What a ride-less park loses on the rating's two excitement and intensity terms (CalculateParkRating), and

@@ -11,6 +11,8 @@
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
+#include <optional>
 #include <vector>
 
 namespace OpenRCT2::Zoo
@@ -34,6 +36,7 @@ namespace OpenRCT2::Zoo
 
         struct PenLayout
         {
+            TileCoordsXY min;
             TileCoordsXY max;
             std::vector<TileCoordsXY> troughs;
             std::vector<TileCoordsXY> enrichment;
@@ -46,54 +49,63 @@ namespace OpenRCT2::Zoo
             return std::find(tiles.begin(), tiles.end(), tile) != tiles.end();
         }
 
+        PenSpec PenOf(const ScenarioOptions& options)
+        {
+            return { options.species, options.animals, options.troughs, options.enrichmentItems,
+                     options.foliageItems, options.ponds, options.surface };
+        }
+
         // Troughs fill the south row from the east, enrichment the north row from the east (away from the
         // feed point on the north-west fences), ponds the row above the troughs from one tile in from the west. Foliage is
-        // spread evenly over the tiles left, in row-major order.
-        PenLayout LayOutPen(int32_t side, const ScenarioOptions& options)
+        // spread evenly over the tiles left, in row-major order, skipping `keepClear` (a gate's tile).
+        PenLayout LayOutPen(
+            const TileCoordsXY& min, int32_t side, const PenSpec& spec, std::optional<TileCoordsXY> keepClear = std::nullopt)
         {
             PenLayout pen;
-            pen.max = { kPenMin.x + side - 1, kPenMin.y + side - 1 };
-            for (uint32_t i = 0; i < std::min(options.troughs, kMaxPenItems); i++)
+            pen.min = min;
+            pen.max = { min.x + side - 1, min.y + side - 1 };
+            for (uint32_t i = 0; i < std::min(spec.troughs, kMaxPenItems); i++)
                 pen.troughs.push_back({ pen.max.x - static_cast<int32_t>(i), pen.max.y });
-            for (uint32_t i = 0; i < std::min(options.enrichmentItems, kMaxPenItems); i++)
-                pen.enrichment.push_back({ pen.max.x - static_cast<int32_t>(i), kPenMin.y });
+            for (uint32_t i = 0; i < std::min(spec.enrichmentItems, kMaxPenItems); i++)
+                pen.enrichment.push_back({ pen.max.x - static_cast<int32_t>(i), min.y });
             // Flooding a tile removes the walls on it (WaterSetHeightAction), so ponds keep off the fenced rim.
             const auto pondRow = pen.max.y - 1;
-            for (uint32_t i = 0; side > 2 && i < std::min<uint32_t>(options.ponds, side - 2); i++)
-                pen.ponds.push_back({ kPenMin.x + 1 + static_cast<int32_t>(i), pondRow });
+            for (uint32_t i = 0; side > 2 && i < std::min<uint32_t>(spec.ponds, side - 2); i++)
+                pen.ponds.push_back({ min.x + 1 + static_cast<int32_t>(i), pondRow });
 
             std::vector<TileCoordsXY> free;
-            for (int32_t y = kPenMin.y; y <= pen.max.y; y++)
-                for (int32_t x = kPenMin.x; x <= pen.max.x; x++)
+            for (int32_t y = min.y; y <= pen.max.y; y++)
+                for (int32_t x = min.x; x <= pen.max.x; x++)
                 {
                     const TileCoordsXY tile{ x, y };
-                    if (!Contains(pen.troughs, tile) && !Contains(pen.enrichment, tile) && !Contains(pen.ponds, tile))
+                    if (!Contains(pen.troughs, tile) && !Contains(pen.enrichment, tile) && !Contains(pen.ponds, tile)
+                        && tile != keepClear)
                         free.push_back(tile);
                 }
-            const auto count = std::min<size_t>(options.foliageItems, free.size());
+            const auto count = std::min<size_t>(spec.foliageItems, free.size());
             for (size_t i = 0; i < count; i++)
                 pen.foliage.push_back(free[i * free.size() / count]);
             return pen;
         }
 
         void PlaceAnimals(
-            ScriptedParkBuilder& builder, const TileCoordsXY& penMax, uint32_t first, uint32_t count, std::string_view species)
+            ScriptedParkBuilder& builder, const PenLayout& pen, uint32_t first, uint32_t count, std::string_view species)
         {
             // Row by row from the middle row, wrapping round the pen (tiles may hold several animals).
-            const auto penWidth = penMax.x - kPenMin.x + 1;
-            const auto penHeight = penMax.y - kPenMin.y + 1;
+            const auto penWidth = pen.max.x - pen.min.x + 1;
+            const auto penHeight = pen.max.y - pen.min.y + 1;
             const auto startRow = penHeight / 2;
             for (int32_t i = static_cast<int32_t>(first); i < static_cast<int32_t>(first + count); i++)
             {
                 const auto row = (startRow + i / penWidth) % penHeight;
-                builder.animal({ kPenMin.x + i % penWidth, kPenMin.y + row }, species);
+                builder.animal({ pen.min.x + i % penWidth, pen.min.y + row }, species);
             }
         }
 
-        void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, const ScenarioOptions& options)
+        void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, std::string_view surface)
         {
-            if (!options.surface.empty())
-                builder.surface(kPenMin, pen.max, options.surface);
+            if (!surface.empty())
+                builder.surface(pen.min, pen.max, surface);
             for (const auto& tile : pen.ponds)
                 builder.pond(tile);
             for (const auto& tile : pen.troughs)
@@ -112,7 +124,7 @@ namespace OpenRCT2::Zoo
         ScriptedParkResult BuildPenPark(GameState_t& gameState, IContext& context, const ScenarioOptions& options)
         {
             const auto side = static_cast<int32_t>(std::clamp(options.penSize, kMinPenSize, kMaxPenSize));
-            const auto pen = LayOutPen(side, options);
+            const auto pen = LayOutPen(kPenMin, side, PenOf(options));
             ScriptedParkBuilder builder(gameState, context);
             builder.map(32, 32)
                 .flatLand(14)
@@ -127,10 +139,10 @@ namespace OpenRCT2::Zoo
                 .pathLine({ 16, 19 }, { 10, 19 })
                 .pathLine({ 10, 19 }, { 10, 13 })
                 .fenceRect(kPenMin, pen.max, options.fence);
-            PlaceHabitat(builder, pen, options);
-            PlaceAnimals(builder, pen.max, 0, options.animals, options.species);
+            PlaceHabitat(builder, pen, options.surface);
+            PlaceAnimals(builder, pen, 0, options.animals, options.species);
             if (!options.secondSpecies.empty())
-                PlaceAnimals(builder, pen.max, options.animals, options.secondAnimals, options.secondSpecies);
+                PlaceAnimals(builder, pen, options.animals, options.secondAnimals, options.secondSpecies);
             const TileCoordsXY westMiddle{ kPenMin.x, kPenMin.y + side / 2 };
             // An escape: the west fence panel on the middle row opens onto the path loop.
             if (options.openPen)
@@ -143,6 +155,62 @@ namespace OpenRCT2::Zoo
                 const TileCoordsXY eastMiddle{ pen.max.x, kPenMin.y + side / 2 };
                 builder.removeFence(eastMiddle, 2).fence(eastMiddle, 2, kGateObject);
             }
+            for (uint32_t i = 0; i < options.keepers; i++)
+                builder.zookeeper();
+            return builder.entranceFee(options.entranceFee).openPark().finish();
+        }
+
+        // M6: guests enter at the west end of an east-west spine path (y 16). 4x4 pens sit off it: pen A north
+        // of the spine at x 8-11, pen B opposite A to the south (the same walk from the entrance), pen C north at
+        // x 16-19. Each pen's gate is the spine-facing panel of its west column, so the spine is every pen's
+        // viewing side and holds its feed point.
+        constexpr int32_t kSpineY = 16;
+        constexpr int32_t kMultiPenSide = 4;
+        constexpr std::array<TileCoordsXY, 1 + kMaxExtraPens> kMultiPenMins{ { { 8, 12 }, { 8, 17 }, { 16, 12 } } };
+
+        void PlaceDonationBoxes(ScriptedParkBuilder& builder, const std::vector<PenLayout>& pens)
+        {
+            std::vector<int32_t> columns;
+            for (const auto& pen : pens)
+                for (int32_t x = pen.min.x; x <= pen.max.x; x++)
+                    columns.push_back(x);
+            std::sort(columns.begin(), columns.end());
+            columns.erase(std::unique(columns.begin(), columns.end()), columns.end());
+            for (const auto x : columns)
+                builder.pathAddition({ x, kSpineY }, kDonationBoxObject);
+        }
+
+        // Pen-shape keys (penSize, openPen, weakPanel, gate) and a second species do not apply here.
+        ScriptedParkResult BuildMultiPenPark(GameState_t& gameState, IContext& context, const ScenarioOptions& options)
+        {
+            ScriptedParkBuilder builder(gameState, context);
+            builder.map(32, 32)
+                .flatLand(14)
+                .ownAll()
+                .unown({ 1, 16 }, { 2, 16 })
+                .parkEntrance({ 3, 16 }, 2)
+                .pathLine({ 1, 16 }, { 2, 16 })
+                .peepSpawn({ 1, 16 }, 0)
+                .pathLine({ 4, kSpineY }, { 27, kSpineY });
+            std::vector<PenSpec> specs{ PenOf(options) };
+            for (uint32_t i = 0; i < std::min<uint32_t>(options.extraPenCount, kMaxExtraPens); i++)
+                specs.push_back(options.extraPens[i]);
+            std::vector<PenLayout> pens;
+            for (size_t i = 0; i < specs.size(); i++)
+            {
+                const auto& min = kMultiPenMins[i];
+                const bool isNorth = min.y < kSpineY;
+                const TileCoordsXY gate{ min.x, isNorth ? min.y + kMultiPenSide - 1 : min.y };
+                const Direction towardsSpine = isNorth ? 1 : 3;
+                const auto pen = LayOutPen(min, kMultiPenSide, specs[i], gate);
+                builder.fenceRect(pen.min, pen.max, options.fence);
+                PlaceHabitat(builder, pen, specs[i].surface);
+                PlaceAnimals(builder, pen, 0, specs[i].animals, specs[i].species);
+                builder.removeFence(gate, towardsSpine).fence(gate, towardsSpine, kGateObject);
+                pens.push_back(pen);
+            }
+            if (options.donationBoxes)
+                PlaceDonationBoxes(builder, pens);
             for (uint32_t i = 0; i < options.keepers; i++)
                 builder.zookeeper();
             return builder.entranceFee(options.entranceFee).openPark().finish();
@@ -192,6 +260,33 @@ namespace OpenRCT2::Zoo
             o.foliageItems = 7;
         });
 
+        // M6 pens are 4x4: a capybara's full habitat there is 7 foliage items (40% of 16 tiles), a pond and a
+        // trough; a meerkat's is sand, 2 foliage items (10%), a trough and 2 logs.
+        constexpr PenSpec kM6CapybaraPen{ ScriptedParkBuilder::kDefaultSpecies, kM1Animals, 1, 1, 7, 1, {} };
+        constexpr PenSpec kM6DryCapybaraPen{ ScriptedParkBuilder::kDefaultSpecies, kM1Animals, 0, 0, 0, 0, {} };
+        constexpr PenSpec kM6MeerkatPen{ "zoo.animal.meerkat", 4, 1, 2, 2, 0, kSandSurfaceObject };
+
+        constexpr ScenarioOptions WithPens(ScenarioOptions options, std::initializer_list<PenSpec> extra)
+        {
+            const auto& a = *extra.begin();
+            options.species = a.species;
+            options.animals = a.animals;
+            options.troughs = a.troughs;
+            options.enrichmentItems = a.enrichmentItems;
+            options.foliageItems = a.foliageItems;
+            options.ponds = a.ponds;
+            options.surface = a.surface;
+            options.extraPenCount = 0;
+            for (auto it = extra.begin() + 1; it != extra.end(); ++it)
+                options.extraPens[options.extraPenCount++] = *it;
+            options.keepers = static_cast<uint32_t>(extra.size());
+            options.donationBoxes = true;
+            return options;
+        }
+
+        constexpr ScenarioOptions kM6Choice = WithPens(kM1Defaults, { kM6CapybaraPen, kM6DryCapybaraPen });
+        constexpr ScenarioOptions kM6Variety = WithPens(kM1Defaults, { kM6CapybaraPen, kM6CapybaraPen, kM6MeerkatPen });
+
         constexpr std::array kScenarios{
             ScriptedScenario{ "m1-capybara",
                               "32x32 loop park, one 5x5 pen with 3 capybaras, a trough and a log, 1 zookeeper, free entry",
@@ -235,6 +330,11 @@ namespace OpenRCT2::Zoo
                               BuildPenPark },
             ScriptedScenario{ "m5-weak-fence", "m5-zebra with one west panel swapped for wood after the zebras are in",
                               With(kM5Zebra, [](ScenarioOptions& o) { o.weakPanel = true; }), BuildPenPark },
+            ScriptedScenario{ "m6-choice",
+                              "spine park: capybara pen A in full habitat, pen B opposite with no water, donation boxes",
+                              kM6Choice, BuildMultiPenPark },
+            ScriptedScenario{ "m6-variety", "spine park: capybara pens A and B and meerkat pen C, all in full habitat",
+                              kM6Variety, BuildMultiPenPark },
         };
     } // namespace
 

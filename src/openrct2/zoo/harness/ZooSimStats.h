@@ -76,6 +76,11 @@ namespace OpenRCT2::Zoo
         uint16_t foliageTiles{};
         std::vector<ZooSimSpeciesHabitatRow> species;
         uint16_t dung{}; // piles lying in the pen (D-1408)
+        // M6: guests who chose the pen as their goal and arrived at its view edge (D-1504), and guests in the
+        // park whose favourite species lives here (D-1505).
+        uint32_t goalsChosen{};
+        uint32_t goalArrivals{};
+        uint32_t guestsFavourite{};
     };
 
     struct ZooSimStaffRow
@@ -101,6 +106,11 @@ namespace OpenRCT2::Zoo
         // Positive: what keepers' deliveries have cost over the expenditure table's months.
         money64 animalFeedCost{};
         uint32_t guestsScared{};
+        // M6: donation-box income over the expenditure table's months (D-1507), the rating points the zoo
+        // adds to the park rating (D-1506, clamped as the rating clamps them), and goals guests hold now.
+        money64 donations{};
+        int32_t zooRatingPoints{};
+        uint32_t activeGoals{};
     };
 
     struct ZooSimDaySample
@@ -118,6 +128,8 @@ namespace OpenRCT2::Zoo
         std::vector<double> avgAnimalNeeds;
         uint32_t unhousedAnimals{};
         uint32_t guestsScared{}; // cumulative
+        money64 donations{};     // over the expenditure table's months
+        int32_t zooRatingPoints{};
     };
 
     // Rounds to 2 decimal places, the precision the stats JSON promises.

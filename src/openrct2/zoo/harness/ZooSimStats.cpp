@@ -16,6 +16,7 @@
 #include "../../entity/Staff.h"
 #include "../../management/Finance.h"
 #include "../../object/ObjectManager.h"
+#include "../../sim/SimModule.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
 #include "../welfare/DungLevel.h"
@@ -23,6 +24,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <set>
 #include <string_view>
 
 namespace OpenRCT2::Zoo
@@ -118,6 +120,15 @@ namespace OpenRCT2::Zoo
             return rows;
         }
 
+        // Guests in the park whose favourite species is one of `residents` (D-1505).
+        uint32_t CountFavouring(GameState_t& gameState, const std::set<ObjectEntryIndex>& residents)
+        {
+            const auto& records = GetZooState(gameState).viewHistory.records();
+            return static_cast<uint32_t>(std::count_if(records.begin(), records.end(), [&residents](const auto& entry) {
+                return residents.contains(entry.second.favouriteSpecies);
+            }));
+        }
+
         std::vector<ZooSimEnclosureRow> CaptureEnclosures(GameState_t& gameState)
         {
             std::vector<ZooSimEnclosureRow> rows;
@@ -126,12 +137,14 @@ namespace OpenRCT2::Zoo
             {
                 uint32_t animals = 0;
                 uint32_t welfareSum = 0;
+                std::set<ObjectEntryIndex> residents;
                 for (const auto* animal : EntityList<Animal>())
                 {
                     if (animal->enclosure != enclosure.id)
                         continue;
                     animals++;
                     welfareSum += animal->welfare;
+                    residents.insert(animal->speciesIndex);
                 }
                 const auto& stats = enclosure.stats;
                 const auto* habitat = GetZooState(gameState).findHabitat(enclosure.id);
@@ -145,7 +158,10 @@ namespace OpenRCT2::Zoo
                                  animals == 0 ? 0.0 : RoundStat(static_cast<double>(tiles) / animals),
                                  habitat != nullptr ? habitat->foliageTiles : uint16_t{},
                                  CaptureSpeciesHabitat(gameState, enclosure.id),
-                                 DungIn(dung, enclosure.id) });
+                                 DungIn(dung, enclosure.id),
+                                 stats.goalsChosen,
+                                 stats.goalArrivals,
+                                 CountFavouring(gameState, residents) });
             }
             return rows;
         }
@@ -162,13 +178,20 @@ namespace OpenRCT2::Zoo
             return rows;
         }
 
-        // Expenditure is stored negative; the stats report what was spent.
-        money64 AnimalFeedSpent(const GameState_t& gameState)
+        // Expenditure is stored negative, income positive; over the table's months.
+        money64 ExpenditureTotal(const GameState_t& gameState, ExpenditureType type)
         {
             money64 total = 0;
             for (const auto& month : gameState.park.expenditureTable)
-                total -= month[EnumValue(ExpenditureType::animalFeed)];
+                total += month[EnumValue(type)];
             return total;
+        }
+
+        // What the zoo adds to the park rating, clamped as CalculateParkRating clamps it (D-1506).
+        int32_t ZooRatingPoints(const GameState_t& gameState)
+        {
+            const auto points = GetContext()->GetSimModules().attractionContribution(gameState).ratingPoints;
+            return std::clamp(points, -Sim::kMaxModuleRatingPoints, Sim::kMaxModuleRatingPoints);
         }
     } // namespace
 
@@ -191,8 +214,11 @@ namespace OpenRCT2::Zoo
                                CaptureAnimals(),
                                CaptureEnclosures(gameState),
                                CaptureStaff(),
-                               AnimalFeedSpent(gameState),
-                               GetZooState(gameState).guestsScared };
+                               -ExpenditureTotal(gameState, ExpenditureType::animalFeed),
+                               GetZooState(gameState).guestsScared,
+                               ExpenditureTotal(gameState, ExpenditureType::donations),
+                               ZooRatingPoints(gameState),
+                               static_cast<uint32_t>(GetZooState(gameState).attractionGoals.entries().size()) };
     }
 
     ZooSimDaySample CaptureZooSimDaySample(GameState_t& gameState, uint32_t day)
@@ -230,6 +256,8 @@ namespace OpenRCT2::Zoo
         const auto& park = gameState.park;
         return ZooSimDaySample{ day,        park.numGuestsInPark, AverageHappiness(), park.cash,
                                 park.rating, minFullness,          views,              minWelfare,
-                                avgWelfare,  std::move(avgNeeds),  unhoused,           GetZooState(gameState).guestsScared };
+                                avgWelfare,  std::move(avgNeeds),  unhoused,           GetZooState(gameState).guestsScared,
+                                ExpenditureTotal(gameState, ExpenditureType::donations),
+                                ZooRatingPoints(gameState) };
     }
 } // namespace OpenRCT2::Zoo

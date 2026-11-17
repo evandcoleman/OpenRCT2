@@ -24,6 +24,19 @@ namespace OpenRCT2::Zoo
     constexpr std::string_view kGateObject = "zoo.wall.fence_gate";
     constexpr std::string_view kSandSurfaceObject = "rct2.terrain_surface.sand";
 
+    // One pen's residents and habitat (M6: BuildMultiPenPark lays out pens B and C from these).
+    struct PenSpec
+    {
+        std::string_view species{};
+        uint32_t animals{};
+        uint32_t troughs{};
+        uint32_t enrichmentItems{};
+        uint32_t foliageItems{};
+        uint32_t ponds{};
+        std::string_view surface{};
+    };
+    constexpr size_t kMaxExtraPens = 2;
+
     // Knobs a scripted scenario exposes to `zoo-sim --set` (the object ids are fixed per scenario).
     struct ScenarioOptions
     {
@@ -47,6 +60,10 @@ namespace OpenRCT2::Zoo
         // After the animals are in, the west panel on the middle row becomes a wood fence (strength 1).
         bool weakPanel{};
         bool gate{}; // the east fence panel on the middle row is a gate onto the path loop (D-1407)
+        // M6 multi-pen parks: pen A is the options above; these pens follow it along the spine.
+        std::array<PenSpec, kMaxExtraPens> extraPens{};
+        uint32_t extraPenCount{};
+        bool donationBoxes{}; // a donation box on every spine tile that faces a pen (D-1507)
     };
 
     constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";

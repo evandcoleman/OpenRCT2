@@ -40,6 +40,7 @@ namespace OpenRCT2::Zoo
         {
             ScenarioOptions scenario;
             std::optional<uint32_t> viewAttemptChance;
+            std::optional<bool> viewGoals;
         };
 
         // splitmix64: spreads small consecutive seeds over the whole RNG state space.
@@ -71,7 +72,7 @@ namespace OpenRCT2::Zoo
         {
             const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee" || key == "troughs"
                 || key == "enrichment" || key == "penSize" || key == "openPen" || key == "foliage" || key == "ponds"
-                || key == "weakPanel" || key == "gate";
+                || key == "weakPanel" || key == "gate" || key == "donationBoxes";
             if (isScenarioKey && !isScripted)
                 return "--set " + std::string(key) + " only applies to scripted parks";
 
@@ -121,11 +122,19 @@ namespace OpenRCT2::Zoo
                 (key == "foliage" ? out.scenario.foliageItems : out.scenario.ponds) = n.value_or(0);
                 return n ? "" : std::string(key) + " must be 0-" + std::to_string(max);
             }
-            if (key == "weakPanel" || key == "gate")
+            if (key == "weakPanel" || key == "gate" || key == "donationBoxes")
             {
                 const auto n = ParseNumber<uint32_t>(value, 1);
-                (key == "gate" ? out.scenario.gate : out.scenario.weakPanel) = n.value_or(0) == 1;
+                auto& flag = key == "gate" ? out.scenario.gate
+                                           : (key == "weakPanel" ? out.scenario.weakPanel : out.scenario.donationBoxes);
+                flag = n.value_or(0) == 1;
                 return n ? "" : std::string(key) + " must be 0 or 1";
+            }
+            if (key == "goals")
+            {
+                const auto n = ParseNumber<uint32_t>(value, 1);
+                out.viewGoals = n.value_or(1) == 1;
+                return n ? "" : "goals must be 0 or 1";
             }
             if (key == "viewAttemptChance")
             {
@@ -196,27 +205,32 @@ namespace OpenRCT2::Zoo
             }
         }
 
-        // Restores the registry's view chance when a run that overrode it ends.
-        class ViewChanceScope
+        // Restores the registry's view chance and goal switch when a run that overrode them ends.
+        class AttractionSettingsScope
         {
         public:
-            ViewChanceScope(Sim::AttractionRegistry& attractions, std::optional<uint32_t> chance)
+            AttractionSettingsScope(Sim::AttractionRegistry& attractions, const ResolvedOverrides& overrides)
                 : _attractions(attractions)
-                , _previous(attractions.viewAttemptChance())
+                , _previousChance(attractions.viewAttemptChance())
+                , _previousGoals(attractions.viewGoalsEnabled())
             {
-                if (chance)
-                    _attractions.setViewAttemptChance(*chance);
+                if (overrides.viewAttemptChance)
+                    _attractions.setViewAttemptChance(*overrides.viewAttemptChance);
+                if (overrides.viewGoals)
+                    _attractions.setViewGoalsEnabled(*overrides.viewGoals);
             }
-            ~ViewChanceScope()
+            ~AttractionSettingsScope()
             {
-                _attractions.setViewAttemptChance(_previous);
+                _attractions.setViewAttemptChance(_previousChance);
+                _attractions.setViewGoalsEnabled(_previousGoals);
             }
-            ViewChanceScope(const ViewChanceScope&) = delete;
-            ViewChanceScope& operator=(const ViewChanceScope&) = delete;
+            AttractionSettingsScope(const AttractionSettingsScope&) = delete;
+            AttractionSettingsScope& operator=(const AttractionSettingsScope&) = delete;
 
         private:
             Sim::AttractionRegistry& _attractions;
-            uint32_t _previous;
+            uint32_t _previousChance;
+            bool _previousGoals;
         };
 
         json_t OptionalToJson(const auto& value)
@@ -258,7 +272,9 @@ namespace OpenRCT2::Zoo
             { "ponds", "scripted parks: flooded tiles inside the pen (0-3)" },
             { "weakPanel", "scripted parks: 1 swaps a fence panel for wood (strength 1) after the animals are in" },
             { "gate", "scripted parks: 1 makes the east middle fence panel a gate onto the path" },
+            { "donationBoxes", "scripted parks: 1 puts a donation box on every path tile facing a pen (m6 parks)" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
+            { "goals", "0: guests never choose a pen to visit and see pens only by chance (default 1)" },
         };
         return keys;
     }
@@ -289,7 +305,7 @@ namespace OpenRCT2::Zoo
                 return fail(error);
         }
 
-        ViewChanceScope viewChance(context.GetSimModules().attractions(), overrides.viewAttemptChance);
+        AttractionSettingsScope attractionSettings(context.GetSimModules().attractions(), overrides);
         if (auto error = PreparePark(context, config, overrides.scenario); !error.empty())
             return fail(error);
         // The seed fully determines the run: a loaded park's saved RNG state is overridden.
@@ -401,7 +417,10 @@ namespace OpenRCT2::Zoo
                                    { "tilesPerAnimal", e.tilesPerAnimal },
                                    { "foliageTiles", e.foliageTiles },
                                    { "species", SpeciesHabitatToJson(e.species) },
-                                   { "dung", e.dung } });
+                                   { "dung", e.dung },
+                                   { "goalsChosen", e.goalsChosen },
+                                   { "goalArrivals", e.goalArrivals },
+                                   { "guestsFavourite", e.guestsFavourite } });
         }
         auto staff = json_t::array();
         for (const auto& s : f.staff)
@@ -425,7 +444,9 @@ namespace OpenRCT2::Zoo
                               { "avgAnimalNeeds", AverageNeedsToJson(d.avgAnimalNeeds) },
                               { "unhousedAnimals", d.unhousedAnimals },
                               { "guestsScared", d.guestsScared },
-                              { "views", d.views } });
+                              { "views", d.views },
+                              { "donations", d.donations },
+                              { "zooRatingPoints", d.zooRatingPoints } });
         }
         const auto& m = result.meta;
         return json_t{
@@ -441,7 +462,10 @@ namespace OpenRCT2::Zoo
                 { "enclosures", std::move(enclosures) },
                 { "staff", std::move(staff) },
                 { "animalFeedCost", f.animalFeedCost },
-                { "guestsScared", f.guestsScared } } },
+                { "guestsScared", f.guestsScared },
+                { "donations", f.donations },
+                { "zooRatingPoints", f.zooRatingPoints },
+                { "activeGoals", f.activeGoals } } },
             { "daily", std::move(daily) },
         };
     }
