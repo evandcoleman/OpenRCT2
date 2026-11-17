@@ -25,6 +25,7 @@
 #include "../world/Map.h"
 #include "Balloon.h"
 #include "Duck.h"
+#include "../zoo/entity/Animal.h"
 #include "EntityTweener.h"
 #include "JumpingFountain.h"
 #include "MoneyEffect.h"
@@ -207,7 +208,7 @@ namespace OpenRCT2
 
         ChecksumStream ms(checksum.raw);
         DataSerialiser ds(true, ms);
-        networkSerialiseEntityTypes<Guest, Staff, Vehicle, Litter>(ds);
+        networkSerialiseEntityTypes<Guest, Staff, Vehicle, Litter, Zoo::Animal>(ds);
 
         return checksum;
     }

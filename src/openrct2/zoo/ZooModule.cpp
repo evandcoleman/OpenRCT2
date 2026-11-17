@@ -9,51 +9,76 @@
 
 #include "ZooModule.h"
 
+#include "../Context.h"
 #include "../GameState.h"
+#include "../entity/EntityList.h"
+#include "../object/ObjectManager.h"
 #include "ZooState.h"
 #include "enclosure/EnclosureMapView.h"
+#include "entity/Animal.h"
 
 #include <vector>
 
 namespace OpenRCT2::Zoo
 {
+    namespace
+    {
+        // Animals, in entity list (id) order, are the occupants that keep enclosures alive (D-102, D-104).
+        void RecomputeEnclosures(GameState_t& gameState)
+        {
+            auto& zoo = GetZooState(gameState);
+            zoo.enclosuresDirty = false;
+
+            std::vector<Animal*> animals;
+            std::vector<Occupant> occupants;
+            for (auto* animal : EntityList<Animal>())
+            {
+                animals.push_back(animal);
+                occupants.push_back({ animal->enclosure, TileCoordsXY{ CoordsXY{ animal->x, animal->y } } });
+            }
+            if (zoo.enclosures.all().empty() && occupants.empty())
+                return;
+
+            const auto assignment = zoo.enclosures.recompute(EnclosureMapView{}, occupants);
+            for (size_t i = 0; i < animals.size(); i++)
+                animals[i]->enclosure = assignment[i];
+        }
+
+        const AnimalObject* LookUpLoadedSpecies(ObjectEntryIndex index)
+        {
+            return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
+        }
+    } // namespace
+
     ZooModule::ZooModule()
-        : _actionListener([](GameState_t& gameState, const GameActions::GameAction&, const GameActions::Result&) {
+        : ZooModule(LookUpLoadedSpecies)
+    {
+    }
+
+    ZooModule::ZooModule(SpeciesLookup speciesLookup)
+        : _speciesLookup(std::move(speciesLookup))
+        , _actionListener([](GameState_t& gameState, const GameActions::GameAction&, const GameActions::Result&) {
             GetZooState(gameState).enclosuresDirty = true;
         })
     {
     }
 
-    namespace
-    {
-        // Until animals exist (M1 step 7), each enclosure is anchored at its first tile,
-        // standing in for "its first tile still holding an animal" (D-104).
-        std::vector<Occupant> CollectOccupants(const EnclosureRegistry& enclosures)
-        {
-            std::vector<Occupant> occupants;
-            for (const auto& enclosure : enclosures.all())
-            {
-                if (!enclosure.tiles.empty())
-                    occupants.push_back({ enclosure.id, enclosure.tiles.front() });
-            }
-            return occupants;
-        }
-
-        void RecomputeEnclosures(GameState_t& gameState)
-        {
-            auto& zoo = GetZooState(gameState);
-            zoo.enclosuresDirty = false;
-            if (zoo.enclosures.all().empty())
-                return;
-            const auto occupants = CollectOccupants(zoo.enclosures);
-            zoo.enclosures.recompute(EnclosureMapView{}, occupants);
-        }
-    } // namespace
-
     void ZooModule::onTick(GameState_t& gameState)
     {
         if (GetZooState(gameState).enclosuresDirty)
             RecomputeEnclosures(gameState);
+        updateAnimals(gameState);
+    }
+
+    void ZooModule::updateAnimals(GameState_t& gameState)
+    {
+        auto& zoo = GetZooState(gameState);
+        const EnclosureMapView map;
+        for (auto* animal : EntityList<Animal>())
+        {
+            const AnimalEnvironment env{ _speciesLookup(animal->speciesIndex), zoo.enclosures, map };
+            animal->update(env);
+        }
     }
 
     void ZooModule::onReset(GameState_t&)

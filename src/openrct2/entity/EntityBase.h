@@ -23,6 +23,7 @@ namespace OpenRCT2
         jumpingFountain,
         balloon,
         duck,
+        animal, // Zoo fork (D-110): its own list, not misc; replaced by a descriptor registry in M3.
         count,
         null = 255
     };

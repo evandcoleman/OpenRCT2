@@ -10,12 +10,16 @@
 #pragma once
 
 #include "../actions/GameActionRunner.h"
+#include "../object/ObjectTypes.h"
 #include "../sim/SimModule.h"
 
+#include <functional>
 #include <string_view>
 
 namespace OpenRCT2::Zoo
 {
+    class AnimalObject;
+
     /**
      * The zoo's park-sim module: keeps ZooState up to date. It listens to every executed
      * game action and marks enclosures dirty; the next zoo tick (and every park load)
@@ -26,7 +30,12 @@ namespace OpenRCT2::Zoo
     public:
         static constexpr std::string_view kId = "zoo";
 
+        // Resolves a loaded species object; null when not loaded.
+        using SpeciesLookup = std::function<const AnimalObject*(ObjectEntryIndex)>;
+
+        // Looks species up in the context's object manager.
         ZooModule();
+        explicit ZooModule(SpeciesLookup speciesLookup);
 
         [[nodiscard]] std::string_view id() const override
         {
@@ -37,6 +46,9 @@ namespace OpenRCT2::Zoo
         void onPostLoad(GameState_t& gameState) override;
 
     private:
+        void updateAnimals(GameState_t& gameState);
+
+        SpeciesLookup _speciesLookup;
         GameActions::ExecuteListenerSubscription _actionListener;
     };
 } // namespace OpenRCT2::Zoo

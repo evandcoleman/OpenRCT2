@@ -8,17 +8,21 @@
  *****************************************************************************/
 
 #include "FakeEnclosureMapView.h"
+#include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/scenery/WallRemoveAction.h>
+#include <openrct2/entity/EntityRegistry.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
+#include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 
 using namespace OpenRCT2;
@@ -155,6 +159,14 @@ TEST_F(ZooEnclosureMap, RemovingFenceDissolvesEnclosure)
     buildFencedPark();
     auto& zoo = GetZooState(gameState());
     ASSERT_EQ(zoo.enclosures.createForRegion(EnclosureMapView{}, { 5, 5 }), Id(0));
+    // Enclosures live while an animal occupies them (D-102).
+    auto& objectManager = context->GetObjectManager();
+    ASSERT_NE(objectManager.LoadObject(kCapybaraObjectId), nullptr);
+    const auto centre = TileCoordsXY{ 5, 5 }.toCoordsXY().toTileCentre();
+    auto* animal = Animal::create(
+        gameState(), { centre, TileElementHeight(centre) }, objectManager.GetLoadedObjectEntryIndex(kCapybaraObjectId), Id(0));
+    ASSERT_NE(animal, nullptr);
+    const auto animalId = animal->id;
 
     // A tick with no map change keeps it.
     tick(1);
@@ -169,4 +181,5 @@ TEST_F(ZooEnclosureMap, RemovingFenceDissolvesEnclosure)
 
     tick(1);
     EXPECT_TRUE(GetZooState(gameState()).enclosures.all().empty());
+    EXPECT_TRUE(gameState().entities.getEntity<Animal>(animalId)->enclosure.IsNull());
 }

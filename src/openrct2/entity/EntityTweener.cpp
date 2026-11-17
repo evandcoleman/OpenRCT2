@@ -9,6 +9,7 @@
 #include "EntityTweener.h"
 
 #include "../entity/Guest.h"
+#include "../zoo/entity/Animal.h"
 #include "../entity/Staff.h"
 #include "../interface/Viewport.h"
 #include "../interface/WindowTypes.h"
@@ -92,6 +93,10 @@ namespace OpenRCT2
         {
             addEntity(vpList, ent);
         }
+        for (auto ent : EntityList<Zoo::Animal>())
+        {
+            addEntity(vpList, ent);
+        }
     }
 
     void EntityTweener::preTick()
@@ -119,7 +124,7 @@ namespace OpenRCT2
 
     static bool CanTweenEntity(EntityBase* ent)
     {
-        if (ent->is<Guest>() || ent->is<Staff>() || ent->is<Vehicle>())
+        if (ent->is<Guest>() || ent->is<Staff>() || ent->is<Vehicle>() || ent->is<Zoo::Animal>())
             return true;
         return false;
     }

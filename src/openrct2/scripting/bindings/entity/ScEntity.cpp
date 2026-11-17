@@ -49,6 +49,8 @@ namespace OpenRCT2::Scripting
                     return "balloon";
                 case EntityType::duck:
                     return "duck";
+                case EntityType::animal:
+                    return "animal";
                 case EntityType::jumpingFountain:
                     return "jumping_fountain";
                 case EntityType::litter:
@@ -172,6 +174,7 @@ namespace OpenRCT2::Scripting
                 case EntityType::balloon:
                 case EntityType::duck:
                 case EntityType::litter:
+                case EntityType::animal:
                     getGameState().entities.entityRemove(entity);
                     break;
                 case EntityType::null:

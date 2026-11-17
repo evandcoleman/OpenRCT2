@@ -1,0 +1,236 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "Animal.h"
+
+#include "../../GameState.h"
+#include "../../core/DataSerialiser.h"
+#include "../../entity/EntityRegistry.h"
+#include "../../scenario/Scenario.h"
+#include "../../world/Map.h"
+#include "../enclosure/EnclosureDetector.h"
+#include "../enclosure/EnclosureRegistry.h"
+
+#include <algorithm>
+#include <cstdlib>
+
+namespace OpenRCT2
+{
+    template<>
+    bool EntityBase::is<Zoo::Animal>() const
+    {
+        return type == EntityType::animal;
+    }
+} // namespace OpenRCT2
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        constexpr uint8_t kTicksPerFrame = 4;
+        constexpr uint16_t kMinIdleTicks = 32;
+        constexpr uint16_t kIdleTicksRange = 160;
+        // Roaming targets stay this far inside the tile centre so animals keep off fences.
+        constexpr int32_t kRoamOffsetRange = 16; // offsets in [-8, 7]
+        constexpr int32_t kRoamOffsetBias = kRoamOffsetRange / 2;
+
+        // Engine directions: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
+        Direction DirectionOfStep(int32_t dx, int32_t dy)
+        {
+            if (dx != 0)
+                return dx < 0 ? 0 : 2;
+            return dy > 0 ? 1 : 3;
+        }
+
+        int32_t ClampStep(int32_t delta, int32_t maxStep)
+        {
+            return std::clamp(delta, -maxStep, maxStep);
+        }
+
+        bool TileInEnclosure(const Enclosure& enclosure, const TileCoordsXY& tile)
+        {
+            return std::binary_search(enclosure.tiles.begin(), enclosure.tiles.end(), tile, TileOrder{});
+        }
+    } // namespace
+
+    Animal* Animal::create(GameState_t& gameState, const CoordsXYZ& position, ObjectEntryIndex species, EnclosureId enclosure)
+    {
+        auto* animal = gameState.entities.createEntity<Animal>();
+        if (animal == nullptr)
+            return nullptr;
+
+        animal->spriteData.width = 24;
+        animal->spriteData.heightMin = 8;
+        animal->spriteData.heightMax = 24;
+        animal->speciesIndex = species;
+        animal->enclosure = enclosure;
+        animal->subState = 0;
+        animal->anim = AnimalAnimation::idle;
+        animal->frame = 0;
+        animal->frameTimer = 0;
+        animal->destination = position;
+        animal->fullness = kMaxNeed;
+        animal->thirst = kMaxNeed;
+        animal->space = kMaxNeed;
+        animal->enrichment = kMaxNeed;
+        animal->welfare = kMaxNeed;
+        animal->flags = 0;
+        animal->birthDate = gameState.date.GetMonthsElapsed();
+        animal->nameIndex = 0;
+        animal->orientation = 0;
+        animal->startIdle();
+        animal->moveTo(position);
+        return animal;
+    }
+
+    void Animal::remove(GameState_t& gameState)
+    {
+        invalidate();
+        gameState.entities.entityRemove(this);
+    }
+
+    void Animal::serialise(DataSerialiser& stream)
+    {
+        EntityBase::serialise(stream);
+        stream << speciesIndex << enclosure << state << subState << anim << frame << frameTimer << destination << stateTimer
+               << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex;
+    }
+
+    ImageIndex Animal::getImage(const AnimalObject& species, int32_t imageDirection) const
+    {
+        const auto view = static_cast<uint8_t>((imageDirection >> 3) & 3);
+        return species.getImage(anim, frame, view);
+    }
+
+    void Animal::setState(AnimalState newState, uint16_t timer)
+    {
+        state = newState;
+        subState = 0;
+        stateTimer = timer;
+    }
+
+    void Animal::setAnimation(AnimalAnimation animation)
+    {
+        if (anim == animation)
+            return;
+        anim = animation;
+        frame = 0;
+        frameTimer = 0;
+    }
+
+    void Animal::updateAnimation(const AnimalObject& species)
+    {
+        if (++frameTimer < kTicksPerFrame)
+            return;
+        frameTimer = 0;
+        const auto frames = species.getFrameCount(anim);
+        frame = frames == 0 ? 0 : static_cast<uint8_t>((frame + 1) % frames);
+        invalidate();
+    }
+
+    void Animal::startIdle()
+    {
+        setState(AnimalState::idle, static_cast<uint16_t>(kMinIdleTicks + ScenarioRandMax(kIdleTicksRange)));
+        setAnimation(AnimalAnimation::idle);
+    }
+
+    void Animal::startRoaming(const AnimalEnvironment& env)
+    {
+        const auto* home = env.enclosures.get(enclosure);
+        if (home == nullptr || home->tiles.empty())
+        {
+            startIdle();
+            return;
+        }
+        const auto& tile = home->tiles[ScenarioRandMax(static_cast<uint32_t>(home->tiles.size()))];
+        const auto offsetX = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
+        const auto offsetY = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
+        destination = tile.toCoordsXY().toTileCentre() + CoordsXY{ offsetX, offsetY };
+        setState(AnimalState::roaming, 0);
+        setAnimation(AnimalAnimation::walk);
+    }
+
+    bool Animal::canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to, Direction direction) const
+    {
+        const TileCoordsXY fromTile{ from };
+        const TileCoordsXY toTile{ to };
+        if (fromTile == toTile)
+            return true;
+        const auto* home = env.enclosures.get(enclosure);
+        return home != nullptr && TileInEnclosure(*home, toTile) && !IsEdgeBlocked(env.map, fromTile, direction);
+    }
+
+    bool Animal::walkTowardDestination(const AnimalEnvironment& env)
+    {
+        const CoordsXY position{ x, y };
+        const auto dx = destination.x - x;
+        const auto dy = destination.y - y;
+        if (dx == 0 && dy == 0)
+            return true;
+
+        const int32_t speed = std::max<int32_t>(1, env.species->getSpecies().walkSpeed);
+        // One axis per tick (x first) so the per-tick displacement never exceeds walkSpeed.
+        const std::array<CoordsXY, 2> steps = {
+            CoordsXY{ ClampStep(dx, speed), 0 },
+            CoordsXY{ 0, ClampStep(dy, speed) },
+        };
+        for (const auto& step : steps)
+        {
+            if (step.x == 0 && step.y == 0)
+                continue;
+            const auto direction = DirectionOfStep(step.x, step.y);
+            const auto next = position + step;
+            if (!canStep(env, position, next, direction))
+                continue;
+            orientation = direction << 3;
+            moveTo({ next, TileElementHeight(next) });
+            return false;
+        }
+        // Blocked on both axes (an internal fence or a concave corner): give up this target.
+        return true;
+    }
+
+    void Animal::update(const AnimalEnvironment& env)
+    {
+        if (env.species == nullptr)
+            return;
+
+        if (enclosure.IsNull() || env.enclosures.get(enclosure) == nullptr)
+        {
+            if (state != AnimalState::unhoused)
+            {
+                setState(AnimalState::unhoused, 0);
+                setAnimation(AnimalAnimation::idle);
+            }
+        }
+
+        switch (state)
+        {
+            case AnimalState::idle:
+                if (stateTimer > 0)
+                    stateTimer--;
+                else
+                    startRoaming(env);
+                break;
+            case AnimalState::roaming:
+                if (walkTowardDestination(env))
+                    startIdle();
+                break;
+            case AnimalState::goingToFood:
+            case AnimalState::eating:
+                startIdle();
+                break;
+            case AnimalState::unhoused:
+                if (!enclosure.IsNull() && env.enclosures.get(enclosure) != nullptr)
+                    startIdle();
+                break;
+        }
+        updateAnimation(*env.species);
+    }
+} // namespace OpenRCT2::Zoo
