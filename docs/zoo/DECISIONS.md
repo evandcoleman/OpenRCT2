@@ -284,6 +284,37 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   (0,0), matching the paint offsets in `Paint.Wall.cpp`, wall height 3 (24 units). — alternatives: full 6-image slope set.
   — why: `isAllowedOnSlope: false` in M1.
 
+## Implementation decisions, M1 steps 6-9 (D-5xx)
+
+- **D-501 (2026-11-16):** `ObjectType::animal` is appended before `count` (transient, so it is saved in the park
+  file's object list automatically) with `kMaxAnimalObjects = 255`. The game finds zoo objects through a new
+  install rule copying `data/zoo/objects/` to `share/openrct2/object/zoo/` (and `data/zoo` is excluded from the
+  generic `data/` install). Tests that parse the committed object read it from the source tree
+  (`ZOO_SOURCE_DATA_DIR`); one test checks the repository finds the installed copy. New zoo strings start at
+  id 7500 (`STR_OBJECT_SELECTION_ANIMALS`). — alternatives: a new `DirId` scanned by `ObjectFileIndex`; moving
+  the objects under `data/object/`. — why: no core path change, the art pipeline keeps PLAN's output path, and
+  the existing "install the open data" step already feeds `build/data`. A separate id range avoids collisions
+  with upstream string additions.
+- **D-502 (2026-11-16):** Animal property semantics: `walkSpeed` is world units per tick (1-16; the capybara is set
+  to 1, about a tile per 32 ticks, close to guest pace, instead of the placeholder 4), `price` is raw money64
+  (4000 = £400), and `ReadJson` rejects the object (logged error, so the factory returns null) when any
+  property or any of `walk`/`idle`/`eat` is missing, or when loaded images are fewer than the animations use.
+  — alternatives: speed in units per 4 ticks; defaults for missing animations. — why: per-tick units make the
+  no-teleport bound (`step <= walkSpeed + 1`) direct; a silently defaulted animation would draw garbage.
+- **D-503 (2026-11-16):** The art pipeline quantises sprites to the engine's `StandardPalette` at packaging time,
+  using only "normal" indices (no special or remap ranges); the palette is parsed from
+  `src/openrct2/drawing/ImageImporter.h`. Found by the in-engine anchor test: object PNGs are imported in
+  `ImportMode::standard`, so every non-palette colour became transparent and the step 5 capybara, zookeeper and
+  fence drew nothing in game. — alternatives: a JSON `importMode: closest` key in the engine's image loader. —
+  why: no core change, the committed PNGs are exactly what the game draws (reviewable), and closest-match in the
+  engine would map onto remap indices and recolour animals.
+- **D-504 (2026-11-16):** The in-engine anchor test (`ZooSpriteAnchorTests.cpp`) uses ground truth exported from
+  the render manifest by `tools/zoo-art/export_sprite_truth.py` into `test/tests/testdata/zoo/sprite-truth/`
+  (per image: analytic bbox and projected ground contacts, anchor relative). It draws each packaged image with
+  the identity palette map, because remap palettes come from g1, which headless tests do not load. —
+  alternatives: compare against offsets in `object.json` (relative, would share any packaging error). — why:
+  absolute check of what the engine draws against model geometry, within 1 px.
+
 ## Orchestrator decisions
 
 - **D-401 (2026-11-16): B-301 resolution. Occupied enclosures count as park attractions for park rating and guest generation.** We add a generic core hook, an `ISimModule` "attraction contribution" with a count and a value. `ParkCalculateParkRating` and the guest-generation probability sum it alongside rides. The zoo module reports one attraction per enclosure with ≥1 animal, valued by species appeal × welfare. — alternatives: (a) keep a placeholder ride in harness parks; (b) seed the park rating or guest count in the harness; (c) relax the harness invariants to relative-only. — why: a zoo with no rides must attract guests, or the game does not work. A generic hook keeps the core reusable for water park and ski resort. (a) and (b) would hide the real gameplay gap. It lands with M1 step 11 (guest viewing), before the step 13 golden test.

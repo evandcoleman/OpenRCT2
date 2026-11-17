@@ -1,0 +1,99 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "ZooTestData.h"
+#include "ZooTestFixture.h"
+
+#include <filesystem>
+#include <openrct2/core/Json.hpp>
+#include <openrct2/object/ObjectFactory.h>
+#include <openrct2/object/ObjectManager.h>
+#include <openrct2/zoo/object/AnimalObject.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    std::unique_ptr<Object> LoadCapybara(bool loadImages)
+    {
+        return ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(kCapybaraObjectId), loadImages);
+    }
+} // namespace
+
+class ZooAnimalObject : public ZooTestFixture
+{
+};
+
+TEST_F(ZooAnimalObject, ParsesCommittedCapybara)
+{
+    auto object = LoadCapybara(false);
+    ASSERT_NE(object, nullptr);
+    ASSERT_EQ(object->GetObjectType(), ObjectType::animal);
+    auto* animal = static_cast<AnimalObject*>(object.get());
+
+    EXPECT_EQ(animal->GetIdentifier(), kCapybaraObjectId);
+    const auto& species = animal->getSpecies();
+    EXPECT_EQ(species.appeal, 40);
+    EXPECT_EQ(species.price, 4000);
+    EXPECT_EQ(species.walkSpeed, 1);
+    EXPECT_EQ(species.foodDecayPer128Ticks, 1);
+    EXPECT_EQ(species.mealSize, 64);
+    EXPECT_EQ(species.hungryThreshold, 96);
+    EXPECT_EQ(species.footprintX, 1);
+    EXPECT_EQ(species.footprintY, 1);
+
+    EXPECT_EQ(animal->getFrameCount(AnimalAnimation::walk), 8);
+    EXPECT_EQ(animal->getFrameCount(AnimalAnimation::idle), 4);
+    EXPECT_EQ(animal->getFrameCount(AnimalAnimation::eat), 6);
+    // Frame-major, direction-minor: idle starts after 8 walk frames x 4 views.
+    EXPECT_EQ(animal->getRelativeImage(AnimalAnimation::walk, 0, 0), 0u);
+    EXPECT_EQ(animal->getRelativeImage(AnimalAnimation::walk, 1, 3), 7u);
+    EXPECT_EQ(animal->getRelativeImage(AnimalAnimation::idle, 0, 1), 33u);
+    EXPECT_EQ(animal->getRelativeImage(AnimalAnimation::eat, 5, 2), 48u + 5 * 4 + 2);
+    // Frames wrap instead of reading past the animation.
+    EXPECT_EQ(animal->getRelativeImage(AnimalAnimation::idle, 4, 0), 32u);
+}
+
+TEST_F(ZooAnimalObject, RejectsMissingRequiredAnimation)
+{
+    auto root = Json::ReadFromFile(CommittedObjectJsonPath(kCapybaraObjectId));
+    root["properties"]["animations"].erase("eat");
+    const auto dir = std::filesystem::temp_directory_path() / "zoo-animal-object-missing-eat";
+    std::filesystem::create_directories(dir);
+    const auto path = (dir / "object.json").string();
+    Json::WriteToFile(path, root);
+
+    auto object = ObjectFactory::CreateObjectFromJsonFile(path, false);
+    std::filesystem::remove_all(dir);
+
+    EXPECT_EQ(object, nullptr);
+}
+
+TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)
+{
+    auto object = LoadCapybara(true);
+    ASSERT_NE(object, nullptr);
+    auto* animal = static_cast<AnimalObject*>(object.get());
+
+    constexpr uint32_t kExpected = (8 + 4 + 6) * AnimalObject::kNumViews;
+    EXPECT_EQ(animal->getRequiredImageCount(), kExpected);
+    EXPECT_EQ(animal->GetImageTable().GetCount(), kExpected);
+}
+
+TEST_F(ZooAnimalObject, RepositoryFindsInstalledCapybara)
+{
+    // The game loads species through the object repository (installed data), not the
+    // source tree. A stale or missing install fails here first.
+    auto& objectManager = context->GetObjectManager();
+    auto* object = objectManager.LoadObject(kCapybaraObjectId);
+    ASSERT_NE(object, nullptr);
+    EXPECT_EQ(object->GetObjectType(), ObjectType::animal);
+}

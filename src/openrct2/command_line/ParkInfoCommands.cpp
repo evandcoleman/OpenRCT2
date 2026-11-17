@@ -94,7 +94,7 @@ namespace OpenRCT2
             "Ride",          "SmallScenery",   "LargeScenery", "Walls",           "Banners",          "Paths",
             "PathAdditions", "SceneryGroup",   "ParkEntrance", "Water",           "ScenarioMeta",     "TerrainSurface",
             "TerrainEdge",   "Station",        "Music",        "FootpathSurface", "FootpathRailings", "Audio",
-            "PeepNames",     "PeepAnimations", "Climate",
+            "PeepNames",     "PeepAnimations", "Climate",      "Animal",
         };
         static_assert(kTypeToName.size() == static_cast<size_t>(ObjectType::count));
 
@@ -124,6 +124,7 @@ namespace OpenRCT2
                  ObjectType::peepNames,
                  ObjectType::peepAnimations,
                  ObjectType::climate,
+                 ObjectType::animal,
              })
         {
             auto& list = loadResult.RequiredObjects.GetList(objType);

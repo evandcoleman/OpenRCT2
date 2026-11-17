@@ -8,6 +8,7 @@ BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
 ART=art/zoo
 BUILD=build/zoo-art
 OBJECTS=data/zoo/objects
+TRUTH=test/tests/testdata/zoo/sprite-truth
 declare_ids() {
   case "$1" in
     capybara) echo zoo.animal.capybara ;;
@@ -34,6 +35,11 @@ for asset in $ASSETS; do
   "$BLENDER" -b "$ART/$asset.blend" -P tools/zoo-art/render_sprites.py -- \
     --spec "$ART/$asset.sprite.json" --out "$BUILD/$asset/" >/dev/null
   python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object "$ART/$asset.object.json" --out "$OBJECTS/$id/"
+  case "$id" in
+    zoo.animal.*)
+      # ground truth for the in-engine anchor test (test/tests/zoo/ZooSpriteAnchorTests.cpp)
+      python3 -I tools/zoo-art/export_sprite_truth.py "$BUILD/$asset/manifest.json" --out "$TRUTH/$id.json" ;;
+  esac
 done
 
 python3 -I tools/zoo-art/verify_sprites.py --objects "$OBJECTS" "$BUILD"/*/manifest.json

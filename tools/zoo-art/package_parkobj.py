@@ -3,7 +3,8 @@
   python3 -I tools/zoo-art/package_parkobj.py build/zoo-art/<asset>/ --object art/zoo/<asset>.object.json \
       --out data/zoo/objects/<id>/ [--zip]
 
-Each PNG is cropped to its opaque bbox (alpha >= 128, matching ImageImporter.cpp:377) and gets
+Each PNG is cropped to its opaque bbox (alpha >= 128, matching ImageImporter.cpp:377), quantised to the
+engine's StandardPalette (zoo_palette.py; the importer turns non-palette colours transparent) and gets
 x = -(anchorX - cropX), y = -(anchorY - cropY): the engine draws image pixel (i, j) at
 screen + (x + i, y + j), so pixel (anchorX, anchorY) of the render lands on the entity's screen point.
 Image order is frame-major, direction-minor per animation (index = offset + frame*dirs + dir), with the
@@ -19,6 +20,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zoo_common as zc  # noqa: E402
+import zoo_palette as zp  # noqa: E402
 
 SPEC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "zoo")
 
@@ -29,7 +31,8 @@ def crop(path, anchor):
     if bb is None:
         raise SystemExit(f"{path}: fully transparent image")
     x0, y0, x1, y1 = bb
-    cropped = [bytes(rows[y][x0 * 4:(x1 + 1) * 4]) for y in range(y0, y1 + 1)]
+    # Snap to the game palette: the engine drops any pixel that is not an exact palette colour.
+    cropped = [zp.quantise_row(bytes(rows[y][x0 * 4:(x1 + 1) * 4])) for y in range(y0, y1 + 1)]
     return (x1 - x0 + 1, y1 - y0 + 1, cropped), (-(anchor[0] - x0), -(anchor[1] - y0))
 
 

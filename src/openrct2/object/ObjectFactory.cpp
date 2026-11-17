@@ -25,6 +25,7 @@
 #include "../core/String.hpp"
 #include "../core/Zip.h"
 #include "../sawyer_coding/SawyerChunkReader.h"
+#include "../zoo/object/AnimalObject.h"
 #include "AudioObject.h"
 #include "BannerObject.h"
 #include "ClimateObject.h"
@@ -415,6 +416,9 @@ namespace OpenRCT2::ObjectFactory
             case ObjectType::climate:
                 result = std::make_unique<ClimateObject>();
                 break;
+            case ObjectType::animal:
+                result = std::make_unique<Zoo::AnimalObject>();
+                break;
             default:
                 throw std::runtime_error("Invalid object type");
         }
@@ -443,6 +447,7 @@ namespace OpenRCT2::ObjectFactory
         { "peep_names", ObjectType::peepNames },
         { "peep_animations", ObjectType::peepAnimations },
         { "climate", ObjectType::climate },
+        { "animal", ObjectType::animal },
     };
 
     std::unique_ptr<Object> CreateObjectFromZipFile(std::string_view path, bool loadImages)

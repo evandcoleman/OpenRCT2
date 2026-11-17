@@ -33,7 +33,9 @@ deterministic: a second run leaves `git status` clean.
 | `build_models.py` | Writes `art/zoo/<asset>.blend` (`Blender -b -P`). |
 | `render_sprites.py` | Fixed ortho camera, Workbench engine (hard alpha edge, no AA), footprint-marker pass, `manifest.json` with analytic geometry ground truth. `--calibrate` renders the cube. |
 | `verify_sprites.py` | Absolute checks; exit 1 on failure. |
-| `package_parkobj.py` | Crops to the opaque bbox, writes `x`/`y` offsets and `object.json`; `--zip` makes a `.parkobj`. |
+| `package_parkobj.py` | Crops to the opaque bbox, quantises to the game palette, writes `x`/`y` offsets and `object.json`; `--zip` makes a `.parkobj`. |
+| `zoo_palette.py` | Parses `StandardPalette` from `src/openrct2/drawing/ImageImporter.h` and snaps opaque pixels to its "normal" (non-special, non-remap) entries. |
+| `export_sprite_truth.py` | Writes per-image geometry ground truth (bbox, projected ground contacts) to `test/tests/testdata/zoo/sprite-truth/<id>.json` for the in-engine anchor test. |
 | `contact_sheet.py` | Draws each packaged frame at anchor + offset over the footprint diamond into `docs/zoo/screenshots/art-contact-sheet.png`. |
 | `art/zoo/<asset>.sprite.json`, `.object.json` | Render spec (animations, frame counts) and object template. |
 
@@ -58,8 +60,11 @@ deterministic: a second run leaves `git status` clean.
   edges with at most 1 px skew.
 - Bounds: `inferMaxAnimationDimensions` (`PeepAnimations.cpp:284`) draws into 200x200 around the anchor.
   The verifier asserts +/-100 px and no canvas clipping.
-- Palette: images stay RGBA and the engine quantises at load (`palette` unset gives `Palette::openRCT2`).
-  The quantised result cannot be checked outside the engine; the in-engine anchor test (PLAN 5.4 #2) does.
+- Palette: the engine imports object PNGs in `ImportMode::standard`, which turns any colour that is not an
+  exact `StandardPalette` entry transparent (`ImageImporter.cpp`, `CalculatePaletteIndex`). Packaging therefore
+  quantises to the palette's "normal" entries (D-503); remap ranges are excluded until recolour masks (M10).
+  `test/tests/zoo/ZooSpriteAnchorTests.cpp` loads the committed object in the engine and checks every image
+  against the exported geometry truth (PLAN 5.4 #2).
 
 ## What `verify_sprites.py` asserts (per image, tolerance 1 px)
 
@@ -78,7 +83,10 @@ ay-48..ay-16 and 32 px vertical edges. With the common wrong elevation of 26.565
 
 ## Notes for downstream steps
 
-- Capybara `price`, `walkSpeed` and similar values are placeholders until step 6 fixes the `AnimalObject`
-  schema. The pipeline only writes `offset`, `frameOffsets` and `images`.
+- `AnimalObject` (M1 step 6) reads `appeal` (0-100), `price` (raw money64), `walkSpeed` (world units per tick,
+  1-16), `foodDecayPer128Ticks`, `mealSize`, `hungryThreshold`, `footprint` and the `walk`/`idle`/`eat`
+  animations from the template; the pipeline only writes `offset`, `frameOffsets` and `images`.
+- The game finds zoo objects through the install step (`ninja -C build install` copies `data/zoo/objects/` to
+  `share/openrct2/object/zoo/`). Rerun it after packaging, before any in-game check (rebuild means reimport).
 - `"peepType": "zookeeper"` and the animation names `walking, watchRide, hanging, drowning,
   staffWatering` follow PLAN 5.3. The engine side (`animationPeepTypeMap`) is not in this tree yet.

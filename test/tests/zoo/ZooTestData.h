@@ -1,0 +1,28 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include <string>
+#include <string_view>
+
+#ifndef ZOO_SOURCE_DATA_DIR
+    #error "ZOO_SOURCE_DATA_DIR must point at the repository's data/zoo directory"
+#endif
+
+namespace OpenRCT2::ZooTest
+{
+    constexpr std::string_view kCapybaraObjectId = "zoo.animal.capybara";
+
+    // The committed (source tree) object.json of a zoo object, as the art pipeline wrote it.
+    inline std::string CommittedObjectJsonPath(std::string_view objectId)
+    {
+        return std::string(ZOO_SOURCE_DATA_DIR) + "/objects/" + std::string(objectId) + "/object.json";
+    }
+} // namespace OpenRCT2::ZooTest

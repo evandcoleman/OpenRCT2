@@ -7,7 +7,7 @@
   "properties": {
     "appeal": 40,
     "price": 4000,
-    "walkSpeed": 4,
+    "walkSpeed": 1,
     "foodDecayPer128Ticks": 1,
     "mealSize": 64,
     "hungryThreshold": 96,

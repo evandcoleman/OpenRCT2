@@ -46,13 +46,18 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SimModuleTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/FakeEnclosureMapView.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureDetectorTests.cpp"
-   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureRegistryTests.cpp")
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureRegistryTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTestData.h"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalObjectTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSpriteAnchorTests.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})
 add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)
 
 target_link_libraries(OpenRCT2Tests GTest::gtest GTest::gtest_main libopenrct2)
 target_include_directories(OpenRCT2Tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
+# Zoo tests read committed art-pipeline output straight from the source tree.
+target_compile_definitions(OpenRCT2Tests PRIVATE ZOO_SOURCE_DATA_DIR="${CMAKE_SOURCE_DIR}/data/zoo")
 set_target_properties(OpenRCT2Tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 gtest_discover_tests(OpenRCT2Tests
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}

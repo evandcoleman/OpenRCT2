@@ -1800,6 +1800,9 @@ enum : StringId
     STR_TRACK_DESIGN_INSTALLED_SUCCESSFULLY = 7082,
     STR_TRACK_DESIGN_ALREADY_INSTALLED = 7083,
 
+    // Zoo fork strings live at 7500+ so upstream additions never collide with them.
+    STR_OBJECT_SELECTION_ANIMALS = 7500,
+
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings
 };
