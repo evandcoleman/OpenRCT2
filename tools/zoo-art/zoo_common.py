@@ -128,3 +128,11 @@ def opaque_bbox(width, height, rows):
                 x0, x1 = min(x0, x), max(x1, x)
                 y0, y1 = min(y0, y), max(y1, y)
     return None if x1 < 0 else (x0, y0, x1, y1)
+
+
+def ordered_manifest_images(manifest):
+    """Images in packaged table order: per animation (manifest order), frame-major, direction-minor."""
+    anims = {}
+    for img in manifest["images"]:
+        anims.setdefault(img["anim"], {}).setdefault(img["frame"], {})[img["dir"]] = img
+    return [anims[a][f][d] for a in anims for f in sorted(anims[a]) for d in sorted(anims[a][f])]

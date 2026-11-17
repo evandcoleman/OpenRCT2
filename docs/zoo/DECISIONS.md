@@ -265,3 +265,21 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   `EntityList<Animal>` without touching the registry. Recompute is cheap (only existing enclosures are
   re-filled, at most once per tick), so marking dirty on every action avoids missing a nested wall removal
   inside some other action.
+
+- **D-201 (2026-11-16):** Sprites are rendered with Blender's Workbench engine (flat material colours, studio light, AA off,
+  `film_transparent`), not Eevee. — alternatives: Eevee as PLAN 5.2 says. — why: Workbench needs no GPU path in `-b` mode,
+  gives hard alpha edges and exact pixel geometry, and is deterministic. Toon shading can come back in M10.
+- **D-202 (2026-11-16):** The camera is fixed (azimuth 135°) and the model yaws by −90°·d to face engine direction d, instead of
+  rotating the camera per view. — alternatives: PLAN 5.1 camera azimuth 45°+90°k. — why: identical geometry, and it matches how
+  the engine indexes sprites (viewport rotation is added to the entity facing, `Paint.Peep.cpp`). Sprite d = entity facing
+  direction d (0 = −x).
+- **D-203 (2026-11-16):** The feet-on-ground check is `lowest model z ≈ 0` plus "sprite bbox equals the analytic projection of the
+  model vertices" plus "opaque pixel at each projected ground contact", not PLAN 5.4(b)'s "lowest opaque row == anchor row".
+  — alternatives: literal anchor-row check. — why: a foot at tile-local (x, y) projects to row (x+y)/2 below the anchor, so
+  the literal check fails for any animal not standing on the tile centre point. The replacement is still absolute (geometry
+  vs pixels). Pixel extents use ±1 px because no-AA centre sampling can drop a 1 px tip.
+- **D-204 (2026-11-16):** PNG I/O in the tooling is a small stdlib codec; Pillow is not installed. — alternatives: install Pillow,
+  use Blender's image API. — why: `python3 -I` verification must run anywhere without extra packages.
+- **D-205 (2026-11-16):** Fence M1 art is two images (`panel_x` = image 0, `panel_y` = image 1) anchored at tile-local (2,1) and
+  (0,0), matching the paint offsets in `Paint.Wall.cpp`, wall height 3 (24 units). — alternatives: full 6-image slope set.
+  — why: `isAllowedOnSlope: false` in M1.

@@ -1,0 +1,35 @@
+{
+  "id": "zoo.wall.fence_wood",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "properties": {
+    "price": 12,
+    "height": 3,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true
+  },
+  "images": [
+    {
+      "path": "images/fence_wood_panel_x_f00_d0.png",
+      "x": -31,
+      "y": -25
+    },
+    {
+      "path": "images/fence_wood_panel_y_f00_d0.png",
+      "x": -2,
+      "y": -24
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Wooden Fence"
+    }
+  }
+}

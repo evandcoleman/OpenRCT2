@@ -1,0 +1,104 @@
+"""Package rendered sprites into an open JSON object (object.json + images/*.png), optionally a .parkobj zip.
+
+  python3 -I tools/zoo-art/package_parkobj.py build/zoo-art/<asset>/ --object art/zoo/<asset>.object.json \
+      --out data/zoo/objects/<id>/ [--zip]
+
+Each PNG is cropped to its opaque bbox (alpha >= 128, matching ImageImporter.cpp:377) and gets
+x = -(anchorX - cropX), y = -(anchorY - cropY): the engine draws image pixel (i, j) at
+screen + (x + i, y + j), so pixel (anchorX, anchorY) of the render lands on the entity's screen point.
+Image order is frame-major, direction-minor per animation (index = offset + frame*dirs + dir), with the
+animation `offset` recorded in the object properties. Fails on any `$`-prefixed image reference.
+Output is deterministic (fixed PNG compression, sorted JSON keys only where the template defines them).
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zoo_common as zc  # noqa: E402
+
+SPEC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "zoo")
+
+
+def crop(path, anchor):
+    w, h, rows = zc.read_png(path)
+    bb = zc.opaque_bbox(w, h, rows)
+    if bb is None:
+        raise SystemExit(f"{path}: fully transparent image")
+    x0, y0, x1, y1 = bb
+    cropped = [bytes(rows[y][x0 * 4:(x1 + 1) * 4]) for y in range(y0, y1 + 1)]
+    return (x1 - x0 + 1, y1 - y0 + 1, cropped), (-(anchor[0] - x0), -(anchor[1] - y0))
+
+
+def ordered_images(manifest):
+    """Group images by animation preserving manifest order: {anim: {frame: {dir: img}}}."""
+    anims = {}
+    for img in manifest["images"]:
+        anims.setdefault(img["anim"], {}).setdefault(img["frame"], {})[img["dir"]] = img
+    return anims
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("render_dir")
+    ap.add_argument("--object", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--zip", action="store_true")
+    args = ap.parse_args()
+
+    manifest = json.load(open(os.path.join(args.render_dir, "manifest.json")))
+    obj = json.load(open(args.object))
+    anchor = tuple(manifest["anchorPx"])
+    anims = ordered_images(manifest)
+
+    img_dir = os.path.join(args.out, "images")
+    shutil.rmtree(img_dir, ignore_errors=True)
+    os.makedirs(img_dir)
+
+    entries, offsets = [], {}
+    for anim, frames in anims.items():
+        offsets[anim] = {"offset": len(entries), "frames": len(frames)}
+        for frame in sorted(frames):
+            for d in sorted(frames[frame]):
+                img = frames[frame][d]
+                (w, h, rows), (x, y) = crop(os.path.join(args.render_dir, img["file"]), anchor)
+                name = f"{manifest['asset']}_{anim}_f{frame:02d}_d{d}.png"
+                zc.write_png(os.path.join(img_dir, name), w, h, rows)
+                entries.append({"path": f"images/{name}", "x": x, "y": y})
+
+    obj["images"] = entries
+    kind = manifest["kind"]
+    props = obj.setdefault("properties", {})
+    if kind == "animal":
+        for slot, anim in (("walk", "walk"), ("idle", "idle"), ("eat", "eat")):
+            props["animations"][slot] = {"offset": offsets[anim]["offset"],
+                                         "frameOffsets": list(range(offsets[anim]["frames"]))}
+    elif kind == "peep":
+        group = obj["animationGroups"][0]["animations"]
+        for anim, info in offsets.items():
+            group[anim] = {"offset": info["offset"], "sequence": list(range(info["frames"]))}
+    # walls: images are in spec variant order (image 0 = panel_x, image 1 = panel_y); nothing to record.
+
+    text = json.dumps(obj, indent=2) + "\n"
+    if "$" in "".join(e["path"] for e in entries) or '"$' in text:
+        raise SystemExit("object contains a '$' image/object reference, which is forbidden for open objects")
+    with open(os.path.join(args.out, "object.json"), "w") as fh:
+        fh.write(text)
+    print(f"packaged {len(entries)} images -> {args.out}")
+
+    if args.zip:
+        zpath = os.path.join(os.path.dirname(os.path.normpath(args.out)), obj["id"] + ".parkobj")
+        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
+            fixed = (1980, 1, 1, 0, 0, 0)
+            for rel in ["object.json"] + sorted(e["path"] for e in entries):
+                info = zipfile.ZipInfo(rel, fixed)
+                info.compress_type = zipfile.ZIP_DEFLATED
+                with open(os.path.join(args.out, rel), "rb") as fh:
+                    zf.writestr(info, fh.read())
+        print(f"wrote {zpath}")
+
+
+main()

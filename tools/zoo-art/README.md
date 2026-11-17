@@ -1,0 +1,84 @@
+# zoo-art: Blender to open JSON objects
+
+Procedural placeholder art (capybara, zookeeper, wooden fence) rendered to the game's projection and
+packaged as repo-committed open objects under `data/zoo/objects/<id>/` (`object.json` + `images/*.png`,
+no `$RCT2` or `$G1` references). Design: `docs/zoo/PLAN.md` section 5, D-115, D-116 and D-2xx entries.
+
+Requirements: Blender (`/Applications/Blender.app`, override with `BLENDER=`) and `python3`. No Pillow:
+PNG I/O is stdlib (`zoo_common.py`).
+
+## One command
+
+```sh
+tools/zoo-art/make_all.sh                # calibrate, build .blend, render, package, verify, contact sheet
+SKIP_BUILD=1 tools/zoo-art/make_all.sh   # render from the committed .blend files
+```
+
+Verification only (after a render):
+
+```sh
+python3 -I tools/zoo-art/verify_sprites.py --calibrate                       # 1-tile cube vs analytic projection
+python3 -I tools/zoo-art/verify_sprites.py --objects data/zoo/objects build/zoo-art/*/manifest.json
+grep -r --include='*.json' '"\$' data/zoo/objects                            # must print nothing
+```
+
+On a loaded host wrap the batch: `heavy tools/zoo-art/make_all.sh` (about 7 s unloaded). Output is
+deterministic: a second run leaves `git status` clean.
+
+## Files
+
+| File | Role |
+|---|---|
+| `models/<asset>.py` | `build()` creates the model in game units (1 unit = 1 px high, 32 = 1 tile). `pose(objs, anim, frame, frames)` poses it. |
+| `build_models.py` | Writes `art/zoo/<asset>.blend` (`Blender -b -P`). |
+| `render_sprites.py` | Fixed ortho camera, Workbench engine (hard alpha edge, no AA), footprint-marker pass, `manifest.json` with analytic geometry ground truth. `--calibrate` renders the cube. |
+| `verify_sprites.py` | Absolute checks; exit 1 on failure. |
+| `package_parkobj.py` | Crops to the opaque bbox, writes `x`/`y` offsets and `object.json`; `--zip` makes a `.parkobj`. |
+| `contact_sheet.py` | Draws each packaged frame at anchor + offset over the footprint diamond into `docs/zoo/screenshots/art-contact-sheet.png`. |
+| `art/zoo/<asset>.sprite.json`, `.object.json` | Render spec (animations, frame counts) and object template. |
+
+## Conventions (verified in source)
+
+- Projection: `screen = (y - x, ((x + y) >> 1) - z)`, `Viewport.cpp:1919` (`Translate3DTo2DWithZ`).
+  Camera: ortho, elevation 30 deg, azimuth 135 deg (view direction (-1,-1)), model Z scaled by
+  sqrt(2/3), `ortho_scale = W*sqrt(2)/64`. Renders are 128x128 and the anchor world point projects to the
+  corner of pixel (64,64).
+- Directions: sprite index `d` shows the entity facing engine direction `d` (0 = -x, 1 = +y, 2 = +x,
+  3 = -y). The model yaws by -90 deg * d while the camera stays fixed. The engine adds the viewport
+  rotation to the facing before choosing `d` (`Paint.Peep.cpp:33-39`, `Duck.cpp`).
+- Order: `index = offset + frame*4 + dir` (frame-major, direction-minor). Peep `hanging` is direction
+  independent (`Paint.Peep.cpp` adds no direction term), so it has 1 image per frame.
+- Offsets: peeps and animals are painted at the entity position with offset `{0,0,z}`
+  (`Paint.Staff.cpp:37`, `Paint.Duck.cpp:29`), so anchor = projected feet point. `x = -(anchorX - cropX)`,
+  `y = -(anchorY - cropY)` per `ImageImporter.cpp:443-460`. Alpha < 128 is transparent
+  (`ImageImporter.cpp:377`).
+- Walls (`Paint.Wall.cpp:175-280`): flat non-door walls use image 0 for directions 1 and 3 (edge along x)
+  and image 1 for directions 0 and 2 (edge along y). They are drawn at tile-local offsets (2,1), (1,31),
+  (0,0) and (31,0). Anchors are `panel_x` = (2,1) and `panel_y` = (0,0), so one pair serves all four
+  edges with at most 1 px skew.
+- Bounds: `inferMaxAnimationDimensions` (`PeepAnimations.cpp:284`) draws into 200x200 around the anchor.
+  The verifier asserts +/-100 px and no canvas clipping.
+- Palette: images stay RGBA and the engine quantises at load (`palette` unset gives `Palette::openRCT2`).
+  The quantised result cannot be checked outside the engine; the in-engine anchor test (PLAN 5.4 #2) does.
+
+## What `verify_sprites.py` asserts (per image, tolerance 1 px)
+
+1. The footprint marker (flat 1-tile quad rendered through the same camera) has diamond edges equal to
+   the analytic projection of the tile corners relative to the anchor.
+2. The sprite bbox equals the analytic projection of the model's vertices (from geometry, not the render),
+   relative to the manifest anchor.
+3. Lowest model z is within 0.6 units of the ground. Every ground-contact vertex is inside the footprint
+   and has an opaque pixel at its projected position.
+4. Centroid step between consecutive frames is at most 1 px (idle, eat) or 3 px (walk).
+5. Packaged object: images drawn at `anchor + (x, y)` reproduce the same analytic bbox, with no `$`
+   references.
+
+Calibration (`--calibrate`) runs first: a 32x32x32-unit cube must give a 64x32 top diamond at rows
+ay-48..ay-16 and 32 px vertical edges. With the common wrong elevation of 26.565 deg it fails.
+
+## Notes for downstream steps
+
+- Capybara `price`, `walkSpeed` and similar values are placeholders until step 6 fixes the `AnimalObject`
+  schema. The pipeline only writes `offset`, `frameOffsets` and `images`.
+- `"peepType": "zookeeper"` and the animation names `walking, watchRide, hanging, drowning,
+  staffWatering` follow PLAN 5.3. The engine side (`animationPeepTypeMap`) is not in this tree yet.

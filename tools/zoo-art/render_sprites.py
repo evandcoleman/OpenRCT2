@@ -92,6 +92,26 @@ def build_rig(model_root):
     return zs, yaw
 
 
+def geometry_stats(anchor_world, anchor_px):
+    """Ground truth from the model geometry itself (not from the render): the analytic screen bbox of
+    every visible vertex, the lowest world z, and the ground-contact vertices projected to pixels."""
+    bpy.context.view_layer.update()
+    pts = []
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.hide_render or o.name == "marker":
+            continue
+        mw = o.matrix_world
+        for v in o.data.vertices:
+            w = mw @ v.co
+            pts.append((w.x * 32.0 - anchor_world[0], w.y * 32.0 - anchor_world[1], w.z / Z_SCALE * 32.0))
+    z_min = min(p[2] for p in pts)
+    proj = [zc.project(x, y, z) for x, y, z in pts]
+    bbox = [min(q[0] for q in proj), min(q[1] for q in proj), max(q[0] for q in proj), max(q[1] for q in proj)]
+    contacts = sorted({(round(x, 3), round(y, 3)) for x, y, z in pts if z <= z_min + 0.01 and z <= 0.5})
+    return {"bboxRel": bbox, "zMin": z_min,  # relative to the anchor, so the verifier adds the manifest anchor
+            "contactsWorld": [list(c) for c in contacts]}
+
+
 def render_to(path):
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -198,7 +218,8 @@ def run_asset(spec_path, out):
             fname = f"{vname}.png"
             render_to(os.path.join(out, fname))
             manifest["images"].append({"file": fname, "anim": vname, "frame": 0, "dir": 0,
-                                       "anchorWorld": list(aw), "marker": vi})
+                                       "anchorWorld": list(aw), "marker": vi,
+                                       "geometry": geometry_stats(aw, anchor_px)})
     else:
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
         aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
@@ -210,7 +231,8 @@ def run_asset(spec_path, out):
                     fname = f"{anim}_f{frame:02d}_d{d}.png"
                     render_to(os.path.join(out, fname))
                     manifest["images"].append({"file": fname, "anim": anim, "frame": frame, "dir": d,
-                                               "anchorWorld": list(aw), "marker": 0})
+                                               "anchorWorld": list(aw), "marker": 0,
+                                               "geometry": geometry_stats(aw, anchor_px)})
     manifest["zScale"] = Z_SCALE
     with open(os.path.join(out, "manifest.json"), "w") as fh:
         json.dump(manifest, fh, indent=2)

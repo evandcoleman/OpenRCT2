@@ -1,0 +1,18 @@
+{
+  "id": "zoo.peep_animations.zookeeper",
+  "authors": ["Blackpaw Studio"],
+  "version": "1.0",
+  "sourceGame": ["custom"],
+  "objectType": "peep_animations",
+  "properties": {
+    "peepType": "zookeeper",
+    "noRandomPlacement": true
+  },
+  "animationGroups": [
+    { "scriptName": "zoo.peep_animations.zookeeper", "animations": {} }
+  ],
+  "images": [],
+  "strings": {
+    "name": { "en-GB": "Zookeeper" }
+  }
+}

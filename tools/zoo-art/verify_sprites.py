@@ -120,35 +120,24 @@ def sprite_checks(manifest_dir, manifest, img, tag):
     check(bb[0] >= 0 and bb[1] >= 0 and bb[2] < w and bb[3] < h and
           not (bb[0] == 0 or bb[1] == 0 or bb[2] == w - 1 or bb[3] == h - 1), f"{tag}: sprite touches the canvas edge (clipped)")
     check(max(ax - bb[0], bb[2] + 1 - ax, ay - bb[1], bb[3] + 1 - ay) <= 100, f"{tag}: sprite exceeds the +/-100 px bounds window")
+    geo = img["geometry"]
+    # silhouette bbox must equal the analytic projection of the model's vertices (+-1 px)
+    gx0, gy0, gx1, gy1 = (ax + geo["bboxRel"][0], ay + geo["bboxRel"][1], ax + geo["bboxRel"][2], ay + geo["bboxRel"][3])
+    check(near(bb[0], gx0) and near(bb[1], gy0) and near(bb[2] + 1, gx1) and near(bb[3] + 1, gy1),
+          f"{tag}: sprite bbox ({bb[0]},{bb[1]},{bb[2] + 1},{bb[3] + 1}) != analytic ({gx0:.1f},{gy0:.1f},{gx1:.1f},{gy1:.1f})")
+    # feet on the ground: lowest model z within 0.6 units of the footprint plane (not floating, not sunk)
+    check(abs(geo["zMin"]) <= 0.6, f"{tag}: lowest model z {geo['zMin']:.2f} is not on the ground plane")
+    half_w, half_h = manifest["footprintTiles"][0] * 16.0, manifest["footprintTiles"][1] * 16.0
     if manifest["kind"] in ("animal", "peep"):
-        # (b) feet on the ground: lowest opaque row == anchor row (within 1 px)
-        check(near(bb[3] + 1, ay), f"{tag}: lowest opaque row {bb[3] + 1} != anchor row {ay}")
-        # contact pixels (bottom-most opaque row) lie inside the projected footprint diamond
-        top, right, bottom, left = corners
-        cx, cy = ax, ay
-        bottom_row = bb[3]
-        for x in range(w):
-            if rows[bottom_row][x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN:
-                px, py = x + 0.5, bottom_row + 0.5
-                inside = abs(px - cx) / 32.0 + abs(py - cy) / 16.0 <= 1.0 + 1.0 / 16
-                check(inside, f"{tag}: contact pixel ({x},{bottom_row}) outside footprint diamond")
-                break
-    elif manifest["kind"] == "wall":
-        # the panel must sit on the tile edge: its lowest pixels (z=0 footprint of the panel) must lie on
-        # the edge line from the anchor tile point; edge is axis-aligned in world space.
-        aw = img["anchorWorld"]
-        along_x = img["anim"] == "panel_x"
-        p0 = (0.0, -16.0) if along_x else (-16.0, 0.0)  # centred coords of edge start relative to y or x edge
-        # edge endpoints in centred world coords
-        e0, e1 = ((-16, -16), (16, -16)) if along_x else ((-16, -16), (-16, 16))
-        a = zc.project(aw[0], aw[1], 0.0)
-        px0 = (ax + zc.project(*e0)[0] - a[0], ay + zc.project(*e0)[1] - a[1])
-        px1 = (ax + zc.project(*e1)[0] - a[0], ay + zc.project(*e1)[1] - a[1])
-        left, right = (px0, px1) if px0[0] < px1[0] else (px1, px0)
-        check(near(bb[0], left[0], 2.0) and near(bb[2] + 1, right[0], 2.0), f"{tag}: panel x extent {bb[0]}..{bb[2] + 1} != edge {left[0]:.1f}..{right[0]:.1f}")
-        # lowest opaque pixel sits on the edge line (+ panel thickness of 2 units ~ 1px)
-        low_x = max(range(w), key=lambda x: -1 if rows[bb[3]][x * 4 + 3] < zc.ALPHA_OPAQUE_MIN else 1)
-        check(near(bb[3] + 1, max(left[1], right[1]) + 1.0, 1.5), f"{tag}: panel lowest row {bb[3] + 1} != edge bottom {max(left[1], right[1]):.1f}")
+        for cwx, cwy in geo["contactsWorld"]:
+            cpx, cpy = ax + zc.project(cwx, cwy, 0.0)[0], ay + zc.project(cwx, cwy, 0.0)[1]
+            # contact verts lie inside the footprint tile (world, centred on the tile)
+            check(abs(cwx) <= half_w + 0.01 and abs(cwy) <= half_h + 0.01, f"{tag}: contact ({cwx:.1f},{cwy:.1f}) outside footprint")
+            # ... and the sprite has opaque pixels where those contacts project (within 1 px)
+            hit = any(0 <= int(cpx) + dx < w and 0 <= int(cpy) + dy < h and
+                      rows[int(cpy) + dy][(int(cpx) + dx) * 4 + 3] >= zc.ALPHA_OPAQUE_MIN
+                      for dx in (-1, 0, 1) for dy in (-2, -1, 0, 1))
+            check(hit, f"{tag}: no opaque pixel at projected ground contact ({cpx:.1f},{cpy:.1f})")
     # weighted centroid, anchor relative
     sx = sy = n = 0
     for y, row in enumerate(rows):
@@ -160,7 +149,31 @@ def sprite_checks(manifest_dir, manifest, img, tag):
     return (sx / n - ax, sy / n - ay)
 
 
-def verify_manifest(path):
+def verify_package(object_dir, manifest):
+    """Check the packaged object as the engine reads it: draw each cropped image at anchor + (x, y) and
+    compare its footprint with the analytic projection of the model geometry (+-1 px)."""
+    name = manifest["asset"]
+    obj = json.load(open(os.path.join(object_dir, "object.json")))
+    imgs = zc.ordered_manifest_images(manifest)
+    check(len(obj["images"]) == len(imgs), f"{name} package: {len(obj['images'])} images != {len(imgs)} rendered")
+    text = open(os.path.join(object_dir, "object.json")).read()
+    check('"$' not in text, f"{name} package: contains a $-prefixed reference")
+    ax, ay = manifest["anchorPx"]
+    for entry, img in zip(obj["images"], imgs):
+        w, h, rows = zc.read_png(os.path.join(object_dir, entry["path"]))
+        gx0, gy0, gx1, gy1 = (ax + img["geometry"]["bboxRel"][0], ay + img["geometry"]["bboxRel"][1],
+                              ax + img["geometry"]["bboxRel"][2], ay + img["geometry"]["bboxRel"][3])
+        # engine: image pixel (i, j) is drawn at anchor + (x + i, y + j) relative to the render's anchor pixel
+        px0, py0 = ax + entry["x"], ay + entry["y"]
+        tag = f"{name} package/{entry['path']}"
+        check(near(px0, gx0) and near(py0, gy0) and near(px0 + w, gx1) and near(py0 + h, gy1),
+              f"{tag}: drawn extent ({px0},{py0},{px0 + w},{py0 + h}) != analytic ({gx0:.1f},{gy0:.1f},{gx1:.1f},{gy1:.1f})")
+        if manifest["kind"] in ("animal", "peep"):
+            check(near(py0 + h, ay + img["geometry"]["bboxRel"][3]) , f"{tag}: feet row mismatch")
+    print(f"{name}: package {object_dir}: {len(obj['images'])} images checked")
+
+
+def verify_manifest(path, object_dir=None):
     manifest = json.load(open(path))
     if manifest.get("kind") == "calibration":
         check_calibration(os.path.join(os.path.dirname(path), manifest["cube"]))
@@ -185,17 +198,26 @@ def verify_manifest(path):
             step = max(abs(frames[f0][0] - frames[f1][0]), abs(frames[f0][1] - frames[f1][1]))
             check(step <= limit, f"{name}/{anim} dir{d}: centroid jumps {step:.2f}px between frames {f0}->{f1} (limit {limit})")
     print(f"{name}: {len(manifest['images'])} images, {len(manifest['markers'])} markers checked")
+    if object_dir:
+        verify_package(object_dir, manifest)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("--objects", default=None,
+                    help="root dir of packaged objects; also verify data/zoo/objects/<id> for each manifest")
     ap.add_argument("manifests", nargs="*")
     args = ap.parse_args()
     if args.calibrate:
         check_calibration(run_calibration_render())
     for m in args.manifests:
-        verify_manifest(m)
+        object_dir = None
+        if args.objects:
+            asset = os.path.basename(os.path.dirname(os.path.abspath(m)))
+            ids = {"capybara": "zoo.animal.capybara", "zookeeper": "zoo.peep_animations.zookeeper", "fence_wood": "zoo.wall.fence_wood"}
+            object_dir = os.path.join(args.objects, ids[asset]) if asset in ids else None
+        verify_manifest(m, object_dir)
     if FAILURES:
         print(f"{len(FAILURES)} check(s) failed")
         sys.exit(1)

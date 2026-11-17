@@ -1,0 +1,22 @@
+{
+  "id": "zoo.animal.capybara",
+  "authors": ["Blackpaw Studio"],
+  "version": "1.0",
+  "sourceGame": ["custom"],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 40,
+    "price": 4000,
+    "walkSpeed": 4,
+    "foodDecayPer128Ticks": 1,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "footprint": [1, 1],
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": { "en-GB": "Capybara" },
+    "description": { "en-GB": "A calm, sociable rodent that loves to graze." }
+  }
+}
