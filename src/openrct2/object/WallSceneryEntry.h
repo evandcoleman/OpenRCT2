@@ -55,5 +55,8 @@ namespace OpenRCT2
         money64 price;
         ObjectEntryIndex scenery_tab_id;
         uint8_t scrolling_mode;
+        // How strong a barrier the wall is for module simulations (zoo: which animals it holds in).
+        // 0 = no barrier. Objects without the property get 1, or 0 for doors.
+        uint8_t barrierStrength;
     };
 } // namespace OpenRCT2

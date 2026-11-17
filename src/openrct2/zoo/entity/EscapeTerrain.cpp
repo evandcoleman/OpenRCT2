@@ -15,9 +15,11 @@
 
 namespace OpenRCT2::Zoo
 {
-    bool CanEscapeeStep(const IEnclosureMapView& map, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction)
+    bool CanEscapeeStep(
+        const IEnclosureMapView& map, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction,
+        uint8_t barrierStrength)
     {
-        if (!map.isValid(to) || !map.isInPark(to) || IsEdgeBlocked(map, from, direction))
+        if (!map.isValid(to) || !map.isInPark(to) || IsEdgeBlocked(map, from, direction, kAnimalClearance, barrierStrength))
             return false;
         if (std::abs(map.surfaceZ(to) - map.surfaceZ(from)) > kEscapeMaxClimb)
             return false;

@@ -26,14 +26,14 @@ namespace OpenRCT2::Zoo
         constexpr int32_t kLandStep = 2 * kCoordsZStep; // one land height step in world z
     }
 
-    bool IsNonDoorWall(const WallElement& wall)
+    uint8_t WallBarrierStrength(const WallElement& wall)
     {
         const auto* entry = wall.getEntry();
-        return entry == nullptr || !entry->flags.has(WallSceneryFlag::isDoor);
+        return entry == nullptr ? 1 : entry->barrierStrength;
     }
 
-    EnclosureMapView::EnclosureMapView(BarrierPredicate isBarrier)
-        : _isBarrier(std::move(isBarrier))
+    EnclosureMapView::EnclosureMapView(BarrierStrengthOf strengthOf)
+        : _strengthOf(std::move(strengthOf))
     {
     }
 
@@ -113,9 +113,12 @@ namespace OpenRCT2::Zoo
         std::vector<BarrierWall> result;
         for (const auto* wall : TileElementsView<WallElement>(tile))
         {
-            if (wall->isGhost() || !_isBarrier(*wall))
+            if (wall->isGhost())
                 continue;
-            result.push_back({ wall->getDirection(), wall->getBaseZ(), wall->getClearanceZ() });
+            const auto strength = _strengthOf(*wall);
+            if (strength == 0)
+                continue;
+            result.push_back({ wall->getDirection(), wall->getBaseZ(), wall->getClearanceZ(), strength });
         }
         return result;
     }

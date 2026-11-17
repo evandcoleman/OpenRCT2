@@ -38,6 +38,14 @@ namespace OpenRCT2::Zoo
         auto region = DetectRegion(map, tile, options);
         if (!region.enclosed)
             return { false, NotEnclosedMessage(map, tile, region.reason), kStringIdNone, {} };
+        // A fence weaker than the species needs is open to it: it would walk straight out (D-1406).
+        if (species.species != nullptr && species.species->barrierStrength > options.minBarrierStrength)
+        {
+            auto strong = options;
+            strong.minBarrierStrength = species.species->barrierStrength;
+            if (!DetectRegion(map, tile, strong).enclosed)
+                return { false, StringId{ STR_ZOO_FENCE_TOO_WEAK }, kStringIdNone, {} };
+        }
         const bool clashes = species.species != nullptr
             && std::any_of(species.residents.begin(), species.residents.end(), [&species](const HabitatPreferences* resident) {
                    return resident != nullptr && !AreCompatible(*species.species, *resident);

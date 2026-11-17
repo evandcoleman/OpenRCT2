@@ -18,10 +18,38 @@
 #include "../interface/ScreenCoords.hpp"
 #include "../localisation/Language.h"
 
+#include <algorithm>
+#include <limits>
+
 namespace OpenRCT2
 {
     static constexpr uint8_t kFlags2DoorSoundMask = 0b0110;
     static constexpr uint8_t kFlags2DoorSoundShift = 1;
+
+    namespace
+    {
+        constexpr int64_t kMaxBarrierStrength = std::numeric_limits<uint8_t>::max();
+
+        uint8_t DefaultBarrierStrength(WallSceneryFlags flags)
+        {
+            return flags.has(WallSceneryFlag::isDoor) ? 0 : 1;
+        }
+
+        // properties.barrierStrength: a number clamped to 0..255; absent or not a number keeps the default.
+        uint8_t ReadBarrierStrength(IReadObjectContext* context, const json_t& properties, WallSceneryFlags flags)
+        {
+            const auto it = properties.find("barrierStrength");
+            if (it == properties.end())
+                return DefaultBarrierStrength(flags);
+            if (!it->is_number())
+            {
+                context->LogWarning(ObjectError::invalidProperty, "barrierStrength must be a number.");
+                return DefaultBarrierStrength(flags);
+            }
+            const auto value = it->is_number_float() ? static_cast<int64_t>(it->get<double>()) : it->get<int64_t>();
+            return static_cast<uint8_t>(std::clamp<int64_t>(value, 0, kMaxBarrierStrength));
+        }
+    } // namespace
 
     void WallObject::ReadLegacy(IReadObjectContext* context, IStream* stream)
     {
@@ -38,6 +66,7 @@ namespace OpenRCT2
         _legacyType.scenery_tab_id = kObjectEntryIndexNull;
         stream->Seek(1, STREAM_SEEK_CURRENT);
         _legacyType.scrolling_mode = stream->ReadValue<uint8_t>();
+        _legacyType.barrierStrength = DefaultBarrierStrength(_legacyType.flags);
 
         GetStringTable().Read(context, stream, ObjectStringID::name);
 
@@ -154,6 +183,8 @@ namespace OpenRCT2
                     _legacyType.flags2.set(WallSceneryFlag2::disablePrimaryColour);
                 }
             }
+
+            _legacyType.barrierStrength = ReadBarrierStrength(context, properties, _legacyType.flags);
 
             // Door sound
             auto jDoorSound = properties["doorSound"];

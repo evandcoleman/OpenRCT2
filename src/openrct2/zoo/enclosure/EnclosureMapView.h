@@ -20,10 +20,11 @@ namespace OpenRCT2
 
 namespace OpenRCT2::Zoo
 {
-    // Decides whether a wall keeps animals in. M1: any wall that is not a door.
-    using BarrierPredicate = std::function<bool(const WallElement&)>;
+    // How strongly a wall keeps animals in; 0 means not at all (D-1406).
+    using BarrierStrengthOf = std::function<uint8_t(const WallElement&)>;
 
-    bool IsNonDoorWall(const WallElement& wall);
+    // The wall object's barrierStrength. A wall whose object is missing counts as 1 (M1: any non-door wall).
+    uint8_t WallBarrierStrength(const WallElement& wall);
 
     /**
      * IEnclosureMapView over the live tile elements of the current map. Ghost
@@ -32,7 +33,7 @@ namespace OpenRCT2::Zoo
     class EnclosureMapView final : public IEnclosureMapView
     {
     public:
-        explicit EnclosureMapView(BarrierPredicate isBarrier = IsNonDoorWall);
+        explicit EnclosureMapView(BarrierStrengthOf strengthOf = WallBarrierStrength);
 
         [[nodiscard]] bool isValid(const TileCoordsXY& tile) const override;
         [[nodiscard]] bool isInPark(const TileCoordsXY& tile) const override;
@@ -42,6 +43,6 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] std::vector<BarrierWall> barriers(const TileCoordsXY& tile) const override;
 
     private:
-        BarrierPredicate _isBarrier;
+        BarrierStrengthOf _strengthOf;
     };
 } // namespace OpenRCT2::Zoo

@@ -17,12 +17,14 @@
 
 namespace OpenRCT2::Zoo
 {
-    // A wall the view counts as an animal barrier. Heights are world z units.
+    // A wall that can hold animals in. Heights are world z units. `strength` is the wall object's
+    // barrierStrength: it holds species whose requirement is at most that (D-1406).
     struct BarrierWall
     {
         Direction edge{};
         int32_t baseZ{};
         int32_t clearanceZ{};
+        uint8_t strength{ 1 };
     };
 
     // What occupies a tile, as far as enclosure detection cares.
@@ -56,6 +58,7 @@ namespace OpenRCT2::Zoo
         // slope: +16 for a raised or sloped edge, +32 at a steep corner). Valid tiles only.
         [[nodiscard]] virtual int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const = 0;
         [[nodiscard]] virtual TileContents contents(const TileCoordsXY& tile) const = 0;
+        // Walls with a barrier strength of at least 1 on the tile.
         [[nodiscard]] virtual std::vector<BarrierWall> barriers(const TileCoordsXY& tile) const = 0;
     };
 } // namespace OpenRCT2::Zoo

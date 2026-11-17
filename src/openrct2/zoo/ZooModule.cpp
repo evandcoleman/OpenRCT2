@@ -21,6 +21,7 @@
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
 #include "actions/AnimalRemoveAction.h"
+#include "enclosure/BarrierSecurity.h"
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
@@ -47,10 +48,20 @@ namespace OpenRCT2::Zoo
 
             std::vector<Animal*> animals;
             std::vector<Occupant> occupants;
+            std::vector<uint8_t> strengths;
             for (auto* animal : EntityList<Animal>())
             {
                 animals.push_back(animal);
-                occupants.push_back({ animal->enclosure, TileCoordsXY{ CoordsXY{ animal->x, animal->y } } });
+                const TileCoordsXY tile{ CoordsXY{ animal->x, animal->y } };
+                // An unhoused animal still standing in a pen (its fence too weak for it, D-1406) speaks
+                // for that pen, so the pen keeps its id rather than being re-created each recompute.
+                const auto previous = animal->enclosure.IsNull()
+                    ? zoo.enclosures.findByTile(tile).value_or(EnclosureId::GetNull())
+                    : animal->enclosure;
+                occupants.push_back({ previous, tile });
+                const auto* species = speciesLookup(animal->speciesIndex);
+                strengths.push_back(
+                    species == nullptr ? kMinAnimalBarrierStrength : species->getSpecies().habitat.barrierStrength);
             }
             if (zoo.enclosures.all().empty() && occupants.empty())
             {
@@ -60,7 +71,8 @@ namespace OpenRCT2::Zoo
             }
 
             const EnclosureMapView map;
-            const auto assignment = zoo.enclosures.recompute(map, occupants);
+            const auto assignment = UnhouseWhereBarriersAreTooWeak(
+                map, zoo.enclosures, zoo.enclosures.recompute(map, occupants), strengths);
             for (size_t i = 0; i < animals.size(); i++)
                 animals[i]->enclosure = assignment[i];
 

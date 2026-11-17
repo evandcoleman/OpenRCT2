@@ -39,10 +39,12 @@ namespace OpenRCT2::Zoo
             return wall.edge == edge && wall.baseZ < bandHigh && wall.clearanceZ > bandLow;
         }
 
-        bool AnyWallOnEdge(const std::vector<BarrierWall>& walls, Direction edge, int32_t bandLow, int32_t bandHigh)
+        bool AnyWallOnEdge(
+            const std::vector<BarrierWall>& walls, Direction edge, int32_t bandLow, int32_t bandHigh, uint8_t minStrength)
         {
+            const auto required = std::max(minStrength, kMinAnimalBarrierStrength);
             return std::any_of(walls.begin(), walls.end(), [&](const BarrierWall& wall) {
-                return WallOverlapsBand(wall, edge, bandLow, bandHigh);
+                return wall.strength >= required && WallOverlapsBand(wall, edge, bandLow, bandHigh);
             });
         }
 
@@ -96,7 +98,9 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    bool IsEdgeBlocked(const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction, int32_t animalClearance)
+    bool IsEdgeBlocked(
+        const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction, int32_t animalClearance,
+        uint8_t minStrength)
     {
         const auto to = Neighbour(from, direction);
         const bool toValid = view.isValid(to);
@@ -109,9 +113,9 @@ namespace OpenRCT2::Zoo
         const auto bandLow = std::min(surfaceFrom, surfaceTo);
         const auto bandHigh = std::max(edgeTopFrom, edgeTopTo) + animalClearance;
 
-        if (AnyWallOnEdge(view.barriers(from), direction, bandLow, bandHigh))
+        if (AnyWallOnEdge(view.barriers(from), direction, bandLow, bandHigh, minStrength))
             return true;
-        return toValid && AnyWallOnEdge(view.barriers(to), DirectionReverse(direction), bandLow, bandHigh);
+        return toValid && AnyWallOnEdge(view.barriers(to), DirectionReverse(direction), bandLow, bandHigh, minStrength);
     }
 
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
@@ -127,7 +131,7 @@ namespace OpenRCT2::Zoo
             frontier.pop_front();
             for (Direction d = 0; d < kNumOrthogonalDirections; d++)
             {
-                if (IsEdgeBlocked(view, tile, d, options.animalClearance))
+                if (IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength))
                     continue;
                 const auto next = Neighbour(tile, d);
                 if (region.contains(next))

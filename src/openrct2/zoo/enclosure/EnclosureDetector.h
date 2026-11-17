@@ -20,11 +20,15 @@ namespace OpenRCT2::Zoo
     // Height above the ground band a barrier must reach into to stop an animal (2 z steps).
     constexpr int32_t kAnimalClearance = 2 * kCoordsZStep;
     constexpr size_t kDefaultMaxEnclosureTiles = 1024;
+    // The weakest barrier that holds any animal; species may need more (HabitatPreferences::barrierStrength).
+    constexpr uint8_t kMinAnimalBarrierStrength = 1;
 
     struct DetectorOptions
     {
         size_t maxTiles = kDefaultMaxEnclosureTiles;
         int32_t animalClearance = kAnimalClearance;
+        // Walls weaker than this are open edges (D-1406).
+        uint8_t minBarrierStrength = kMinAnimalBarrierStrength;
     };
 
     enum class RegionReason : uint8_t
@@ -72,11 +76,11 @@ namespace OpenRCT2::Zoo
     /**
      * True if a barrier wall stands on the edge between `from` and its neighbour in
      * `direction`, on either tile's side of that edge, overlapping the ground band
-     * [min(surface from, surface to), max(...) + animalClearance).
+     * [min(surface from, surface to), max(...) + animalClearance), with at least `minStrength`.
      */
     bool IsEdgeBlocked(
         const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction,
-        int32_t animalClearance = kAnimalClearance);
+        int32_t animalClearance = kAnimalClearance, uint8_t minStrength = kMinAnimalBarrierStrength);
 
     /**
      * Flood-fills from `seed` across unblocked edges. The region is enclosed only if

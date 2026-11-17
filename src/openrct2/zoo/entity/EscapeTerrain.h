@@ -10,7 +10,7 @@
 #pragma once
 
 #include "../../world/Location.hpp"
-#include "../enclosure/IEnclosureMapView.h"
+#include "../enclosure/EnclosureDetector.h"
 
 #include <cstdint>
 
@@ -23,8 +23,10 @@ namespace OpenRCT2::Zoo
      * Whether an escaped animal may step from `from` onto its neighbour `to` (D-1006, D-1012): the tile
      * is in the park, no barrier blocks the edge, the ground is within the climb limit, the water is
      * no deeper than it, and nothing built stands there (ride track, stations and stalls, entrances,
-     * large scenery). Ground-level footpaths stay walkable.
+     * large scenery). Ground-level footpaths stay walkable. Walls weaker than `barrierStrength` (the
+     * species' requirement) do not stop it (D-1406).
      */
     [[nodiscard]] bool CanEscapeeStep(
-        const IEnclosureMapView& map, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction);
+        const IEnclosureMapView& map, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction,
+        uint8_t barrierStrength = kMinAnimalBarrierStrength);
 } // namespace OpenRCT2::Zoo

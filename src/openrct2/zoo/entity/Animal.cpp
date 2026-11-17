@@ -287,7 +287,7 @@ namespace OpenRCT2::Zoo
     bool Animal::canStepFree(
         const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const
     {
-        return CanEscapeeStep(env.map, from, to, direction);
+        return CanEscapeeStep(env.map, from, to, direction, env.species->getSpecies().habitat.barrierStrength);
     }
 
     WalkResult Animal::walkToward(const AnimalEnvironment& env, const CoordsXY& target)

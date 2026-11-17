@@ -40,25 +40,31 @@ namespace OpenRCT2::ZooTest
         }
 
         // Like WallPlaceAction at ground level: on a raised edge the wall starts at the edge top.
-        FakeEnclosureMapView& wall(const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0)
+        FakeEnclosureMapView& wall(const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0, uint8_t strength = 1)
         {
             const auto base = edgeTopZ(tile, edge) + baseOffset;
-            _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight });
+            _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight, strength });
+            return *this;
+        }
+
+        FakeEnclosureMapView& clearWalls(const TileCoordsXY& tile)
+        {
+            _walls.erase(key(tile));
             return *this;
         }
 
         // Walls on the outer edges of the inclusive rectangle [lo, hi], stored on the inside tiles.
-        FakeEnclosureMapView& fenceRect(const TileCoordsXY& lo, const TileCoordsXY& hi)
+        FakeEnclosureMapView& fenceRect(const TileCoordsXY& lo, const TileCoordsXY& hi, uint8_t strength = 1)
         {
             for (int32_t y = lo.y; y <= hi.y; y++)
             {
-                wall({ lo.x, y }, kWest);
-                wall({ hi.x, y }, kEast);
+                wall({ lo.x, y }, kWest, 0, strength);
+                wall({ hi.x, y }, kEast, 0, strength);
             }
             for (int32_t x = lo.x; x <= hi.x; x++)
             {
-                wall({ x, lo.y }, kSouth);
-                wall({ x, hi.y }, kNorth);
+                wall({ x, lo.y }, kSouth, 0, strength);
+                wall({ x, hi.y }, kNorth, 0, strength);
             }
             return *this;
         }
