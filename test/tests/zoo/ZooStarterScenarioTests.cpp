@@ -321,6 +321,28 @@ TEST_F(ZooStarterScenarios, NoScenarioIsWonByWaiting)
     }
 }
 
+// L7 (M9): no founder dies of old age before its scenario's deadline. The starter pens are too full to breed, so a
+// founder lost before the deadline is lost for good and can fail an animal-count or species objective.
+TEST_F(ZooStarterScenarios, FoundersOutliveTheObjectiveDeadline)
+{
+    constexpr uint32_t kDaysPerGameYear = 245; // March to October
+    for (const auto& s : StarterScenarios())
+    {
+        loadAsScenario(s);
+        const uint32_t deadlineDays = kDaysPerGameYear * s.objective.year;
+        uint32_t founders = 0;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            ASSERT_GT(animal->lifespanDays, 0) << s.id << " animal " << animal->id.ToUnderlying();
+            EXPECT_GT(animal->lifespanDays - animal->ageDays, static_cast<int>(deadlineDays))
+                << s.id << " animal " << animal->id.ToUnderlying() << " lives " << animal->lifespanDays << " days, aged "
+                << animal->ageDays;
+            founders++;
+        }
+        EXPECT_GT(founders, 0u) << s.id;
+    }
+}
+
 // A4: Bramble Hill refuses zebras until they are researched, and the player places each new species only after
 // it is invented.
 TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)

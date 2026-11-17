@@ -1104,8 +1104,9 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   `maturityDays`, `litter` `[min, max]` has its minimum lowered to the maximum, and a block that is not an object
   means no lifecycle. Without the block a species neither ages nor breeds (M8 behaviour). `elderShare` (0-1) is
   stored as a whole percentage, like `foliageDensity`. Lifespans are compressed so 3 game years show births,
-  maturity and deaths: capybara 90/500 days (maturity/lifespan), meerkat 60/400, flamingo 150/900, zebra
-  180/1000, giant tortoise 400/3000. Each animal's lifespan varies by ±10 %.
+  maturity and deaths: capybara 90/700 days (maturity/lifespan), meerkat 60/650, flamingo 150/900, zebra
+  180/1000, giant tortoise 400/3000. Each animal's lifespan varies by ±10 %. (Capybara and meerkat were
+  500 and 400 until D-1913.)
 - **D-1903 (2026-11-17): Zoo chunk schema 7.** The animal's lifecycle (sex, age, lifespan, pregnancy, litter,
   cooldown) is on the `Animal` entity and in its desync serialisation, but saved in the zoo chunk as per-animal
   records, as D-1005 did for health, so park version 66 and the entities chunk stay unchanged
@@ -1214,3 +1215,15 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   120, where only the due date is brought forward. Finding: neither Willow Meadow pen can ever breed. Its 4x4
   capybara pen holds 4 and starts with 3, and a litter of up to 3 needs room for all 3 (D-1905); its 6-meerkat
   pen holds 8 against a litter of 4. This is left for balance work (follow-up), not changed in M9.
+- **D-1913 (2026-11-17): Capybara and meerkat live long enough for the starter scenarios (L7).** With the
+  first lifespans (capybara 500, meerkat 400) every founder of the three starter scenarios died of old age by
+  day 460 (meerkats from day 300, capybaras from day 360), and the starter pens cannot breed (D-1912), so the M7
+  full-length player runs that D-1712 recorded as wins regressed: Bramble Hill (4 species by year 2) and Old
+  Quarry (12 animals by year 2) failed on day 490, and Willow Meadow was empty by day 450. Capybara now lives 700 days and meerkat 650, so a
+  founder placed as a young adult dies between days 525 and 680: after the year-2 deadline (day 490) and still
+  inside the three-year runs (735 days), so the M9 lifecycle runs still see deaths. Flamingo, zebra and tortoise
+  already outlived day 490. `ZooStarterScenarios.FoundersOutliveTheObjectiveDeadline` checks each committed
+  founder's remaining days against its scenario's deadline. Placement bakes each animal's lifespan into the
+  save, so the starter scenarios and the title sequence are regenerated. The full-length runs win again on days
+  245, 490 and 490 with no violations. Players still cannot restock a starter park after year 2; that stays
+  with the D-1912 balance follow-up.

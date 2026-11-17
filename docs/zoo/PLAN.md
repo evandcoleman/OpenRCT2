@@ -496,7 +496,7 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   still simulate (test).
 
 ### M9 — Breeding & lifecycle (done, 2026-11-17)
-- **Status:** done. Decisions D-1901..D-1912; plan `docs/plans/2026-11-17-zoo-m9.md`; screenshots
+- **Status:** done. Decisions D-1901..D-1913; plan `docs/plans/2026-11-17-zoo-m9.md`; screenshots
   `docs/zoo/screenshots/m9-*.png`. Approved calls: a compressed life pace, deaths from old age only, trading as
   selling, a breeding switch per enclosure. Three-year harness runs (`ZooLifecycleHarness.*`, seeds 1-3) hold
   invariants L1-L6.

@@ -45,8 +45,10 @@ namespace
     // chunk hash below is unchanged: the new needs live in the zoo chunk. Re-recorded for M9 (D-1903) from
     // d576e07c4472121f / 2f708caec075eb7d: the desync serialisation gained the lifecycle fields, which a schema 3
     // chunk leaves to post-load (young adults, sexes alternating). The entities chunk hash is unchanged again.
-    constexpr const char* kChecksumAtLoad = "0b29b8d18f39ac4d";
-    constexpr const char* kChecksumAfter500Ticks = "c15ff50391e4799e";
+    // Re-recorded again from 0b29b8d18f39ac4d / c15ff50391e4799e when capybara and meerkat lifespans grew (D-1913):
+    // post-load gives each legacy animal a lifespan from its species.
+    constexpr const char* kChecksumAtLoad = "6429da82b6ca6da0";
+    constexpr const char* kChecksumAfter500Ticks = "a222a773284abaef";
     // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
     constexpr const char* kEntitiesChunkHash = "d04f62f35e62537e";
 

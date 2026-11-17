@@ -261,7 +261,7 @@ TEST_F(ZooAnimalObject, ParsesCapybaraLifecycle)
     const auto& lifecycle = static_cast<AnimalObject*>(object.get())->getSpecies().lifecycle;
     ASSERT_TRUE(lifecycle.has_value());
     EXPECT_EQ(lifecycle->maturityDays, 90);
-    EXPECT_EQ(lifecycle->lifespanDays, 500);
+    EXPECT_EQ(lifecycle->lifespanDays, 700);
     EXPECT_EQ(lifecycle->elderPercent, 20);
     EXPECT_EQ(lifecycle->gestationDays, 30);
     EXPECT_EQ(lifecycle->litterMin, 1);
