@@ -623,6 +623,18 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   walkable. — alternatives: route escapees with the guest pathfinder. — why: the smallest rule that keeps them out
   of rides and lakes without a second movement system.
 
+- **D-1013 (2026-11-17): M4 review findings accepted as risks.** Fixed: escapee terrain (D-1012) and the
+  `guestsScared` counter now saturates (`AddClamp`) instead of wrapping. Accepted, below the P0/P1 bar:
+  - Fright ignores height: a guest on an elevated path within a tile of an escapee is frightened too. Needs an
+    escape under a bridge; fear has no line-of-sight model anyway (M5).
+  - Feed is charged for a full delivery even when the pen's store is nearly full, so a few rations can be paid for
+    and lost. Bounded by one delivery; keepers only deliver when the stock is below one ration per animal.
+  - `ScanHabitat` reads tile elements directly rather than through `IEnclosureMapView`, so it is tested on real maps
+    only. It is read-only and covered by the habitat tests.
+  - Enrichment items stack: several logs on one tile count separately. Harmless while capybaras want one item;
+    revisit with item variety (M5).
+  - The no-money guard on feed payment has no test; it is a single `ParkFlag::noMoney` check like the wage code.
+
 ## M4 art (D-10xx)
 
 - **D-1050 (2026-11-17): Full-tile small scenery is anchored at tile-local (15,15), model centred on the tile.**

@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <openrct2/zoo/guest/ViewCooldowns.h>
 #include <openrct2/Context.h>
+#include <limits>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionResult.h>
 #include <openrct2/entity/EntityRegistry.h>
@@ -271,6 +272,24 @@ TEST_F(ZooGuestViewing, EscapedAnimalFrightensNearbyGuestOnce)
 
     ScareGuestsNearEscapedAnimals(gameState());
     EXPECT_EQ(GetZooState(gameState()).guestsScared, 1u) << "still frightened: not counted again";
+}
+
+TEST_F(ZooGuestViewing, FrightCounterSaturates)
+{
+    buildViewingPark();
+    auto result = ScriptedParkBuilder(gameState(), *context).removeFence({ 5, 4 }, 3).finish();
+    ASSERT_TRUE(result.success) << result.error;
+    tick(1);
+    ASSERT_FALSE(animal().isHoused());
+    animal().moveTo(tileCentre({ 5, 4 }));
+    guest().moveTo(tileCentre(kViewTile));
+    GetZooState(gameState()).guestsScared = std::numeric_limits<uint32_t>::max();
+
+    gameState().currentTicks = animal().id.ToUnderlying() & kFearPeriodMask;
+    ScareGuestsNearEscapedAnimals(gameState());
+
+    EXPECT_EQ(guest().thoughts[0].type, PeepThoughtType::scaredByAnimal);
+    EXPECT_EQ(GetZooState(gameState()).guestsScared, std::numeric_limits<uint32_t>::max());
 }
 
 TEST_F(ZooGuestViewing, HousedAnimalsFrightenNobody)

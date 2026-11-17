@@ -12,6 +12,7 @@
 #include "../../GameState.h"
 #include "../../entity/EntityList.h"
 #include "../../entity/Guest.h"
+#include "../../util/Util.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
@@ -38,7 +39,7 @@ namespace OpenRCT2::Zoo
             guest.insertNewThought(PeepThoughtType::scaredByAnimal);
             guest.happiness = Lower(guest.happiness, kFearHappinessPenalty);
             guest.happinessTarget = Lower(guest.happinessTarget, kFearHappinessPenalty);
-            zoo.guestsScared++;
+            zoo.guestsScared = AddClamp<uint32_t>(zoo.guestsScared, 1);
         }
     } // namespace
 
