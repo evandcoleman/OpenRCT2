@@ -1,15 +1,17 @@
 # Zoo fork: overnight run report
 
-Branch `zoo/foundation` is 146 commits ahead of `develop`. Milestones M1–M7 are done. M8–M10 are not started.
+Branch `zoo/foundation` is 186 commits ahead of `develop`. Milestones M1–M10 are done. Every milestone had a fresh-context review.
 Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIONS.md), [BLOCKERS](BLOCKERS.md),
-[BUILD](BUILD.md), [ARCHITECTURE](ARCHITECTURE.md), [M1-SIGNOFF](M1-SIGNOFF.md), `docs/plans/2026-11-17-zoo-m{6,7}.md`.
+[BUILD](BUILD.md), [ARCHITECTURE](ARCHITECTURE.md), [M1-SIGNOFF](M1-SIGNOFF.md), `docs/plans/2026-11-17-zoo-m{6,7,8,9,10}.md`.
 
 ## 1. Summary
 
 - OpenRCT2 now runs as a zoo game with **no RCT2 data**: open base graphics, open objects, system TrueType fonts (D-003, D-701, D-903).
-- You fence a pen, place animals (5 species), hire zookeepers, and guests walk to pens and watch. Rides still exist but are untouched (M8).
+- You fence a pen, place animals (5 species), hire zookeepers, and guests walk to pens and watch. Rides are hidden in zoo parks and old saves still load (M8).
+- Animals age, breed, have juveniles and die of old age; you can sell them (M9). Final art, zoom sprites and recolourable fences ship (M10).
 - Animals have six welfare needs, dung, illness and escapes. Species are researched, and zoo awards and zoo objectives exist.
 - Three starter `.park` scenarios ship in `data/zoo/scenarios`; a scripted player wins each at its deadline.
+- Legacy RCT1/RCT2 import is off by default and the game starts on a zoo title sequence (D-1811, D-1812).
 - Zoo code is a module (`src/openrct2/zoo/`). Core reaches it through registries and seams (M3), and the park format is v66.
 
 ## 2. What got done, per milestone
@@ -27,11 +29,15 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 | Art scale and readability | Per-asset and per-axis `modelScale`. Species and keeper sized against a measured 18 px guest, small animals raised, fences lowered, scenery shrunk (D-1601–D-1605) | `e03f3fb869`, `4cd015a62f`, `99ce37cdba`, `1e08494a5c` |
 | RCT2-data support | Run with real RCT2 data through `game_path` in `config.ini`; scale measured against real sprites; `rct2-*.png` untracked (D-1701) | `91087824ed`, `80496d312c` |
 | M7 research, scenarios, awards | Module research, award and objective seams (park v66); species research and placement gating; objectives `animalsBy`, `speciesCount`, `avgWelfareBy`; 5 zoo awards; scripted player; 3 starter scenarios | `4a59e1380b`, `c0392a7c22`, `89e541468d`, `11602f0116`, `d8e5c62970`, `e1cec0e9c7` |
+| M8 rides off | `ridesEnabled` per park (zoo chunk schema 6) and a rides-hidden seam; gates for ride awards, research, ride creation and UI; zoo toolbar only in zoo parks; species and zoo objectives in the scenario editor; zoo state across map transfer and replays; legacy import off (`ZOO_LEGACY_IMPORT`); zoo title sequence. Plan: [m8](../plans/2026-11-17-zoo-m8.md) | `f4c6541910`…`94fac4bf59`, `a4308a1343` |
+| Graphics fixes | Open blank tile beyond the map edge (D-1816); no seams between open terrain, cliffs and the blank tile when zoomed out (D-1817) | `e690f9a8c4`, `49f556eaf1` |
+| M9 breeding and lifecycle | Pure lifecycle rules, species `lifecycle` block, chunk schema 7, sex, ageing, pregnancy, births, pen capacity, old-age death, per-pen breeding switch, selling, juvenile sprites, lifecycle UI and scripting, three-year harness runs. Plan: [m9](../plans/2026-11-17-zoo-m9.md) | `f633451a1e`…`c85914dc39`, `e17a65ee7d`, `039830e24b`, `271680a2fb` |
+| M10 art pass | Zoom-1/2 sprites, readability check, recolour masks, final zebra/flamingo/capybara/tortoise/meerkat models, keeper in the staff colour, recolourable wood/steel/gate fences plus rope, stone and bamboo fences, art walk. Plan: [m10](../plans/2026-11-17-zoo-m10.md) | `ef3349b917`…`220172ed63`, `311f580463` |
 
 ## 3. What works
 
 **Tests** (from `build/`, see BUILD §9)
-- Full `OpenRCT2Tests`: **707/707**; `Zoo*`: **400**. Upstream baseline was 277, and M1 sign-off was 406 total / 129 `Zoo*`.
+- Full `OpenRCT2Tests`: **833/833**, run at M10 step 8; `Zoo*`: **516**, plus 1 fence test added afterwards (D-2015). Upstream baseline was 277, and M1 sign-off was 406 total / 129 `Zoo*`.
 - 270/270 `Zoo*` also passed with RCT2 data present (BUILD §RCT2 data); the sim output is the same with and without it.
 
 **M1 acceptance** (golden `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json`; evidence in M1-SIGNOFF)
@@ -48,6 +54,25 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 **M6** (D-1510, `ZooSimChoice.*`)
 - Invariants I1–I6 hold on seeds 1–3 in the multi-pen park.
 - Goal-seeking guests reach a view edge, and guests give up on unreachable pens (D-1512).
+
+**M8 rides off** (D-1801–D-1815)
+- A zoo park is derived: any loaded `animal` object (D-1801). EverythingPark and upstream fixtures stay ride parks, and `ZooUpstreamParity.NotGatedOutsideZoo` pins it.
+- One seam (`hidesRides`) drives the gates (D-1803). Value awards count as ride awards (D-1804). Research skips ride categories (D-1805). Rides in old saves still simulate (D-1806).
+- Editor: species research (D-1808, closes the D-1715 risk) and zoo objectives (D-1809). Zoo state survives `SaveMap`/`LoadMap` and replays (D-1810).
+- The m1 golden did not move (D-1813). Review had no P0/P1; accepted risks are in D-1815.
+
+**M9 breeding and lifecycle** (D-1901–D-1914; `ZooLifecycleHarness.*` runs three game years on seeds 1–3, about 1–2 s CPU each, D-1911)
+- A pen holds ⌊tiles ÷ spacePerAnimal⌋ animals; females conceive only if the litter fits (D-1905). Death is from old age only (D-1906). Selling refunds a stage- and welfare-scaled value (D-1908).
+- Breeding is a per-enclosure switch, on by default (D-1910). The m1 golden was re-baselined at step 4 with a reviewed diff (D-1909).
+- Capybara and meerkat lifespans were raised so founders outlive the starter deadlines (D-1913).
+- Review: one P1, plugin `animalplace` without `sex` (fixed in `039830e24b`; missing now means auto). Lower findings are accepted risks in D-1914.
+
+**M10 art pass** (D-2001–D-2015)
+- Low-poly "toy naturalism" models (D-2001), zoom-1/2 sprites (D-2004), a readability check (D-2008), and no existing image index moves (D-2010).
+- Recolour masks only on fences, gate and keeper (D-2003, D-2012). New rope, stone and bamboo fences (D-2009).
+- Review: no P0/P1. One finding was below the bar but every player would hit it, so it was fixed (`311f580463`, D-2015): the scenery tool started a zoo fence in bordeaux red instead of its default colour.
+
+**RCT2-data mode** works through the `game_path` config key, including with legacy import off (D-1811); `rct2-*.png` screenshots stay local only (D-1701).
 
 **M7 scenarios** (D-1711, D-1712; each completed by its scripted player on seeds 1–3 at its deadline, and not won by waiting)
 
@@ -69,6 +94,9 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - M4–M5: [welfare](screenshots/m4-welfare.png), [capybara](screenshots/m5-capybara.png), [flamingo](screenshots/m5-flamingo.png), [tortoise](screenshots/m5-giant-tortoise.png), [meerkat](screenshots/m5-meerkat.png), [zebra](screenshots/m5-zebra.png)
 - M6: [choice](screenshots/m6-choice.png), [rotations](screenshots/m6-choice-rotations.png)
 - M7: [Willow Meadow](screenshots/m7-willow-meadow.png), [Bramble Hill](screenshots/m7-bramble-hill.png), [Old Quarry](screenshots/m7-old-quarry.png)
+- M8: [zoo main](screenshots/m8-zoo-main.png), [new ride](screenshots/m8-zoo-new-ride.png), [objectives](screenshots/m8-zoo-objectives.png), [research](screenshots/m8-zoo-research.png), [staff](screenshots/m8-zoo-staff.png), [title](screenshots/m8-title.png)
+- M9: [expecting](screenshots/m9-animal-expecting.png), [juvenile](screenshots/m9-animal-juvenile.png), [sell](screenshots/m9-animal-sell.png), [birth before/after](screenshots/m9-birth-before.png), [breeding off](screenshots/m9-enclosure-breeding-off.png), [finances](screenshots/m9-finances.png), [pen with juveniles](screenshots/m9-pen-juveniles-day120.png)
+- M10: [pen z0](screenshots/m10-pen-z0.png), [fences z0](screenshots/m10-fences-z0.png), [keeper z0](screenshots/m10-keeper-z0.png), [animal crops z0](screenshots/m10-crops-animals-z0.png); z1 and z2 variants sit beside them
 - Art and base graphics: [art sheet](screenshots/art-contact-sheet.png), [M5 art sheet](screenshots/m5-art-contact-sheet.png), [UI icons](screenshots/ui-icons-contact-sheet.png), [base park](screenshots/basegfx-minimal-park.png), [base park with animals](screenshots/basegfx-minimal-park-animals.png)
 
 ## 4. Broken, stubbed or deferred
@@ -83,25 +111,30 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 | B-901 | Open-UI gaps remain: the g1 font (D-903 works around it) and the off-map void, which leaves stale pixels in screenshots. The zookeeper sprite no longer overflows the staff tab, but this was not re-checked. |
 
 **Gameplay and art**
-- **Open graphics gaps without RCT2 data:** sand draws blank/white and pond water has no surface sprite. The flamingo and meerkat pens use sand. With RCT2 data both draw. Fix is entries in `tools/zoo-art/make_base_gfx.py`. No park entrance graphic either (M1-SIGNOFF).
-- **Meerkat is 8 px tall** (0.46 of a guest). Contrast was built into the model (D-1603), but the markings mostly merge at this size.
+- **Open graphics gaps without RCT2 data:** sand draws blank/white and pond water has no surface sprite. The flamingo and meerkat pens use sand. With RCT2 data both draw. Fix is entries in `tools/zoo-art/make_base_gfx.py`. No park entrance graphic either (M1-SIGNOFF). The blank tile and cliff seams are fixed (D-1816, D-1817).
+- **Art polish:** the juvenile meerkat and tortoise look alike, zebra stripes are weak, the capybara silhouette does not read, and the stone wall comes out green-tinted.
 - **No recapture:** an escaped animal is re-housed only if a recompute finds it inside a closed fence. Keepers do not catch it (D-1006, D-1012).
 - **Unlimited water:** a trough in a pen gives water with no stock or refill (D-1003).
 - **No vet or treatment loop:** animals have health but no treatment (M5 deferral).
-- **The pen gate does not animate:** keepers pass through while the sprite stays shut (D-1409).
-- **Staff window says "Walking"** while a keeper feeds or cleans.
+- **The gate does not animate:** keepers pass through while the sprite stays shut (D-1409).
+- **The staff window says "Walking"** during zoo tasks (feeding, cleaning).
 - **Not built:** large-animal composite sprites, since every species is 1×1 (D-1411), and the favourite/goal lines in the windows (D-1509).
 - **Scenarios are too easy:** Willow Meadow and Old Quarry complete within days under early completion. Old Quarry's welfare target sits at 192 while mean welfare swings 166–205, so other seeds may fail at the deadline (D-1712, D-1715).
+- **Starter pens cannot breed**, so players cannot restock after year 2 (D-1912). D-1913 only stretches capybara and meerkat lifespans past the deadlines.
+- **Removals proposed in PLAN.md** are still pending.
+- **Secret to rotate:** `LEO_API_TOKEN` was printed by a subagent into its local transcript. Rotate it.
 - **Other deferred (D-1713):** an "Animals" research-priority checkbox, zoo objectives and animal research in the scenario editor, per-award icons.
 
 **Build and platform**
 - **Windows MSBuild and Xcode project files** do not list the new files; the build is CMake only, which globs (D-006). Windows is untested.
-- Multiplayer and replays: not tested as a feature until M8. `kStreamVersion` is bumped to 3 (D-1412, D-1508), and the park format is v66 with minimum 66, so M6 and upstream builds refuse M7 saves (D-1703).
+- Multiplayer and replays: map transfer and replays are covered by M8 and M9 tests (D-1810). `kStreamVersion` is now 6 (D-1802, D-1903) and the zoo chunk is schema 7. The park format is v66 with minimum 66, so M6 and upstream builds refuse M7+ saves (D-1703).
+- Windows MSBuild project files are missing every file added in M8–M10.
 
 **Accepted review risks** (details in D-1412, D-1013, D-1715)
 - Core registries are process-global, so "no modules" parity holds only if nothing registered first.
 - `ScAnimal` setters bypass `AnimalRemoveAction`.
-- The scenario editor's `RemoveSelectedObjectsFromResearch` has no animal case (fixed with M8).
+- The scenario editor's `RemoveSelectedObjectsFromResearch` had no animal case (fixed in M8, D-1808).
+- M8, M9 and M10 review risks are logged in D-1815, D-1914 and D-2015.
 
 ## 5. Key decisions
 
@@ -123,6 +156,13 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 | D-1702/D-1706 | Research, award and objective seams are providers on a Context-owned registry. One generic `ObjectiveType::module = 12`. |
 | D-1703 | Park version 66, minimum 66. |
 | D-1705 | Uninvented species cannot be placed, except in the scenario editor. |
+| D-1801/D-1803 | A zoo park is derived from loaded animal objects; one `hidesRides` seam feeds every ride gate. |
+| D-1811 | Legacy import is off by default (`ZOO_LEGACY_IMPORT`); an explicit `game_path` still loads RCT2 graphics. |
+| D-1903/D-1904 | Zoo chunk schema 7 holds the lifecycle; placement draws no randomness (sex is an action parameter). |
+| D-1905/D-1906 | Pen capacity limits conception; death is from old age only. |
+| D-1908 | Trading is selling, refunded by stage and welfare. |
+| D-2001/D-2010 | Final models share one low-poly style; an art pass never moves an existing image index. |
+| D-2009 | Fences are recolourable, with `colourSettings.defaultPrimary` as the starting colour. |
 | D-1711 | Scripted `ScenarioPlayer` drives scenarios through `ScriptedParkBuilder`. |
 
 ## 6. Look at first
@@ -130,10 +170,11 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 1. **B-002 upstream encrypted test data.** `volcania.sea` is an encrypted RCT Classic scenario used by `S6ImportExportTests`. Decide whether to delete these fixtures and tests or replace them with zoo-made parks. Until then, "no RCT assets in git" is not true.
 2. **D-1701 RCT2-derived screenshots in history.** `rct2-m5-*`, `rct2-m6-choice` and `rct2-overview` were committed in `91087824ed..2a8fa6d2fc` and untracked in `80496d312c`. They remain in history. This matters only if the fork is ever published, and history rewrite was ruled out.
 3. **D-401 / D-801 balance.** The `m1-capybara` entrance fee has to stay at or below the pens' value (about £5); £10 gives about 0 guests (B-301 note). Pricing, guest numbers and welfare weights were tuned only on the harness scenarios. Scenarios are too easy and need a balance pass.
-4. **M3 registry design and D-1412 risks.** The registries are process-global, and plugins can bypass the actions. Confirm the design before M8 and M9 build on it.
+4. **M3 registry design and D-1412 risks.** The registries are process-global, and plugins can bypass the actions. M8 and M9 built on it unchanged; confirm it.
 5. **Starter scenario names** (Willow Meadow, Bramble Hill, Old Quarry) and their descriptions are placeholders at the top of `StarterScenarios.cpp`.
 6. **RCT2 data as a dev dependency.** It is only needed for the `rct2-*` scale checks and screenshots. Decide whether to keep that recipe (BUILD §RCT2 data) or drop it.
-7. **M8 rides-off plan.** `ridesEnabled=false` hides ride UI, research, objectives and awards; `ZOO_LEGACY_IMPORT=OFF` (PLAN §6, §3). It also folds in the editor research fix and ride-award exclusion (D-1710). Say whether you want it as planned, and whether the Windows project files and the open-UI gaps (B-901) are in scope.
+7. **Next milestone scope.** M8–M10 are done as planned. Pick from the open items in §4: a scenario balance pass plus breedable starter pens (D-1912), recapture, finite water and a vet, the gate animation and staff text, art polish, the Windows project files, and the pending PLAN.md removals.
+8. **Rotate `LEO_API_TOKEN`.** A subagent printed it in its local transcript.
 
 ## 7. How to run
 
