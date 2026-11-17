@@ -278,7 +278,8 @@ What does not: simulation (`zoo-sim` JSON for `scripted:m1-capybara --days 30 --
 and without the data, `meta.build` excepted) and the gtest suite (`Zoo*` passes 270/270 with the data present).
 
 Screenshot recipe: the M5 loop in section 8 with `ZOO_NO_RCT2` unset, output `rct2-m5-$sp.png`; the overview
-is `zoo-sim scripted:m1-capybara --days 84` then `screenshot ... 1280 800 400 480 112 0 0` into `rct2-overview.png`.
+is `zoo-sim scripted:m1-capybara --days 84` then `screenshot ... 1280 800 400 480 112 0 0` into `rct2-overview.png`;
+the M6 view is section 8's `m6-choice` day-14 run and 960x640 shot, output `rct2-m6-choice.png`.
 
 ## RCT2 asset dependencies
 
