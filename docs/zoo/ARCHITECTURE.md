@@ -585,6 +585,10 @@ the `PlayTests` pattern with a synthetic `.park` fixture (no RCT2 data).
 
 ## 14. Extension seams for a park-sim core
 
+> **Status (M3, 2026-11-17):** seams 1 (entity types), 3 (staff types), 5 (object types, module part), 6 (actions)
+> and 10 (scripting, entity classes) exist as registries a sim module fills from `ISimModule`; seams 7 and 8 exist
+> since M1 (`readWriteChunk`, `onTick`). See `src/openrct2/sim/SimModule.h` and DECISIONS D-1300..D-1307.
+
 Ordered by payoff for isolating zoo-specific code. "Seam" = a place where a small interface
 change lets zoo code live in its own directory (e.g. `src/openrct2/zoo/` or `src/zoo/`) instead
 of scattering through core files.

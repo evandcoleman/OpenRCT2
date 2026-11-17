@@ -688,3 +688,64 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   window directly; the enclosure window opens from an animal's window or by clicking an animal and then its home.
   There is no enclosure list window yet. — alternatives: a Zoo dropdown (place / enclosures) — deferred until there is
   a list to show. — why: smallest set of windows that covers PLAN's M2 scope.
+
+## M3 core seams (D-13xx)
+
+- **D-1300 (2026-11-17): Entity types go through a process-wide `EntityTypeRegistry`, indexed by the fixed
+  `EntityType` id.** A descriptor (`entity/EntityTypeRegistry.h`) carries what the core's switches did per type:
+  invalidate zoom, misc flag and update, paint, desync serialise/compare/name, park-file fields and minimum version,
+  map shift, floating-entity removal, tweening, checksum membership and the plugin name. The duck is a core
+  descriptor (`entity/DuckEntityType.cpp`); the zoo module registers the animal through
+  `ISimModule::registerEntityTypes`. The upstream types keep their switch cases. The enum keeps `animal = 13` as a
+  reserved slot: ids are saved in park files and snapshots, so a module fills a slot rather than allocating one.
+  Descriptor-driven loops run in id order after the core types, which reproduces every M1 order (misc update,
+  checksum, park-file blocks, tweening); the desync snapshot's size check now lists the duck after the core types
+  (snapshots never leave one build, so this is not a format change). — alternatives: a Context-owned registry;
+  dynamic type ids; port every upstream type. — why: entity storage and ids are already global, a Context-owned
+  table would leave park loading without a Context unable to read animals, dynamic ids would change the save
+  format, and the plan asks for duck then animal only.
+- **D-1301 (2026-11-17): Staff types are rows in a process-wide `StaffTypeRegistry`.** Each row
+  (`entity/StaffTypeRegistry.h`) gives the plugin name, animation peep type and object name, available animations,
+  wage, pathfinding strategy, uniform colour and an optional hook for peep states only that type enters. The four
+  upstream types are core rows with their exact upstream values; the zookeeper row lives in
+  `zoo/staff/ZookeeperStaffType.cpp` and is added by `ISimModule::registerStaffTypes`. Staff's four pathfinding
+  strategies became public so rows can name them, which removes the M1 `friend class Zoo::ZookeeperBehaviour`.
+  `StaffSetColour`, `StaffSetOrdersAction`, the award check and the UI windows still switch on the four upstream
+  types; none of them names the zookeeper. Unregistered types behave as upstream's switch defaults did (handyman
+  wage, entertainer animations); hiring one is refused. — alternatives: keep the switches with a `default:` hook.
+  — why: the plan asks for a table, and rows keep each type's behaviour in one place.
+- **D-1302 (2026-11-17): Module game actions register in `GameActions::ModuleActionRegistry`.** The core registry
+  stays a compile-time table; a module adds factory, name and plugin name under the `GameCommand` id its enum slot
+  reserves (`placeAnimal`, `removeAnimal` keep their values, which travel over the network and in replays). Lookups
+  try the core table first, and a module cannot take a core id. `ScriptEngine` falls back to the registry for
+  plugin names, so `animalplace` / `animalremove` still work. The network permission list still names the two
+  commands (an enum, not a zoo header). — alternatives: make the whole registry mutable. — why: the core actions
+  stay constexpr and unchangeable.
+- **D-1303 (2026-11-17): Module object types register in `ObjectFactory::ModuleObjectTypeRegistry`** (constructor
+  and JSON `objectType` name for a reserved `ObjectType` slot). `ObjectType::animal` keeps its value: object lists
+  in park files save it. The plugin API's object-type names fall back to the same registry. Not in PLAN's M3 file
+  list, but needed to meet the grep criterion (ObjectFactory included `zoo/object/AnimalObject.h`).
+- **D-1304 (2026-11-17): `ScAnimal` and a script entity-binding registry.** `scripting/ScriptEntityBindings.h`
+  lets a module register a plugin class per entity type (register/unregister with the engine, wrap an entity);
+  `map.getEntity`, `map.getAllEntities("animal")` and `map.getAllEntitiesOnTile` use it. `ScAnimal`
+  (`zoo/scripting/ScAnimal.*`) is read-only: `species`, `enclosure`, `state`, `housed`, `welfare`, `needs`.
+  — alternatives: setters for needs. — why: game state changes from plugins belong in game actions, so a plugin
+  cannot desync a network game through a property write.
+- **D-1305 (2026-11-17): The `zoo` and `zoo-sim` CLI commands move to `zoo/command_line/`.** `RootCommands.cpp` still
+  lists them through their `extern` tables (`kZooCommands`, `kZooSimCommands`), since the root table is a static
+  array. — alternatives: a module CLI registry. — why: no other module has commands yet; the move is enough to stop
+  the core including zoo headers.
+- **D-1306 (2026-11-17): The no-RCT2-data runtime moves out of `zoo/` into `opendata/`.** `ZooRuntime.*` becomes
+  `opendata/OpenDataRuntime.*` and `BaseGraphics.*` moves alongside it, in namespace `OpenRCT2::OpenData`. They were
+  never zoo logic: running without RCT2 data (stub g1, open base graphics, user-data override) is something every
+  fork built on this core needs. The environment variables keep their `ZOO_` names, which BUILD.md, scripts and the
+  test harness use. — alternatives: leave them in `zoo/` and report the grep exceptions. — why: the M3 grep
+  criterion, and they belong to the core.
+- **D-1307 (2026-11-17): What still names the zoo in core code after M3 (no zoo includes).** Enum slots whose values
+  are saved or sent over the network: `EntityType::animal`, `StaffType::zookeeper`, `AnimationPeepType::zookeeper`,
+  `ObjectType::animal`, `GameCommand::placeAnimal/removeAnimal`, `PeepState::feedingAnimals`, the three animal
+  `PeepThoughtType`s, `ExpenditureType::animalFeed`, and `kAnimalEntitiesVersion`. Also the network permission list
+  (`NetworkAction.cpp`), the CLI root table (D-1305), guest-thought strings in `ScGuest`, and the zoo window classes
+  in `WindowClasses.h`. `Context.cpp` includes `zoo/ZooModule.h` to register the module. — alternatives: dynamic
+  ids. — why: changing any value changes the save, replay or network format, which M3 forbids; none of these
+  needs a zoo header.

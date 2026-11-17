@@ -67,9 +67,10 @@ tools/zoo-art/               Blender + verification + packaging scripts
 art/zoo/                     .blend sources, concept art, licences
 ```
 
-Rule: `zoo/` may include core headers, and core may include only `sim/` headers. M1 has three
-exceptions, all removed in M3: the `EntityType`, `StaffType`, `PeepState` and `ObjectType` enum
-appends, and the switch-site cases that name `Animal`/zookeeper (D-110).
+Rule: `zoo/` may include core headers, and core may include only `sim/` headers. M1 had three
+exceptions, removed in M3: the switch-site cases that name `Animal`/zookeeper now go through registries
+(D-1300..D-1304). The enum appends stay as reserved slots because their values are saved (D-1307), and
+`Context.cpp` includes `zoo/ZooModule.h` to register the module.
 
 ### 1.2 Enclosures (first-class, not a fake Ride; D-101)
 
@@ -203,9 +204,11 @@ appends, and the switch-site cases that name `Animal`/zookeeper (D-110).
 | Post-execute action listener | M1 | `GameActions::addExecuteListener(std::function<void(const GameAction&, const Result&)>)`, invoked in `GameActionRunner` after a successful `Execute` on every peer. |
 | Module park-file chunk | M1 | `ParkFile` iterates registered modules after the core chunks and calls `readWriteChunk` with the module's chunk id (zoo = 0x40). |
 | Attraction interface | M1 (viewing), M6 (choice) | §1.4. |
-| Entity-type descriptor registry | M3 | Replaces the six `EntityType` switches (ARCHITECTURE §14.1). Ports Duck first, then Animal. |
-| Staff-type descriptor table | M3 | Replaces `switch (assignedStaffType)` sites (ARCHITECTURE §14.3). The zookeeper becomes a table row. |
-| Module action registration | M3 | `registerActions(GameActionRegistry&)` per module, so core stops including zoo action headers. |
+| Entity-type descriptor registry | M3 (done) | `entity/EntityTypeRegistry.h`; Duck is a core descriptor, the zoo registers Animal via `ISimModule::registerEntityTypes` (D-1300). |
+| Staff-type descriptor table | M3 (done) | `entity/StaffTypeRegistry.h`; four upstream rows, the zookeeper row via `registerStaffTypes` (D-1301). |
+| Module action registration | M3 (done) | `GameActions::ModuleActionRegistry` via `registerActions` (D-1302). |
+| Module object types | M3 (done) | `ObjectFactory::ModuleObjectTypeRegistry` via `registerObjectTypes` (D-1303). |
+| Script entity bindings | M3 (done) | `Scripting::ScriptEntityBindingRegistry` via `registerScriptBindings`; the zoo's `ScAnimal` (D-1304). |
 
 ---
 
