@@ -97,8 +97,10 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
 ```
 
 - **Park:** a `.park` file, or `scripted:<name>`. Today these are `m1-capybara` (a 32x32 loop
-  park with one 5x5 pen, 3 capybaras, 1 zookeeper and free entry, D-802) and `m1-control` (the
-  same park with no animals).
+  park with one 5x5 pen, 3 capybaras, 1 zookeeper, free entry, and since M4 one water trough and
+  one enrichment log, D-802/D-1008) and `m1-control` (the same park with no animals). The M4
+  scenarios each take one need away: `m4-no-water` (no trough), `m4-no-enrichment` (no log),
+  `m4-small-pen` (a 2x2 pen) and `m4-escape` (the pen's west panel removed).
 - **Options** go after the park. `--days N` (default 30) counts day boundaries, not fixed ticks.
   `--seed S` (default 1) fully determines the run, overriding a loaded park's saved RNG.
   `--sample-every D` sets the daily sample interval. `--out FILE` writes the JSON there, and
@@ -106,6 +108,8 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
 - **`--set key=value[,key=value...]`:**
   - `animals`, `keepers` and `entranceFee` apply to scripted parks only. `entranceFee` is raw
     money: 10 = £1.
+  - `troughs` and `enrichment` (0-2 each), `penSize` (2-5) and `openPen` (0/1) also apply to
+    scripted parks only.
   - `viewAttemptChance` is out of 65536.
   - The flag can't be repeated, because the CLI parser keeps only the last value of an option.
 - **`--check`:** exit code 2 if a housed animal ever stands outside its enclosure.
@@ -114,12 +118,16 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
   indent, means rounded to 2 dp). `meta.build` names the binary.
 - **Stats:**
   - `final` has the calendar date, guests in park, mean happiness of guests in the park, cash
-    (raw money64), and park rating.
-  - Each animal has species, enclosure (null if unhoused), state, fullness and welfare.
-  - Each enclosure has tiles, animals, food stock, views, mean view satisfaction and mean welfare.
+    (raw money64), park rating, `animalFeedCost` and `guestsScared`.
+  - Each animal has species, enclosure (null if unhoused), state, fullness, welfare, `needs`
+    (food, water, space, enrichment, health), `welfareBreakdown` (weighted mean, cap, limiting
+    need, per-need contributions) and `thoughts`.
+  - Each enclosure has tiles, animals, food stock, views, mean view satisfaction, mean welfare,
+    `waterTiles`, `troughs`, `enrichmentItems` and `tilesPerAnimal`.
   - Each staff member has a type. Zookeepers also have `feedsCompleted`.
-  - `daily` has the same headline numbers plus `minAnimalFullness` (null with no animals) and
-    cumulative `views`.
+  - `daily` has the same headline numbers plus `minAnimalFullness`, `minAnimalWelfare`,
+    `avgAnimalWelfare`, `avgAnimalNeeds` (null with no animals), `unhousedAnimals`, `guestsScared`
+    and cumulative `views`.
 - **Golden:** `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json`. `ZooSim.*`
   compares the run against it within PLAN 4.4's tolerances. To regenerate it, run the 30-day
   command above with `--out` pointing at the golden file, and put the JSON diff and the reason in
@@ -175,6 +183,11 @@ done
 magick \( "$SCRATCH"/r0.png "$SCRATCH"/r1.png +append \) \( "$SCRATCH"/r2.png "$SCRATCH"/r3.png +append \) \
   -append docs/zoo/screenshots/m1-capybara-rotations.png
 # Movement: the same 480x320 view after --days 10 and --days 11, side by side in m1-capybara-day10-11.png.
+# These record the M1 sign-off; since M4 the same commands also draw the trough and log (D-1010).
+
+# M4: the same view on day 16, with the trough (south corner) and the log (west corner) in the pen.
+build/openrct2-cli zoo-sim scripted:m1-capybara --days 16 --seed 1 --save-park "$SCRATCH/m4-d16.park" --out /dev/null
+build/openrct2-cli screenshot "$SCRATCH/m4-d16.park" docs/zoo/screenshots/m4-welfare.png 960 640 432 528 112 0 0
 
 # The demo zoo.
 build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000
