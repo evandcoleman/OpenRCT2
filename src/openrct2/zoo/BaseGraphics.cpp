@@ -73,7 +73,7 @@ namespace OpenRCT2::Zoo
                 // The manifest is data from disk: keep sheets inside the directory.
                 if (name.find("..") != std::string::npos || name.empty() || name.front() == '/')
                     throw std::runtime_error("sheet path '" + name + "' escapes the base graphics directory");
-                auto image = Imaging::ReadFromFile(Path::Combine(_directory, name));
+                auto image = Imaging::ReadFromFile(Path::Combine(_directory, name), ImageFormat::png32);
                 return _sheets.emplace(name, std::move(image)).first->second;
             }
 

@@ -29,6 +29,7 @@ namespace OpenRCT2::Zoo
     namespace
     {
         constexpr std::string_view kSpeciesObject = "zoo.animal.capybara";
+        constexpr std::string_view kFenceObject = "zoo.wall.fence_wood";
         constexpr std::string_view kStaffAnimationsObject = "rct2.peep_animations.handyman";
         constexpr TileCoordsXY kEnclosureMin{ 10, 14 };
         constexpr TileCoordsXY kEnclosureMax{ 14, 18 };
@@ -52,7 +53,7 @@ namespace OpenRCT2::Zoo
                          .pathLine({ 16, 12 }, { 16, 20 })
                          .pathLine({ 16, 20 }, { 8, 20 })
                          .pathLine({ 8, 20 }, { 8, 12 })
-                         .fenceRect(kEnclosureMin, kEnclosureMax)
+                         .fenceRect(kEnclosureMin, kEnclosureMax, kFenceObject)
                          .entranceFee(0)
                          .openPark()
                          .finish();

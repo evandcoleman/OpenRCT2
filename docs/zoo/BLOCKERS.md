@@ -37,3 +37,5 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
 - **Options for step 13:** let enclosures count toward `totalRideValueForMoney`/suggested
   maximum early (pulls part of M6 forward), add a harness override for the generation
   probability, or start the scenario with a marketing campaign. Needs an owner call.
+
+- **B-701 (2026-11-17): animals are not saved in `.park`, so `zoo demopark` + `screenshot` cannot show them.** `Animal` is missing from `ReadEntitiesOfTypes`/`WriteEntitiesOfTypes` in `park/ParkFile.cpp` (PLAN step 12). The M1 sign-off screenshot with animals needs that step; until then `docs/zoo/screenshots/basegfx-minimal-park-animals.png` is made with a throwaway patch (see BUILD.md). Also note `EntityBase::moveTo` does not update the spatial index, so an entity spawned outside a tick is invisible to the painter until `moveToAndUpdateSpatialIndex`.

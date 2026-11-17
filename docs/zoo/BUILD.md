@@ -113,8 +113,14 @@ Screenshot of a small zoo (demo park: entrance, path loop, fenced enclosure, cap
 ```sh
 export ZOO_USER_DATA_PATH="$PWD/build/zoo-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
 build/openrct2-cli zoo demopark /tmp/demo.park 3000
-build/openrct2-cli screenshot /tmp/demo.park docs/zoo/screenshots/basegfx-minimal-park.png 960 640 <x> <y> 0 0 0
+build/openrct2-cli screenshot /tmp/demo.park docs/zoo/screenshots/basegfx-minimal-park.png 960 640 400 528 0 0
 ```
+
+`docs/zoo/screenshots/basegfx-minimal-park.png` is that exact output: terrain, path loop, fence, guests and a
+handyman. It has no animals, because `Animal` is not written to `.park` yet (PLAN step 12), so the capybaras
+`demopark` spawns are lost on save. `basegfx-minimal-park-animals.png` shows them: the same park with three
+capybaras spawned after load by a throwaway local patch to the screenshot command (not committed). It confirms the
+capybara sprites sit correctly on the base graphics. Once step 12 lands, the command above shows them directly.
 
 ### Environment switches (`src/openrct2/zoo/ZooRuntime.h`)
 

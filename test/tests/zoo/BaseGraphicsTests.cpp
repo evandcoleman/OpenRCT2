@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <openrct2/Context.h>
+#include <openrct2/OpenRCT2.h>
 #include <openrct2/PlatformEnvironment.h>
 #include <openrct2/drawing/Drawing.Sprite.h>
 #include <openrct2/zoo/BaseGraphics.h>
@@ -109,9 +110,16 @@ namespace
 class ZooBaseGraphics : public ZooTestFixture
 {
 protected:
+    void SetUp() override
+    {
+        ZooTestFixture::SetUp();
+        // GfxGetG1Element asserts on headless (no graphics) instances; this suite reads g1 on purpose.
+        gOpenRCT2NoGraphics = false;
+    }
     void TearDown() override
     {
         GfxUnloadG1();
+        gOpenRCT2NoGraphics = true;
         ZooTestFixture::TearDown();
     }
 };
