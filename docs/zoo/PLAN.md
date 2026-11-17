@@ -646,6 +646,8 @@ Common commands (CMake build dir `build/`):
 - Verify: `build/openrct2-cli zoo-sim scripted:m1-capybara --days 30 --seed 1 --out "$SCRATCH/stats.json" && build/OpenRCT2Tests --gtest_filter='ZooSim.*'`.
 
 **Step 14 — Screenshot + M1 sign-off**
+- **Done 2026-11-17:** all items pass; results, 90-day food-loop numbers and screenshots in
+  `docs/zoo/M1-SIGNOFF.md`.
 - `build/openrct2-cli zoo-sim scripted:m1-capybara --days 10 --seed 1 --save-park "$SCRATCH/m1.park"`,
   then `build/openrct2-cli screenshot "$SCRATCH/m1.park" "$SCRATCH/m1.png" 800 600 <cx> <cy> 0 0`
   for zoom 0, with all 4 rotations, inspected at native pixels. Check: animals inside the fence,
