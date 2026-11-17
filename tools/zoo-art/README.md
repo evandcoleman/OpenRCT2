@@ -47,8 +47,9 @@ deterministic: a second run leaves `git status` clean.
   sqrt(2/3), `ortho_scale = W*sqrt(2)/64`. Renders are 128x128 and the anchor world point projects to the
   corner of pixel (64,64).
 - Size: the camera never changes (it is the game projection). An asset is sized by `modelScale` in its
-  `.sprite.json`, a uniform scale on the model root about the anchor, so feet stay on z=0 and the `.blend`
-  keeps its authored size. Species and keeper scales are D-1601 (guest = 18 px).
+  `.sprite.json`: a number scales the model root uniformly, `[sx, sy, sz]` per axis (walls use `[1, 1, sz]` so the
+  panel still spans the tile edge). Feet stay on z=0 and the `.blend` keeps its authored size. Scales are D-1601 to
+  D-1602 (guest = 18 px).
 - Directions: sprite index `d` shows the entity facing engine direction `d` (0 = -x, 1 = +y, 2 = +x,
   3 = -y). The model yaws by -90 deg * d while the camera stays fixed. The engine adds the viewport
   rotation to the facing before choosing `d` (`Paint.Peep.cpp:33-39`, `Duck.cpp`).
