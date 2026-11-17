@@ -76,368 +76,368 @@
   "images": [
     {
       "path": "images/zebra_walk_f00_d0.png",
-      "x": -17,
-      "y": -46
+      "x": -5,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f00_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f00_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f00_d3.png",
-      "x": -28,
-      "y": -46
+      "x": -8,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f01_d0.png",
-      "x": -21,
-      "y": -47
+      "x": -5,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f01_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -4,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f01_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -7,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f01_d3.png",
-      "x": -28,
-      "y": -47
+      "x": -7,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f02_d0.png",
-      "x": -23,
-      "y": -46
+      "x": -6,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f02_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -4,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f02_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f02_d3.png",
-      "x": -28,
-      "y": -46
+      "x": -8,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f03_d0.png",
-      "x": -21,
-      "y": -46
+      "x": -5,
+      "y": -12
     },
     {
       "path": "images/zebra_walk_f03_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -4,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f03_d2.png",
-      "x": -29,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f03_d3.png",
-      "x": -29,
-      "y": -46
+      "x": -8,
+      "y": -12
     },
     {
       "path": "images/zebra_walk_f04_d0.png",
-      "x": -17,
-      "y": -46
+      "x": -5,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f04_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f04_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f04_d3.png",
-      "x": -28,
-      "y": -46
+      "x": -8,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f05_d0.png",
-      "x": -17,
-      "y": -47
+      "x": -4,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f05_d1.png",
-      "x": -21,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f05_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -7,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f05_d3.png",
-      "x": -28,
-      "y": -47
+      "x": -7,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f06_d0.png",
-      "x": -17,
-      "y": -46
+      "x": -4,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f06_d1.png",
-      "x": -23,
-      "y": -32
+      "x": -6,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f06_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f06_d3.png",
-      "x": -28,
-      "y": -46
+      "x": -8,
+      "y": -13
     },
     {
       "path": "images/zebra_walk_f07_d0.png",
-      "x": -17,
-      "y": -46
+      "x": -4,
+      "y": -12
     },
     {
       "path": "images/zebra_walk_f07_d1.png",
-      "x": -21,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f07_d2.png",
-      "x": -29,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_walk_f07_d3.png",
-      "x": -29,
-      "y": -46
+      "x": -8,
+      "y": -12
     },
     {
       "path": "images/zebra_idle_f00_d0.png",
-      "x": -17,
-      "y": -46
+      "x": -5,
+      "y": -13
     },
     {
       "path": "images/zebra_idle_f00_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f00_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f00_d3.png",
-      "x": -28,
-      "y": -46
+      "x": -8,
+      "y": -13
     },
     {
       "path": "images/zebra_idle_f01_d0.png",
-      "x": -17,
-      "y": -47
+      "x": -5,
+      "y": -13
     },
     {
       "path": "images/zebra_idle_f01_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f01_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -7,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f01_d3.png",
-      "x": -28,
-      "y": -47
+      "x": -7,
+      "y": -13
     },
     {
       "path": "images/zebra_idle_f02_d0.png",
-      "x": -17,
-      "y": -46
+      "x": -5,
+      "y": -13
     },
     {
       "path": "images/zebra_idle_f02_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f02_d2.png",
-      "x": -28,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f02_d3.png",
-      "x": -28,
-      "y": -46
+      "x": -8,
+      "y": -13
     },
     {
       "path": "images/zebra_idle_f03_d0.png",
-      "x": -17,
-      "y": -46
+      "x": -5,
+      "y": -12
     },
     {
       "path": "images/zebra_idle_f03_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f03_d2.png",
-      "x": -29,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_idle_f03_d3.png",
-      "x": -29,
-      "y": -46
+      "x": -8,
+      "y": -12
     },
     {
       "path": "images/zebra_eat_f00_d0.png",
-      "x": -17,
-      "y": -43
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f00_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f00_d2.png",
-      "x": -31,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f00_d3.png",
-      "x": -31,
-      "y": -43
+      "x": -8,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f01_d0.png",
-      "x": -17,
-      "y": -42
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f01_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f01_d2.png",
-      "x": -31,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f01_d3.png",
-      "x": -31,
-      "y": -42
+      "x": -8,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f02_d0.png",
-      "x": -17,
-      "y": -41
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f02_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f02_d2.png",
-      "x": -31,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f02_d3.png",
-      "x": -31,
-      "y": -41
+      "x": -8,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f03_d0.png",
-      "x": -17,
-      "y": -41
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f03_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f03_d2.png",
-      "x": -30,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f03_d3.png",
-      "x": -30,
-      "y": -41
+      "x": -8,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f04_d0.png",
-      "x": -17,
-      "y": -41
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f04_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f04_d2.png",
-      "x": -31,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f04_d3.png",
-      "x": -31,
-      "y": -41
+      "x": -8,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f05_d0.png",
-      "x": -17,
-      "y": -42
+      "x": -5,
+      "y": -11
     },
     {
       "path": "images/zebra_eat_f05_d1.png",
-      "x": -17,
-      "y": -32
+      "x": -5,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f05_d2.png",
-      "x": -31,
-      "y": -32
+      "x": -8,
+      "y": -8
     },
     {
       "path": "images/zebra_eat_f05_d3.png",
-      "x": -31,
-      "y": -42
+      "x": -8,
+      "y": -11
     },
     {
       "path": "images/zebra_dung.png",
-      "x": -4,
-      "y": -5
+      "x": -2,
+      "y": -3
     }
   ],
   "strings": {
