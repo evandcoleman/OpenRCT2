@@ -3,3 +3,13 @@ zookeeper
 fence_wood
 water_trough
 enrichment_log
+flamingo
+giant_tortoise
+meerkat
+zebra
+bush
+tall_grass
+rock
+tree
+fence_gate
+fence_steel

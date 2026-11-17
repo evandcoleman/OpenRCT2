@@ -98,3 +98,37 @@ tile centre (`paintOffset` in the sprite spec; the verifier asserts they agree) 
   `share/openrct2/object/zoo/`). Rerun it after packaging, before any in-game check (rebuild means reimport).
 - `"peepType": "zookeeper"` and the animation names `walking, watchRide, hanging, drowning,
   staffWatering` follow PLAN 5.3. The engine side (`animationPeepTypeMap`) is not in this tree yet.
+
+## M5 assets (species, habitat scenery, gate, steel fence)
+
+Species `flamingo`, `giant_tortoise`, `meerkat`, `zebra` (1 tile each) use the capybara animation set exactly: walk 8,
+idle 4, eat 6 frames, 4 directions. The capybara object has no `drink` animation (`AnimalObject.cpp` loads only
+walk/idle/eat), so none is rendered. Small scenery `bush`, `tall_grass`, `rock` (tag `rock`) and `tree` (tags
+`foliage` except the rock) follow `water_trough`. Walls: `fence_steel` (height 4, `isTransparent`) and `fence_gate`.
+
+`fence_gate` is a door wall (`isDoor`). `PaintWallDoor` (`Paint.Wall.cpp`) draws image `o` and `o+1` for each door
+state, where `o = DirectionToDoorImageOffset[direction][animationFrame]`, so a door object needs 36 images. Offsets 0
+(edge along x) and 2 (edge along y) are closed; 4k / 4k+2, k = 1..4, are the swing steps 20/45/70/90 degrees to side A and
+k = 5..8 the same to side B. Image `o` is posts + leaf, `o+1` posts + lintel (the low and high bounding boxes of
+the `cannotBuildOnSlope` split). `art/zoo/fence_gate.sprite.json` lists the 36 variants in image order.
+Which side the engine calls "forward" is per direction (the tables differ), so a gate may open to the other side
+than drawn; both sides are present.
+
+### Habitat schema (proposed schema, consumed in M5)
+
+The loaders ignore unknown keys (`AnimalObject::ReadJson` and `WallObject` only look up the keys they know), so the
+new fields live under `properties.habitat` for animals and `properties.barrierStrength` for walls. Applies to the
+capybara too.
+
+| Field | Meaning |
+|---|---|
+| `habitat.preferredSurface` | terrain surface object id the species prefers (e.g. `rct2.terrain_surface.grass`, `.sand`) |
+| `habitat.foliageDensity` | 0-1 fraction of enclosure tiles that should carry `foliage`-tagged scenery |
+| `habitat.needsWater` | bool: needs drinking water (trough or flooded tile) |
+| `habitat.waterDepth` | 0 = a trough is enough, 1 = needs a flooded tile |
+| `habitat.barrierStrength` | 0-3 minimum barrier strength the species is held by |
+| `habitat.compatibilityGroups` | tags; the engine decides which groups may share an enclosure |
+| wall `properties.barrierStrength` | strength a wall provides: wood fence 1, gate 1, steel fence 3 |
+
+Space per animal (tiles) and enrichment count already exist as the top-level `spacePerAnimal` and `enrichmentWanted`
+(M4), so they are not repeated under `habitat`.
