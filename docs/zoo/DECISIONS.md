@@ -911,6 +911,14 @@ Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
   (nothing to migrate from); a time-limited give-up (a crowded pen could be retried, but an unreachable one would
   hold the guest again). — why: every goal that does not arrive then removes one pen from the guest's choices, so
   the leave check is reached after at most 32 failed goals.
+- **D-1513 (2026-11-17): m1-capybara golden after merging zoo/foundation 1e08494a5c.** Guests 36 → 30, mean
+  happiness 145.86 → 146.6, park rating 755 → 754, mean view satisfaction 12.95 → 13.07, both capybaras idle →
+  roaming at the end; views 176, cash 97629, feed cost 120, welfare 192 ×3, food stock 6 and the M6 keys unchanged.
+  The cause is D-1414, not the art pass: `Release` now clears the keeper's pathfind goal when it leaves a pen. m1 has
+  one pen, so the keeper used to keep its route history from one visit to the next, and now starts each walk fresh.
+  Its routes, and so the RNG stream and guest arrivals, change. Without that one line the run matches the M6 golden
+  byte for byte (`meta.build` aside), with the new art data installed, so the lower object heights (D-1604, D-1605)
+  do not move the sim.
 
 ## Art scale (D-16xx)
 
