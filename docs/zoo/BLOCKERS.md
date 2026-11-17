@@ -81,3 +81,5 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
 - Gate door animation: keepers pass through the zoo gate while its sprite stays shut. Wall door animation is driven by ride vehicles in the core; a peep-driven trigger is a core hook for later (D-1409).
 - Vet task: optional in M5 and not done; animals have health but no keeper or vet treatment loop.
 - Staff window action text for feeding and cleaning still reads "Walking".
+- Open graphics gaps seen in the M5 screenshots: `rct2.terrain_surface.sand` draws blank (white) and pond water has no surface sprite (only the edge faces draw) under `ZOO_NO_RCT2`. Both need entries in `tools/zoo-art/make_base_gfx.py`; with RCT2 data they draw normally. The flamingo and meerkat pens use sand.
+- Large-animal composite sprites (multi-tile footprints drawn in parts) are deferred: every M5 species is 1×1 (zebra and tortoise included), so nothing needs them yet. Sloped fence sprites are deferred with them (D-1411).

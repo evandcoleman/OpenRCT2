@@ -194,6 +194,15 @@ magick \( "$SCRATCH"/r0.png "$SCRATCH"/r1.png +append \) \( "$SCRATCH"/r2.png "$
 build/openrct2-cli zoo-sim scripted:m1-capybara --days 16 --seed 1 --save-park "$SCRATCH/m4-d16.park" --out /dev/null
 build/openrct2-cli screenshot "$SCRATCH/m4-d16.park" docs/zoo/screenshots/m4-welfare.png 960 640 432 528 112 0 0
 
+# M5: one pen per species on day 12 (m5-capybara, m5-flamingo, m5-giant-tortoise, m5-meerkat, m5-zebra), same
+# view. Each pen has its species' terrain, foliage, ponds and fence, a gate on the east panel (screen lower left)
+# and dung; in m5-capybara and m5-flamingo the keeper is inside cleaning. Sand and pond water draw blank or as bare
+# edges under ZOO_NO_RCT2 (not in the open set, BLOCKERS).
+for sp in capybara flamingo giant-tortoise meerkat zebra; do
+  build/openrct2-cli zoo-sim scripted:m5-$sp --days 12 --seed 1 --save-park "$SCRATCH/m5-$sp.park" --out /dev/null
+  build/openrct2-cli screenshot "$SCRATCH/m5-$sp.park" docs/zoo/screenshots/m5-$sp.png 960 640 432 528 112 0 0
+done
+
 # The demo zoo.
 build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000
 build/openrct2-cli screenshot "$SCRATCH/demo.park" docs/zoo/screenshots/basegfx-minimal-park.png 960 640 400 528 0 0
