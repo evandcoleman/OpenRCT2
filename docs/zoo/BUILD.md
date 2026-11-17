@@ -48,44 +48,47 @@ title-sequences, and replays for the tests) into `build/install/share/openrct2`,
 symlinks `build/data` to that folder. Everything is OpenRCT2-authored and none of it is
 RCT1/RCT2 data (D-002). The binaries in `build/` find their data through `build/data`.
 
-## 5. Run headless, with no RCT2 data
+## 5. Environment switches (`src/openrct2/zoo/ZooRuntime.h`)
 
 Always set `ZOO_USER_DATA_PATH`. Subcommands ignore `--user-data-path`. Without the variable,
 OpenRCT2 writes `config.ini`, an object index and crash dumps to
 `~/Library/Application Support/OpenRCT2`.
 
+| Variable | Effect |
+|---|---|
+| `ZOO_USER_DATA_PATH=dir` | Sets the user, config and cache directory when `--user-data-path` is not given. |
+| `ZOO_NO_RCT2=1` | The GUI skips the "locate RCT2" prompt. `GfxLoadG1` installs a stub g1 (`SPR_G1_END` sprites) instead of reading `g1.dat`, filled from the open base graphics where they exist (section 8) and blank elsewhere. `$RCT2:OBJDATA/…` image references become blank placeholders (except the open TARMAC.DAT set), and no ObjData files are opened. |
+| `ZOO_G1_OPEN_PATH=dir` | Where `ZOO_NO_RCT2` looks for the open base graphics (default `<install>/share/openrct2/zoo/g1-open`). |
+
+## 6. Run headless, with no RCT2 data
+
 ```sh
 export ZOO_USER_DATA_PATH="$PWD/build/zoo-user"
 
-# Create a 32x32 park with a 5-tile footpath, run 1000 ticks, and save it.
-# This works with no RCT2 data and no environment switch.
-build/openrct2-cli zoo newpark /tmp/minimal.park 1000
+# A 32x32 park with a 5-tile footpath: run 1000 ticks and save. Needs no environment switch.
+build/openrct2-cli zoo newpark "$SCRATCH/minimal.park" 1000
 #  -> Created 32x32 park with 5 path tiles
 #  -> Ran 1000 ticks (currentTicks=1000), entity checksum 25232284…
-#  -> Saved /tmp/minimal.park
 
-# Load any .park/.sv6 file and tick it. ZOO_NO_RCT2=1 is required here, because simulate
-# does not set no-graphics and otherwise dies looking for g1.dat.
-ZOO_NO_RCT2=1 build/openrct2-cli simulate /tmp/minimal.park 500
+# The demo zoo (entrance, path loop, fenced pen, three capybaras, a handyman), run and saved.
+build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000
+
+# Load any .park/.sv6 and tick it. simulate does not set no-graphics, so it needs ZOO_NO_RCT2=1
+# (otherwise it dies looking for g1.dat; B-003).
 ZOO_NO_RCT2=1 build/openrct2-cli simulate test/tests/testdata/parks/EverythingPark.park 500
-
-# Render a park to PNG with the blank stub g1. Only self-contained .parkobj images draw.
-ZOO_NO_RCT2=1 build/openrct2-cli screenshot test/tests/testdata/parks/EverythingPark.park /tmp/shot.png 640 480
 ```
 
-Exit code 0 means success. `simulate` prints the entity checksum after N ticks. The checksum
-is the same whether or not object images are loaded (checked on EverythingPark.park and
-bpb.sv6), so object images do not affect the simulation.
+Exit code 0 means success. `simulate` prints the entity checksum after N ticks. Object images do
+not affect the simulation: the checksum is the same with or without them (checked on
+EverythingPark.park and bpb.sv6).
 
-### Headless zoo harness: `zoo-sim` (PLAN 4, D-113)
+## 7. Headless zoo harness: `zoo-sim` (PLAN 4, D-113)
 
 `zoo-sim` builds a scripted park (or loads a `.park`), seeds the RNG, simulates N in-game days
 headless and writes stats JSON (schema v1, PLAN 4.3). It needs no RCT2 data and no
 `ZOO_NO_RCT2`, because it runs with no graphics. The gtests call the same `RunZooSim` in-process.
 
 ```sh
-export ZOO_USER_DATA_PATH="$PWD/build/zoo-user"
-
 build/openrct2-cli zoo-sim --list-scenarios      # scripted parks and --set keys
 build/openrct2-cli zoo-sim scripted:m1-capybara --days 30 --seed 1 --out "$SCRATCH/stats.json"
 build/openrct2-cli zoo-sim scripted:m1-capybara --days 10 --save-park "$SCRATCH/m1.park"
@@ -117,20 +120,19 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
   - Each staff member has a type. Zookeepers also have `feedsCompleted`.
   - `daily` has the same headline numbers plus `minAnimalFullness` (null with no animals) and
     cumulative `views`.
-- **m1-capybara, 30 days, seed 1** (15856 ticks, under 0.4 s): 34 guests, mean happiness 163.5,
-  park rating 702, 254 views, all three capybaras at welfare 131, food stock 6, and 1 feed.
-  m1-control has 4 guests at mean happiness 124.25.
 - **Golden:** `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json`. `ZooSim.*`
-  compares the run against it within PLAN 4.4's tolerances. To regenerate it, run the command
-  above with `--out` pointing at the golden file, and put the JSON diff and the reason in the
-  commit.
-### Open base graphics (ZOO_NO_RCT2 renders a world)
+  compares the run against it within PLAN 4.4's tolerances. To regenerate it, run the 30-day
+  command above with `--out` pointing at the golden file, and put the JSON diff and the reason in
+  the commit. Current numbers are in `docs/zoo/M1-SIGNOFF.md`.
 
-With `ZOO_NO_RCT2=1` the stub g1 is blank except for the entries listed in `data/zoo/g1-open/manifest.json`.
-They are open, procedurally generated placeholders (no RCT2 data, no Blender). The loader is
-`src/openrct2/zoo/BaseGraphics.*`, called from `GfxLoadG1` (stub path) and `ImageTable::LoadObjectImages`.
-It finds the set in `$ZOO_G1_OPEN_PATH`, else `<install>/share/openrct2/zoo/g1-open` (`ninja -C build install`
-copies it). If the set is missing, the stub stays blank and a warning is logged.
+## 8. Open base graphics and screenshots
+
+With `ZOO_NO_RCT2=1` the stub g1 is blank except for the entries listed in
+`data/zoo/g1-open/manifest.json`. They are open, procedurally generated placeholders (no RCT2
+data, no Blender). The loader is `src/openrct2/zoo/BaseGraphics.*`, called from `GfxLoadG1`
+(stub path) and `ImageTable::LoadObjectImages`. It finds the set in `$ZOO_G1_OPEN_PATH`, else
+`<install>/share/openrct2/zoo/g1-open` (`ninja -C build install` copies it). If the set is
+missing, the stub stays blank and a warning is logged.
 
 | Covered | g1 / ObjData slots |
 |---|---|
@@ -138,60 +140,56 @@ copies it). If the set is missing, the stub stays blank and a warning is logged.
 | `rct2.terrain_edge.rock` faces, offsets 0..9 (straight, wedges, both edges) | g1 1579..1588 |
 | `rct2.footpath_surface.tarmac`: flat pieces, corner fills, slopes | `$RCT2:OBJDATA/TARMAC.DAT[0..50]` |
 | `rct2.peep_animations.guest`: every animation image (walking has 6 frames x 4 facings, the rest stand) | g1 6409..11228 |
-| `rct2.peep_animations.handyman` (stand-in keeper) | g1 11261..11440 |
+| `rct2.peep_animations.handyman` | g1 11261..11440 |
 
-Still blank: path railings and bridges (only drawn on elevated or sloped paths), terrain smoothing masks, edge
-tunnels and underground edges, UI/toolbar/font sprites, mechanic/security/entertainer peeps, peep icons, scenery,
-and every `$RCT2:OBJDATA` object other than TARMAC.DAT. Slope image 16 (`slope 27`) of each terrain entry is
-empty on purpose: its surface projects to a line.
+Zoo objects (capybara, zookeeper, wooden fence) carry their own images in `data/zoo/objects/` and
+draw in any mode. Still blank: path railings and bridges (only drawn on elevated or sloped
+paths), terrain smoothing masks, edge tunnels and underground edges, UI/toolbar/font sprites,
+mechanic/security/entertainer peeps, peep icons, scenery, and every `$RCT2:OBJDATA` object
+other than TARMAC.DAT. Slope image 16 (`slope 27`) of each terrain entry is empty on purpose:
+its surface projects to a line.
 
-Regenerate (deterministic, stdlib Python, about 1.5 s):
+Regenerate the set (deterministic, stdlib Python):
 
 ```sh
 python3 -I tools/zoo-art/make_base_gfx.py          # rewrites data/zoo/g1-open
 ```
 
-Geometry is taken from the paint code (`Paint.Surface.cpp`, `Paint.Path.cpp`, `Paint.Staff.cpp`) and checked by
-`test/tests/zoo/BaseGraphicsTests.cpp` against the engine projection. Peeps use the primary and secondary remap
-ranges, so the engine recolours shirts and trousers.
+Geometry is taken from the paint code (`Paint.Surface.cpp`, `Paint.Path.cpp`, `Paint.Staff.cpp`)
+and checked by `test/tests/zoo/BaseGraphicsTests.cpp` against the engine projection. Peeps use
+the primary and secondary remap ranges, so the engine recolours shirts and trousers.
 
-Screenshot of a small zoo (demo park: entrance, path loop, fenced enclosure, capybaras, a handyman, guests):
+Screenshots (`screenshot <park> <png> <width> <height> <x> <y> <z> <zoom> <rotation>`, world
+coordinates of the view centre):
 
 ```sh
 export ZOO_USER_DATA_PATH="$PWD/build/zoo-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
-build/openrct2-cli zoo demopark /tmp/demo.park 3000
-build/openrct2-cli screenshot /tmp/demo.park docs/zoo/screenshots/basegfx-minimal-park.png 960 640 400 528 0 0
+
+# The M1 sign-off image: m1-capybara after 10 days, real zookeeper (section 7).
+build/openrct2-cli zoo-sim scripted:m1-capybara --days 10 --seed 1 --save-park "$SCRATCH/m1.park" --out /dev/null
+build/openrct2-cli screenshot "$SCRATCH/m1.park" docs/zoo/screenshots/m1-capybara.png 960 640 424 528 0 0 0
+
+# The demo zoo.
+build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000
+build/openrct2-cli screenshot "$SCRATCH/demo.park" docs/zoo/screenshots/basegfx-minimal-park.png 960 640 400 528 0 0
 ```
 
-`docs/zoo/screenshots/basegfx-minimal-park.png` is that exact output: terrain, path loop, fence, guests and a
-handyman. It has no animals, because `Animal` is not written to `.park` yet (PLAN step 12), so the capybaras
-`demopark` spawns are lost on save. `basegfx-minimal-park-animals.png` shows them: the same park with three
-capybaras spawned after load by a throwaway local patch to the screenshot command (not committed). It confirms the
-capybara sprites sit correctly on the base graphics. Once step 12 lands, the command above shows them directly.
+Inspect the PNGs at native pixels. `basegfx-minimal-park.png` is the plain demopark output, capybaras
+included. `basegfx-minimal-park-animals.png` predates step 12 (animals
+were not saved then, B-701) and was made with a throwaway patch; `zoo demopark` parks now keep
+their animals, so the plain commands above show them.
 
-### Environment switches (`src/openrct2/zoo/ZooRuntime.h`)
-
-| Variable | Effect |
-|---|---|
-| `ZOO_NO_RCT2=1` | The GUI skips the "locate RCT2" prompt. `GfxLoadG1` installs a blank stub g1 (`SPR_G1_END` empty sprites) instead of reading `g1.dat`. `$RCT2:OBJDATA/…` image references become blank placeholders, and no ObjData files are opened. |
-| `ZOO_G1_OPEN_PATH=dir` | Where `ZOO_NO_RCT2` looks for the open base graphics (default `<install>/zoo/g1-open`). |
-| `ZOO_USER_DATA_PATH=dir` | Sets the user, config and cache directory when `--user-data-path` is not given. |
-
-## 6. Tests
+## 9. Tests
 
 ```sh
 ZOO_USER_DATA_PATH="$PWD/build/zoo-user" build/OpenRCT2Tests --gtest_brief=1
 # Zoo-only tests:
-build/OpenRCT2Tests --gtest_filter='Zoo*'
+ZOO_USER_DATA_PATH="$PWD/build/zoo-user" build/OpenRCT2Tests --gtest_filter='Zoo*'
 ```
 
-Results on 2026-11-16:
-- 277/277 passed on the untouched upstream baseline.
-- 280/280 passed with the zoo changes, plus 3 new `Zoo*` tests.
-- 280/280 also passed with `ZOO_NO_RCT2=1`.
-
-The whole suite takes under 10 s. No upstream test needs RCT2 data, because all of them run
-headless with no graphics.
+No upstream test needs RCT2 data, because all of them run headless with no graphics. The whole
+suite takes about 15 s. Latest counts are in `docs/zoo/M1-SIGNOFF.md`; on the untouched upstream
+baseline 277/277 passed (2026-11-16).
 
 ## RCT2 asset dependencies
 

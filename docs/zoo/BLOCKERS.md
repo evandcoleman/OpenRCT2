@@ -49,3 +49,8 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
   welfare up), more or higher-appeal enclosures, or a deliberate retune of `kValueForMoneyPerPoint`. Not changed
   here: that is scenario pricing, not the attraction gap.
 - **B-701 (2026-11-17): animals are not saved in `.park`, so `zoo demopark` + `screenshot` cannot show them.** `Animal` is missing from `ReadEntitiesOfTypes`/`WriteEntitiesOfTypes` in `park/ParkFile.cpp` (PLAN step 12). The M1 sign-off screenshot with animals needs that step; until then `docs/zoo/screenshots/basegfx-minimal-park-animals.png` is made with a throwaway patch (see BUILD.md). Also note `EntityBase::moveTo` does not update the spatial index, so an entity spawned outside a tick is invisible to the painter until `moveToAndUpdateSpatialIndex`.
+- **B-701 — resolved (2026-11-17):** M1 step 12 (469a1560aa, D-801) saves animals in the entities chunk and
+  enclosures in zoo chunk 0x40, so `zoo demopark`/`zoo-sim --save-park` parks keep their animals and the
+  screenshot command draws them with no patch (`docs/zoo/screenshots/basegfx-minimal-park.png` is now the plain
+  `zoo demopark` output, capybaras included). Entities placed by the
+  game actions/`Animal::create` path are in the spatial index after load (`GameLoadInit` resets it).
