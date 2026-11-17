@@ -323,3 +323,65 @@ TEST_F(ZooParkFile, CurrentVersionParkWithoutZooChunkIsRejected)
     context->GetObjectManager().LoadObjects(result.RequiredObjects);
     EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
 }
+
+TEST_F(ZooParkFile, TruncatedZooChunkFailsCleanly)
+{
+    // The data ends partway through the zoo chunk, with sizes and checksum fixed up so the zoo
+    // reader is the one that runs out. (OrcaStream ignores declared chunk lengths, so shortening
+    // the table entry alone truncates nothing.)
+    constexpr size_t kHeaderSize = 64;
+    constexpr size_t kNumChunksOffset = 12;
+    constexpr size_t kUncompressedSizeOffset = 16;
+    constexpr size_t kCompressedSizeOffset = 28;
+    constexpr size_t kChunkEntrySize = 20;
+    buildZooPark();
+    tickDays(3); // so the chunk carries enclosure tiles, stats and view cooldowns
+    const auto pristine = save(Compression::kNoCompressionLevel);
+    const auto* bytes = static_cast<const uint8_t*>(pristine.GetData());
+    const auto zooData = FindChunkData(pristine, kZooParkChunkId);
+    ASSERT_NE(zooData, 0u);
+    uint32_t numChunks{};
+    std::memcpy(&numChunks, bytes + kNumChunksOffset, sizeof(numChunks));
+    const size_t dataStart = kHeaderSize + numChunks * kChunkEntrySize;
+
+    uint64_t zooLength{};
+    std::memcpy(
+        &zooLength, bytes + FindChunkEntry(pristine, kZooParkChunkId) + sizeof(uint32_t) + sizeof(uint64_t),
+        sizeof(zooLength));
+    ASSERT_GT(zooLength, 200u);
+
+    // The last cut keeps the whole chunk: the control that proves the surgery itself is sound.
+    for (const size_t cut : { size_t{ 2 }, size_t{ 40 }, size_t{ 200 }, static_cast<size_t>(zooLength) })
+    {
+        const size_t end = zooData + cut;
+        ASSERT_LT(end, pristine.GetLength());
+        MemoryStream ms;
+        ms.Write(bytes, end);
+        auto* out = MutableBytes(ms);
+        // Chunks stored after the zoo chunk are gone: give their entries ids nothing reads.
+        for (uint32_t i = 0; i < numChunks; i++)
+        {
+            const size_t entry = kHeaderSize + i * kChunkEntrySize;
+            uint64_t offset{};
+            std::memcpy(&offset, out + entry + sizeof(uint32_t), sizeof(offset));
+            if (dataStart + offset > zooData)
+            {
+                const uint32_t unread = 0x7E00 + i;
+                std::memcpy(out + entry, &unread, sizeof(unread));
+            }
+        }
+        const uint64_t dataSize = end - dataStart;
+        std::memcpy(out + kUncompressedSizeOffset, &dataSize, sizeof(dataSize));
+        std::memcpy(out + kCompressedSizeOffset, &dataSize, sizeof(dataSize));
+        ResealParkFile(ms);
+        ms.SetPosition(0);
+
+        auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
+        auto result = importer->LoadFromStream(&ms, false);
+        context->GetObjectManager().LoadObjects(result.RequiredObjects);
+        if (cut == zooLength)
+            EXPECT_NO_THROW(importer->Import(gameState())) << "the whole zoo chunk must still load";
+        else
+            EXPECT_THROW(importer->Import(gameState()), IOException) << "zoo chunk cut after " << cut << " bytes";
+    }
+}
