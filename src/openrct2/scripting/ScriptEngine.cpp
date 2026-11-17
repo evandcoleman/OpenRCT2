@@ -14,6 +14,7 @@
     #include "../Context.h"
     #include "../PlatformEnvironment.h"
     #include "../actions/GameAction.hpp"
+    #include "../actions/GameActionRegistry.h"
     #include "../actions/general/CustomAction.h"
     #include "../actions/peep/StaffHireNewAction.h"
     #include "../actions/scenery/BannerPlaceAction.h"
@@ -1670,8 +1671,6 @@ public:
 
 // clang-format off
 const static EnumMap<GameCommand> ActionNameToType = {
-    { "animalplace", GameCommand::placeAnimal },
-    { "animalremove", GameCommand::removeAnimal },
     { "balloonpress", GameCommand::balloonPress },
     { "bannerplace", GameCommand::placeBanner },
     { "bannerremove", GameCommand::removeBanner },
@@ -1763,6 +1762,10 @@ static std::string GetActionName(GameCommand commandId)
     {
         return std::string{ it->first };
     }
+    if (const auto* moduleAction = GameActions::GetModuleActionRegistry().find(commandId))
+    {
+        return std::string{ moduleAction->scriptName };
+    }
     return {};
 }
 
@@ -1772,6 +1775,10 @@ static std::unique_ptr<GameActions::GameAction> CreateGameActionFromActionId(con
     if (result != ActionNameToType.end())
     {
         return GameActions::Create(result->second);
+    }
+    if (const auto moduleAction = GameActions::GetModuleActionRegistry().findByScriptName(name))
+    {
+        return GameActions::Create(*moduleAction);
     }
     return nullptr;
 }

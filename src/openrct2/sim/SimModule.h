@@ -23,6 +23,10 @@ namespace OpenRCT2
     class OrcaStream;
     class EntityTypeRegistry;
     class StaffTypeRegistry;
+    namespace GameActions
+    {
+        class ModuleActionRegistry;
+    }
     struct GameState_t;
 } // namespace OpenRCT2
 
@@ -116,6 +120,11 @@ namespace OpenRCT2::Sim
 
         // Called once when the module is added: add the module's staff-type rows (same rules).
         virtual void registerStaffTypes(StaffTypeRegistry&)
+        {
+        }
+
+        // Called once when the module is added: register the game actions it owns (same rules).
+        virtual void registerActions(GameActions::ModuleActionRegistry&)
         {
         }
 

@@ -51,6 +51,8 @@ namespace OpenRCT2::Zoo
         void registerEntityTypes(EntityTypeRegistry& entityTypes) override;
         // The zookeeper (StaffType::zookeeper).
         void registerStaffTypes(StaffTypeRegistry& staffTypes) override;
+        // AnimalPlaceAction and AnimalRemoveAction.
+        void registerActions(GameActions::ModuleActionRegistry& actions) override;
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 

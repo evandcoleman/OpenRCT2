@@ -94,10 +94,9 @@
 #include "track/TrackPlaceAction.h"
 #include "track/TrackRemoveAction.h"
 #include "track/TrackSetBrakeSpeedAction.h"
-#include "../zoo/actions/AnimalPlaceAction.h"
-#include "../zoo/actions/AnimalRemoveAction.h"
 
 #include <array>
+#include <stdexcept>
 
 namespace OpenRCT2::GameActions
 {
@@ -133,8 +132,6 @@ namespace OpenRCT2::GameActions
 #define REGISTER_ACTION(type) Register<type>(registry, #type)
 
         REGISTER_ACTION(BalloonPressAction);
-        REGISTER_ACTION(Zoo::AnimalPlaceAction);
-        REGISTER_ACTION(Zoo::AnimalRemoveAction);
         REGISTER_ACTION(BannerPlaceAction);
         REGISTER_ACTION(BannerRemoveAction);
         REGISTER_ACTION(BannerSetColourAction);
@@ -228,12 +225,63 @@ namespace OpenRCT2::GameActions
 
     static constexpr GameActionRegistry _registry = BuildRegistry();
 
+    void ModuleActionRegistry::add(GameCommand id, GameActionFactory factory, const char* name, std::string_view scriptName)
+    {
+        const auto idx = static_cast<size_t>(id);
+        if (idx >= _entries.size() || factory == nullptr)
+            throw std::logic_error("Module action has an out-of-range id or no factory");
+        if (_registry[idx].factory != nullptr)
+            throw std::logic_error("Module action id belongs to a core action");
+
+        auto& entry = _entries[idx];
+        if (entry.factory == factory)
+            return; // the same module registered again, e.g. by a second Context
+        if (entry.factory != nullptr)
+            throw std::logic_error("Module action id is already registered");
+        entry = { factory, name, scriptName };
+    }
+
+    const ModuleActionRegistry::Entry* ModuleActionRegistry::find(GameCommand id) const
+    {
+        const auto idx = static_cast<size_t>(id);
+        if (idx < _entries.size() && _entries[idx].factory != nullptr)
+            return &_entries[idx];
+        return nullptr;
+    }
+
+    std::optional<GameCommand> ModuleActionRegistry::findByScriptName(std::string_view scriptName) const
+    {
+        for (size_t idx = 0; idx < _entries.size(); idx++)
+        {
+            if (_entries[idx].factory != nullptr && _entries[idx].scriptName == scriptName)
+                return static_cast<GameCommand>(idx);
+        }
+        return std::nullopt;
+    }
+
+    ModuleActionRegistry& GetModuleActionRegistry()
+    {
+        static ModuleActionRegistry registry;
+        return registry;
+    }
+
+    // A core action, else a module's; the core entry (possibly empty) when neither has one.
+    static GameActionEntry FindEntry(size_t idx)
+    {
+        if (_registry[idx].factory == nullptr)
+        {
+            if (const auto* entry = GetModuleActionRegistry().find(static_cast<GameCommand>(idx)))
+                return { entry->factory, entry->name };
+        }
+        return _registry[idx];
+    }
+
     std::optional<GameActionFactory> getFactory(GameCommand id)
     {
         const auto idx = static_cast<size_t>(id);
         if (idx < std::size(_registry))
         {
-            return _registry[idx].factory;
+            return FindEntry(idx).factory;
         }
         return std::nullopt;
     }
@@ -243,14 +291,14 @@ namespace OpenRCT2::GameActions
         const auto idx = static_cast<size_t>(id);
         Guard::IndexInRange(idx, _registry);
 
-        return _registry[idx].name;
+        return FindEntry(idx).name;
     }
 
     bool IsValidId(uint32_t id)
     {
         if (id < std::size(_registry))
         {
-            return _registry[id].factory != nullptr;
+            return FindEntry(id).factory != nullptr;
         }
         return false;
     }

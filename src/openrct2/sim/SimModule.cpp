@@ -9,6 +9,7 @@
 
 #include "SimModule.h"
 
+#include "../actions/GameActionRegistry.h"
 #include "../core/Guard.hpp"
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
@@ -21,6 +22,7 @@ namespace OpenRCT2::Sim
         _modules.push_back(std::move(module));
         _modules.back()->registerEntityTypes(GetEntityTypeRegistry());
         _modules.back()->registerStaffTypes(GetStaffTypeRegistry());
+        _modules.back()->registerActions(GameActions::GetModuleActionRegistry());
         _modules.back()->registerAttractions(_attractions);
         return *_modules.back();
     }

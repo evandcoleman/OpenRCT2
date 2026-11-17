@@ -14,6 +14,8 @@
 
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
+#include <openrct2/actions/GameAction.hpp>
+#include <openrct2/actions/GameActionRegistry.h>
 #include <openrct2/core/MemoryStream.h>
 #include <openrct2/entity/Duck.h>
 #include <openrct2/entity/EntityList.h>
@@ -164,4 +166,27 @@ TEST_F(ZooSeamModule, ZooModuleAddsTheZookeeperRow)
     EXPECT_TRUE(getAnimationsByPeepType(AnimationPeepType::zookeeper).find("staffWatering")
                 != getAnimationsByPeepType(AnimationPeepType::zookeeper).end());
     EXPECT_EQ(GetStaffTypeRegistry().findByAnimationObjectName("zookeeper"), keeper);
+}
+
+TEST(ZooSeamActions, ModuleActionsCannotTakeACoreSlot)
+{
+    GameActions::ModuleActionRegistry registry;
+    const auto factory = []() -> GameActions::GameAction* { return nullptr; };
+    EXPECT_THROW(registry.add(GameCommand::placePath, factory, "x", "x"), std::logic_error);
+    EXPECT_THROW(registry.add(GameCommand::count, factory, "x", "x"), std::logic_error);
+    registry.add(GameCommand::placeAnimal, factory, "Mine", "mine");
+    registry.add(GameCommand::placeAnimal, factory, "Mine", "mine");
+    EXPECT_EQ(registry.findByScriptName("mine"), GameCommand::placeAnimal);
+    EXPECT_EQ(registry.findByScriptName("footpathplace"), std::nullopt);
+}
+
+TEST_F(ZooSeamModule, ZooModuleRegistersItsActions)
+{
+    EXPECT_TRUE(GameActions::IsValidId(EnumValue(GameCommand::placeAnimal)));
+    EXPECT_TRUE(GameActions::IsValidId(EnumValue(GameCommand::removeAnimal)));
+    EXPECT_STREQ(GameActions::GetName(GameCommand::placeAnimal), "Zoo::AnimalPlaceAction");
+    auto action = GameActions::Create(GameCommand::removeAnimal);
+    ASSERT_NE(action, nullptr);
+    EXPECT_EQ(action->GetType(), GameCommand::removeAnimal);
+    EXPECT_EQ(GameActions::GetModuleActionRegistry().findByScriptName("animalplace"), GameCommand::placeAnimal);
 }

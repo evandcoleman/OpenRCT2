@@ -11,11 +11,14 @@
 
 #include "../Context.h"
 #include "../GameState.h"
+#include "../actions/GameActionRegistry.h"
 #include "../entity/EntityList.h"
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectManager.h"
 #include "ZooState.h"
+#include "actions/AnimalPlaceAction.h"
+#include "actions/AnimalRemoveAction.h"
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
@@ -125,6 +128,13 @@ namespace OpenRCT2::Zoo
     void ZooModule::registerStaffTypes(StaffTypeRegistry& staffTypes)
     {
         staffTypes.add(GetZookeeperStaffTypeDescriptor());
+    }
+
+    void ZooModule::registerActions(GameActions::ModuleActionRegistry& actions)
+    {
+        // Same names as the core registry's REGISTER_ACTION gave them in M1.
+        actions.add<AnimalPlaceAction>("Zoo::AnimalPlaceAction", "animalplace");
+        actions.add<AnimalRemoveAction>("Zoo::AnimalRemoveAction", "animalremove");
     }
 
     void ZooModule::registerAttractions(Sim::AttractionRegistry& attractions)
