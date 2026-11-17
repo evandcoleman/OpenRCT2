@@ -17,8 +17,6 @@
 #include "../profiling/Profiling.h"
 #include "../ride/TrackDesign.h"
 #include "../world/Map.h"
-#include "../zoo/entity/Animal.h"
-#include "../zoo/paint/Paint.Animal.h"
 #include "Paint.h"
 #include "entity/Paint.Balloon.h"
 #include "entity/Paint.CrashSplashParticle.h"
@@ -169,9 +167,6 @@ void EntityPaintSetup(PaintSession& session, const CoordsXY& pos)
                 break;
             case EntityType::balloon:
                 PaintBalloon(session, *entity->cast<Balloon>(), image_direction);
-                break;
-            case EntityType::animal:
-                Zoo::PaintAnimal(session, *entity->cast<Zoo::Animal>(), image_direction);
                 break;
             case EntityType::litter:
                 PaintLitter(session, *entity->cast<Litter>(), image_direction);

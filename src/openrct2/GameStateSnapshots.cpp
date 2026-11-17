@@ -13,7 +13,6 @@
 #include "core/CircularBuffer.h"
 #include "entity/Balloon.h"
 #include "entity/EntityTypeRegistry.h"
-#include "zoo/entity/Animal.h"
 #include "entity/EntityList.h"
 #include "entity/EntityRegistry.h"
 #include "entity/Guest.h"
@@ -114,7 +113,7 @@ struct GameStateSnapshot_t
 
         // Encodes and checks the size of each of the entity so that we
         // can fail gracefully when fields added/removed
-        if (!EntitiesSizeCheck<Vehicle, Guest, Staff, Litter, MoneyEffect, Balloon, JumpingFountain, SteamParticle, Zoo::Animal>(ds)
+        if (!EntitiesSizeCheck<Vehicle, Guest, Staff, Litter, MoneyEffect, Balloon, JumpingFountain, SteamParticle>(ds)
             || !DescriptorEntitiesSizeCheck(ds))
         {
             LOG_ERROR("Entity index corrupted!");
@@ -161,9 +160,6 @@ struct GameStateSnapshot_t
                     break;
                 case EntityType::balloon:
                     reinterpret_cast<Balloon&>(sprite).serialise(ds);
-                    break;
-                case EntityType::animal:
-                    reinterpret_cast<Zoo::Animal&>(sprite).serialise(ds);
                     break;
                 case EntityType::jumpingFountain:
                     reinterpret_cast<JumpingFountain&>(sprite).serialise(ds);
@@ -715,8 +711,6 @@ struct GameStateSnapshots final : public IGameStateSnapshots
                 return "Misc: Jumping fountain";
             case EntityType::balloon:
                 return "Misc: Balloon";
-            case EntityType::animal:
-                return "Animal";
             default:
                 if (const auto* descriptor = FindEntityTypeDescriptor(type))
                     return descriptor->snapshotName;

@@ -8,13 +8,14 @@
  *****************************************************************************/
 #include "EntityTweener.h"
 
+#include "../GameState.h"
 #include "../entity/Guest.h"
-#include "../zoo/entity/Animal.h"
 #include "../entity/Staff.h"
 #include "../interface/Viewport.h"
 #include "../interface/WindowTypes.h"
 #include "../ride/Vehicle.h"
 #include "EntityList.h"
+#include "EntityTypeRegistry.h"
 
 #include <algorithm>
 #include <cmath>
@@ -93,9 +94,11 @@ namespace OpenRCT2
         {
             addEntity(vpList, ent);
         }
-        for (auto ent : EntityList<Zoo::Animal>())
+        auto& registry = getGameState().entities;
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
         {
-            addEntity(vpList, ent);
+            if (descriptor->isTweened)
+                registry.forEachEntityOfType(descriptor->type, [&](EntityBase& entity) { addEntity(vpList, &entity); });
         }
     }
 
@@ -124,9 +127,10 @@ namespace OpenRCT2
 
     static bool CanTweenEntity(EntityBase* ent)
     {
-        if (ent->is<Guest>() || ent->is<Staff>() || ent->is<Vehicle>() || ent->is<Zoo::Animal>())
+        if (ent->is<Guest>() || ent->is<Staff>() || ent->is<Vehicle>())
             return true;
-        return false;
+        const auto* descriptor = FindEntityTypeDescriptor(ent->type);
+        return descriptor != nullptr && descriptor->isTweened;
     }
 
     void EntityTweener::removeEntity(EntityBase* entity)

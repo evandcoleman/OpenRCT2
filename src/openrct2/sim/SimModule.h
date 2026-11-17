@@ -21,6 +21,7 @@
 namespace OpenRCT2
 {
     class OrcaStream;
+    class EntityTypeRegistry;
     struct GameState_t;
 } // namespace OpenRCT2
 
@@ -100,6 +101,15 @@ namespace OpenRCT2::Sim
          * so a file without the chunk leaves the module's fresh state. Throw to refuse a file.
          */
         virtual void readWriteChunk(OrcaStream&, GameState_t&)
+        {
+        }
+
+        /**
+         * Called once when the module is added: register the entity types it owns (PLAN 1.6 M3).
+         * The registry is process-wide, because entity type ids are saved; a module fills the
+         * slot its ids reserve and registering the same descriptor again is a no-op.
+         */
+        virtual void registerEntityTypes(EntityTypeRegistry&)
         {
         }
 

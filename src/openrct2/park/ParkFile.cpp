@@ -63,7 +63,6 @@
 #include "../world/tile_element/SurfaceElement.h"
 #include "../world/tile_element/TrackElement.h"
 #include "../world/tile_element/WallElement.h"
-#include "../zoo/entity/Animal.h"
 #include "Legacy.h"
 #include "ParkPreview.h"
 
@@ -2766,34 +2765,6 @@ namespace OpenRCT2
         cs.readWrite(entity.creationTick);
     }
 
-    template<>
-    void ParkFile::ReadWriteEntity(OrcaStream& os, OrcaStream::ChunkStream& cs, Zoo::Animal& animal)
-    {
-        ReadWriteEntityCommon(cs, animal);
-        cs.readWrite(animal.speciesIndex);
-        cs.readWrite(animal.enclosure);
-        cs.readWrite(animal.state);
-        cs.readWrite(animal.subState);
-        cs.readWrite(animal.anim);
-        cs.readWrite(animal.frame);
-        cs.readWrite(animal.frameTimer);
-        cs.readWrite(animal.destination);
-        cs.readWrite(animal.stateTimer);
-        cs.readWrite(animal.fullness);
-        cs.readWrite(animal.thirst);
-        cs.readWrite(animal.space);
-        cs.readWrite(animal.enrichment);
-        cs.readWrite(animal.welfare);
-        cs.readWrite(animal.flags);
-        cs.readWrite(animal.birthDate);
-        cs.readWrite(animal.nameIndex);
-        cs.readWrite(animal.routeFrom);
-        cs.readWrite(animal.routeDirection);
-        cs.readWrite(animal.feedRetryTimer);
-        if (os.getMode() == OrcaStream::Mode::reading)
-            animal.sanitiseLoaded();
-    }
-
     template<typename T>
     void ParkFile::WriteEntitiesOfType(GameState_t& gameState, OrcaStream& os, OrcaStream::ChunkStream& cs)
     {
@@ -2913,10 +2884,6 @@ namespace OpenRCT2
                 ReadDescriptorEntities(gameState, os, cs);
 
                 auto version = os.getHeader().targetVersion;
-                if (version >= kAnimalEntitiesVersion)
-                {
-                    ReadEntitiesOfTypes<Zoo::Animal>(gameState, os, cs);
-                }
                 if (version < kPeepAnimationObjectsVersion)
                 {
                     ConvertPeepAnimationTypeToObjects(gameState);
@@ -2928,7 +2895,6 @@ namespace OpenRCT2
                     Vehicle, Guest, Staff, Litter, SteamParticle, MoneyEffect, VehicleCrashParticle, ExplosionCloud,
                     CrashSplashParticle, ExplosionFlare, JumpingFountain, Balloon>(gameState, os, cs);
                 WriteDescriptorEntities(gameState, os, cs);
-                WriteEntitiesOfTypes<Zoo::Animal>(gameState, os, cs);
             }
         });
     }

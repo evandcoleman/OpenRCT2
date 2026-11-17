@@ -47,6 +47,8 @@ namespace OpenRCT2::Zoo
         void onPostLoad(GameState_t& gameState) override;
         // Chunk 0x40 (ZooParkChunk): the enclosure registry. Animals are in the entities chunk.
         void readWriteChunk(OrcaStream& os, GameState_t& gameState) override;
+        // The animal (EntityType::animal).
+        void registerEntityTypes(EntityTypeRegistry& entityTypes) override;
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 

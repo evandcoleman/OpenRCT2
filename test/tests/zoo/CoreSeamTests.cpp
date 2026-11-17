@@ -108,3 +108,18 @@ TEST_F(ZooSeamDuck, FlyingDucksAreFloatingEntities)
     EXPECT_EQ(gameState().entities.removeFloatingEntities(), 1u);
     EXPECT_TRUE(ducks().empty());
 }
+
+class ZooSeamModule : public ZooTestFixture
+{
+};
+
+TEST_F(ZooSeamModule, ZooModuleRegistersTheAnimalEntityType)
+{
+    const auto* animal = FindEntityTypeDescriptor(EntityType::animal);
+    ASSERT_NE(animal, nullptr);
+    EXPECT_EQ(animal->scriptName, "animal");
+    EXPECT_FALSE(animal->isMisc) << "ZooModule updates animals, not updateAllMiscEntities";
+    EXPECT_TRUE(animal->isTweened);
+    EXPECT_TRUE(animal->isChecksummed);
+    EXPECT_EQ(animal->parkFileMinVersion, kAnimalEntitiesVersion);
+}

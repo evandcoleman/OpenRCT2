@@ -40,9 +40,6 @@ namespace OpenRCT2
             case EntityType::jumpingFountain:
                 maxZoom = ZoomLevel{ 0 };
                 break;
-            case EntityType::animal:
-                maxZoom = ZoomLevel{ 2 };
-                break;
             case EntityType::steamParticle:
             case EntityType::moneyEffect:
             case EntityType::explosionCloud:

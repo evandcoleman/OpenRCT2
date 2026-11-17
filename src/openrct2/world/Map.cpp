@@ -21,7 +21,6 @@
 #include "../actions/scenery/WallRemoveAction.h"
 #include "../core/EnumUtils.hpp"
 #include "../entity/EntityTypeRegistry.h"
-#include "../zoo/entity/Animal.h"
 #include "../entity/EntityTweener.h"
 #include "../entity/JumpingFountain.h"
 #include "../entity/PatrolArea.h"
@@ -2236,13 +2235,6 @@ namespace OpenRCT2
                             shiftIfNotNull(vehicle->TrackLocation, amountToMove);
                             shiftIfNotNull(vehicle->BoatLocation, amountToMove);
                         }
-                        break;
-                    }
-                    case EntityType::animal:
-                    {
-                        auto animal = entity->as<Zoo::Animal>();
-                        if (animal != nullptr)
-                            shiftIfNotNull(animal->destination, amountToMove);
                         break;
                     }
                     case EntityType::jumpingFountain:

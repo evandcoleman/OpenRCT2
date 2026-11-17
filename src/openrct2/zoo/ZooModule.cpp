@@ -12,10 +12,12 @@
 #include "../Context.h"
 #include "../GameState.h"
 #include "../entity/EntityList.h"
+#include "../entity/EntityTypeRegistry.h"
 #include "../object/ObjectManager.h"
 #include "ZooState.h"
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
+#include "entity/AnimalEntityType.h"
 #include "guest/GuestFear.h"
 #include "park/ZooParkChunk.h"
 #include "welfare/Habitat.h"
@@ -111,6 +113,11 @@ namespace OpenRCT2::Zoo
                                          HousematesOf(headcounts, animal->enclosure) };
             animal->update(env);
         }
+    }
+
+    void ZooModule::registerEntityTypes(EntityTypeRegistry& entityTypes)
+    {
+        entityTypes.add(GetAnimalEntityTypeDescriptor());
     }
 
     void ZooModule::registerAttractions(Sim::AttractionRegistry& attractions)
