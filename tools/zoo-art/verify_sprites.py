@@ -16,6 +16,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import zoo_common as zc  # noqa: E402
+import zoo_palette as zp  # noqa: E402
 
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 TOL = 1.0  # px
@@ -24,6 +25,15 @@ JUVENILE_PREFIX = "juvenile_"
 # px: a juvenile's height, measured as D-1601 measures every species (the tallest view of the idle frames), is at
 # least this, so a young animal is never a speck (D-1907)
 JUVENILE_MIN_HEIGHT = 5.0
+# Readability (M10, D-2008), measured on the quantised idle frame 0 of the tallest view (walking for the keeper) at
+# every zoom: tall enough, at least two tone groups (palette ramp x dark/mid/light third of the ramp) that each
+# cover a real share of the sprite, and a light-to-dark span, so an animal is a shape with markings, not a blob.
+READABILITY_MIN_HEIGHT = {0: 8, 1: 4, 2: 2}  # px; zoom 0 is D-1601's floor, halved per level
+READABILITY_MIN_GROUPS = 2
+READABILITY_MIN_GROUP_SHARE = 0.15
+READABILITY_MIN_LUMA_SPAN = 64.0  # Rec. 601 luma, max - min over opaque pixels
+# Known failures (asset names) reported as KNOWN rather than FAIL; the art that fixes them empties this.
+READABILITY_KNOWN_FAILURES = {"meerkat", "flamingo"}  # step 5 and step 4 of the M10 plan
 FAILURES = []
 
 
@@ -269,6 +279,62 @@ def verify_zoom_package(obj, object_dir, manifest, rendered_count):
             check("zoom" not in images[index], f"{name} package: zoom-{levels[-1]} image {index} links further")
 
 
+def tone_group(index):
+    """(ramp, third) for the 12-shade ramps 10..225; every other palette index is its own group."""
+    if 10 <= index <= 225:
+        return ((index - 10) // 12, ((index - 10) % 12) // 4)
+    return (index, None)
+
+
+def luma(rgb):
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+
+
+def readability(width, height, rows):
+    """(height px, tone-group shares largest first, luma span) of an RGBA sprite as the engine imports it."""
+    index_of = {rgb: i for i, rgb in enumerate(zp.standard_palette())}
+    quantised = [zp.quantise_row(bytes(row)) for row in rows]
+    pixels = [tuple(row[x * 4:x * 4 + 3]) for row in quantised for x in range(width) if row[x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN]
+    if not pixels:
+        return 0, [], 0.0
+    bb = zc.opaque_bbox(width, height, quantised)
+    counts = {}
+    for rgb in pixels:
+        group = tone_group(index_of[rgb])
+        counts[group] = counts.get(group, 0) + 1
+    shares = sorted((n / len(pixels) for n in counts.values()), reverse=True)
+    lumas = [luma(rgb) for rgb in pixels]
+    return bb[3] - bb[1] + 1, shares, max(lumas) - min(lumas)
+
+
+def readability_checks(manifest_dir, manifest, name):
+    if manifest["kind"] not in ("animal", "peep"):
+        return
+    anim = "walking" if manifest["kind"] == "peep" else "idle"
+    frames = [img for img in manifest["images"] if img["anim"] == anim and img["frame"] == 0]
+    tallest = max(frames, key=lambda img: (img["geometry"]["bboxRel"][3] - img["geometry"]["bboxRel"][1], -img["dir"]))
+    known = name in READABILITY_KNOWN_FAILURES
+    for level in [0] + manifest.get("zoomLevels", []):
+        file = tallest["file"] if level == 0 else f"z{level}_{tallest['file']}"
+        height, shares, span = readability(*zc.read_png(os.path.join(manifest_dir, file)))
+        groups = sum(1 for share in shares if share >= READABILITY_MIN_GROUP_SHARE)
+        problems = []
+        if height < READABILITY_MIN_HEIGHT[level]:
+            problems.append(f"height {height}px < {READABILITY_MIN_HEIGHT[level]}px")
+        if groups < READABILITY_MIN_GROUPS:
+            problems.append(f"{groups} tone group(s) >= {READABILITY_MIN_GROUP_SHARE:.0%}")
+        if span < READABILITY_MIN_LUMA_SPAN:
+            problems.append(f"luma span {span:.1f} < {READABILITY_MIN_LUMA_SPAN:.0f}")
+        summary = (f"{name} readability zoom {level} ({file}): height {height}px, tone groups "
+                   f"{[round(v, 2) for v in shares[:4]]}, luma span {span:.1f}")
+        if not problems:
+            print(f"{summary}: ok")
+        elif known:
+            print(f"KNOWN {summary}: {'; '.join(problems)}")
+        else:
+            check(False, f"{summary}: {'; '.join(problems)}")
+
+
 def is_zoom_path(path):
     """Packaged zoom images are `images/<asset>_z<n>_<anim>_f<frame>_d<dir>.png` (zoom_sprites.py)."""
     return re.search(r"_z[12]_", path) is not None
@@ -329,6 +395,7 @@ def verify_manifest(path, object_dir=None):
             check(step <= limit, f"{name}/{anim} dir{d}: centroid jumps {step:.2f}px between frames {f0}->{f1} (limit {limit})")
     juvenile_checks(manifest, name)
     zoom_checks(mdir, manifest, name)
+    readability_checks(mdir, manifest, name)
     print(f"{name}: {len(manifest['images'])} images, {len(manifest['markers'])} markers checked")
     if object_dir:
         verify_package(object_dir, manifest)

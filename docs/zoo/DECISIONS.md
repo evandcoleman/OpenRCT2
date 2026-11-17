@@ -1278,3 +1278,17 @@ are decisions made while building.
   pipeline run put back 500 and 400 and `ZooAnimalObject.ParsesCapybaraLifecycle` caught it. The templates now
   match. The pipeline's output is the committed object, so a hand edit to `data/zoo/objects` must also go to its
   template.
+- **D-2008 (2026-11-17): Readability check.** `verify_sprites.py` measures each animal's idle frame 0 in its
+  tallest view (the keeper's walking frame 0), quantised as the engine imports it, at zoom 0, 1 and 2. It must be
+  at least 8, 4 and 2 px tall (D-1601's floor, halved per level), have at least 2 tone groups covering 15% or more
+  of its opaque pixels each, and span at least 64 in Rec. 601 luma between its lightest and darkest pixel. A tone
+  group is one palette ramp's dark, mid or light third (indices 10-225 come in ramps of 12); any other index is
+  its own group. The plan said "colour families" (whole ramps), but the capybara is one brown ramp shaded light
+  to dark and reads fine, so it would have failed for the wrong reason; thirds of a ramp count shading as
+  structure. On the M9 art the meerkat fails at zoom 1 (luma span 63.7) and zoom 2 (36.0, a 4-pixel speck) and
+  the zebra passes everywhere (span 159.8 or more, 4 groups). The flamingo's zoom-2 speck sits on the line
+  (64.0). Both are listed in `READABILITY_KNOWN_FAILURES` and reported as KNOWN until their new models land
+  (M10 steps 4 and 5), which empty the list. Juveniles are held only to D-1907's 5 px floor. — alternatives:
+  whole colour families (fails the capybara); a pixel-count floor (a thin upright meerkat would need a fat
+  model, not markings). — why: what makes a tiny sprite read is a light/dark structure inside its silhouette,
+  which this measures in the pixels the engine draws.
