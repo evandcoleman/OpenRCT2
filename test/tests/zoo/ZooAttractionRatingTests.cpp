@@ -7,9 +7,15 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include "../TestData.h"
 #include "ZooAnimalFixture.h"
 
 #include <openrct2/Context.h>
+#include <openrct2/PlatformEnvironment.h>
+#include <openrct2/audio/AudioContext.h>
+#include <openrct2/entity/EntityRegistry.h>
+#include <openrct2/ui/UiContext.h>
+#include <openrct2/zoo/ZooState.h>
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
@@ -138,4 +144,52 @@ TEST_F(ZooAttractions, RideLessParkWithoutAnimalsStaysNearlyEmpty)
     const auto guests = guestsAfter(kDays);
     RecordProperty("guestsAfter30Days", static_cast<int>(guests));
     EXPECT_LT(guests, kMeaningfulGuestsAfter30Days);
+}
+
+
+namespace
+{
+    struct UpstreamOutcome
+    {
+        int32_t rating{};
+        uint32_t suggestedGuestMaximum{};
+        uint16_t parkRating{};
+        std::string entities;
+
+        bool operator==(const UpstreamOutcome&) const = default;
+    };
+} // namespace
+
+class ZooUpstreamParity : public ZooTestFixture
+{
+protected:
+    // An upstream park with rides and guests, run for a while: what the rating code sees.
+    UpstreamOutcome runEverythingPark()
+    {
+        const auto path = TestData::GetParkPath("EverythingPark.park");
+        EXPECT_TRUE(context->LoadParkFromFile(path));
+        seed();
+        tick(2048);
+        auto& park = gameState().park;
+        return { Park::CalculateParkRating(park, gameState()), park.suggestedGuestMaximum, park.rating,
+                 gameState().entities.getAllEntitiesChecksum().toString() };
+    }
+};
+
+// A park without zoo content must rate, size and simulate exactly as upstream (no modules at all).
+TEST_F(ZooUpstreamParity, ParkWithoutZooStateMatchesUpstream)
+{
+    const auto withZooModule = runEverythingPark();
+    EXPECT_TRUE(GetZooState(gameState()).enclosures.all().empty());
+    EXPECT_GT(withZooModule.suggestedGuestMaximum, 0u);
+
+    context.reset();
+    context = CreateContext(
+        CreatePlatformEnvironment(), Audio::CreateDummyAudioContext(), Ui::CreateDummyUiContext(),
+        std::make_unique<Sim::SimModuleRegistry>());
+    ASSERT_TRUE(context->Initialise());
+    ASSERT_EQ(context->GetSimModules().size(), 0u);
+    const auto upstream = runEverythingPark();
+
+    EXPECT_EQ(withZooModule, upstream);
 }
