@@ -14,7 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import edges, path, peeps, sheets, terrain  # noqa: E402
+from base_gfx import edges, path, peeps, sheets, terrain, ui_gfx  # noqa: E402
 
 TERRAIN_ICON = 5579                      # rct2.terrain_surface.grass image 0 (UI icon)
 TERRAIN_ENTRY_RANGES = ((0, 3, 1915), (3, 23, 2663))  # (first entry, end, g1 index of first entry)
@@ -80,9 +80,11 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     terrain_named, entry_sprites = build_terrain()
+    ui_named, ui_ranges = ui_gfx.build()
     records = {}
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
-                            ("path.png", build_path()), ("peeps.png", build_peeps())):
+                            ("path.png", build_path()), ("peeps.png", build_peeps()),
+                            ("ui.png", ui_named)):
         records.update(sheets.pack(named, out, filename))
 
     g1 = [{"start": TERRAIN_ICON, "sprites": ["terrain.e0.s0"]}]
@@ -94,6 +96,7 @@ def main():
                "sprites": peep_sequence("guest", GUEST_FIRST, GUEST_LAST, GUEST_WALKING, GUEST_HANGING)})
     g1.append({"start": HANDYMAN_FIRST,
                "sprites": peep_sequence("staff", HANDYMAN_FIRST, HANDYMAN_LAST, (HANDYMAN_WALKING,), HANDYMAN_HANGING)})
+    g1.extend(ui_ranges)
     objdata = {"TARMAC.DAT": [{"start": 0, "sprites": [f"path.tarmac.{i}" for i in range(TARMAC_IMAGES)]}]}
 
     # Sprites with no pixels (a surface seen edge-on) have no record: leave those slots null (blank).
