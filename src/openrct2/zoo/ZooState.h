@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../sim/SimModule.h"
+#include "enclosure/EnclosureRegistry.h"
 
 namespace OpenRCT2::Zoo
 {
@@ -19,6 +20,7 @@ namespace OpenRCT2::Zoo
      */
     struct ZooState final : Sim::IModuleState
     {
+        EnclosureRegistry enclosures;
 
         // Set when an executed action may have changed fences or land; the next zoo tick
         // recomputes enclosures and clears it.

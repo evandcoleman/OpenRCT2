@@ -1,0 +1,172 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "FakeEnclosureMapView.h"
+#include "ZooTestFixture.h"
+
+#include <openrct2/Game.h>
+#include <openrct2/GameState.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/scenery/WallRemoveAction.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
+#include <openrct2/zoo/enclosure/EnclosureRegistry.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    EnclosureId Id(uint16_t value)
+    {
+        return EnclosureId::FromUnderlying(value);
+    }
+} // namespace
+
+TEST(ZooEnclosureRegistry, CreateForRegionAssignsSequentialIds)
+{
+    FakeEnclosureMapView view(16, 8);
+    view.fenceRect({ 1, 2 }, { 3, 4 }).fenceRect({ 6, 2 }, { 8, 4 }).fenceRect({ 11, 2 }, { 13, 4 });
+    EnclosureRegistry registry;
+
+    EXPECT_EQ(registry.createForRegion(view, { 2, 3 }), Id(0));
+    EXPECT_EQ(registry.createForRegion(view, { 7, 3 }), Id(1));
+    // A tile of an existing enclosure returns that enclosure instead of a new one.
+    EXPECT_EQ(registry.createForRegion(view, { 8, 4 }), Id(1));
+    // Open land is not an enclosure and does not use up an id.
+    EXPECT_EQ(registry.createForRegion(view, { 5, 6 }), std::nullopt);
+    EXPECT_EQ(registry.createForRegion(view, { 12, 3 }), Id(2));
+
+    ASSERT_EQ(registry.all().size(), 3u);
+    EXPECT_EQ(registry.get(Id(1))->tiles.size(), 9u);
+    EXPECT_EQ(registry.findByTile({ 13, 4 }), Id(2));
+    EXPECT_EQ(registry.findByTile({ 5, 6 }), std::nullopt);
+}
+
+TEST(ZooEnclosureRegistry, SplitKeepsIdOnLargest)
+{
+    FakeEnclosureMapView view(12, 8);
+    view.fenceRect({ 2, 2 }, { 7, 4 });
+    EnclosureRegistry registry;
+    ASSERT_EQ(registry.createForRegion(view, { 2, 3 }), Id(0));
+
+    // Divider between x=3 and x=4: west part 2x3, east part 4x3.
+    for (int32_t y = 2; y <= 4; y++)
+        view.wall({ 3, y }, kEast);
+    const std::vector<Occupant> occupants = { { Id(0), { 2, 3 } }, { Id(0), { 6, 3 } } };
+    auto assignment = registry.recompute(view, occupants);
+
+    ASSERT_EQ(registry.all().size(), 2u);
+    EXPECT_EQ(registry.get(Id(0))->tiles.size(), 12u);
+    EXPECT_EQ(registry.get(Id(1))->tiles.size(), 6u);
+    EXPECT_EQ(assignment, (std::vector<EnclosureId>{ Id(1), Id(0) }));
+}
+
+TEST(ZooEnclosureRegistry, MergeKeepsLowestId)
+{
+    FakeEnclosureMapView divided(12, 8);
+    divided.fenceRect({ 2, 2 }, { 7, 4 });
+    for (int32_t y = 2; y <= 4; y++)
+        divided.wall({ 4, y }, kEast);
+    EnclosureRegistry registry;
+    ASSERT_EQ(registry.createForRegion(divided, { 2, 3 }), Id(0));
+    ASSERT_EQ(registry.createForRegion(divided, { 7, 3 }), Id(1));
+
+    FakeEnclosureMapView merged(12, 8);
+    merged.fenceRect({ 2, 2 }, { 7, 4 });
+    // Occupants listed east first: identity must not depend on occupant order.
+    const std::vector<Occupant> occupants = { { Id(1), { 7, 3 } }, { Id(0), { 2, 3 } } };
+    auto assignment = registry.recompute(merged, occupants);
+
+    ASSERT_EQ(registry.all().size(), 1u);
+    EXPECT_EQ(registry.all()[0].id, Id(0));
+    EXPECT_EQ(registry.all()[0].tiles.size(), 18u);
+    EXPECT_EQ(assignment, (std::vector<EnclosureId>{ Id(0), Id(0) }));
+}
+
+TEST(ZooEnclosureRegistry, OpenedOrEmptyEnclosuresDissolve)
+{
+    FakeEnclosureMapView view(12, 8);
+    view.fenceRect({ 1, 1 }, { 3, 3 }).fenceRect({ 6, 1 }, { 8, 3 });
+    EnclosureRegistry registry;
+    ASSERT_EQ(registry.createForRegion(view, { 2, 2 }), Id(0));
+    ASSERT_EQ(registry.createForRegion(view, { 7, 2 }), Id(1));
+
+    // Enclosure 0 keeps an occupant but its region is opened; enclosure 1 has none.
+    FakeEnclosureMapView opened(12, 8);
+    opened.fenceRect({ 6, 1 }, { 8, 3 });
+    const std::vector<Occupant> occupants = { { Id(0), { 2, 2 } } };
+    auto assignment = registry.recompute(opened, occupants);
+
+    EXPECT_TRUE(registry.all().empty());
+    ASSERT_EQ(assignment.size(), 1u);
+    EXPECT_TRUE(assignment[0].IsNull());
+}
+
+class ZooEnclosureMap : public ZooTestFixture
+{
+protected:
+    void buildFencedPark()
+    {
+        auto result = ScriptedParkBuilder(gameState(), *context)
+                          .map(16, 16)
+                          .flatLand(14)
+                          .ownAll()
+                          .fenceRect({ 4, 4 }, { 6, 6 })
+                          .pathLine({ 3, 3 }, { 7, 3 })
+                          .pathLine({ 3, 5 }, { 3, 5 })
+                          .finish();
+        ASSERT_TRUE(result.success) << result.error;
+    }
+};
+
+TEST_F(ZooEnclosureMap, AdapterMatchesFakeForSameLayout)
+{
+    buildFencedPark();
+    FakeEnclosureMapView fake(16, 16);
+    fake.fenceRect({ 4, 4 }, { 6, 6 });
+    for (int32_t x = 3; x <= 7; x++)
+        fake.path({ x, 3 });
+    fake.path({ 3, 5 });
+
+    EnclosureMapView real;
+    auto fromReal = DetectRegion(real, { 5, 5 });
+    auto fromFake = DetectRegion(fake, { 5, 5 });
+
+    ASSERT_TRUE(fromReal.enclosed);
+    EXPECT_EQ(fromReal, fromFake);
+    // Open land outside the fence runs into the map edge on both.
+    EXPECT_EQ(DetectRegion(real, { 10, 10 }).reason, RegionReason::leak);
+    EXPECT_EQ(DetectRegion(real, { 3, 5 }).reason, RegionReason::pathInside);
+}
+
+TEST_F(ZooEnclosureMap, RemovingFenceDissolvesEnclosure)
+{
+    buildFencedPark();
+    auto& zoo = GetZooState(gameState());
+    ASSERT_EQ(zoo.enclosures.createForRegion(EnclosureMapView{}, { 5, 5 }), Id(0));
+
+    // A tick with no map change keeps it.
+    tick(1);
+    ASSERT_EQ(GetZooState(gameState()).enclosures.all().size(), 1u);
+
+    const auto z = MapGetSurfaceElementAt(TileCoordsXY{ 6, 5 })->getBaseZ();
+    const GameActions::WallRemoveAction removeWall({ TileCoordsXY{ 6, 5 }.toCoordsXY(), z, kEast });
+    gInUpdateCode = true;
+    auto result = GameActions::Execute(&removeWall, gameState());
+    gInUpdateCode = false;
+    ASSERT_EQ(result.error, GameActions::Status::ok);
+
+    tick(1);
+    EXPECT_TRUE(GetZooState(gameState()).enclosures.all().empty());
+}

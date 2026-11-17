@@ -45,7 +45,8 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ScriptedParkBuilderTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SimModuleTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/FakeEnclosureMapView.h"
-   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureDetectorTests.cpp")
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureDetectorTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureRegistryTests.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})
 add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)

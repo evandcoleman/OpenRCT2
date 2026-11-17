@@ -1,0 +1,73 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../ZooIdentifiers.h"
+#include "EnclosureDetector.h"
+
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace OpenRCT2::Zoo
+{
+    struct Enclosure
+    {
+        EnclosureId id;
+        std::vector<TileCoordsXY> tiles;  // row-major sorted
+        std::vector<ViewEdge> viewEdges; // sorted, see ViewEdge
+    };
+
+    // Something that lives in an enclosure (an animal), as recompute sees it.
+    struct Occupant
+    {
+        EnclosureId enclosure;
+        TileCoordsXY tile;
+    };
+
+    /**
+     * The park's enclosures. Ids are handed out sequentially and never reused within a
+     * game. Enclosures only exist while something occupies them (D-102), so recompute
+     * is driven by occupants rather than by every fenced region on the map.
+     */
+    class EnclosureRegistry
+    {
+    public:
+        // Returns the enclosure holding `seed`, creating one if the region around it is
+        // enclosed. nullopt when it is not enclosed.
+        std::optional<EnclosureId> createForRegion(
+            const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options = {});
+
+        /**
+         * Re-detects every enclosure from its occupants' tiles (in the given order) and
+         * returns each occupant's enclosure afterwards, null when its region is no longer
+         * enclosed (unhoused). Identity (D-104): enclosures are visited in id order and
+         * each keeps the largest of its regions not already taken, so on a merge the
+         * lowest id survives and on a split the largest part keeps the id. Remaining
+         * occupied regions get new ids; enclosures left with no region are dissolved.
+         */
+        std::vector<EnclosureId> recompute(
+            const IEnclosureMapView& view, std::span<const Occupant> occupants, const DetectorOptions& options = {});
+
+        [[nodiscard]] const Enclosure* get(EnclosureId id) const;
+        [[nodiscard]] std::optional<EnclosureId> findByTile(const TileCoordsXY& tile) const;
+        // Sorted by id.
+        [[nodiscard]] const std::vector<Enclosure>& all() const
+        {
+            return _enclosures;
+        }
+
+    private:
+        EnclosureId allocateId();
+
+        std::vector<Enclosure> _enclosures;
+        uint16_t _nextId{};
+    };
+} // namespace OpenRCT2::Zoo

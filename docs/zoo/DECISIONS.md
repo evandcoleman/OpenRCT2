@@ -250,3 +250,18 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   returning the partial fill on failure. — why: keeping the band logic in the pure detector means the
   "wall on the neighbour's reverse edge" and "wall above the band" rules are tested once, with no game
   context. A partial fill has no use and invites misuse.
+
+- **D-304 (2026-11-16):** Enclosure registry and recompute. `EnclosureRegistry::recompute(view, occupants)` is
+  pure: it re-detects from each occupant's tile, then visits existing enclosures in id order and gives each the
+  largest of its occupied regions not yet taken (merge → lowest id survives; split → largest part keeps the
+  id), gives leftover occupied regions new ids, and dissolves enclosures with no region; it returns each
+  occupant's new enclosure (null = unhoused). Ids are sequential and never reused within a game. Until the
+  Animal entity exists (step 7), `ZooModule` anchors each enclosure at its first tile as the single
+  occupant. The module marks enclosures dirty on every executed action (not a list of action types) and
+  recomputes on the next tick and after every load. `EnclosureMapView` ignores ghost elements, treats owned
+  land (`landOwned`) as in the park, and its barrier predicate defaults to "any non-door wall". —
+  alternatives: recompute keyed on a list of map-changing command types; occupants stored in the registry.
+  — why: occupant input keeps identity rules unit-testable with the fake grid and lets step 7 swap in
+  `EntityList<Animal>` without touching the registry. Recompute is cheap (only existing enclosures are
+  re-filled, at most once per tick), so marking dirty on every action avoids missing a nested wall removal
+  inside some other action.

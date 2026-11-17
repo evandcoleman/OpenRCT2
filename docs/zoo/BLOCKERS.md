@@ -25,3 +25,15 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
 - **Workaround:** Run it with `ZOO_NO_RCT2=1`, or use `zoo newpark`. Changing `simulate`
   itself was skipped: no-graphics would also stop object image loading, and that difference
   should be measured before changing upstream behaviour.
+
+## B-301 (2026-11-16) — A ride-less park generates very few guests (risk for M1 step 13)
+- **Problem:** `CalculateParkRating` gives a park with no rides a rating of 0, so
+  `guestGenerationProbability` sits at its floor of 50/65536 per tick, about 0.4 guests per
+  in-game day, and drops to 12/65536 (about 0.1 a day) once guests exceed the suggested
+  maximum, which is 0 with no rides. `ZooScriptedPark.BuildsOpenParkWithPathLoop` passes
+  at 2 days with seed 1, but the step 13 harness (`m1-capybara`, PLAN §4.3 shows ~87
+  guests at day 30) would see a handful of guests, too few for the happiness invariant.
+- **Tried:** Nothing yet; out of scope for steps 1–4.
+- **Options for step 13:** let enclosures count toward `totalRideValueForMoney`/suggested
+  maximum early (pulls part of M6 forward), add a harness override for the generation
+  probability, or start the scenario with a marketing campaign. Needs an owner call.
