@@ -14,14 +14,21 @@
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/peep/PeepPickupAction.h>
+#include <openrct2/actions/peep/StaffFireAction.h>
 #include <openrct2/actions/peep/StaffHireNewAction.h>
+#include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/Staff.h>
+#include <openrct2/network/Network.h>
+#include <openrct2/object/Object.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/PathElement.h>
+#include <openrct2/scripting/ScriptEngine.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/actions/AnimalRemoveAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/staff/ZookeeperBehaviour.h>
 #include <vector>
@@ -252,4 +259,155 @@ TEST(ZooKeeperChoice, SkipsStockedEmptyAndUnreachableEnclosures)
     const auto notAtSix = [](const TileCoordsXY& tile) { return tile.x != 6; };
     EXPECT_EQ(FindEnclosureToFeed(registry, headcounts, { 4, 2 }, notAtSix), std::nullopt);
     EXPECT_EQ(FindEnclosureToFeed(registry, headcounts, { 4, 2 }, Anywhere), EnclosureId::FromUnderlying(2));
+}
+
+namespace
+{
+    GameActions::Result ExecuteInUpdate(const GameActions::GameAction& action, GameState_t& gameState)
+    {
+        gInUpdateCode = true;
+        auto result = GameActions::Execute(&action, gameState);
+        gInUpdateCode = false;
+        return result;
+    }
+} // namespace
+
+class ZooKeeperSafety : public ZooKeeper
+{
+protected:
+    void unloadZookeeperAnimations()
+    {
+        auto& objects = context->GetObjectManager();
+        objects.UnloadObjects({ ObjectEntryDescriptor(kZookeeperAnimationsObjectId) });
+        ASSERT_EQ(objects.GetLoadedObjectEntryIndex(kZookeeperAnimationsObjectId), kObjectEntryIndexNull);
+    }
+
+    // Ticks until the keeper is at the fence playing the feed animation (sub-state 1+).
+    void tickUntilMidFeed(EntityId id)
+    {
+        for (uint32_t i = 0; i < kFeedRunTicks && !(keeper(id).state == PeepState::feedingAnimals && keeper(id).subState >= 1);
+             i++)
+            tick(1);
+        ASSERT_EQ(keeper(id).state, PeepState::feedingAnimals);
+        ASSERT_GE(keeper(id).subState, 1);
+        ASSERT_EQ(keeper(id).staffAnimalsFed, 0u);
+    }
+
+    size_t staffCount()
+    {
+        size_t n = 0;
+        for ([[maybe_unused]] auto* staff : EntityList<Staff>())
+            n++;
+        return n;
+    }
+};
+
+TEST_F(ZooKeeperSafety, HireRefusedWithoutZookeeperObject)
+{
+    buildParkWithAnimal();
+    unloadZookeeperAnimations();
+
+    GameActions::StaffHireNewAction action(false, StaffType::zookeeper, kObjectEntryIndexNull, 0);
+    const auto result = ExecuteInUpdate(action, gameState());
+
+    EXPECT_NE(result.error, GameActions::Status::ok);
+    EXPECT_EQ(staffCount(), 0u);
+}
+
+#ifdef ENABLE_SCRIPTING
+// Review P1: a plugin turning a staff member into a zookeeper with no zookeeper animations loaded
+// stored kObjectEntryIndexNull and crashed the next animation update.
+TEST_F(ZooKeeperSafety, ScriptCannotMakeZookeeperWithoutAnimations)
+{
+    buildParkWithAnimal();
+    GameActions::StaffHireNewAction hire(true, StaffType::handyman, kObjectEntryIndexNull, 0);
+    const auto hired = ExecuteInUpdate(hire, gameState());
+    ASSERT_EQ(hired.error, GameActions::Status::ok) << hired.getErrorMessage();
+    const auto id = hired.getData<GameActions::StaffHireNewActionResult>().StaffEntityId;
+    const auto animations = keeper(id).animationObjectIndex;
+    unloadZookeeperAnimations();
+
+    auto& scripts = static_cast<Scripting::ScriptEngine&>(context->GetScriptEngine());
+    scripts.AddNetworkPlugin(R"(
+        registerPlugin({
+            name: 'zoo-staff-type', version: '1.0.0', authors: ['zoo-test'], type: 'remote', licence: 'MIT',
+            targetApiVersion: 110,
+            main: function () {
+                var staff = map.getAllEntities('staff')[0];
+                try { staff.staffType = 'zookeeper'; } catch (e) { }
+            }
+        });
+    )");
+    scripts.LoadTransientPlugins();
+    scripts.Tick();
+
+    EXPECT_EQ(keeper(id).assignedStaffType, StaffType::handyman);
+    EXPECT_EQ(keeper(id).animationObjectIndex, animations);
+    tick(64); // animation updates must not touch a null animation object
+}
+#endif
+
+TEST_F(ZooKeeperSafety, FiredMidFeedDeliversNothing)
+{
+    buildParkWithAnimal();
+    auto* hired = hireKeeper(kKeeperStart);
+    ASSERT_NE(hired, nullptr);
+    const auto id = hired->id;
+    tickUntilMidFeed(id);
+
+    ASSERT_EQ(ExecuteInUpdate(GameActions::StaffFireAction(id), gameState()).error, GameActions::Status::ok);
+    tick(kFeedRunTicks);
+
+    EXPECT_EQ(staffCount(), 0u);
+    EXPECT_EQ(enclosure(home)->foodStock, 0);
+}
+
+TEST_F(ZooKeeperSafety, PickedUpMidFeedDeliversNothingThenResumes)
+{
+    buildParkWithAnimal();
+    auto* hired = hireKeeper(kKeeperStart);
+    ASSERT_NE(hired, nullptr);
+    const auto id = hired->id;
+    tickUntilMidFeed(id);
+
+    const auto owner = Network::GetCurrentPlayerId();
+    const auto spot = keeper(id).getLocation();
+    ASSERT_EQ(
+        ExecuteInUpdate(GameActions::PeepPickupAction(GameActions::PeepPickupType::pickup, id, spot, owner), gameState()).error,
+        GameActions::Status::ok);
+    tick(kFeedRunTicks / 4);
+    EXPECT_EQ(enclosure(home)->foodStock, 0);
+    EXPECT_EQ(keeper(id).staffAnimalsFed, 0u);
+
+    // Put down at the start of the path, it walks back and feeds from scratch.
+    const auto start = tileCentre(kKeeperStart);
+    ASSERT_EQ(
+        ExecuteInUpdate(GameActions::PeepPickupAction(GameActions::PeepPickupType::place, id, start, owner), gameState())
+            .error,
+        GameActions::Status::ok);
+    for (uint32_t i = 0; i < kFeedRunTicks && keeper(id).staffAnimalsFed == 0; i++)
+        tick(1);
+    EXPECT_EQ(keeper(id).staffAnimalsFed, 1u);
+    EXPECT_EQ(enclosure(home)->foodStock, kRationsPerAnimal * 1);
+}
+
+TEST_F(ZooKeeperSafety, EnclosureRemovedMidFeedDeliversNothing)
+{
+    buildParkWithAnimal();
+    auto* hired = hireKeeper(kKeeperStart);
+    ASSERT_NE(hired, nullptr);
+    const auto id = hired->id;
+    tickUntilMidFeed(id);
+
+    // The only animal goes, so the enclosure dissolves on the next zoo tick (D-102).
+    EntityId animalId = EntityId::GetNull();
+    for (auto* animal : EntityList<Animal>())
+        animalId = animal->id;
+    ASSERT_EQ(ExecuteInUpdate(AnimalRemoveAction(animalId), gameState()).error, GameActions::Status::ok);
+    for (uint32_t i = 0; i < kFeedRunTicks && keeper(id).state == PeepState::feedingAnimals; i++)
+        tick(1);
+
+    EXPECT_NE(keeper(id).state, PeepState::feedingAnimals);
+    EXPECT_EQ(enclosure(home), nullptr);
+    EXPECT_EQ(keeper(id).staffAnimalsFed, 0u);
 }

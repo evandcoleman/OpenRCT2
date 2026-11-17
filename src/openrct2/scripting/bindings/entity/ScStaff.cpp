@@ -20,6 +20,10 @@
     #include "../../../rct12/RCT12.h"
     #include "../../../world/Map.h"
 
+    #include <algorithm>
+    #include <iterator>
+    #include <string_view>
+
 namespace OpenRCT2::Scripting
 {
     ScStaff gScStaff;
@@ -85,34 +89,30 @@ namespace OpenRCT2::Scripting
         auto peep = GetStaff(thisVal);
         if (peep != nullptr)
         {
-            if (value == "handyman" && peep->assignedStaffType != StaffType::handyman)
+            struct StaffTypeName
             {
-                peep->assignedStaffType = StaffType::handyman;
-                peep->animationObjectIndex = findPeepAnimationsIndexForType(AnimationPeepType::handyman);
-                peep->animationGroup = PeepAnimationGroup::normal;
-            }
-            else if (value == "mechanic" && !peep->isMechanic())
+                std::string_view name;
+                StaffType type;
+                AnimationPeepType animations;
+            };
+            static constexpr StaffTypeName kStaffTypes[] = {
+                { "handyman", StaffType::handyman, AnimationPeepType::handyman },
+                { "mechanic", StaffType::mechanic, AnimationPeepType::mechanic },
+                { "security", StaffType::security, AnimationPeepType::security },
+                { "entertainer", StaffType::entertainer, AnimationPeepType::entertainer },
+                { "zookeeper", StaffType::zookeeper, AnimationPeepType::zookeeper },
+            };
+            const auto* match = std::find_if(
+                std::begin(kStaffTypes), std::end(kStaffTypes), [&value](const StaffTypeName& t) { return t.name == value; });
+            if (match != std::end(kStaffTypes) && match->type != peep->assignedStaffType)
             {
-                peep->assignedStaffType = StaffType::mechanic;
-                peep->animationObjectIndex = findPeepAnimationsIndexForType(AnimationPeepType::mechanic);
-                peep->animationGroup = PeepAnimationGroup::normal;
-            }
-            else if (value == "security" && peep->assignedStaffType != StaffType::security)
-            {
-                peep->assignedStaffType = StaffType::security;
-                peep->animationObjectIndex = findPeepAnimationsIndexForType(AnimationPeepType::security);
-                peep->animationGroup = PeepAnimationGroup::normal;
-            }
-            else if (value == "entertainer" && !peep->isEntertainer())
-            {
-                peep->assignedStaffType = StaffType::entertainer;
-                peep->animationObjectIndex = findPeepAnimationsIndexForType(AnimationPeepType::entertainer);
-                peep->animationGroup = PeepAnimationGroup::normal;
-            }
-            else if (value == "zookeeper" && peep->assignedStaffType != StaffType::zookeeper)
-            {
-                peep->assignedStaffType = StaffType::zookeeper;
-                peep->animationObjectIndex = findPeepAnimationsIndexForType(AnimationPeepType::zookeeper);
+                // Look the animations up before changing anything: a type whose animations object is
+                // not loaded would leave a null animation index that the next update dereferences.
+                const auto animations = findPeepAnimationsIndexForType(match->animations);
+                if (animations == kObjectEntryIndexNull)
+                    return JS_ThrowPlainError(ctx, "No animations are loaded for staff type '%s'.", match->name.data());
+                peep->assignedStaffType = match->type;
+                peep->animationObjectIndex = animations;
                 peep->animationGroup = PeepAnimationGroup::normal;
             }
 
