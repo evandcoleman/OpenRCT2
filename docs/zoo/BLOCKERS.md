@@ -93,3 +93,4 @@ Measured on `docs/zoo/screenshots/rct2-m5-*.png` and `rct2-overview.png` (native
 - Fence and gate alignment: fence runs along the pen edge and meets the real path tiles' inner edge on all four sides, no visible gap or overlap. The gate sits in the east panel flush with its neighbours. No misalignment seen. Not checked at sub-pixel level; no per-frame trace was taken.
 - Sand (flamingo, meerkat) and pond water (water surface plus rock edge) draw with real data; the blank-sand and bare-edge gaps from the M5 note are `ZOO_NO_RCT2`-only.
 - Flat paths show no railings (upstream draws them only on slopes and bridges), so the overview has none.
+- Resolved for species, keeper and dung by D-1601 (2026-11-17): keeper 17 px, zebra 15, flamingo 12, capybara 8, tortoise 7, meerkat 6. Fence height and scenery (tall grass, bushes) are unchanged and now hide the smaller animals in some shots.
