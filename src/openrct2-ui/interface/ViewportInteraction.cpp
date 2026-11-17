@@ -12,6 +12,7 @@
 #include "../ProvisionalElements.h"
 #include "../UiStringIds.h"
 #include "../windows/Windows.h"
+#include "../windows/ZooWindows.h"
 
 #include <openrct2/Context.h>
 #include <openrct2/Game.h>
@@ -132,6 +133,9 @@ namespace OpenRCT2::Ui
                         }
                     }
                     break;
+                    case EntityType::animal:
+                        Windows::ZooAnimalSetMapTooltip(sprite->id);
+                        break;
                     default:
                         break;
                 }
@@ -215,6 +219,9 @@ namespace OpenRCT2::Ui
                         ContextOpenIntent(&intent);
                         break;
                     }
+                    case EntityType::animal:
+                        Windows::ZooAnimalOpen(entity->id);
+                        break;
                     case EntityType::balloon:
                     {
                         if (GameIsNotPaused())

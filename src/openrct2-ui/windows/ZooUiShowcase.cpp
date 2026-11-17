@@ -1,0 +1,341 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+/**
+ * Developer tool: a scripted tour of the zoo windows that saves a screenshot of each one and
+ * quits. It exists because the fork has no way to drive the GUI from a test: start the game
+ * on a zoo park with ZOO_UI_SHOWCASE=<output dir> (docs/zoo/BUILD.md). Without the variable
+ * nothing here runs.
+ *
+ * Every step uses the same entry points a player's click reaches: the toolbar's toggle, the
+ * placement tool's click handler, viewport picking at the animal's projected screen position
+ * (ViewportInteractionLeftClick), and the windows' own mouse handlers.
+ */
+
+#include "../interface/ViewportInteraction.h"
+#include "ZooWindows.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <functional>
+#include <openrct2-ui/interface/Widget.h>
+#include <openrct2-ui/interface/Window.h>
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/config/Config.h>
+#include <openrct2/drawing/Drawing.Screen.h>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/Staff.h>
+#include <openrct2/interface/Screenshot.h>
+#include <openrct2/interface/Viewport.h>
+#include <openrct2/ui/WindowManager.h>
+#include <openrct2/windows/Intent.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/presentation/EnclosureSummary.h>
+#include <string>
+#include <vector>
+
+namespace OpenRCT2::Ui::Windows
+{
+    namespace
+    {
+        // Widget indices of upstream windows the tour presses (StaffList.cpp, Staff.cpp).
+        constexpr WidgetIndex kStaffListZookeepersTab = 8;
+        constexpr WidgetIndex kStaffWindowStatsTab = 6;
+        // Ticks to wait after opening a window before its screenshot, so it has been drawn.
+        constexpr uint32_t kSettleTicks = 20;
+
+        void Log(const std::string& message)
+        {
+            std::fprintf(stdout, "[zoo-ui-showcase] %s\n", message.c_str());
+            std::fflush(stdout);
+        }
+
+        OpenRCT2::Zoo::Animal* FirstHousedAnimal()
+        {
+            for (auto* animal : EntityList<OpenRCT2::Zoo::Animal>())
+            {
+                if (!animal->enclosure.IsNull())
+                    return animal;
+            }
+            return nullptr;
+        }
+
+        Staff* FirstZookeeper()
+        {
+            for (auto* staff : EntityList<Staff>())
+            {
+                if (staff->assignedStaffType == StaffType::zookeeper)
+                    return staff;
+            }
+            return nullptr;
+        }
+
+        // Where a world point appears on screen in the main window's viewport.
+        std::optional<ScreenCoordsXY> WorldToScreen(const CoordsXYZ& world)
+        {
+            auto* main = WindowGetMain();
+            if (main == nullptr || main->viewport == nullptr)
+                return std::nullopt;
+            const auto& vp = *main->viewport;
+            const auto projected = Translate3DTo2DWithZ(vp.rotation, world);
+            const ScreenCoordsXY relative{ vp.zoom.ApplyInversedTo(projected.x - vp.viewPos.x),
+                                           vp.zoom.ApplyInversedTo(projected.y - vp.viewPos.y) };
+            return vp.pos + relative;
+        }
+
+        // A tile on the main view that is plain grass outside every fence.
+        std::optional<TileCoordsXY> OpenGroundTile(const OpenRCT2::Zoo::EnclosureSummary& pen)
+        {
+            const TileCoordsXY centre{ CoordsXY{ pen.viewCentre.x, pen.viewCentre.y } };
+            for (int32_t dx = 6; dx < 12; dx++)
+            {
+                const TileCoordsXY candidate{ centre.x + dx, centre.y };
+                auto* surface = MapGetSurfaceElementAt(candidate);
+                if (surface != nullptr && MapGetPathElementAt({ candidate, surface->baseHeight }) == nullptr)
+                    return candidate;
+            }
+            return std::nullopt;
+        }
+
+        class Showcase
+        {
+        public:
+            explicit Showcase(std::filesystem::path outDir)
+                : _outDir(std::move(outDir))
+            {
+                buildSteps();
+            }
+
+            void tick()
+            {
+                if (_wait > 0)
+                {
+                    _wait--;
+                    return;
+                }
+                if (_next >= _steps.size())
+                    return;
+                _steps[_next++]();
+            }
+
+        private:
+            std::filesystem::path _outDir;
+            std::vector<std::function<void()>> _steps;
+            size_t _next{};
+            uint32_t _wait{ 60 }; // let the park load and the first frames draw
+            std::optional<OpenRCT2::Zoo::EnclosureSummary> _pen;
+
+            void settle()
+            {
+                // Redraw everything, so closed windows leave no stale pixels in the next capture.
+                Drawing::GfxInvalidateScreen();
+                _wait = kSettleTicks;
+            }
+
+            void screenshot(const std::string& name)
+            {
+                const auto saved = ScreenshotDump();
+                if (saved.empty())
+                {
+                    Log("FAIL screenshot " + name);
+                    return;
+                }
+                std::error_code ec;
+                const auto target = _outDir / name;
+                std::filesystem::rename(saved, target, ec);
+                if (ec)
+                    std::filesystem::copy_file(saved, target, std::filesystem::copy_options::overwrite_existing, ec);
+                Log((ec ? "FAIL save " : "saved ") + target.string());
+            }
+
+            static void closeZooAndStaffWindows()
+            {
+                auto* windowMgr = GetWindowManager();
+                for (auto cls : { WindowClass::zooAnimalPlace, WindowClass::zooAnimal, WindowClass::zooEnclosure,
+                                  WindowClass::staffList, WindowClass::peep, WindowClass::error })
+                    windowMgr->CloseByClass(cls);
+            }
+
+            void buildSteps()
+            {
+                _steps = {
+                    [this] { centreOnPen(); },
+                    [this] { screenshot("m2-main-view.png"); },
+                    [this] { openPlacementTool(); },
+                    [this] { screenshot("m2-animal-place.png"); },
+                    [this] { placeOutsideFence(); },
+                    [this] { screenshot("m2-area-not-enclosed.png"); },
+                    [this] { clickAnimal(); },
+                    [this] { screenshot("m2-animal-window.png"); },
+                    [this] { openEnclosureFromAnimalWindow(); },
+                    [this] { screenshot("m2-enclosure-window.png"); },
+                    [this] { openStaffListZookeepers(); },
+                    [this] { screenshot("m2-staff-zookeepers.png"); },
+                    [this] { openZookeeperStats(); },
+                    [this] { screenshot("m2-zookeeper-window.png"); },
+                    [] {
+                        Log("done");
+                        ContextQuit();
+                    },
+                };
+            }
+
+            void centreOnPen()
+            {
+                const auto& enclosures = OpenRCT2::Zoo::GetZooState(getGameState()).enclosures.all();
+                if (enclosures.empty())
+                {
+                    Log("FAIL no enclosure in this park");
+                    ContextQuit();
+                    return;
+                }
+                _pen = OpenRCT2::Zoo::SummariseEnclosure(getGameState(), enclosures.front().id);
+                if (auto* main = WindowGetMain(); main != nullptr && _pen.has_value())
+                    WindowScrollToLocation(*main, _pen->viewCentre);
+                settle();
+            }
+
+            void openPlacementTool()
+            {
+                // The toolbar's Zoo button calls exactly this.
+                ZooAnimalPlaceToggle();
+                if (_pen.has_value())
+                    ZooAnimalPlacePreview(TileCoordsXY{ CoordsXY{ _pen->viewCentre.x, _pen->viewCentre.y } });
+                settle();
+            }
+
+            void placeOutsideFence()
+            {
+                const auto tile = _pen.has_value() ? OpenGroundTile(*_pen) : std::nullopt;
+                if (!tile.has_value())
+                {
+                    Log("FAIL no open tile next to the pen");
+                    return;
+                }
+                ZooAnimalPlacePreview(*tile);
+                ZooAnimalPlaceClick(*tile);
+                Log(std::string("not-enclosed error window ")
+                    + (GetWindowManager()->FindByClass(WindowClass::error) != nullptr ? "shown" : "MISSING"));
+                settle();
+            }
+
+            void clickAnimal()
+            {
+                closeZooAndStaffWindows();
+                auto* animal = FirstHousedAnimal();
+                if (animal == nullptr)
+                {
+                    Log("FAIL no housed animal");
+                    return;
+                }
+                // Aim a little above the feet, inside the sprite.
+                const auto feet = WorldToScreen(animal->getLocation());
+                if (!feet.has_value())
+                    return;
+                const auto click = *feet + ScreenCoordsXY{ 0, -6 };
+                ViewportInteractionLeftClick(click);
+                const auto* opened = GetWindowManager()->FindByNumber(WindowClass::zooAnimal, animal->id.ToUnderlying());
+                Log(std::string("viewport pick of animal ") + std::to_string(animal->id.ToUnderlying()) + " at ("
+                    + std::to_string(click.x) + "," + std::to_string(click.y) + "): " + (opened ? "window opened" : "MISSED"));
+                if (opened == nullptr)
+                    ZooAnimalOpen(animal->id);
+                settle();
+            }
+
+            void openEnclosureFromAnimalWindow()
+            {
+                auto* animal = FirstHousedAnimal();
+                if (animal != nullptr)
+                    ZooEnclosureOpen(animal->enclosure);
+                settle();
+            }
+
+            void openStaffListZookeepers()
+            {
+                closeZooAndStaffWindows();
+                auto* w = ContextOpenWindow(WindowClass::staffList);
+                if (w != nullptr)
+                    w->onMouseDown(kStaffListZookeepersTab);
+                settle();
+            }
+
+            void openZookeeperStats()
+            {
+                closeZooAndStaffWindows();
+                auto* keeper = FirstZookeeper();
+                if (keeper == nullptr)
+                {
+                    Log("FAIL no zookeeper");
+                    return;
+                }
+                auto intent = Intent(WindowClass::peep);
+                intent.PutExtra(INTENT_EXTRA_PEEP, keeper);
+                auto* w = ContextOpenIntent(&intent);
+                if (w != nullptr)
+                    w->onMouseUp(kStaffWindowStatsTab);
+                settle();
+            }
+        };
+
+        // Drives the Showcase from the window update loop; never drawn.
+        class ShowcaseDriver final : public Window
+        {
+        public:
+            explicit ShowcaseDriver(std::filesystem::path outDir)
+                : _showcase(std::move(outDir))
+            {
+            }
+
+            void onOpen() override
+            {
+                setWidgets(_widgets);
+            }
+
+            void onUpdate() override
+            {
+                _showcase.tick();
+            }
+
+            void onDraw(Drawing::RenderTarget&) override
+            {
+            }
+
+        private:
+            static constexpr std::array<Widget, 1> _widgets = { makeWidget(
+                { 0, 0 }, { 1, 1 }, WidgetType::empty, WindowColour::primary) };
+            Showcase _showcase;
+        };
+    } // namespace
+
+    void ZooUiShowcaseMaybeStart()
+    {
+        const char* outDir = std::getenv("ZOO_UI_SHOWCASE");
+        if (outDir == nullptr || *outDir == '\0')
+            return;
+        auto* windowMgr = GetWindowManager();
+        if (windowMgr->FindByClass(WindowClass::zooUiShowcase) != nullptr)
+            return;
+
+        // The host's real mouse must not scroll the view mid-tour (in memory only; not saved).
+        Config::Get().general.edgeScrolling = false;
+
+        std::error_code ec;
+        std::filesystem::create_directories(outDir, ec);
+        Log(std::string("writing to ") + outDir);
+        windowMgr->Create<ShowcaseDriver>(
+            WindowClass::zooUiShowcase, ScreenCoordsXY{ 0, 0 }, ScreenSize{ 1, 1 },
+            { WindowFlag::transparent, WindowFlag::noBackground, WindowFlag::noTitleBar, WindowFlag::stickToBack },
+            std::filesystem::path(outDir));
+    }
+} // namespace OpenRCT2::Ui::Windows

@@ -41,6 +41,8 @@
 #include <openrct2/ui/UiContext.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
+#include "../zoo/ZooUiStringIds.h"
+#include "ZooWindows.h"
 #include <string>
 
 #ifdef __EMSCRIPTEN__
@@ -85,6 +87,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_NEWS,
         WIDX_NETWORK,
         WIDX_CHAT,
+        WIDX_ZOO, // zoo fork
 
         WIDX_SEPARATOR,
     };
@@ -210,6 +213,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_SCENERY,
         WIDX_PATH,
         WIDX_CONSTRUCT_RIDE,
+        WIDX_ZOO,
 
         WIDX_SEPARATOR,
 
@@ -265,6 +269,7 @@ namespace OpenRCT2::Ui::Windows
         makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::quaternary, SPR_TAB_TOOLBAR,            STR_SHOW_RECENT_MESSAGES_TIP      ), // News
         makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::primary   , SPR_G2_TOOLBAR_MULTIPLAYER, STR_SHOW_MULTIPLAYER_STATUS_TIP   ), // Network
         makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::primary   , SPR_TAB_TOOLBAR,            STR_TOOLBAR_CHAT_TIP              ), // Chat
+        makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::tertiary  , SPR_TAB_TOOLBAR,            STR_ZOO_TOOLBAR_TIP          ), // Zoo (zoo fork)
         makeWidget     ({  0, 0}, {10,                     1}, WidgetType::empty,  WindowColour::primary                                                                   )  // Artificial widget separator
     );
     // clang-format on
@@ -834,6 +839,9 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_CONSTRUCT_RIDE:
                     ContextOpenWindow(WindowClass::constructRide);
                     break;
+                case WIDX_ZOO:
+                    ZooAnimalPlaceToggle();
+                    break;
                 case WIDX_RIDES:
                     ContextOpenWindow(WindowClass::rideList);
                     break;
@@ -1111,6 +1119,7 @@ namespace OpenRCT2::Ui::Windows
 
             widgets[WIDX_PARK].setHidden();
             widgets[WIDX_STAFF].setHidden();
+            widgets[WIDX_ZOO].setHidden();
             widgets[WIDX_GUESTS].setHidden();
             widgets[WIDX_FINANCES].setHidden();
             widgets[WIDX_RESEARCH].setHidden();
@@ -1219,6 +1228,7 @@ namespace OpenRCT2::Ui::Windows
             // Footpath button pressed down
             auto* windowMgr = GetWindowManager();
             setWidgetPressed(WIDX_PATH, windowMgr->FindByClass(WindowClass::footpath) != nullptr);
+            setWidgetPressed(WIDX_ZOO, windowMgr->FindByClass(WindowClass::zooAnimalPlace) != nullptr);
         }
 
         // TODO: look into using std::span
@@ -1363,6 +1373,15 @@ namespace OpenRCT2::Ui::Windows
                 }
             }
 
+            if (widgets[WIDX_ZOO].isVisible())
+            {
+                const auto& zooWidget = widgets[WIDX_ZOO];
+                screenPos = windowPos + ScreenCoordsXY{ zooWidget.left, zooWidget.top };
+                if (widgetIsPressed(*this, WIDX_ZOO))
+                    screenPos.y++;
+                ZooDrawToolbarIcon(rt, screenPos, { zooWidget.width(), zooWidget.height() });
+            }
+
             // Draw cheats button
             if (widgets[WIDX_CHEATS].isVisible())
             {
@@ -1470,6 +1489,8 @@ namespace OpenRCT2::Ui::Windows
         window->setWidgets(_topToolbarWidgets);
 
         WindowInitScrollWidgets(*window);
+
+        ZooUiShowcaseMaybeStart(); // zoo fork: no-op unless ZOO_UI_SHOWCASE is set
 
         return window;
     }

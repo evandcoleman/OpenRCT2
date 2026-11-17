@@ -1,0 +1,62 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include <openrct2/localisation/StringIdType.h>
+
+namespace OpenRCT2::Ui
+{
+    // Zoo UI strings (data/language/en-GB.txt). Core zoo strings are 7500-7509 in
+    // openrct2/localisation/StringIds.h; the UI owns 7510-7599.
+    enum : StringId
+    {
+        STR_ZOO_TOOLBAR_TIP = 7510,
+        STR_ZOO_ANIMALS_TITLE = 7511,
+        STR_ZOO_SPECIES_LIST_TIP = 7512,
+        STR_ZOO_SPECIES_PRICE = 7513,
+        STR_ZOO_SPECIES_APPEAL = 7514,
+        STR_ZOO_PLACE_HINT = 7515,
+        STR_ZOO_ENCLOSURE_NAME = 7516,
+        STR_ZOO_ANIMAL_NAME = 7517,
+        STR_ZOO_ENCLOSURE_SIZE = 7518,
+        STR_ZOO_ENCLOSURE_ANIMALS = 7519,
+        STR_ZOO_ENCLOSURE_FOOD = 7520,
+        STR_ZOO_ENCLOSURE_VIEWS = 7521,
+        STR_ZOO_ENCLOSURE_SATISFACTION = 7522,
+        STR_ZOO_ENCLOSURE_SATISFACTION_NONE = 7523,
+        STR_ZOO_ENCLOSURE_WELFARE = 7524,
+        STR_ZOO_ENCLOSURE_WELFARE_NONE = 7525,
+        STR_ZOO_ENCLOSURE_NO_FEED_POINT = 7526,
+        STR_ZOO_NEED_FULLNESS = 7527,
+        STR_ZOO_NEED_WELFARE = 7528,
+        STR_ZOO_ANIMAL_SPECIES = 7529,
+        STR_ZOO_ANIMAL_HOME = 7530,
+        STR_ZOO_ANIMAL_HOME_NONE = 7531,
+        STR_ZOO_ANIMAL_DOING = 7532,
+        STR_ZOO_ANIMAL_STATE_IDLE = 7533,
+        STR_ZOO_ANIMAL_STATE_ROAMING = 7534,
+        STR_ZOO_ANIMAL_STATE_GOING_TO_FOOD = 7535,
+        STR_ZOO_ANIMAL_STATE_EATING = 7536,
+        STR_ZOO_ANIMAL_STATE_UNHOUSED = 7537,
+        STR_ZOO_SHOW_ENCLOSURE_TIP = 7538,
+        STR_ZOO_REMOVE_ANIMAL_TIP = 7539,
+        STR_ZOO_ZOOKEEPER_PLURAL = 7540,
+        STR_ZOO_ZOOKEEPER_SINGULAR = 7541,
+        STR_ZOO_HIRE_ZOOKEEPER = 7542,
+        STR_ZOO_STAFF_STAT_FEEDS = 7543,
+        STR_ZOO_NO_SPECIES = 7544,
+        STR_ZOO_NEEDS_HEADING = 7545,
+        STR_ZOO_LOCATE_ENCLOSURE_TIP = 7546,
+        STR_ZOO_THEME_ANIMAL = 7547,
+        STR_ZOO_THEME_ENCLOSURE = 7548,
+        STR_ZOO_PRICE_ROW = 7549,
+        STR_ZOO_ANIMAL_MAP_TIP = 7550,
+    };
+} // namespace OpenRCT2::Ui

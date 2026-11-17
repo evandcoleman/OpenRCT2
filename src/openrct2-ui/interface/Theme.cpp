@@ -10,6 +10,7 @@
 #include "Theme.h"
 
 #include "../UiStringIds.h"
+#include "../zoo/ZooUiStringIds.h"
 
 #include <memory>
 #include <openrct2/Context.h>
@@ -193,6 +194,10 @@ namespace OpenRCT2::Ui
         { WindowClass::resetShortcutKeysPrompt,     "WC_RESET_SHORTCUT_KEYS_PROMPT",     STR_SHORTCUT_ACTION_RESET,                        { translucent(Drawing::Colour::bordeauxRed)                                                                                                                     } },
         { WindowClass::map,                         "WC_MAP",                            STR_THEMES_WINDOW_MAP,                            { opaque(Drawing::Colour::darkGreen),               opaque(Drawing::Colour::darkBrown)                                                                                   } },
         { WindowClass::banner,                      "WC_BANNER",                         STR_THEMES_WINDOW_BANNER,                         { opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown)                                          } },
+        // Zoo fork windows.
+        { WindowClass::zooAnimalPlace,              "WC_ZOO_ANIMAL_PLACE",               STR_ZOO_ANIMALS_TITLE,                       { opaque(Drawing::Colour::darkGreen),               opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown)                                          } },
+        { WindowClass::zooAnimal,                   "WC_ZOO_ANIMAL",                     STR_ZOO_THEME_ANIMAL,                        { opaque(Drawing::Colour::grey),                     opaque(Drawing::Colour::darkGreen),               opaque(Drawing::Colour::darkGreen)                                          } },
+        { WindowClass::zooEnclosure,                "WC_ZOO_ENCLOSURE",                  STR_ZOO_THEME_ENCLOSURE,                     { opaque(Drawing::Colour::grey),                     opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown)                                          } },
         { WindowClass::editorObjectSelection,       "WC_EDITOR_OBJECT_SELECTION",        STR_THEMES_WINDOW_EDITOR_OBJECT_SELECTION,        { opaque(Drawing::Colour::lightPurple),             opaque(Drawing::Colour::grey),                     opaque(Drawing::Colour::grey)                                                } },
         { WindowClass::editorInventionList,         "WC_EDITOR_INVENTION_LIST",          STR_THEMES_WINDOW_EDITOR_INVENTION_LIST,          { opaque(Drawing::Colour::lightPurple),             opaque(Drawing::Colour::grey),                     opaque(Drawing::Colour::grey)                                                } },
         { WindowClass::editorScenarioOptions,       "WC_EDITOR_SCENARIO_OPTIONS",        STR_THEMES_WINDOW_EDITOR_SCENARIO_OPTIONS,        { opaque(Drawing::Colour::lightPurple),             opaque(Drawing::Colour::grey),                     opaque(Drawing::Colour::grey)                                                } },

@@ -1,0 +1,313 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "../zoo/ZooUiStringIds.h"
+#include "Windows.h"
+#include "ZooWindows.h"
+
+#include <openrct2-ui/interface/Dropdown.h>
+#include <openrct2-ui/interface/Widget.h>
+#include <openrct2-ui/interface/Window.h>
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/SpriteIds.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/config/Config.h>
+#include <openrct2/drawing/ColourMap.h>
+#include <openrct2/drawing/Drawing.h>
+#include <openrct2/drawing/RenderTarget.h>
+#include <openrct2/drawing/Text.h>
+#include <openrct2/entity/EntityRegistry.h>
+#include <openrct2/interface/Viewport.h>
+#include <openrct2/localisation/Formatter.h>
+#include <openrct2/localisation/StringIds.h>
+#include <openrct2/localisation/Formatting.h>
+#include <openrct2/object/ObjectManager.h>
+#include <openrct2/ui/WindowManager.h>
+#include <openrct2/zoo/actions/AnimalRemoveAction.h>
+#include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/object/AnimalObject.h>
+
+using namespace OpenRCT2::Drawing;
+using OpenRCT2::Zoo::Animal;
+using OpenRCT2::Zoo::AnimalState;
+
+namespace OpenRCT2::Ui::Windows
+{
+    enum WindowZooAnimalWidgetIdx : WidgetIndex
+    {
+        WIDX_BACKGROUND,
+        WIDX_TITLE,
+        WIDX_CLOSE,
+        WIDX_VIEWPORT,
+        WIDX_LOCATE,
+        WIDX_ENCLOSURE,
+        WIDX_REMOVE,
+        WIDX_FULLNESS_LABEL,
+        WIDX_FULLNESS_BAR,
+        WIDX_WELFARE_LABEL,
+        WIDX_WELFARE_BAR,
+    };
+
+    static constexpr ScreenSize kWindowSize = { 220, 210 };
+    static constexpr ScreenSize kButtonSize = { 24, 24 };
+    static constexpr int32_t kViewportHeight = 96;
+    static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
+    static constexpr int32_t kLineHeight = kListRowHeight + 2;
+    // Species, home and status lines, then the "Needs:" heading; the bars follow it.
+    static constexpr int32_t kNeedsTop = kInfoTop + kLineHeight * 4;
+    static constexpr int32_t kBarLeft = 70;
+    static constexpr int32_t kBarWidth = kWindowSize.width - kBarLeft - 6;
+    // Below this percentage a bar blinks, as the guest window's hunger bar does.
+    static constexpr uint8_t kLowNeedBlinkPercent = 30;
+
+    // clang-format off
+    static constexpr auto _zooAnimalWidgets = makeWidgets(
+        makeWindowShim(STR_ZOO_THEME_ANIMAL, kWindowSize),
+        makeWidget     ({ 3, 17 },                                      { kWindowSize.width - 32, kViewportHeight }, WidgetType::viewport, WindowColour::secondary),
+        makeWidget     ({ kWindowSize.width - 26, 17 },                 kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_LOCATE),   STR_LOCATE_SUBJECT_TIP),
+        makeWidget     ({ kWindowSize.width - 26, 17 + 24 },            kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_MAP),      STR_ZOO_SHOW_ENCLOSURE_TIP),
+        makeWidget     ({ kWindowSize.width - 26, 17 + 48 },            kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_DEMOLISH), STR_ZOO_REMOVE_ANIMAL_TIP),
+        makeWidget     ({ 6, kNeedsTop },                 { kBarLeft - 8, 10 },                        WidgetType::label,    WindowColour::secondary, STR_ZOO_NEED_FULLNESS),
+        makeProgressBar({ kBarLeft, kNeedsTop },          { kBarWidth, 10 },                           Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
+        makeWidget     ({ 6, kNeedsTop + kLineHeight },             { kBarLeft - 8, 10 },                        WidgetType::label,    WindowColour::secondary, STR_ZOO_NEED_WELFARE),
+        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight },      { kBarWidth, 10 },                           Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent)
+    );
+    // clang-format on
+
+    StringId ZooAnimalStateString(AnimalState state)
+    {
+        switch (state)
+        {
+            case AnimalState::idle:
+                return STR_ZOO_ANIMAL_STATE_IDLE;
+            case AnimalState::roaming:
+                return STR_ZOO_ANIMAL_STATE_ROAMING;
+            case AnimalState::goingToFood:
+                return STR_ZOO_ANIMAL_STATE_GOING_TO_FOOD;
+            case AnimalState::eating:
+                return STR_ZOO_ANIMAL_STATE_EATING;
+            case AnimalState::unhoused:
+                return STR_ZOO_ANIMAL_STATE_UNHOUSED;
+        }
+        return kStringIdEmpty;
+    }
+
+    static const OpenRCT2::Zoo::AnimalObject* SpeciesOf(const Animal& animal)
+    {
+        return GetContext()->GetObjectManager().GetLoadedObject<OpenRCT2::Zoo::AnimalObject>(animal.speciesIndex);
+    }
+
+    std::string ZooAnimalDisplayName(const Animal& animal)
+    {
+        // TODO(M9): animals get stored names (Animal::nameIndex is always 0 today).
+        const auto* species = SpeciesOf(animal);
+        const auto speciesName = species != nullptr ? std::string(species->GetName()) : std::string("?");
+        return FormatStringID(STR_ZOO_ANIMAL_NAME, speciesName.c_str(), static_cast<int32_t>(animal.id.ToUnderlying()));
+    }
+
+    static uint8_t NeedPercent(uint8_t value)
+    {
+        return static_cast<uint8_t>((value * 100) / Animal::kMaxNeed);
+    }
+
+    class ZooAnimalWindow final : public Window
+    {
+    private:
+        std::string _title;
+        std::string _speciesName;
+
+        Animal* GetAnimal() const
+        {
+            return getGameState().entities.getEntity<Animal>(EntityId::FromUnderlying(number));
+        }
+
+        void CreateViewport()
+        {
+            const auto& viewportWidget = widgets[WIDX_VIEWPORT];
+            ViewportCreate(
+                *this, windowPos + ScreenCoordsXY{ viewportWidget.left + 1, viewportWidget.top + 1 },
+                viewportWidget.width() - 2, viewportWidget.height() - 2, Focus(EntityId::FromUnderlying(number)));
+            if (viewport != nullptr && Config::Get().general.alwaysShowGridlines)
+                viewport->flags.set(ViewportFlag::gridlines);
+            flags |= WindowFlag::noScrolling;
+            invalidate();
+        }
+
+        void ShowLocateDropdown()
+        {
+            const auto& widget = widgets[WIDX_LOCATE];
+            gDropdown.items[0] = Dropdown::PlainMenuLabel(STR_LOCATE_SUBJECT_TIP);
+            gDropdown.items[1] = Dropdown::PlainMenuLabel(STR_FOLLOW_SUBJECT_TIP);
+            WindowDropdownShowText(
+                { windowPos.x + widget.left, windowPos.y + widget.top }, widget.height(), colours[1],
+                { Dropdown::Flag::autoClose }, 2);
+            gDropdown.defaultIndex = 0;
+        }
+
+        void DrawInfoLine(RenderTarget& rt, int32_t line, StringId format, const Formatter& ft)
+        {
+            const auto pos = windowPos + ScreenCoordsXY{ 6, kInfoTop + kLineHeight * line };
+            drawTextEllipsised(rt, pos, width - 12, format, ft);
+        }
+
+    public:
+        void onOpen() override
+        {
+            setWidgets(_zooAnimalWidgets);
+            WindowInitScrollWidgets(*this);
+        }
+
+        void initialise(EntityId animalId)
+        {
+            number = animalId.ToUnderlying();
+            CreateViewport();
+        }
+
+        void onMouseDown(WidgetIndex widgetIndex) override
+        {
+            if (widgetIndex == WIDX_LOCATE)
+                ShowLocateDropdown();
+        }
+
+        void onDropdown(WidgetIndex widgetIndex, int32_t dropdownIndex) override
+        {
+            if (widgetIndex != WIDX_LOCATE || dropdownIndex == -1)
+                return;
+            if (dropdownIndex == 0)
+            {
+                scrollToViewport();
+                return;
+            }
+            auto* main = WindowGetMain();
+            if (main != nullptr)
+                WindowFollowSprite(*main, EntityId::FromUnderlying(number));
+        }
+
+        void onMouseUp(WidgetIndex widgetIndex) override
+        {
+            auto* animal = GetAnimal();
+            switch (widgetIndex)
+            {
+                case WIDX_CLOSE:
+                    close();
+                    break;
+                case WIDX_ENCLOSURE:
+                    if (animal != nullptr && !animal->enclosure.IsNull())
+                        ZooEnclosureOpen(animal->enclosure);
+                    break;
+                case WIDX_REMOVE:
+                    if (animal != nullptr)
+                    {
+                        auto action = OpenRCT2::Zoo::AnimalRemoveAction(animal->id);
+                        GameActions::Execute(&action, getGameState());
+                    }
+                    break;
+            }
+        }
+
+        void onUpdate() override
+        {
+            if (GetAnimal() == nullptr)
+            {
+                close();
+                return;
+            }
+            // Needs change every 128 ticks; the viewport follows the animal on its own.
+            if (currentFrame++ % 16 == 0)
+                invalidate();
+        }
+
+        void onViewportRotate() override
+        {
+            removeViewport();
+            CreateViewport();
+        }
+
+        void onPrepareDraw() override
+        {
+            const auto* animal = GetAnimal();
+            if (animal == nullptr)
+                return;
+
+            _title = ZooAnimalDisplayName(*animal);
+            widgets[WIDX_TITLE].setString(_title.c_str());
+            const auto* species = SpeciesOf(*animal);
+            _speciesName = species != nullptr ? std::string(species->GetName()) : std::string();
+
+            setWidgetDisabled(WIDX_ENCLOSURE, animal->enclosure.IsNull());
+            widgetProgressBarSetNewPercentage(widgets[WIDX_FULLNESS_BAR], NeedPercent(animal->fullness));
+            widgetProgressBarSetNewPercentage(widgets[WIDX_WELFARE_BAR], NeedPercent(animal->welfare));
+            // TODO(M4): thirst, space and enrichment bars once those needs are simulated (fields exist, stay full).
+        }
+
+        void onDraw(RenderTarget& rt) override
+        {
+            drawWidgets(rt);
+            if (viewport != nullptr)
+                WindowDrawViewport(rt, *this);
+
+            const auto* animal = GetAnimal();
+            if (animal == nullptr)
+                return;
+
+            auto ft = Formatter();
+            ft.Add<const char*>(_speciesName.c_str());
+            DrawInfoLine(rt, 0, STR_ZOO_ANIMAL_SPECIES, ft);
+
+            ft = Formatter();
+            if (animal->enclosure.IsNull())
+            {
+                DrawInfoLine(rt, 1, STR_ZOO_ANIMAL_HOME_NONE, ft);
+            }
+            else
+            {
+                ft.Add<uint16_t>(ZooEnclosureDisplayNumber(animal->enclosure));
+                DrawInfoLine(rt, 1, STR_ZOO_ANIMAL_HOME, ft);
+            }
+
+            ft = Formatter();
+            ft.Add<StringId>(ZooAnimalStateString(animal->state));
+            DrawInfoLine(rt, 2, STR_ZOO_ANIMAL_DOING, ft);
+
+            DrawInfoLine(rt, 3, STR_ZOO_NEEDS_HEADING, Formatter());
+        }
+    };
+
+    void ZooAnimalSetMapTooltip(EntityId animalId)
+    {
+        const auto* animal = getGameState().entities.getEntity<Animal>(animalId);
+        if (animal == nullptr)
+            return;
+        // The tooltip keeps the raw char pointer until the next hover, so the text must outlive this call.
+        static std::string tooltipName;
+        tooltipName = ZooAnimalDisplayName(*animal);
+        auto ft = Formatter();
+        ft.Add<StringId>(STR_ZOO_ANIMAL_MAP_TIP);
+        ft.Add<const char*>(tooltipName.c_str());
+        ft.Add<StringId>(ZooAnimalStateString(animal->state));
+        SetMapTooltip(ft);
+    }
+
+    WindowBase* ZooAnimalOpen(EntityId animalId)
+    {
+        auto* windowMgr = GetWindowManager();
+        auto* existing = windowMgr->BringToFrontByNumber(WindowClass::zooAnimal, animalId.ToUnderlying());
+        if (existing != nullptr)
+            return existing;
+
+        if (getGameState().entities.getEntity<Animal>(animalId) == nullptr)
+            return nullptr;
+
+        auto* w = windowMgr->Create<ZooAnimalWindow>(WindowClass::zooAnimal, kWindowSize, {});
+        if (w != nullptr)
+            w->initialise(animalId);
+        return w;
+    }
+} // namespace OpenRCT2::Ui::Windows
