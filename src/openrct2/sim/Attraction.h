@@ -123,6 +123,12 @@ namespace OpenRCT2::Sim
         virtual void clearGoal(GameState_t&, const Guest&, GoalEnd)
         {
         }
+        // The guest reached its goal edge and found it full: moves the goal to another spot of the same attraction
+        // that has room, keeping its choice time (D-1504). False when there is no such spot or no goal here.
+        virtual bool moveGoal(GameState_t&, Guest&)
+        {
+            return false;
+        }
     };
 
     struct ViewableAttraction
@@ -162,6 +168,8 @@ namespace OpenRCT2::Sim
         [[nodiscard]] std::optional<AttractionGoal> goalOf(const GameState_t& gameState, const Guest& guest) const;
         // Ends the guest's goal with every provider.
         void clearGoal(GameState_t& gameState, const Guest& guest, GoalEnd reason) const;
+        // Asks each provider in turn to move the guest's goal to a spot with room; false when none did.
+        bool moveGoal(GameState_t& gameState, Guest& guest) const;
 
         [[nodiscard]] bool empty() const
         {

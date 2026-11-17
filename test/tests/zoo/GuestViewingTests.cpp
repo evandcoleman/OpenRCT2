@@ -123,6 +123,42 @@ protected:
     {
         return *enclosure(home);
     }
+
+    // Four guests watching across `edge` of the path at `pathTile`: every slot on that edge is taken.
+    void fillViewSlots(const TileCoordsXYZ& pathTile, Direction edge)
+    {
+        for (uint8_t position = 0; position < 4; position++)
+        {
+            const auto location = tileCentre({ pathTile.x, pathTile.y });
+            auto* watcher = Guest::generate(location);
+            ASSERT_NE(watcher, nullptr);
+            watcher->outsideOfPark = false;
+            ASSERT_EQ(watcher->place(TileCoordsXYZ(location), true).error, GameActions::Status::ok);
+            watcher->moveTo({ location.x, location.y, pathTile.toCoordsXYZ().z }); // on the path, not dropping onto it
+            watcher->setState(PeepState::watching);
+            watcher->currentSeat = kSeatFlagAttraction;
+            watcher->var37 = static_cast<uint8_t>(edge | (position << 2));
+            // Already standing, for as long as a watcher ever stands.
+            watcher->subState = 1;
+            watcher->timeToStand = 255;
+        }
+    }
+
+    // Gives the guest a goal at the home pen's view edge on `tile`, chosen now, and returns it.
+    Sim::AttractionGoal setGoalAt(const TileCoordsXY& tile)
+    {
+        const auto& edges = homeEnclosure().viewEdges;
+        const auto it = std::find_if(edges.begin(), edges.end(), [&tile](const ViewEdge& edge) {
+            return edge.pathTile.x == tile.x && edge.pathTile.y == tile.y && edge.edge == kTowardEnclosure;
+        });
+        EXPECT_NE(it, edges.end());
+        const Sim::AttractionGoal goal{ { Sim::AttractionKind::enclosure, home.ToUnderlying() },
+                                        it == edges.end() ? TileCoordsXYZ{} : it->pathTile,
+                                        kTowardEnclosure,
+                                        gameState().currentTicks };
+        GetZooState(gameState()).attractionGoals.set(guestId, guest().peepId, goal);
+        return goal;
+    }
 };
 
 TEST_F(ZooGuestViewing, GuestAdjacentToEnclosureEntersWatching)
@@ -562,6 +598,73 @@ TEST_F(ZooGuestViewing, GoalTimesOutAfterItsWindow)
 
     EXPECT_FALSE(GuestHasAttractionGoal(guest()));
     EXPECT_EQ(homeEnclosure().stats.goalsChosen, 1u);
+    EXPECT_EQ(homeEnclosure().stats.goalArrivals, 0u);
+}
+
+// D-1504 (amended): a crowded goal edge sends the guest on to the pen's nearest spot with room, keeping the goal's
+// choice time, so the timeout still bounds it.
+TEST_F(ZooGuestViewing, AFullGoalEdgeMovesTheGoalToTheNearestFreeSpot)
+{
+    buildViewingPark();
+    const auto chosen = setGoalAt(kViewTile);
+    fillViewSlots(chosen.tile, kTowardEnclosure);
+    const auto& goals = GetZooState(gameState()).attractionGoals;
+
+    // Until the guest's first waypoint on the goal tile has been dealt with.
+    for (uint32_t i = 0; i < kMaxTicksToStartViewing && goals.find(guestId, guest().peepId) == chosen; i++)
+        tickWithoutDung(1);
+
+    const auto moved = goals.find(guestId, guest().peepId);
+    ASSERT_TRUE(moved.has_value());
+    EXPECT_EQ(moved->ref, chosen.ref);
+    EXPECT_EQ(moved->chosenTick, chosen.chosenTick);
+    EXPECT_EQ(moved->edge, kTowardEnclosure);
+    EXPECT_EQ(moved->tile.y, kViewTile.y);
+    EXPECT_EQ(std::abs(moved->tile.x - kViewTile.x), 1);
+    EXPECT_FALSE(isViewing());
+}
+
+// Upstream guests carry on along a plain stretch of path rather than turn back; one whose goal lies behind it turns
+// round instead of walking to the dead end first (D-1504).
+TEST_F(ZooGuestViewing, AGoalBehindTurnsTheGuestBack)
+{
+    buildPark();
+    home = encloseAround({ 5, 5 });
+    ASSERT_FALSE(home.IsNull());
+    ASSERT_NE(spawnAnimal({ 5, 5 }, home), nullptr);
+    constexpr TileCoordsXY kStart{ 7, 3 };
+    placeGuest(kStart);
+    for (uint32_t i = 0; i < kMaxTicksToStartViewing && guest().state != PeepState::walking; i++)
+        tickWithoutDung(1);
+    ASSERT_EQ(guest().state, PeepState::walking);
+    constexpr Direction kEast = 2; // towards the dead end at x 8
+    guest().peepDirection = kEast;
+    guest().setDestination(guest().getLocation()); // decides its next tile on the next tick
+    setGoalAt({ 4, 3 });
+
+    int32_t furthestEast = kStart.x;
+    for (uint32_t i = 0; i < kMaxTicksToStartViewing && !isViewing(); i++)
+    {
+        tickWithoutDung(1);
+        furthestEast = std::max<int32_t>(furthestEast, TileCoordsXY{ CoordsXY{ guest().x, guest().y } }.x);
+    }
+
+    EXPECT_TRUE(isViewing());
+    EXPECT_EQ(furthestEast, kStart.x);
+}
+
+TEST_F(ZooGuestViewing, NoFreeSpotAnywhereEndsTheGoal)
+{
+    buildViewingPark();
+    setGoalAt(kViewTile);
+    for (const auto& edge : homeEnclosure().viewEdges)
+        fillViewSlots(edge.pathTile, edge.edge);
+
+    for (uint32_t i = 0; i < kMaxTicksToStartViewing && GuestHasAttractionGoal(guest()); i++)
+        tickWithoutDung(1);
+
+    EXPECT_FALSE(GuestHasAttractionGoal(guest()));
+    EXPECT_FALSE(isViewing());
     EXPECT_EQ(homeEnclosure().stats.goalArrivals, 0u);
 }
 

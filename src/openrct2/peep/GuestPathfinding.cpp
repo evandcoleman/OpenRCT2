@@ -555,6 +555,20 @@ namespace OpenRCT2::PathFinding
      * Zoo fork (D-1504): heads for the goal's path tile like a ride heading heads for its entrance. With no
      * way there the goal ends and the guest walks aimlessly, as a guest whose ride search failed does.
      */
+    // Zoo fork (D-1504): on a plain stretch of path upstream guests carry on rather than turn back. A guest whose
+    // attraction goal lies behind it turns round instead of walking to the next junction or dead end first. Ride
+    // headings keep upstream's rule, so ride-only parks are unchanged.
+    static bool GuestTurnsBackForAttractionGoal(Guest& peep, Direction cameFrom)
+    {
+        if (peep.outsideOfPark || peep.peepFlags.has(PeepFlag::leavingPark) || !peep.guestHeadingToRideId.IsNull())
+            return false;
+        const auto goal = GuestCurrentAttractionGoal(peep);
+        const TileCoordsXYZ here{ peep.nextLoc };
+        if (!goal.has_value() || goal->tile == here)
+            return false;
+        return ChooseDirection(here, goal->tile, peep, true, RideId::GetNull()) == cameFrom;
+    }
+
     static int32_t GuestPathfindToAttractionGoal(Guest& peep, const Sim::AttractionGoal& goal, uint8_t edges)
     {
         const auto direction = ChooseDirection(TileCoordsXYZ{ peep.nextLoc }, goal.tile, peep, true, RideId::GetNull());
@@ -1939,6 +1953,7 @@ namespace OpenRCT2::PathFinding
         }
 
         int32_t direction = DirectionReverse(peep.peepDirection);
+        const Direction cameFrom = direction;
         // Check if in a dead end (i.e. only edge is where the peep came from)
         if (!(edges & ~(1 << direction)))
         {
@@ -1958,6 +1973,13 @@ namespace OpenRCT2::PathFinding
         // IF only one edge to choose from
         if ((edges & ~(1 << direction)) == 0)
         {
+            // Zoo fork (D-1504): unless the way back leads to the guest's attraction goal.
+            if (direction != cameFrom && GuestTurnsBackForAttractionGoal(peep, cameFrom))
+            {
+                LogPathfinding(&peep, "Completed CalculateNextDestination - turning back for the attraction goal.");
+                return PeepMoveOneTile(cameFrom, peep);
+            }
+
             LogPathfinding(&peep, "Completed CalculateNextDestination - taking only direction available: %d.", direction);
 
             return PeepMoveOneTile(direction, peep);

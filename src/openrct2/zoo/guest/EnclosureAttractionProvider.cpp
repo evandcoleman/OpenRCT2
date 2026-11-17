@@ -13,6 +13,7 @@
 #include "../../entity/EntityList.h"
 #include "../../entity/Guest.h"
 #include "../../object/WallSceneryEntry.h"
+#include "../../peep/GuestViewing.h"
 #include "../../ride/ShopItem.h"
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
@@ -294,6 +295,31 @@ namespace OpenRCT2::Zoo
         zoo->attractionGoals.clear(guest.id);
         if (reason == Sim::GoalEnd::arrived)
             zoo->enclosures.recordGoalArrival(EnclosureOf(goal->ref));
+    }
+
+    bool EnclosureAttractionProvider::moveGoal(GameState_t& gameState, Guest& guest)
+    {
+        auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo == nullptr)
+            return false;
+        const auto goal = zoo->attractionGoals.find(guest.id, guest.peepId);
+        const auto* enclosure = goal.has_value() ? zoo->enclosures.get(EnclosureOf(goal->ref)) : nullptr;
+        if (enclosure == nullptr)
+            return false;
+        std::vector<ViewEdge> spots;
+        for (const auto& edge : enclosure->viewEdges)
+        {
+            const bool isCurrent = edge.pathTile == goal->tile && edge.edge == goal->edge;
+            if (!isCurrent && IsViewingSpot(edge) && findViewable(gameState, edge.pathTile, edge.edge) == goal->ref
+                && HasFreeViewSlot(edge.pathTile, edge.edge))
+                spots.push_back(edge);
+        }
+        const auto next = NearestViewEdge(spots, TileCoordsXY{ CoordsXY{ guest.x, guest.y } });
+        if (!next.has_value())
+            return false;
+        zoo->attractionGoals.set(guest.id, guest.peepId, { goal->ref, next->pathTile, next->edge, goal->chosenTick });
+        guest.resetPathfindGoal();
+        return true;
     }
 
     EnclosureAudience EnclosureAttractionProvider::audienceOf(EnclosureId enclosure) const

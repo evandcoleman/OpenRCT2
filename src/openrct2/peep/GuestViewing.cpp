@@ -52,7 +52,8 @@ namespace OpenRCT2
             return bit;
         }
 
-        uint8_t FreePositions(const Guest& guest, const PathElement& path, uint8_t edge)
+        // Watching positions free across `edge` of the path at `at` (world coordinates of the walking surface).
+        uint8_t FreePositions(const CoordsXYZ& at, const PathElement& path, uint8_t edge)
         {
             uint8_t free = kAllPositions;
             if (path.hasAddition() && !path.additionIsGhost())
@@ -61,9 +62,9 @@ namespace OpenRCT2
                 if (addition != nullptr && addition->flags.has(PathAdditionFlag::isBench))
                     free = kBenchPositions;
             }
-            for (auto* peep : EntityTileList<Peep>({ guest.x, guest.y }))
+            for (auto* peep : EntityTileList<Peep>(at))
             {
-                if (peep->state != PeepState::watching || peep->z != guest.z || (peep->var37 & 3) != edge)
+                if (peep->state != PeepState::watching || peep->z != at.z || (peep->var37 & 3) != edge)
                     continue;
                 free &= ~(1u << ((peep->var37 & 0x1C) >> 2));
             }
@@ -120,10 +121,12 @@ namespace OpenRCT2
             const auto viewable = isFreeEdge ? attractions.findViewable(gameState, tile, goal.edge) : std::nullopt;
             const bool isStillThere = viewable.has_value() && viewable->ref == goal.ref
                 && viewable->provider->canView(gameState, viewable->ref, guest);
-            const auto freePositions = isStillThere ? FreePositions(guest, path, goal.edge) : uint8_t{ 0 };
+            const auto freePositions = isStillThere ? FreePositions(guest.getLocation(), path, goal.edge) : uint8_t{ 0 };
             if (freePositions == 0)
             {
-                attractions.clearGoal(gameState, guest, Sim::GoalEnd::invalid);
+                // A crowd at the goal edge sends the guest on to another spot of the same attraction.
+                if (!isStillThere || !attractions.moveGoal(gameState, guest))
+                    attractions.clearGoal(gameState, guest, Sim::GoalEnd::invalid);
                 return false;
             }
             StartViewing(guest, goal.edge, RotateToSetBit(freePositions, ScenarioRand() & 3));
@@ -172,11 +175,17 @@ namespace OpenRCT2
         if ((ScenarioRand() & 0xFFFF) >= attractions.viewAttemptChance())
             return false;
         const auto edge = RotateToSetBit(viewableEdges, ScenarioRand() & 3);
-        const auto freePositions = FreePositions(guest, *path, edge);
+        const auto freePositions = FreePositions(guest.getLocation(), *path, edge);
         if (freePositions == 0)
             return false;
         StartViewing(guest, edge, RotateToSetBit(freePositions, ScenarioRand() & 3));
         return true;
+    }
+
+    bool HasFreeViewSlot(const TileCoordsXYZ& pathTile, Direction edge)
+    {
+        const auto* path = MapGetPathElementAt(pathTile);
+        return path != nullptr && FreePositions(pathTile.toCoordsXYZ(), *path, edge) != 0;
     }
 
     void GuestFinishViewing(Guest& guest)

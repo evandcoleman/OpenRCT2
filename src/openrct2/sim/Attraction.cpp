@@ -9,6 +9,8 @@
 
 #include "Attraction.h"
 
+#include <algorithm>
+
 namespace OpenRCT2::Sim
 {
     void AttractionRegistry::add(IAttractionProvider& provider)
@@ -70,5 +72,11 @@ namespace OpenRCT2::Sim
     {
         for (auto* provider : _providers)
             provider->clearGoal(gameState, guest, reason);
+    }
+
+    bool AttractionRegistry::moveGoal(GameState_t& gameState, Guest& guest) const
+    {
+        return std::any_of(
+            _providers.begin(), _providers.end(), [&](IAttractionProvider* provider) { return provider->moveGoal(gameState, guest); });
     }
 } // namespace OpenRCT2::Sim

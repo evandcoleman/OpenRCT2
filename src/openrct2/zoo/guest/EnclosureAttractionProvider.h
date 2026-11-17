@@ -72,6 +72,7 @@ namespace OpenRCT2::Zoo
         void setGoal(GameState_t& gameState, Guest& guest, const Sim::AttractionCandidate& candidate) override;
         [[nodiscard]] std::optional<Sim::AttractionGoal> goalOf(const GameState_t& gameState, const Guest& guest) const override;
         void clearGoal(GameState_t& gameState, const Guest& guest, Sim::GoalEnd reason) override;
+        bool moveGoal(GameState_t& gameState, Guest& guest) override;
 
         // Each occupied enclosure is one attraction, valued by AttractionValue (D-401), and rated by what viewing
         // it gives guests (D-1506).

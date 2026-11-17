@@ -39,6 +39,9 @@ namespace OpenRCT2
     // and bit 7 (stand timer) are taken; bit 2 is unused by core.
     constexpr uint8_t kSeatFlagAttraction = 1 << 2;
 
+    // Whether a flat path spot has a free watching position across `edge` (benches leave two of the four).
+    [[nodiscard]] bool HasFreeViewSlot(const TileCoordsXYZ& pathTile, Direction edge);
+
     // D-1507: a guest who enjoyed a view from a donation-box tile gives this much per point of satisfaction
     // (raw money, so 10p), capped at the cash in its pocket.
     constexpr money64 kDonationPerSatisfactionPoint = 1;
