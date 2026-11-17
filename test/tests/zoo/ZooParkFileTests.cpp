@@ -52,6 +52,7 @@ namespace
         uint16_t nextId{};
         std::vector<std::pair<EntityId, std::vector<uint8_t>>> animals;
         std::vector<std::pair<EntityId, uint32_t>> keepersFed;
+        ViewCooldowns viewCooldowns;
 
         bool operator==(const ZooSnapshot&) const = default;
     };
@@ -62,6 +63,7 @@ namespace
         const auto& registry = GetZooState(gameState).enclosures;
         snapshot.enclosures = registry.all();
         snapshot.nextId = registry.nextId();
+        snapshot.viewCooldowns = GetZooState(gameState).viewCooldowns;
         for (auto* animal : EntityList<Animal>())
             snapshot.animals.emplace_back(animal->id, SerialiseAnimal(*animal));
         for (auto* staff : EntityList<Staff>())
@@ -179,6 +181,8 @@ TEST_F(ZooParkFile, RoundTripPreservesAnimalsAndEnclosures)
     EXPECT_EQ(after.nextId, before.nextId);
     EXPECT_EQ(after.animals, before.animals);
     EXPECT_EQ(after.keepersFed, before.keepersFed);
+    ASSERT_FALSE(before.viewCooldowns.entries().empty()) << "guests should be cooling down after views";
+    EXPECT_EQ(after.viewCooldowns, before.viewCooldowns);
 }
 
 TEST_F(ZooParkFile, UpstreamFormatFileLoadsWithEmptyZoo)

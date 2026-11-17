@@ -11,6 +11,7 @@
 
 #include "../sim/SimModule.h"
 #include "enclosure/EnclosureRegistry.h"
+#include "guest/ViewCooldowns.h"
 
 #include <vector>
 
@@ -23,6 +24,8 @@ namespace OpenRCT2::Zoo
     struct ZooState final : Sim::IModuleState
     {
         EnclosureRegistry enclosures;
+        // Guests who viewed an enclosure recently and may not view it again yet (D-805).
+        ViewCooldowns viewCooldowns;
 
         // Set when an executed action may have changed fences or land; the next zoo tick
         // recomputes enclosures and clears it.

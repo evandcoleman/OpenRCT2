@@ -11,6 +11,7 @@
 
 #include "../../GameState.h"
 #include "../../entity/EntityList.h"
+#include "../../entity/Guest.h"
 #include "../../object/WallSceneryEntry.h"
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
@@ -126,9 +127,18 @@ namespace OpenRCT2::Zoo
         return ViewSatisfaction(audienceOf(EnclosureOf(ref)));
     }
 
-    void EnclosureAttractionProvider::onViewed(GameState_t& gameState, Sim::AttractionRef ref, int16_t satisfaction)
+    bool EnclosureAttractionProvider::canView(const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const
     {
-        GetZooState(gameState).enclosures.recordView(EnclosureOf(ref), satisfaction);
+        const auto* zoo = gameState.modules.find<ZooState>();
+        return zoo == nullptr || !zoo->viewCooldowns.isCoolingDown(guest.id, EnclosureOf(ref), gameState.currentTicks);
+    }
+
+    void EnclosureAttractionProvider::onViewed(
+        GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest, int16_t satisfaction)
+    {
+        auto& zoo = GetZooState(gameState);
+        zoo.enclosures.recordView(EnclosureOf(ref), satisfaction);
+        zoo.viewCooldowns.start(guest.id, EnclosureOf(ref), gameState.currentTicks);
     }
 
     EnclosureAudience EnclosureAttractionProvider::audienceOf(EnclosureId enclosure) const

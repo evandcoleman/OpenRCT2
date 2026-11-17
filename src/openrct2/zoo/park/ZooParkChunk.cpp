@@ -60,6 +60,32 @@ namespace OpenRCT2::Zoo
             cs.readWrite(enclosure.stats.views);
             cs.readWrite(enclosure.stats.satisfactionSum);
         }
+        struct CooldownRecord
+        {
+            EntityId guest;
+            EnclosureId enclosure;
+            uint32_t until{};
+        };
+
+        // Written as a flat array in key order; returns what was read (or the written entries).
+        ViewCooldowns::Entries ReadWriteViewCooldowns(
+            OrcaStream::ChunkStream& cs, const ViewCooldowns& cooldowns, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaViewCooldowns)
+                return {};
+            std::vector<CooldownRecord> records;
+            for (const auto& [key, until] : cooldowns.entries())
+                records.push_back({ key.first, key.second, until });
+            cs.readWriteVector(records, [&cs](CooldownRecord& r) {
+                cs.readWrite(r.guest);
+                cs.readWrite(r.enclosure);
+                cs.readWrite(r.until);
+            });
+            ViewCooldowns::Entries entries;
+            for (const auto& r : records)
+                entries[{ r.guest, r.enclosure }] = r.until;
+            return entries;
+        }
     } // namespace
 
     UnsupportedZooSchemaException::UnsupportedZooSchemaException(uint32_t version)
@@ -83,11 +109,14 @@ namespace OpenRCT2::Zoo
             auto enclosures = state.enclosures.all();
             cs.readWriteVector(enclosures, [&cs](Enclosure& enclosure) { ReadWriteEnclosure(cs, enclosure); });
 
+            auto cooldowns = ReadWriteViewCooldowns(cs, state.viewCooldowns, schemaVersion);
+
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
             if (!AreIdsValid(enclosures))
                 throw std::runtime_error("Park file has corrupt zoo data: enclosure ids are not unique and sorted");
             state.enclosures = EnclosureRegistry(std::move(enclosures), nextId);
+            state.viewCooldowns = ViewCooldowns(std::move(cooldowns));
         });
     }
 } // namespace OpenRCT2::Zoo

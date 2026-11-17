@@ -163,7 +163,7 @@ Derived:
   park-value:               money32
 
 Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after every core chunk):
-  zoo-schema-version:       uint32              1. A newer value makes the load fail
+  zoo-schema-version:       uint32              2. A newer value makes the load fail
                                                 (UnsupportedZooSchemaException).
   next-enclosure-id:        uint16              Next id to try; ids are never reused in a game.
   enclosures:               enclosure[]         Sorted by id, ids unique and not null.
@@ -177,6 +177,10 @@ Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after
     food-stock:             uint16              Rations waiting at the feed point.
     views:                  uint32              Completed guest views.
     satisfaction-sum:       int32               Sum of view satisfactions.
+  view-cooldowns:           cooldown[]          Schema 2+. Sorted by (guest, enclosure).
+    guest:                  uint16              Entity id of the guest.
+    enclosure:              uint16
+    until-tick:             uint32              First tick the guest may view that enclosure again.
 
   Animals (`EntityType::animal`) are not in this chunk: they follow Duck in the entities
   chunk (version 64+) with the common entity fields and then species, enclosure, state,

@@ -488,3 +488,21 @@ Append-only. Each entry: what was decided, alternatives considered, why.
     test stays under 0.6 s.
   - Alternatives were a subprocess smoke test, and repeatable options through a parser change. The
     smoke test calls `CommandLineRun` in-process instead, as `CLITests` does.
+- **D-805 (2026-11-17): Repeat-view cooldown (review fix, steps 10-11).** After a guest finishes viewing an
+  enclosure, that guest can't view the same enclosure again for `kRepeatViewCooldownTicks = 1024` (about two
+  in-game days). Before this, a guest walking along a fence re-viewed the pen at every few waypoints (25 % each)
+  and stacked the happiness bonus.
+  - The generic seam gains `IAttractionProvider::canView(gameState, ref, guest)`, which defaults to true, and
+    `onViewed` now receives the guest. `GuestTryViewAttraction` asks `canView` before it draws any random
+    number, so parks with no viewable attraction stay RNG-neutral.
+  - The zoo keeps a `ViewCooldowns` map, keyed by (guest, enclosure) and holding the tick the cooldown ends,
+    in `ZooState`. Expired entries are pruned whenever a new view starts a cooldown. The map is saved in zoo
+    chunk schema 2; schema 1 files load with no cooldowns.
+  - Effect on the m1-capybara run (30 days, seed 1): 254 views become 154, mean happiness drops from 163.5 to
+    139.95, and guests rise from 34 to 38. The control stays at 124.25, so the zoo still leads by 15.7 (the bar
+    is 8). The golden file was regenerated deliberately.
+  - Alternatives: store the cooldown in guest fields (`previousRide` and friends belong to ride logic, and a
+    new `Guest` field changes the core entity layout); one global per-guest cooldown for any attraction
+    (it would stop a guest from viewing a second pen next door); a longer window (it would push the happiness
+    gain toward the invariant bar before M2 tuning).
+  - Why: a per-enclosure cooldown in module state keeps the core generic, survives saves and is deterministic.

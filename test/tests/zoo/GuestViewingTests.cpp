@@ -10,6 +10,7 @@
 #include "ZooAnimalFixture.h"
 
 #include <cstdlib>
+#include <openrct2/zoo/guest/ViewCooldowns.h>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionResult.h>
@@ -273,4 +274,22 @@ TEST_F(ZooGuestViewing, ViewingTraceIsContinuous)
 
     const std::vector<PeepState> expected{ PeepState::walking, PeepState::watching, PeepState::walking };
     EXPECT_EQ(states, expected);
+}
+
+// Review: with no gate a guest pacing a fence re-viewed the same pen every few waypoints and
+// stacked the happiness bonus. A completed view starts a per-guest, per-enclosure cooldown.
+TEST_F(ZooGuestViewing, RepeatViewOfSameEnclosureWaitsForCooldown)
+{
+    constexpr uint32_t kMargin = 64;
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    for (int i = 0; i < 4000 && guest().state == PeepState::watching; i++)
+        tick(1);
+    ASSERT_EQ(guest().state, PeepState::walking);
+    ASSERT_EQ(homeEnclosure().stats.views, 1u);
+
+    // The guest keeps pacing the dead-end path along the fence, and every waypoint is a view chance.
+    EXPECT_FALSE(viewsWithin(kRepeatViewCooldownTicks - kMargin));
+    EXPECT_EQ(homeEnclosure().stats.views, 1u);
+    EXPECT_TRUE(viewsWithin(kMargin + kMaxTicksToStartViewing));
 }

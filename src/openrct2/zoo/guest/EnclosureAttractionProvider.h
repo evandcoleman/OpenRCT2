@@ -52,7 +52,10 @@ namespace OpenRCT2::Zoo
             const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const override;
         [[nodiscard]] int16_t viewSatisfaction(
             const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const override;
-        void onViewed(GameState_t& gameState, Sim::AttractionRef ref, int16_t satisfaction) override;
+        // False while the guest's cooldown for this enclosure runs (D-805).
+        [[nodiscard]] bool canView(const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const override;
+        // Records the view and starts the guest's cooldown for this enclosure.
+        void onViewed(GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest, int16_t satisfaction) override;
 
         // Each occupied enclosure is one attraction, valued by AttractionValue (D-401).
         [[nodiscard]] Sim::AttractionContribution contribution(const GameState_t& gameState) const;

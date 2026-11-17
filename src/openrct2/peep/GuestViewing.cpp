@@ -94,7 +94,10 @@ namespace OpenRCT2
         uint8_t viewableEdges = 0;
         for (uint8_t edge = 0; edge < kNumOrthogonalDirections; edge++)
         {
-            if ((freeEdges & (1u << edge)) && attractions.findViewable(gameState, tile, edge).has_value())
+            if (!(freeEdges & (1u << edge)))
+                continue;
+            const auto viewable = attractions.findViewable(gameState, tile, edge);
+            if (viewable.has_value() && viewable->provider->canView(gameState, viewable->ref, guest))
                 viewableEdges |= 1u << edge;
         }
         if (viewableEdges == 0)
@@ -134,6 +137,6 @@ namespace OpenRCT2
         const auto satisfaction = viewed->provider->viewSatisfaction(gameState, viewed->ref, guest);
         guest.happinessTarget = static_cast<uint8_t>(
             std::clamp<int32_t>(guest.happinessTarget + satisfaction, 0, kPeepMaxHappiness));
-        viewed->provider->onViewed(gameState, viewed->ref, satisfaction);
+        viewed->provider->onViewed(gameState, viewed->ref, guest, satisfaction);
     }
 } // namespace OpenRCT2

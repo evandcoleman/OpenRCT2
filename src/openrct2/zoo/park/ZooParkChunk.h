@@ -25,7 +25,9 @@ namespace OpenRCT2::Zoo
     constexpr uint32_t kZooParkChunkId = 0x40;
     // Bumped whenever the chunk layout changes; independent of kParkFileCurrentVersion.
     // 1: next enclosure id, then enclosures (id, tiles, view edges, feed point, food stock, stats).
-    constexpr uint32_t kZooSchemaVersion = 1;
+    // 2: then guest view cooldowns (guest, enclosure, until tick), D-805.
+    constexpr uint32_t kZooSchemaVersion = 2;
+    constexpr uint32_t kZooSchemaViewCooldowns = 2;
 
     // Thrown while loading a park saved by a newer build whose zoo chunk this build cannot read.
     class UnsupportedZooSchemaException final : public std::runtime_error
@@ -38,7 +40,7 @@ namespace OpenRCT2::Zoo
 
     /**
      * Reads or writes the zoo chunk, depending on the stream's mode. Reading replaces the
-     * enclosure registry; a park without the chunk (an upstream or pre-zoo save) leaves the
+     * enclosure registry and view cooldowns (schema 1 files have none); a park without the chunk (an upstream or pre-zoo save) leaves the
      * fresh state the tiles chunk's gameStateInitAll created.
      */
     void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state);

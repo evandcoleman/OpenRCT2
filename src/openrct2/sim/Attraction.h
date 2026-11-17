@@ -58,8 +58,14 @@ namespace OpenRCT2::Sim
         [[nodiscard]] virtual int16_t viewSatisfaction(
             const GameState_t& gameState, AttractionRef ref, const Guest& guest) const
             = 0;
-        // Records a completed view, for statistics.
-        virtual void onViewed(GameState_t& gameState, AttractionRef ref, int16_t satisfaction) = 0;
+        // Whether `guest` may view `ref` now (e.g. not again straight after a view). Asked before any
+        // ScenarioRand is drawn, so it must not consume any either.
+        [[nodiscard]] virtual bool canView(const GameState_t&, AttractionRef, const Guest&) const
+        {
+            return true;
+        }
+        // Records a completed view by `guest`.
+        virtual void onViewed(GameState_t& gameState, AttractionRef ref, const Guest& guest, int16_t satisfaction) = 0;
     };
 
     struct ViewableAttraction
