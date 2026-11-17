@@ -1,0 +1,71 @@
+{
+  "id": "zoo.footpath_addition.donation_box",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "footpath_item",
+  "properties": {
+    "renderAs": "lamp",
+    "cursor": "CURSOR_LAMPPOST_DOWN",
+    "price": 30,
+    "isDonationBox": true,
+    "isAllowedOnQueue": false,
+    "isAllowedOnSlope": true
+  },
+  "images": [
+    {
+      "path": "images/donation_box_preview.png",
+      "x": 13,
+      "y": 5
+    },
+    {
+      "path": "images/donation_box.png",
+      "x": -4,
+      "y": -18
+    },
+    {
+      "path": "images/donation_box.png",
+      "x": -4,
+      "y": -18
+    },
+    {
+      "path": "images/donation_box.png",
+      "x": -4,
+      "y": -18
+    },
+    {
+      "path": "images/donation_box.png",
+      "x": -4,
+      "y": -18
+    },
+    {
+      "path": "images/donation_box_broken.png",
+      "x": -4,
+      "y": -18
+    },
+    {
+      "path": "images/donation_box_broken.png",
+      "x": -4,
+      "y": -18
+    },
+    {
+      "path": "images/donation_box_broken.png",
+      "x": -4,
+      "y": -18
+    },
+    {
+      "path": "images/donation_box_broken.png",
+      "x": -4,
+      "y": -18
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Donation Box"
+    }
+  }
+}

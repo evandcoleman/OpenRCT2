@@ -3956,3 +3956,4 @@ STR_7612    :I don’t feel safe with the others in here
 STR_7613    :Warning: these species don’t get on and will be stressed
 STR_7614    :This fence isn’t strong enough to hold this animal
 STR_7615    :{RED}{STRINGID}
+STR_7616    :Donations

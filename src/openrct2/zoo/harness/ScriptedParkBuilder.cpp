@@ -14,6 +14,7 @@
 #include "../../GameState.h"
 #include "../../OpenRCT2.h"
 #include "../../actions/GameActionRunner.h"
+#include "../../actions/footpath/FootpathAdditionPlaceAction.h"
 #include "../../actions/footpath/FootpathPlaceAction.h"
 #include "../../actions/general/ScenarioSetSettingAction.h"
 #include "../../actions/park/LandSetRightsAction.h"
@@ -342,6 +343,34 @@ namespace OpenRCT2::Zoo
                 { tile.toCoordsXY(), z, direction }, kFullTileQuadrant, index, Drawing::Colour::black, Drawing::Colour::black,
                 Drawing::Colour::black),
             std::string(sceneryObject) + " at " + TileName(tile));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::pathAddition(const TileCoordsXY& tile, std::string_view additionObject)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        if (objectManager.LoadObject(additionObject) == nullptr)
+        {
+            fail("missing object: " + std::string(additionObject));
+            return *this;
+        }
+        const PathElement* path = nullptr;
+        for (const auto* el : TileElementsView<PathElement>(tile))
+        {
+            path = el;
+            break;
+        }
+        if (path == nullptr)
+        {
+            fail("no path for " + std::string(additionObject) + " at " + TileName(tile));
+            return *this;
+        }
+        execute(
+            GameActions::FootpathAdditionPlaceAction(
+                { tile.toCoordsXY(), path->getBaseZ() }, objectManager.GetLoadedObjectEntryIndex(additionObject)),
+            std::string(additionObject) + " at " + TileName(tile));
         return *this;
     }
 

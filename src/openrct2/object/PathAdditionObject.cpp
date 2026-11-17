@@ -115,6 +115,7 @@ namespace OpenRCT2
                 { "isAllowedOnQueue",       PathAdditionFlag::dontAllowOnQueue,      Json::FlagType::inverted },
                 { "isAllowedOnSlope",       PathAdditionFlag::dontAllowOnSlope,      Json::FlagType::inverted },
                 { "isTelevision",           PathAdditionFlag::isQueueScreen,          Json::FlagType::normal },
+                { "isDonationBox",          PathAdditionFlag::isDonationBox,          Json::FlagType::normal },
             });
             // clang-format on
         }

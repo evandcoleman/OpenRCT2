@@ -13,11 +13,13 @@
 #include "../GameState.h"
 #include "../entity/EntityList.h"
 #include "../entity/Guest.h"
+#include "../management/Finance.h"
 #include "../object/PathAdditionEntry.h"
 #include "../scenario/Scenario.h"
 #include "../sim/Attraction.h"
 #include "../sim/SimModule.h"
 #include "../world/Map.h"
+#include "../world/Park.h"
 #include "../world/tile_element/PathElement.h"
 #include "GuestAttractionChoice.h"
 
@@ -82,6 +84,28 @@ namespace OpenRCT2
             guest.subState = 0;
             const auto offset = kWatchingPositionOffsets[guest.var37 & 0x1F];
             guest.setDestination(CoordsXY{ guest.x & 0xFFE0, guest.y & 0xFFE0 } + offset, kWatchingDestinationTolerance);
+        }
+
+        bool HasDonationBox(const PathElement& path)
+        {
+            if (!path.hasAddition() || path.additionIsGhost())
+                return false;
+            const auto* addition = path.getAdditionEntry();
+            return addition != nullptr && addition->flags.has(PathAdditionFlag::isDonationBox);
+        }
+
+        // D-1507: satisfaction x 10p, capped at the guest's cash. Nothing in no-money parks.
+        void Donate(Guest& guest, const TileCoordsXYZ& tile, int16_t satisfaction, GameState_t& gameState)
+        {
+            if (satisfaction <= 0 || gameState.park.flags.has(ParkFlag::noMoney))
+                return;
+            const auto* path = MapGetPathElementAt(tile);
+            if (path == nullptr || !HasDonationBox(*path))
+                return;
+            const auto donation = std::min<money64>(guest.cashInPocket, satisfaction * kDonationPerSatisfactionPoint);
+            if (donation <= 0)
+                return;
+            guest.spendMoney(donation, ExpenditureType::donations);
         }
 
         // D-1504: on its goal tile a guest views across the goal edge without the chance or edge roll (it came
@@ -172,5 +196,6 @@ namespace OpenRCT2
         guest.happinessTarget = static_cast<uint8_t>(
             std::clamp<int32_t>(guest.happinessTarget + satisfaction, 0, kPeepMaxHappiness));
         viewed->provider->onViewed(gameState, viewed->ref, guest, satisfaction);
+        Donate(guest, tile, satisfaction, gameState);
     }
 } // namespace OpenRCT2

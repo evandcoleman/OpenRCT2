@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../core/Money.hpp"
 #include "../world/Location.hpp"
 
 #include <cstdint>
@@ -37,6 +38,10 @@ namespace OpenRCT2
     // shares storage with standingFlags while watching: bit 0 (new ride), bit 1 (tall ride)
     // and bit 7 (stand timer) are taken; bit 2 is unused by core.
     constexpr uint8_t kSeatFlagAttraction = 1 << 2;
+
+    // D-1507: a guest who enjoyed a view from a donation-box tile gives this much per point of satisfaction
+    // (raw money, so 10p), capped at the cash in its pocket.
+    constexpr money64 kDonationPerSatisfactionPoint = 1;
 
     // Where a watching guest stands on its path tile, indexed by `var37 & 0x1F`
     // (`edge | position << 2`). Moved here from Guest.cpp so viewing shares the slots.
@@ -90,7 +95,8 @@ namespace OpenRCT2
     bool GuestTryViewAttraction(Guest& guest, Sim::AttractionRegistry& attractions, GameState_t& gameState);
 
     // From Guest::updateWatching when the view ends: applies the attraction's satisfaction
-    // to happinessTarget and records the view. Clears kSeatFlagAttraction.
+    // to happinessTarget and records the view; a pleased guest on a donation-box tile donates
+    // (D-1507, no ScenarioRand). Clears kSeatFlagAttraction.
     void GuestFinishViewing(Guest& guest);
     void GuestFinishViewing(Guest& guest, Sim::AttractionRegistry& attractions, GameState_t& gameState);
 } // namespace OpenRCT2

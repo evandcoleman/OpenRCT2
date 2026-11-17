@@ -51,6 +51,8 @@ namespace OpenRCT2::Zoo
 
     constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";
     constexpr std::string_view kEnrichmentLogObject = "zoo.scenery_small.enrichment_log";
+    // D-1507: a lamp-style footpath addition flagged isDonationBox.
+    constexpr std::string_view kDonationBoxObject = "zoo.footpath_addition.donation_box";
     constexpr uint32_t kMinPenSize = 2;
     constexpr uint32_t kMaxPenSize = 5;
     // Scenery slots inside a pen: troughs fill the south row from the east, enrichment the north row.

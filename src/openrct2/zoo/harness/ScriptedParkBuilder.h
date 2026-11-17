@@ -81,6 +81,8 @@ namespace OpenRCT2::Zoo
         // Places a full-tile small scenery object (SmallSceneryPlaceAction) facing `direction`,
         // loading the object first. Used for troughs and enrichment items inside enclosures.
         ScriptedParkBuilder& scenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0);
+        // A footpath addition (bench, bin, lamp, donation box) on the path already at `tile`.
+        ScriptedParkBuilder& pathAddition(const TileCoordsXY& tile, std::string_view additionObject);
         // Gives the inclusive tile rectangle [from, to] another terrain surface (SurfaceSetStyleAction),
         // loading the surface object first. Edges are left alone.
         ScriptedParkBuilder& surface(const TileCoordsXY& from, const TileCoordsXY& to, std::string_view surfaceObject);

@@ -23,7 +23,8 @@ namespace OpenRCT2
         jumpingFountainSnow = 5,
         dontAllowOnQueue = 6,
         dontAllowOnSlope = 7,
-        isQueueScreen = 8
+        isQueueScreen = 8,
+        isDonationBox = 9, // zoo fork (D-1507): guests who enjoyed a view from this tile leave a donation
     };
     using PathAdditionFlags = FlagHolder<uint16_t, PathAdditionFlag>;
 } // namespace OpenRCT2
