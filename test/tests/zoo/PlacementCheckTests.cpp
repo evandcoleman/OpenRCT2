@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
+#include <openrct2/zoo/object/AnimalObject.h>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -72,4 +73,44 @@ TEST(ZooPlacementCheck, OversizedRegionReportsTooLarge)
 
     EXPECT_FALSE(check.enclosed);
     EXPECT_EQ(check.error, STR_ZOO_ENCLOSURE_TOO_LARGE);
+}
+
+// M5: placing a species beside one it doesn't get on with is allowed, with a warning.
+namespace
+{
+    HabitatPreferences WithGroups(std::vector<std::string> groups)
+    {
+        HabitatPreferences prefs;
+        prefs.compatibilityGroups = std::move(groups);
+        return prefs;
+    }
+} // namespace
+
+TEST(ZooPlacementCheck, IncompatibleResidentsWarnButAllowPlacement)
+{
+    FakeEnclosureMapView map(16, 16);
+    map.fenceRect({ 4, 4 }, { 6, 6 });
+    const auto flamingo = WithGroups({ "bird", "wetland" });
+    const auto zebra = WithGroups({ "african_savanna", "herbivore" });
+    const auto meerkat = WithGroups({ "african_savanna", "burrower" });
+
+    const auto check = CheckAnimalPlacement(map, { 5, 5 }, {}, PlacementSpecies{ &flamingo, { &zebra } });
+    EXPECT_TRUE(check.enclosed);
+    EXPECT_EQ(check.error, kStringIdNone);
+    EXPECT_EQ(check.warning, STR_ZOO_INCOMPATIBLE_SPECIES);
+
+    const auto friendly = CheckAnimalPlacement(map, { 5, 5 }, {}, PlacementSpecies{ &meerkat, { &zebra, &meerkat } });
+    EXPECT_TRUE(friendly.enclosed);
+    EXPECT_EQ(friendly.warning, kStringIdNone);
+}
+
+TEST(ZooPlacementCheck, NoWarningWhenTheAreaIsNotEnclosed)
+{
+    FakeEnclosureMapView map(16, 16);
+    const auto flamingo = WithGroups({ "bird" });
+    const auto zebra = WithGroups({ "herbivore" });
+
+    const auto check = CheckAnimalPlacement(map, { 5, 5 }, {}, PlacementSpecies{ &flamingo, { &zebra } });
+    EXPECT_FALSE(check.enclosed);
+    EXPECT_EQ(check.warning, kStringIdNone);
 }

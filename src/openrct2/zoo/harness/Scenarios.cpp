@@ -209,6 +209,22 @@ namespace OpenRCT2::Zoo
                               BuildPenPark },
             ScriptedScenario{ "m5-zebra", "3 zebras behind a steel fence with a trough, a log and 7 foliage items", kM5Zebra,
                               BuildPenPark },
+            ScriptedScenario{ "m5-savanna", "2 zebras and 2 meerkats (both african_savanna) behind a steel fence",
+                              With(kM5Zebra, [](ScenarioOptions& o) {
+                                  o.animals = 2;
+                                  o.secondSpecies = "zoo.animal.meerkat";
+                                  o.secondAnimals = 2;
+                                  o.enrichmentItems = 2;
+                              }),
+                              BuildPenPark },
+            ScriptedScenario{ "m5-incompatible", "2 flamingos and 2 giant tortoises (no shared group) behind a steel fence",
+                              With(kM5Tortoise, [](ScenarioOptions& o) {
+                                  o.species = "zoo.animal.flamingo";
+                                  o.secondSpecies = "zoo.animal.giant_tortoise";
+                                  o.secondAnimals = 2;
+                                  o.ponds = 1;
+                              }),
+                              BuildPenPark },
             ScriptedScenario{ "m5-weak-fence", "m5-zebra with one west panel swapped for wood after the zebras are in",
                               With(kM5Zebra, [](ScenarioOptions& o) { o.weakPanel = true; }), BuildPenPark },
         };

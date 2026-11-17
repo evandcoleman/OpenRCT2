@@ -29,6 +29,7 @@
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/MapSelection.h>
+#include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
@@ -49,7 +50,8 @@ namespace OpenRCT2::Ui::Windows
         WIDX_PREVIEW,
     };
 
-    static constexpr ScreenSize kWindowSize = { 240, 226 };
+    // M5: 24 px taller for the placement warning under the hint.
+    static constexpr ScreenSize kWindowSize = { 240, 250 };
     static constexpr int32_t kListTop = 17;
     static constexpr int32_t kListHeight = 96;
     static constexpr int32_t kPreviewTop = kListTop + kListHeight + 4;
@@ -74,6 +76,8 @@ namespace OpenRCT2::Ui::Windows
         ObjectEntryIndex _selected = kObjectEntryIndexNull;
         std::optional<size_t> _highlightedRow;
         std::optional<TileCoordsXY> _hoverTile;
+        // Warning or species-specific error for the tile under the cursor (M5), drawn under the hint.
+        StringId _hoverNotice = kStringIdNone;
 
         static const OpenRCT2::Zoo::AnimalObject* GetSpecies(ObjectEntryIndex index)
         {
@@ -102,6 +106,11 @@ namespace OpenRCT2::Ui::Windows
             gMapSelectFlags.unset(MapSelectFlag::enable, MapSelectFlag::enableConstruct, MapSelectFlag::green);
             MapSelection::clearSelectedTiles();
             _hoverTile.reset();
+            if (_hoverNotice != kStringIdNone)
+            {
+                _hoverNotice = kStringIdNone;
+                invalidate();
+            }
         }
 
         // Highlights the whole enclosure under the cursor in green, or just the tile when it is not one.
@@ -112,7 +121,17 @@ namespace OpenRCT2::Ui::Windows
 
             ClearHighlight();
             _hoverTile = tile;
-            const auto check = OpenRCT2::Zoo::CheckAnimalPlacement(OpenRCT2::Zoo::EnclosureMapView{}, tile);
+            const auto species = OpenRCT2::Zoo::SpeciesPlacementAt(
+                OpenRCT2::Zoo::GetZooState(getGameState()), tile, _selected, GetSpecies);
+            const auto check = OpenRCT2::Zoo::CheckAnimalPlacement(OpenRCT2::Zoo::EnclosureMapView{}, tile, {}, species);
+            const auto notice = check.warning != kStringIdNone ? check.warning
+                : check.error == STR_ZOO_FENCE_TOO_WEAK       ? check.error
+                                                                : kStringIdNone;
+            if (notice != _hoverNotice)
+            {
+                _hoverNotice = notice;
+                invalidate();
+            }
             if (check.enclosed)
             {
                 for (const auto& regionTile : check.tiles)
@@ -165,7 +184,15 @@ namespace OpenRCT2::Ui::Windows
             drawText(rt, infoPos + ScreenCoordsXY{ 0, (kListRowHeight + 2) * 2 }, STR_ZOO_SPECIES_APPEAL, ft);
 
             const auto hintPos = windowPos + ScreenCoordsXY{ 4, previewWidget.bottom + 4 };
-            drawTextWrapped(rt, hintPos, width - 8, STR_ZOO_PLACE_HINT, {}, { colours[1] });
+            const auto hintHeight = drawTextWrapped(rt, hintPos, width - 8, STR_ZOO_PLACE_HINT, {}, { colours[1] });
+            if (_hoverNotice != kStringIdNone)
+            {
+                auto notice = Formatter();
+                notice.Add<StringId>(_hoverNotice);
+                drawTextWrapped(
+                    rt, hintPos + ScreenCoordsXY{ 0, hintHeight + 2 }, width - 8, STR_ZOO_PLACEMENT_NOTICE, notice,
+                    { colours[1] });
+            }
         }
 
         std::string _selectedName;

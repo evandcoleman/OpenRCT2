@@ -1,0 +1,72 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// M5 compatibility: which species may share an enclosure, and the social need it sets (pure).
+
+#include <gtest/gtest.h>
+#include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/welfare/Compatibility.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+
+namespace
+{
+    HabitatPreferences Groups(std::vector<std::string> groups)
+    {
+        HabitatPreferences prefs;
+        prefs.compatibilityGroups = std::move(groups); // sorted, as the loader leaves them
+        return prefs;
+    }
+
+    // The committed species' groups (data/zoo/objects/zoo.animal.*).
+    const auto kCapybara = Groups({ "herbivore", "south_america" });
+    const auto kZebra = Groups({ "african_savanna", "herbivore" });
+    const auto kMeerkat = Groups({ "african_savanna", "burrower" });
+    const auto kFlamingo = Groups({ "bird", "wetland" });
+    const auto kTortoise = Groups({ "reptile", "tropical_island" });
+
+    constexpr ObjectEntryIndex kA = 0;
+    constexpr ObjectEntryIndex kB = 1;
+    constexpr ObjectEntryIndex kC = 2;
+    const EnclosureId kPen = EnclosureId::FromUnderlying(4);
+} // namespace
+
+TEST(ZooCompatibility, SpeciesSharingAGroupGetOn)
+{
+    EXPECT_TRUE(AreCompatible(kZebra, kMeerkat));  // african_savanna
+    EXPECT_TRUE(AreCompatible(kZebra, kCapybara)); // herbivore
+    EXPECT_FALSE(AreCompatible(kFlamingo, kCapybara));
+    EXPECT_FALSE(AreCompatible(kTortoise, kZebra));
+    EXPECT_FALSE(AreCompatible(kMeerkat, kCapybara));
+}
+
+TEST(ZooCompatibility, ASpeciesWithoutGroupsGetsOnWithAnyone)
+{
+    EXPECT_TRUE(AreCompatible(Groups({}), kFlamingo));
+    EXPECT_TRUE(AreCompatible(kTortoise, Groups({})));
+}
+
+TEST(ZooCompatibility, SocialTargetIsTheShareOfCompatibleHousemates)
+{
+    const auto compatible = [](ObjectEntryIndex a, ObjectEntryIndex b) { return a == b || (a != kC && b != kC); };
+    const std::vector<SpeciesHeadcount> pen{ { kPen, kA, 3 }, { kPen, kB, 1 }, { kPen, kC, 2 } };
+
+    // A sees 2 A + 1 B (fine) and 2 C (not): 3 of 5 others.
+    EXPECT_EQ(SocialTarget(kA, pen, compatible), 255 * 3 / 5);
+    // C sees 1 C (fine) and 4 others (not): 1 of 5.
+    EXPECT_EQ(SocialTarget(kC, pen, compatible), 255 * 1 / 5);
+}
+
+TEST(ZooCompatibility, AloneOrAmongItsOwnKindIsAtEase)
+{
+    const auto never = [](ObjectEntryIndex a, ObjectEntryIndex b) { return a == b; };
+    EXPECT_EQ(SocialTarget(kA, std::vector<SpeciesHeadcount>{ { kPen, kA, 1 } }, never), 255);
+    EXPECT_EQ(SocialTarget(kA, std::vector<SpeciesHeadcount>{ { kPen, kA, 6 } }, never), 255);
+}

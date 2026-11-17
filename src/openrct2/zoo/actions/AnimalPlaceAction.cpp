@@ -83,7 +83,11 @@ namespace OpenRCT2::Zoo
 
         // Always re-detect: the registry may be stale until the next zoo tick recomputes it.
         const EnclosureMapView map;
-        const auto placement = CheckAnimalPlacement(map, tile);
+        const auto lookup = [](ObjectEntryIndex index) {
+            return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
+        };
+        const auto placement = CheckAnimalPlacement(
+            map, tile, {}, SpeciesPlacementAt(GetZooState(gameState), tile, _species, lookup));
         if (!placement.enclosed)
             return Error(Status::disallowed, placement.error);
 

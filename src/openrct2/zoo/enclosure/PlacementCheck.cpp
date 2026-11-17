@@ -10,6 +10,10 @@
 #include "PlacementCheck.h"
 
 #include "../../localisation/StringIds.h"
+#include "../ZooState.h"
+#include "../welfare/Compatibility.h"
+
+#include <algorithm>
 
 namespace OpenRCT2::Zoo
 {
@@ -28,11 +32,37 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    PlacementCheck CheckAnimalPlacement(const IEnclosureMapView& map, const TileCoordsXY& tile, const DetectorOptions& options)
+    PlacementCheck CheckAnimalPlacement(
+        const IEnclosureMapView& map, const TileCoordsXY& tile, const DetectorOptions& options, const PlacementSpecies& species)
     {
         auto region = DetectRegion(map, tile, options);
         if (!region.enclosed)
-            return { false, NotEnclosedMessage(map, tile, region.reason), {} };
-        return { true, kStringIdNone, std::move(region.tiles) };
+            return { false, NotEnclosedMessage(map, tile, region.reason), kStringIdNone, {} };
+        const bool clashes = species.species != nullptr
+            && std::any_of(species.residents.begin(), species.residents.end(), [&species](const HabitatPreferences* resident) {
+                   return resident != nullptr && !AreCompatible(*species.species, *resident);
+               });
+        return { true, kStringIdNone, clashes ? StringId{ STR_ZOO_INCOMPATIBLE_SPECIES } : kStringIdNone, std::move(region.tiles) };
+    }
+
+    PlacementSpecies SpeciesPlacementAt(
+        const ZooState& zoo, const TileCoordsXY& tile, ObjectEntryIndex species, const SpeciesLookup& lookup)
+    {
+        PlacementSpecies result;
+        const auto* placed = lookup(species);
+        if (placed == nullptr)
+            return result;
+        result.species = &placed->getSpecies().habitat;
+        const auto enclosure = zoo.enclosures.findByTile(tile);
+        if (!enclosure.has_value())
+            return result;
+        for (const auto& count : CountAnimalsBySpecies())
+        {
+            if (count.enclosure != *enclosure)
+                continue;
+            if (const auto* resident = lookup(count.species))
+                result.residents.push_back(&resident->getSpecies().habitat);
+        }
+        return result;
     }
 } // namespace OpenRCT2::Zoo

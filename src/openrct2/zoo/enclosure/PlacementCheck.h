@@ -10,24 +10,44 @@
 #pragma once
 
 #include "../../localisation/StringIdType.h"
+#include "../object/AnimalObject.h"
 #include "EnclosureDetector.h"
 
 #include <vector>
 
 namespace OpenRCT2::Zoo
 {
+    struct ZooState;
+
     // Whether an animal can be put on a tile, as far as its enclosure is concerned.
     struct PlacementCheck
     {
         bool enclosed{};
-        StringId error{ kStringIdNone };  // why not, when !enclosed
-        std::vector<TileCoordsXY> tiles; // the enclosed region, row-major; empty unless enclosed
+        StringId error{ kStringIdNone };   // why not, when !enclosed
+        StringId warning{ kStringIdNone }; // allowed, but the player should know (M5: incompatible species)
+        std::vector<TileCoordsXY> tiles;  // the enclosed region, row-major; empty unless enclosed
+    };
+
+    // The species being placed and the species already living in the region (M5).
+    struct PlacementSpecies
+    {
+        const HabitatPreferences* species{}; // null: no species checks
+        std::vector<const HabitatPreferences*> residents;
     };
 
     /**
      * Detects the region around `tile` and picks the message a player sees when it is not
-     * an enclosure. Used by AnimalPlaceAction and by the placement tool's highlight.
+     * an enclosure, or a warning when the species won't get on with a resident (D-14xx).
+     * Used by AnimalPlaceAction and by the placement tool's highlight.
      */
     PlacementCheck CheckAnimalPlacement(
-        const IEnclosureMapView& map, const TileCoordsXY& tile, const DetectorOptions& options = {});
+        const IEnclosureMapView& map, const TileCoordsXY& tile, const DetectorOptions& options = {},
+        const PlacementSpecies& species = {});
+
+    /**
+     * `species` and the species of the animals already housed in the enclosure that holds `tile`
+     * (none when the tile is in no enclosure yet). Species `lookup` can't find are left out.
+     */
+    PlacementSpecies SpeciesPlacementAt(
+        const ZooState& zoo, const TileCoordsXY& tile, ObjectEntryIndex species, const SpeciesLookup& lookup);
 } // namespace OpenRCT2::Zoo

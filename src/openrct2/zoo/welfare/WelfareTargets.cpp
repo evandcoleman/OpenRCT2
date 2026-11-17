@@ -11,6 +11,7 @@
 
 #include "../../Context.h"
 #include "../../object/ObjectManager.h"
+#include "Compatibility.h"
 
 #include <algorithm>
 
@@ -44,7 +45,19 @@ namespace OpenRCT2::Zoo
                 continue;
             const auto& prefs = object->getSpecies().habitat;
             const auto surface = prefs.preferredSurface.empty() ? kObjectEntryIndexNull : surfaces(prefs.preferredSurface);
-            targets.push_back({ resident.enclosure, resident.species, ScoreHabitat(*habitat, prefs, surface) });
+            // The census is sorted by enclosure, so the enclosure's residents are one run of it.
+            const auto [first, last] = std::equal_range(
+                census.begin(), census.end(), resident, [](const SpeciesHeadcount& x, const SpeciesHeadcount& y) {
+                    return x.enclosure < y.enclosure;
+                });
+            const auto compatible = [&species](ObjectEntryIndex a, ObjectEntryIndex b) {
+                const auto* left = species(a);
+                const auto* right = species(b);
+                return left == nullptr || right == nullptr
+                    || AreCompatible(left->getSpecies().habitat, right->getSpecies().habitat);
+            };
+            const auto social = SocialTarget(resident.species, std::span(first, last), compatible);
+            targets.push_back({ resident.enclosure, resident.species, ScoreHabitat(*habitat, prefs, surface), social });
         }
         return targets;
     }

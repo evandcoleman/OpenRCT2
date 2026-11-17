@@ -45,6 +45,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ScriptedParkBuilderTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSpeciesScenarioTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/HabitatScoreTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SpeciesCompatibilityTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SimModuleTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFormatPinTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/CoreSeamTests.cpp"

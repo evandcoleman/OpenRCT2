@@ -104,3 +104,50 @@ TEST_P(ZooSpeciesScenario, PenMeetsTheSpeciesHabitatInFull)
 }
 
 INSTANTIATE_TEST_SUITE_P(EverySpecies, ZooSpeciesScenario, testing::ValuesIn(kSpeciesCases), CaseName);
+
+// M5 compatibility in the harness pens: savanna species share a group, flamingos and tortoises don't.
+class ZooMixedPen : public ZooTestFixture
+{
+protected:
+    void build(std::string_view name)
+    {
+        const auto* scenario = FindScriptedScenario(name);
+        ASSERT_NE(scenario, nullptr);
+        seed();
+        const auto built = scenario->build(gameState(), *context, scenario->defaults);
+        ASSERT_TRUE(built.success) << built.error;
+        tick(1);
+    }
+
+    uint8_t socialTarget(std::string_view species)
+    {
+        const auto& zoo = GetZooState(gameState());
+        const auto index = context->GetObjectManager().GetLoadedObjectEntryIndex(species);
+        const auto* targets = zoo.findWelfareTargets(zoo.enclosures.all().front().id, index);
+        return targets == nullptr ? 0 : targets->social;
+    }
+};
+
+TEST_F(ZooMixedPen, CompatibleSpeciesShareAPenAtEase)
+{
+    build("m5-savanna");
+    EXPECT_EQ(socialTarget("zoo.animal.zebra"), 255);
+    EXPECT_EQ(socialTarget("zoo.animal.meerkat"), 255);
+}
+
+TEST_F(ZooMixedPen, IncompatibleSpeciesAreStressedAndThinkSo)
+{
+    build("m5-incompatible");
+    // Each animal has 1 of its own kind and 2 of the other among 3 housemates.
+    EXPECT_EQ(socialTarget("zoo.animal.flamingo"), 255 / 3);
+    EXPECT_EQ(socialTarget("zoo.animal.giant_tortoise"), 255 / 3);
+
+    // Social drifts kSocialDriftPerUpdate per 128-tick update: 255 -> 85 needs 43 updates, plus one stagger window.
+    tick(128 * 45);
+    for (const auto* animal : EntityList<Animal>())
+    {
+        EXPECT_EQ(animal->social, 255 / 3);
+        const auto thoughts = animal->thoughts(nullptr);
+        EXPECT_NE(std::find(thoughts.begin(), thoughts.end(), AnimalThought::stressed), thoughts.end());
+    }
+}
