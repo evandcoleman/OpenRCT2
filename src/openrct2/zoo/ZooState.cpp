@@ -10,11 +10,32 @@
 #include "ZooState.h"
 
 #include "../GameState.h"
+#include "../entity/EntityList.h"
+#include "entity/Animal.h"
+
+#include <algorithm>
 
 namespace OpenRCT2::Zoo
 {
     ZooState& GetZooState(GameState_t& gameState)
     {
         return gameState.modules.getOrCreate<ZooState>();
+    }
+
+    std::vector<EnclosureHeadcount> CountAnimalsByEnclosure()
+    {
+        std::vector<EnclosureHeadcount> counts;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->enclosure.IsNull())
+                continue;
+            auto it = std::lower_bound(
+                counts.begin(), counts.end(), animal->enclosure,
+                [](const EnclosureHeadcount& h, EnclosureId id) { return h.enclosure < id; });
+            if (it == counts.end() || it->enclosure != animal->enclosure)
+                it = counts.insert(it, { animal->enclosure, 0 });
+            it->animals++;
+        }
+        return counts;
     }
 } // namespace OpenRCT2::Zoo

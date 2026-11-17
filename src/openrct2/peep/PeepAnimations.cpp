@@ -99,6 +99,17 @@ namespace OpenRCT2
             { "wave2", PeepAnimationType::wave2 },
         });
 
+    // Zoo fork (D-111): staffWatering is the keeper's "feed" animation, so the fixed
+    // PeepAnimations::animations table needs no new slot.
+    static const EnumMap<PeepAnimationType> availableZookeeperAnimations(
+        {
+            { "walking", PeepAnimationType::walking },
+            { "watchRide", PeepAnimationType::watchRide },
+            { "hanging", PeepAnimationType::hanging },
+            { "drowning", PeepAnimationType::drowning },
+            { "staffWatering", PeepAnimationType::staffWatering },
+        });
+
     const EnumMap<PeepAnimationType>& getAnimationsByPeepType(AnimationPeepType peepType)
     {
         switch (peepType)
@@ -111,6 +122,8 @@ namespace OpenRCT2
                 return availableMechanicAnimations;
             case AnimationPeepType::security:
                 return availableSecurityAnimations;
+            case AnimationPeepType::zookeeper:
+                return availableZookeeperAnimations;
             case AnimationPeepType::entertainer:
             default:
                 return availableEntertainerAnimations;
@@ -127,6 +140,8 @@ namespace OpenRCT2
                 return AnimationPeepType::mechanic;
             case StaffType::security:
                 return AnimationPeepType::security;
+            case StaffType::zookeeper:
+                return AnimationPeepType::zookeeper;
             case StaffType::entertainer:
             default:
                 return AnimationPeepType::entertainer;

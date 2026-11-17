@@ -886,6 +886,9 @@ namespace OpenRCT2::Ui::Windows
                 case StaffType::security:
                     // Security guards don't have an options screen.
                     break;
+                case StaffType::zookeeper:
+                    // Zoo fork: zookeeper options and stats come with the M2 staff window.
+                    break;
                 case StaffType::count:
                     break;
             }
@@ -990,6 +993,7 @@ namespace OpenRCT2::Ui::Windows
                     ft.Add<uint32_t>(staff->staffGuestsEntertained);
                     drawText(rt, screenCoords, STR_STAFF_STAT_GUESTS_ENTERTAINED, ft);
                     break;
+                case StaffType::zookeeper:
                 case StaffType::count:
                     break;
             }

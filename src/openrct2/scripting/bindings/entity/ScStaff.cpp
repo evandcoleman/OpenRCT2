@@ -69,6 +69,8 @@ namespace OpenRCT2::Scripting
                     return JSFromStdString(ctx, "security");
                 case StaffType::entertainer:
                     return JSFromStdString(ctx, "entertainer");
+                case StaffType::zookeeper:
+                    return JSFromStdString(ctx, "zookeeper");
                 case StaffType::count:
                     break;
             }
@@ -105,6 +107,12 @@ namespace OpenRCT2::Scripting
             {
                 peep->assignedStaffType = StaffType::entertainer;
                 peep->animationObjectIndex = findPeepAnimationsIndexForType(AnimationPeepType::entertainer);
+                peep->animationGroup = PeepAnimationGroup::normal;
+            }
+            else if (value == "zookeeper" && peep->assignedStaffType != StaffType::zookeeper)
+            {
+                peep->assignedStaffType = StaffType::zookeeper;
+                peep->animationObjectIndex = findPeepAnimationsIndexForType(AnimationPeepType::zookeeper);
                 peep->animationGroup = PeepAnimationGroup::normal;
             }
 
@@ -272,6 +280,9 @@ namespace OpenRCT2::Scripting
                 break;
             case StaffType::security:
                 animPeepType = AnimationPeepType::security;
+                break;
+            case StaffType::zookeeper:
+                animPeepType = AnimationPeepType::zookeeper;
                 break;
             case StaffType::entertainer:
             default:

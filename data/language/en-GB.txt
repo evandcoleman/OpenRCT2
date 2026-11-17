@@ -3884,3 +3884,4 @@ STR_7505    :Too many animals in the park
 STR_7506    :This animal species is not available
 STR_7507    :Can’t remove animal…
 STR_7508    :Animal not found
+STR_7509    :Zookeeper {INT32}

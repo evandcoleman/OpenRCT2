@@ -372,3 +372,29 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 
 - **D-401 (2026-11-16): B-301 resolution. Occupied enclosures count as park attractions for park rating and guest generation.** We add a generic core hook, an `ISimModule` "attraction contribution" with a count and a value. `ParkCalculateParkRating` and the guest-generation probability sum it alongside rides. The zoo module reports one attraction per enclosure with ≥1 animal, valued by species appeal × welfare. — alternatives: (a) keep a placeholder ride in harness parks; (b) seed the park rating or guest count in the harness; (c) relax the harness invariants to relative-only. — why: a zoo with no rides must attract guests, or the game does not work. A generic hook keeps the core reusable for water park and ski resort. (a) and (b) would hide the real gameplay gap. It lands with M1 step 11 (guest viewing), before the step 13 golden test.
 - **D-402 (2026-11-16): B-002 (encrypted `.sea` / possibly-original `.sv6` files in upstream test data) is left in place for now.** They came from upstream and we didn't add them. Removal is in PLAN's proposed-removal list, for the owner to decide. — why: deleting upstream test fixtures overnight breaks existing tests for no gameplay gain.
+
+## Implementation decisions, M1 steps 10-11 (D-6xx)
+
+- **D-601 (2026-11-17):** Zookeeper behaviour (step 10). `StaffType::zookeeper`, `AnimationPeepType::zookeeper`
+  (kept at StaffType + 1, which `StaffHireNewAction` relies on) and `PeepState::feedingAnimals` are appended; the
+  logic lives in `zoo/staff/ZookeeperBehaviour`, a `friend` of `Staff` so it can reuse the private patrol helpers
+  until the M3 staff table. The keeper re-chooses its job at every tile it reaches (inside `doPathFinding`), not on a
+  staggered 128-tick timer: `FindEnclosureToFeed` picks the enclosure with `foodStock < animals` whose feed point is
+  in the keeper's patrol area, nearest by tile distance, lowest id on a tie; with none it patrols like a security
+  guard. It heads there with `PathFinding::ChooseDirection` (the mechanic pattern), and on the feed tile walks to the
+  fence-side spot (the handyman watering offsets), faces the fence, plays `staffWatering` `kFeedAnimationLoops = 2`
+  times, then adds `kRationsPerAnimal (2) x animals` re-resolved from (tile, edge), so a fence changed mid-feed
+  delivers nothing. Feeds count in a new `staffAnimalsFed` member of the first stats union (no size or save change).
+  — alternatives: a stored target enclosure plus a 128-tick re-pick (PLAN 1.5); keepers stepping into enclosures. —
+  why: choosing at tile arrival needs no new `Staff` field or saved state, reacts to stock changes within one tile,
+  and is deterministic (no RNG in the choice). The PLAN's 128-tick stagger exists to bound cost, and the choice here
+  is one pass over enclosures and animals per keeper tile step.
+- **D-602 (2026-11-17):** Zookeeper switch-site fill-ins for M1: wage £45, a fixed dark-green uniform
+  (`StaffSetColour` refuses the type, like entertainers, because the park has no saved zookeeper colour yet), name
+  string `STR_ZOO_ZOOKEEPER_X` (7509, "Zookeeper {INT32}"), scripting name `"zookeeper"`, the action description
+  shows "walking" while feeding, and the staff window shows no options or stats for keepers (M2). `Award.cpp` and
+  `PatrolArea.cpp` needed no change (the staff award checks four named types; patrol areas loop to `count`).
+  `StaffHireNewAction` now refuses any non-entertainer type whose animations object isn't loaded instead of
+  dereferencing null on execute, and `ScriptedParkBuilder` loads `zoo.peep_animations.zookeeper`. — alternatives: a
+  saved `staffZookeeperColour` on the park (needs the step 12 save change). — why: smallest change that keeps every
+  switch total under `-Wswitch -Werror`; the UI and colour belong to M2.

@@ -38,6 +38,7 @@
 #include "../world/tile_element/SmallSceneryElement.h"
 #include "../world/tile_element/SurfaceElement.h"
 #include "../world/tile_element/TrackElement.h"
+#include "../zoo/staff/ZookeeperBehaviour.h"
 #include "PatrolArea.h"
 #include "Peep.h"
 
@@ -967,6 +968,8 @@ namespace OpenRCT2
                 return doMiscPathFinding();
             case StaffType::entertainer:
                 return doEntertainerPathFinding();
+            case StaffType::zookeeper:
+                return Zoo::ZookeeperBehaviour::doPathFinding(*this);
 
             default:
                 assert(false);
@@ -997,6 +1000,9 @@ namespace OpenRCT2
                 return park.staffSecurityColour;
             case StaffType::entertainer:
                 return Drawing::Colour::black;
+            case StaffType::zookeeper:
+                // Fixed until the park gains a saved zookeeper colour (M2 staff window).
+                return Zoo::kZookeeperColour;
             default:
                 assert(false);
                 return Drawing::Colour::black;
@@ -1837,6 +1843,9 @@ namespace OpenRCT2
                 case PeepState::headingToInspection:
                     updateHeadingToInspect();
                     break;
+                case PeepState::feedingAnimals:
+                    Zoo::ZookeeperBehaviour::updateFeeding(*this);
+                    break;
                 default:
                     // TODO reset to default state
                     assert(false);
@@ -2655,6 +2664,8 @@ namespace OpenRCT2
                 return 60.00_GBP;
             case StaffType::entertainer:
                 return 55.00_GBP;
+            case StaffType::zookeeper:
+                return Zoo::kZookeeperWage;
         }
     }
 

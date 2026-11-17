@@ -69,6 +69,7 @@ namespace OpenRCT2
         watering = 21,
         headingToInspection = 22,
         inspecting = 23,
+        feedingAnimals = 24, // zoo fork: a zookeeper dropping food at an enclosure's feed point
     };
 
     enum class PeepSittingSubState : uint8_t

@@ -82,6 +82,16 @@ namespace OpenRCT2::GameActions
             return Result(Status::noFreeElements, STR_CANT_HIRE_NEW_STAFF, STR_TOO_MANY_PEOPLE_IN_GAME);
         }
 
+        // Zoo fork: a staff type whose animations object isn't loaded (e.g. a zookeeper in a park
+        // without zoo objects) is refused instead of dereferencing a null object on execute.
+        if (_staffType != static_cast<uint8_t>(StaffType::entertainer)
+            && findPeepAnimationsIndexForType(getAnimationPeepType(static_cast<StaffType>(_staffType)))
+                == kObjectEntryIndexNull)
+        {
+            LOG_ERROR("No animations object loaded for staff type %u", static_cast<uint32_t>(_staffType));
+            return Result(Status::invalidParameters, STR_CANT_HIRE_NEW_STAFF, STR_ERR_VALUE_OUT_OF_RANGE);
+        }
+
         if (_staffType == static_cast<uint8_t>(StaffType::entertainer))
         {
             auto costumes = findAllPeepAnimationsIndexesForType(AnimationPeepType::entertainer);

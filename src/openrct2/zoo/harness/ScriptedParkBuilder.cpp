@@ -40,10 +40,11 @@ namespace OpenRCT2::Zoo
     {
         constexpr std::string_view kParkEntranceObject = "rct2.park_entrance.pkent1";
         constexpr std::string_view kOpaqueFenceObject = "rct2.scenery_wall.wfw1";
-        constexpr std::array<std::string_view, 3> kBuilderObjects = {
+        constexpr std::array<std::string_view, 4> kBuilderObjects = {
             kParkEntranceObject,
             ScriptedParkBuilder::kDefaultFenceObject,
             kOpaqueFenceObject,
+            "zoo.peep_animations.zookeeper",
         };
 
         std::string TileName(const TileCoordsXY& tile)

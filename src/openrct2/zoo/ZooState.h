@@ -12,6 +12,8 @@
 #include "../sim/SimModule.h"
 #include "enclosure/EnclosureRegistry.h"
 
+#include <vector>
+
 namespace OpenRCT2::Zoo
 {
     /**
@@ -28,4 +30,14 @@ namespace OpenRCT2::Zoo
     };
 
     ZooState& GetZooState(GameState_t& gameState);
+
+    // How many animals live in one enclosure.
+    struct EnclosureHeadcount
+    {
+        EnclosureId enclosure;
+        uint16_t animals{};
+    };
+
+    // Housed animals per enclosure, sorted by enclosure id (unhoused animals are left out).
+    std::vector<EnclosureHeadcount> CountAnimalsByEnclosure();
 } // namespace OpenRCT2::Zoo

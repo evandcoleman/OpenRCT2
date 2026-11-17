@@ -27,6 +27,7 @@ namespace OpenRCT2
             { "mechanic", AnimationPeepType::mechanic },
             { "security", AnimationPeepType::security },
             { "entertainer", AnimationPeepType::entertainer },
+            { "zookeeper", AnimationPeepType::zookeeper },
         });
 
     void PeepAnimationsObject::Load()

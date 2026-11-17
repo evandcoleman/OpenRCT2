@@ -19,6 +19,11 @@ namespace OpenRCT2::Drawing
     enum class Colour : uint8_t;
 }
 
+namespace OpenRCT2::Zoo
+{
+    class ZookeeperBehaviour;
+}
+
 namespace OpenRCT2
 {
     class DataSerialiser;
@@ -34,6 +39,7 @@ namespace OpenRCT2
         mechanic,
         security,
         entertainer,
+        zookeeper, // zoo fork (D-111); behaviour in zoo/staff/ZookeeperBehaviour
 
         count
     };
@@ -55,6 +61,7 @@ namespace OpenRCT2
             uint32_t staffLawnsMown;
             uint32_t staffRidesFixed;
             uint32_t staffGuestsEntertained;
+            uint32_t staffAnimalsFed;
         };
         union // 2nd statistic
         {
@@ -93,6 +100,10 @@ namespace OpenRCT2
         bool hasPatrolArea() const;
 
     private:
+        // Zoo fork, M1 exception (D-110): the zookeeper's behaviour lives in the zoo module and
+        // reuses the private patrol helpers. M3 replaces this with the staff-type table.
+        friend class Zoo::ZookeeperBehaviour;
+
         void updatePatrolling();
         void updateMowing();
         void updateSweeping();
