@@ -54,3 +54,24 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
   screenshot command draws them with no patch (`docs/zoo/screenshots/basegfx-minimal-park.png` is now the plain
   `zoo demopark` output, capybaras included). Entities placed by the
   game actions/`Animal::create` path are in the spatial index after load (`GameLoadInit` resets it).
+
+## B-901 (2026-11-17) — Zoo UI renders without RCT2, but its g1 icons and highlights are blank
+- **State:** with `ZOO_NO_RCT2=1` plus D-903's TrueType fallback, every M2 window renders legibly: frames, text,
+  scroll lists, progress bars and viewports (`docs/zoo/screenshots/m2-*.png`). Still blank:
+  - **Enclosure highlight:** `SPR_TERRAIN_SELECTION_CORNER` g1 3043-3061 (19 slope shapes) and the ground-marker
+    palettes g1 3100-3110 (the green highlight uses 3105). The placement tool sets the selection correctly; nothing
+    draws.
+  - **Icons:** toolbar buttons g1 5597-5634 (19 buttons x 2 states), flat-button icons g1 5160-5200 (locate 5167,
+    rename 5168, demolish 5165, map 5192), tab frames 5198-5199 and tab icons 5200-5596 (8-frame animations), resize
+    grip 5058. The Zoo toolbar button draws the capybara preview instead, so it is visible.
+  - **Sprite font:** g1 3861-4757 (897 glyphs); D-903 works around it.
+  - **Off-map void:** areas outside the map are not repainted in this mode, so closed windows leave stale pixels
+    there in screenshots (`m2-main-view.png` shows the loading window's remnant at the top). Not traced further.
+  - The placeholder zookeeper sprite (16x35) overflows the staff-list tab (M10 art, see M1-SIGNOFF).
+- **Estimate for an open UI set:** about 150 sprites cover the zoo slice (19 selection corners + 1 remap palette,
+  ~40 toolbar images, ~30 button icons, 2 tab frames, ~50 first-frame tab icons, resize grip); full parity with the
+  upstream UI is about 1,500 (g1 5000-5768 plus markers, excluding the font). Same pipeline as
+  `tools/zoo-art/make_base_gfx.py`; not started (out of M2 scope).
+- **Also not done:** PLAN's "manual run builds the M1 scenario by hand from a blank park (recorded capture)". It needs
+  a person driving the footpath and fence tools, whose icons are blank. The showcase (D-904) covers each M2 window and
+  picking instead.
