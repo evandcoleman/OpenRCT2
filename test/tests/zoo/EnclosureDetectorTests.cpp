@@ -28,7 +28,7 @@ namespace
     }
 } // namespace
 
-TEST(EnclosureDetector, ClosedRingIsEnclosed)
+TEST(ZooEnclosureDetector, ClosedRingIsEnclosed)
 {
     FakeEnclosureMapView view(10, 10);
     view.fenceRect({ 3, 3 }, { 5, 5 });
@@ -40,7 +40,7 @@ TEST(EnclosureDetector, ClosedRingIsEnclosed)
     EXPECT_EQ(result.tiles, Rect({ 3, 3 }, { 5, 5 }));
 }
 
-TEST(EnclosureDetector, MissingEdgeLeaks)
+TEST(ZooEnclosureDetector, MissingEdgeLeaks)
 {
     FakeEnclosureMapView view(10, 10);
     // Ring with the east edge of (5,4) left open.
@@ -57,7 +57,7 @@ TEST(EnclosureDetector, MissingEdgeLeaks)
     EXPECT_TRUE(result.tiles.empty());
 }
 
-TEST(EnclosureDetector, WallOnNeighbourReverseEdgeStillBlocks)
+TEST(ZooEnclosureDetector, WallOnNeighbourReverseEdgeStillBlocks)
 {
     FakeEnclosureMapView view(10, 10);
     // Same ring, but every wall is stored on the outside tile, facing in.
@@ -72,7 +72,7 @@ TEST(EnclosureDetector, WallOnNeighbourReverseEdgeStillBlocks)
     EXPECT_EQ(result.tiles.size(), 9u);
 }
 
-TEST(EnclosureDetector, WallAboveGroundBandDoesNotBlock)
+TEST(ZooEnclosureDetector, WallAboveGroundBandDoesNotBlock)
 {
     FakeEnclosureMapView view(10, 10);
     for (int32_t y = 3; y <= 5; y++)
@@ -88,7 +88,7 @@ TEST(EnclosureDetector, WallAboveGroundBandDoesNotBlock)
     EXPECT_EQ(result.reason, RegionReason::leak);
 }
 
-TEST(EnclosureDetector, PathInsideIsNotEnclosed)
+TEST(ZooEnclosureDetector, PathInsideIsNotEnclosed)
 {
     FakeEnclosureMapView view(10, 10);
     view.fenceRect({ 3, 3 }, { 5, 5 }).path({ 5, 5 });
@@ -99,7 +99,7 @@ TEST(EnclosureDetector, PathInsideIsNotEnclosed)
     EXPECT_EQ(result.reason, RegionReason::pathInside);
 }
 
-TEST(EnclosureDetector, TrackOrEntranceInsideIsNotEnclosed)
+TEST(ZooEnclosureDetector, TrackOrEntranceInsideIsNotEnclosed)
 {
     FakeEnclosureMapView track(10, 10);
     track.fenceRect({ 3, 3 }, { 5, 5 }).track({ 3, 4 });
@@ -110,7 +110,7 @@ TEST(EnclosureDetector, TrackOrEntranceInsideIsNotEnclosed)
     EXPECT_EQ(DetectRegion(entrance, { 4, 4 }).reason, RegionReason::entranceInside);
 }
 
-TEST(EnclosureDetector, RegionTouchingMapEdgeIsNotEnclosed)
+TEST(ZooEnclosureDetector, RegionTouchingMapEdgeIsNotEnclosed)
 {
     FakeEnclosureMapView view(10, 10);
     // Fenced on three sides; the west side is the map edge itself.
@@ -127,7 +127,7 @@ TEST(EnclosureDetector, RegionTouchingMapEdgeIsNotEnclosed)
     EXPECT_EQ(result.reason, RegionReason::leak);
 }
 
-TEST(EnclosureDetector, UnownedLandInsideIsNotEnclosed)
+TEST(ZooEnclosureDetector, UnownedLandInsideIsNotEnclosed)
 {
     FakeEnclosureMapView view(10, 10);
     view.fenceRect({ 3, 3 }, { 5, 5 }).unowned({ 3, 5 });
@@ -138,7 +138,7 @@ TEST(EnclosureDetector, UnownedLandInsideIsNotEnclosed)
     EXPECT_EQ(result.reason, RegionReason::outsidePark);
 }
 
-TEST(EnclosureDetector, ExceedingMaxTilesIsTooLarge)
+TEST(ZooEnclosureDetector, ExceedingMaxTilesIsTooLarge)
 {
     FakeEnclosureMapView view(20, 20);
     view.fenceRect({ 2, 2 }, { 7, 7 }); // 36 tiles
@@ -154,7 +154,7 @@ TEST(EnclosureDetector, ExceedingMaxTilesIsTooLarge)
     EXPECT_TRUE(exactCap.enclosed);
 }
 
-TEST(EnclosureDetector, LShapedRegion)
+TEST(ZooEnclosureDetector, LShapedRegion)
 {
     // L: column x=3, y=3..6 plus row y=6, x=4..5.
     FakeEnclosureMapView view(10, 10);
@@ -172,7 +172,7 @@ TEST(EnclosureDetector, LShapedRegion)
     EXPECT_EQ(result.tiles, expected);
 }
 
-TEST(EnclosureDetector, TwoRegionsSharingOneFenceLineAreDistinct)
+TEST(ZooEnclosureDetector, TwoRegionsSharingOneFenceLineAreDistinct)
 {
     FakeEnclosureMapView view(12, 10);
     view.fenceRect({ 2, 3 }, { 7, 5 });
@@ -189,7 +189,7 @@ TEST(EnclosureDetector, TwoRegionsSharingOneFenceLineAreDistinct)
     EXPECT_EQ(east.tiles, Rect({ 5, 3 }, { 7, 5 }));
 }
 
-TEST(EnclosureDetector, ViewEdgesListOutsidePathTilesFacingTheFence)
+TEST(ZooEnclosureDetector, ViewEdgesListOutsidePathTilesFacingTheFence)
 {
     FakeEnclosureMapView view(12, 12);
     view.fenceRect({ 4, 4 }, { 6, 6 });
@@ -213,7 +213,7 @@ TEST(EnclosureDetector, ViewEdgesListOutsidePathTilesFacingTheFence)
     EXPECT_EQ(result.viewEdges, expected);
 }
 
-TEST(EnclosureDetector, IsEdgeBlockedChecksBothSides)
+TEST(ZooEnclosureDetector, IsEdgeBlockedChecksBothSides)
 {
     FakeEnclosureMapView view(6, 6);
     view.wall({ 2, 2 }, kEast);

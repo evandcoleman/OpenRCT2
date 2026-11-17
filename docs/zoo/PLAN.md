@@ -534,7 +534,7 @@ Common commands (CMake build dir `build/`):
   unowned land → not enclosed; `maxTiles` exceeded → `Reason::tooLarge`; L-shaped region; two
   regions sharing one fence line are distinct; `viewEdges` lists exactly the outside path tiles
   facing the fence, in deterministic order.
-- Verify: `--gtest_filter='EnclosureDetector.*'` (target < 50 ms total).
+- Verify: `--gtest_filter='ZooEnclosureDetector.*'` (target < 50 ms total).
 
 **Step 4 — Real map adapter + enclosure registry + recompute**
 - Files: `zoo/enclosure/EnclosureMapView.{h,cpp}` (TileElement adapter: barrier predicate = non-door
