@@ -1,4 +1,5 @@
-"""Placeholder wooden gate (door wall): same posts and rails as fence_wood, with a hinged leaf that swings.
+"""Wooden gate (door wall): same posts and rails as fence_wood, with a hinged leaf that swings. The frame (lintel and
+leaf rails) is a primary recolour mask like the fence rails (M10, D-2009); posts and stiles stay baked.
 
 Door walls use 36 images (Paint.Wall.cpp PaintWallDoor, DirectionToDoorImageOffset): offsets 0, 2 are the closed gate
 for edges along x (0) and along y (2); each offset o is a pair, image o = posts + leaf and image o+1 = posts +
@@ -53,7 +54,7 @@ def _leaf(name, root, along_x, mat, post):
 
 
 def build():
-    wood, post = material("fg_rail", WOOD), material("fg_post", WOOD_DARK)
+    wood, post = material("fg_rail", WOOD, remap="primary"), material("fg_post", WOOD_DARK)
     root = model_root()
     for axis, along_x in (("x", True), ("y", False)):
         _posts(f"posts_{axis}", root, along_x, post)

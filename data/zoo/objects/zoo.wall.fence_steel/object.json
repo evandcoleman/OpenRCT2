@@ -14,7 +14,11 @@
     "cursor": "fence_down",
     "isAllowedOnSlope": false,
     "isTransparent": true,
-    "barrierStrength": 3
+    "barrierStrength": 3,
+    "hasPrimaryColour": true,
+    "colourSettings": {
+      "defaultPrimary": "grey"
+    }
   },
   "images": [
     {

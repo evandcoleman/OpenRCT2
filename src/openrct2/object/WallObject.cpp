@@ -49,6 +49,23 @@ namespace OpenRCT2
             const auto value = it->is_number_float() ? static_cast<int64_t>(it->get<double>()) : it->get<int64_t>();
             return static_cast<uint8_t>(std::clamp<int64_t>(value, 0, kMaxBarrierStrength));
         }
+
+        // Zoo fork (M10, D-2009): properties.colourSettings.defaultPrimary, a colour name, is the primary colour a
+        // scripted park builds the wall with. Absent gives black (what the builder always used); an unknown name
+        // gives black with a warning.
+        Drawing::Colour ReadDefaultPrimaryColour(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto settings = properties.find("colourSettings");
+            if (settings == properties.end() || !settings->is_object() || !settings->contains("defaultPrimary"))
+                return Drawing::Colour::black;
+            const auto colour = Drawing::colourFromString(Json::GetString(settings->at("defaultPrimary")), Drawing::kColourNull);
+            if (colour == Drawing::kColourNull)
+            {
+                context->LogWarning(ObjectError::invalidProperty, "colourSettings.defaultPrimary is not a colour name.");
+                return Drawing::Colour::black;
+            }
+            return colour;
+        }
     } // namespace
 
     void WallObject::ReadLegacy(IReadObjectContext* context, IStream* stream)
@@ -67,6 +84,7 @@ namespace OpenRCT2
         stream->Seek(1, STREAM_SEEK_CURRENT);
         _legacyType.scrolling_mode = stream->ReadValue<uint8_t>();
         _legacyType.barrierStrength = DefaultBarrierStrength(_legacyType.flags);
+        _legacyType.defaultPrimaryColour = Drawing::Colour::black;
 
         GetStringTable().Read(context, stream, ObjectStringID::name);
 
@@ -185,6 +203,7 @@ namespace OpenRCT2
             }
 
             _legacyType.barrierStrength = ReadBarrierStrength(context, properties, _legacyType.flags);
+            _legacyType.defaultPrimaryColour = ReadDefaultPrimaryColour(context, properties);
 
             // Door sound
             auto jDoorSound = properties["doorSound"];

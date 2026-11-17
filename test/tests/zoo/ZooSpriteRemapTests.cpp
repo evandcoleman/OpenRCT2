@@ -23,6 +23,7 @@
 #include <openrct2/drawing/PaletteMap.h>
 #include <openrct2/drawing/RenderTarget.h>
 #include <openrct2/object/ObjectFactory.h>
+#include <openrct2/object/WallSceneryEntry.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
 #include <string>
@@ -228,6 +229,73 @@ TEST_F(ZooSpriteRemap, KeeperShirtRecolours)
             }
         }
         EXPECT_GT(masked, 0) << "no shirt pixel";
+    }
+}
+
+// Fences (D-2003, D-2009): the recolourable fences carry a primary mask in every image and a default colour, so the
+// colour a wall stores recolours its rails, paint, frame, rope or lashing; the dry-stone wall has no mask at all.
+TEST_F(ZooSpriteRemap, FenceRecolours)
+{
+    struct Fence
+    {
+        std::string_view id;
+        bool recolourable;
+    };
+    constexpr std::array<Fence, 6> kFences = { {
+        { "zoo.wall.fence_wood", true },
+        { "zoo.wall.fence_steel", true },
+        { "zoo.wall.fence_gate", true },
+        { "zoo.wall.fence_rope", true },
+        { "zoo.wall.fence_bamboo", true },
+        { "zoo.wall.fence_stone", false },
+    } };
+    constexpr int32_t kMinMaskedPx = 4;
+    ScopedGraphics graphics;
+    PrimaryPalette red(kRedRamp), blue(kBlueRamp);
+    auto marker = PrimaryPalette::Marker();
+    for (const auto& fence : kFences)
+    {
+        SCOPED_TRACE(std::string(fence.id));
+        LoadedObject loaded(CommittedObjectJsonPath(fence.id));
+        ASSERT_NE(loaded.object, nullptr);
+        const auto* entry = static_cast<const WallSceneryEntry*>(loaded.object->GetLegacyData());
+        ASSERT_NE(entry, nullptr);
+        EXPECT_EQ(entry->flags.has(WallSceneryFlag::hasPrimaryColour), fence.recolourable);
+        if (fence.recolourable)
+            EXPECT_NE(entry->defaultPrimaryColour, Drawing::Colour::black) << "a default colour that keeps the look";
+        const auto base = loaded.object->GetBaseImageId();
+        const auto count = loaded.object->GetImageTable().GetCount();
+        ASSERT_GT(count, 0u);
+        for (uint32_t i = 0; i < count; i++)
+        {
+            SCOPED_TRACE("image " + std::to_string(i));
+            if (!fence.recolourable)
+            {
+                const auto canvas = Draw(base + i, marker.map());
+                int32_t marked = 0;
+                for (const auto& row : canvas)
+                    for (const auto pixel : row)
+                        marked += pixel == kMarker ? 1 : 0;
+                EXPECT_EQ(marked, 0);
+                continue;
+            }
+            const auto inRed = Draw(base + i, red.map());
+            const auto inBlue = Draw(base + i, blue.map());
+            int32_t masked = 0;
+            for (int32_t y = 0; y < kCanvas; y++)
+            {
+                for (int32_t x = 0; x < kCanvas; x++)
+                {
+                    const auto a = inRed[y][x], b = inBlue[y][x];
+                    ASSERT_EQ(a == 0, b == 0) << "the silhouette does not depend on the colour";
+                    if (a == b)
+                        continue;
+                    masked++;
+                    EXPECT_EQ(a - kRedRamp, b - kBlueRamp) << "same shade of each colour";
+                }
+            }
+            EXPECT_GE(masked, kMinMaskedPx);
+        }
     }
 }
 

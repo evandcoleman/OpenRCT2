@@ -132,12 +132,32 @@ protected:
 TEST_F(ZooWallBarrierStrength, ZooFencesDeclareTheirStrength)
 {
     for (const auto& [id, strength] :
-         { std::pair{ "zoo.wall.fence_wood", 1 }, std::pair{ "zoo.wall.fence_steel", 3 }, std::pair{ "zoo.wall.fence_gate", 3 } })
+         { std::pair{ "zoo.wall.fence_wood", 1 }, std::pair{ "zoo.wall.fence_steel", 3 }, std::pair{ "zoo.wall.fence_gate", 3 },
+           // M10 fences copy the wooden fence's properties (D-2009)
+           std::pair{ "zoo.wall.fence_rope", 1 }, std::pair{ "zoo.wall.fence_stone", 1 }, std::pair{ "zoo.wall.fence_bamboo", 1 } })
     {
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), false);
         ASSERT_NE(object, nullptr) << id;
         EXPECT_EQ(StrengthOf(object), strength) << id;
     }
+}
+
+// Zoo fork (M10, D-2009): properties.colourSettings.defaultPrimary is the colour the park builder places a wall with.
+TEST_F(ZooWallBarrierStrength, DefaultPrimaryColourComesFromColourSettings)
+{
+    const auto colourOf = [](const std::unique_ptr<Object>& object) {
+        return static_cast<const WallSceneryEntry*>(object->GetLegacyData())->defaultPrimaryColour;
+    };
+    const auto wood = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath("zoo.wall.fence_wood"), false);
+    ASSERT_NE(wood, nullptr);
+    EXPECT_EQ(colourOf(wood), Drawing::Colour::saturatedBrown);
+    const auto absent = LoadMutated("zoo.wall.fence_wood", "no-colour", [](json_t& p) { p.erase("colourSettings"); });
+    ASSERT_NE(absent, nullptr);
+    EXPECT_EQ(colourOf(absent), Drawing::Colour::black) << "absent keeps what the builder always placed";
+    const auto unknown = LoadMutated(
+        "zoo.wall.fence_wood", "bad-colour", [](json_t& p) { p["colourSettings"]["defaultPrimary"] = "not_a_colour"; });
+    ASSERT_NE(unknown, nullptr);
+    EXPECT_EQ(colourOf(unknown), Drawing::Colour::black);
 }
 
 TEST_F(ZooWallBarrierStrength, WallsWithoutAStrengthKeepTheM1Rule)

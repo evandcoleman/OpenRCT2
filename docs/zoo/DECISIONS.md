@@ -1376,3 +1376,23 @@ are decisions made while building.
   (ignores the staff colour the player picks); mask the trousers as the secondary colour (staff sprites take only
   the primary colour in `Paint.Staff.cpp`). — why: one mask, no engine change, and the uniform follows the player's
   choice like a handyman's or mechanic's does.
+- **D-2009 (2026-11-17): Recolourable fences and three new ones.** `fence_wood` (rails), `fence_steel` (rails and
+  bars) and `fence_gate` (lintel and leaf rails) get primary masks; posts and stiles stay baked. Their objects set
+  `hasPrimaryColour` and a new zoo-fork property, `colourSettings.defaultPrimary` (the shape terrain edges use), that
+  matches the old look: wood and gate `saturated_brown`, steel `grey`. `WallObject` reads it into
+  `WallSceneryEntry::defaultPrimaryColour` (black when absent, black with a warning for an unknown name), and
+  `ScriptedParkBuilder::fence` places every wall with it, so the shipped parks keep their look. New walls, from the
+  same pipeline and conventions (two panel images, anchors (2,1)/(0,0)), with the wooden fence's properties (price
+  12, height 2, barrier strength 1, transparent) and no gameplay change: `zoo.wall.fence_rope` (low posts and two
+  ropes, z scale 0.45, primary rope, default `light_brown`), `zoo.wall.fence_stone` (dry-stone courses under a
+  capstone, 0.6, no mask, exposure 0.5) and `zoo.wall.fence_bamboo` (staggered poles with two lashing bands, 0.6,
+  primary lashing, default `dark_brown`, exposure 0.5). There is no zoo scenery group, so none was added to. The
+  shipped parks were regenerated (`openrct2-cli zoo scenarios`, `zoo title`): against the committed files only the
+  authoring chunk (build date) and the tiles chunk changed, and in the tiles chunk every changed byte is byte 7
+  (colour 1) of a wall element: 0 → 23 (`saturatedBrown`) for 16, 32 and 34 wood/gate walls and 0 → 1 (`grey`) for
+  14 steel walls in Willow Meadow, Bramble Hill and Old Quarry, and 32 walls in the title park. The entities chunk is
+  byte-identical, `ZooFormatPin` and `ZooSim*` goldens did not move. The palette maps come from OpenRCT2's own
+  `palettes.dat` (`resources/palettes/map_base`), which loads without RCT2 data, so open-data mode recolours too.
+  — alternatives: keep fences unrecolourable (D-2003 asks for recolour); store black and pick defaults to match it
+  (black's ramp is near-black, not wood); a zoo-side table of defaults (the colour belongs with the object, as for
+  terrain edges). — why: one data property, one builder line, and the look of every shipped park is unchanged.

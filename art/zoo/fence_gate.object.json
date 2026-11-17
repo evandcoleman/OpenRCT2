@@ -15,7 +15,11 @@
     "isAllowedOnSlope": false,
     "isTransparent": true,
     "isDoor": true,
-    "barrierStrength": 3
+    "barrierStrength": 3,
+    "hasPrimaryColour": true,
+    "colourSettings": {
+      "defaultPrimary": "saturated_brown"
+    }
   },
   "images": [],
   "strings": {

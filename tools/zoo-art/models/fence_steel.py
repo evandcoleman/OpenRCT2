@@ -1,5 +1,6 @@
-"""Placeholder steel barrier fence: two posts + three rails + closely spaced vertical bars per tile edge, 32 units tall
-(wall height 4; the strong barrier for larger animals). Same two variants and anchors as fence_wood."""
+"""Steel barrier fence: two posts + three rails + closely spaced vertical bars per tile edge, 32 units tall
+(wall height 4; the strong barrier for larger animals). Rails and bars are a primary recolour mask, the paint
+(M10, D-2009); the posts stay baked dark steel. Same two variants and anchors as fence_wood."""
 from models.blender_helpers import box, empty, material, model_root
 
 STEEL = (0.45, 0.5, 0.56)
@@ -35,7 +36,7 @@ def _panel(name, root, along_x, post, rail):
 
 
 def build():
-    post, rail = material("fs_post", STEEL_DARK), material("fs_rail", STEEL)
+    post, rail = material("fs_post", STEEL_DARK), material("fs_rail", STEEL, remap="primary")
     root = model_root()
     _panel("panel_x", root, True, post, rail)
     _panel("panel_y", root, False, post, rail)

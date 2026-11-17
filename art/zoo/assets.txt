@@ -13,3 +13,6 @@ rock
 tree
 fence_gate
 fence_steel
+fence_rope
+fence_stone
+fence_bamboo

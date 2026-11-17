@@ -33,7 +33,9 @@
 #include "../../core/EnumUtils.hpp"
 #include "../../entity/EntityList.h"
 #include "../../management/Research.h"
+#include "../../object/ObjectEntryManager.h"
 #include "../../object/ObjectManager.h"
+#include "../../object/WallSceneryEntry.h"
 #include "../../scenario/Scenario.h"
 #include "../../scenario/ScenarioCategory.h"
 #include "../../scenario/ScenarioObjective.h"
@@ -352,10 +354,12 @@ namespace OpenRCT2::Zoo
         if (!canContinue())
             return *this;
         const auto wallIndex = objectManager.GetLoadedObjectEntryIndex(wallObject);
+        // The wall's default colour (M10, D-2009), so a recolourable fence keeps its look; black for any other wall.
+        const auto* wallEntry = OpenRCT2::ObjectEntryManager::GetObjectEntry<WallSceneryEntry>(wallIndex);
+        const auto primary = wallEntry != nullptr ? wallEntry->defaultPrimaryColour : Drawing::Colour::black;
         execute(
             GameActions::WallPlaceAction(
-                wallIndex, { tile.toCoordsXY(), z }, edge, Drawing::Colour::black, Drawing::Colour::black,
-                Drawing::Colour::black),
+                wallIndex, { tile.toCoordsXY(), z }, edge, primary, Drawing::Colour::black, Drawing::Colour::black),
             "fence at " + TileName(tile) + " edge " + std::to_string(edge));
         return *this;
     }

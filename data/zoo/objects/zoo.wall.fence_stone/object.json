@@ -1,0 +1,36 @@
+{
+  "id": "zoo.wall.fence_stone",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "properties": {
+    "price": 12,
+    "height": 2,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "barrierStrength": 1
+  },
+  "images": [
+    {
+      "path": "images/fence_stone_panel_x_f00_d0.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/fence_stone_panel_y_f00_d0.png",
+      "x": -2,
+      "y": -14
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Dry Stone Wall"
+    }
+  }
+}

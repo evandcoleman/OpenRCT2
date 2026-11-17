@@ -1,4 +1,5 @@
-"""Placeholder wooden fence: two posts + two rails per tile edge, 24 units tall (wall height 3).
+"""Wooden fence: two posts + two rails per tile edge, 24 units tall (wall height 3). The rails are a primary
+recolour mask, the wood stain (M10, D-2009); the posts stay baked dark wood.
 Authored in tile-local units (0..32) and shifted to centre-relative so the Blender origin is the
 tile centre. Two variants: panel_x runs along x at y in [0,2]; panel_y runs along y at x in [0,2]."""
 from models.blender_helpers import box, empty, material, model_root
@@ -27,7 +28,7 @@ def _panel(name, root, along_x, post, rail):
 
 
 def build():
-    post, rail = material("fw_post", WOOD_DARK), material("fw_rail", WOOD)
+    post, rail = material("fw_post", WOOD_DARK), material("fw_rail", WOOD, remap="primary")
     root = model_root()
     _panel("panel_x", root, True, post, rail)
     _panel("panel_y", root, False, post, rail)

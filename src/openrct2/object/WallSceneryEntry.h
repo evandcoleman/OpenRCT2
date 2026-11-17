@@ -12,6 +12,7 @@
 #include "../audio/Audio.h"
 #include "../core/FlagHolder.hpp"
 #include "../core/Money.hpp"
+#include "../drawing/Colour.h"
 #include "../localisation/StringIdType.h"
 #include "ObjectTypes.h"
 
@@ -58,5 +59,8 @@ namespace OpenRCT2
         // How strong a barrier the wall is for module simulations (zoo: which animals it holds in).
         // 0 = no barrier. Objects without the property get 1, or 0 for doors.
         uint8_t barrierStrength;
+        // Zoo fork (M10, D-2009): the primary colour a scripted park builds this wall with, from
+        // properties.colourSettings.defaultPrimary; black when absent.
+        Drawing::Colour defaultPrimaryColour;
     };
 } // namespace OpenRCT2
