@@ -37,4 +37,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM8Tour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=m9 (M9 step 10): the lifecycle windows, a sale and a birth.
     std::unique_ptr<ITour> CreateM9Tour(std::filesystem::path outDir);
+
+    // ZOO_UI_SHOWCASE_TOUR=m10 (M10 step 9): every species, juvenile, fence and the keeper at zoom 0, 1 and 2.
+    std::unique_ptr<ITour> CreateM10Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

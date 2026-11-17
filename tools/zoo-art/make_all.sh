@@ -70,7 +70,7 @@ python3 -I tools/zoo-art/verify_sprites.py --objects "$OBJECTS" "$BUILD"/*/manif
 python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/art-contact-sheet.png \
   --only capybara zookeeper fence_wood water_trough enrichment_log
 python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/m5-art-contact-sheet.png --compact \
-  --only flamingo giant_tortoise meerkat zebra bush tall_grass rock tree fence_gate fence_steel
+  --only flamingo giant_tortoise meerkat zebra bush tall_grass rock tree fence_gate fence_steel fence_rope fence_stone fence_bamboo
 
 if grep -r --include='*.json' '"\$' "$OBJECTS"; then
   echo "FAIL: \$-prefixed reference in open objects" >&2

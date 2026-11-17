@@ -146,3 +146,28 @@ capybara too.
 
 Space per animal (tiles) and enrichment count already exist as the top-level `spacePerAnimal` and `enrichmentWanted`
 (M4), so they are not repeated under `habitat`.
+
+## M10 art pass (D-2001..D-2014)
+
+- **Zoom-level sprites (D-2004).** `zoom_sprites.py render` box-filters every zoom-0 render of an animal, juvenile
+  and the keeper to zoom 1 and 2 (a pixel is opaque when any sample of its block is, so thin legs and bills stay
+  drawn). `package` appends them after every existing image and links each image to its variant through the
+  engine's signed `zoom` offset. Scenery and fences keep the engine's own downscale. Existing indices never move
+  (D-2010).
+- **Recolour masks (D-2003, D-2012).** A model material made with `material(name, rgb, remap="primary")` is
+  recolourable. `render_sprites.py` renders each such frame a second time with every material flat in its mask
+  colour (`mask_<file>`); the packager puts the masked pixels on the remap ramp (primary 243-254, secondary 202-213,
+  tertiary 46-57), choosing the shade from the colour render's luma. Only the keeper's shirt and cap and the fence
+  rails, paint and gate frame are masked; animals are not, because a species' colours are its identity. A wall object
+  with `hasPrimaryColour` sets its starting colour in `colourSettings.defaultPrimary` (D-2009).
+- **Exposure (D-2013).** An optional `exposure` (0-2 stops) in `.sprite.json` brightens the colour pass only; the
+  mask pass renders at 0. Animals and the keeper use 0.8, stone and bamboo 0.5, the other walls 0.
+- **Readability (D-2008).** `verify_sprites.py` checks one idle frame of each animal, juvenile and the keeper at every
+  zoom: it must be at least 8, 4 and 2 px tall at zoom 0, 1 and 2, show at least 2 tone groups (a palette ramp's
+  third) that each cover 15% of its pixels, and span at least 64 in luma. Every asset passes; the known-failure list
+  is gone.
+- **Fences (D-2009).** `fence_rope` (low post and rope, primary rope), `fence_stone` (dry stone, no mask) and
+  `fence_bamboo` (lashed poles, primary lashing) join wood, steel and the gate, with the barrier strength of the
+  weakest fence and no other gameplay property.
+- **Review in game.** `ZOO_UI_SHOWCASE_TOUR=m10` and `showcase_crops.py` make the in-game screenshots and the 4x
+  nearest-neighbour crops (docs/zoo/BUILD.md, "M10 art walk").

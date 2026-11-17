@@ -335,6 +335,32 @@ ZOO_UI_SHOWCASE="$SCRATCH/m9b" ZOO_UI_SHOWCASE_TOUR=m9 build/openrct2 "$SCRATCH/
 For `rct2-m9-*.png`, unset `ZOO_NO_RCT2` and `ZOO_G1_OPEN_PATH` and add `--rct2-data-path "<install>"` after the
 park (options go last).
 
+### M10 art walk (every species, juvenile, fence and the keeper)
+
+`ZOO_UI_SHOWCASE_TOUR=m10` (D-2014) runs on m1-control. It plays a player's build on the running park
+(`ScriptedParkBuilder`, attach mode, with no money so no cost labels float over the scene): a steel pen holding an
+adult and a juvenile of each species (the juvenile is staged by age), and a 2x2 ring of each of the six fences, once
+in its default colour and once painted bright red with `WallSetColourAction`. At zoom 0, 1 and 2 it saves
+`m10-pen-z<N>`, `m10-fences-z<N>` and `m10-keeper-z<N>`. It then waits for the view to stand still, waits for an
+adult to walk, and saves 8 frames 4 ticks apart into `<dir>/walk/`. `walk.json` records the screen position of each
+animal, fence block, keeper and walk frame. The process exits 2 if the build fails, a species lacks an adult or a
+juvenile, a fence block lacks a wall or has the wrong colour, or the view moves during a walk.
+`tools/zoo-art/showcase_crops.py` (needs ImageMagick) turns a run into 4x nearest-neighbour review sheets:
+`m10-crops-animals-z<N>` (adults, then juveniles, then the keeper), `m10-crops-fences-z<N>` and `m10-crops-walk-z<N>`
+(the 8 frames, all cut from one screen window).
+
+```sh
+export ZOO_USER_DATA_PATH="$SCRATCH/m10-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+build/openrct2-cli zoo-sim scripted:m1-control --days 1 --seed 1 --save-park "$SCRATCH/m10-base.park" --out /dev/null
+ZOO_UI_SHOWCASE="$SCRATCH/m10" ZOO_UI_SHOWCASE_TOUR=m10 build/openrct2 "$SCRATCH/m10-base.park"; echo $?
+cp "$SCRATCH"/m10/m10-*.png docs/zoo/screenshots/
+python3 -I tools/zoo-art/showcase_crops.py "$SCRATCH/m10" docs/zoo/screenshots
+```
+
+For `rct2-m10-*.png`, run the same tour with a scratch user folder whose `config.ini` sets `game_path` (see "Running
+with RCT2 data") and `ZOO_NO_RCT2`/`ZOO_G1_OPEN_PATH` unset, copy each `m10-*.png` as `rct2-m10-*.png`, and pass
+`--prefix rct2-m10-` to `showcase_crops.py`. They are gitignored (D-1701).
+
 Ground sprites in the open set (terrain, the blank tile, rock edges) start on a multiple of 8 world pixels from
 their paint position, as RCT2's do, so they meet with no seam at every zoom level (D-1817).
 Run it with `game_path` (see below) for `rct2-m8-*.png`; those are never committed.

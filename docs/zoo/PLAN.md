@@ -381,6 +381,12 @@ Sprite spec (`<asset>.sprite.json`): `{ "kind": "animal|peep|wall", "renderSize"
   in M5.
 - Palette: the engine's `ImageImporter` quantises RGBA PNGs to the game palette at load. Blender
   output stays RGBA and `palette` is left unset. Recolour masks (remap colours) come in M10.
+  **Updated in M10:** masked materials are packaged on the remap ramps (D-2012); the keeper's shirt and cap and the
+  fence rails, paint and gate frame recolour, animals do not (D-2003).
+- **Zoom levels (M10, D-2004):** animals, juveniles and the keeper carry their own zoom-1 and zoom-2 images, box-
+  filtered from the zoom-0 render and appended after every existing index (D-2010). Each must stay readable at every
+  zoom: at least 8, 4 and 2 px tall with 2 tone groups and a luma span of 64 (D-2008). Final zoom-0 heights: zebra
+  15 px, flamingo 13, capybara 9, giant tortoise 8, meerkat 10 standing (8 walking), keeper 18.
 
 ### 5.4 Verification (absolute, not relative; D-116)
 
@@ -407,6 +413,11 @@ into `art/zoo/concepts/<species>/`. Each file gets a provenance line in `art/zoo
 are built low-poly in Blender against the sheets. Textures are baked to simple albedo, because the
 game palette flattens fine detail. Placeholder art (M1) is primitive geometry (capsules, boxes)
 with flat colours and no Codex step.
+
+**Updated in M10 (D-2001, D-2002):** Codex made SVG orthographic sheets with game-unit dimensions
+(`art/zoo/concepts/<asset>/sheet.svg`, provenance in `art/zoo/LICENSES.md`) instead of painted textures, since the
+palette flattens texture. Models stay flat-shaded: three tones per material from the fixed light, a warm savanna
+palette, saturated identity colours.
 
 ---
 
@@ -505,7 +516,11 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 - **Acceptance:** harness population trajectories within bounds over 3 in-game years, and
   determinism holds.
 
-### M10 — Art pass
+### M10 — Art pass (done, 2026-11-17)
+- **Status:** done. Decisions D-2001..D-2014; plan `docs/plans/2026-11-17-zoo-m10.md`; screenshots
+  `docs/zoo/screenshots/m10-*.png` (pen, fences and keeper at zoom 0-2, 4x crops, 8-frame walks). Final models for
+  the five species and the keeper, zoom-1/2 sprites, a readability check, recolour masks, a keeper uniform in the
+  staff colour, and rope, stone and bamboo fences. Not in M10: final scenery models, extended colours.
 - **Scope:** final models for all species, recolour masks, zoom-level sprites, zookeeper uniforms,
   fence variety.
 - **Acceptance:** pipeline verification is green for every asset, plus a native-pixel review of

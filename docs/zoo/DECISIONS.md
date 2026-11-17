@@ -1396,3 +1396,16 @@ are decisions made while building.
   — alternatives: keep fences unrecolourable (D-2003 asks for recolour); store black and pick defaults to match it
   (black's ramp is near-black, not wood); a zoo-side table of defaults (the colour belongs with the object, as for
   terrain edges). — why: one data property, one builder line, and the look of every shipped park is unchanged.
+- **D-2014 (2026-11-17): M10 art walk and review crops.** `ZOO_UI_SHOWCASE_TOUR=m10` (`ZooUiShowcaseM10.cpp`) builds
+  its scene on m1-control as a player would (`ScriptedParkBuilder` in attach mode, `WallSetColourAction` for the
+  painted row) rather than shipping a showcase park: no new scripted scenario enters the sim registry, so no sim
+  golden can move. The build runs under a staged no-money flag, because cost labels from 120 actions covered the
+  pen. The pen is steel, because wood does not hold a tortoise or a zebra. Juveniles are staged by age, as in the M9
+  walk. The walk capture waits until the view has stood still for 10 ticks: scrolling eases in over several frames,
+  and a first capture at zoom 2 moved under the walker (now a violation). The alternative colour is bright red for
+  every recolourable fence, so the masked parts are plain to see; stone has no mask and looks the same in both rows.
+  `showcase_crops.py` makes the 4x sheets with ImageMagick, because the stdlib PNG reader in `zoo_common.py` reads
+  only RGB and RGBA and the game saves indexed screenshots. — alternatives: a `scripted:m10-art` scenario (it would
+  sit in the sim registry next to the tested ones); shipping a showcase `.park` (a binary that drifts with every
+  format change); per-fence alternative colours (harder to compare). — why: the scene is code that runs on today's
+  objects, and the walk fails when what it should show is missing.
