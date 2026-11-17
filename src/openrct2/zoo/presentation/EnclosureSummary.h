@@ -12,6 +12,7 @@
 #include "../../Identifiers.h"
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
+#include "../object/AnimalObject.h"
 
 #include <cstdint>
 #include <optional>
@@ -34,10 +35,18 @@ namespace OpenRCT2::Zoo
         uint32_t views{};
         std::optional<int32_t> meanViewSatisfaction; // none until the first view
         std::optional<uint8_t> meanWelfare;          // none without animals
+        // Habitat (D-1003) against what the housed animals want (D-1002). With several species the
+        // most demanding one sets each requirement; with no animals both are 0.
+        uint32_t waterSources{}; // troughs plus water tiles
+        uint32_t enrichmentItems{};
+        uint8_t spacePerAnimalWanted{}; // tiles
+        uint8_t enrichmentWanted{};     // items
         // Where a camera looks at the whole enclosure: its centroid when that lies inside it,
         // otherwise the nearest enclosure tile's centre; z is the ground there.
         CoordsXYZ viewCentre;
     };
 
-    std::optional<EnclosureSummary> SummariseEnclosure(GameState_t& gameState, EnclosureId id);
+    // `species` resolves housed animals' species; empty means the context's loaded objects.
+    std::optional<EnclosureSummary> SummariseEnclosure(
+        GameState_t& gameState, EnclosureId id, const SpeciesLookup& species = {});
 } // namespace OpenRCT2::Zoo

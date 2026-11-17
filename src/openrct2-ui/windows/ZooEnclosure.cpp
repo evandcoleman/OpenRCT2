@@ -45,12 +45,12 @@ namespace OpenRCT2::Ui::Windows
         WIDX_ANIMAL_LIST,
     };
 
-    static constexpr ScreenSize kWindowSize = { 260, 290 };
+    static constexpr ScreenSize kWindowSize = { 260, 329 };
     static constexpr ScreenSize kButtonSize = { 24, 24 };
     static constexpr int32_t kViewportHeight = 96;
     static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
     static constexpr int32_t kLineHeight = kListRowHeight + 1;
-    static constexpr int32_t kInfoLines = 7;
+    static constexpr int32_t kInfoLines = 10;
     static constexpr int32_t kListTop = kInfoTop + kLineHeight * kInfoLines + 2;
     static constexpr int32_t kStateColumnWidth = 110;
 
@@ -153,6 +153,37 @@ namespace OpenRCT2::Ui::Windows
             {
                 DrawLine(rt, line, STR_ZOO_ENCLOSURE_WELFARE_NONE, ft);
             }
+
+            DrawHabitat(rt, line);
+        }
+
+        // Water, space and enrichment against what the housed animals want (D-1011).
+        void DrawHabitat(RenderTarget& rt, int32_t& line)
+        {
+            const auto& s = *_summary;
+            auto ft = Formatter();
+            ft.Add<uint16_t>(static_cast<uint16_t>(s.waterSources));
+            DrawLine(rt, line, s.waterSources > 0 ? STR_ZOO_ENCLOSURE_WATER : STR_ZOO_ENCLOSURE_WATER_NONE, ft);
+
+            ft = Formatter();
+            if (s.animals.empty())
+            {
+                DrawLine(rt, line, STR_ZOO_ENCLOSURE_SPACE_NONE, ft);
+            }
+            else
+            {
+                const auto tilesPerAnimal = s.tileCount / s.animals.size();
+                ft.Add<uint16_t>(static_cast<uint16_t>(tilesPerAnimal));
+                ft.Add<uint16_t>(s.spacePerAnimalWanted);
+                const bool isCramped = s.tileCount < s.animals.size() * s.spacePerAnimalWanted;
+                DrawLine(rt, line, isCramped ? STR_ZOO_ENCLOSURE_SPACE_LOW : STR_ZOO_ENCLOSURE_SPACE, ft);
+            }
+
+            ft = Formatter();
+            ft.Add<uint16_t>(static_cast<uint16_t>(s.enrichmentItems));
+            ft.Add<uint16_t>(s.enrichmentWanted);
+            const bool isBare = s.enrichmentItems < s.enrichmentWanted;
+            DrawLine(rt, line, isBare ? STR_ZOO_ENCLOSURE_ENRICHMENT_LOW : STR_ZOO_ENCLOSURE_ENRICHMENT, ft);
         }
 
     public:

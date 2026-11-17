@@ -51,17 +51,29 @@ namespace OpenRCT2::Ui::Windows
         WIDX_REMOVE,
         WIDX_FULLNESS_LABEL,
         WIDX_FULLNESS_BAR,
+        WIDX_WATER_LABEL,
+        WIDX_WATER_BAR,
+        WIDX_SPACE_LABEL,
+        WIDX_SPACE_BAR,
+        WIDX_ENRICHMENT_LABEL,
+        WIDX_ENRICHMENT_BAR,
+        WIDX_HEALTH_LABEL,
+        WIDX_HEALTH_BAR,
         WIDX_WELFARE_LABEL,
         WIDX_WELFARE_BAR,
     };
 
-    static constexpr ScreenSize kWindowSize = { 220, 210 };
+    // One row per need, then the composite welfare row (D-1001).
+    static constexpr int32_t kNeedRows = 6;
+    static constexpr ScreenSize kWindowSize = { 220, 286 };
     static constexpr ScreenSize kButtonSize = { 24, 24 };
     static constexpr int32_t kViewportHeight = 96;
     static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
     static constexpr int32_t kLineHeight = kListRowHeight + 2;
-    // Species, home and status lines, then the "Needs:" heading; the bars follow it.
-    static constexpr int32_t kNeedsTop = kInfoTop + kLineHeight * 4;
+    // Species, home, status and thoughts lines, then the "Needs:" heading; the bars follow it.
+    static constexpr int32_t kInfoLines = 5;
+    static constexpr int32_t kNeedsTop = kInfoTop + kLineHeight * kInfoLines;
+    static_assert(kNeedsTop + kLineHeight * kNeedRows <= kWindowSize.height, "need bars fit in the window");
     static constexpr int32_t kBarLeft = 70;
     static constexpr int32_t kBarWidth = kWindowSize.width - kBarLeft - 6;
     // Below this percentage a bar blinks, as the guest window's hunger bar does.
@@ -74,10 +86,18 @@ namespace OpenRCT2::Ui::Windows
         makeWidget     ({ kWindowSize.width - 26, 17 },                 kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_LOCATE),   STR_LOCATE_SUBJECT_TIP),
         makeWidget     ({ kWindowSize.width - 26, 17 + 24 },            kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_MAP),      STR_ZOO_SHOW_ENCLOSURE_TIP),
         makeWidget     ({ kWindowSize.width - 26, 17 + 48 },            kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_DEMOLISH), STR_ZOO_REMOVE_ANIMAL_TIP),
-        makeWidget     ({ 6, kNeedsTop },                 { kBarLeft - 8, 10 },                        WidgetType::label,    WindowColour::secondary, STR_ZOO_NEED_FULLNESS),
-        makeProgressBar({ kBarLeft, kNeedsTop },          { kBarWidth, 10 },                           Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
-        makeWidget     ({ 6, kNeedsTop + kLineHeight },             { kBarLeft - 8, 10 },                        WidgetType::label,    WindowColour::secondary, STR_ZOO_NEED_WELFARE),
-        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight },      { kBarWidth, 10 },                           Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent)
+        makeWidget     ({ 6, kNeedsTop },                       { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_FULLNESS),
+        makeProgressBar({ kBarLeft, kNeedsTop },                { kBarWidth, 10 },    Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
+        makeWidget     ({ 6, kNeedsTop + kLineHeight },         { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_WATER),
+        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight },  { kBarWidth, 10 },    Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
+        makeWidget     ({ 6, kNeedsTop + kLineHeight * 2 },     { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_SPACE),
+        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight * 2 }, { kBarWidth, 10 }, Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
+        makeWidget     ({ 6, kNeedsTop + kLineHeight * 3 },     { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_ENRICHMENT),
+        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight * 3 }, { kBarWidth, 10 }, Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
+        makeWidget     ({ 6, kNeedsTop + kLineHeight * 4 },     { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_HEALTH),
+        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight * 4 }, { kBarWidth, 10 }, Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
+        makeWidget     ({ 6, kNeedsTop + kLineHeight * 5 },     { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_WELFARE),
+        makeProgressBar({ kBarLeft, kNeedsTop + kLineHeight * 5 }, { kBarWidth, 10 }, Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent)
     );
     // clang-format on
 
@@ -105,6 +125,44 @@ namespace OpenRCT2::Ui::Windows
         return kStringIdEmpty;
     }
 
+    static StringId ZooAnimalThoughtString(OpenRCT2::Zoo::AnimalThought thought)
+    {
+        using OpenRCT2::Zoo::AnimalThought;
+        switch (thought)
+        {
+            case AnimalThought::escaped:
+                return STR_ZOO_ANIMAL_THOUGHT_ESCAPED;
+            case AnimalThought::hungry:
+                return STR_ZOO_ANIMAL_THOUGHT_HUNGRY;
+            case AnimalThought::thirsty:
+                return STR_ZOO_ANIMAL_THOUGHT_THIRSTY;
+            case AnimalThought::unwell:
+                return STR_ZOO_ANIMAL_THOUGHT_UNWELL;
+            case AnimalThought::cramped:
+                return STR_ZOO_ANIMAL_THOUGHT_CRAMPED;
+            case AnimalThought::bored:
+                return STR_ZOO_ANIMAL_THOUGHT_BORED;
+            case AnimalThought::content:
+                return STR_ZOO_ANIMAL_THOUGHT_CONTENT;
+            case AnimalThought::count:
+                break;
+        }
+        return kStringIdEmpty;
+    }
+
+    // Every current thought, most pressing first, as one line (D-1011).
+    static std::string ZooAnimalThoughtsLine(const Animal& animal, const OpenRCT2::Zoo::AnimalObject* species)
+    {
+        std::string line;
+        for (const auto thought : animal.thoughts(species))
+        {
+            if (!line.empty())
+                line += " / ";
+            line += FormatStringID(ZooAnimalThoughtString(thought));
+        }
+        return line;
+    }
+
     static const OpenRCT2::Zoo::AnimalObject* SpeciesOf(const Animal& animal)
     {
         return GetContext()->GetObjectManager().GetLoadedObject<OpenRCT2::Zoo::AnimalObject>(animal.speciesIndex);
@@ -128,6 +186,7 @@ namespace OpenRCT2::Ui::Windows
     private:
         std::string _title;
         std::string _speciesName;
+        std::string _thoughts;
 
         Animal* GetAnimal() const
         {
@@ -246,11 +305,16 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_TITLE].setString(_title.c_str());
             const auto* species = SpeciesOf(*animal);
             _speciesName = species != nullptr ? std::string(species->GetName()) : std::string();
+            _thoughts = ZooAnimalThoughtsLine(*animal, species);
 
             setWidgetDisabled(WIDX_ENCLOSURE, animal->enclosure.IsNull());
-            widgetProgressBarSetNewPercentage(widgets[WIDX_FULLNESS_BAR], NeedPercent(animal->fullness));
+            const auto needs = animal->needs();
+            widgetProgressBarSetNewPercentage(widgets[WIDX_FULLNESS_BAR], NeedPercent(needs.food));
+            widgetProgressBarSetNewPercentage(widgets[WIDX_WATER_BAR], NeedPercent(needs.water));
+            widgetProgressBarSetNewPercentage(widgets[WIDX_SPACE_BAR], NeedPercent(needs.space));
+            widgetProgressBarSetNewPercentage(widgets[WIDX_ENRICHMENT_BAR], NeedPercent(needs.enrichment));
+            widgetProgressBarSetNewPercentage(widgets[WIDX_HEALTH_BAR], NeedPercent(needs.health));
             widgetProgressBarSetNewPercentage(widgets[WIDX_WELFARE_BAR], NeedPercent(animal->welfare));
-            // TODO(M4): thirst, space and enrichment bars once those needs are simulated (fields exist, stay full).
         }
 
         void onDraw(RenderTarget& rt) override
@@ -282,7 +346,11 @@ namespace OpenRCT2::Ui::Windows
             ft.Add<StringId>(ZooAnimalStateString(animal->state));
             DrawInfoLine(rt, 2, STR_ZOO_ANIMAL_DOING, ft);
 
-            DrawInfoLine(rt, 3, STR_ZOO_NEEDS_HEADING, Formatter());
+            ft = Formatter();
+            ft.Add<const char*>(_thoughts.c_str());
+            DrawInfoLine(rt, 3, STR_ZOO_ANIMAL_THOUGHTS, ft);
+
+            DrawInfoLine(rt, 4, STR_ZOO_NEEDS_HEADING, Formatter());
         }
     };
 

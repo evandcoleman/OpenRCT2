@@ -607,6 +607,15 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   view) instead. — alternatives: regenerate them. — why: they are the evidence for a closed milestone, and the
   new image shows the new objects.
 
+- **D-1011 (2026-11-17): M4 in the M2 windows (resolves D-906's TODO).** The animal window shows bars for food,
+  water, space, enrichment, health and the composite welfare, plus a "Thinking:" line listing every current
+  `Animal::thoughts()` entry, most pressing first, joined with " / " (window 210 → 286 px tall). The enclosure window
+  adds three lines (window 290 → 329 px): water sources (troughs + water tiles, red "none" when there are none), whole
+  tiles per animal against the species' `spacePerAnimal`, and enrichment items against `enrichmentWanted`, each red
+  when short. `EnclosureSummary` carries the habitat counts and requirements (core, tested); with mixed species the
+  most demanding one sets the requirement. UI strings 7551-7564. — alternatives: show only the limiting need; a
+  separate needs tab. — why: one glance shows which need is short and why, without new tabs.
+
 ## M4 art (D-10xx)
 
 - **D-1050 (2026-11-17): Full-tile small scenery is anchored at tile-local (15,15), model centred on the tile.**
@@ -653,7 +662,7 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 - **D-905 (2026-11-17): zoo UI strings live in `openrct2-ui/zoo/ZooUiStringIds.h` (7510-7599).** Core keeps 7500-7509.
   The enum sits directly in `OpenRCT2::Ui`: a nested `Ui::Zoo` namespace would shadow `OpenRCT2::Zoo` in every UI file
   that includes it. — why: no core header churn for UI-only text.
-- **D-906 (2026-11-17): the animal window shows fullness and welfare bars only.** `thirst`, `space` and `enrichment`
+- **D-906 (2026-11-17): the animal window shows fullness and welfare bars only (superseded by D-1011).** `thirst`, `space` and `enrichment`
   exist on `Animal` but are not simulated until M4 (they stay at 255); bars for them would claim needs are met. TODO(M4)
   in `ZooAnimal.cpp`. — why: no misleading UI.
 - **D-907 (2026-11-17): navigation.** The Zoo toolbar button (right group, after Construct ride) toggles the Animals

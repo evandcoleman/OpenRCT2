@@ -9,7 +9,9 @@
 
 #include "EnclosureSummary.h"
 
+#include "../../Context.h"
 #include "../../entity/EntityList.h"
+#include "../../object/ObjectManager.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
@@ -58,10 +60,16 @@ namespace OpenRCT2::Zoo
             }
             return best;
         }
+
+        const AnimalObject* LoadedSpecies(ObjectEntryIndex index)
+        {
+            return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
+        }
     } // namespace
 
-    std::optional<EnclosureSummary> SummariseEnclosure(GameState_t& gameState, EnclosureId id)
+    std::optional<EnclosureSummary> SummariseEnclosure(GameState_t& gameState, EnclosureId id, const SpeciesLookup& species)
     {
+        const auto lookUp = species ? species : SpeciesLookup(LoadedSpecies);
         const auto* enclosure = GetZooState(gameState).enclosures.get(id);
         if (enclosure == nullptr || enclosure->tiles.empty())
             return std::nullopt;
@@ -81,10 +89,22 @@ namespace OpenRCT2::Zoo
                 continue;
             summary.animals.push_back(animal->id);
             welfareSum += animal->welfare;
+            if (const auto* object = lookUp(animal->speciesIndex); object != nullptr)
+            {
+                const auto& wants = object->getSpecies();
+                summary.spacePerAnimalWanted = std::max(summary.spacePerAnimalWanted, wants.spacePerAnimal);
+                summary.enrichmentWanted = std::max(summary.enrichmentWanted, wants.enrichmentWanted);
+            }
         }
         std::sort(summary.animals.begin(), summary.animals.end());
         if (!summary.animals.empty())
             summary.meanWelfare = static_cast<uint8_t>(welfareSum / summary.animals.size());
+
+        if (const auto* habitat = GetZooState(gameState).findHabitat(id); habitat != nullptr)
+        {
+            summary.waterSources = uint32_t{ habitat->troughs } + habitat->waterTiles;
+            summary.enrichmentItems = habitat->enrichmentItems;
+        }
 
         const auto centre = ViewCentreXY(enclosure->tiles);
         summary.viewCentre = { centre, TileElementHeight(centre) };

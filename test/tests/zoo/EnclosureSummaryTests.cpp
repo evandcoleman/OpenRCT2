@@ -14,6 +14,8 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/presentation/EnclosureSummary.h>
 
 using namespace OpenRCT2;
@@ -101,4 +103,39 @@ TEST_F(ZooEnclosureSummary, ViewCentreIsOnAnEnclosureTileAtGroundHeight)
     // The 4x4 pen spans tiles 4..7, so its centroid falls on the corner shared by 5,5 and 6,6.
     EXPECT_EQ(CoordsXY(summary->viewCentre.x, summary->viewCentre.y), (CoordsXY{ 6 * 32, 6 * 32 }));
     EXPECT_EQ(summary->viewCentre.z, tileCentre(centreTile).z);
+}
+
+TEST_F(ZooEnclosureSummary, ReportsHabitatAgainstWhatItsAnimalsWant)
+{
+    buildPark();
+    const auto pen = encloseAround({ 5, 5 });
+    ASSERT_NE(spawnAnimal({ 5, 5 }, pen), nullptr);
+    auto result = ScriptedParkBuilder(gameState(), *context)
+                      .scenery({ 7, 7 }, kTroughObject)
+                      .scenery({ 4, 7 }, kEnrichmentLogObject)
+                      .finish();
+    ASSERT_TRUE(result.success) << result.error;
+    tick(1); // the scenery actions marked the zoo dirty; this tick rescans the habitat
+
+    const auto summary = SummariseEnclosure(gameState(), pen);
+
+    ASSERT_TRUE(summary.has_value());
+    EXPECT_EQ(summary->waterSources, 1u);
+    EXPECT_EQ(summary->enrichmentItems, 1u);
+    // Capybara object: 4 tiles per animal, 1 enrichment item.
+    EXPECT_EQ(summary->spacePerAnimalWanted, 4);
+    EXPECT_EQ(summary->enrichmentWanted, 1);
+}
+
+TEST_F(ZooEnclosureSummary, EmptyEnclosureWantsNothing)
+{
+    buildPark();
+    const auto pen = encloseAround({ 5, 5 });
+
+    const auto summary = SummariseEnclosure(gameState(), pen);
+
+    ASSERT_TRUE(summary.has_value());
+    EXPECT_EQ(summary->waterSources, 0u);
+    EXPECT_EQ(summary->spacePerAnimalWanted, 0);
+    EXPECT_EQ(summary->enrichmentWanted, 0);
 }

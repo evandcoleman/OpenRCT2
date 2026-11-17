@@ -3928,6 +3928,18 @@ STR_7549    :{BLACK}{CURRENCY}
 STR_7550    :{STRING}{NEWLINE}({STRINGID})
 STR_7551    :Going for a drink
 STR_7552    :Drinking
+STR_7553    :Water
+STR_7554    :Space
+STR_7555    :Enrichment
+STR_7556    :Health
+STR_7557    :{WINDOW_COLOUR_2}Thinking: {BLACK}{STRING}
+STR_7558    :{WINDOW_COLOUR_2}Water: {BLACK}{COMMA16} source(s)
+STR_7559    :{WINDOW_COLOUR_2}Water: {RED}none - add a water trough
+STR_7560    :{WINDOW_COLOUR_2}Space per animal: {BLACK}{COMMA16} tiles (needs {COMMA16})
+STR_7561    :{WINDOW_COLOUR_2}Space per animal: {RED}{COMMA16} tiles (needs {COMMA16})
+STR_7562    :{WINDOW_COLOUR_2}Space per animal: {BLACK}no animals
+STR_7563    :{WINDOW_COLOUR_2}Enrichment: {BLACK}{COMMA16} item(s) (wants {COMMA16})
+STR_7564    :{WINDOW_COLOUR_2}Enrichment: {RED}{COMMA16} item(s) (wants {COMMA16})
 STR_7600    :Animal feed
 STR_7601    :The animals here look happy
 STR_7602    :The animals here look miserable
