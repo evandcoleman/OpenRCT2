@@ -250,3 +250,79 @@ TEST_F(ZooAnimalObject, RepositoryFindsEveryInstalledSpecies)
         EXPECT_EQ(object->GetObjectType(), ObjectType::animal);
     }
 }
+
+TEST_F(ZooAnimalObject, ParsesCapybaraLifecycle)
+{
+    auto object = LoadCapybara(false);
+    ASSERT_NE(object, nullptr);
+    const auto& lifecycle = static_cast<AnimalObject*>(object.get())->getSpecies().lifecycle;
+    ASSERT_TRUE(lifecycle.has_value());
+    EXPECT_EQ(lifecycle->maturityDays, 90);
+    EXPECT_EQ(lifecycle->lifespanDays, 500);
+    EXPECT_EQ(lifecycle->elderPercent, 20);
+    EXPECT_EQ(lifecycle->gestationDays, 30);
+    EXPECT_EQ(lifecycle->litterMin, 1);
+    EXPECT_EQ(lifecycle->litterMax, 3);
+    EXPECT_EQ(lifecycle->breedingIntervalDays, 60);
+    EXPECT_EQ(lifecycle->conceptionChance, 32);
+    EXPECT_EQ(lifecycle->minBreedingWelfare, 160);
+}
+
+TEST_F(ZooAnimalObject, EveryCommittedSpeciesHasALifecycle)
+{
+    for (const auto id : kSpeciesObjectIds)
+    {
+        auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), false);
+        ASSERT_NE(object, nullptr) << id;
+        const auto& lifecycle = static_cast<AnimalObject*>(object.get())->getSpecies().lifecycle;
+        ASSERT_TRUE(lifecycle.has_value()) << id;
+        EXPECT_LT(lifecycle->maturityDays, lifecycle->lifespanDays) << id;
+        EXPECT_LE(lifecycle->litterMin, lifecycle->litterMax) << id;
+    }
+}
+
+TEST_F(ZooAnimalObject, ObjectWithoutLifecycleHasNone)
+{
+    auto object = LoadMutatedCapybara("no-lifecycle", [](json_t& root) { root["properties"].erase("lifecycle"); });
+    ASSERT_NE(object, nullptr);
+    EXPECT_FALSE(static_cast<AnimalObject*>(object.get())->getSpecies().lifecycle.has_value());
+}
+
+TEST_F(ZooAnimalObject, LifecycleBlockSanitised)
+{
+    auto object = LoadMutatedCapybara("bad-lifecycle", [](json_t& root) {
+        auto& lifecycle = root["properties"]["lifecycle"];
+        lifecycle["maturityDays"] = "soon";       // wrong type: default
+        lifecycle["lifespanDays"] = 40;           // below maturity: raised past it
+        lifecycle["elderShare"] = 7.5;            // clamped to 1
+        lifecycle["gestationDays"] = 0;           // clamped to 1
+        lifecycle["litter"] = json_t::array({ 6, 2 }); // min above max: min lowered
+        lifecycle["breedingIntervalDays"] = -4;   // clamped to 0
+        lifecycle["conceptionChance"] = 900;      // clamped to 255
+        lifecycle["minBreedingWelfare"] = true;   // wrong type: default
+    });
+    ASSERT_NE(object, nullptr);
+    const auto& lifecycle = static_cast<AnimalObject*>(object.get())->getSpecies().lifecycle;
+    ASSERT_TRUE(lifecycle.has_value());
+    const LifecycleParams defaults;
+    EXPECT_EQ(lifecycle->maturityDays, defaults.maturityDays);
+    EXPECT_EQ(lifecycle->lifespanDays, defaults.maturityDays + 1);
+    EXPECT_EQ(lifecycle->elderPercent, 100);
+    EXPECT_EQ(lifecycle->gestationDays, 1);
+    EXPECT_EQ(lifecycle->litterMin, 2);
+    EXPECT_EQ(lifecycle->litterMax, 2);
+    EXPECT_EQ(lifecycle->breedingIntervalDays, 0);
+    EXPECT_EQ(lifecycle->conceptionChance, 255);
+    EXPECT_EQ(lifecycle->minBreedingWelfare, defaults.minBreedingWelfare);
+
+    auto notObject = LoadMutatedCapybara("lifecycle-not-object", [](json_t& root) { root["properties"]["lifecycle"] = 3; });
+    ASSERT_NE(notObject, nullptr);
+    EXPECT_FALSE(static_cast<AnimalObject*>(notObject.get())->getSpecies().lifecycle.has_value());
+
+    auto badLitter = LoadMutatedCapybara("bad-litter", [](json_t& root) { root["properties"]["lifecycle"]["litter"] = 4; });
+    ASSERT_NE(badLitter, nullptr);
+    const auto& litter = static_cast<AnimalObject*>(badLitter.get())->getSpecies().lifecycle;
+    ASSERT_TRUE(litter.has_value());
+    EXPECT_EQ(litter->litterMin, defaults.litterMin);
+    EXPECT_EQ(litter->litterMax, defaults.litterMax);
+}

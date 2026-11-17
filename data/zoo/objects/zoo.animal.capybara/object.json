@@ -36,6 +36,19 @@
         "herbivore"
       ]
     },
+    "lifecycle": {
+      "maturityDays": 90,
+      "lifespanDays": 500,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        3
+      ],
+      "breedingIntervalDays": 60,
+      "conceptionChance": 32,
+      "minBreedingWelfare": 160
+    },
     "animations": {
       "walk": {
         "offset": 0,

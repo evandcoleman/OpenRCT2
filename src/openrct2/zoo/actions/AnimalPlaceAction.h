@@ -12,15 +12,12 @@
 #include "../../Identifiers.h"
 #include "../../actions/GameAction.hpp"
 #include "../../object/ObjectTypes.h"
+#include "../lifecycle/PopulationLimits.h"
 
 #include <cstdint>
 
 namespace OpenRCT2::Zoo
 {
-    // Hard cap on animals in a park (PLAN open question 11, performance budget).
-    constexpr uint16_t kMaxAnimalsInPark = 1000;
-    // Entity headroom kept for guests and staff, matching StaffHireNewAction.
-    constexpr uint16_t kMinFreeEntitiesForAnimal = 400;
 
     struct AnimalPlaceActionResult
     {

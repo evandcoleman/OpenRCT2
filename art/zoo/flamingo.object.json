@@ -36,6 +36,19 @@
         "bird"
       ]
     },
+    "lifecycle": {
+      "maturityDays": 150,
+      "lifespanDays": 900,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        1
+      ],
+      "breedingIntervalDays": 120,
+      "conceptionChance": 16,
+      "minBreedingWelfare": 160
+    },
     "animations": {}
   },
   "images": [],

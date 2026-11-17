@@ -70,28 +70,125 @@ namespace OpenRCT2::Zoo
             return static_cast<T>(value);
         }
 
+        void LogSectionWarning(IReadObjectContext* context, const char* section, const std::string& message)
+        {
+            context->LogWarning(ObjectError::invalidProperty, (std::string("Animal ") + section + ": " + message).c_str());
+        }
+
         void LogHabitatWarning(IReadObjectContext* context, const std::string& message)
         {
-            context->LogWarning(ObjectError::invalidProperty, ("Animal habitat: " + message).c_str());
+            LogSectionWarning(context, "habitat", message);
         }
 
         // An integer (or whole-valued number) clamped to [min, max]; `fallback` when absent or not a number.
         int64_t ReadClampedInteger(
-            IReadObjectContext* context, const json_t& habitat, const char* name, int64_t min, int64_t max, int64_t fallback)
+            IReadObjectContext* context, const json_t& object, const char* name, int64_t min, int64_t max, int64_t fallback,
+            const char* section = "habitat")
         {
-            const auto* member = FindMember(habitat, name);
+            const auto* member = FindMember(object, name);
             if (member == nullptr)
                 return fallback;
             if (!member->is_number())
             {
-                LogHabitatWarning(context, std::string("'") + name + "' is not a number; using the default.");
+                LogSectionWarning(context, section, std::string("'") + name + "' is not a number; using the default.");
                 return fallback;
             }
-            const auto value = member->is_number_integer() ? member->get<int64_t>()
-                                                           : static_cast<int64_t>(std::lround(member->get<double>()));
+            const auto number = member->is_number_integer() ? 0.0 : member->get<double>();
+            if (!member->is_number_integer() && !std::isfinite(number))
+            {
+                LogSectionWarning(context, section, std::string("'") + name + "' is not finite; using the default.");
+                return fallback;
+            }
+            const auto value = member->is_number_integer()
+                ? member->get<int64_t>()
+                : static_cast<int64_t>(std::lround(std::clamp(number, -1e15, 1e15)));
             if (value < min || value > max)
-                LogHabitatWarning(context, std::string("'") + name + "' is out of range and was clamped.");
+                LogSectionWarning(context, section, std::string("'") + name + "' is out of range and was clamped.");
             return std::clamp(value, min, max);
+        }
+
+        // Bounds of `properties.lifecycle` (D-1902): about 80 game years at most, litters of up to 8.
+        constexpr int64_t kMaxLifecycleDays = 30000;
+        constexpr int64_t kMaxGestationDays = 1000;
+        constexpr int64_t kMaxBreedingIntervalDays = 3650;
+        constexpr int64_t kMaxLitter = 8;
+        constexpr int64_t kMaxPercent = 100;
+
+        // [min, max] young per litter; the defaults when the value is not a two-integer array.
+        void ReadLitter(IReadObjectContext* context, const json_t& lifecycle, LifecycleParams& params)
+        {
+            const auto* litter = FindMember(lifecycle, "litter");
+            if (litter == nullptr)
+                return;
+            if (!litter->is_array() || litter->size() != 2 || !litter->at(0).is_number_integer()
+                || !litter->at(1).is_number_integer())
+            {
+                LogSectionWarning(context, "lifecycle", "'litter' is not [min, max]; using the default.");
+                return;
+            }
+            const auto clampLitter = [&](int64_t value) {
+                if (value < 1 || value > kMaxLitter)
+                    LogSectionWarning(context, "lifecycle", "'litter' is out of range and was clamped.");
+                return static_cast<uint8_t>(std::clamp<int64_t>(value, 1, kMaxLitter));
+            };
+            params.litterMax = clampLitter(litter->at(1).get<int64_t>());
+            params.litterMin = clampLitter(litter->at(0).get<int64_t>());
+            if (params.litterMin > params.litterMax)
+            {
+                LogSectionWarning(context, "lifecycle", "'litter' minimum is above its maximum and was lowered.");
+                params.litterMin = params.litterMax;
+            }
+        }
+
+        /**
+         * `properties.lifecycle` (M9, D-1902). Optional: a species without it neither ages nor breeds. Like the
+         * habitat block, bad values fall back to the defaults or are clamped, with a warning; the object still loads.
+         */
+        std::optional<LifecycleParams> ReadLifecycle(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto* member = FindMember(properties, "lifecycle");
+            if (member == nullptr)
+                return std::nullopt;
+            if (!member->is_object())
+            {
+                LogSectionWarning(context, "lifecycle", "'lifecycle' is not an object; the species has no lifecycle.");
+                return std::nullopt;
+            }
+            const auto& json = *member;
+            const LifecycleParams defaults;
+            LifecycleParams params;
+            const auto read = [&](const char* name, int64_t min, int64_t max, int64_t fallback) {
+                return ReadClampedInteger(context, json, name, min, max, fallback, "lifecycle");
+            };
+            params.maturityDays = static_cast<uint16_t>(read("maturityDays", 1, kMaxLifecycleDays - 1, defaults.maturityDays));
+            params.lifespanDays = static_cast<uint16_t>(read("lifespanDays", 2, kMaxLifecycleDays, defaults.lifespanDays));
+            if (params.lifespanDays <= params.maturityDays)
+            {
+                LogSectionWarning(context, "lifecycle", "'lifespanDays' is not past 'maturityDays' and was raised.");
+                params.lifespanDays = static_cast<uint16_t>(params.maturityDays + 1);
+            }
+            if (const auto* share = FindMember(json, "elderShare"); share != nullptr)
+            {
+                if (share->is_number() && std::isfinite(share->get<double>()))
+                {
+                    const auto value = share->get<double>();
+                    const auto clamped = std::clamp(value, 0.0, 1.0);
+                    if (clamped != value)
+                        LogSectionWarning(context, "lifecycle", "'elderShare' is outside 0-1 and was clamped.");
+                    params.elderPercent = static_cast<uint8_t>(std::lround(clamped * kMaxPercent));
+                }
+                else
+                {
+                    LogSectionWarning(context, "lifecycle", "'elderShare' is not a number; using the default.");
+                }
+            }
+            params.gestationDays = static_cast<uint16_t>(read("gestationDays", 1, kMaxGestationDays, defaults.gestationDays));
+            ReadLitter(context, json, params);
+            params.breedingIntervalDays = static_cast<uint16_t>(
+                read("breedingIntervalDays", 0, kMaxBreedingIntervalDays, defaults.breedingIntervalDays));
+            params.conceptionChance = static_cast<uint8_t>(read("conceptionChance", 0, 255, defaults.conceptionChance));
+            params.minBreedingWelfare = static_cast<uint8_t>(read("minBreedingWelfare", 0, 255, defaults.minBreedingWelfare));
+            return params;
         }
 
         /**
@@ -231,6 +328,7 @@ namespace OpenRCT2::Zoo
         _species.feedCostPerRation = ReadRequired<money64>(context, properties, "feedCostPerRation", 0, kMaxFeedCostPerRation);
 
         _species.habitat = ReadHabitat(context, properties);
+        _species.lifecycle = ReadLifecycle(context, properties);
         if (const auto* dung = FindMember(properties, "dungImage"); dung != nullptr)
         {
             if (dung->is_number_unsigned() && dung->get<uint64_t>() <= kMaxDungImage)

@@ -11,6 +11,7 @@
 
 #include "../../core/Money.hpp"
 #include "../../object/Object.h"
+#include "../lifecycle/Lifecycle.h"
 
 #include <array>
 #include <cstdint>
@@ -80,6 +81,8 @@ namespace OpenRCT2::Zoo
         uint8_t footprintY{ 1 };        // tiles
         HabitatPreferences habitat;
         std::optional<uint32_t> dungImage; // relative image of a dung pile (D-1408); none draws nothing
+        // `properties.lifecycle` (M9, D-1902); none: the species neither ages nor breeds.
+        std::optional<LifecycleParams> lifecycle;
     };
 
     /**

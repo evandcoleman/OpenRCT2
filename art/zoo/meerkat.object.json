@@ -36,6 +36,19 @@
         "burrower"
       ]
     },
+    "lifecycle": {
+      "maturityDays": 60,
+      "lifespanDays": 400,
+      "elderShare": 0.2,
+      "gestationDays": 25,
+      "litter": [
+        2,
+        4
+      ],
+      "breedingIntervalDays": 45,
+      "conceptionChance": 40,
+      "minBreedingWelfare": 160
+    },
     "animations": {}
   },
   "images": [],

@@ -1084,3 +1084,25 @@ Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
   tiles beyond) at zoom 0-3. It requires every pixel inside the ideal shape, more than 1 px from its outline, to be
   covered; before the fix it found 16 gap pixels at zoom 1, 3 at zoom 2 and 1 at zoom 3. The re-shot title has no
   stale pixels on its cliffs. Paths and selection outlines are overlays and keep their crops.
+
+## M9 breeding & lifecycle (D-19xx)
+
+Plan: `docs/plans/2026-11-17-zoo-m9.md`. Evan approved four calls on 2026-11-17: a compressed life pace, deaths from
+old age only, trading done as selling, and a breeding toggle per enclosure.
+
+- **D-1901 (2026-11-17): Pure lifecycle rules, a daily pass.** `zoo/lifecycle/Lifecycle.{h,cpp}` holds every rule
+  in integer maths with no game context: life stage, pen capacity, conception eligibility, the litter clamp, sale
+  value and `AdvanceLifecycleDay`, which takes one `LifeRecord` per animal and returns the records a day older plus
+  the deaths and births. Records are visited in order (the module passes entity list order), and the only
+  randomness is the injected `LifecycleRng`, drawn only for an eligible female's conception roll (and then her
+  litter size when the range is wider than one) and a newborn's sex and lifespan. Deaths are checked before
+  births, so a mother who dies on her due day loses the litter. An escaped mother carries her young until she is
+  back in a pen. Adult males sire; juveniles and elders do not breed. `kMaxAnimalsInPark` and
+  `kMinFreeEntitiesForAnimal` moved to `zoo/lifecycle/PopulationLimits.h` as the defaults of `PopulationLimits`.
+- **D-1902 (2026-11-17): `properties.lifecycle`, a compressed pace.** Optional and sanitised like the habitat block
+  (D-14xx): wrong types fall back to the defaults, values are clamped, `lifespanDays` is raised past
+  `maturityDays`, `litter` `[min, max]` has its minimum lowered to the maximum, and a block that is not an object
+  means no lifecycle. Without the block a species neither ages nor breeds (M8 behaviour). `elderShare` (0-1) is
+  stored as a whole percentage, like `foliageDensity`. Lifespans are compressed so 3 game years show births,
+  maturity and deaths: capybara 90/500 days (maturity/lifespan), meerkat 60/400, flamingo 150/900, zebra
+  180/1000, giant tortoise 400/3000. Each animal's lifespan varies by ±10 %.

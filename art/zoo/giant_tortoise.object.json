@@ -36,6 +36,19 @@
         "reptile"
       ]
     },
+    "lifecycle": {
+      "maturityDays": 400,
+      "lifespanDays": 3000,
+      "elderShare": 0.2,
+      "gestationDays": 100,
+      "litter": [
+        2,
+        5
+      ],
+      "breedingIntervalDays": 365,
+      "conceptionChance": 8,
+      "minBreedingWelfare": 160
+    },
     "animations": {}
   },
   "images": [],
