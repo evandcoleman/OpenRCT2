@@ -617,6 +617,18 @@ namespace OpenRCT2::ObjectFactory
                 }
             }
             result->SetAuthors(std::move(authorVector));
+
+            // Free-form classification labels (e.g. "water", "enrichment" for zoo scenery, D-1003).
+            std::vector<std::string> tags;
+            if (const auto jTags = jRoot.find("tags"); jTags != jRoot.end() && jTags->is_array())
+            {
+                for (const auto& jTag : *jTags)
+                {
+                    if (jTag.is_string())
+                        tags.emplace_back(jTag.get<std::string>());
+                }
+            }
+            result->SetTags(std::move(tags));
             result->SetIsCompatibilityObject(Json::GetBoolean(jRoot["isCompatibilityObject"]));
 
             ExtractSourceGames(id, jRoot, *result);

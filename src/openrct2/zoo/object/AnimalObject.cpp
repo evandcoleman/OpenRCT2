@@ -28,6 +28,9 @@ namespace OpenRCT2::Zoo
 
         constexpr int32_t kMaxAppeal = 100;
         constexpr uint8_t kMaxWalkSpeed = 2; // world units per tick (the no-teleport bound)
+        constexpr int64_t kMaxSpacePerAnimal = 64;       // tiles
+        constexpr int64_t kMaxEnrichmentWanted = 16;     // items
+        constexpr int64_t kMaxFeedCostPerRation = 10000; // £1,000 a ration
 
         void LogError(IReadObjectContext* context, const std::string& message)
         {
@@ -117,6 +120,13 @@ namespace OpenRCT2::Zoo
         _species.foodDecayPer128Ticks = ReadRequired<uint8_t>(context, properties, "foodDecayPer128Ticks", 0, 255);
         _species.mealSize = ReadRequired<uint8_t>(context, properties, "mealSize", 1, 255);
         _species.hungryThreshold = ReadRequired<uint8_t>(context, properties, "hungryThreshold", 0, 255);
+        // M4 needs (D-1002).
+        _species.thirstDecayPer128Ticks = ReadRequired<uint8_t>(context, properties, "thirstDecayPer128Ticks", 0, 255);
+        _species.drinkSize = ReadRequired<uint8_t>(context, properties, "drinkSize", 1, 255);
+        _species.thirstyThreshold = ReadRequired<uint8_t>(context, properties, "thirstyThreshold", 0, 255);
+        _species.spacePerAnimal = ReadRequired<uint8_t>(context, properties, "spacePerAnimal", 0, kMaxSpacePerAnimal);
+        _species.enrichmentWanted = ReadRequired<uint8_t>(context, properties, "enrichmentWanted", 0, kMaxEnrichmentWanted);
+        _species.feedCostPerRation = ReadRequired<money64>(context, properties, "feedCostPerRation", 0, kMaxFeedCostPerRation);
 
         const auto* footprint = FindMember(properties, "footprint");
         if (footprint != nullptr && footprint->is_array() && footprint->size() == 2 && footprint->at(0).is_number_unsigned()

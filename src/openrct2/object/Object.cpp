@@ -244,6 +244,21 @@ namespace OpenRCT2
         _authors = std::move(authors);
     }
 
+    const std::vector<std::string>& Object::GetTags() const
+    {
+        return _tags;
+    }
+
+    void Object::SetTags(std::vector<std::string>&& tags)
+    {
+        _tags = std::move(tags);
+    }
+
+    bool Object::HasTag(std::string_view tag) const
+    {
+        return std::find(_tags.begin(), _tags.end(), tag) != _tags.end();
+    }
+
     bool Object::IsCompatibilityObject() const
     {
         return _isCompatibilityObject;

@@ -64,6 +64,13 @@ TEST_F(ZooAnimalObject, ParsesCommittedCapybara)
     EXPECT_EQ(species.hungryThreshold, 96);
     EXPECT_EQ(species.footprintX, 1);
     EXPECT_EQ(species.footprintY, 1);
+    // M4 needs (D-1002).
+    EXPECT_EQ(species.thirstDecayPer128Ticks, 2);
+    EXPECT_EQ(species.drinkSize, 192);
+    EXPECT_EQ(species.thirstyThreshold, 128);
+    EXPECT_EQ(species.spacePerAnimal, 4);
+    EXPECT_EQ(species.enrichmentWanted, 1);
+    EXPECT_EQ(species.feedCostPerRation, 20);
 
     EXPECT_EQ(animal->getFrameCount(AnimalAnimation::walk), 8);
     EXPECT_EQ(animal->getFrameCount(AnimalAnimation::idle), 4);
@@ -109,6 +116,27 @@ TEST_F(ZooAnimalObject, RejectsMissingProperties)
 }
 
 // Animals move at most 2 units per tick (the no-teleport bound); faster species are clamped.
+TEST_F(ZooAnimalObject, RejectsMissingNeedProperty)
+{
+    EXPECT_EQ(LoadMutatedCapybara("no-thirst", [](json_t& root) { root["properties"].erase("thirstyThreshold"); }), nullptr);
+}
+
+TEST_F(ZooAnimalObject, ReadsRootTags)
+{
+    auto object = LoadMutatedCapybara("tags", [](json_t& root) { root["tags"] = json_t::array({ "water", "enrichment" }); });
+    ASSERT_NE(object, nullptr);
+    EXPECT_TRUE(object->HasTag("water"));
+    EXPECT_TRUE(object->HasTag("enrichment"));
+    EXPECT_FALSE(object->HasTag("food"));
+}
+
+TEST_F(ZooAnimalObject, IgnoresTagsThatAreNotStrings)
+{
+    auto object = LoadMutatedCapybara("bad-tags", [](json_t& root) { root["tags"] = json_t::array({ 3, "water" }); });
+    ASSERT_NE(object, nullptr);
+    EXPECT_EQ(object->GetTags(), std::vector<std::string>{ "water" });
+}
+
 TEST_F(ZooAnimalObject, ClampsWalkSpeedToTwo)
 {
     auto object = LoadMutatedCapybara("fast", [](json_t& root) { root["properties"]["walkSpeed"] = 9; });

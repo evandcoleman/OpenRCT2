@@ -48,6 +48,12 @@ namespace OpenRCT2::Zoo
         uint8_t foodDecayPer128Ticks{}; // fullness lost per needs update
         uint8_t mealSize{};             // fullness gained per meal
         uint8_t hungryThreshold{};      // goes to eat below this fullness
+        uint8_t thirstDecayPer128Ticks{}; // water need lost per needs update (D-1002)
+        uint8_t drinkSize{};              // water need regained per drink
+        uint8_t thirstyThreshold{};       // goes to drink below this water need
+        uint8_t spacePerAnimal{};         // enclosure tiles each animal wants (0 = no space need)
+        uint8_t enrichmentWanted{};       // enrichment items the enclosure should hold (0 = none needed)
+        money64 feedCostPerRation{};      // raw money64 paid per ration a keeper delivers
         uint8_t footprintX{ 1 };        // tiles
         uint8_t footprintY{ 1 };        // tiles
     };

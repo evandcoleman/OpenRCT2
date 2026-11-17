@@ -11,6 +11,12 @@
     "foodDecayPer128Ticks": 1,
     "mealSize": 64,
     "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 4,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 20,
     "footprint": [1, 1],
     "animations": {}
   },

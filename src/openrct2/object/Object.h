@@ -173,6 +173,7 @@ namespace OpenRCT2
         ImageTable _imageTable;
         std::vector<ObjectSourceGame> _sourceGames;
         std::vector<std::string> _authors;
+        std::vector<std::string> _tags;
         ObjectGeneration _generation{};
         bool _usesFallbackImages{};
         bool _isCompatibilityObject{};
@@ -289,6 +290,10 @@ namespace OpenRCT2
 
         const std::vector<std::string>& GetAuthors() const;
         void SetAuthors(std::vector<std::string>&& authors);
+        // Free-form labels from the JSON root "tags" array (e.g. "enrichment"), for modules to classify objects.
+        const std::vector<std::string>& GetTags() const;
+        void SetTags(std::vector<std::string>&& tags);
+        bool HasTag(std::string_view tag) const;
         const ObjectVersion& GetVersion() const
         {
             return _version;
