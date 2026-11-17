@@ -50,19 +50,19 @@ namespace OpenRCT2
             return static_cast<uint8_t>(std::clamp<int64_t>(value, 0, kMaxBarrierStrength));
         }
 
-        // Zoo fork (M10, D-2009): properties.colourSettings.defaultPrimary, a colour name, is the primary colour a
-        // scripted park builds the wall with. Absent gives black (what the builder always used); an unknown name
-        // gives black with a warning.
-        Drawing::Colour ReadDefaultPrimaryColour(IReadObjectContext* context, const json_t& properties)
+        // Zoo fork (M10, D-2009): properties.colourSettings.defaultPrimary, a colour name, is the primary colour the
+        // wall starts in. Absent gives none (the builder then places black, the scenery tool keeps its colour); an
+        // unknown name gives none with a warning.
+        std::optional<Drawing::Colour> ReadDefaultPrimaryColour(IReadObjectContext* context, const json_t& properties)
         {
             const auto settings = properties.find("colourSettings");
             if (settings == properties.end() || !settings->is_object() || !settings->contains("defaultPrimary"))
-                return Drawing::Colour::black;
+                return std::nullopt;
             const auto colour = Drawing::colourFromString(Json::GetString(settings->at("defaultPrimary")), Drawing::kColourNull);
             if (colour == Drawing::kColourNull)
             {
                 context->LogWarning(ObjectError::invalidProperty, "colourSettings.defaultPrimary is not a colour name.");
-                return Drawing::Colour::black;
+                return std::nullopt;
             }
             return colour;
         }
@@ -84,7 +84,7 @@ namespace OpenRCT2
         stream->Seek(1, STREAM_SEEK_CURRENT);
         _legacyType.scrolling_mode = stream->ReadValue<uint8_t>();
         _legacyType.barrierStrength = DefaultBarrierStrength(_legacyType.flags);
-        _legacyType.defaultPrimaryColour = Drawing::Colour::black;
+        _legacyType.defaultPrimaryColour = std::nullopt;
 
         GetStringTable().Read(context, stream, ObjectStringID::name);
 

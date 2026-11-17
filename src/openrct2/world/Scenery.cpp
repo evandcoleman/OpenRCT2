@@ -578,3 +578,13 @@ uint8_t GetSceneryTypeFromObjectType(ObjectType type)
             throw std::runtime_error("Invalid object type");
     }
 }
+
+std::optional<OpenRCT2::Drawing::Colour> SceneryDefaultPrimaryColour(const ScenerySelection& item)
+{
+    if (item.IsUndefined() || item.SceneryType != SCENERY_TYPE_WALL)
+        return std::nullopt;
+    const auto* entry = OpenRCT2::ObjectEntryManager::GetObjectEntry<WallSceneryEntry>(item.EntryIndex);
+    if (entry == nullptr || !entry->flags.has(WallSceneryFlag::hasPrimaryColour))
+        return std::nullopt;
+    return entry->defaultPrimaryColour;
+}

@@ -16,6 +16,8 @@
 #include "../localisation/StringIdType.h"
 #include "ObjectTypes.h"
 
+#include <optional>
+
 enum class CursorID : uint8_t;
 
 namespace OpenRCT2
@@ -59,8 +61,8 @@ namespace OpenRCT2
         // How strong a barrier the wall is for module simulations (zoo: which animals it holds in).
         // 0 = no barrier. Objects without the property get 1, or 0 for doors.
         uint8_t barrierStrength;
-        // Zoo fork (M10, D-2009): the primary colour a scripted park builds this wall with, from
-        // properties.colourSettings.defaultPrimary; black when absent.
-        Drawing::Colour defaultPrimaryColour;
+        // Zoo fork (M10, D-2009, D-2015): the primary colour a wall starts in (the park builder places it so, the scenery
+        // tool presets it), from properties.colourSettings.defaultPrimary; nullopt when absent, as for every upstream wall.
+        std::optional<Drawing::Colour> defaultPrimaryColour;
     };
 } // namespace OpenRCT2

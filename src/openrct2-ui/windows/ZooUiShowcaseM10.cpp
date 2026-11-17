@@ -351,7 +351,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                             const auto* entry = wall->getEntry();
                             if (entry == nullptr || !entry->flags.has(WallSceneryFlag::hasPrimaryColour))
                                 continue;
-                            const auto want = alternative ? kAlternativeColour : entry->defaultPrimaryColour;
+                            const auto want = alternative ? kAlternativeColour
+                                                          : entry->defaultPrimaryColour.value_or(Drawing::Colour::black);
                             if (wall->getPrimaryColour() != want)
                                 violation("fences", "wall at " + std::to_string(x) + "," + std::to_string(y) + " has colour "
                                               + std::to_string(EnumValue(wall->getPrimaryColour())));

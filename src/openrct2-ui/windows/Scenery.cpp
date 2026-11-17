@@ -946,6 +946,14 @@ namespace OpenRCT2::Ui::Windows
             }
         }
 
+        // Zoo fork (D-2015): a zoo fence starts in its object's default colour, which the player can still change.
+        // Upstream objects have none and keep the tool's colour.
+        static void presetDefaultColour(const ScenerySelection& scenery)
+        {
+            if (const auto colour = SceneryDefaultPrimaryColour(scenery))
+                _sceneryPrimaryColour = *colour;
+        }
+
         void setSelectedItem(
             const ScenerySelection& scenery, const std::optional<Colour> primary, const std::optional<Colour> secondary,
             const std::optional<Colour> tertiary, const std::optional<uint8_t> rotation)
@@ -962,6 +970,10 @@ namespace OpenRCT2::Ui::Windows
             if (primary.has_value())
             {
                 _sceneryPrimaryColour = primary.value();
+            }
+            else
+            {
+                presetDefaultColour(scenery);
             }
             if (secondary.has_value())
             {
@@ -1520,6 +1532,7 @@ namespace OpenRCT2::Ui::Windows
                 _filteredSceneryTab.Entries.pop_front();
             }
             SetSelectedScenery(_activeTabIndex, scenery);
+            presetDefaultColour(scenery);
 
             _sceneryPaintEnabled = false;
             gWindowSceneryEyedropperEnabled = false;

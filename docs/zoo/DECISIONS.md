@@ -1409,3 +1409,14 @@ are decisions made while building.
   sit in the sim registry next to the tested ones); shipping a showcase `.park` (a binary that drifts with every
   format change); per-fence alternative colours (harder to compare). — why: the scene is code that runs on today's
   objects, and the walk fails when what it should show is missing.
+- **D-2015 (2026-11-17): M10 review: the scenery tool starts a zoo fence in its default colour; accepted risks.** The
+  review found that a fence placed with the scenery tool took the tool's colour (bordeaux red by default) instead of
+  the object's `colourSettings.defaultPrimary`, which only the park builder read. `WallSceneryEntry::defaultPrimaryColour`
+  is now optional (none when the property is absent, as for every upstream wall), and `SceneryDefaultPrimaryColour`
+  gives a selection's starting colour: a recolourable wall's default, otherwise none. The scenery window applies it
+  when the player picks an item, and in `setSelectedItem` when no colour is passed (the eyedropper passes the picked
+  element's colour, which still wins). The player can change it afterwards; upstream walls keep today's behaviour.
+  Accepted risks, not fixed: (1) dev saves made before M10 store colour byte 0 on wood, steel and gate fences, which now
+  have masks, so they draw black there; the fork is unreleased, so only dev builds have such saves. (2) A third-party
+  object PNG's `"zoom"` field is now honoured as an in-table offset (D-2004), bounds-checked; the worst case is a
+  wrong-looking zoomed sprite on that object.

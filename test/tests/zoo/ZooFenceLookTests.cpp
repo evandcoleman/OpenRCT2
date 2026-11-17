@@ -19,10 +19,12 @@
 #include <openrct2/object/WallObject.h>
 #include <openrct2/object/WallSceneryEntry.h>
 #include <openrct2/scenes/title/TitleSequence.h>
+#include <openrct2/world/Scenery.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/WallElement.h>
 #include <openrct2/zoo/scenario/StarterScenarios.h>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -72,7 +74,7 @@ protected:
                         || !entry->flags.has(WallSceneryFlag::hasPrimaryColour))
                         continue;
                     look.recolourable++;
-                    if (wall->getPrimaryColour() != entry->defaultPrimaryColour)
+                    if (std::optional(wall->getPrimaryColour()) != entry->defaultPrimaryColour)
                         look.mismatches.push_back(
                             std::string(object->GetIdentifier()) + " at (" + std::to_string(x) + ", " + std::to_string(y)
                             + ") stores colour " + std::to_string(EnumValue(wall->getPrimaryColour())));
@@ -108,4 +110,21 @@ TEST_F(ZooFence, ShippedParksKeepFenceLook)
         ASSERT_TRUE(context->LoadParkFromStream(handle->Stream.get(), handle->HintPath));
         expectDefaultLook("title park " + std::to_string(i));
     }
+}
+
+// Review fix (D-2015): selecting a zoo fence in the scenery window presets its default colour; an upstream wall, a
+// fence without a mask, other scenery and no selection leave the tool's colour alone.
+TEST_F(ZooFence, SceneryToolStartsAZooFenceInItsDefaultColour)
+{
+    auto& objectManager = context->GetObjectManager();
+    const auto select = [&](uint8_t type, std::string_view id) {
+        EXPECT_NE(objectManager.LoadObject(id), nullptr) << id;
+        return ScenerySelection{ type, objectManager.GetLoadedObjectEntryIndex(id) };
+    };
+    EXPECT_EQ(SceneryDefaultPrimaryColour(select(SCENERY_TYPE_WALL, "zoo.wall.fence_wood")), Drawing::Colour::saturatedBrown);
+    EXPECT_EQ(SceneryDefaultPrimaryColour(select(SCENERY_TYPE_WALL, "zoo.wall.fence_steel")), Drawing::Colour::grey);
+    EXPECT_EQ(SceneryDefaultPrimaryColour(select(SCENERY_TYPE_WALL, "zoo.wall.fence_stone")), std::nullopt);
+    EXPECT_EQ(SceneryDefaultPrimaryColour(select(SCENERY_TYPE_WALL, "rct2.scenery_wall.wfw1")), std::nullopt);
+    EXPECT_EQ(SceneryDefaultPrimaryColour(select(SCENERY_TYPE_SMALL, "zoo.scenery_small.bush")), std::nullopt);
+    EXPECT_EQ(SceneryDefaultPrimaryColour(ScenerySelection{}), std::nullopt);
 }

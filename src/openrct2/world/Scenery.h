@@ -10,8 +10,10 @@
 #pragma once
 
 #include "../core/Money.hpp"
+#include "../drawing/Colour.h"
 #include "ScenerySelection.h"
 
+#include <optional>
 #include <vector>
 
 struct CoordsXY;
@@ -87,4 +89,8 @@ void SetSceneryItemRestricted(const ScenerySelection& item, bool on);
 bool ObjectTypeCanBeRestricted(OpenRCT2::ObjectType objectType);
 
 OpenRCT2::ObjectType GetObjectTypeFromSceneryType(uint8_t type);
+
+// Zoo fork (D-2015): the primary colour the scenery tool presets when `item` is selected: a recolourable wall's
+// colourSettings.defaultPrimary. nullopt for anything else (every upstream object), which keeps the tool's colour.
+std::optional<OpenRCT2::Drawing::Colour> SceneryDefaultPrimaryColour(const ScenerySelection& item);
 uint8_t GetSceneryTypeFromObjectType(OpenRCT2::ObjectType type);

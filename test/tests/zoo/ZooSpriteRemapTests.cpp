@@ -262,7 +262,8 @@ TEST_F(ZooSpriteRemap, FenceRecolours)
         ASSERT_NE(entry, nullptr);
         EXPECT_EQ(entry->flags.has(WallSceneryFlag::hasPrimaryColour), fence.recolourable);
         if (fence.recolourable)
-            EXPECT_NE(entry->defaultPrimaryColour, Drawing::Colour::black) << "a default colour that keeps the look";
+            EXPECT_NE(entry->defaultPrimaryColour.value_or(Drawing::Colour::black), Drawing::Colour::black)
+                << "a default colour that keeps the look";
         const auto base = loaded.object->GetBaseImageId();
         const auto count = loaded.object->GetImageTable().GetCount();
         ASSERT_GT(count, 0u);

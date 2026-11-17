@@ -153,11 +153,11 @@ TEST_F(ZooWallBarrierStrength, DefaultPrimaryColourComesFromColourSettings)
     EXPECT_EQ(colourOf(wood), Drawing::Colour::saturatedBrown);
     const auto absent = LoadMutated("zoo.wall.fence_wood", "no-colour", [](json_t& p) { p.erase("colourSettings"); });
     ASSERT_NE(absent, nullptr);
-    EXPECT_EQ(colourOf(absent), Drawing::Colour::black) << "absent keeps what the builder always placed";
+    EXPECT_EQ(colourOf(absent), std::nullopt) << "absent: no default, as for every upstream wall";
     const auto unknown = LoadMutated(
         "zoo.wall.fence_wood", "bad-colour", [](json_t& p) { p["colourSettings"]["defaultPrimary"] = "not_a_colour"; });
     ASSERT_NE(unknown, nullptr);
-    EXPECT_EQ(colourOf(unknown), Drawing::Colour::black);
+    EXPECT_EQ(colourOf(unknown), std::nullopt);
 }
 
 TEST_F(ZooWallBarrierStrength, WallsWithoutAStrengthKeepTheM1Rule)

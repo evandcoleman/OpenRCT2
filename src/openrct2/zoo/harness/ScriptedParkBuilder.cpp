@@ -356,7 +356,8 @@ namespace OpenRCT2::Zoo
         const auto wallIndex = objectManager.GetLoadedObjectEntryIndex(wallObject);
         // The wall's default colour (M10, D-2009), so a recolourable fence keeps its look; black for any other wall.
         const auto* wallEntry = OpenRCT2::ObjectEntryManager::GetObjectEntry<WallSceneryEntry>(wallIndex);
-        const auto primary = wallEntry != nullptr ? wallEntry->defaultPrimaryColour : Drawing::Colour::black;
+        const auto primary = wallEntry != nullptr ? wallEntry->defaultPrimaryColour.value_or(Drawing::Colour::black)
+                                                  : Drawing::Colour::black;
         execute(
             GameActions::WallPlaceAction(
                 wallIndex, { tile.toCoordsXY(), z }, edge, primary, Drawing::Colour::black, Drawing::Colour::black),
