@@ -295,3 +295,28 @@ TEST_F(ZooUpstreamParity, RideCreateUnchanged)
     EXPECT_GT(std::count(upstream.begin(), upstream.end(), GameActions::Status::ok), 1);
     EXPECT_EQ(withZooModule, upstream);
 }
+
+// D-1808: re-populating research in the editor adds module items after upstream's loops, with no RNG, so a park
+// without species gets exactly upstream's lists and RNG state.
+TEST_F(ZooUpstreamParity, EditorPopulateUnchanged)
+{
+    const auto populate = [this]() -> std::optional<ResearchOutcome> {
+        if (!loadEverythingPark())
+            return std::nullopt;
+        seed();
+        ResearchPopulateListRandom();
+        auto& gs = gameState();
+        return ResearchOutcome{ ResearchList(gs.researchItemsInvented), ResearchList(gs.researchItemsUninvented),
+                                gs.researchProgressStage, gs.researchProgress, ScenarioRandState().s0,
+                                ScenarioRandState().s1 };
+    };
+    const auto withZooModule = populate();
+    ASSERT_TRUE(withZooModule.has_value()) << "could not load EverythingPark.park";
+
+    useNoModules();
+    const auto upstream = populate();
+    ASSERT_TRUE(upstream.has_value()) << "could not load EverythingPark.park";
+
+    EXPECT_FALSE(upstream->invented.empty());
+    EXPECT_EQ(*withZooModule, *upstream);
+}

@@ -36,6 +36,7 @@
 #include "../../ride/RideManager.hpp"
 #include "../../ride/TrainManager.h"
 #include "../../ride/Vehicle.h"
+#include "../../sim/SimModule.h"
 #include "../../windows/Intent.h"
 #include "../../world/Footpath.h"
 #include "../../world/Map.h"
@@ -592,7 +593,14 @@ namespace OpenRCT2::Editor
                     break;
                 }
                 default:
+                {
+                    // A module's items (a species, D-1808): its entry type and the object's index. Without this the
+                    // item outlives its object and names whatever object takes the slot next (D-1715).
+                    const auto* provider = GetContext()->GetSimModules().research().forObjectType(obj->GetObjectType());
+                    if (provider != nullptr)
+                        ResearchRemove(ResearchItem(provider->entryType(), entryIndex, 0, provider->category(), 0));
                     break;
+                }
             }
         }
     }

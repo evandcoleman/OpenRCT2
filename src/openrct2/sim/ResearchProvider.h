@@ -68,6 +68,12 @@ namespace OpenRCT2::Sim
             return _providers.empty();
         }
 
+        // Every provider, in registration order.
+        [[nodiscard]] const std::vector<const IResearchEntryProvider*>& all() const
+        {
+            return _providers;
+        }
+
     private:
         std::vector<const IResearchEntryProvider*> _providers;
     };

@@ -24,6 +24,7 @@
 #include "../localisation/StringIds.h"
 #include "../object/ObjectEntryManager.h"
 #include "../object/ObjectLimits.h"
+#include "../object/ObjectList.h"
 #include "../object/SceneryGroupEntry.h"
 #include "../profiling/Profiling.h"
 #include "../ride/Ride.h"
@@ -38,6 +39,7 @@
 #include "../world/Scenery.h"
 #include "NewsItem.h"
 
+#include <algorithm>
 #include <iterator>
 
 using namespace OpenRCT2;
@@ -492,9 +494,38 @@ void ResearchInsert(ResearchItem&& item, bool researched)
  *
  *  rct2: 0x00685675
  */
+// After upstream's loops (D-1808): every loaded object a module researches is added with no random draw. One the
+// editor had left uninvented stays uninvented; any other (new) one starts invented.
+static void ResearchAddModuleItems(GameState_t& gameState, const std::vector<ResearchItem>& wasUninvented)
+{
+    auto* context = GetContext();
+    if (context == nullptr)
+        return;
+    bool added = false;
+    for (const auto* provider : context->GetSimModules().research().all())
+    {
+        for (size_t i = 0; i < getObjectTypeLimit(provider->objectType()); i++)
+        {
+            const auto index = static_cast<ObjectEntryIndex>(i);
+            if (!provider->exists(index))
+                continue;
+            auto item = ResearchItem(provider->entryType(), index, 0, provider->category(), 0);
+            const bool uninvented = std::find(wasUninvented.begin(), wasUninvented.end(), item) != wasUninvented.end();
+            ResearchInsert(std::move(item), !uninvented);
+            added = true;
+        }
+    }
+    if (added)
+        gameState.researchPriorities |= EnumToFlag(ResearchCategory::module);
+}
+
 void ResearchPopulateListRandom()
 {
     auto& gameState = getGameState();
+    std::vector<ResearchItem> moduleUninvented;
+    std::copy_if(
+        gameState.researchItemsUninvented.begin(), gameState.researchItemsUninvented.end(),
+        std::back_inserter(moduleUninvented), [](const ResearchItem& item) { return ModuleResearchFor(item.type) != nullptr; });
     ResearchResetItems(gameState);
 
     // Rides
@@ -529,6 +560,8 @@ void ResearchPopulateListRandom()
         int32_t researched = (ScenarioRand() & 0xFF) > 85;
         ResearchInsertSceneryGroupEntry(i, researched);
     }
+
+    ResearchAddModuleItems(gameState, moduleUninvented);
 }
 
 bool ResearchInsertRideEntry(ride_type_t rideType, ObjectEntryIndex entryIndex, ResearchCategory category, bool researched)
