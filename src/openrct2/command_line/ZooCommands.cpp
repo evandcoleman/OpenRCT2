@@ -15,6 +15,7 @@
 #include "../entity/EntityRegistry.h"
 #include "../scenario/Scenario.h"
 #include "../zoo/MinimalPark.h"
+#include "../zoo/harness/DemoPark.h"
 #include "CommandLine.hpp"
 
 #include <memory>
@@ -25,15 +26,18 @@ namespace OpenRCT2
 {
     // clang-format off
     static ExitCode HandleZooNewPark(CommandLineArgEnumerator* argEnumerator);
+    static ExitCode HandleZooDemoPark(CommandLineArgEnumerator* argEnumerator);
 
     const CommandLineCommand CommandLine::kZooCommands[]{
         DefineCommand("newpark", "<output park> <ticks>", kNoOptions, HandleZooNewPark),
+        DefineCommand("demopark", "<output park> <ticks>", kNoOptions, HandleZooDemoPark),
         kCommandTableEnd
     };
     // clang-format on
 
-    // Builds a blank park headless (no RCT2 data, no graphics), advances it and saves it.
-    static ExitCode HandleZooNewPark(CommandLineArgEnumerator* argEnumerator)
+    // Builds a park headless (no RCT2 data, no graphics) with `build`, advances it and saves it.
+    template<typename BuildFn>
+    static ExitCode BuildAndSavePark(CommandLineArgEnumerator* argEnumerator, BuildFn&& build)
     {
         const utf8* outputPath;
         if (!argEnumerator->TryPopString(&outputPath))
@@ -60,13 +64,8 @@ namespace OpenRCT2
         }
 
         auto& gameState = getGameState();
-        auto result = Zoo::CreateMinimalPark(*context, gameState, {});
-        if (!result.success)
-        {
-            Console::Error::WriteLine("Failed to create park: %s", result.error.c_str());
+        if (!build(*context, gameState))
             return ExitCode::fail;
-        }
-        Console::WriteLine("Created %dx%d park with %zu path tiles", gameState.mapSize.x, gameState.mapSize.y, result.pathTiles.size());
 
         for (int32_t i = 0; i < ticks; i++)
         {
@@ -83,5 +82,35 @@ namespace OpenRCT2
         }
         Console::WriteLine("Saved %s", outputPath);
         return ExitCode::ok;
+    }
+
+    static ExitCode HandleZooNewPark(CommandLineArgEnumerator* argEnumerator)
+    {
+        return BuildAndSavePark(argEnumerator, [](IContext& context, GameState_t& gameState) {
+            auto result = Zoo::CreateMinimalPark(context, gameState, {});
+            if (!result.success)
+            {
+                Console::Error::WriteLine("Failed to create park: %s", result.error.c_str());
+                return false;
+            }
+            Console::WriteLine(
+                "Created %dx%d park with %zu path tiles", gameState.mapSize.x, gameState.mapSize.y, result.pathTiles.size());
+            return true;
+        });
+    }
+
+    // A small open zoo with an enclosure, animals and staff; guests arrive while the ticks run.
+    static ExitCode HandleZooDemoPark(CommandLineArgEnumerator* argEnumerator)
+    {
+        return BuildAndSavePark(argEnumerator, [](IContext& context, GameState_t& gameState) {
+            auto result = Zoo::CreateDemoPark(context, gameState);
+            if (!result.success)
+            {
+                Console::Error::WriteLine("Failed to create demo park: %s", result.error.c_str());
+                return false;
+            }
+            Console::WriteLine("Created demo zoo with %d animals and %d staff", result.animals, result.staff);
+            return true;
+        });
     }
 } // namespace OpenRCT2
