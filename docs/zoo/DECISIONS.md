@@ -1227,3 +1227,20 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   save, so the starter scenarios and the title sequence are regenerated. The full-length runs win again on days
   245, 490 and 490 with no violations. Players still cannot restock a starter park after year 2; that stays
   with the D-1912 balance follow-up.
+- **D-1914 (2026-11-17): Risks accepted from the M9 review.** The fresh-context review of 49f556eaf1..e17a65ee7d
+  found one P1. Plugins calling `animalplace` without `sex` failed; this was fixed in 039830e24b, where a missing
+  `sex` now means auto. The findings below are under the P0/P1 bar and are accepted as they stand.
+  (1) Deaths are removed before births, and freed entity ids are reused lowest first. A newborn can therefore
+  take the id of an animal that died the same day, and an open animal window or a plugin holding that id
+  switches to the newborn. This needs that coincidence on the same day, and the only effect is what is
+  displayed.
+  (2) When a pen splits, the new region starts with breeding on (`EnclosureRegistry.cpp:168`) even if the parent
+  pen had breeding off. The player can switch it off again. This belongs with the general work on carrying
+  pen state across splits.
+  (3) `ApplyLifecycle` does not require `lifespanDays >= ageDays`, so a hand-edited save can kill animals on day
+  one. Only a tampered file can trigger it.
+  (4) If a litter finds no room at birth, it is lost without a news item and the mother still serves her full
+  cooldown. Conception already reserves space for the largest litter, so this needs the pen or the park to fill
+  up during the pregnancy. A news item is a follow-up for the M10/balance work.
+  (5) In a pen with several species, the headcount includes all of them, but capacity uses only the mother's
+  `spacePerAnimal`. This only makes conception stricter than it should be, never looser.
