@@ -1,0 +1,14 @@
+{
+  "asset": "zookeeper",
+  "kind": "peep",
+  "renderSize": [128, 128],
+  "footprintTiles": [1, 1],
+  "anchorWorld": [0, 0, 0],
+  "animations": {
+    "walking":       { "frames": 8 },
+    "watchRide":     { "frames": 4 },
+    "drowning":      { "frames": 4 },
+    "staffWatering": { "frames": 4 },
+    "hanging":       { "frames": 4, "directions": 1, "facing": 2 }
+  }
+}

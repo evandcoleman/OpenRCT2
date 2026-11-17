@@ -1,0 +1,228 @@
+"""Render sprite frames for one asset to RGBA PNGs plus manifest.json.
+
+  Blender -b <asset>.blend -P tools/zoo-art/render_sprites.py -- --spec art/zoo/<asset>.sprite.json --out build/zoo-art/<asset>/
+  Blender -b -P tools/zoo-art/render_sprites.py -- --calibrate --out build/zoo-art/_calibration/
+
+Camera (PLAN 5.1, D-115): orthographic, elevation 30 deg, fixed azimuth so that rotation-0 game axes
+project to x -> (-1,+1/2), y -> (+1,+1/2) px/unit. The model's Z is scaled by sqrt(2/3) so one z
+unit = 1 px. View d (image index offset d) shows the model facing engine direction d
+(0=-x, 1=+y, 2=+x, 3=-y): the model is yawed by -90*d degrees about Z while the camera stays fixed
+(equivalent to PLAN's rotating camera, and exactly how the engine indexes sprites by direction).
+"""
+import argparse
+import importlib
+import json
+import math
+import os
+import sys
+
+import bpy
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import zoo_common as zc  # noqa: E402
+
+Z_SCALE = math.sqrt(2.0 / 3.0)
+CAMERA_ELEVATION_DEG = 30.0
+CAMERA_AZIMUTH_DEG = 135.0  # view direction (-1,-1) in the x,y plane: +x/+y toward the viewer
+
+
+def parse_args():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--spec")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--calibrate", action="store_true")
+    return ap.parse_args(argv)
+
+
+def setup_scene(size, flat):
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.render.resolution_x, sc.render.resolution_y = size
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = True
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.render.image_settings.color_depth = "8"
+    sc.render.filter_size = 0.0
+    sc.display.render_aa = "OFF"
+    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.look = "None"
+    sc.display_settings.display_device = "sRGB"
+    shading = sc.display.shading
+    shading.light = "FLAT" if flat else "STUDIO"
+    shading.color_type = "MATERIAL"
+    shading.show_cavity = False
+    shading.show_shadows = False
+    shading.show_object_outline = False
+    shading.show_specular_highlight = False
+    shading.background_type = "THEME"
+    return sc
+
+
+def make_camera(size_px):
+    cam_data = bpy.data.cameras.new("zoo_cam")
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = max(size_px) * math.sqrt(2.0) / 64.0  # = W / (64/sqrt2 px per BU)
+    cam_data.clip_start, cam_data.clip_end = 0.01, 100.0
+    cam = bpy.data.objects.new("zoo_cam", cam_data)
+    bpy.context.scene.collection.objects.link(cam)
+    bpy.context.scene.camera = cam
+    return cam
+
+
+def aim_camera(cam, look_at_bu):
+    el, az = math.radians(CAMERA_ELEVATION_DEG), math.radians(CAMERA_AZIMUTH_DEG)
+    cam.rotation_euler = (math.radians(90.0 - CAMERA_ELEVATION_DEG), 0.0, az)
+    # view direction of a camera with euler (90-el, 0, az): (-sin(az)*cos(el), cos(az)*cos(el), -sin(el))
+    d = (-math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), -math.sin(el))
+    dist = 20.0
+    cam.location = (look_at_bu[0] - d[0] * dist, look_at_bu[1] - d[1] * dist, look_at_bu[2] - d[2] * dist)
+
+
+def build_rig(model_root):
+    zs = bpy.data.objects.new("ZSCALE", None)
+    yaw = bpy.data.objects.new("YAW", None)
+    for o in (zs, yaw):
+        bpy.context.scene.collection.objects.link(o)
+    zs.scale = (1.0, 1.0, Z_SCALE)
+    yaw.parent = zs
+    model_root.parent = yaw
+    return zs, yaw
+
+
+def render_to(path):
+    bpy.context.scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def set_marker_visible(marker, visible, others):
+    marker.hide_render = not visible
+    for o in others:
+        o.hide_render = visible
+
+
+def make_marker(tiles):
+    """Flat 1-tile (or w x h) quad at z=0 centred on the origin, flat red."""
+    hx, hy = tiles[0] * 0.5, tiles[1] * 0.5
+    mesh = bpy.data.meshes.new("marker")
+    mesh.from_pydata([(-hx, -hy, 0), (hx, -hy, 0), (hx, hy, 0), (-hx, hy, 0)], [], [(0, 1, 2, 3)])
+    obj = bpy.data.objects.new("marker", mesh)
+    mat = bpy.data.materials.new("marker_mat")
+    mat.diffuse_color = (1, 0, 0, 1)
+    mesh.materials.append(mat)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def run_calibration(out):
+    """Render a 1x1x1-tile cube (32 units tall) with a red top and blue sides."""
+    size = (128, 128)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = setup_scene(size, flat=True)
+    cam = make_camera(size)
+    aim_camera(cam, (0, 0, 0))
+    root = zoo_root = bpy.data.objects.new("MODEL", None)
+    bpy.context.scene.collection.objects.link(root)
+    zs, yaw = build_rig(root)
+    mesh = bpy.data.meshes.new("cube")
+    v = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0),
+         (-0.5, -0.5, 1), (0.5, -0.5, 1), (0.5, 0.5, 1), (-0.5, 0.5, 1)]
+    f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    mesh.from_pydata(v, [], f)
+    red = bpy.data.materials.new("red"); red.diffuse_color = (1, 0, 0, 1)
+    blue = bpy.data.materials.new("blue"); blue.diffuse_color = (0, 0, 1, 1)
+    mesh.materials.append(red); mesh.materials.append(blue)
+    for i, p in enumerate(mesh.polygons):
+        p.material_index = 0 if i == 1 else 1
+    cube = bpy.data.objects.new("cube", mesh)
+    bpy.context.scene.collection.objects.link(cube)
+    cube.parent = root
+    root.scale = (1.0, 1.0, 1.0)
+    os.makedirs(out, exist_ok=True)
+    render_to(os.path.join(out, "cube.png"))
+    manifest = {"kind": "calibration", "renderSize": list(size), "anchor": [size[0] // 2, size[1] // 2],
+                "cube": "cube.png"}
+    with open(os.path.join(out, "manifest.json"), "w") as fh:
+        json.dump(manifest, fh, indent=2)
+    print("calibration cube rendered")
+
+
+def load_model_objects():
+    return {o.name: o for o in bpy.data.objects}
+
+
+def run_asset(spec_path, out):
+    spec = json.load(open(spec_path))
+    name = spec["asset"]
+    size = tuple(spec["renderSize"])
+    anchor_px = (size[0] // 2, size[1] // 2)
+    tiles = tuple(spec.get("footprintTiles", (1, 1)))
+    module = importlib.import_module(f"models.{name}")
+    objs = load_model_objects()
+    root = objs["MODEL"]
+    sc = setup_scene(size, flat=False)
+    cam = make_camera(size)
+    zs, yaw = build_rig(root)
+    os.makedirs(out, exist_ok=True)
+    dirs = spec.get("directions", 4)
+    manifest = {"asset": name, "kind": spec["kind"], "renderSize": list(size), "anchorPx": list(anchor_px),
+                "footprintTiles": list(tiles), "images": [], "markers": []}
+    model_objs = [o for o in bpy.data.objects if o.name not in ("ZSCALE", "YAW", "zoo_cam")]
+
+    # footprint-marker pass: only the marker visible, per view
+    marker = make_marker(tiles)
+    marker.parent = zs
+    for o in model_objs:
+        o.hide_render = True
+    marker.hide_render = False
+    anchors = {a["name"]: a for a in spec.get("variants", [])} if spec["kind"] == "wall" else {}
+    marker_anchor_worlds = [tuple(spec.get("anchorWorld", (0, 0, 0)))] if not anchors else [
+        (*zc.tile_local_to_centered(*a["anchorTile"]), 0.0) for a in anchors.values()]
+    for mi, aw in enumerate(marker_anchor_worlds):
+        aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
+        fname = f"marker_{mi}.png"
+        render_to(os.path.join(out, fname))
+        manifest["markers"].append({"file": fname, "anchorWorld": list(aw)})
+    marker.hide_render = True
+    for o in model_objs:
+        o.hide_render = False
+
+    # sprite passes
+    if spec["kind"] == "wall":
+        for vi, (vname, v) in enumerate(anchors.items()):
+            aw = (*zc.tile_local_to_centered(*v["anchorTile"]), 0.0)
+            aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
+            module.pose(objs, vname, 0, 1)
+            fname = f"{vname}.png"
+            render_to(os.path.join(out, fname))
+            manifest["images"].append({"file": fname, "anim": vname, "frame": 0, "dir": 0,
+                                       "anchorWorld": list(aw), "marker": vi})
+    else:
+        aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
+        aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
+        for anim, a in spec["animations"].items():
+            for frame in range(a["frames"]):
+                module.pose(objs, anim, frame, a["frames"])
+                for d in range(a.get("directions", dirs)):
+                    yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * (a.get("facing", d))))
+                    fname = f"{anim}_f{frame:02d}_d{d}.png"
+                    render_to(os.path.join(out, fname))
+                    manifest["images"].append({"file": fname, "anim": anim, "frame": frame, "dir": d,
+                                               "anchorWorld": list(aw), "marker": 0})
+    manifest["zScale"] = Z_SCALE
+    with open(os.path.join(out, "manifest.json"), "w") as fh:
+        json.dump(manifest, fh, indent=2)
+    print(f"rendered {len(manifest['images'])} images for {name}")
+
+
+def main():
+    args = parse_args()
+    if args.calibrate:
+        run_calibration(args.out)
+    else:
+        run_asset(args.spec, args.out)
+
+
+main()

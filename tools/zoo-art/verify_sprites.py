@@ -1,0 +1,205 @@
+"""Absolute sprite verification (PLAN 5.4, D-116). Stdlib only; run with `python3 -I`.
+
+  python3 -I tools/zoo-art/verify_sprites.py --calibrate          # render + check the 1-tile cube
+  python3 -I tools/zoo-art/verify_sprites.py build/zoo-art/*/manifest.json
+
+Every check compares measured pixels against ground truth computed analytically from the engine's
+projection (zoo_common.project), never against another sprite. Exit status 1 on any failure.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import zoo_common as zc  # noqa: E402
+
+BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
+TOL = 1.0  # px
+CENTROID_STEP_MAX = {"walk": 3.0, "walking": 3.0}  # anything else: <= 1 px
+FAILURES = []
+
+
+def check(ok, message):
+    if not ok:
+        FAILURES.append(message)
+        print(f"FAIL {message}")
+    return ok
+
+
+def near(a, b, tol=TOL):
+    return abs(a - b) <= tol
+
+
+def is_red(p):
+    return p[3] >= zc.ALPHA_OPAQUE_MIN and p[0] > 200 and p[1] < 60 and p[2] < 60
+
+
+def is_blue(p):
+    return p[3] >= zc.ALPHA_OPAQUE_MIN and p[2] > 200 and p[0] < 60 and p[1] < 60
+
+
+def bbox_where(w, h, rows, pred):
+    x0, y0, x1, y1 = w, h, -1, -1
+    for y in range(h):
+        for x in range(w):
+            if pred(rows[y][x * 4:x * 4 + 4]):
+                x0, x1, y0, y1 = min(x0, x), max(x1, x), min(y0, y), max(y1, y)
+    return None if x1 < 0 else (x0, y0, x1, y1)
+
+
+def check_calibration(cube_png):
+    """Cube 32x32x32 units centred on the origin: top face is a 64x32 diamond, vertical edges 32 px."""
+    w, h, rows = zc.read_png(cube_png)
+    ax, ay = w // 2, h // 2
+    red = bbox_where(w, h, rows, is_red)
+    check(red is not None, "calibration: no red top face pixels")
+    if red is None:
+        return
+    # analytic: top face corners at z = 32 over the footprint corners
+    corners = [zc.project(cx, cy, 32.0) for cx, cy in ((-16, -16), (-16, 16), (16, 16), (16, -16))]
+    exp_x0 = ax + min(c[0] for c in corners)
+    exp_x1 = ax + max(c[0] for c in corners)
+    exp_y0 = ay + min(c[1] for c in corners)
+    exp_y1 = ay + max(c[1] for c in corners)
+    # bbox is inclusive pixel indices: continuous extent [x0, x1+1)
+    check(near(red[0], exp_x0) and near(red[2] + 1, exp_x1), f"calibration: top diamond x extent {red[0]}..{red[2] + 1} != {exp_x0}..{exp_x1}")
+    check(near(red[1], exp_y0) and near(red[3] + 1, exp_y1), f"calibration: top diamond y extent {red[1]}..{red[3] + 1} != {exp_y0}..{exp_y1}")
+    check(near(red[2] + 1 - red[0], 64, 2.0) and near(red[3] + 1 - red[1], 32, 2.0), "calibration: top face is not 64x32 (tips lose <=1 px each side to centre sampling)")
+    # vertical edges: the front corner column (x = ay centre) of the blue sides spans 32 px at x = ax - 1 / ax
+    for col in (ax - 2, ax + 1):
+        ys = [y for y in range(h) if is_blue(rows[y][col * 4:col * 4 + 4])]
+        check(bool(ys), f"calibration: no side pixels at column {col}")
+        if ys:
+            span = ys[-1] + 1 - ys[0]
+            check(near(span, 32, 2.0), f"calibration: vertical edge near column {col} spans {span} px, expected 32")
+    print(f"calibration: top diamond bbox {red}, anchor ({ax},{ay})")
+
+
+def run_calibration_render():
+    out = os.path.join("build", "zoo-art", "_calibration")
+    cmd = [BLENDER, "-b", "-P", os.path.join(HERE, "render_sprites.py"), "--", "--calibrate", "--out", out]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(res.stdout[-2000:], res.stderr[-2000:])
+        sys.exit(2)
+    return os.path.join(out, "cube.png")
+
+
+def marker_ok(manifest_dir, manifest, marker, tag):
+    """Footprint marker diamond corners must match the analytic projection relative to the anchor."""
+    w, h, rows = zc.read_png(os.path.join(manifest_dir, marker["file"]))
+    ax, ay = manifest["anchorPx"]
+    bb = zc.opaque_bbox(w, h, rows)
+    if not check(bb is not None, f"{tag}: empty footprint marker"):
+        return
+    corners = zc.footprint_corners_px((ax, ay), tuple(marker["anchorWorld"]), tuple(manifest["footprintTiles"]))
+    top, right, bottom, left = corners
+    exp = {"x0": left[0], "x1": right[0], "y0": top[1], "y1": bottom[1]}
+    got = {"x0": bb[0], "x1": bb[2] + 1, "y0": bb[1], "y1": bb[3] + 1}
+    for key in exp:
+        check(near(got[key], exp[key]), f"{tag}: marker {key} {got[key]} != analytic {exp[key]:.2f}")
+    # top / bottom vertex columns and left / right vertex rows
+    def row_extent(y):
+        xs = [x for x in range(w) if rows[y][x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN]
+        return (xs[0], xs[-1] + 1) if xs else None
+    mid = row_extent(int(round(left[1])))
+    check(mid is not None and near(mid[0], left[0]) and near(mid[1], right[0]), f"{tag}: marker mid-row extent {mid} != ({left[0]:.1f},{right[0]:.1f})")
+
+
+def sprite_checks(manifest_dir, manifest, img, tag):
+    w, h, rows = zc.read_png(os.path.join(manifest_dir, img["file"]))
+    ax, ay = manifest["anchorPx"]
+    bb = zc.opaque_bbox(w, h, rows)
+    if not check(bb is not None, f"{tag}: empty sprite"):
+        return None
+    marker = manifest["markers"][img["marker"]]
+    corners = zc.footprint_corners_px((ax, ay), tuple(marker["anchorWorld"]), tuple(manifest["footprintTiles"]))
+    check(bb[0] >= 0 and bb[1] >= 0 and bb[2] < w and bb[3] < h and
+          not (bb[0] == 0 or bb[1] == 0 or bb[2] == w - 1 or bb[3] == h - 1), f"{tag}: sprite touches the canvas edge (clipped)")
+    check(max(ax - bb[0], bb[2] + 1 - ax, ay - bb[1], bb[3] + 1 - ay) <= 100, f"{tag}: sprite exceeds the +/-100 px bounds window")
+    if manifest["kind"] in ("animal", "peep"):
+        # (b) feet on the ground: lowest opaque row == anchor row (within 1 px)
+        check(near(bb[3] + 1, ay), f"{tag}: lowest opaque row {bb[3] + 1} != anchor row {ay}")
+        # contact pixels (bottom-most opaque row) lie inside the projected footprint diamond
+        top, right, bottom, left = corners
+        cx, cy = ax, ay
+        bottom_row = bb[3]
+        for x in range(w):
+            if rows[bottom_row][x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN:
+                px, py = x + 0.5, bottom_row + 0.5
+                inside = abs(px - cx) / 32.0 + abs(py - cy) / 16.0 <= 1.0 + 1.0 / 16
+                check(inside, f"{tag}: contact pixel ({x},{bottom_row}) outside footprint diamond")
+                break
+    elif manifest["kind"] == "wall":
+        # the panel must sit on the tile edge: its lowest pixels (z=0 footprint of the panel) must lie on
+        # the edge line from the anchor tile point; edge is axis-aligned in world space.
+        aw = img["anchorWorld"]
+        along_x = img["anim"] == "panel_x"
+        p0 = (0.0, -16.0) if along_x else (-16.0, 0.0)  # centred coords of edge start relative to y or x edge
+        # edge endpoints in centred world coords
+        e0, e1 = ((-16, -16), (16, -16)) if along_x else ((-16, -16), (-16, 16))
+        a = zc.project(aw[0], aw[1], 0.0)
+        px0 = (ax + zc.project(*e0)[0] - a[0], ay + zc.project(*e0)[1] - a[1])
+        px1 = (ax + zc.project(*e1)[0] - a[0], ay + zc.project(*e1)[1] - a[1])
+        left, right = (px0, px1) if px0[0] < px1[0] else (px1, px0)
+        check(near(bb[0], left[0], 2.0) and near(bb[2] + 1, right[0], 2.0), f"{tag}: panel x extent {bb[0]}..{bb[2] + 1} != edge {left[0]:.1f}..{right[0]:.1f}")
+        # lowest opaque pixel sits on the edge line (+ panel thickness of 2 units ~ 1px)
+        low_x = max(range(w), key=lambda x: -1 if rows[bb[3]][x * 4 + 3] < zc.ALPHA_OPAQUE_MIN else 1)
+        check(near(bb[3] + 1, max(left[1], right[1]) + 1.0, 1.5), f"{tag}: panel lowest row {bb[3] + 1} != edge bottom {max(left[1], right[1]):.1f}")
+    # weighted centroid, anchor relative
+    sx = sy = n = 0
+    for y, row in enumerate(rows):
+        for x in range(w):
+            if row[x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN:
+                sx += x + 0.5
+                sy += y + 0.5
+                n += 1
+    return (sx / n - ax, sy / n - ay)
+
+
+def verify_manifest(path):
+    manifest = json.load(open(path))
+    if manifest.get("kind") == "calibration":
+        check_calibration(os.path.join(os.path.dirname(path), manifest["cube"]))
+        return
+    mdir = os.path.dirname(path)
+    name = manifest["asset"]
+    for mi, marker in enumerate(manifest["markers"]):
+        marker_ok(mdir, manifest, marker, f"{name} marker{mi}")
+    track = {}
+    for img in manifest["images"]:
+        tag = f"{name}/{img['file']}"
+        c = sprite_checks(mdir, manifest, img, tag)
+        if c is not None:
+            track.setdefault((img["anim"], img["dir"]), {})[img["frame"]] = c
+    # (c) per-animation centroid stability per direction
+    for (anim, d), frames in track.items():
+        if manifest["kind"] == "wall":
+            continue
+        order = sorted(frames)
+        limit = CENTROID_STEP_MAX.get(anim, 1.0)
+        for f0, f1 in zip(order, order[1:] + order[:1]):
+            step = max(abs(frames[f0][0] - frames[f1][0]), abs(frames[f0][1] - frames[f1][1]))
+            check(step <= limit, f"{name}/{anim} dir{d}: centroid jumps {step:.2f}px between frames {f0}->{f1} (limit {limit})")
+    print(f"{name}: {len(manifest['images'])} images, {len(manifest['markers'])} markers checked")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("manifests", nargs="*")
+    args = ap.parse_args()
+    if args.calibrate:
+        check_calibration(run_calibration_render())
+    for m in args.manifests:
+        verify_manifest(m)
+    if FAILURES:
+        print(f"{len(FAILURES)} check(s) failed")
+        sys.exit(1)
+    print("OK")
+
+
+main()
