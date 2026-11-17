@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <array>
 #include <string>
 #include <string_view>
 
@@ -22,6 +23,10 @@
 namespace OpenRCT2::ZooTest
 {
     constexpr std::string_view kCapybaraObjectId = "zoo.animal.capybara";
+    // Every committed species (data/zoo/objects/zoo.animal.*).
+    constexpr std::array<std::string_view, 5> kSpeciesObjectIds = {
+        kCapybaraObjectId, "zoo.animal.flamingo", "zoo.animal.giant_tortoise", "zoo.animal.meerkat", "zoo.animal.zebra",
+    };
 
     // The committed (source tree) object.json of a zoo object, as the art pipeline wrote it.
     inline std::string CommittedObjectJsonPath(std::string_view objectId)

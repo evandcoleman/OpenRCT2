@@ -140,7 +140,10 @@ TEST_F(ZooAnimalPlace, FailsWhenUnaffordable)
 TEST_F(ZooAnimalPlace, FailsForUnloadedSpecies)
 {
     buildPark();
-    auto result = run(AnimalPlaceAction(TileCoordsXY{ 5, 5 }.toCoordsXY(), static_cast<ObjectEntryIndex>(capybara + 1)));
+    // Scripted parks load every species, so step well past them.
+    constexpr ObjectEntryIndex kUnloadedOffset = 50;
+    auto result = run(
+        AnimalPlaceAction(TileCoordsXY{ 5, 5 }.toCoordsXY(), static_cast<ObjectEntryIndex>(capybara + kUnloadedOffset)));
     EXPECT_EQ(result.error, GameActions::Status::invalidParameters);
     EXPECT_EQ(animalCount(), 0u);
 }

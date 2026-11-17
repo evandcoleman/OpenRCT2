@@ -14,6 +14,7 @@
 #include "../../interface/ScreenCoords.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 namespace OpenRCT2::Zoo
@@ -64,6 +65,104 @@ namespace OpenRCT2::Zoo
                 return T{};
             }
             return static_cast<T>(value);
+        }
+
+        void LogHabitatWarning(IReadObjectContext* context, const std::string& message)
+        {
+            context->LogWarning(ObjectError::invalidProperty, ("Animal habitat: " + message).c_str());
+        }
+
+        // An integer (or whole-valued number) clamped to [min, max]; `fallback` when absent or not a number.
+        int64_t ReadClampedInteger(
+            IReadObjectContext* context, const json_t& habitat, const char* name, int64_t min, int64_t max, int64_t fallback)
+        {
+            const auto* member = FindMember(habitat, name);
+            if (member == nullptr)
+                return fallback;
+            if (!member->is_number())
+            {
+                LogHabitatWarning(context, std::string("'") + name + "' is not a number; using the default.");
+                return fallback;
+            }
+            const auto value = member->is_number_integer() ? member->get<int64_t>()
+                                                           : static_cast<int64_t>(std::lround(member->get<double>()));
+            if (value < min || value > max)
+                LogHabitatWarning(context, std::string("'") + name + "' is out of range and was clamped.");
+            return std::clamp(value, min, max);
+        }
+
+        /**
+         * `properties.habitat` (M5). Optional, unlike the M4 needs: species written before M5 load with
+         * the defaults, and bad values are clamped or dropped with a warning instead of rejecting the object.
+         * Sim state stays integral: foliageDensity (0-1) is stored as a whole percentage.
+         */
+        HabitatPreferences ReadHabitat(IReadObjectContext* context, const json_t& properties)
+        {
+            HabitatPreferences habitat;
+            const auto* member = FindMember(properties, "habitat");
+            if (member == nullptr)
+                return habitat;
+            if (!member->is_object())
+            {
+                LogHabitatWarning(context, "'habitat' is not an object; using the defaults.");
+                return habitat;
+            }
+            const auto& json = *member;
+
+            if (const auto* surface = FindMember(json, "preferredSurface"); surface != nullptr)
+            {
+                if (surface->is_string())
+                    habitat.preferredSurface = surface->get<std::string>();
+                else
+                    LogHabitatWarning(context, "'preferredSurface' is not a string; no preference.");
+            }
+
+            if (const auto* foliage = FindMember(json, "foliageDensity"); foliage != nullptr)
+            {
+                if (foliage->is_number())
+                {
+                    const auto density = foliage->get<double>();
+                    const auto clamped = std::isfinite(density) ? std::clamp(density, 0.0, 1.0) : 0.0;
+                    if (clamped != density)
+                        LogHabitatWarning(context, "'foliageDensity' is outside 0-1 and was clamped.");
+                    habitat.foliagePercent = static_cast<uint8_t>(std::lround(clamped * 100.0));
+                }
+                else
+                {
+                    LogHabitatWarning(context, "'foliageDensity' is not a number; using 0.");
+                }
+            }
+
+            if (const auto* needsWater = FindMember(json, "needsWater"); needsWater != nullptr)
+            {
+                if (needsWater->is_boolean())
+                    habitat.needsWater = needsWater->get<bool>();
+                else
+                    LogHabitatWarning(context, "'needsWater' is not a boolean; using true.");
+            }
+            habitat.needsFloodedWater = ReadClampedInteger(context, json, "waterDepth", 0, 1, 0) == 1;
+            habitat.barrierStrength = static_cast<uint8_t>(
+                ReadClampedInteger(context, json, "barrierStrength", kMinBarrierStrength, kMaxBarrierStrength, kMinBarrierStrength));
+
+            if (const auto* groups = FindMember(json, "compatibilityGroups"); groups != nullptr)
+            {
+                if (!groups->is_array())
+                    LogHabitatWarning(context, "'compatibilityGroups' is not an array; mixes with anyone.");
+                else
+                {
+                    for (const auto& group : *groups)
+                    {
+                        if (group.is_string() && !group.get<std::string>().empty())
+                            habitat.compatibilityGroups.push_back(group.get<std::string>());
+                        else
+                            LogHabitatWarning(context, "a compatibility group is not a non-empty string and was ignored.");
+                    }
+                    auto& list = habitat.compatibilityGroups;
+                    std::sort(list.begin(), list.end());
+                    list.erase(std::unique(list.begin(), list.end()), list.end());
+                }
+            }
+            return habitat;
         }
 
         bool ReadAnimation(IReadObjectContext* context, const json_t& animations, const char* name, AnimalAnimationFrames& out)
@@ -127,6 +226,8 @@ namespace OpenRCT2::Zoo
         _species.spacePerAnimal = ReadRequired<uint8_t>(context, properties, "spacePerAnimal", 0, kMaxSpacePerAnimal);
         _species.enrichmentWanted = ReadRequired<uint8_t>(context, properties, "enrichmentWanted", 0, kMaxEnrichmentWanted);
         _species.feedCostPerRation = ReadRequired<money64>(context, properties, "feedCostPerRation", 0, kMaxFeedCostPerRation);
+
+        _species.habitat = ReadHabitat(context, properties);
 
         const auto* footprint = FindMember(properties, "footprint");
         if (footprint != nullptr && footprint->is_array() && footprint->size() == 2 && footprint->at(0).is_number_unsigned()

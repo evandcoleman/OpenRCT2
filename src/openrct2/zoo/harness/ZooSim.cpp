@@ -70,7 +70,8 @@ namespace OpenRCT2::Zoo
         std::string ApplyOverride(ResolvedOverrides& out, std::string_view key, std::string_view value, bool isScripted)
         {
             const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee" || key == "troughs"
-                || key == "enrichment" || key == "penSize" || key == "openPen";
+                || key == "enrichment" || key == "penSize" || key == "openPen" || key == "foliage" || key == "ponds"
+                || key == "weakPanel";
             if (isScenarioKey && !isScripted)
                 return "--set " + std::string(key) + " only applies to scripted parks";
 
@@ -112,6 +113,19 @@ namespace OpenRCT2::Zoo
                 const auto n = ParseNumber<uint32_t>(value, 1);
                 out.scenario.openPen = n.value_or(0) == 1;
                 return n ? "" : "openPen must be 0 or 1";
+            }
+            if (key == "foliage" || key == "ponds")
+            {
+                const auto max = key == "foliage" ? kMaxFoliageItems : kMaxPonds;
+                const auto n = ParseNumber<uint32_t>(value, max);
+                (key == "foliage" ? out.scenario.foliageItems : out.scenario.ponds) = n.value_or(0);
+                return n ? "" : std::string(key) + " must be 0-" + std::to_string(max);
+            }
+            if (key == "weakPanel")
+            {
+                const auto n = ParseNumber<uint32_t>(value, 1);
+                out.scenario.weakPanel = n.value_or(0) == 1;
+                return n ? "" : "weakPanel must be 0 or 1";
             }
             if (key == "viewAttemptChance")
             {
@@ -221,6 +235,9 @@ namespace OpenRCT2::Zoo
             { "enrichment", "scripted parks: enrichment logs in the pen (0-2)" },
             { "penSize", "scripted parks: pen side length in tiles (2-5)" },
             { "openPen", "scripted parks: 1 removes a fence panel after the animals are in" },
+            { "foliage", "scripted parks: foliage scenery items spread over the pen (0-25)" },
+            { "ponds", "scripted parks: flooded tiles inside the pen (0-3)" },
+            { "weakPanel", "scripted parks: 1 swaps a fence panel for wood (strength 1) after the animals are in" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
         };
         return keys;

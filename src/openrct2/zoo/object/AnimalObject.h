@@ -13,8 +13,9 @@
 #include "../../object/Object.h"
 
 #include <array>
-#include <functional>
 #include <cstdint>
+#include <functional>
+#include <string>
 #include <vector>
 
 namespace OpenRCT2::Zoo
@@ -40,6 +41,26 @@ namespace OpenRCT2::Zoo
     // Resolves a loaded species object by entry index; null when not loaded.
     using SpeciesLookup = std::function<const AnimalObject*(ObjectEntryIndex)>;
 
+    // Barrier strengths a species can ask for (wall `properties.barrierStrength`, D-14xx).
+    constexpr uint8_t kMinBarrierStrength = 1;
+    constexpr uint8_t kMaxBarrierStrength = 3;
+
+    /**
+     * Where a species likes to live (`properties.habitat`, M5). Optional in the JSON: an object
+     * without it, or with values out of range, loads with the defaults below and a warning.
+     */
+    struct HabitatPreferences
+    {
+        std::string preferredSurface;  // terrain surface object id; empty = no preference
+        uint8_t foliagePercent{};      // 0-100: share of tiles that should carry foliage-tagged scenery
+        bool needsWater{ true };       // wants a water source in the enclosure
+        bool needsFloodedWater{};      // `waterDepth` 1: a flooded tile, not just a trough
+        uint8_t barrierStrength{ kMinBarrierStrength }; // weakest wall that holds it (1-3)
+        std::vector<std::string> compatibilityGroups;   // sorted, unique; empty = mixes with anyone
+
+        bool operator==(const HabitatPreferences&) const = default;
+    };
+
     struct AnimalSpecies
     {
         uint8_t appeal{};               // 0-100, how much guests enjoy watching
@@ -56,6 +77,7 @@ namespace OpenRCT2::Zoo
         money64 feedCostPerRation{};      // raw money64 paid per ration a keeper delivers
         uint8_t footprintX{ 1 };        // tiles
         uint8_t footprintY{ 1 };        // tiles
+        HabitatPreferences habitat;
     };
 
     /**

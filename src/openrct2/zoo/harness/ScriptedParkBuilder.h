@@ -12,6 +12,7 @@
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -51,6 +52,11 @@ namespace OpenRCT2::Zoo
     public:
         static constexpr std::string_view kDefaultFenceObject = "rct2.scenery_wall.wpf";
         static constexpr std::string_view kDefaultSpecies = "zoo.animal.capybara";
+        // Every species object the zoo ships; map() loads them all, so a scripted park offers each
+        // one to the placement tool.
+        static constexpr std::array<std::string_view, 5> kSpeciesObjects = {
+            kDefaultSpecies, "zoo.animal.flamingo", "zoo.animal.giant_tortoise", "zoo.animal.meerkat", "zoo.animal.zebra",
+        };
 
         ScriptedParkBuilder(GameState_t& gameState, IContext& context);
         ~ScriptedParkBuilder();
@@ -75,6 +81,11 @@ namespace OpenRCT2::Zoo
         // Places a full-tile small scenery object (SmallSceneryPlaceAction) facing `direction`,
         // loading the object first. Used for troughs and enrichment items inside enclosures.
         ScriptedParkBuilder& scenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0);
+        // Gives the inclusive tile rectangle [from, to] another terrain surface (SurfaceSetStyleAction),
+        // loading the surface object first. Edges are left alone.
+        ScriptedParkBuilder& surface(const TileCoordsXY& from, const TileCoordsXY& to, std::string_view surfaceObject);
+        // Floods one tile: its water level goes one land step above its surface (WaterSetHeightAction).
+        ScriptedParkBuilder& pond(const TileCoordsXY& tile);
         // Walls around the outside edges of the inclusive tile rectangle [from, to].
         ScriptedParkBuilder& fenceRect(
             const TileCoordsXY& from, const TileCoordsXY& to, std::string_view wallObject = kDefaultFenceObject);

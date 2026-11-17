@@ -12,13 +12,19 @@
 #include "../../core/Money.hpp"
 #include "ScriptedParkBuilder.h"
 
+#include <array>
 #include <cstdint>
 #include <span>
 #include <string_view>
 
 namespace OpenRCT2::Zoo
 {
-    // Knobs a scripted scenario exposes to `zoo-sim --set`.
+    constexpr std::string_view kWoodFenceObject = "zoo.wall.fence_wood";
+    constexpr std::string_view kSteelFenceObject = "zoo.wall.fence_steel";
+    constexpr std::string_view kGateObject = "zoo.wall.fence_gate";
+    constexpr std::string_view kSandSurfaceObject = "rct2.terrain_surface.sand";
+
+    // Knobs a scripted scenario exposes to `zoo-sim --set` (the object ids are fixed per scenario).
     struct ScenarioOptions
     {
         uint32_t animals{};
@@ -30,6 +36,16 @@ namespace OpenRCT2::Zoo
         uint32_t enrichmentItems{};
         uint32_t penSize{ 5 };
         bool openPen{};
+        // M5: who lives in the pen and what it is made of.
+        std::string_view species{ ScriptedParkBuilder::kDefaultSpecies };
+        std::string_view fence{ kWoodFenceObject };
+        std::string_view surface{}; // terrain surface of the pen; empty keeps the map's grass
+        uint32_t foliageItems{};    // foliage scenery (bush, tall grass, tree in turn) spread over free tiles
+        uint32_t ponds{};           // flooded tiles on the row above the troughs, from the west
+        std::string_view secondSpecies{}; // a second species placed after the first
+        uint32_t secondAnimals{};
+        // After the animals are in, the west panel on the middle row becomes a wood fence (strength 1).
+        bool weakPanel{};
     };
 
     constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";
@@ -38,6 +54,13 @@ namespace OpenRCT2::Zoo
     constexpr uint32_t kMaxPenSize = 5;
     // Scenery slots inside a pen: troughs fill the south row from the east, enrichment the north row.
     constexpr uint32_t kMaxPenItems = kMinPenSize;
+    constexpr uint32_t kMaxPonds = kMaxPenSize - 2;
+    constexpr uint32_t kMaxFoliageItems = kMaxPenSize * kMaxPenSize;
+    constexpr std::array<std::string_view, 3> kFoliageObjects = {
+        "zoo.scenery_small.bush",
+        "zoo.scenery_small.tall_grass",
+        "zoo.scenery_small.tree",
+    };
 
     using ScenarioBuildFunc = ScriptedParkResult (*)(GameState_t&, IContext&, const ScenarioOptions&);
 

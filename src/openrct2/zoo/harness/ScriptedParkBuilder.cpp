@@ -26,6 +26,8 @@
 #include "../../actions/scenery/WallPlaceAction.h"
 #include "../../actions/scenery/WallRemoveAction.h"
 #include "../../actions/terraform/LandSetHeightAction.h"
+#include "../../actions/terraform/SurfaceSetStyleAction.h"
+#include "../../actions/terraform/WaterSetHeightAction.h"
 #include "../../management/Research.h"
 #include "../../object/ObjectManager.h"
 #include "../../world/Footpath.h"
@@ -38,6 +40,7 @@
 
 #include <algorithm>
 #include <array>
+#include <vector>
 
 namespace OpenRCT2::Zoo
 {
@@ -151,7 +154,9 @@ namespace OpenRCT2::Zoo
         _gameState.researchProgressStage = RESEARCH_STAGE_INITIAL_RESEARCH;
         _gameState.researchProgress = 0;
         _gameState.researchLastItem = std::nullopt;
-        if (auto err = LoadMinimalParkObjects(_context.GetObjectManager(), kBuilderObjects); !err.empty())
+        std::vector<std::string_view> objects(kBuilderObjects.begin(), kBuilderObjects.end());
+        objects.insert(objects.end(), kSpeciesObjects.begin(), kSpeciesObjects.end());
+        if (auto err = LoadMinimalParkObjects(_context.GetObjectManager(), objects); !err.empty())
         {
             fail(err);
             return *this;
@@ -337,6 +342,40 @@ namespace OpenRCT2::Zoo
                 { tile.toCoordsXY(), z, direction }, kFullTileQuadrant, index, Drawing::Colour::black, Drawing::Colour::black,
                 Drawing::Colour::black),
             std::string(sceneryObject) + " at " + TileName(tile));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::surface(
+        const TileCoordsXY& from, const TileCoordsXY& to, std::string_view surfaceObject)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        if (objectManager.LoadObject(surfaceObject) == nullptr)
+        {
+            fail("missing object: " + std::string(surfaceObject));
+            return *this;
+        }
+        const MapRange range{ std::min(from.x, to.x) * kCoordsXYStep, std::min(from.y, to.y) * kCoordsXYStep,
+                              std::max(from.x, to.x) * kCoordsXYStep, std::max(from.y, to.y) * kCoordsXYStep };
+        execute(
+            GameActions::SurfaceSetStyleAction(
+                range, objectManager.GetLoadedObjectEntryIndex(surfaceObject), kObjectEntryIndexNull, Drawing::Colour::black,
+                Drawing::Colour::black),
+            std::string(surfaceObject) + " from " + TileName(from) + " to " + TileName(to));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::pond(const TileCoordsXY& tile)
+    {
+        if (!canContinue())
+            return *this;
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        constexpr int32_t kPondDepth = 2 * kCoordsZStep; // one land step
+        const auto waterHeight = static_cast<uint8_t>((z + kPondDepth) / kCoordsZStep);
+        execute(GameActions::WaterSetHeightAction(tile.toCoordsXY(), waterHeight), "pond at " + TileName(tile));
         return *this;
     }
 

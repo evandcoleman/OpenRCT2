@@ -164,3 +164,88 @@ TEST_F(ZooAnimalObject, RepositoryFindsInstalledCapybara)
     ASSERT_NE(object, nullptr);
     EXPECT_EQ(object->GetObjectType(), ObjectType::animal);
 }
+
+// M5 habitat schema (properties.habitat, tools/zoo-art/README.md).
+TEST_F(ZooAnimalObject, ParsesCapybaraHabitat)
+{
+    auto object = LoadCapybara(false);
+    ASSERT_NE(object, nullptr);
+    const auto& habitat = static_cast<AnimalObject*>(object.get())->getSpecies().habitat;
+    EXPECT_EQ(habitat.preferredSurface, "rct2.terrain_surface.grass");
+    EXPECT_EQ(habitat.foliagePercent, 40);
+    EXPECT_TRUE(habitat.needsWater);
+    EXPECT_TRUE(habitat.needsFloodedWater);
+    EXPECT_EQ(habitat.barrierStrength, 1);
+    EXPECT_EQ(habitat.compatibilityGroups, (std::vector<std::string>{ "herbivore", "south_america" }));
+}
+
+TEST_F(ZooAnimalObject, ObjectWithoutHabitatGetsDefaults)
+{
+    auto object = LoadMutatedCapybara("no-habitat", [](json_t& root) { root["properties"].erase("habitat"); });
+    ASSERT_NE(object, nullptr);
+    EXPECT_EQ(static_cast<AnimalObject*>(object.get())->getSpecies().habitat, HabitatPreferences{});
+}
+
+TEST_F(ZooAnimalObject, HabitatValuesAreSanitised)
+{
+    auto object = LoadMutatedCapybara("bad-habitat", [](json_t& root) {
+        auto& habitat = root["properties"]["habitat"];
+        habitat["preferredSurface"] = 7;
+        habitat["foliageDensity"] = 3.5;
+        habitat["needsWater"] = "yes";
+        habitat["waterDepth"] = 9;
+        habitat["barrierStrength"] = 12;
+        habitat["compatibilityGroups"] = json_t::array({ "bird", 4, "bird", "", "aardvark" });
+    });
+    ASSERT_NE(object, nullptr);
+    const auto& habitat = static_cast<AnimalObject*>(object.get())->getSpecies().habitat;
+    EXPECT_EQ(habitat.preferredSurface, "");
+    EXPECT_EQ(habitat.foliagePercent, 100);
+    EXPECT_TRUE(habitat.needsWater);
+    EXPECT_TRUE(habitat.needsFloodedWater);
+    EXPECT_EQ(habitat.barrierStrength, kMaxBarrierStrength);
+    EXPECT_EQ(habitat.compatibilityGroups, (std::vector<std::string>{ "aardvark", "bird" }));
+}
+
+TEST_F(ZooAnimalObject, NegativeHabitatValuesClampToTheLowestSetting)
+{
+    auto object = LoadMutatedCapybara("negative-habitat", [](json_t& root) {
+        auto& habitat = root["properties"]["habitat"];
+        habitat["foliageDensity"] = -1;
+        habitat["waterDepth"] = -2;
+        habitat["barrierStrength"] = 0;
+        habitat["needsWater"] = false;
+    });
+    ASSERT_NE(object, nullptr);
+    const auto& habitat = static_cast<AnimalObject*>(object.get())->getSpecies().habitat;
+    EXPECT_EQ(habitat.foliagePercent, 0);
+    EXPECT_FALSE(habitat.needsWater);
+    EXPECT_FALSE(habitat.needsFloodedWater);
+    EXPECT_EQ(habitat.barrierStrength, kMinBarrierStrength);
+}
+
+TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
+{
+    for (const auto id : kSpeciesObjectIds)
+    {
+        SCOPED_TRACE(std::string(id));
+        auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
+        ASSERT_NE(object, nullptr);
+        auto* animal = static_cast<AnimalObject*>(object.get());
+        EXPECT_EQ(animal->GetImageTable().GetCount(), animal->getRequiredImageCount());
+        EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
+        EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());
+    }
+}
+
+TEST_F(ZooAnimalObject, RepositoryFindsEveryInstalledSpecies)
+{
+    auto& objectManager = context->GetObjectManager();
+    for (const auto id : kSpeciesObjectIds)
+    {
+        SCOPED_TRACE(std::string(id));
+        auto* object = objectManager.LoadObject(id);
+        ASSERT_NE(object, nullptr);
+        EXPECT_EQ(object->GetObjectType(), ObjectType::animal);
+    }
+}

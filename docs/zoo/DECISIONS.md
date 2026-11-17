@@ -772,3 +772,24 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 - **D-1205 (2026-11-17): saturated model colours for pinks.** The palette has no soft pink; a mid-saturation pink quantised
   to tan. Flamingo materials use (1.0, 0.24, 0.32) so they land on palette entries 64-66. Zebra uses pure white and black
   materials (the lit white reaches palette greys 131-175, stripes 35).
+
+## M5 multiple species & habitat (D-14xx)
+
+- **D-1401 (2026-11-17): The habitat block is optional and sanitised, unlike the M4 needs.** `AnimalObject` reads
+  `properties.habitat` into `AnimalSpecies::habitat` (`HabitatPreferences`). Missing block or keys take defaults (no
+  preferred surface, foliage 0 %, needs water, a trough is enough, barrier strength 1, no compatibility groups = mixes
+  with anyone); wrong types fall back to the default and out-of-range numbers are clamped, each with a load warning.
+  `foliageDensity` (0-1) becomes a whole percentage and `waterDepth` a bool (`needsFloodedWater`) at load, so sim
+  state stays integral; groups are sorted and de-duplicated. — alternatives: required like D-1002 (rejects every
+  pre-M5 species object and any plugin-made one). — why: the brief asks for defaults for old objects, and a habitat
+  preference is a refinement, not a survival need whose silent default would be a balance bug.
+- **D-1402 (2026-11-17): Scripted parks load every species; one scripted pen per species.** `ScriptedParkBuilder::map`
+  loads `kSpeciesObjects` (all five), so any scripted or demo park offers them to the placement tool. The M1 pen
+  builder became `BuildPenPark` with options for species, fence, pen terrain, foliage and ponds (and `weakPanel`,
+  D-14xx); `m5-capybara`, `m5-flamingo`, `m5-giant-tortoise`, `m5-meerkat` and `m5-zebra` each meet their species'
+  habitat in full (foliage = density × 25 tiles rounded up; flamingo and capybara get ponds; zebra and tortoise a
+  steel fence). Builder gains `surface` (SurfaceSetStyleAction) and `pond` (water one land step above the surface).
+  Ponds keep off the pen rim because flooding a tile removes its walls. `--set` gains `foliage`, `ponds`,
+  `weakPanel`. `m1-capybara` is unchanged. — alternatives: a `species=` `--set` key (string values don't fit the
+  numeric parser, and a species without its habitat is a neglected pen). — why: the harness can show each species
+  thriving in a pen built for it, and the screenshots come from the same scenarios.
