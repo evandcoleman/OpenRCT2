@@ -1,0 +1,92 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../../core/Money.hpp"
+#include "../../world/Location.hpp"
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+
+namespace OpenRCT2
+{
+    struct GameState_t;
+    struct IContext;
+} // namespace OpenRCT2
+
+namespace OpenRCT2::GameActions
+{
+    class GameAction;
+}
+
+namespace OpenRCT2::Zoo
+{
+    struct ScriptedParkResult
+    {
+        bool success{};
+        std::string error;
+    };
+
+    /**
+     * Builds a park the way a player would: every map mutation is a GameAction run
+     * through GameActions::Execute, so action listeners, finance and validation all
+     * see it. Calls chain; the first failure stops all later steps and is reported
+     * by finish(). The build runs in the scenario-editor scene (construction off owned
+     * land, entrances and spawns are editor-only) and finish() leaves the game in the
+     * playing scene.
+     *
+     * Tile arguments are tile coordinates. `land height` is in land-height units
+     * (kCoordsZStep * 2 world units each, as LandSetHeightAction takes them).
+     */
+    class ScriptedParkBuilder
+    {
+    public:
+        static constexpr std::string_view kDefaultFenceObject = "rct2.scenery_wall.wpf";
+
+        ScriptedParkBuilder(GameState_t& gameState, IContext& context);
+        ~ScriptedParkBuilder();
+        ScriptedParkBuilder(const ScriptedParkBuilder&) = delete;
+        ScriptedParkBuilder& operator=(const ScriptedParkBuilder&) = delete;
+
+        // Fresh map of the given size with the minimal open-object set loaded.
+        ScriptedParkBuilder& map(int32_t width, int32_t height);
+        ScriptedParkBuilder& flatLand(uint8_t landHeight);
+        ScriptedParkBuilder& ownAll();
+        // Gives up ownership of the inclusive tile rectangle [from, to] (e.g. under a peep spawn).
+        ScriptedParkBuilder& unown(const TileCoordsXY& from, const TileCoordsXY& to);
+        ScriptedParkBuilder& parkEntrance(const TileCoordsXY& tile, Direction direction);
+        // Guests spawn here facing `direction`; the tile must hold a path and lie outside the park.
+        ScriptedParkBuilder& peepSpawn(const TileCoordsXY& tile, Direction direction);
+        // Straight line, inclusive of both ends. Tiles that already hold a path are skipped.
+        ScriptedParkBuilder& pathLine(const TileCoordsXY& from, const TileCoordsXY& to);
+        // One wall on `edge` of `tile`.
+        ScriptedParkBuilder& fence(const TileCoordsXY& tile, Direction edge, std::string_view wallObject = kDefaultFenceObject);
+        // Walls around the outside edges of the inclusive tile rectangle [from, to].
+        ScriptedParkBuilder& fenceRect(
+            const TileCoordsXY& from, const TileCoordsXY& to, std::string_view wallObject = kDefaultFenceObject);
+        // Switches the park to pay-at-the-gate and sets the admission price.
+        ScriptedParkBuilder& entranceFee(money64 fee);
+        ScriptedParkBuilder& openPark();
+
+        ScriptedParkResult finish();
+
+    private:
+        bool canContinue() const;
+        void fail(std::string message);
+        bool execute(const GameActions::GameAction& action, std::string_view what);
+        int32_t surfaceZ(const TileCoordsXY& tile);
+
+        GameState_t& _gameState;
+        IContext& _context;
+        std::string _error;
+        bool _finished{};
+    };
+} // namespace OpenRCT2::Zoo

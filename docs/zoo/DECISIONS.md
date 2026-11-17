@@ -213,3 +213,17 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   `test/tests/CMakeLists.txt`. `openrct2.sln` and the `*.vcxproj` files are not updated.
 - **Why:** macOS with CMake is the only build target for now. A Windows build would need
   `src/openrct2/zoo/*`, `ZooCommands.cpp` and `ZooHeadlessTests.cpp` added.
+
+## Implementation decisions (D-3xx)
+
+- **D-301 (2026-11-16):** `ScriptedParkBuilder` runs every mutation through `GameActions::Execute`, wrapped in a
+  scoped `gInUpdateCode = true`, while holding the scenario-editor scene; `finish()` returns to playing. It adds
+  `unown()` and `peepSpawn()` to PLAN's fluent API, turns `noMoney` off with `ScenarioSetSettingAction` after
+  `map()` (`Park::Initialise` defaults to it), and `entranceFee()` first switches the park to pay-at-the-gate.
+  `peepSpawn()` clears the spawn a border path gets automatically, because the place action toggles.
+  — alternatives: calling `Query`/`Execute` on the action directly (as `CreateMinimalPark` does), or setting
+  the `networked` flag to skip the queue. — why: outside the update loop `Execute` only enqueues; the runner
+  path is the one that fires execute listeners and charges money, which the enclosure recompute needs. The
+  flag would lie about the action's origin to scripting and error reporting. Spawns must be off park land
+  and paths at the border spawn guests by themselves, hence the two extra calls. Park entrances face into
+  the park (guests enter only when walking in the entrance's direction).

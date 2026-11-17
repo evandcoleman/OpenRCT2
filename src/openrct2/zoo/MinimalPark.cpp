@@ -24,9 +24,6 @@
 
 namespace OpenRCT2::Zoo
 {
-    constexpr std::string_view kPathSurfaceObject = "rct2.footpath_surface.tarmac";
-    constexpr std::string_view kPathRailingsObject = "rct2.footpath_railings.wood";
-
     // Everything a blank park needs beyond kMinimumRequiredObjects. All of these ship in
     // OpenRCT2's open objects package; with no graphics none of their images are read.
     constexpr std::array<std::string_view, 7> kMinimalParkExtraObjects = {
@@ -56,7 +53,7 @@ namespace OpenRCT2::Zoo
         ScopedEditorScene& operator=(const ScopedEditorScene&) = delete;
     };
 
-    static std::string LoadRequiredObjects(IObjectManager& objectManager)
+    std::string LoadMinimalParkObjects(IObjectManager& objectManager, std::span<const std::string_view> extra)
     {
         objectManager.UnloadAll();
         auto load = [&](std::string_view id) -> std::string {
@@ -68,6 +65,11 @@ namespace OpenRCT2::Zoo
                 return err;
         }
         for (auto id : kMinimalParkExtraObjects)
+        {
+            if (auto err = load(id); !err.empty())
+                return err;
+        }
+        for (auto id : extra)
         {
             if (auto err = load(id); !err.empty())
                 return err;
@@ -129,7 +131,7 @@ namespace OpenRCT2::Zoo
         gameStateInitAll(gameState, options.mapSize);
 
         auto& objectManager = context.GetObjectManager();
-        if (auto err = LoadRequiredObjects(objectManager); !err.empty())
+        if (auto err = LoadMinimalParkObjects(objectManager); !err.empty())
             return { false, err, {} };
         context.ResetSubsystems();
 

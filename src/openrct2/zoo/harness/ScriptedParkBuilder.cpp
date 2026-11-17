@@ -1,0 +1,340 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "ScriptedParkBuilder.h"
+
+#include "../../Context.h"
+#include "../../Game.h"
+#include "../../GameState.h"
+#include "../../OpenRCT2.h"
+#include "../../actions/GameActionRunner.h"
+#include "../../actions/footpath/FootpathPlaceAction.h"
+#include "../../actions/general/ScenarioSetSettingAction.h"
+#include "../../actions/park/LandSetRightsAction.h"
+#include "../../actions/park/ParkEntrancePlaceAction.h"
+#include "../../actions/park/ParkSetEntranceFeeAction.h"
+#include "../../actions/park/ParkSetParameterAction.h"
+#include "../../actions/peep/PeepSpawnPlaceAction.h"
+#include "../../actions/scenery/WallPlaceAction.h"
+#include "../../actions/terraform/LandSetHeightAction.h"
+#include "../../object/ObjectManager.h"
+#include "../../world/Footpath.h"
+#include "../../world/Map.h"
+#include "../../world/TileElementsView.h"
+#include "../../world/tile_element/PathElement.h"
+#include "../../world/tile_element/SurfaceElement.h"
+#include "../MinimalPark.h"
+
+#include <algorithm>
+#include <array>
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        constexpr std::string_view kParkEntranceObject = "rct2.park_entrance.pkent1";
+        constexpr std::string_view kOpaqueFenceObject = "rct2.scenery_wall.wfw1";
+        constexpr std::array<std::string_view, 3> kBuilderObjects = {
+            kParkEntranceObject,
+            ScriptedParkBuilder::kDefaultFenceObject,
+            kOpaqueFenceObject,
+        };
+
+        std::string TileName(const TileCoordsXY& tile)
+        {
+            return std::to_string(tile.x) + "," + std::to_string(tile.y);
+        }
+
+        // GameActions::Execute only enqueues top-level actions issued outside the game
+        // update (it assumes they came from the UI). The builder plays the role of the
+        // update loop, so it marks itself as such for the duration of one action.
+        class ScopedInUpdateCode
+        {
+        public:
+            ScopedInUpdateCode()
+                : _previous(gInUpdateCode)
+            {
+                gInUpdateCode = true;
+            }
+            ~ScopedInUpdateCode()
+            {
+                gInUpdateCode = _previous;
+            }
+            ScopedInUpdateCode(const ScopedInUpdateCode&) = delete;
+            ScopedInUpdateCode& operator=(const ScopedInUpdateCode&) = delete;
+
+        private:
+            bool _previous;
+        };
+
+        bool HasPath(const TileCoordsXY& tile)
+        {
+            for (auto* el : TileElementsView<PathElement>(tile))
+            {
+                if (el != nullptr)
+                    return true;
+            }
+            return false;
+        }
+    } // namespace
+
+    ScriptedParkBuilder::ScriptedParkBuilder(GameState_t& gameState, IContext& context)
+        : _gameState(gameState)
+        , _context(context)
+    {
+        gLegacyScene = LegacyScene::scenarioEditor;
+    }
+
+    ScriptedParkBuilder::~ScriptedParkBuilder()
+    {
+        gLegacyScene = LegacyScene::playing;
+    }
+
+    bool ScriptedParkBuilder::canContinue() const
+    {
+        return _error.empty() && !_finished;
+    }
+
+    void ScriptedParkBuilder::fail(std::string message)
+    {
+        if (_error.empty())
+            _error = std::move(message);
+    }
+
+    bool ScriptedParkBuilder::execute(const GameActions::GameAction& action, std::string_view what)
+    {
+        ScopedInUpdateCode inUpdate;
+        auto result = GameActions::Execute(&action, _gameState);
+        if (result.error == GameActions::Status::ok)
+            return true;
+        fail(std::string(what) + " failed: " + result.getErrorTitle() + " / " + result.getErrorMessage());
+        return false;
+    }
+
+    int32_t ScriptedParkBuilder::surfaceZ(const TileCoordsXY& tile)
+    {
+        const auto* surface = MapGetSurfaceElementAt(tile);
+        if (surface == nullptr)
+        {
+            fail("no surface at tile " + TileName(tile));
+            return 0;
+        }
+        return surface->getBaseZ();
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::map(int32_t width, int32_t height)
+    {
+        if (!canContinue())
+            return *this;
+        constexpr int32_t kMinMapSize = 8;
+        if (width < kMinMapSize || height < kMinMapSize || width > kMaximumMapSizeTechnical
+            || height > kMaximumMapSizeTechnical)
+        {
+            fail("map size out of range");
+            return *this;
+        }
+        gameStateInitAll(_gameState, { width, height });
+        if (auto err = LoadMinimalParkObjects(_context.GetObjectManager(), kBuilderObjects); !err.empty())
+        {
+            fail(err);
+            return *this;
+        }
+        _context.ResetSubsystems();
+        // Park::Initialise starts every new map with noMoney set (the editor default).
+        execute(GameActions::ScenarioSetSettingAction(GameActions::ScenarioSetSetting::noMoney, 0), "enable money");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::flatLand(uint8_t landHeight)
+    {
+        const auto size = _gameState.mapSize;
+        for (int32_t y = 1; y < size.y - 1 && canContinue(); y++)
+        {
+            for (int32_t x = 1; x < size.x - 1 && canContinue(); x++)
+            {
+                const TileCoordsXY tile{ x, y };
+                const auto* surface = MapGetSurfaceElementAt(tile);
+                if (surface == nullptr)
+                {
+                    fail("no surface at tile " + TileName(tile));
+                    break;
+                }
+                if (surface->baseHeight == landHeight && surface->getSlope() == 0)
+                    continue;
+                execute(GameActions::LandSetHeightAction(tile.toCoordsXY(), landHeight, 0), "flatten " + TileName(tile));
+            }
+        }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::ownAll()
+    {
+        if (!canContinue())
+            return *this;
+        const auto size = _gameState.mapSize;
+        const MapRange range{ kCoordsXYStep, kCoordsXYStep, (size.x - 2) * kCoordsXYStep, (size.y - 2) * kCoordsXYStep };
+        execute(
+            GameActions::LandSetRightsAction(
+                range, GameActions::LandSetRightSetting::setOwnershipWithChecks, OwnershipFlags{ OwnershipFlag::landOwned }),
+            "own land");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::unown(const TileCoordsXY& from, const TileCoordsXY& to)
+    {
+        if (!canContinue())
+            return *this;
+        const MapRange range{ std::min(from.x, to.x) * kCoordsXYStep, std::min(from.y, to.y) * kCoordsXYStep,
+                              std::max(from.x, to.x) * kCoordsXYStep, std::max(from.y, to.y) * kCoordsXYStep };
+        execute(GameActions::LandSetRightsAction(range, GameActions::LandSetRightSetting::unownLand), "unown land");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::parkEntrance(const TileCoordsXY& tile, Direction direction)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        execute(
+            GameActions::ParkEntrancePlaceAction(
+                { tile.toCoordsXY(), z, direction }, objectManager.GetLoadedObjectEntryIndex(kPathSurfaceObject),
+                objectManager.GetLoadedObjectEntryIndex(kParkEntranceObject), false),
+            "park entrance at " + TileName(tile));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::peepSpawn(const TileCoordsXY& tile, Direction direction)
+    {
+        if (!canContinue())
+            return *this;
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        // A path on the map border outside the park gets a spawn automatically, and the
+        // action toggles: placing on a tile that has one removes it. Clear it first so the
+        // result is exactly one spawn here, facing `direction`.
+        const GameActions::PeepSpawnPlaceAction place({ tile.toCoordsXY(), z, direction });
+        const auto hasSpawn = [&] {
+            return std::any_of(_gameState.peepSpawns.begin(), _gameState.peepSpawns.end(), [&](const PeepSpawn& spawn) {
+                return TileCoordsXY(spawn) == tile;
+            });
+        };
+        if (hasSpawn())
+            execute(place, "clear peep spawn at " + TileName(tile));
+        if (canContinue())
+            execute(place, "peep spawn at " + TileName(tile));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::pathLine(const TileCoordsXY& from, const TileCoordsXY& to)
+    {
+        if (!canContinue())
+            return *this;
+        if (from.x != to.x && from.y != to.y)
+        {
+            fail("pathLine must be straight: " + TileName(from) + " -> " + TileName(to));
+            return *this;
+        }
+        auto& objectManager = _context.GetObjectManager();
+        const auto surfaceIndex = objectManager.GetLoadedObjectEntryIndex(kPathSurfaceObject);
+        const auto railingsIndex = objectManager.GetLoadedObjectEntryIndex(kPathRailingsObject);
+        const TileCoordsXY step{ (to.x > from.x) - (to.x < from.x), (to.y > from.y) - (to.y < from.y) };
+        const auto length = std::max(std::abs(to.x - from.x), std::abs(to.y - from.y));
+        for (int32_t i = 0; i <= length && canContinue(); i++)
+        {
+            const TileCoordsXY tile{ from.x + step.x * i, from.y + step.y * i };
+            if (!MapIsLocationValid(tile.toCoordsXY()))
+            {
+                fail("path tile off map: " + TileName(tile));
+                break;
+            }
+            if (HasPath(tile))
+                continue;
+            const auto z = surfaceZ(tile);
+            if (!canContinue())
+                break;
+            const FootpathSlope flat{ FootpathSlopeType::flat, 0 };
+            execute(
+                GameActions::FootpathPlaceAction({ tile.toCoordsXY(), z }, flat, surfaceIndex, railingsIndex),
+                "path at " + TileName(tile));
+        }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::fence(const TileCoordsXY& tile, Direction edge, std::string_view wallObject)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        if (objectManager.LoadObject(wallObject) == nullptr)
+        {
+            fail("missing object: " + std::string(wallObject));
+            return *this;
+        }
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        const auto wallIndex = objectManager.GetLoadedObjectEntryIndex(wallObject);
+        execute(
+            GameActions::WallPlaceAction(
+                wallIndex, { tile.toCoordsXY(), z }, edge, Drawing::Colour::black, Drawing::Colour::black,
+                Drawing::Colour::black),
+            "fence at " + TileName(tile) + " edge " + std::to_string(edge));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::fenceRect(
+        const TileCoordsXY& from, const TileCoordsXY& to, std::string_view wallObject)
+    {
+        const TileCoordsXY lo{ std::min(from.x, to.x), std::min(from.y, to.y) };
+        const TileCoordsXY hi{ std::max(from.x, to.x), std::max(from.y, to.y) };
+        // Direction: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
+        for (int32_t y = lo.y; y <= hi.y; y++)
+        {
+            fence({ lo.x, y }, 0, wallObject);
+            fence({ hi.x, y }, 2, wallObject);
+        }
+        for (int32_t x = lo.x; x <= hi.x; x++)
+        {
+            fence({ x, lo.y }, 3, wallObject);
+            fence({ x, hi.y }, 1, wallObject);
+        }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::entranceFee(money64 fee)
+    {
+        // Zoos charge at the gate (D-118): switch the park to pay-for-entry, then set the fee.
+        constexpr uint32_t kChargeForEntryOnly = 1;
+        if (canContinue())
+            execute(
+                GameActions::ScenarioSetSettingAction(GameActions::ScenarioSetSetting::parkChargeMethod, kChargeForEntryOnly),
+                "charge method");
+        if (canContinue())
+            execute(GameActions::ParkSetEntranceFeeAction(fee), "entrance fee");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::openPark()
+    {
+        if (canContinue())
+            execute(GameActions::ParkSetParameterAction(GameActions::ParkParameter::open), "open park");
+        return *this;
+    }
+
+    ScriptedParkResult ScriptedParkBuilder::finish()
+    {
+        _finished = true;
+        gLegacyScene = LegacyScene::playing;
+        return { _error.empty(), _error };
+    }
+} // namespace OpenRCT2::Zoo

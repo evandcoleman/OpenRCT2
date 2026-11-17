@@ -39,7 +39,10 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/TileElements.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/TileElementsView.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/WidgetStateTests.cpp"
-   "${CMAKE_CURRENT_SOURCE_DIR}/ZooHeadlessTests.cpp")
+   "${CMAKE_CURRENT_SOURCE_DIR}/ZooHeadlessTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTestFixture.h"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTestFixture.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ScriptedParkBuilderTests.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})
 add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)

@@ -12,17 +12,30 @@
 #include "../world/Location.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace OpenRCT2
 {
     struct GameState_t;
     struct IContext;
+    struct IObjectManager;
 } // namespace OpenRCT2
 
 namespace OpenRCT2::Zoo
 {
+    constexpr std::string_view kPathSurfaceObject = "rct2.footpath_surface.tarmac";
+    constexpr std::string_view kPathRailingsObject = "rct2.footpath_railings.wood";
+
+    /**
+     * Unloads everything, then loads kMinimumRequiredObjects, the minimal-park set
+     * (path, railings, peep names, peep animations) and `extra`. Returns an error
+     * message naming the first missing object, or an empty string.
+     */
+    std::string LoadMinimalParkObjects(IObjectManager& objectManager, std::span<const std::string_view> extra = {});
+
     struct MinimalParkOptions
     {
         TileCoordsXY mapSize{ 32, 32 };
