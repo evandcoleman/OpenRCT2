@@ -95,6 +95,12 @@ namespace OpenRCT2::Ui::Windows
                 return STR_ZOO_ANIMAL_STATE_EATING;
             case AnimalState::unhoused:
                 return STR_ZOO_ANIMAL_STATE_UNHOUSED;
+            case AnimalState::goingToWater:
+                return STR_ZOO_ANIMAL_STATE_GOING_TO_WATER;
+            case AnimalState::drinking:
+                return STR_ZOO_ANIMAL_STATE_DRINKING;
+            case AnimalState::count:
+                break;
         }
         return kStringIdEmpty;
     }

@@ -3926,6 +3926,8 @@ STR_7547    :Animal
 STR_7548    :Enclosure
 STR_7549    :{BLACK}{CURRENCY}
 STR_7550    :{STRING}{NEWLINE}({STRINGID})
+STR_7551    :Going for a drink
+STR_7552    :Drinking
 STR_7600    :Animal feed
 STR_7601    :The animals here look happy
 STR_7602    :The animals here look miserable

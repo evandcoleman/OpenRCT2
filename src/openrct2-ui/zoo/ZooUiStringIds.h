@@ -58,5 +58,7 @@ namespace OpenRCT2::Ui
         STR_ZOO_THEME_ENCLOSURE = 7548,
         STR_ZOO_PRICE_ROW = 7549,
         STR_ZOO_ANIMAL_MAP_TIP = 7550,
+        STR_ZOO_ANIMAL_STATE_GOING_TO_WATER = 7551,
+        STR_ZOO_ANIMAL_STATE_DRINKING = 7552,
     };
 } // namespace OpenRCT2::Ui
