@@ -77,11 +77,51 @@ Exit code 0 means success. `simulate` prints the entity checksum after N ticks. 
 is the same whether or not object images are loaded (checked on EverythingPark.park and
 bpb.sv6), so object images do not affect the simulation.
 
+### Open base graphics (ZOO_NO_RCT2 renders a world)
+
+With `ZOO_NO_RCT2=1` the stub g1 is blank except for the entries listed in `data/zoo/g1-open/manifest.json`.
+They are open, procedurally generated placeholders (no RCT2 data, no Blender). The loader is
+`src/openrct2/zoo/BaseGraphics.*`, called from `GfxLoadG1` (stub path) and `ImageTable::LoadObjectImages`.
+It finds the set in `$ZOO_G1_OPEN_PATH`, else `<install>/share/openrct2/zoo/g1-open` (`ninja -C build install`
+copies it). If the set is missing, the stub stays blank and a warning is logged.
+
+| Covered | g1 / ObjData slots |
+|---|---|
+| `rct2.terrain_surface.grass`: all 23 entries (mown, stripes, grid, grown, long, underground) x 19 slope images | g1 1915..1971, 2663..3042, icon 5579 |
+| `rct2.terrain_edge.rock` faces, offsets 0..9 (straight, wedges, both edges) | g1 1579..1588 |
+| `rct2.footpath_surface.tarmac`: flat pieces, corner fills, slopes | `$RCT2:OBJDATA/TARMAC.DAT[0..50]` |
+| `rct2.peep_animations.guest`: every animation image (walking has 6 frames x 4 facings, the rest stand) | g1 6409..11228 |
+| `rct2.peep_animations.handyman` (stand-in keeper) | g1 11261..11440 |
+
+Still blank: path railings and bridges (only drawn on elevated or sloped paths), terrain smoothing masks, edge
+tunnels and underground edges, UI/toolbar/font sprites, mechanic/security/entertainer peeps, peep icons, scenery,
+and every `$RCT2:OBJDATA` object other than TARMAC.DAT. Slope image 16 (`slope 27`) of each terrain entry is
+empty on purpose: its surface projects to a line.
+
+Regenerate (deterministic, stdlib Python, about 1.5 s):
+
+```sh
+python3 -I tools/zoo-art/make_base_gfx.py          # rewrites data/zoo/g1-open
+```
+
+Geometry is taken from the paint code (`Paint.Surface.cpp`, `Paint.Path.cpp`, `Paint.Staff.cpp`) and checked by
+`test/tests/zoo/BaseGraphicsTests.cpp` against the engine projection. Peeps use the primary and secondary remap
+ranges, so the engine recolours shirts and trousers.
+
+Screenshot of a small zoo (demo park: entrance, path loop, fenced enclosure, capybaras, a handyman, guests):
+
+```sh
+export ZOO_USER_DATA_PATH="$PWD/build/zoo-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+build/openrct2-cli zoo demopark /tmp/demo.park 3000
+build/openrct2-cli screenshot /tmp/demo.park docs/zoo/screenshots/basegfx-minimal-park.png 960 640 <x> <y> 0 0 0
+```
+
 ### Environment switches (`src/openrct2/zoo/ZooRuntime.h`)
 
 | Variable | Effect |
 |---|---|
 | `ZOO_NO_RCT2=1` | The GUI skips the "locate RCT2" prompt. `GfxLoadG1` installs a blank stub g1 (`SPR_G1_END` empty sprites) instead of reading `g1.dat`. `$RCT2:OBJDATA/…` image references become blank placeholders, and no ObjData files are opened. |
+| `ZOO_G1_OPEN_PATH=dir` | Where `ZOO_NO_RCT2` looks for the open base graphics (default `<install>/zoo/g1-open`). |
 | `ZOO_USER_DATA_PATH=dir` | Sets the user, config and cache directory when `--user-data-path` is not given. |
 
 ## 6. Tests
