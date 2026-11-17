@@ -9,10 +9,14 @@
 
 #include "ZooParkChunk.h"
 
+#include "../../GameState.h"
 #include "../../core/OrcaStream.hpp"
+#include "../../entity/EntityList.h"
+#include "../../entity/EntityRegistry.h"
 #include "../../park/ParkFile.h"
 #include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
+#include "../entity/Animal.h"
 
 #include <stdexcept>
 #include <string>
@@ -88,6 +92,42 @@ namespace OpenRCT2::Zoo
                 entries[{ r.guest, r.enclosure }] = r.until;
             return entries;
         }
+
+        struct AnimalWelfareRecord
+        {
+            EntityId animal;
+            uint8_t health{};
+        };
+
+        // Animal state the entities chunk doesn't hold (D-1005), in entity list order.
+        std::vector<AnimalWelfareRecord> ReadWriteAnimalWelfare(OrcaStream::ChunkStream& cs, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaAnimalWelfare)
+                return {};
+            std::vector<AnimalWelfareRecord> records;
+            if (cs.getMode() != OrcaStream::Mode::reading)
+            {
+                for (const auto* animal : EntityList<Animal>())
+                    records.push_back({ animal->id, animal->health });
+            }
+            cs.readWriteVector(records, [&cs](AnimalWelfareRecord& r) {
+                cs.readWrite(r.animal);
+                cs.readWrite(r.health);
+            });
+            return records;
+        }
+
+        // File data is untrusted: records for ids that aren't animals are ignored.
+        void ApplyAnimalWelfare(GameState_t& gameState, const std::vector<AnimalWelfareRecord>& records)
+        {
+            if (records.size() > kMaxAnimalsInPark)
+                throw std::runtime_error("Park file has corrupt zoo data: more animal records than animals allowed");
+            for (const auto& record : records)
+            {
+                if (auto* animal = gameState.entities.getEntity<Animal>(record.animal))
+                    animal->health = record.health;
+            }
+        }
     } // namespace
 
     UnsupportedZooSchemaException::UnsupportedZooSchemaException(uint32_t version)
@@ -98,9 +138,9 @@ namespace OpenRCT2::Zoo
     {
     }
 
-    void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state)
+    void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state, GameState_t& gameState)
     {
-        const bool found = os.readWriteChunk(ZooChunk::zoo, [&state](OrcaStream::ChunkStream& cs) {
+        const bool found = os.readWriteChunk(ZooChunk::zoo, [&state, &gameState](OrcaStream::ChunkStream& cs) {
             uint32_t schemaVersion = kZooSchemaVersion;
             cs.readWrite(schemaVersion);
             if (schemaVersion > kZooSchemaVersion)
@@ -112,6 +152,10 @@ namespace OpenRCT2::Zoo
             cs.readWriteVector(enclosures, [&cs](Enclosure& enclosure) { ReadWriteEnclosure(cs, enclosure); });
 
             auto cooldowns = ReadWriteViewCooldowns(cs, state.viewCooldowns, schemaVersion);
+            const auto welfare = ReadWriteAnimalWelfare(cs, schemaVersion);
+            uint32_t guestsScared = state.guestsScared;
+            if (schemaVersion >= kZooSchemaAnimalWelfare)
+                cs.readWrite(guestsScared);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -122,6 +166,8 @@ namespace OpenRCT2::Zoo
                 throw std::runtime_error("Park file has corrupt zoo data: enclosure ids are not unique and sorted");
             state.enclosures = EnclosureRegistry(std::move(enclosures), nextId);
             state.viewCooldowns = ViewCooldowns(std::move(cooldowns));
+            state.guestsScared = guestsScared;
+            ApplyAnimalWelfare(gameState, welfare);
         });
         // Every build that writes v64+ files writes this chunk. Without it the file came from
         // somewhere else (an upstream v64 means something else), so its animals can't be trusted.

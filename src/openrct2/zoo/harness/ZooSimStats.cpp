@@ -14,11 +14,13 @@
 #include "../../entity/EntityList.h"
 #include "../../entity/Guest.h"
 #include "../../entity/Staff.h"
+#include "../../management/Finance.h"
 #include "../../object/ObjectManager.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string_view>
 
@@ -43,6 +45,12 @@ namespace OpenRCT2::Zoo
                     return "eating";
                 case AnimalState::unhoused:
                     return "unhoused";
+                case AnimalState::goingToWater:
+                    return "goingToWater";
+                case AnimalState::drinking:
+                    return "drinking";
+                case AnimalState::count:
+                    break;
             }
             return "unknown";
         }
@@ -67,10 +75,23 @@ namespace OpenRCT2::Zoo
             return "unknown";
         }
 
+        const AnimalObject* Species(ObjectEntryIndex index)
+        {
+            return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
+        }
+
         std::string SpeciesName(ObjectEntryIndex index)
         {
-            const auto* object = GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
+            const auto* object = Species(index);
             return object == nullptr ? std::string("unknown") : std::string(object->GetIdentifier());
+        }
+
+        std::vector<std::string> ThoughtNames(const Animal& animal)
+        {
+            std::vector<std::string> names;
+            for (const auto thought : animal.thoughts(Species(animal.speciesIndex)))
+                names.emplace_back(AnimalThoughtName(thought));
+            return names;
         }
 
         // Mean happiness of the guests inside the park (0 with none), rounded.
@@ -95,7 +116,8 @@ namespace OpenRCT2::Zoo
             {
                 rows.push_back({ animal->id.ToUnderlying(), SpeciesName(animal->speciesIndex),
                                  animal->enclosure.IsNull() ? std::nullopt : std::optional{ animal->enclosure.ToUnderlying() },
-                                 std::string(AnimalStateName(animal->state)), animal->fullness, animal->welfare });
+                                 std::string(AnimalStateName(animal->state)), animal->fullness, animal->welfare,
+                                 animal->needs(), animal->welfareBreakdown(), ThoughtNames(*animal) });
             }
             return rows;
         }
@@ -115,10 +137,15 @@ namespace OpenRCT2::Zoo
                     welfareSum += animal->welfare;
                 }
                 const auto& stats = enclosure.stats;
-                rows.push_back({ enclosure.id.ToUnderlying(), static_cast<uint32_t>(enclosure.tiles.size()), animals,
-                                 enclosure.foodStock, stats.views,
+                const auto* habitat = GetZooState(gameState).findHabitat(enclosure.id);
+                const auto tiles = static_cast<uint32_t>(enclosure.tiles.size());
+                rows.push_back({ enclosure.id.ToUnderlying(), tiles, animals, enclosure.foodStock, stats.views,
                                  stats.views == 0 ? 0.0 : RoundStat(static_cast<double>(stats.satisfactionSum) / stats.views),
-                                 animals == 0 ? 0.0 : RoundStat(static_cast<double>(welfareSum) / animals) });
+                                 animals == 0 ? 0.0 : RoundStat(static_cast<double>(welfareSum) / animals),
+                                 habitat != nullptr ? habitat->waterTiles : uint16_t{},
+                                 habitat != nullptr ? habitat->troughs : uint16_t{},
+                                 habitat != nullptr ? habitat->enrichmentItems : uint16_t{},
+                                 animals == 0 ? 0.0 : RoundStat(static_cast<double>(tiles) / animals) });
             }
             return rows;
         }
@@ -133,6 +160,15 @@ namespace OpenRCT2::Zoo
                                  isKeeper ? std::optional{ staff->staffAnimalsFed } : std::nullopt });
             }
             return rows;
+        }
+
+        // Expenditure is stored negative; the stats report what was spent.
+        money64 AnimalFeedSpent(const GameState_t& gameState)
+        {
+            money64 total = 0;
+            for (const auto& month : gameState.park.expenditureTable)
+                total -= month[EnumValue(ExpenditureType::animalFeed)];
+            return total;
         }
     } // namespace
 
@@ -154,20 +190,46 @@ namespace OpenRCT2::Zoo
                                park.rating,
                                CaptureAnimals(),
                                CaptureEnclosures(gameState),
-                               CaptureStaff() };
+                               CaptureStaff(),
+                               AnimalFeedSpent(gameState),
+                               GetZooState(gameState).guestsScared };
     }
 
     ZooSimDaySample CaptureZooSimDaySample(GameState_t& gameState, uint32_t day)
     {
         std::optional<uint8_t> minFullness;
+        std::optional<uint8_t> minWelfare;
+        uint64_t welfareSum = 0;
+        std::array<uint64_t, kAnimalNeedCount> needSums{};
+        uint32_t animals = 0;
+        uint32_t unhoused = 0;
         for (const auto* animal : EntityList<Animal>())
+        {
             minFullness = std::min<uint8_t>(minFullness.value_or(Animal::kMaxNeed), animal->fullness);
+            minWelfare = std::min<uint8_t>(minWelfare.value_or(Animal::kMaxNeed), animal->welfare);
+            welfareSum += animal->welfare;
+            const auto needs = animal->needs();
+            for (size_t i = 0; i < kAnimalNeedCount; i++)
+                needSums[i] += needs.get(static_cast<AnimalNeed>(i));
+            animals++;
+            unhoused += animal->isHoused() ? 0 : 1;
+        }
+        std::optional<double> avgWelfare;
+        std::vector<double> avgNeeds;
+        if (animals > 0)
+        {
+            avgWelfare = RoundStat(static_cast<double>(welfareSum) / animals);
+            for (const auto sum : needSums)
+                avgNeeds.push_back(RoundStat(static_cast<double>(sum) / animals));
+        }
 
         uint32_t views = 0;
         for (const auto& enclosure : GetZooState(gameState).enclosures.all())
             views += enclosure.stats.views;
 
         const auto& park = gameState.park;
-        return ZooSimDaySample{ day, park.numGuestsInPark, AverageHappiness(), park.cash, park.rating, minFullness, views };
+        return ZooSimDaySample{ day,        park.numGuestsInPark, AverageHappiness(), park.cash,
+                                park.rating, minFullness,          views,              minWelfare,
+                                avgWelfare,  std::move(avgNeeds),  unhoused,           GetZooState(gameState).guestsScared };
     }
 } // namespace OpenRCT2::Zoo

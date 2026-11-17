@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../../core/Money.hpp"
+#include "../welfare/Welfare.h"
 
 #include <cstdint>
 #include <optional>
@@ -41,6 +42,9 @@ namespace OpenRCT2::Zoo
         std::string state;
         uint8_t fullness{};
         uint8_t welfare{};
+        AnimalNeeds needs;
+        WelfareBreakdown breakdown;
+        std::vector<std::string> thoughts;
     };
 
     struct ZooSimEnclosureRow
@@ -52,6 +56,11 @@ namespace OpenRCT2::Zoo
         uint32_t views{};
         double avgViewSatisfaction{};
         double avgWelfare{};
+        // What the enclosure offers (M4).
+        uint16_t waterTiles{};
+        uint16_t troughs{};
+        uint16_t enrichmentItems{};
+        double tilesPerAnimal{};
     };
 
     struct ZooSimStaffRow
@@ -74,6 +83,9 @@ namespace OpenRCT2::Zoo
         std::vector<ZooSimAnimalRow> animals;
         std::vector<ZooSimEnclosureRow> enclosures;
         std::vector<ZooSimStaffRow> staff;
+        // Positive: what keepers' deliveries have cost over the expenditure table's months.
+        money64 animalFeedCost{};
+        uint32_t guestsScared{};
     };
 
     struct ZooSimDaySample
@@ -85,6 +97,12 @@ namespace OpenRCT2::Zoo
         uint16_t parkRating{};
         std::optional<uint8_t> minAnimalFullness; // nullopt with no animals
         uint32_t views{};                         // all enclosures, cumulative
+        std::optional<uint8_t> minAnimalWelfare;  // nullopt with no animals
+        std::optional<double> avgAnimalWelfare;
+        // Mean of each need over all animals, in AnimalNeed order; empty with no animals.
+        std::vector<double> avgAnimalNeeds;
+        uint32_t unhousedAnimals{};
+        uint32_t guestsScared{}; // cumulative
     };
 
     // Rounds to 2 decimal places, the precision the stats JSON promises.

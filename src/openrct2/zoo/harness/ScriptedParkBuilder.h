@@ -70,6 +70,11 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& pathLine(const TileCoordsXY& from, const TileCoordsXY& to);
         // One wall on `edge` of `tile`.
         ScriptedParkBuilder& fence(const TileCoordsXY& tile, Direction edge, std::string_view wallObject = kDefaultFenceObject);
+        // Removes the wall on `edge` of `tile` (e.g. to open a pen after animals are in it).
+        ScriptedParkBuilder& removeFence(const TileCoordsXY& tile, Direction edge);
+        // Places a full-tile small scenery object (SmallSceneryPlaceAction) facing `direction`,
+        // loading the object first. Used for troughs and enrichment items inside enclosures.
+        ScriptedParkBuilder& scenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0);
         // Walls around the outside edges of the inclusive tile rectangle [from, to].
         ScriptedParkBuilder& fenceRect(
             const TileCoordsXY& from, const TileCoordsXY& to, std::string_view wallObject = kDefaultFenceObject);

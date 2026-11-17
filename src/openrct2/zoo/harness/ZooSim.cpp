@@ -69,7 +69,8 @@ namespace OpenRCT2::Zoo
         // Applies one key=value; returns an error message, empty on success.
         std::string ApplyOverride(ResolvedOverrides& out, std::string_view key, std::string_view value, bool isScripted)
         {
-            const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee";
+            const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee" || key == "troughs"
+                || key == "enrichment" || key == "penSize" || key == "openPen";
             if (isScenarioKey && !isScripted)
                 return "--set " + std::string(key) + " only applies to scripted parks";
 
@@ -92,6 +93,25 @@ namespace OpenRCT2::Zoo
                 const auto n = ParseNumber<int64_t>(value, 999.00_GBP);
                 out.scenario.entranceFee = n.value_or(0);
                 return n && *n >= 0 ? "" : "entranceFee must be raw money (10 = £1), 0-9990";
+            }
+            if (key == "troughs" || key == "enrichment")
+            {
+                const auto n = ParseNumber<uint32_t>(value, kMaxPenItems);
+                (key == "troughs" ? out.scenario.troughs : out.scenario.enrichmentItems) = n.value_or(0);
+                return n ? "" : std::string(key) + " must be 0-" + std::to_string(kMaxPenItems);
+            }
+            if (key == "penSize")
+            {
+                const auto n = ParseNumber<uint32_t>(value, kMaxPenSize);
+                out.scenario.penSize = n.value_or(kMaxPenSize);
+                return n && *n >= kMinPenSize ? ""
+                                              : "penSize must be " + std::to_string(kMinPenSize) + "-" + std::to_string(kMaxPenSize);
+            }
+            if (key == "openPen")
+            {
+                const auto n = ParseNumber<uint32_t>(value, 1);
+                out.scenario.openPen = n.value_or(0) == 1;
+                return n ? "" : "openPen must be 0 or 1";
             }
             if (key == "viewAttemptChance")
             {
@@ -197,6 +217,10 @@ namespace OpenRCT2::Zoo
             { "animals", "scripted parks: number of animals placed" },
             { "keepers", "scripted parks: number of zookeepers hired" },
             { "entranceFee", "scripted parks: entrance fee, raw money (10 = £1)" },
+            { "troughs", "scripted parks: water troughs in the pen (0-2)" },
+            { "enrichment", "scripted parks: enrichment logs in the pen (0-2)" },
+            { "penSize", "scripted parks: pen side length in tiles (2-5)" },
+            { "openPen", "scripted parks: 1 removes a fence panel after the animals are in" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
         };
         return keys;
@@ -272,6 +296,42 @@ namespace OpenRCT2::Zoo
         return std::nullopt;
     }
 
+    namespace
+    {
+        json_t NeedsToJson(const AnimalNeeds& needs)
+        {
+            json_t out = json_t::object();
+            for (size_t i = 0; i < kAnimalNeedCount; i++)
+            {
+                const auto need = static_cast<AnimalNeed>(i);
+                out[std::string(AnimalNeedName(need))] = needs.get(need);
+            }
+            return out;
+        }
+
+        json_t BreakdownToJson(const WelfareBreakdown& breakdown)
+        {
+            json_t contributions = json_t::object();
+            for (size_t i = 0; i < kAnimalNeedCount; i++)
+                contributions[std::string(AnimalNeedName(static_cast<AnimalNeed>(i)))] = breakdown.contributions[i];
+            return { { "weightedMean", breakdown.weightedMean },
+                     { "cap", breakdown.cap },
+                     { "limitingNeed", std::string(AnimalNeedName(breakdown.limitingNeed)) },
+                     { "contributions", std::move(contributions) } };
+        }
+
+        // null with no animals.
+        json_t AverageNeedsToJson(const std::vector<double>& averages)
+        {
+            if (averages.size() != kAnimalNeedCount)
+                return nullptr;
+            json_t out = json_t::object();
+            for (size_t i = 0; i < kAnimalNeedCount; i++)
+                out[std::string(AnimalNeedName(static_cast<AnimalNeed>(i)))] = averages[i];
+            return out;
+        }
+    } // namespace
+
     json_t ZooSimStatsToJson(const ZooSimResult& result)
     {
         const auto& f = result.final;
@@ -284,7 +344,9 @@ namespace OpenRCT2::Zoo
                                 { "state", a.state },
                                 { "fullness", a.fullness },
                                 { "welfare", a.welfare },
-                                { "needs", { { "food", a.fullness } } } });
+                                { "needs", NeedsToJson(a.needs) },
+                                { "welfareBreakdown", BreakdownToJson(a.breakdown) },
+                                { "thoughts", a.thoughts } });
         }
         auto enclosures = json_t::array();
         for (const auto& e : f.enclosures)
@@ -295,7 +357,11 @@ namespace OpenRCT2::Zoo
                                    { "foodStock", e.foodStock },
                                    { "views", e.views },
                                    { "avgViewSatisfaction", e.avgViewSatisfaction },
-                                   { "avgWelfare", e.avgWelfare } });
+                                   { "avgWelfare", e.avgWelfare },
+                                   { "waterTiles", e.waterTiles },
+                                   { "troughs", e.troughs },
+                                   { "enrichmentItems", e.enrichmentItems },
+                                   { "tilesPerAnimal", e.tilesPerAnimal } });
         }
         auto staff = json_t::array();
         for (const auto& s : f.staff)
@@ -314,6 +380,11 @@ namespace OpenRCT2::Zoo
                               { "cash", d.cash },
                               { "parkRating", d.parkRating },
                               { "minAnimalFullness", OptionalToJson(d.minAnimalFullness) },
+                              { "minAnimalWelfare", OptionalToJson(d.minAnimalWelfare) },
+                              { "avgAnimalWelfare", OptionalToJson(d.avgAnimalWelfare) },
+                              { "avgAnimalNeeds", AverageNeedsToJson(d.avgAnimalNeeds) },
+                              { "unhousedAnimals", d.unhousedAnimals },
+                              { "guestsScared", d.guestsScared },
                               { "views", d.views } });
         }
         const auto& m = result.meta;
@@ -328,7 +399,9 @@ namespace OpenRCT2::Zoo
                 { "parkRating", f.parkRating },
                 { "animals", std::move(animals) },
                 { "enclosures", std::move(enclosures) },
-                { "staff", std::move(staff) } } },
+                { "staff", std::move(staff) },
+                { "animalFeedCost", f.animalFeedCost },
+                { "guestsScared", f.guestsScared } } },
             { "daily", std::move(daily) },
         };
     }

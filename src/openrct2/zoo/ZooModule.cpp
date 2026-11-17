@@ -16,8 +16,11 @@
 #include "ZooState.h"
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
+#include "guest/GuestFear.h"
 #include "park/ZooParkChunk.h"
+#include "welfare/Habitat.h"
 
+#include <algorithm>
 #include <vector>
 
 namespace OpenRCT2::Zoo
@@ -38,11 +41,28 @@ namespace OpenRCT2::Zoo
                 occupants.push_back({ animal->enclosure, TileCoordsXY{ CoordsXY{ animal->x, animal->y } } });
             }
             if (zoo.enclosures.all().empty() && occupants.empty())
+            {
+                zoo.habitats.clear();
                 return;
+            }
 
-            const auto assignment = zoo.enclosures.recompute(EnclosureMapView{}, occupants);
+            const EnclosureMapView map;
+            const auto assignment = zoo.enclosures.recompute(map, occupants);
             for (size_t i = 0; i < animals.size(); i++)
                 animals[i]->enclosure = assignment[i];
+
+            // Water and enrichment follow the map, which only changes through actions (D-1003).
+            zoo.habitats.clear();
+            for (const auto& enclosure : zoo.enclosures.all())
+                zoo.habitats.push_back(ScanHabitat(enclosure, map, LoadedSceneryHasTag));
+        }
+
+        uint16_t HousematesOf(const std::vector<EnclosureHeadcount>& headcounts, EnclosureId enclosure)
+        {
+            const auto it = std::lower_bound(
+                headcounts.begin(), headcounts.end(), enclosure,
+                [](const EnclosureHeadcount& h, EnclosureId id) { return h.enclosure < id; });
+            return it != headcounts.end() && it->enclosure == enclosure ? it->animals : 0;
         }
 
         const AnimalObject* LookUpLoadedSpecies(ObjectEntryIndex index)
@@ -73,15 +93,22 @@ namespace OpenRCT2::Zoo
         if (GetZooState(gameState).enclosuresDirty)
             RecomputeEnclosures(gameState);
         updateAnimals(gameState);
+        ScareGuestsNearEscapedAnimals(gameState);
     }
 
     void ZooModule::updateAnimals(GameState_t& gameState)
     {
         auto& zoo = GetZooState(gameState);
         const EnclosureMapView map;
+        const auto headcounts = CountAnimalsByEnclosure();
         for (auto* animal : EntityList<Animal>())
         {
-            const AnimalEnvironment env{ _speciesLookup(animal->speciesIndex), zoo.enclosures, map, gameState.currentTicks };
+            const AnimalEnvironment env{ _speciesLookup(animal->speciesIndex),
+                                         zoo.enclosures,
+                                         map,
+                                         gameState.currentTicks,
+                                         zoo.findHabitat(animal->enclosure),
+                                         HousematesOf(headcounts, animal->enclosure) };
             animal->update(env);
         }
     }
@@ -102,7 +129,7 @@ namespace OpenRCT2::Zoo
 
     void ZooModule::readWriteChunk(OrcaStream& os, GameState_t& gameState)
     {
-        ReadWriteZooParkChunk(os, GetZooState(gameState));
+        ReadWriteZooParkChunk(os, GetZooState(gameState), gameState);
     }
 
     void ZooModule::onPostLoad(GameState_t& gameState)

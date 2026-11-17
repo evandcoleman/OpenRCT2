@@ -119,7 +119,7 @@ TEST_F(ZooAnimalFood, FullnessDecaysAtSpeciesRate)
     tick(kUpdates * kNeedsPeriod);
 
     EXPECT_EQ(animal().fullness, 200 - kUpdates * kDecayPerUpdate);
-    EXPECT_EQ(animal().welfare, animal().fullness); // M1: welfare = fullness
+    EXPECT_EQ(animal().welfare, ComputeWelfare(animal().needs()).welfare); // M4: the composite (D-1001)
 }
 
 TEST_F(ZooAnimalFood, StarvesWithoutFood)

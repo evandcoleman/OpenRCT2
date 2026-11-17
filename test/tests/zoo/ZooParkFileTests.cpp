@@ -200,6 +200,58 @@ TEST_F(ZooParkFile, RoundTripPreservesAnimalsAndEnclosures)
     EXPECT_EQ(after.viewCooldowns, before.viewCooldowns);
 }
 
+// M4 (D-1005): health and the fright counter are saved in zoo chunk schema 3.
+TEST_F(ZooParkFile, AnimalHealthAndFrightsSurviveSaveAndLoad)
+{
+    buildZooPark();
+    tick(1);
+    std::vector<std::pair<EntityId, uint8_t>> health;
+    uint8_t next = 70;
+    for (auto* animal : EntityList<Animal>())
+    {
+        animal->health = next++;
+        health.emplace_back(animal->id, animal->health);
+    }
+    GetZooState(gameState()).guestsScared = 5;
+
+    auto ms = save();
+    ASSERT_TRUE(load(ms));
+
+    for (const auto& [id, expected] : health)
+    {
+        auto* animal = gameState().entities.getEntity<Animal>(id);
+        ASSERT_NE(animal, nullptr);
+        EXPECT_EQ(animal->health, expected);
+    }
+    EXPECT_EQ(GetZooState(gameState()).guestsScared, 5u);
+}
+
+TEST_F(ZooParkFile, SchemaTwoParkLoadsWithHealthyAnimals)
+{
+    buildZooPark();
+    tick(1);
+    for (auto* animal : EntityList<Animal>())
+        animal->health = 10;
+    GetZooState(gameState()).guestsScared = 5;
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u);
+    const uint32_t schemaTwo = 2;
+    std::memcpy(MutableBytes(ms) + chunk, &schemaTwo, sizeof(schemaTwo));
+    ResealParkFile(ms);
+
+    ASSERT_TRUE(load(ms));
+
+    size_t animals = 0;
+    for (const auto* animal : EntityList<Animal>())
+    {
+        EXPECT_EQ(animal->health, Animal::kMaxNeed);
+        animals++;
+    }
+    EXPECT_EQ(animals, kAnimals);
+    EXPECT_EQ(GetZooState(gameState()).guestsScared, 0u);
+}
+
 TEST_F(ZooParkFile, UpstreamFormatFileLoadsWithEmptyZoo)
 {
     // Leave a zoo behind first, so stale state from the previous game would show.

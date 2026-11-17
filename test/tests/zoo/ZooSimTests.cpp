@@ -24,6 +24,7 @@
 #include <map>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/enclosure/EnclosureDetector.h>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -43,6 +44,29 @@ namespace
     constexpr double kMinHappinessGain = 8.0;
     // A day is 528-546 ticks, so needs update at least this many times a day (every 128 ticks).
     constexpr uint32_t kMinNeedsUpdatesPerDay = 528 / 128;
+
+    // M4 acceptance (PLAN 6 M4, D-1008). Below this welfare an animal is doing badly.
+    constexpr uint8_t kPoorWelfare = 100;
+    // Without water, the capybara's water need (2 per update) must have dragged welfare below
+    // kPoorWelfare by this day; with the trough it never does.
+    constexpr uint32_t kNoWaterDeadlineDay = 30;
+    // At day 30, a log keeps enrichment up; without it the pen's mean welfare is at least this much lower.
+    constexpr double kMinEnrichmentWelfareGain = 50.0;
+    // At day 30, three capybaras in a 2x2 pen (4 tiles for 12 wanted) are this much worse off.
+    constexpr double kMinCrowdingWelfareLoss = 30.0;
+    constexpr double kMaxCrowdedSpace = 100.0;
+    constexpr std::string_view kNoWaterScenario = "scripted:m4-no-water";
+    constexpr std::string_view kNoEnrichmentScenario = "scripted:m4-no-enrichment";
+    constexpr std::string_view kSmallPenScenario = "scripted:m4-small-pen";
+    constexpr std::string_view kEscapeScenario = "scripted:m4-escape";
+    constexpr size_t kSpaceNeed = 2; // AnimalNeed::space in avgAnimalNeeds
+    // Rations per animal per keeper delivery (ZookeeperBehaviour kRationsPerAnimal).
+    constexpr int64_t kRationsPerAnimal = 2;
+
+    double MeanWelfare(const ZooSimResult& result)
+    {
+        return result.daily.empty() ? 0.0 : result.daily.back().avgAnimalWelfare.value_or(0.0);
+    }
 
     std::string GoldenPath()
     {
@@ -114,6 +138,8 @@ namespace
             for (const auto* key : { "id", "species", "enclosure" })
                 c.exact(prefix + key, aAnimals[i].at(key), gAnimals[i].at(key));
             c.within(prefix + "welfare", aAnimals[i].at("welfare"), gAnimals[i].at("welfare"), 16);
+            for (const auto* need : { "food", "water", "space", "enrichment", "health" })
+                c.within(prefix + "needs." + need, aAnimals[i].at("needs").at(need), gAnimals[i].at("needs").at(need), 24);
         }
 
         const auto& aPens = a.at("enclosures");
@@ -122,11 +148,14 @@ namespace
         for (size_t i = 0; i < std::min(aPens.size(), gPens.size()); i++)
         {
             const auto prefix = "final.enclosures[" + std::to_string(i) + "].";
-            for (const auto* key : { "id", "tiles", "animals" })
+            for (const auto* key : { "id", "tiles", "animals", "waterTiles", "troughs", "enrichmentItems" })
                 c.exact(prefix + key, aPens[i].at(key), gPens[i].at(key));
             c.withinPercent(prefix + "views", aPens[i].at("views"), gPens[i].at("views"), 10);
             c.within(prefix + "foodStock", aPens[i].at("foodStock"), gPens[i].at("foodStock"), 2);
         }
+
+        c.withinPercent("final.animalFeedCost", a.at("animalFeedCost"), g.at("animalFeedCost"), 50, 120);
+        c.exact("final.guestsScared", a.at("guestsScared"), g.at("guestsScared"));
 
         const auto& aStaff = a.at("staff");
         const auto& gStaff = g.at("staff");
@@ -331,6 +360,116 @@ TEST_F(ZooSim, AnimalMotionIsContinuousThroughAMeal)
     EXPECT_TRUE(statesSeen.contains(AnimalState::roaming));
     EXPECT_TRUE(statesSeen.contains(AnimalState::goingToFood));
     EXPECT_TRUE(statesSeen.contains(AnimalState::eating));
+    EXPECT_TRUE(statesSeen.contains(AnimalState::goingToWater));
+    EXPECT_TRUE(statesSeen.contains(AnimalState::drinking));
+}
+
+// ---- M4 needs & welfare (PLAN 6 M4) ---------------------------------------------------------
+
+TEST_F(ZooSim, RemovingWaterDropsWelfareBelowThreshold)
+{
+    const auto dry = run(kNoWaterScenario, kNoWaterDeadlineDay, 1);
+    ASSERT_EQ(dry.final.enclosures.size(), 1u);
+    EXPECT_EQ(dry.final.enclosures[0].troughs, 0);
+    const auto poor = std::find_if(dry.daily.begin(), dry.daily.end(), [](const ZooSimDaySample& day) {
+        return day.minAnimalWelfare.value_or(255) < kPoorWelfare;
+    });
+    ASSERT_NE(poor, dry.daily.end()) << "welfare never fell below " << int{ kPoorWelfare } << " without water";
+    RecordProperty("noWaterPoorWelfareDay", std::to_string(poor->day));
+
+    // The same pen with its trough stays well.
+    for (const auto& day : acceptanceRun().result.daily)
+        EXPECT_GE(day.minAnimalWelfare.value_or(0), kPoorWelfare) << "day " << day.day;
+}
+
+TEST_F(ZooSim, EnrichmentRaisesWelfare)
+{
+    const auto withLog = MeanWelfare(acceptanceRun().result);
+    const auto withoutLog = MeanWelfare(run(kNoEnrichmentScenario, kAcceptanceDays, 1));
+    RecordProperty("welfareWithLog", std::to_string(withLog));
+    RecordProperty("welfareWithoutLog", std::to_string(withoutLog));
+    EXPECT_GE(withLog - withoutLog, kMinEnrichmentWelfareGain) << withLog << " vs " << withoutLog;
+}
+
+TEST_F(ZooSim, TooSmallEnclosureLowersWelfare)
+{
+    const auto& roomy = acceptanceRun().result;
+    const auto crowded = run(kSmallPenScenario, kAcceptanceDays, 1);
+    ASSERT_EQ(crowded.final.enclosures.size(), 1u);
+    ASSERT_FALSE(roomy.daily.empty());
+    EXPECT_EQ(crowded.final.enclosures[0].tiles, 4u);
+    ASSERT_EQ(crowded.daily.back().avgAnimalNeeds.size(), kAnimalNeedCount);
+    EXPECT_LE(crowded.daily.back().avgAnimalNeeds[kSpaceNeed], kMaxCrowdedSpace);
+    EXPECT_EQ(roomy.daily.back().avgAnimalNeeds[kSpaceNeed], 255.0);
+    RecordProperty("welfareRoomy", std::to_string(MeanWelfare(roomy)));
+    RecordProperty("welfareCrowded", std::to_string(MeanWelfare(crowded)));
+    EXPECT_GE(MeanWelfare(roomy) - MeanWelfare(crowded), kMinCrowdingWelfareLoss);
+}
+
+TEST_F(ZooSim, FeedCostShowsInFinances)
+{
+    const auto& result = acceptanceRun().result;
+    ASSERT_EQ(result.final.staff.size(), 1u);
+    const int64_t feeds = result.final.staff[0].feedsCompleted.value_or(0);
+    ASSERT_GE(feeds, 1);
+    const auto* species = capybara();
+    ASSERT_NE(species, nullptr);
+    const auto perFeed = static_cast<int64_t>(result.final.animals.size()) * kRationsPerAnimal
+        * species->getSpecies().feedCostPerRation;
+    EXPECT_GT(perFeed, 0);
+    EXPECT_EQ(result.final.animalFeedCost, feeds * perFeed);
+
+    const auto noKeeper = run(kCapybaraScenario, kDeterminismDays, 1, { { "keepers", "0" } });
+    EXPECT_EQ(noKeeper.final.animalFeedCost, 0);
+}
+
+TEST_F(ZooSim, EscapedAnimalsFrightenGuests)
+{
+    const auto result = run(kEscapeScenario, kAcceptanceDays, 1);
+    ASSERT_EQ(result.final.animals.size(), 3u);
+    for (const auto& animal : result.final.animals)
+        EXPECT_FALSE(animal.enclosure.has_value()) << "animal " << animal.id;
+    ASSERT_FALSE(result.daily.empty());
+    EXPECT_EQ(result.daily.back().unhousedAnimals, 3u);
+    EXPECT_GT(result.final.guestsScared, 0u);
+    RecordProperty("guestsScared", std::to_string(result.final.guestsScared));
+    RecordProperty("escapeHappiness", std::to_string(result.final.avgHappiness));
+}
+
+TEST_F(ZooSim, EscapedAnimalsMoveWithoutTeleporting)
+{
+    const auto* species = capybara();
+    ASSERT_NE(species, nullptr);
+    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+    std::map<EntityId, CoordsXYZ> previous;
+    std::set<TileCoordsXY, TileOrder> tilesVisited;
+    std::vector<std::string> violations;
+    ZooSimConfig config;
+    config.source = kEscapeScenario;
+    config.days = 5;
+    config.seed = 1;
+    config.traceSink = [&](GameState_t&) {
+        for (const auto* animal : EntityList<Animal>())
+        {
+            const auto position = animal->getLocation();
+            tilesVisited.insert(TileCoordsXY{ CoordsXY{ position } });
+            if (const auto it = previous.find(animal->id); it != previous.end())
+            {
+                const auto step = std::abs(position.x - it->second.x) + std::abs(position.y - it->second.y);
+                if (step > walkSpeed && violations.size() < 10)
+                    violations.push_back("animal " + std::to_string(animal->id.ToUnderlying()) + " moved " + std::to_string(step));
+            }
+            previous[animal->id] = position;
+        }
+    };
+    const auto result = RunZooSim(*context, config);
+    ASSERT_TRUE(result.success) << result.error;
+    EXPECT_TRUE(violations.empty()) << (violations.empty() ? "" : violations.front());
+    // Not vacuous: they wandered beyond the 5x5 pen (11..15, 14..18).
+    const bool leftPen = std::any_of(tilesVisited.begin(), tilesVisited.end(), [](const TileCoordsXY& t) {
+        return t.x < 11 || t.x > 15 || t.y < 14 || t.y > 18;
+    });
+    EXPECT_TRUE(leftPen);
 }
 
 TEST_F(ZooSim, MatchesGoldenWithinTolerance)

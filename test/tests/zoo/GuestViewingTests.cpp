@@ -24,6 +24,7 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/guest/EnclosureAttractionProvider.h>
+#include <openrct2/zoo/guest/GuestFear.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <vector>
 
@@ -207,6 +208,80 @@ TEST_F(ZooGuestViewing, LowWelfareGivesNonPositiveSatisfaction)
     EXPECT_LE(expected, 0);
     EXPECT_EQ(guest().happinessTarget, kStartHappinessTarget + expected);
     EXPECT_EQ(homeEnclosure().stats.satisfactionSum, expected);
+}
+
+// M4 (D-1007): guests say what they made of the animals.
+TEST_F(ZooGuestViewing, HappyAnimalsGiveAHappyThought)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    animal().welfare = 255;
+
+    GuestFinishViewing(guest());
+
+    EXPECT_EQ(guest().thoughts[0].type, PeepThoughtType::animalsHappy);
+}
+
+TEST_F(ZooGuestViewing, MiserableAnimalsGiveAnUnhappyThought)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    animal().welfare = kGuestSadWelfare - 1;
+
+    GuestFinishViewing(guest());
+
+    EXPECT_EQ(guest().thoughts[0].type, PeepThoughtType::animalsUnhappy);
+}
+
+TEST_F(ZooGuestViewing, MiddlingWelfareGivesNoThought)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    animal().welfare = kGuestSadWelfare;
+
+    GuestFinishViewing(guest());
+
+    for (const auto& thought : guest().thoughts)
+    {
+        EXPECT_NE(thought.type, PeepThoughtType::animalsHappy);
+        EXPECT_NE(thought.type, PeepThoughtType::animalsUnhappy);
+    }
+}
+
+// M4 (D-1006): an escaped animal frightens guests next to it, once per fright.
+TEST_F(ZooGuestViewing, EscapedAnimalFrightensNearbyGuestOnce)
+{
+    buildViewingPark();
+    auto result = ScriptedParkBuilder(gameState(), *context).removeFence({ 5, 4 }, 3).finish();
+    ASSERT_TRUE(result.success) << result.error;
+    tick(1);
+    ASSERT_FALSE(animal().isHoused());
+    animal().moveTo(tileCentre({ 5, 4 }));
+    guest().moveTo(tileCentre(kViewTile));
+    guest().happiness = 200;
+    guest().happinessTarget = 200;
+
+    gameState().currentTicks = animal().id.ToUnderlying() & kFearPeriodMask;
+    ScareGuestsNearEscapedAnimals(gameState());
+
+    EXPECT_EQ(guest().thoughts[0].type, PeepThoughtType::scaredByAnimal);
+    EXPECT_EQ(guest().happiness, 200 - kFearHappinessPenalty);
+    EXPECT_EQ(guest().happinessTarget, 200 - kFearHappinessPenalty);
+    EXPECT_EQ(GetZooState(gameState()).guestsScared, 1u);
+
+    ScareGuestsNearEscapedAnimals(gameState());
+    EXPECT_EQ(GetZooState(gameState()).guestsScared, 1u) << "still frightened: not counted again";
+}
+
+TEST_F(ZooGuestViewing, HousedAnimalsFrightenNobody)
+{
+    buildViewingPark();
+    animal().moveTo(tileCentre({ 5, 4 }));
+    gameState().currentTicks = animal().id.ToUnderlying() & kFearPeriodMask;
+
+    ScareGuestsNearEscapedAnimals(gameState());
+
+    EXPECT_EQ(GetZooState(gameState()).guestsScared, 0u);
 }
 
 TEST_F(ZooGuestViewing, EnclosureRemovedMidViewGivesNoEffect)

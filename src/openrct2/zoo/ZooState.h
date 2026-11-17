@@ -12,6 +12,7 @@
 #include "../sim/SimModule.h"
 #include "enclosure/EnclosureRegistry.h"
 #include "guest/ViewCooldowns.h"
+#include "welfare/Habitat.h"
 
 #include <vector>
 
@@ -26,6 +27,15 @@ namespace OpenRCT2::Zoo
         EnclosureRegistry enclosures;
         // Guests who viewed an enclosure recently and may not view it again yet (D-805).
         ViewCooldowns viewCooldowns;
+
+        // What each enclosure offers (water, enrichment), sorted by id. Derived from the map after
+        // every recompute, so it is not saved (D-1003).
+        std::vector<EnclosureHabitat> habitats;
+        // Guests frightened by an escaped animal, over the whole game (saved, D-1006).
+        uint32_t guestsScared{};
+
+        // Null when the enclosure is unknown or has not been scanned yet.
+        [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;
 
         // Set when an executed action may have changed fences or land; the next zoo tick
         // recomputes enclosures and clears it.

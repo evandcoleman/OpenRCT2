@@ -16,10 +16,12 @@
 #include "../../world/Map.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureRegistry.h"
+#include "../welfare/Habitat.h"
 #include "AnimalRoute.h"
 
 #include <algorithm>
 #include <cstdlib>
+#include <limits>
 
 namespace OpenRCT2
 {
@@ -47,6 +49,48 @@ namespace OpenRCT2::Zoo
         // A hungry animal that cannot reach its feed point waits this long before trying again.
         constexpr uint16_t kFeedRetryTicks = 256;
         constexpr TileCoordsXY kNoRoute{ -1, -1 };
+        constexpr uint8_t kDrinkAnimationLoops = 1;
+        // An escaped animal picks somewhere within this many tiles of where it stands (D-1006).
+        constexpr int32_t kEscapeRadiusTiles = 3;
+        // It won't climb or drop more than this between neighbouring tiles (world z units).
+        constexpr int32_t kEscapeMaxClimb = 16;
+
+        uint8_t Decay(uint8_t value, uint8_t amount)
+        {
+            return value > amount ? static_cast<uint8_t>(value - amount) : 0;
+        }
+
+        int32_t TileDistance(const TileCoordsXY& a, const TileCoordsXY& b)
+        {
+            return std::abs(a.x - b.x) + std::abs(a.y - b.y);
+        }
+
+        // The drink point nearest `from` (tile distance), first in habitat order on a tie.
+        const DrinkPoint* NearestDrinkPoint(const EnclosureHabitat& habitat, const TileCoordsXY& from)
+        {
+            const DrinkPoint* best = nullptr;
+            int32_t bestDistance = std::numeric_limits<int32_t>::max();
+            for (const auto& point : habitat.drinkPoints)
+            {
+                const auto distance = TileDistance(from, TileCoordsXY{ point.spot });
+                if (distance < bestDistance)
+                {
+                    best = &point;
+                    bestDistance = distance;
+                }
+            }
+            return best;
+        }
+
+        const DrinkPoint* DrinkPointAt(const EnclosureHabitat* habitat, const CoordsXY& spot)
+        {
+            if (habitat == nullptr)
+                return nullptr;
+            const auto it = std::find_if(habitat->drinkPoints.begin(), habitat->drinkPoints.end(), [&spot](const DrinkPoint& p) {
+                return p.spot == spot;
+            });
+            return it == habitat->drinkPoints.end() ? nullptr : &*it;
+        }
 
         // Engine directions: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
         Direction DirectionOfStep(int32_t dx, int32_t dy)
@@ -109,6 +153,7 @@ namespace OpenRCT2::Zoo
         animal->routeFrom = kNoRoute;
         animal->routeDirection = 0;
         animal->feedRetryTimer = 0;
+        animal->health = kMaxNeed;
         animal->startIdle();
         animal->moveTo(position);
         return animal;
@@ -125,12 +170,14 @@ namespace OpenRCT2::Zoo
         EntityBase::serialise(stream);
         stream << speciesIndex << enclosure << state << subState << anim << frame << frameTimer << destination << stateTimer
                << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex << routeFrom
-               << routeDirection << feedRetryTimer;
+               << routeDirection << feedRetryTimer << health;
     }
 
     void Animal::sanitiseLoaded()
     {
-        if (state > AnimalState::unhoused || anim >= AnimalAnimation::count)
+        // Not in the entities chunk: the zoo chunk (schema 3+) restores it afterwards; older parks start healthy.
+        health = kMaxNeed;
+        if (state >= AnimalState::count || anim >= AnimalAnimation::count)
         {
             setState(AnimalState::idle, kMinIdleTicks);
             anim = AnimalAnimation::idle;
@@ -204,8 +251,18 @@ namespace OpenRCT2::Zoo
         const TileCoordsXY toTile{ to };
         if (fromTile == toTile)
             return true;
+        if (!isHoused())
+            return canStepFree(env, fromTile, toTile, direction);
         const auto* home = env.enclosures.get(enclosure);
         return home != nullptr && TileInEnclosure(*home, toTile) && !IsEdgeBlocked(env.map, fromTile, direction);
+    }
+
+    bool Animal::canStepFree(
+        const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const
+    {
+        if (!env.map.isValid(to) || !env.map.isInPark(to) || IsEdgeBlocked(env.map, from, direction))
+            return false;
+        return std::abs(env.map.surfaceZ(to) - env.map.surfaceZ(from)) <= kEscapeMaxClimb;
     }
 
     WalkResult Animal::walkToward(const AnimalEnvironment& env, const CoordsXY& target)
@@ -242,9 +299,56 @@ namespace OpenRCT2::Zoo
     {
         if ((env.currentTicks & kNeedsPeriodMask) != (id.ToUnderlying() & kNeedsPeriodMask))
             return;
-        const auto decay = env.species->getSpecies().foodDecayPer128Ticks;
-        fullness = fullness > decay ? static_cast<uint8_t>(fullness - decay) : 0;
-        welfare = fullness;
+        const auto& species = env.species->getSpecies();
+        fullness = Decay(fullness, species.foodDecayPer128Ticks);
+        thirst = Decay(thirst, species.thirstDecayPer128Ticks);
+        // Escaped animals keep the space and enrichment they had; housed ones ease toward what the pen offers.
+        const auto* home = isHoused() ? env.enclosures.get(enclosure) : nullptr;
+        if (home != nullptr)
+        {
+            const auto tiles = static_cast<uint32_t>(home->tiles.size());
+            space = DriftToward(space, SpaceTarget(tiles, env.housemates, species.spacePerAnimal), kSpaceDriftPerUpdate);
+            const uint32_t items = env.habitat != nullptr ? env.habitat->enrichmentItems : 0;
+            enrichment = DriftToward(
+                enrichment, EnrichmentTarget(items, species.enrichmentWanted), kEnrichmentDriftPerUpdate);
+        }
+        health = NextHealth(health, fullness, thirst);
+        welfare = ComputeWelfare(needs()).welfare;
+    }
+
+    std::vector<AnimalThought> Animal::thoughts(const AnimalObject* species) const
+    {
+        AnimalThoughtInputs inputs;
+        inputs.needs = needs();
+        inputs.welfare = welfare;
+        inputs.isHoused = isHoused();
+        if (species != nullptr)
+        {
+            inputs.hungryThreshold = species->getSpecies().hungryThreshold;
+            inputs.thirstyThreshold = species->getSpecies().thirstyThreshold;
+        }
+        return AnimalThoughtsFor(inputs);
+    }
+
+    bool Animal::tryStartNeedTrip(const AnimalEnvironment& env)
+    {
+        if (thirst <= fullness)
+            return tryStartDrinking(env) || tryStartFeeding(env);
+        return tryStartFeeding(env) || tryStartDrinking(env);
+    }
+
+    bool Animal::tryStartDrinking(const AnimalEnvironment& env)
+    {
+        if (feedRetryTimer > 0 || thirst >= env.species->getSpecies().thirstyThreshold || env.habitat == nullptr)
+            return false;
+        const auto* point = NearestDrinkPoint(*env.habitat, TileCoordsXY{ CoordsXY{ x, y } });
+        if (point == nullptr)
+            return false;
+        destination = point->spot;
+        routeFrom = kNoRoute;
+        setState(AnimalState::goingToWater, 0);
+        setAnimation(AnimalAnimation::walk);
+        return true;
     }
 
     bool Animal::tryStartFeeding(const AnimalEnvironment& env)
@@ -261,10 +365,35 @@ namespace OpenRCT2::Zoo
         return true;
     }
 
-    void Animal::giveUpFeeding()
+    void Animal::giveUpTrip()
     {
         startIdle();
         feedRetryTimer = kFeedRetryTicks;
+    }
+
+    WalkResult Animal::followRoute(const AnimalEnvironment& env, const Enclosure& home)
+    {
+        // Tile by tile along a breadth-first route (concave enclosures), then straight to the spot.
+        const TileCoordsXY tile{ CoordsXY{ x, y } };
+        const TileCoordsXY goalTile{ destination };
+        auto target = destination;
+        if (tile != goalTile)
+        {
+            if (tile != routeFrom)
+            {
+                const auto step = NextStepToward(home, env.map, tile, goalTile);
+                if (!step.has_value())
+                    return WalkResult::blocked;
+                routeFrom = tile;
+                routeDirection = *step;
+            }
+            target = (tile.toCoordsXY() + CoordsDirectionDelta[routeDirection]).toTileCentre();
+        }
+        const auto result = walkToward(env, target);
+        // In the next tile: the next tick plans the following step.
+        if (result == WalkResult::arrived && target != destination)
+            return WalkResult::moving;
+        return result;
     }
 
     void Animal::updateGoingToFood(const AnimalEnvironment& env)
@@ -278,43 +407,90 @@ namespace OpenRCT2::Zoo
             return;
         }
 
-        // Tile by tile along a breadth-first route (concave enclosures), then to the feed spot.
-        const TileCoordsXY tile{ CoordsXY{ x, y } };
-        const TileCoordsXY feedTile{ destination };
-        auto target = destination;
-        if (tile != feedTile)
-        {
-            if (tile != routeFrom)
-            {
-                const auto step = NextStepToward(*home, env.map, tile, feedTile);
-                if (!step.has_value())
-                {
-                    giveUpFeeding();
-                    return;
-                }
-                routeFrom = tile;
-                routeDirection = *step;
-            }
-            target = (tile.toCoordsXY() + CoordsDirectionDelta[routeDirection]).toTileCentre();
-        }
-
-        switch (walkToward(env, target))
+        switch (followRoute(env, *home))
         {
             case WalkResult::moving:
                 break;
             case WalkResult::arrived:
             {
-                if (target != destination)
-                    break; // in the next tile; the next tick plans the following step
                 const auto frames = std::max<uint8_t>(1, env.species->getFrameCount(AnimalAnimation::eat));
                 setState(AnimalState::eating, static_cast<uint16_t>(frames * kTicksPerFrame * kMealAnimationLoops));
                 setAnimation(AnimalAnimation::eat);
                 break;
             }
             case WalkResult::blocked:
-                giveUpFeeding();
+                giveUpTrip();
                 break;
         }
+    }
+
+    void Animal::updateGoingToWater(const AnimalEnvironment& env)
+    {
+        const auto* home = env.enclosures.get(enclosure);
+        const auto* point = DrinkPointAt(env.habitat, destination);
+        // The trough was removed or the water drained: give up for now.
+        if (home == nullptr || point == nullptr)
+        {
+            startIdle();
+            return;
+        }
+
+        switch (followRoute(env, *home))
+        {
+            case WalkResult::moving:
+                break;
+            case WalkResult::arrived:
+            {
+                orientation = point->facing << 3;
+                const auto frames = std::max<uint8_t>(1, env.species->getFrameCount(AnimalAnimation::eat));
+                setState(AnimalState::drinking, static_cast<uint16_t>(frames * kTicksPerFrame * kDrinkAnimationLoops));
+                setAnimation(AnimalAnimation::eat);
+                invalidate();
+                break;
+            }
+            case WalkResult::blocked:
+                giveUpTrip();
+                break;
+        }
+    }
+
+    void Animal::updateDrinking(const AnimalEnvironment& env)
+    {
+        if (stateTimer > 0)
+        {
+            stateTimer--;
+            return;
+        }
+        thirst = SaturatingAdd(thirst, env.species->getSpecies().drinkSize);
+        startIdle();
+    }
+
+    void Animal::updateEscaped(const AnimalEnvironment& env)
+    {
+        if (subState == 0)
+        {
+            if (stateTimer > 0)
+            {
+                stateTimer--;
+                return;
+            }
+            // Somewhere near, at random; walking stops early at any barrier.
+            const auto span = static_cast<uint32_t>(kEscapeRadiusTiles * 2 + 1);
+            const auto dx = static_cast<int32_t>(ScenarioRandMax(span)) - kEscapeRadiusTiles;
+            const auto dy = static_cast<int32_t>(ScenarioRandMax(span)) - kEscapeRadiusTiles;
+            const auto offsetX = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
+            const auto offsetY = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
+            const TileCoordsXY here{ CoordsXY{ x, y } };
+            destination = (here + TileCoordsXY{ dx, dy }).toCoordsXY().toTileCentre() + CoordsXY{ offsetX, offsetY };
+            subState = 1;
+            setAnimation(AnimalAnimation::walk);
+            return;
+        }
+        if (walkToward(env, destination) == WalkResult::moving)
+            return;
+        subState = 0;
+        stateTimer = static_cast<uint16_t>(kMinIdleTicks + ScenarioRandMax(kIdleTicksRange));
+        setAnimation(AnimalAnimation::idle);
     }
 
     void Animal::updateEating(const AnimalEnvironment& env)
@@ -341,6 +517,7 @@ namespace OpenRCT2::Zoo
             {
                 setState(AnimalState::unhoused, 0);
                 setAnimation(AnimalAnimation::idle);
+                routeFrom = kNoRoute;
             }
         }
 
@@ -351,7 +528,7 @@ namespace OpenRCT2::Zoo
         switch (state)
         {
             case AnimalState::idle:
-                if (tryStartFeeding(env))
+                if (tryStartNeedTrip(env))
                     break;
                 if (stateTimer > 0)
                     stateTimer--;
@@ -359,7 +536,7 @@ namespace OpenRCT2::Zoo
                     startRoaming(env);
                 break;
             case AnimalState::roaming:
-                if (tryStartFeeding(env))
+                if (tryStartNeedTrip(env))
                     break;
                 if (walkToward(env, destination) != WalkResult::moving)
                     startIdle();
@@ -370,9 +547,20 @@ namespace OpenRCT2::Zoo
             case AnimalState::eating:
                 updateEating(env);
                 break;
+            case AnimalState::goingToWater:
+                updateGoingToWater(env);
+                break;
+            case AnimalState::drinking:
+                updateDrinking(env);
+                break;
             case AnimalState::unhoused:
                 if (!enclosure.IsNull() && env.enclosures.get(enclosure) != nullptr)
                     startIdle();
+                else
+                    updateEscaped(env);
+                break;
+            case AnimalState::count:
+                startIdle();
                 break;
         }
         updateAnimation(*env.species);

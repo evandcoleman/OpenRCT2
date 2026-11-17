@@ -24,7 +24,20 @@ namespace OpenRCT2::Zoo
         uint32_t animals{};
         uint32_t keepers{};
         money64 entranceFee{};
+        // M4 habitat (D-1008): water troughs and enrichment items inside the pen, its side length
+        // in tiles, and whether one fence panel is taken out after the animals are in.
+        uint32_t troughs{};
+        uint32_t enrichmentItems{};
+        uint32_t penSize{ 5 };
+        bool openPen{};
     };
+
+    constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";
+    constexpr std::string_view kEnrichmentLogObject = "zoo.scenery_small.enrichment_log";
+    constexpr uint32_t kMinPenSize = 2;
+    constexpr uint32_t kMaxPenSize = 5;
+    // Scenery slots inside a pen: troughs fill the south row from the east, enrichment the north row.
+    constexpr uint32_t kMaxPenItems = kMinPenSize;
 
     using ScenarioBuildFunc = ScriptedParkResult (*)(GameState_t&, IContext&, const ScenarioOptions&);
 

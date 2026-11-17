@@ -22,7 +22,9 @@
 #include "../../actions/park/ParkSetParameterAction.h"
 #include "../../actions/peep/PeepSpawnPlaceAction.h"
 #include "../../actions/peep/StaffHireNewAction.h"
+#include "../../actions/scenery/SmallSceneryPlaceAction.h"
 #include "../../actions/scenery/WallPlaceAction.h"
+#include "../../actions/scenery/WallRemoveAction.h"
 #include "../../actions/terraform/LandSetHeightAction.h"
 #include "../../management/Research.h"
 #include "../../object/ObjectManager.h"
@@ -298,6 +300,43 @@ namespace OpenRCT2::Zoo
                 wallIndex, { tile.toCoordsXY(), z }, edge, Drawing::Colour::black, Drawing::Colour::black,
                 Drawing::Colour::black),
             "fence at " + TileName(tile) + " edge " + std::to_string(edge));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::removeFence(const TileCoordsXY& tile, Direction edge)
+    {
+        if (!canContinue())
+            return *this;
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        execute(
+            GameActions::WallRemoveAction({ tile.toCoordsXY(), z, edge }),
+            "remove fence at " + TileName(tile) + " edge " + std::to_string(edge));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::scenery(
+        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        if (objectManager.LoadObject(sceneryObject) == nullptr)
+        {
+            fail("missing object: " + std::string(sceneryObject));
+            return *this;
+        }
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        const auto index = objectManager.GetLoadedObjectEntryIndex(sceneryObject);
+        constexpr uint8_t kFullTileQuadrant = 0;
+        execute(
+            GameActions::SmallSceneryPlaceAction(
+                { tile.toCoordsXY(), z, direction }, kFullTileQuadrant, index, Drawing::Colour::black, Drawing::Colour::black,
+                Drawing::Colour::black),
+            std::string(sceneryObject) + " at " + TileName(tile));
         return *this;
     }
 

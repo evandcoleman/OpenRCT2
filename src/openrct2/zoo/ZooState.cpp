@@ -22,6 +22,13 @@ namespace OpenRCT2::Zoo
         return gameState.modules.getOrCreate<ZooState>();
     }
 
+    const EnclosureHabitat* ZooState::findHabitat(EnclosureId id) const
+    {
+        const auto it = std::lower_bound(
+            habitats.begin(), habitats.end(), id, [](const EnclosureHabitat& h, EnclosureId key) { return h.id < key; });
+        return it != habitats.end() && it->id == id ? &*it : nullptr;
+    }
+
     std::vector<EnclosureHeadcount> CountAnimalsByEnclosure()
     {
         std::vector<EnclosureHeadcount> counts;

@@ -15,7 +15,8 @@
 namespace OpenRCT2
 {
     class OrcaStream;
-}
+    struct GameState_t;
+} // namespace OpenRCT2
 
 namespace OpenRCT2::Zoo
 {
@@ -26,8 +27,10 @@ namespace OpenRCT2::Zoo
     // Bumped whenever the chunk layout changes; independent of kParkFileCurrentVersion.
     // 1: next enclosure id, then enclosures (id, tiles, view edges, feed point, food stock, stats).
     // 2: then guest view cooldowns (guest, enclosure, until tick), D-805.
-    constexpr uint32_t kZooSchemaVersion = 2;
+    // 3: then per-animal welfare records (entity id, health) and the guests-scared counter, D-1005.
+    constexpr uint32_t kZooSchemaVersion = 3;
     constexpr uint32_t kZooSchemaViewCooldowns = 2;
+    constexpr uint32_t kZooSchemaAnimalWelfare = 3;
 
     // Thrown while loading a park saved by a newer build whose zoo chunk this build cannot read.
     class UnsupportedZooSchemaException final : public std::runtime_error
@@ -40,8 +43,11 @@ namespace OpenRCT2::Zoo
 
     /**
      * Reads or writes the zoo chunk, depending on the stream's mode. Reading replaces the
-     * enclosure registry and view cooldowns (schema 1 files have none); a pre-v64 park without the chunk (upstream or pre-zoo) leaves the
-     * fresh state the tiles chunk's gameStateInitAll created; a v64+ park without it is rejected.
+     * enclosure registry and view cooldowns (schema 1 files have none), and applies saved animal
+     * health to the animals the entities chunk already loaded (schema 2 and older: animals keep the
+     * full health Animal::sanitiseLoaded gave them). A pre-v64 park without the chunk (upstream or
+     * pre-zoo) leaves the fresh state the tiles chunk's gameStateInitAll created; a v64+ park
+     * without it is rejected.
      */
-    void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state);
+    void ReadWriteZooParkChunk(OrcaStream& os, ZooState& state, GameState_t& gameState);
 } // namespace OpenRCT2::Zoo

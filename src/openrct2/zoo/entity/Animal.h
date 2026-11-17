@@ -14,8 +14,10 @@
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
 #include "../object/AnimalObject.h"
+#include "../welfare/Welfare.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace OpenRCT2
 {
@@ -27,6 +29,8 @@ namespace OpenRCT2::Zoo
 {
     class EnclosureRegistry;
     class IEnclosureMapView;
+    struct EnclosureHabitat;
+    struct Enclosure;
 
     enum class AnimalState : uint8_t
     {
@@ -34,7 +38,10 @@ namespace OpenRCT2::Zoo
         roaming,     // walking to a random tile of its enclosure
         goingToFood, // walking to the feed tile
         eating,
-        unhoused, // its region is no longer enclosed; idles in place (escape comes in M4)
+        unhoused,     // its region is no longer enclosed: it has escaped and wanders (subState 1 = walking)
+        goingToWater, // walking to a drink point (M4)
+        drinking,
+        count,
     };
 
     // What an animal sees while it updates. Built by ZooModule once per tick.
@@ -44,6 +51,8 @@ namespace OpenRCT2::Zoo
         EnclosureRegistry& enclosures;
         const IEnclosureMapView& map;
         uint32_t currentTicks{}; // staggers the 128-tick needs update across animals
+        const EnclosureHabitat* habitat{}; // its enclosure's water and enrichment; null when unknown
+        uint16_t housemates{};             // animals in its enclosure, itself included
     };
 
     enum class WalkResult : uint8_t
@@ -84,7 +93,10 @@ namespace OpenRCT2::Zoo
         // Re-planned (BFS over the enclosure) only when the animal enters a new tile.
         TileCoordsXY routeFrom;
         Direction routeDirection;
-        uint16_t feedRetryTimer; // ticks before a hungry animal tries an unreachable feed point again
+        uint16_t feedRetryTimer; // ticks before a hungry or thirsty animal tries an unreachable spot again
+        // M4 (D-1001). `thirst` above is the water need: 255 = fully watered, like `fullness`.
+        // Health is not in the entities chunk; the zoo chunk (schema 3) saves it per animal.
+        uint8_t health;
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -98,6 +110,22 @@ namespace OpenRCT2::Zoo
         // unknown state or animation becomes idle, a bad route is dropped). Draws no randomness.
         void sanitiseLoaded();
 
+        // The five needs, 255 = fully met (read by the animal window and the stats).
+        [[nodiscard]] AnimalNeeds needs() const
+        {
+            return { fullness, thirst, space, enrichment, health };
+        }
+        [[nodiscard]] WelfareBreakdown welfareBreakdown() const
+        {
+            return ComputeWelfare(needs());
+        }
+        [[nodiscard]] bool isHoused() const
+        {
+            return state != AnimalState::unhoused;
+        }
+        // What the animal thinks right now, most pressing first. Null species: no hunger/thirst thresholds.
+        [[nodiscard]] std::vector<AnimalThought> thoughts(const AnimalObject* species) const;
+
         // Image to draw for the given viewport-adjusted facing (0-31, as entity painting passes it).
         [[nodiscard]] ImageIndex getImage(const AnimalObject& species, int32_t imageDirection) const;
 
@@ -107,16 +135,27 @@ namespace OpenRCT2::Zoo
         void updateAnimation(const AnimalObject& species);
         void startIdle();
         void startRoaming(const AnimalEnvironment& env);
-        // Needs decay once every 128 ticks, staggered by entity id. M1: welfare = fullness.
+        // Needs change once every 128 ticks, staggered by entity id; welfare is then recomputed.
         void updateNeeds(const AnimalEnvironment& env);
+        // Starts a trip to eat or drink, the lower need first. True if it did.
+        bool tryStartNeedTrip(const AnimalEnvironment& env);
         // Heads for the feed point when hungry and its enclosure has food. True if it did.
         bool tryStartFeeding(const AnimalEnvironment& env);
+        // Heads for the nearest drink point when thirsty and its enclosure has water. True if it did.
+        bool tryStartDrinking(const AnimalEnvironment& env);
         void updateGoingToFood(const AnimalEnvironment& env);
         void updateEating(const AnimalEnvironment& env);
-        void giveUpFeeding();
+        void updateGoingToWater(const AnimalEnvironment& env);
+        void updateDrinking(const AnimalEnvironment& env);
+        void updateEscaped(const AnimalEnvironment& env);
+        void giveUpTrip();
+        // Walks the breadth-first route through `home` to `destination`.
+        WalkResult followRoute(const AnimalEnvironment& env, const Enclosure& home);
         // Moves up to walkSpeed units toward `target`, one axis per tick.
         WalkResult walkToward(const AnimalEnvironment& env, const CoordsXY& target);
         bool canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to, Direction direction) const;
+        // An escaped animal may go anywhere in the park that no barrier or cliff blocks.
+        bool canStepFree(const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const;
     };
     static_assert(sizeof(Animal) <= 512, "Animal must fit in an entity slot (Entity_t is 512 bytes)");
 } // namespace OpenRCT2::Zoo
