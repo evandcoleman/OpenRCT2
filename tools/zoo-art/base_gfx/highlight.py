@@ -53,6 +53,8 @@ def _shape(h, pts):
                 if any((x + dx, y + dy) not in frontier for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
         ring |= edge
         frontier = frontier - edge
+    for x, y in filled - ring:  # the fill only located the outline: leave the interior transparent
+        sprite.px[y][x] = None
     return sprite, ring
 
 

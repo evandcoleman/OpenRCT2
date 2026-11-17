@@ -210,9 +210,9 @@ def guests(c):
 
 
 def paw(c, colour="white"):
-    c.disc(10, 13, 4.5, C[colour])
-    for x, y in ((4.5, 8), (8, 4.5), (12, 4.5), (15.5, 8)):
-        c.disc(x, y, 2, C[colour])
+    c.disc(10, 13.5, 4.2, C[colour]); c.disc(6.5, 12, 2.6, C[colour]); c.disc(13.5, 12, 2.6, C[colour])
+    for x, y in ((3.5, 7.5), (7.5, 3.5), (12.5, 3.5), (16.5, 7.5)):
+        c.disc(x, y, 2.1, C[colour])
 
 
 def eye(c):
