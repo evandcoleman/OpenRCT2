@@ -1,3 +1,27 @@
 # Zoo fork — blockers and open problems
 
 Append-only. Each entry: what is blocked, what was tried, current workaround.
+
+## B-001 (2026-11-16) — The GUI has no base graphics without RCT2
+- **Blocked:** A usable GUI. With `ZOO_NO_RCT2=1`, `openrct2` starts and runs (checked for
+  20 s with no crash and no prompt), but every g1 sprite is blank: terrain, UI chrome, sprite
+  font, peeps, and the 261 object images that use `$G1[...]`. Only `.parkobj` images and
+  g2 sprites draw. The screenshot command confirms this.
+- **Tried:** Stub g1 only. The GUI was not inspected visually.
+- **Workaround:** Work headless for now. The real fix is open replacement base graphics: an
+  asset pack or a zoo-specific g1 replacement.
+
+## B-002 (2026-11-16) — Inherited test data may contain original RCT content
+- **Blocked:** A clean "no RCT1/RCT2 assets in git" guarantee.
+  - `test/tests/testdata/parks/volcania.sea` is an encrypted RCT Classic scenario, added
+    upstream in 06f1b58004 and used by `S6ImportExportTests` (DecryptSea).
+  - The `.sv6` test saves may derive from original scenarios.
+- **Workaround:** None yet. This needs an owner decision: remove these files and their tests,
+  or replace them with zoo-made parks.
+
+## B-003 (2026-11-16) — Upstream `simulate` needs base graphics
+- **Problem:** `openrct2-cli simulate` sets headless but not no-graphics, so it fails with
+  "Unable to load g1 graphics" when there is no RCT2 data.
+- **Workaround:** Run it with `ZOO_NO_RCT2=1`, or use `zoo newpark`. Changing `simulate`
+  itself was skipped: no-graphics would also stop object image loading, and that difference
+  should be measured before changing upstream behaviour.

@@ -162,3 +162,54 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 - **D-121 (2026-11-16):** Milestone order is M2 playable UI, then M3 core seams, then M4 needs/welfare. — alternatives: seams
   immediately after M1. — why: a hand-playable slice early validates the fun. The seams still land before
   species and staff types multiply switch sites in M5.
+
+## D-003 (2026-11-16) — No-RCT2 mode is an environment switch, `ZOO_NO_RCT2`
+- **What:** `ZOO_NO_RCT2=1` makes three changes:
+  - the GUI skips the RCT2 install prompt;
+  - `GfxLoadG1` installs a blank stub g1 (`SPR_G1_END` zero-size sprites) instead of
+    reading `g1.dat`;
+  - `$RCT2:OBJDATA/` image references become blank placeholders without any file lookup.
+
+  The logic lives in `src/openrct2/zoo/ZooRuntime.*`, with one-line hooks in `Context.cpp`,
+  `Drawing.Sprite.cpp` and `ImageTable.cpp`.
+- **Alternatives:**
+  - A `config.ini` key. This needs Config schema changes, and the config is loaded after
+    some path decisions.
+  - A root CLI flag. Subcommands never parse root options.
+  - Forcing `gOpenRCT2NoGraphics` whenever headless and no-RCT2. I tried this and reverted
+    it: it breaks the `screenshot` command, which is headless but renders.
+  - Deleting the RCT2 code paths. Too early for that, and it would make upstream merges
+    harder.
+- **Why:** The smallest isolated bypass that works for every command (GUI, `simulate`,
+  `screenshot`, tests). Simulation results do not change: the entity checksums are identical
+  with and without object images on EverythingPark.park and bpb.sv6.
+
+## D-004 (2026-11-16) — `ZOO_USER_DATA_PATH` overrides the user/config/cache dir
+- **What:** `CreatePlatformEnvironment` uses `ZOO_USER_DATA_PATH` when `--user-data-path` is
+  not given.
+- **Alternatives:** Overriding `HOME`, which has no effect because macOS resolves Application
+  Support through Foundation. Plumbing root options into every subcommand.
+- **Why:** Upstream tests and every subcommand otherwise write into the host's
+  `~/Library/Application Support/OpenRCT2`. One probe run did create that folder; it was
+  removed afterwards.
+
+## D-005 (2026-11-16) — `zoo newpark` CLI command and the `Zoo::CreateMinimalPark` library function
+- **What:**
+  - `openrct2-cli zoo newpark <out.park> <ticks>` creates a 32x32 flat map. It loads
+    `kMinimumRequiredObjects` plus tarmac path, wood railings, peep names and four
+    peep-animation objects, all from the open objects package. It lays 5 path tiles, ticks,
+    and saves.
+  - Paths are placed by calling `FootpathPlaceAction::Query/Execute` directly, inside a
+    scoped editor scene. `GameActions::Execute` outside the update loop only enqueues the
+    action, and placement off owned land is only allowed in the editor.
+- **Alternatives:**
+  - A JS plugin driving the editor headlessly.
+  - Shipping a pre-made `.park` fixture.
+- **Why:** C++ entry point that tests can call (`ZooHeadlessTests`). No binary fixture to
+  keep up to date. It is also a seed for the park-sim core API.
+
+## D-006 (2026-11-16) — CMake only; MSBuild and Xcode project files are not updated
+- **What:** New sources are picked up by CMake's `GLOB_RECURSE`, and the test is added to
+  `test/tests/CMakeLists.txt`. `openrct2.sln` and the `*.vcxproj` files are not updated.
+- **Why:** macOS with CMake is the only build target for now. A Windows build would need
+  `src/openrct2/zoo/*`, `ZooCommands.cpp` and `ZooHeadlessTests.cpp` added.
