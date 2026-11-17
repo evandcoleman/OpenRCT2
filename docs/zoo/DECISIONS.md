@@ -825,3 +825,76 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 - D-1411 (2026-11-17): Pens on slopes. The zoo fences (wood, steel, gate) keep `isAllowedOnSlope: false`: they have no sloped sprites, so the game refuses them on a sloped edge, and a fence line has to run along flat or ridge (both corners raised) edges. The ground inside a pen can be any shape. Verified on the real map (`SlopedFenceTests`): a smooth one-step hill inside a flat fence line is one 49-tile pen that accepts animals, and animals walk over it on the ground (z = TileElementHeight every tick, no step > 2); all three fences are refused on a sloped boundary edge, which leaves the pen open (leak, "fence it in all round"); all three hold on a ridge, splitting it into two 9-tile pens (the D-1300-era ridge band fix). These tests passed on the first run: they pin existing behaviour, they do not fix anything. — alternatives: render sloped fence variants (6 images per fence in the Blender pipeline; deferred with the large-animal composite sprites as art work); let fences sit on slopes with flat sprites (they would float or clip). — why: it matches what players can build today, and the tests catch any change to it.
 - D-1412 (2026-11-17): Accepted risks from the M3 review, and a network stream bump. (1) The core registries (EntityTypeRegistry, StaffTypeRegistry, ModuleActionRegistry, ModuleObjectTypeRegistry) are process-global: a Context created without the zoo module still sees the types an earlier Context registered, so "no modules" parity holds only when nothing registered first. The comment above `ZooUpstreamParity.ParkWithoutZooStateMatchesUpstream` (test/tests/zoo/ZooAttractionRatingTests.cpp:188) claims a park "with no modules at all", which the test does not show; the second Context it creates still inherits the registrations. (2) The format-pin fixture holds no ducks and no upstream staff (handyman, mechanic, security, entertainer), so the entities-chunk hash does not pin those types' layout. (3) ScAnimal inherits ScEntity's position setters and `remove()`, which bypass AnimalRemoveAction (no enclosure recompute trigger through the action path, no refund rules); plugins can move or delete animals directly. (4) When ParkFile cannot allocate an entity on load it reads into a zeroed `Entity_t` placeholder and drops it, as upstream does; a full entity table silently loses those entities. Also: `kStreamVersion` in src/openrct2/network/NetworkBase.cpp (upstream's NETWORK_STREAM_VERSION) 1 → 2, because M3 changed the order of the desync snapshot size check and M5 added the dung entity and park version 65. — alternatives: per-Context registries injected through IContext (larger core change, planned with the registry seam work); fixing each now (out of M5 scope). — why: none of these affects a single-player zoo or upstream parks loaded in this build, and each has a clear later fix.
 - D-1413 (2026-11-17): Stray dung (M5 review P1). Every enclosure recompute (map-changing actions and post-load) removes dung on tiles no pen owns, so a pen that dissolves (last animal sold) or shrinks (fence moved) leaves no piles that nothing can clean and no welfare or view code sees. The kMaxDungInPark cap now counts every Dung entity, not only piles inside pens. Piles vanish at once when their pen goes; no fade. — alternatives: keep stray piles and let handymen sweep them (they only sweep paths); let keepers clean outside pens (no route or gate). — why: dung only means something inside a pen, and the recompute is the one place pens change.
+
+## M6 guest choice, zoo rating & donation boxes (D-15xx)
+
+Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
+
+- **D-1501 (2026-11-17): One draw scale, ride-excitement hundredths; the registry picks the highest.**
+  `IAttractionProvider::appendCandidates` offers `{ref, draw, goal tile, goal edge}`; `AttractionRegistry::pickBest`
+  takes the highest draw with no RNG. Draws ≤ 0 are skipped, a later provider wins only with a strictly higher draw,
+  and within one provider the lower id wins a tie. `RideAttractionProvider` wraps upstream's `GuestFindBestRideToGoOn`
+  (draw = max(excitement, 1)), is never viewable, and Context registers it with `addFirst`, so rides win ties and a
+  ride-only park picks exactly what upstream picks. — alternatives: a weighted random pick (extra ScenarioRand draws
+  break ride-only parity); per-kind scales (no common currency for "ride vs pen"). — why: one deterministic ordering
+  that leaves upstream's ride choice untouched.
+- **D-1502 (2026-11-17): Goals live in ZooState, keyed by guest id and checked against `peepId`.**
+  `AttractionGoals` (ordered map) holds `{peepId, ref, tile, edge, chosenTick}`; no `Guest` field and no core save
+  change. `GuestPickAttractionToGoOn` keeps upstream's early returns and adds one for a guest that already has a goal.
+  The pathfinder asks for the goal only when the guest has no ride heading, and a ride heading (go again,
+  `GuestHeadForNearestRide`) supersedes the goal. The leave gate counts an active goal like a heading. Goals of
+  departed guests are pruned at day start and on load. — alternatives: a `Guest` field (core save format change);
+  reuse `guestHeadingToRideId` (rides only). — why: zoo state stays in the zoo chunk and upstream guests are unchanged.
+- **D-1503 (2026-11-17): An enclosure's draw is 16 × view satisfaction × novelty.** Novelty is 4 for a pen with a
+  species the guest has not seen this visit and 2 when every resident species has been seen. Pens already viewed this
+  visit and pens at or below neutral (satisfaction ≤ 0) offer nothing. A viewing spot is a flat path tile whose free
+  edge faces the pen; without a map a pen is offered only when one spot is within 10 tiles (Chebyshev). The goal is
+  the nearest spot (Manhattan; the earlier view edge on a tie). — why: welfare × appeal decides where guests go, and
+  novelty sends them on to new species (I3: 46 of 46 goals after a capybara view chose the meerkats).
+- **D-1504 (2026-11-17, amended in step 8): Arrival views without a roll; crowded edges send the guest on.** On its
+  goal tile a guest views across the goal edge with no chance or edge roll (one ScenarioRand for the slot). A goal ends
+  on arrival, with no route, when the edge no longer shows the pen, or 2048 ticks after it was chosen. Amendment: a
+  full goal edge (all four watching slots taken) moves the goal to the pen's nearest other spot with a free slot,
+  keeping `chosenTick` (`IAttractionProvider::moveGoal`, `HasFreeViewSlot`); it ends invalid only when no spot has
+  room. And on a plain stretch of path a guest whose goal lies behind it turns back (`ChooseDirection` on the way it
+  came) instead of walking on to the next junction or dead end; ride headings keep upstream's no-turn rule. — why: in
+  the m6 spine park 7 of 16 goals ended at a full edge and the rest took 800-4000 ticks to come back from the dead
+  end; with both changes 35 of 40 goals arrive over seeds 1-3.
+- **D-1505 (2026-11-17): Per-visit view history and a favourite species.** `GuestViewHistory` keeps, per guest, the
+  pens viewed and species seen this visit (sorted, up to 32 each). A view rates the species clamp(draw / 4 +
+  satisfaction, 0, 255); like `GuestUpdateFavouriteRide`, a guest with happiness and target ≥ 160 adopts the pen's
+  highest-appeal species as favourite when satisfaction > 0 and the rating ≥ its favourite's. The favourite is a stat
+  for now (M7 awards). It is separate from D-805's view cooldowns, which outlive a visit by entity id.
+- **D-1506 (2026-11-17): Signed module rating points, clamped to ±300.** `AttractionContribution::ratingPoints` is
+  summed over modules and added in `CalculateParkRating` after the casualty penalty, clamped to ±300 (what a ride-less
+  park loses on the two excitement and intensity terms). The zoo reports Σ 4 × view satisfaction over occupied pens,
+  so neglected pens (satisfaction < 0) lower the rating. m5-capybara reports 52 (welfare ~195, satisfaction 13).
+- **D-1507 (2026-11-17): Donation boxes.** Generic `PathAdditionFlag::isDonationBox` (bit 9, JSON `isDonationBox`), in
+  object data only. When a view ends with satisfaction > 0 on a tile with a non-ghost box, the guest pays
+  min(cash, satisfaction × 10p) through `Guest::spendMoney` (money effect, `ExpenditureType::donations`); no RNG,
+  nothing in no-money parks. `donations` is appended after `animalFeed` and counts as income like shop sales; the
+  finance summary gains a row (+12 px, STR_7616). Old saves need no reader change: loading resets the finance history
+  (`Park::Initialise` → `FinanceResetHistory`) before ParkFile reads the min(saved, current) columns, so the new
+  column reads 0 (pinned by a characterisation test). `zoo.footpath_addition.donation_box` paints as a lamp: 9 images
+  (preview, NE/SE/SW/NW, broken ×4) per `GetFootpathLampImage`, drawn by `tools/zoo-art/make_donation_box.py`.
+- **D-1508 (2026-11-17): Zoo chunk schema 5; `kStreamVersion` 2 → 3.** Schema 5 saves enclosure `goalsChosen` and
+  `goalArrivals`, then history and goal rows after `guestsScared`. Loading throws on more than 65535 rows, unsorted or
+  duplicate guest ids, or a list that is not a capped sorted set; it drops goals that are not enclosure goals, point at
+  a missing pen, have an edge ≥ 4 or lie off the map, then prunes departed guests. Schema ≤ 4 parks start with none.
+- **D-1509 (2026-11-17): Deferred.** Enclosure and guest window lines for favourites and goals; awards from favourites
+  (M7); a multiplayer feature test of goals (M8); a higher pick rate for zoo guests (they pick at upstream's ride rate,
+  so most views are still chance views in a small park).
+- **D-1510 (2026-11-17): M6 harness scenarios and invariant thresholds.** `BuildMultiPenPark`: an east-west spine at
+  y 16 with 4×4 pens (A north at x 8-11, B opposite it, C north at x 16-19), each gated on its spine-facing panel.
+  m6-choice's pen B has no water, log or foliage: with only the trough removed (the plan) its welfare settles at 71,
+  above neutral, so it never drops out of choice. Ratio invariants pool seeds 1-3 (a single run sees 10-15 goals).
+  I2 compares goals (30 vs 10) and goal arrivals (25 vs 10) instead of views: most views are chance views from spine
+  tiles that face both A and B and split about evenly (seed 1: 104 vs 108). I4's margin is 40, not 60: the whole gap
+  is 52 vs 0 at D-1506's 4 × satisfaction. — alternatives: change D-1506's factor to clear 60 (moves the rating of
+  every zoo); separate A and B along the spine (views stay chance-dominated). — why: the invariants test what the
+  design does, with margins the data supports.
+- **D-1511 (2026-11-17): m1-capybara golden over M6.** Seed 1, 30 days, against the M6 base (zoo/foundation
+  4554f6612d): guests 31 → 36, mean happiness 149.26 → 145.86, park rating 702 → 755, views 153 → 176, mean view
+  satisfaction 13.21 → 12.95; cash 97629, feed cost 120, welfare 192 ×3 and food stock 6 unchanged. Step 5 (goals keep
+  guests from the leave gate and walk them to the pen) moved guests and views; step 6 (+52 rating points) moved the
+  rating. The file also gains the M6 keys (donations 0, zooRatingPoints 52, goalsChosen 2, guestsFavourite 3).

@@ -203,7 +203,7 @@ exceptions, removed in M3: the switch-site cases that name `Animal`/zookeeper no
 | Tick hook + module state | M1 | `ISimModule { id(); onTick(GameState_t&); onReset(GameState_t&); onPostLoad(GameState_t&); readWriteChunk(OrcaStream&, GameState_t&) }`. `SimModuleRegistry` is passed into `Context` (DI) and called from `GameState::tick` after `updateAllMiscEntities()`. `GameState_t::modules` is a `ModuleStateStore` (type-indexed `unique_ptr<IModuleState>`), reset by `gameStateInitAll` and load. |
 | Post-execute action listener | M1 | `GameActions::addExecuteListener(std::function<void(const GameAction&, const Result&)>)`, invoked in `GameActionRunner` after a successful `Execute` on every peer. |
 | Module park-file chunk | M1 | `ParkFile` iterates registered modules after the core chunks and calls `readWriteChunk` with the module's chunk id (zoo = 0x40). |
-| Attraction interface | M1 (viewing), M6 (choice) | §1.4. |
+| Attraction interface | M1 (viewing), M6 (choice, done) | §1.4; goals, draws and rating points D-1501..D-1506. |
 | Entity-type descriptor registry | M3 (done) | `entity/EntityTypeRegistry.h`; Duck is a core descriptor, the zoo registers Animal via `ISimModule::registerEntityTypes` (D-1300). |
 | Staff-type descriptor table | M3 (done) | `entity/StaffTypeRegistry.h`; four upstream rows, the zookeeper row via `registerStaffTypes` (D-1301). |
 | Module action registration | M3 (done) | `GameActions::ModuleActionRegistry` via `registerActions` (D-1302). |
@@ -470,6 +470,10 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   zoo rating contribution to `CalculateParkRating`, donation boxes.
 - **Acceptance:** guests with an enclosure goal reach a view edge (trace). Park rating rises with
   welfare × appeal in the harness.
+- **Done 2026-11-17:** `ZooSimChoice.*` (invariants I1-I6 over seeds 1-3, `m6-choice` and `m6-variety`),
+  `ZooDonation.*`, `ZooEnclosureChoice*` and the goal tests in `ZooGuestViewing.*` pass; plan
+  `docs/plans/2026-11-17-zoo-m6.md`, decisions D-1501..D-1511, screenshots
+  `docs/zoo/screenshots/m6-choice*.png`.
 
 ### M7 — Research, scenarios, awards
 - **Scope:** `Research::EntryType::animal`, zoo objectives (`animalsBy`, `speciesCount`,

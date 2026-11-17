@@ -203,6 +203,17 @@ for sp in capybara flamingo giant-tortoise meerkat zebra; do
   build/openrct2-cli screenshot "$SCRATCH/m5-$sp.park" docs/zoo/screenshots/m5-$sp.png 960 640 432 528 112 0 0
 done
 
+# M6: m6-choice on day 14, view centre the spine between pen A (north, full habitat) and pen B (south, no water,
+# log or foliage), tile (10,16). Guests watch from both sides of the spine; a donation box stands on each free edge
+# of the spine tiles facing the pens. Rotations tiled 2x2 as for M1.
+build/openrct2-cli zoo-sim scripted:m6-choice --days 14 --seed 1 --save-park "$SCRATCH/m6-d14.park" --out /dev/null
+build/openrct2-cli screenshot "$SCRATCH/m6-d14.park" docs/zoo/screenshots/m6-choice.png 960 640 336 528 112 0 0
+for r in 0 1 2 3; do
+  build/openrct2-cli screenshot "$SCRATCH/m6-d14.park" "$SCRATCH/m6r$r.png" 480 320 336 528 112 0 $r
+done
+magick \( "$SCRATCH"/m6r0.png "$SCRATCH"/m6r1.png +append \) \( "$SCRATCH"/m6r2.png "$SCRATCH"/m6r3.png +append \) \
+  -append docs/zoo/screenshots/m6-choice-rotations.png
+
 # The demo zoo.
 build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000
 build/openrct2-cli screenshot "$SCRATCH/demo.park" docs/zoo/screenshots/basegfx-minimal-park.png 960 640 400 528 0 0
