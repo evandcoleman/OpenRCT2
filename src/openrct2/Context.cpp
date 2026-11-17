@@ -82,7 +82,7 @@
 #include "world/Park.h"
 #include "sim/SimModule.h"
 #include "zoo/ZooModule.h"
-#include "zoo/ZooRuntime.h"
+#include "opendata/OpenDataRuntime.h"
 
 #include <chrono>
 #include <cmath>
@@ -408,7 +408,7 @@ namespace OpenRCT2
             //  return false;
             // } //This comment was relocated so it would stay where it was in relation to the following lines of code.
 
-            if (!gOpenRCT2Headless && !Zoo::IsNoRCT2Mode())
+            if (!gOpenRCT2Headless && !OpenData::IsNoRCT2Mode())
             {
                 auto rct2InstallPath = GetOrPromptRCT2Path();
                 if (rct2InstallPath.empty())

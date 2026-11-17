@@ -48,7 +48,7 @@ title-sequences, and replays for the tests) into `build/install/share/openrct2`,
 symlinks `build/data` to that folder. Everything is OpenRCT2-authored and none of it is
 RCT1/RCT2 data (D-002). The binaries in `build/` find their data through `build/data`.
 
-## 5. Environment switches (`src/openrct2/zoo/ZooRuntime.h`)
+## 5. Environment switches (`src/openrct2/opendata/OpenDataRuntime.h`)
 
 Always set `ZOO_USER_DATA_PATH`. Subcommands ignore `--user-data-path`. Without the variable,
 OpenRCT2 writes `config.ini`, an object index and crash dumps to
@@ -137,7 +137,7 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
 
 With `ZOO_NO_RCT2=1` the stub g1 is blank except for the entries listed in
 `data/zoo/g1-open/manifest.json`. They are open, procedurally generated placeholders (no RCT2
-data, no Blender). The loader is `src/openrct2/zoo/BaseGraphics.*`, called from `GfxLoadG1`
+data, no Blender). The loader is `src/openrct2/opendata/BaseGraphics.*`, called from `GfxLoadG1`
 (stub path) and `ImageTable::LoadObjectImages`. It finds the set in `$ZOO_G1_OPEN_PATH`, else
 `<install>/share/openrct2/zoo/g1-open` (`ninja -C build install` copies it). If the set is
 missing, the stub stays blank and a warning is logged.

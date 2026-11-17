@@ -23,8 +23,8 @@
 #include "../platform/Platform.h"
 #include "../rct1/Csg.h"
 #include "../ui/UiContext.h"
-#include "../zoo/BaseGraphics.h"
-#include "../zoo/ZooRuntime.h"
+#include "../opendata/BaseGraphics.h"
+#include "../opendata/OpenDataRuntime.h"
 #include "Drawing.h"
 #include "RenderTarget.h"
 #include "ScrollingText.h"
@@ -497,7 +497,7 @@ static std::vector<G1Element> _imageListElements;
  */
 static void GfxLoadStubG1(const IPlatformEnvironment& env)
 {
-    LOG_INFO("%s set: using stub g1 (no RCT2 base graphics)", Zoo::kEnvNoRCT2);
+    LOG_INFO("%s set: using stub g1 (no RCT2 base graphics)", OpenData::kEnvNoRCT2);
     _g1.header = {};
     _g1.header.numEntries = SPR_G1_END;
     _g1.header.totalSize = 1;
@@ -512,18 +512,18 @@ static void GfxLoadStubG1(const IPlatformEnvironment& env)
     // do not cover stays blank, so a missing or broken set only costs pictures.
     try
     {
-        auto graphics = std::make_shared<const Zoo::OpenBaseGraphics>(
-            Zoo::LoadOpenBaseGraphics(Zoo::FindOpenBaseGraphicsDirectory(env)));
+        auto graphics = std::make_shared<const OpenData::OpenBaseGraphics>(
+            OpenData::LoadOpenBaseGraphics(OpenData::FindOpenBaseGraphicsDirectory(env)));
         for (const auto& [index, element] : graphics->g1)
         {
             if (index < _g1.elements.size())
                 _g1.elements[index] = element;
         }
-        Zoo::InstallOpenBaseGraphics(std::move(graphics));
+        OpenData::InstallOpenBaseGraphics(std::move(graphics));
     }
     catch (const std::exception& e)
     {
-        Zoo::ClearOpenBaseGraphics();
+        OpenData::ClearOpenBaseGraphics();
         LOG_WARNING("Zoo base graphics unavailable, drawing blank sprites: %s", e.what());
     }
 }
@@ -531,7 +531,7 @@ static void GfxLoadStubG1(const IPlatformEnvironment& env)
 bool GfxLoadG1(const IPlatformEnvironment& env)
 {
     LOG_VERBOSE("GfxLoadG1(...)");
-    if (Zoo::IsNoRCT2Mode())
+    if (OpenData::IsNoRCT2Mode())
     {
         GfxLoadStubG1(env);
         return true;
@@ -589,7 +589,7 @@ bool GfxLoadG1(const IPlatformEnvironment& env)
 
 void GfxUnloadG1()
 {
-    Zoo::ClearOpenBaseGraphics();
+    OpenData::ClearOpenBaseGraphics();
     _g1.data.reset();
     _g1.elements.clear();
     _g1.elements.shrink_to_fit();

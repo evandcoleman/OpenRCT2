@@ -18,7 +18,7 @@
 #include "core/Path.hpp"
 #include "core/String.hpp"
 #include "platform/Platform.h"
-#include "zoo/ZooRuntime.h"
+#include "opendata/OpenDataRuntime.h"
 
 #include <map>
 #include <mutex>
@@ -416,7 +416,7 @@ std::unique_ptr<IPlatformEnvironment> OpenRCT2::CreatePlatformEnvironment()
     // Zoo fork: subcommands (simulate, zoo, ...) never parse --user-data-path, so allow
     // an environment override to keep runs out of the host's OpenRCT2 profile.
     auto userDataPath = gCustomUserDataPath;
-    if (auto overridePath = Zoo::GetUserDataPathOverride(); userDataPath.empty() && !overridePath.empty())
+    if (auto overridePath = OpenData::GetUserDataPathOverride(); userDataPath.empty() && !overridePath.empty())
     {
         userDataPath = Path::GetAbsolute(overridePath);
     }

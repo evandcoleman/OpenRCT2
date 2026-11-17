@@ -25,7 +25,7 @@ namespace OpenRCT2
     struct IPlatformEnvironment;
 }
 
-namespace OpenRCT2::Zoo
+namespace OpenRCT2::OpenData
 {
     constexpr const char* kEnvG1OpenPath = "ZOO_G1_OPEN_PATH";
 
@@ -56,4 +56,4 @@ namespace OpenRCT2::Zoo
 
     /** The open replacement for `$RCT2:OBJDATA/<file>[index]`, or nullptr when there is none. */
     const G1Element* FindObjDataImage(std::string_view file, int32_t index);
-} // namespace OpenRCT2::Zoo
+} // namespace OpenRCT2::OpenData

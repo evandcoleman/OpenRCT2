@@ -7,14 +7,14 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-#include "ZooRuntime.h"
+#include "OpenDataRuntime.h"
 
 #include "../core/String.hpp"
 
 #include <array>
 #include <cstdlib>
 
-namespace OpenRCT2::Zoo
+namespace OpenRCT2::OpenData
 {
     static std::string_view GetEnv(const char* name)
     {
@@ -42,4 +42,4 @@ namespace OpenRCT2::Zoo
     {
         return u8string{ GetEnv(kEnvUserDataPath) };
     }
-} // namespace OpenRCT2::Zoo
+} // namespace OpenRCT2::OpenData

@@ -505,7 +505,7 @@ if (NOT MACOS_BUNDLE OR (MACOS_BUNDLE AND WITH_TESTS))
     install(DIRECTORY "data/" DESTINATION "${CMAKE_INSTALL_DATADIR}/openrct2" REGEX "/data/zoo$" EXCLUDE)
     # Zoo fork: repo-committed open objects go where the object repository scans.
     install(DIRECTORY "data/zoo/objects/" DESTINATION "${CMAKE_INSTALL_DATADIR}/openrct2/object/zoo")
-    # Zoo fork: open placeholder base graphics for ZOO_NO_RCT2 mode (see src/openrct2/zoo/BaseGraphics.h).
+    # Zoo fork: open placeholder base graphics for ZOO_NO_RCT2 mode (see src/openrct2/opendata/BaseGraphics.h).
     install(DIRECTORY "data/zoo/g1-open/" DESTINATION "${CMAKE_INSTALL_DATADIR}/openrct2/zoo/g1-open")
 
     # even when building WITH_TESTS, none of the below install steps are required for OpenRCT2.app

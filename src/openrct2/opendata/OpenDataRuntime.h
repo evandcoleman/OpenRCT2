@@ -23,7 +23,7 @@
  *  ZOO_USER_DATA_PATH=dir  User data/config/cache directory, used when no
  *                          --user-data-path was given (subcommands ignore that flag).
  */
-namespace OpenRCT2::Zoo
+namespace OpenRCT2::OpenData
 {
     constexpr const char* kEnvNoRCT2 = "ZOO_NO_RCT2";
     constexpr const char* kEnvUserDataPath = "ZOO_USER_DATA_PATH";
@@ -33,4 +33,4 @@ namespace OpenRCT2::Zoo
     bool IsNoRCT2Mode();
 
     u8string GetUserDataPathOverride();
-} // namespace OpenRCT2::Zoo
+} // namespace OpenRCT2::OpenData

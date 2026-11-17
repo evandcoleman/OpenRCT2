@@ -19,7 +19,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace OpenRCT2::Zoo
+namespace OpenRCT2::OpenData
 {
     namespace
     {
@@ -200,4 +200,4 @@ namespace OpenRCT2::Zoo
         auto it = _installed->objData.find({ std::string(file), index });
         return it == _installed->objData.end() ? nullptr : &it->second;
     }
-} // namespace OpenRCT2::Zoo
+} // namespace OpenRCT2::OpenData

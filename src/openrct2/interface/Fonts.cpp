@@ -9,7 +9,7 @@
 
 #include "Fonts.h"
 
-#include "../zoo/ZooRuntime.h"
+#include "../opendata/OpenDataRuntime.h"
 
 #include "../Diagnostic.h"
 #include "../config/Config.h"
@@ -176,7 +176,7 @@ void TryLoadFonts(LocalisationService& localisationService)
     auto currentLanguage = localisationService.GetCurrentLanguage();
     TTFontFamily const* fontFamily = LanguagesDescriptors[currentLanguage].font_family;
     // Zoo fork: without RCT2 data the sprite font's glyphs are blank, so use system fonts.
-    if (fontFamily == kFamilyOpenRCT2Sprite && OpenRCT2::Zoo::IsNoRCT2Mode())
+    if (fontFamily == kFamilyOpenRCT2Sprite && OpenRCT2::OpenData::IsNoRCT2Mode())
     {
         fontFamily = &TTFFamilySansSerif;
     }

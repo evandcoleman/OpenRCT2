@@ -13,12 +13,12 @@
 #include <openrct2/OpenRCT2.h>
 #include <openrct2/PlatformEnvironment.h>
 #include <openrct2/drawing/Drawing.Sprite.h>
-#include <openrct2/zoo/BaseGraphics.h>
-#include <openrct2/zoo/ZooRuntime.h>
+#include <openrct2/opendata/BaseGraphics.h>
+#include <openrct2/opendata/OpenDataRuntime.h>
 #include <string>
 
 using namespace OpenRCT2;
-using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::OpenData;
 using namespace OpenRCT2::ZooTest;
 
 namespace

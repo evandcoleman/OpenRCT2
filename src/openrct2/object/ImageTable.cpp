@@ -21,8 +21,8 @@
 #include "../core/String.hpp"
 #include "../drawing/Drawing.Sprite.h"
 #include "../drawing/ImageImporter.h"
-#include "../zoo/BaseGraphics.h"
-#include "../zoo/ZooRuntime.h"
+#include "../opendata/BaseGraphics.h"
+#include "../opendata/OpenDataRuntime.h"
 #include "Object.h"
 #include "ObjectFactory.h"
 
@@ -293,11 +293,11 @@ namespace OpenRCT2
 
         // Zoo fork: never look for RCT2 ObjData files. Images the open base graphics replace are used,
         // everything else is a blank placeholder, same as a missing file.
-        if (Zoo::IsNoRCT2Mode())
+        if (OpenData::IsNoRCT2Mode())
         {
             for (auto index : range)
             {
-                const auto* open = Zoo::FindObjDataImage(name, index);
+                const auto* open = OpenData::FindObjDataImage(name, index);
                 result.push_back(open != nullptr ? std::make_unique<RequiredImage>(*open) : std::make_unique<RequiredImage>());
             }
             return result;

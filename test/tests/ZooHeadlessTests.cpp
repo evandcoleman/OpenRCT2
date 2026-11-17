@@ -20,16 +20,16 @@
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/PathElement.h>
 #include <openrct2/zoo/MinimalPark.h>
-#include <openrct2/zoo/ZooRuntime.h>
+#include <openrct2/opendata/OpenDataRuntime.h>
 
 using namespace OpenRCT2;
 
 TEST(ZooRuntime, ParseTruthyAcceptsCommonOnValues)
 {
     for (auto v : { "1", "true", "TRUE", "yes", "on" })
-        EXPECT_TRUE(Zoo::ParseTruthy(v)) << v;
+        EXPECT_TRUE(OpenData::ParseTruthy(v)) << v;
     for (auto v : { "", "0", "false", "no", "off", "garbage" })
-        EXPECT_FALSE(Zoo::ParseTruthy(v)) << v;
+        EXPECT_FALSE(OpenData::ParseTruthy(v)) << v;
 }
 
 static size_t CountFootpathTiles(const Zoo::MinimalParkResult& result)
