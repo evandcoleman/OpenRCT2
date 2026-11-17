@@ -9,6 +9,7 @@ projection (zoo_common.project), never against another sprite. Exit status 1 on 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -189,6 +190,90 @@ def juvenile_checks(manifest, name):
     print(f"{name}: juvenile idle height {height:.2f}px")
 
 
+def zoom_geometry(img, factor):
+    """Analytic bbox (anchor relative, zoom-n px) and projected ground contacts of a zoom-0 image at zoom n."""
+    geo = img["geometry"]
+    box = [v / factor for v in geo["bboxRel"]]
+    contacts = [tuple(c / factor for c in zc.project(x, y, 0.0)) for x, y in geo["contactsWorld"]]
+    return box, contacts
+
+
+def zoom_checks(manifest_dir, manifest, name):
+    """Zoom-n sprites (D-2004) against the same analytic geometry divided by 2^n, within 1 zoom-n px: bbox, feet
+    row and ground contacts, never clipped by the canvas."""
+    sources = {img["file"]: img for img in manifest["images"]}
+    for zimg in manifest.get("zoomImages", []):
+        factor = 1 << zimg["zoom"]
+        tag = f"{name}/{zimg['file']}"
+        w, h, rows = zc.read_png(os.path.join(manifest_dir, zimg["file"]))
+        ax, ay = manifest["anchorPx"][0] // factor, manifest["anchorPx"][1] // factor
+        bb = zc.opaque_bbox(w, h, rows)
+        if not check(bb is not None, f"{tag}: empty sprite"):
+            continue
+        check(not (bb[0] == 0 or bb[1] == 0 or bb[2] == w - 1 or bb[3] == h - 1), f"{tag}: sprite touches the canvas edge")
+        box, contacts = zoom_geometry(sources[zimg["source"]], factor)
+        gx0, gy0, gx1, gy1 = ax + box[0], ay + box[1], ax + box[2], ay + box[3]
+        check(near(bb[0], gx0) and near(bb[1], gy0) and near(bb[2] + 1, gx1) and near(bb[3] + 1, gy1),
+              f"{tag}: sprite bbox ({bb[0]},{bb[1]},{bb[2] + 1},{bb[3] + 1}) != analytic ({gx0:.1f},{gy0:.1f},{gx1:.1f},{gy1:.1f})")
+        for cx, cy in contacts:
+            px, py = int(ax + cx), int(ay + cy)
+            hit = any(0 <= px + dx < w and 0 <= py + dy < h and rows[py + dy][(px + dx) * 4 + 3] >= zc.ALPHA_OPAQUE_MIN
+                      for dx in (-1, 0, 1) for dy in (-2, -1, 0, 1))
+            check(hit, f"{tag}: no opaque pixel at projected ground contact ({ax + cx:.1f},{ay + cy:.1f})")
+    levels = manifest.get("zoomLevels", [])
+    if levels:
+        check(len(manifest["zoomImages"]) == len(levels) * len(manifest["images"]),
+              f"{name}: {len(manifest['zoomImages'])} zoom images for {len(manifest['images'])} images x {levels}")
+        print(f"{name}: {len(manifest['zoomImages'])} zoom images checked (levels {levels})")
+
+
+def verify_zoom_package(obj, object_dir, manifest, rendered_count):
+    """Each packaged zoom-0 image links (engine `zoom` offset: drawn index = index - zoom) to its own zoom-1 image,
+    that one to its zoom-2 image, all after every older image (D-2010), and each variant is drawn where the
+    geometry projects at that zoom."""
+    name = manifest["asset"]
+    levels = manifest.get("zoomLevels", [])
+    images = obj["images"]
+    zoomed = [i for i, e in enumerate(images) if is_zoom_path(e["path"])]
+    if not levels:
+        check(not zoomed and all("zoom" not in e for e in images), f"{name} package: zoom images without zoomSprites")
+        return
+    check(zoomed == list(range(len(images) - len(zoomed), len(images))), f"{name} package: zoom images are not last")
+    check(len(zoomed) == len(levels) * rendered_count, f"{name} package: {len(zoomed)} zoom images, expected "
+          f"{len(levels)} x {rendered_count}")
+    ax, ay = manifest["anchorPx"]
+    for i, img in enumerate(zc.ordered_manifest_images(manifest)):
+        index = i
+        linked = True
+        for level in levels:
+            factor = 1 << level
+            entry = images[index]
+            tag = f"{name} package/{entry['path']} zoom {level}"
+            if not check("zoom" in entry, f"{tag}: no zoom variant"):
+                linked = False
+                break
+            index = index - entry["zoom"]
+            if not check(rendered_count <= index < len(images), f"{tag}: variant index {index} out of range"):
+                linked = False
+                break
+            variant = images[index]
+            want = f"_z{level}_{img['anim']}_f{img['frame']:02d}_d{img['dir']}.png"
+            check(variant["path"].endswith(want), f"{tag}: variant {variant['path']} is not {want}")
+            w, h, _rows = zc.read_png(os.path.join(object_dir, variant["path"]))
+            box, _contacts = zoom_geometry(img, factor)
+            px0, py0 = variant["x"], variant["y"]
+            check(near(px0, box[0]) and near(py0, box[1]) and near(px0 + w, box[2]) and near(py0 + h, box[3]),
+                  f"{tag}: drawn extent ({px0},{py0},{px0 + w},{py0 + h}) != analytic "
+                  f"({box[0]:.1f},{box[1]:.1f},{box[2]:.1f},{box[3]:.1f})")
+        if linked:
+            check("zoom" not in images[index], f"{name} package: zoom-{levels[-1]} image {index} links further")
+
+
+def is_zoom_path(path):
+    """Packaged zoom images are `images/<asset>_z<n>_<anim>_f<frame>_d<dir>.png` (zoom_sprites.py)."""
+    return re.search(r"_z[12]_", path) is not None
+
+
 def verify_package(object_dir, manifest):
     """Check the packaged object as the engine reads it: draw each cropped image at anchor + (x, y) and
     compare its footprint with the analytic projection of the model geometry (+-1 px)."""
@@ -196,7 +281,8 @@ def verify_package(object_dir, manifest):
     obj = json.load(open(os.path.join(object_dir, "object.json")))
     imgs = zc.ordered_manifest_images(manifest)
     # Images from properties.dungImage on are drawn by make_dung.py, not rendered: not checked here.
-    rendered = obj["images"][: obj.get("properties", {}).get("dungImage", len(obj["images"]))]
+    rendered = [e for e in obj["images"][: obj.get("properties", {}).get("dungImage", len(obj["images"]))]
+                if not is_zoom_path(e["path"])]
     check(len(rendered) == len(imgs), f"{name} package: {len(rendered)} images != {len(imgs)} rendered")
     text = open(os.path.join(object_dir, "object.json")).read()
     check('"$' not in text, f"{name} package: contains a $-prefixed reference")
@@ -212,6 +298,7 @@ def verify_package(object_dir, manifest):
               f"{tag}: drawn extent ({px0},{py0},{px0 + w},{py0 + h}) != analytic ({gx0:.1f},{gy0:.1f},{gx1:.1f},{gy1:.1f})")
         if manifest["kind"] in ("animal", "peep"):
             check(near(py0 + h, ay + img["geometry"]["bboxRel"][3]) , f"{tag}: feet row mismatch")
+    verify_zoom_package(obj, object_dir, manifest, len(imgs))
     print(f"{name}: package {object_dir}: {len(obj['images'])} images checked")
 
 
@@ -241,6 +328,7 @@ def verify_manifest(path, object_dir=None):
             step = max(abs(frames[f0][0] - frames[f1][0]), abs(frames[f0][1] - frames[f1][1]))
             check(step <= limit, f"{name}/{anim} dir{d}: centroid jumps {step:.2f}px between frames {f0}->{f1} (limit {limit})")
     juvenile_checks(manifest, name)
+    zoom_checks(mdir, manifest, name)
     print(f"{name}: {len(manifest['images'])} images, {len(manifest['markers'])} markers checked")
     if object_dir:
         verify_package(object_dir, manifest)

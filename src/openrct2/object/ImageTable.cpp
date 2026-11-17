@@ -212,7 +212,13 @@ namespace OpenRCT2
             Drawing::ImageImporter importer;
             auto importResult = importer.Import(image, meta);
             auto g1element = importResult.Element;
-            result.push_back(std::make_unique<RequiredImage>(g1element));
+            auto required = std::make_unique<RequiredImage>(g1element);
+            // Zoo fork (M10, D-2004): a "zoom" offset on a PNG image names another image of this table
+            // (index - zoom), drawn in its place one zoom level out. Copying the element clears the flag (g1
+            // offsets would point elsewhere); this one is table relative, and ReadJson checks its target.
+            if (g1element.flags.has(G1Flag::hasZoomSprite))
+                required->g1.flags.set(G1Flag::hasZoomSprite);
+            result.push_back(std::move(required));
         }
         catch (const std::exception& e)
         {
@@ -587,6 +593,24 @@ namespace OpenRCT2
                         allImages.insert(
                             allImages.end(), std::make_move_iterator(images.begin()), std::make_move_iterator(images.end()));
                     }
+                }
+            }
+
+            // Zoo fork (M10, D-2004): a table-relative zoom offset from JSON that misses this table, or lands on
+            // an image that failed to load, would draw another object's sprite; drop it and draw a downscale.
+            for (size_t j = 0; j < allImages.size(); j++)
+            {
+                auto& g1 = allImages[j]->g1;
+                if (!g1.flags.has(G1Flag::hasZoomSprite) || allImages[j]->next_zoom != nullptr)
+                    continue;
+                const auto target = static_cast<int64_t>(j) - g1.zoomedOffset;
+                if (target < 0 || target >= static_cast<int64_t>(allImages.size()) || !allImages[target]->HasData())
+                {
+                    g1.flags.unset(G1Flag::hasZoomSprite);
+                    g1.zoomedOffset = 0;
+                    context->LogWarning(
+                        ObjectError::badImageTable,
+                        String::stdFormat("Image %zu: zoom offset points outside the image table.", j).c_str());
                 }
             }
 

@@ -37,6 +37,8 @@ for asset in $ASSETS; do
   rm -rf "${BUILD:?}/$asset"
   "$BLENDER" -b "$ART/$asset.blend" -P tools/zoo-art/render_sprites.py -- \
     --spec "$ART/$asset.sprite.json" --out "$BUILD/$asset/" >/dev/null
+  # zoom-1 and zoom-2 sprites from the zoom-0 renders (D-2004); a no-op for assets without `zoomSprites`
+  python3 -I tools/zoo-art/zoom_sprites.py render "$BUILD/$asset/" --spec "$ART/$asset.sprite.json"
   python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object "$ART/$asset.object.json" --out "$OBJECTS/$id/"
   case "$id" in
     zoo.animal.*)
@@ -45,6 +47,8 @@ for asset in $ASSETS; do
       # the dung pile is drawn, not rendered: appended after the rendered frames (D-1408)
       python3 -I tools/zoo-art/make_dung.py "$OBJECTS/$id/" ;;
   esac
+  # zoom images go after everything else, the dung pile included (D-2010)
+  python3 -I tools/zoo-art/zoom_sprites.py package "$BUILD/$asset/" --out "$OBJECTS/$id/"
 done
 
 python3 -I tools/zoo-art/verify_sprites.py --objects "$OBJECTS" "$BUILD"/*/manifest.json

@@ -1244,3 +1244,37 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   up during the pregnancy. A news item is a follow-up for the M10/balance work.
   (5) In a pen with several species, the headcount includes all of them, but capacity uses only the mother's
   `spacePerAnimal`. This only makes conception stricter than it should be, never looser.
+
+## M10 art pass (D-20xx)
+
+Plan: `docs/plans/2026-11-17-zoo-m10.md`. D-2001…D-2010 are the plan's decisions, taken for Evan; later numbers
+are decisions made while building.
+
+- **D-2004 (2026-11-17): Zoom-level sprites for animals, juveniles and the keeper.** Each adult and juvenile frame
+  of every species, and every keeper frame, has its own zoom-1 and zoom-2 sprite (`zoomSprites: [1, 2]` in the
+  `.sprite.json`). Scenery, fences and the gate keep the engine's downscale, which is legible at their sizes.
+  `tools/zoo-art/zoom_sprites.py` makes them from the zoom-0 render, not from a second Blender render: a zoom-n
+  pixel covers a 2^n x 2^n block of render samples, is opaque when any of them is, and takes the mean colour of the
+  opaque ones; the result is quantised like every sprite. Same camera and anchor, so the analytic geometry divided
+  by 2^n is the truth, and `verify_sprites.py` and `ZooSpriteAnchor.ZoomVariantFeetOnAnchor` hold every zoom image
+  to it within 1 zoom-n px. The zoom-1 set and then the zoom-2 set are appended after the dung pile (D-2010), and
+  each image's JSON `"zoom"` is the signed offset the engine subtracts (`index - zoom` is drawn one level out at
+  half the coordinates); `ZoomVariantIsTheOneDrawn` proves the sign by comparing pixels. Engine change: upstream
+  `ImageTable` cleared `hasZoomSprite` on every image loaded from a PNG path, so a JSON `"zoom"` never took effect
+  (the plan assumed it did). It now keeps a table-relative offset whose target is a loaded image of the same
+  table, and drops any other with a warning. No upstream object in the installed set uses `"zoom"`, so nothing
+  upstream changes. — alternatives: a second Blender render at 64² and 32² (one point sample per pixel, so thin
+  legs and bills alias or vanish; the box filter averages 4 or 16 samples); half coverage as the opacity rule
+  (the flamingo's zoom-2 walk frames came out empty); `"noDrawOnZoom"` (hides animals when zoomed out). — why:
+  RCT2's zoomed sprites are their own images too, and a variant is the only place to make an 8 px animal still
+  read at 4 px.
+- **D-2010 (2026-11-17): An art pass never moves an existing image index.** The adult set, the juvenile set and the
+  dung pile keep their indices, frame counts and `frameOffsets`; new images are appended after them.
+  `ZooAnimalObject.ArtImagesAppendOnly` pins the M9 layout (adult walk/idle/eat at 0/32/48, juvenile at 72/104/120,
+  dung at 144) and the image file behind every index. — why: the sim never reads an image index, but saves, the
+  paint code and plugins do, and an append-only rule keeps them all valid.
+- **D-2011 (2026-11-17): The art templates carry the M9 lifespan fix.** D-1913 changed `lifespanDays` in
+  `data/zoo/objects` (capybara 700, meerkat 650) but not in `art/zoo/<asset>.object.json`, so the first M10
+  pipeline run put back 500 and 400 and `ZooAnimalObject.ParsesCapybaraLifecycle` caught it. The templates now
+  match. The pipeline's output is the committed object, so a hand edit to `data/zoo/objects` must also go to its
+  template.

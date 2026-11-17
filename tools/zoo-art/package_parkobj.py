@@ -119,4 +119,5 @@ def main():
         print(f"wrote {zpath}")
 
 
-main()
+if __name__ == "__main__":
+    main()

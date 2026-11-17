@@ -125,725 +125,2453 @@
     {
       "path": "images/meerkat_walk_f00_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f00_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f00_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f00_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f01_d0.png",
       "x": -5,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f01_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f01_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f01_d3.png",
       "x": -3,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f02_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f02_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f02_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f02_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f03_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f03_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f03_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f03_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f04_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f04_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f04_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f04_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f05_d0.png",
       "x": -5,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f05_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f05_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f05_d3.png",
       "x": -3,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f06_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f06_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f06_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f06_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f07_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f07_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f07_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_walk_f07_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f00_d0.png",
       "x": -5,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f00_d1.png",
       "x": -5,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f00_d2.png",
       "x": 0,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f00_d3.png",
       "x": 0,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f01_d0.png",
       "x": -5,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f01_d1.png",
       "x": -5,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f01_d2.png",
       "x": 0,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f01_d3.png",
       "x": -1,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f02_d0.png",
       "x": -5,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f02_d1.png",
       "x": -5,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f02_d2.png",
       "x": 0,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f02_d3.png",
       "x": 0,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f03_d0.png",
       "x": -5,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f03_d1.png",
       "x": -5,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f03_d2.png",
       "x": -1,
-      "y": -6
+      "y": -6,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_idle_f03_d3.png",
       "x": 0,
-      "y": -5
+      "y": -5,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f00_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f00_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f00_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f00_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f01_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f01_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f01_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f01_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f02_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f02_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f02_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f02_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f03_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f03_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f03_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f03_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f04_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f04_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f04_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f04_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f05_d0.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f05_d1.png",
       "x": -5,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f05_d2.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_eat_f05_d3.png",
       "x": -3,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f00_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f00_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f00_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f00_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f01_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f01_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f01_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f01_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f02_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f02_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f02_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f02_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f03_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f03_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f03_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f03_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f04_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f04_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f04_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f04_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f05_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f05_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f05_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f05_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f06_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f06_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f06_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f06_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f07_d0.png",
       "x": -4,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f07_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f07_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_walk_f07_d3.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f00_d0.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f00_d1.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f00_d2.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f00_d3.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f01_d0.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f01_d1.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f01_d2.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f01_d3.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f02_d0.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f02_d1.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f02_d2.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f02_d3.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f03_d0.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f03_d1.png",
       "x": -4,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f03_d2.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_idle_f03_d3.png",
       "x": 0,
-      "y": -4
+      "y": -4,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f00_d0.png",
       "x": -4,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f00_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f00_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f00_d3.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f01_d0.png",
       "x": -4,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f01_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f01_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f01_d3.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f02_d0.png",
       "x": -4,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f02_d1.png",
       "x": -3,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f02_d2.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f02_d3.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f03_d0.png",
       "x": -4,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f03_d1.png",
       "x": -3,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f03_d2.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f03_d3.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f04_d0.png",
       "x": -4,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f04_d1.png",
       "x": -3,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f04_d2.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f04_d3.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f05_d0.png",
       "x": -4,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f05_d1.png",
       "x": -3,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f05_d2.png",
       "x": -2,
-      "y": -3
+      "y": -3,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_juvenile_eat_f05_d3.png",
       "x": -2,
-      "y": -2
+      "y": -2,
+      "zoom": -145
     },
     {
       "path": "images/meerkat_dung.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z1_walk_f00_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f00_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f00_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f00_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f01_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f01_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f01_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f01_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f02_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f02_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f02_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f02_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f03_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f03_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f03_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f03_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f04_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f04_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f04_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f04_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f05_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f05_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f05_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f05_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f06_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f06_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f06_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f06_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f07_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f07_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f07_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_walk_f07_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f00_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f00_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f00_d2.png",
+      "x": 0,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f00_d3.png",
+      "x": 0,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f01_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f01_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f01_d2.png",
+      "x": 0,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f01_d3.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f02_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f02_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f02_d2.png",
+      "x": 0,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f02_d3.png",
+      "x": 0,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f03_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f03_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f03_d2.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_idle_f03_d3.png",
+      "x": 0,
+      "y": -3,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f00_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f00_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f00_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f00_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f01_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f01_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f01_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f01_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f02_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f02_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f02_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f02_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f03_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f03_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f03_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f03_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f04_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f04_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f04_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f04_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f05_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f05_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f05_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_eat_f05_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f00_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f00_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f00_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f00_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f01_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f01_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f01_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f01_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f02_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f02_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f02_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f02_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f03_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f03_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f03_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f03_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f04_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f04_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f04_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f04_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f05_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f05_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f05_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f05_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f06_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f06_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f06_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f06_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f07_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f07_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f07_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_walk_f07_d3.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f00_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f00_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f00_d2.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f00_d3.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f01_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f01_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f01_d2.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f01_d3.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f02_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f02_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f02_d2.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f02_d3.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f03_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f03_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f03_d2.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_idle_f03_d3.png",
+      "x": 0,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f00_d0.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f00_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f00_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f00_d3.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f01_d0.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f01_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f01_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f01_d3.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f02_d0.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f02_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f02_d2.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f02_d3.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f03_d0.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f03_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f03_d2.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f03_d3.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f04_d0.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f04_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f04_d2.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f04_d3.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f05_d0.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f05_d1.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f05_d2.png",
+      "x": -1,
+      "y": -2,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z1_juvenile_eat_f05_d3.png",
+      "x": -1,
+      "y": -1,
+      "zoom": -144
+    },
+    {
+      "path": "images/meerkat_z2_walk_f00_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f00_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f00_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f00_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_walk_f01_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f01_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f01_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_walk_f02_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f02_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f02_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f02_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f03_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f03_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f03_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f03_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f04_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f04_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f04_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f04_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f05_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_walk_f05_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f05_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f05_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_walk_f06_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f06_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f06_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f06_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f07_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f07_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f07_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_walk_f07_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_idle_f00_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f00_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f00_d2.png",
+      "x": 0,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f00_d3.png",
+      "x": 0,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f01_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f01_d2.png",
+      "x": 0,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f01_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f02_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f02_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f02_d2.png",
+      "x": 0,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f02_d3.png",
+      "x": 0,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f03_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f03_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f03_d2.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_idle_f03_d3.png",
+      "x": 0,
+      "y": -2
+    },
+    {
+      "path": "images/meerkat_z2_eat_f00_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f00_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f00_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f00_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f01_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f01_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f01_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f01_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f02_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f02_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f02_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f02_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f03_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f03_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f03_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f03_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f04_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f04_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f04_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f04_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f05_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f05_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f05_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_eat_f05_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f00_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f00_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f00_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f00_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f01_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f01_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f01_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f01_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f02_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f02_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f02_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f02_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f03_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f03_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f03_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f03_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f04_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f04_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f04_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f04_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f05_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f05_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f05_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f05_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f06_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f06_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f06_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f06_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f07_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f07_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f07_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_walk_f07_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f00_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f00_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f00_d2.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f00_d3.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f01_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f01_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f01_d2.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f01_d3.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f02_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f02_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f02_d2.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f02_d3.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f03_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f03_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f03_d2.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_idle_f03_d3.png",
+      "x": 0,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f00_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f00_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f00_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f00_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f01_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f01_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f01_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f01_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f02_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f02_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f02_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f02_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f03_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f03_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f03_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f03_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f04_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f04_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f04_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f04_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f05_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f05_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f05_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/meerkat_z2_juvenile_eat_f05_d3.png",
       "x": -1,
       "y": -1
     }

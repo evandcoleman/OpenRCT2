@@ -17,10 +17,12 @@
 
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <optional>
 #include <openrct2/OpenRCT2.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/drawing/Drawing.Sprite.h>
+#include <openrct2/drawing/G1Element.h>
 #include <openrct2/drawing/PaletteMap.h>
 #include <openrct2/drawing/RenderTarget.h>
 #include <openrct2/object/ObjectFactory.h>
@@ -84,8 +86,9 @@ namespace
         }
     };
 
-    // Draws `image` the way entity painting does: image offset applied at the anchor.
-    Canvas DrawAtAnchor(ImageIndex image)
+    // Draws `image` the way entity painting does: image offset applied at the anchor. At zoom n the canvas holds
+    // zoom-n pixels with the anchor still at its centre, as a zoomed-out viewport draws.
+    Canvas DrawAtAnchor(ImageIndex image, ZoomLevel zoom = ZoomLevel{ 0 })
     {
         Canvas canvas;
         Drawing::RenderTarget rt = {
@@ -95,7 +98,7 @@ namespace
             .width = kCanvas,
             .height = kCanvas,
             .pitch = 0,
-            .zoom_level = ZoomLevel{ 0 },
+            .zoom_level = zoom,
         };
         // Identity palette: remap palettes come from g1, which a headless test does not load,
         // and this test checks geometry, not colour.
@@ -270,6 +273,159 @@ TEST_P(ZooSpriteAnchor, DungPileSitsOnTheGroundAtEntityPosition)
     EXPECT_GE(extent.x0, -32);
     EXPECT_LE(extent.x1 - 1, 32);
     EXPECT_GE(extent.y0, -16) << "taller than a pile";
+}
+
+namespace
+{
+    // Zoom variants (M10, D-2004): every animal image carries its own zoom-1 sprite, and that one its zoom-2 sprite.
+    constexpr std::array<ZoomLevel, 2> kVariantZooms = { ZoomLevel{ 1 }, ZoomLevel{ 2 } };
+
+    // The image the engine draws in place of `image` one zoom level down, or nothing when it downsamples `image`.
+    std::optional<ImageIndex> ZoomVariant(ImageIndex image)
+    {
+        const auto* g1 = GfxGetG1Element(ImageId(image));
+        if (g1 == nullptr || !g1->flags.has(G1Flag::hasZoomSprite))
+            return std::nullopt;
+        return static_cast<ImageIndex>(static_cast<int64_t>(image) - g1->zoomedOffset);
+    }
+
+    bool SamePixels(const Canvas& a, const Canvas& b)
+    {
+        return a.bits == b.bits;
+    }
+
+    struct LoadedAnimal
+    {
+        std::unique_ptr<Object> object;
+        AnimalObject& animal;
+        ~LoadedAnimal()
+        {
+            animal.Unload();
+        }
+    };
+
+    std::unique_ptr<Object> LoadAnimalWithImages(std::string_view objectId)
+    {
+        auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(objectId), true);
+        if (object != nullptr)
+            static_cast<AnimalObject&>(*object).Load();
+        return object;
+    }
+} // namespace
+
+// At zoom 1 and 2 the drawn sprite sits where the model geometry projects at that zoom (truth / 2^n), within 1 px:
+// feet on the anchor row, every ground contact drawn inside the footprint diamond. Drawn from the zoom variant, not
+// a downsample of the zoom-0 image.
+TEST_P(ZooSpriteAnchor, ZoomVariantFeetOnAnchor)
+{
+    const auto truth = Json::ReadFromFile(SpriteTruthPath(GetParam()));
+    const auto& images = truth.at("images");
+    ScopedGraphics graphics;
+    auto object = LoadAnimalWithImages(GetParam());
+    ASSERT_NE(object, nullptr);
+    auto& animal = static_cast<AnimalObject&>(*object);
+    LoadedAnimal loaded{ std::move(object), animal };
+    const auto firstImage = loaded.animal.getImage(AnimalAnimation::walk, 0, 0);
+    ASSERT_NE(firstImage, kImageIndexUndefined);
+
+    for (size_t i = 0; i < images.size(); i++)
+    {
+        const auto& expected = images[i];
+        const auto image = firstImage + static_cast<ImageIndex>(i);
+        ASSERT_TRUE(ZoomVariant(image).has_value()) << "image " << i << " has no zoom-1 sprite";
+        for (const auto& zoom : kVariantZooms)
+        {
+            SCOPED_TRACE(
+                "image " + std::to_string(i) + " " + expected["anim"].get<std::string>() + " frame "
+                + std::to_string(expected["frame"].get<int>()) + " dir " + std::to_string(expected["dir"].get<int>())
+                + " zoom " + std::to_string(static_cast<int>(static_cast<int8_t>(zoom))));
+            const double scale = 1 << static_cast<int8_t>(zoom);
+            const auto canvas = DrawAtAnchor(image, zoom);
+            const auto extent = OpaqueExtent(canvas);
+            ASSERT_FALSE(extent.empty());
+            const auto& bbox = expected["bbox"];
+            EXPECT_NEAR(extent.x0, bbox[0].get<double>() / scale, kTolerancePx);
+            EXPECT_NEAR(extent.y0, bbox[1].get<double>() / scale, kTolerancePx);
+            EXPECT_NEAR(extent.x1, bbox[2].get<double>() / scale, kTolerancePx);
+            EXPECT_NEAR(extent.y1, bbox[3].get<double>() / scale, kTolerancePx) << "feet row";
+            for (const auto& contact : expected["contacts"])
+            {
+                const auto cx = contact[0].get<double>() / scale;
+                const auto cy = contact[1].get<double>() / scale;
+                EXPECT_LE(std::abs(cx) / (32.0 / scale) + std::abs(cy) / (16.0 / scale), 1.0 + 1e-6)
+                    << "contact outside the footprint";
+                EXPECT_TRUE(HitsContact(canvas, cx, cy)) << "no opaque pixel at contact (" << cx << ", " << cy << ")";
+            }
+        }
+    }
+}
+
+// The offset sign: drawing image i at zoom n puts exactly the pixels of its zoom-n variant on screen, the variants
+// follow the zoom-0 images in the same order (zoom-1 set, then zoom-2 set) after the dung pile, and a zoom-2 sprite
+// has no further variant.
+TEST_P(ZooSpriteAnchor, ZoomVariantIsTheOneDrawn)
+{
+    const auto truth = Json::ReadFromFile(SpriteTruthPath(GetParam()));
+    const auto count = truth.at("images").size();
+    ScopedGraphics graphics;
+    auto object = LoadAnimalWithImages(GetParam());
+    ASSERT_NE(object, nullptr);
+    auto& animal = static_cast<AnimalObject&>(*object);
+    LoadedAnimal loaded{ std::move(object), animal };
+    const auto firstImage = loaded.animal.getImage(AnimalAnimation::walk, 0, 0);
+    const auto dung = loaded.animal.getDungImage();
+    ASSERT_NE(dung, kImageIndexUndefined);
+    const auto zoom1Base = dung + 1;
+    const auto zoom2Base = zoom1Base + static_cast<ImageIndex>(count);
+    EXPECT_EQ(loaded.animal.GetImageTable().GetCount(), (zoom2Base - firstImage) + count);
+
+    for (size_t i = 0; i < count; i++)
+    {
+        SCOPED_TRACE("image " + std::to_string(i));
+        const auto image = firstImage + static_cast<ImageIndex>(i);
+        const auto zoom1 = ZoomVariant(image);
+        ASSERT_TRUE(zoom1.has_value());
+        EXPECT_EQ(*zoom1, zoom1Base + i);
+        const auto zoom2 = ZoomVariant(*zoom1);
+        ASSERT_TRUE(zoom2.has_value());
+        EXPECT_EQ(*zoom2, zoom2Base + i);
+        EXPECT_FALSE(ZoomVariant(*zoom2).has_value());
+
+        EXPECT_TRUE(SamePixels(DrawAtAnchor(image, ZoomLevel{ 1 }), DrawAtAnchor(*zoom1)));
+        EXPECT_TRUE(SamePixels(DrawAtAnchor(image, ZoomLevel{ 2 }), DrawAtAnchor(*zoom2)));
+        EXPECT_FALSE(OpaqueExtent(DrawAtAnchor(*zoom2)).empty());
+    }
+}
+
+// A JSON zoom offset that leaves the object's own image table is dropped (the engine downscales instead), so a bad
+// object can never draw another object's sprite; offsets inside the table keep working.
+class ZooSpriteZoom : public ZooTestFixture
+{
+};
+
+TEST_F(ZooSpriteZoom, OffsetOutsideTheImageTableIsDropped)
+{
+    const auto source = std::filesystem::path(CommittedObjectJsonPath("zoo.animal.capybara")).parent_path();
+    const auto dir = std::filesystem::temp_directory_path() / "zoo-zoom-offset-outside";
+    std::filesystem::remove_all(dir);
+    std::filesystem::copy(source, dir, std::filesystem::copy_options::recursive);
+    auto root = Json::ReadFromFile((dir / "object.json").string());
+    root["images"][0]["zoom"] = 100000;  // before the table
+    root["images"][1]["zoom"] = -100000; // past its end
+    Json::WriteToFile((dir / "object.json").string(), root);
+
+    ScopedGraphics graphics;
+    auto object = ObjectFactory::CreateObjectFromJsonFile((dir / "object.json").string(), true);
+    ASSERT_NE(object, nullptr);
+    auto& animal = static_cast<AnimalObject&>(*object);
+    animal.Load();
+    const auto first = animal.getImage(AnimalAnimation::walk, 0, 0);
+    EXPECT_FALSE(ZoomVariant(first).has_value());
+    EXPECT_FALSE(ZoomVariant(first + 1).has_value());
+    EXPECT_TRUE(ZoomVariant(first + 2).has_value());
+    animal.Unload();
+    object.reset();
+    std::filesystem::remove_all(dir);
 }
 
 INSTANTIATE_TEST_SUITE_P(

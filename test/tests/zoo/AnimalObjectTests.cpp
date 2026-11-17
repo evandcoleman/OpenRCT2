@@ -11,6 +11,7 @@
 #include "ZooTestFixture.h"
 
 #include <array>
+#include <cstdio>
 #include <filesystem>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/object/ObjectFactory.h>
@@ -154,8 +155,8 @@ TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)
     // The adult set, then the juvenile set with the same frames (D-1907).
     constexpr uint32_t kExpected = 2 * (8 + 4 + 6) * AnimalObject::kNumViews;
     EXPECT_EQ(animal->getRequiredImageCount(), kExpected);
-    // Plus the dung pile after the frames (D-1408).
-    EXPECT_EQ(animal->GetImageTable().GetCount(), kExpected + 1);
+    // Plus the dung pile after the frames (D-1408), then the zoom-1 and zoom-2 variants of every frame (D-2004).
+    EXPECT_EQ(animal->GetImageTable().GetCount(), kExpected + 1 + 2 * kExpected);
 }
 
 TEST_F(ZooAnimalObject, RepositoryFindsInstalledCapybara)
@@ -235,7 +236,8 @@ TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
         ASSERT_NE(object, nullptr);
         auto* animal = static_cast<AnimalObject*>(object.get());
-        EXPECT_EQ(animal->GetImageTable().GetCount(), animal->getRequiredImageCount() + 1); // + dung pile
+        // + dung pile, + a zoom-1 and a zoom-2 variant of every frame (D-2004)
+        EXPECT_EQ(animal->GetImageTable().GetCount(), 3 * animal->getRequiredImageCount() + 1);
         EXPECT_TRUE(animal->hasJuvenileImages());
         EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
         EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());
@@ -404,4 +406,51 @@ TEST_F(ZooAnimalObject, JuvenileFallsBackToAdult)
     const auto& animal = *static_cast<AnimalObject*>(object.get());
     EXPECT_FALSE(animal.hasJuvenileImages());
     ExpectJuvenileUsesAdultImages(animal);
+}
+
+// An art pass never moves an image the sim or the paint code indexes (D-2010): the adult set, the juvenile set and the
+// dung pile keep the indices and frame counts they had before M10, and new images only ever go after them.
+TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
+{
+    struct Pinned
+    {
+        const char* name;
+        uint32_t offset;
+        size_t frames;
+    };
+    constexpr std::array<Pinned, 3> kAdult = { { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 } } };
+    constexpr std::array<Pinned, 3> kJuvenile = { { { "walk", 72, 8 }, { "idle", 104, 4 }, { "eat", 120, 6 } } };
+    constexpr uint32_t kDungImage = 144;
+    for (const auto id : kSpeciesObjectIds)
+    {
+        SCOPED_TRACE(std::string(id));
+        const auto root = Json::ReadFromFile(CommittedObjectJsonPath(id));
+        const auto& properties = root.at("properties");
+        const auto asset = std::string(id.substr(id.rfind('.') + 1));
+        const auto checkSet = [&](const json_t& set, const std::array<Pinned, 3>& pinned, const std::string& prefix) {
+            for (const auto& [name, offset, frames] : pinned)
+            {
+                const auto& animation = set.at(name);
+                EXPECT_EQ(animation.at("offset").get<uint32_t>(), offset) << name;
+                const auto& frameOffsets = animation.at("frameOffsets");
+                ASSERT_EQ(frameOffsets.size(), frames) << name;
+                for (size_t frame = 0; frame < frames; frame++)
+                {
+                    EXPECT_EQ(frameOffsets[frame].get<size_t>(), frame) << name;
+                    for (size_t view = 0; view < AnimalObject::kNumViews; view++)
+                    {
+                        char file[96];
+                        std::snprintf(
+                            file, sizeof(file), "images/%s_%s%s_f%02zu_d%zu.png", asset.c_str(), prefix.c_str(), name, frame,
+                            view);
+                        EXPECT_EQ(root.at("images")[offset + frame * AnimalObject::kNumViews + view].at("path"), file);
+                    }
+                }
+            }
+        };
+        checkSet(properties.at("animations"), kAdult, "");
+        checkSet(properties.at("juvenileAnimations"), kJuvenile, "juvenile_");
+        EXPECT_EQ(properties.at("dungImage").get<uint32_t>(), kDungImage);
+        EXPECT_EQ(root.at("images")[kDungImage].at("path"), "images/" + asset + "_dung.png");
+    }
 }

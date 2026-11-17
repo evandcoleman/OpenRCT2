@@ -38,7 +38,7 @@
     },
     "lifecycle": {
       "maturityDays": 60,
-      "lifespanDays": 400,
+      "lifespanDays": 650,
       "elderShare": 0.2,
       "gestationDays": 25,
       "litter": [
