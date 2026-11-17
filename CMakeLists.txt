@@ -108,6 +108,8 @@ option(DISABLE_DISCORD_RPC "Disable Discord-RPC support." OFF)
 option(DISABLE_GOOGLE_BENCHMARK "Disable Google Benchmarks support." ON)
 option(DISABLE_HTTP "Disable HTTP support.")
 option(DISABLE_NETWORK "Disable multiplayer functionality. Mainly for testing.")
+# Zoo fork (D-1811): accept RollerCoaster Tycoon 1/2 files at the user entry points by default.
+option(ZOO_LEGACY_IMPORT "Accept RCT1/RCT2 saves, scenarios and track designs at the user entry points." OFF)
 option(DISABLE_TTF "Disable support for TTF provided by freetype2.")
 option(DISABLE_VERSION_CHECKER "Disable the check for newer versions.")
 option(DISABLE_FLAC     "Disable FLAC support.")

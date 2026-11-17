@@ -12,6 +12,7 @@
 #include "../core/String.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstdlib>
 
 namespace OpenRCT2::OpenData
@@ -33,9 +34,16 @@ namespace OpenRCT2::OpenData
         return false;
     }
 
+    static std::atomic<bool> sForcedNoRCT2Mode{ false };
+
     bool IsNoRCT2Mode()
     {
-        return ParseTruthy(GetEnv(kEnvNoRCT2));
+        return sForcedNoRCT2Mode.load() || ParseTruthy(GetEnv(kEnvNoRCT2));
+    }
+
+    void ForceNoRCT2Mode()
+    {
+        sForcedNoRCT2Mode.store(true);
     }
 
     u8string GetUserDataPathOverride()

@@ -30,7 +30,12 @@ namespace OpenRCT2::OpenData
 
     bool ParseTruthy(std::string_view value);
 
+    // ZOO_NO_RCT2 is set, or ForceNoRCT2Mode was called.
     bool IsNoRCT2Mode();
+
+    // Run without RCT2 data for the rest of the process, as ZOO_NO_RCT2 does. The context calls it when legacy import
+    // is off and no RCT2 data path was given (D-1811).
+    void ForceNoRCT2Mode();
 
     u8string GetUserDataPathOverride();
 } // namespace OpenRCT2::OpenData

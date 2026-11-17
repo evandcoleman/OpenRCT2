@@ -54,12 +54,13 @@ class TrackDesignFileIndex final : public FileIndex<TrackRepositoryItem>
 private:
     static constexpr uint32_t kMagicNumber = 0x58444954; // TIDX
     static constexpr uint16_t kVersion = 5;
-    static constexpr auto kPattern = "*.td4;*.td6;*.td7";
 
 public:
-    explicit TrackDesignFileIndex(const IPlatformEnvironment& env)
+    // Zoo fork: the pattern follows the legacy-import policy (D-1811).
+    TrackDesignFileIndex(const IPlatformEnvironment& env, LegacyImport legacyImport)
         : FileIndex(
-              "track design index", kMagicNumber, kVersion, env.GetFilePath(PathId::cacheTracks), std::string(kPattern),
+              "track design index", kMagicNumber, kVersion, env.GetFilePath(PathId::cacheTracks),
+              std::string(TrackScanPattern(legacyImport)),
               std::vector<std::string>({
                   env.GetDirectoryPath(DirBase::rct1, DirId::trackDesigns),
                   env.GetDirectoryPath(DirBase::rct2, DirId::trackDesigns),
@@ -114,9 +115,9 @@ private:
     std::vector<TrackRepositoryItem> _items;
 
 public:
-    explicit TrackDesignRepository(IPlatformEnvironment& env)
+    TrackDesignRepository(IPlatformEnvironment& env, LegacyImport legacyImport)
         : _env(env)
-        , _fileIndex(env)
+        , _fileIndex(env, legacyImport)
     {
     }
 
@@ -306,9 +307,9 @@ private:
     }
 };
 
-std::unique_ptr<ITrackDesignRepository> CreateTrackDesignRepository(IPlatformEnvironment& env)
+std::unique_ptr<ITrackDesignRepository> CreateTrackDesignRepository(IPlatformEnvironment& env, LegacyImport legacyImport)
 {
-    return std::make_unique<TrackDesignRepository>(env);
+    return std::make_unique<TrackDesignRepository>(env, legacyImport);
 }
 
 void TrackRepositoryScan()

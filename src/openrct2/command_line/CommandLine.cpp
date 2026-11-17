@@ -11,6 +11,7 @@
 
 #include "../OpenRCT2.h"
 #include "../core/Console.hpp"
+#include "../core/LegacyImport.h"
 #include "../core/String.hpp"
 #include "../platform/Platform.h"
 
@@ -125,7 +126,7 @@ namespace OpenRCT2::CommandLine
         {
             for (const CommandLineCommand* command = kRootCommands; command->Name != nullptr; command++)
             {
-                if (command->SubCommands != nullptr)
+                if (command->SubCommands != nullptr && IsRootCommandShown(DefaultLegacyImport(), command->Name))
                 {
                     size_t commandNameLength = String::lengthOf(command->Name);
                     for (size_t i = 0; i < commandNameLength; i++)
@@ -162,21 +163,31 @@ namespace OpenRCT2::CommandLine
         Console::Write(usageString.c_str());
 
         // Get the largest command name length and parameter length
+        // Zoo fork: root commands for legacy RCT1/RCT2 files are hidden when legacy import is off (D-1811).
+        const auto isShown = [parentName](const CommandLineCommand& c) {
+            return parentName != nullptr || IsRootCommandShown(DefaultLegacyImport(), c.Name);
+        };
         size_t maxNameLength = 0;
         size_t maxParamsLength = 0;
         const CommandLineCommand* command;
         for (command = commands; command->Name != nullptr; command++)
         {
+            if (!isShown(*command))
+                continue;
             maxNameLength = std::max(maxNameLength, String::lengthOf(command->Name));
             maxParamsLength = std::max(maxParamsLength, String::lengthOf(command->Parameters));
         }
 
+        bool isFirstLine = true;
         for (command = commands; command->Name != nullptr; command++)
         {
-            if (command != commands)
+            if (!isShown(*command))
+                continue;
+            if (!isFirstLine)
             {
                 Console::WriteSpace(usageStringLength);
             }
+            isFirstLine = false;
 
             // Tables with a single unnamed command, like simulate, have no name column.
             if (maxNameLength > 0)
@@ -564,6 +575,15 @@ namespace OpenRCT2
 
         if (command == nullptr)
         {
+            return CommandLine::ExitCode::fail;
+        }
+
+        // Zoo fork (D-1811): root commands for legacy RCT1/RCT2 files are refused when legacy import is off.
+        const auto* rootCommand = parent != nullptr ? parent : command;
+        if (!IsRootCommandShown(DefaultLegacyImport(), rootCommand->Name))
+        {
+            Console::Error::WriteLine(
+                "'%s' is not available: RCT1/RCT2 import is off in this build (ZOO_LEGACY_IMPORT).", rootCommand->Name);
             return CommandLine::ExitCode::fail;
         }
 

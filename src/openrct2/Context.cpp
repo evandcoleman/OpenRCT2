@@ -126,6 +126,8 @@ namespace OpenRCT2
         // Rides on the attraction choice seam. Declared before the modules' registry, which points at it.
         RideAttractionProvider _rideAttractions;
         std::unique_ptr<Sim::SimModuleRegistry> const _simModules;
+        // Whether user entry points accept RCT1/RCT2 files (D-1811).
+        LegacyImport const _legacyImport;
         std::unique_ptr<AssetPackManager> _assetPackManager;
 #ifdef __ENABLE_DISCORD__
         std::unique_ptr<Network::DiscordService> _discordService;
@@ -173,7 +175,8 @@ namespace OpenRCT2
     public:
         Context(
             std::unique_ptr<IPlatformEnvironment>&& env, std::unique_ptr<IAudioContext>&& audioContext,
-            std::unique_ptr<IUiContext>&& uiContext, std::unique_ptr<Sim::SimModuleRegistry>&& simModules)
+            std::unique_ptr<IUiContext>&& uiContext, std::unique_ptr<Sim::SimModuleRegistry>&& simModules,
+            LegacyImport legacyImport)
             : _env(std::move(env))
             , _audioContext(std::move(audioContext))
             , _uiContext(std::move(uiContext))
@@ -181,6 +184,7 @@ namespace OpenRCT2
             , _replayManager(CreateReplayManager())
             , _gameStateSnapshots(CreateGameStateSnapshots())
             , _simModules(std::move(simModules))
+            , _legacyImport(legacyImport)
 #ifdef ENABLE_SCRIPTING
             , _scriptEngine(_stdInOutConsole, *_env)
 #endif
@@ -299,6 +303,11 @@ namespace OpenRCT2
             return *_simModules;
         }
 
+        LegacyImport GetLegacyImport() const override
+        {
+            return _legacyImport;
+        }
+
         AssetPackManager* GetAssetPackManager() override
         {
             return _assetPackManager.get();
@@ -413,6 +422,13 @@ namespace OpenRCT2
             //  return false;
             // } //This comment was relocated so it would stay where it was in relation to the following lines of code.
 
+            // D-1811: with legacy import off there is no search for an RCT2 install and no prompt. An explicit
+            // --rct2-data-path or game_path still loads its graphics; without one the game runs as ZOO_NO_RCT2 makes it.
+            if (!gOpenRCT2Headless && !OpenData::IsNoRCT2Mode() && ShouldRunWithoutRCT2(_legacyImport, HasExplicitRCT2Data()))
+            {
+                LOG_INFO("Legacy import is off and no RCT2 data path is set: running without RCT2 data.");
+                OpenData::ForceNoRCT2Mode();
+            }
             if (!gOpenRCT2Headless && !OpenData::IsNoRCT2Mode())
             {
                 auto rct2InstallPath = GetOrPromptRCT2Path();
@@ -427,8 +443,8 @@ namespace OpenRCT2
             // so they cannot be set in the constructor.
             _objectRepository = CreateObjectRepository(*_env);
             _objectManager = CreateObjectManager(*_objectRepository);
-            _trackDesignRepository = CreateTrackDesignRepository(*_env);
-            _scenarioRepository = CreateScenarioRepository(*_env);
+            _trackDesignRepository = CreateTrackDesignRepository(*_env, _legacyImport);
+            _scenarioRepository = CreateScenarioRepository(*_env, _legacyImport);
             _sceneManager = createSceneManager(this);
 
             if (!gOpenRCT2Headless)
@@ -487,7 +503,8 @@ namespace OpenRCT2
 
             auto intent = Intent(INTENT_ACTION_INIT_CHAT);
             _uiContext->GetWindowManager()->BroadcastIntent(intent);
-            CopyOriginalUserFilesOver();
+            if (ShouldCopyOriginalUserFiles(_legacyImport))
+                CopyOriginalUserFilesOver();
 
             if (!gOpenRCT2NoGraphics)
             {
@@ -981,6 +998,13 @@ namespace OpenRCT2
                 }
             }
             return false;
+        }
+
+        // An RCT2 install named by --rct2-data-path, or by game_path in config.ini, that holds the game data.
+        static bool HasExplicitRCT2Data()
+        {
+            const auto& path = gCustomRCT2DataPath.empty() ? Config::Get().general.rct2Path : gCustomRCT2DataPath;
+            return !path.empty() && Platform::OriginalGameDataExists(path);
         }
 
         std::string GetOrPromptRCT2Path()
@@ -1599,11 +1623,12 @@ namespace OpenRCT2
 
     std::unique_ptr<IContext> CreateContext(
         std::unique_ptr<IPlatformEnvironment>&& env, std::unique_ptr<IAudioContext>&& audioContext,
-        std::unique_ptr<IUiContext>&& uiContext, std::unique_ptr<Sim::SimModuleRegistry>&& simModules)
+        std::unique_ptr<IUiContext>&& uiContext, std::unique_ptr<Sim::SimModuleRegistry>&& simModules,
+        LegacyImport legacyImport)
     {
         Guard::ArgumentNotNull(simModules.get());
         return std::make_unique<Context>(
-            std::move(env), std::move(audioContext), std::move(uiContext), std::move(simModules));
+            std::move(env), std::move(audioContext), std::move(uiContext), std::move(simModules), legacyImport);
     }
 
     std::unique_ptr<Sim::SimModuleRegistry> CreateDefaultSimModules()

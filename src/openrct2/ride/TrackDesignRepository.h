@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../core/LegacyImport.h"
 #include "../core/StringTypes.h"
 #include "RideTypes.h"
 
@@ -41,7 +42,9 @@ struct ITrackDesignRepository
     virtual std::string Install(const std::string& path, const std::string& name) = 0;
 };
 
-[[nodiscard]] std::unique_ptr<ITrackDesignRepository> CreateTrackDesignRepository(OpenRCT2::IPlatformEnvironment& env);
+// Legacy import off: no .td4 or .td6 designs (D-1811).
+[[nodiscard]] std::unique_ptr<ITrackDesignRepository> CreateTrackDesignRepository(
+    OpenRCT2::IPlatformEnvironment& env, OpenRCT2::LegacyImport legacyImport);
 [[nodiscard]] std::string GetNameFromTrackPath(const std::string& path);
 
 void TrackRepositoryScan();

@@ -46,7 +46,6 @@ namespace OpenRCT2::Ui::Windows
         DDIDX_TRACK_DESIGNER,
         DDIDX_TRACK_MANAGER,
         DDIDX_OPEN_CONTENT_FOLDER,
-        DDIDX_CUSTOM_BEGIN = 6,
     };
 
     static constexpr ScreenSize kMenuButtonDims = { 82, 82 };
@@ -68,6 +67,42 @@ namespace OpenRCT2::Ui::Windows
         GetContext()->LoadParkFromFile(path, false, true);
         GameLoadScripts();
         GameNotifyMapChanged();
+    }
+
+    static StringId ToolboxEntryLabel(TitleToolboxEntry entry)
+    {
+        switch (entry)
+        {
+            case TitleToolboxEntry::scenarioEditor:
+                return STR_SCENARIO_EDITOR;
+            case TitleToolboxEntry::convertSavedGame:
+                return STR_CONVERT_SAVED_GAME_TO_SCENARIO;
+            case TitleToolboxEntry::trackDesigner:
+                return STR_ROLLER_COASTER_DESIGNER;
+            case TitleToolboxEntry::trackManager:
+                return STR_TRACK_DESIGNS_MANAGER;
+            case TitleToolboxEntry::openContentFolder:
+                return STR_OPEN_USER_CONTENT_FOLDER;
+        }
+        return kStringIdNone;
+    }
+
+    static int32_t ToolboxDropdownIndex(TitleToolboxEntry entry)
+    {
+        switch (entry)
+        {
+            case TitleToolboxEntry::scenarioEditor:
+                return DDIDX_SCENARIO_EDITOR;
+            case TitleToolboxEntry::convertSavedGame:
+                return DDIDX_CONVERT_SAVED_GAME;
+            case TitleToolboxEntry::trackDesigner:
+                return DDIDX_TRACK_DESIGNER;
+            case TitleToolboxEntry::trackManager:
+                return DDIDX_TRACK_MANAGER;
+            case TitleToolboxEntry::openContentFolder:
+                return DDIDX_OPEN_CONTENT_FOLDER;
+        }
+        return -1;
     }
 
     static void InvokeCustomToolboxMenuItem(size_t index)
@@ -164,12 +199,10 @@ namespace OpenRCT2::Ui::Windows
         {
             if (widgetIndex == WIDX_GAME_TOOLS)
             {
+                // Zoo fork (D-1811): the entries follow the legacy-import policy; no track tools when it is off.
                 int32_t i = 0;
-                gDropdown.items[i++] = Dropdown::PlainMenuLabel(STR_SCENARIO_EDITOR);
-                gDropdown.items[i++] = Dropdown::PlainMenuLabel(STR_CONVERT_SAVED_GAME_TO_SCENARIO);
-                gDropdown.items[i++] = Dropdown::PlainMenuLabel(STR_ROLLER_COASTER_DESIGNER);
-                gDropdown.items[i++] = Dropdown::PlainMenuLabel(STR_TRACK_DESIGNS_MANAGER);
-                gDropdown.items[i++] = Dropdown::PlainMenuLabel(STR_OPEN_USER_CONTENT_FOLDER);
+                for (const auto entry : TitleToolboxEntries(GetContext()->GetLegacyImport()))
+                    gDropdown.items[i++] = Dropdown::PlainMenuLabel(ToolboxEntryLabel(entry));
 
 #ifdef ENABLE_SCRIPTING
                 auto hasCustomItems = false;
@@ -214,8 +247,16 @@ namespace OpenRCT2::Ui::Windows
             }
             if (widgetIndex == WIDX_GAME_TOOLS)
             {
+                // The dropdown lists TitleToolboxEntries, then a separator and the plugins' items.
+                const auto entries = TitleToolboxEntries(GetContext()->GetLegacyImport());
+                const auto entryCount = static_cast<int32_t>(entries.size());
+                if (selectedIndex >= entryCount)
+                {
+                    InvokeCustomToolboxMenuItem(selectedIndex - entryCount - 1);
+                    return;
+                }
                 auto* sceneMgr = GetContext()->GetSceneManager();
-                switch (selectedIndex)
+                switch (ToolboxDropdownIndex(entries[selectedIndex]))
                 {
                     case DDIDX_SCENARIO_EDITOR:
                         sceneMgr->setActiveScene(sceneMgr->getScenarioEditorScene());
@@ -241,7 +282,6 @@ namespace OpenRCT2::Ui::Windows
                         break;
                     }
                     default:
-                        InvokeCustomToolboxMenuItem(selectedIndex - DDIDX_CUSTOM_BEGIN);
                         break;
                 }
             }

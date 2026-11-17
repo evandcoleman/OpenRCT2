@@ -13,6 +13,7 @@
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/Context.h>
 #include <openrct2/Diagnostic.h>
+#include <openrct2/FileClassifier.h>
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/OpenRCT2.h>
@@ -293,9 +294,20 @@ namespace OpenRCT2::Title
                 GetContext()->CloseProgress();
         }
 
+        // Zoo fork (D-1811): a sequence's RCT1/RCT2 parks are refused when legacy import is off.
+        static bool IsTitleParkAllowed(const u8string& path)
+        {
+            if (IsLegacyFileAllowed(GetContext()->GetLegacyImport(), GetFileExtensionType(path)))
+                return true;
+            Console::Error::WriteLine("Title sequence park '%s' refused: RCT1/RCT2 import is off.", path.c_str());
+            return false;
+        }
+
         bool LoadParkFromFile(const u8string& path)
         {
             LOG_VERBOSE("TitleSequencePlayer::LoadParkFromFile(%s)", path.c_str());
+            if (!IsTitleParkAllowed(path))
+                return false;
             bool success = false;
             try
             {
@@ -354,6 +366,8 @@ namespace OpenRCT2::Title
         bool LoadParkFromStream(IStream* stream, const std::string& hintPath)
         {
             LOG_VERBOSE("TitleSequencePlayer::LoadParkFromStream(%s)", hintPath.c_str());
+            if (!IsTitleParkAllowed(hintPath))
+                return false;
             bool success = false;
             try
             {

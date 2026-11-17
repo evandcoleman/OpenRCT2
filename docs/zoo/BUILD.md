@@ -307,8 +307,16 @@ unset ZOO_NO_RCT2 ZOO_G1_OPEN_PATH             # both must be unset
 ```
 
 `--rct2-data-path` does not exist on `openrct2-cli` ("Unknown option"); `game_path` in `config.ini` is the
-mechanism. The first run copies the install's saved games and scenarios into the scratch directory.
-`config.ini` and its copies live under `$ZOO_USER_DATA_PATH`, outside the repo.
+mechanism. The first command fails with "Unable to load g1 graphics", as it always has: its job is to write
+`config.ini`. `config.ini` lives under `$ZOO_USER_DATA_PATH`, outside the repo.
+
+With legacy import off (the default since M8, D-1811) the recipe still works: an explicit `game_path` (or the
+GUI's `--rct2-data-path`) loads RCT2's graphics and objects. What changes is everything that imports RCT2 *files*:
+the install's saved games and landscapes are no longer copied into the user directory, its scenarios are not
+listed, `.sv6`/`.sc6`/`.td6` files are refused at the user entry points, and `set-rct2` and `track` are refused.
+Without a `game_path` the GUI no longer searches Steam or GOG or prompts for an install; it starts as
+`ZOO_NO_RCT2=1` does. Headless commands with neither still fail as above. Verified 2026-11-17 with the Triple
+Thrill Pack: `openrct2-cli screenshot data/zoo/scenarios/willow-meadow.park out.png 640 480` renders RCT2 terrain.
 
 What depends on it: `g1.dat` base graphics (terrain, sand, water, path, peep sprites, UI icons), every
 `$RCT2:OBJDATA` object (scenery, footpaths, entrance, rides) and the screenshots `docs/zoo/screenshots/rct2-*.png`.

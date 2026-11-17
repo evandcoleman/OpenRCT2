@@ -13,6 +13,7 @@
 #include "FileClassifier.h"
 #include "PlatformEnvironment.h"
 #include "core/FileStream.h"
+#include "core/LegacyImport.h"
 #include "core/Path.hpp"
 #include "localisation/StringIds.h"
 #include "ride/TrackDesign.h"
@@ -27,11 +28,18 @@ namespace OpenRCT2
         // May happen for .sea files. Autodetection needs to be fixed, but this will do for now.
         if (!TryClassifyFile(&stream, &info))
         {
+            // Zoo fork (D-1811): an unclassified file (.sea) is an RCT Classic save.
+            if (!IsLegacyFileAllowed(context.GetLegacyImport(), FileType::undefined))
+                return { StartupOpenStatus::fileOpenFailure, STR_LEGACY_FILES_DISABLED };
             if (!context.LoadParkFromFile(originalPath, true))
                 return { StartupOpenStatus::fileOpenFailure };
 
             return { StartupOpenStatus::loadedParkFile };
         }
+
+        // Zoo fork (D-1811): RCT1/RCT2 saves, scenarios and track designs are refused when legacy import is off.
+        if (!IsLegacyFileAllowed(context.GetLegacyImport(), info.Type))
+            return { StartupOpenStatus::fileOpenFailure, STR_LEGACY_FILES_DISABLED };
 
         switch (info.Type)
         {

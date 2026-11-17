@@ -87,6 +87,13 @@ namespace OpenRCT2
             return ExitCode::fail;
         }
 
+        // Zoo fork (D-1811): RCT1/RCT2 sources are refused when legacy import is off.
+        if (!IsLegacyFileAllowed(DefaultLegacyImport(), sourceFileType))
+        {
+            Console::Error::WriteLine("Converting RCT1/RCT2 files is off in this build (ZOO_LEGACY_IMPORT).");
+            return ExitCode::fail;
+        }
+
         // Validate the source type
         switch (sourceFileType)
         {

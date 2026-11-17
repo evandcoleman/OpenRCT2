@@ -180,6 +180,21 @@ namespace OpenRCT2::Ui::FileBrowser
 
     u8string GetFilterPatternByType(const LoadSaveType type, const bool isSave, const TrackDesign* trackDesign)
     {
+        // Zoo fork (D-1811): with legacy import off only .park files (and .td7 designs) are offered.
+        if (!isSave && GetContext()->GetLegacyImport() == LegacyImport::off)
+        {
+            switch (type)
+            {
+                case LoadSaveType::park:
+                case LoadSaveType::landscape:
+                case LoadSaveType::scenario:
+                    return "*.park";
+                case LoadSaveType::track:
+                    return u8string(TrackScanPattern(LegacyImport::off));
+                default:
+                    break;
+            }
+        }
         switch (type)
         {
             case LoadSaveType::park:

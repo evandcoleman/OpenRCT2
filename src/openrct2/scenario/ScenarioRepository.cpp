@@ -122,19 +122,27 @@ class ScenarioFileIndex final : public FileIndex<ScenarioIndexEntry>
 private:
     static constexpr uint32_t kMagicNumber = 0x58444953; // SIDX
     static constexpr uint16_t kVersion = 9;
-    static constexpr auto kPattern = "*.sc4;*.sc6;*.sea;*.park";
+
+    // Zoo fork: the pattern and folders follow the legacy-import policy (D-1811).
+    static std::vector<std::string> ScanFolders(const IPlatformEnvironment& env, const ScenarioScan& scan)
+    {
+        std::vector<std::string> folders;
+        if (scan.legacyFolders)
+        {
+            folders.push_back(env.GetDirectoryPath(DirBase::rct1, DirId::scenarios));
+            folders.push_back(env.GetDirectoryPath(DirBase::rct2, DirId::scenarios));
+        }
+        folders.push_back(env.GetDirectoryPath(DirBase::user, DirId::scenarios));
+        // Zoo fork: scenarios shipped in the data folder (scenario/zoo, D-1712).
+        folders.push_back(env.GetDirectoryPath(DirBase::openrct2, DirId::scenarios));
+        return folders;
+    }
 
 public:
-    explicit ScenarioFileIndex(const IPlatformEnvironment& env)
+    ScenarioFileIndex(const IPlatformEnvironment& env, const ScenarioScan& scan)
         : FileIndex(
-              "scenario index", kMagicNumber, kVersion, env.GetFilePath(PathId::cacheScenarios), std::string(kPattern),
-              std::vector<std::string>({
-                  env.GetDirectoryPath(DirBase::rct1, DirId::scenarios),
-                  env.GetDirectoryPath(DirBase::rct2, DirId::scenarios),
-                  env.GetDirectoryPath(DirBase::user, DirId::scenarios),
-                  // Zoo fork: scenarios shipped in the data folder (scenario/zoo, D-1712).
-                  env.GetDirectoryPath(DirBase::openrct2, DirId::scenarios),
-              }))
+              "scenario index", kMagicNumber, kVersion, env.GetFilePath(PathId::cacheScenarios), std::string(scan.pattern),
+              ScanFolders(env, scan))
     {
     }
 
@@ -277,9 +285,9 @@ private:
     std::vector<ScenarioHighscoreEntry*> _highscores;
 
 public:
-    explicit ScenarioRepository(IPlatformEnvironment& env)
+    ScenarioRepository(IPlatformEnvironment& env, LegacyImport legacyImport)
         : _env(env)
-        , _fileIndex(env)
+        , _fileIndex(env, ScenarioScanSpec(legacyImport))
     {
     }
 
@@ -701,9 +709,9 @@ private:
     }
 };
 
-std::unique_ptr<IScenarioRepository> CreateScenarioRepository(IPlatformEnvironment& env)
+std::unique_ptr<IScenarioRepository> CreateScenarioRepository(IPlatformEnvironment& env, LegacyImport legacyImport)
 {
-    return std::make_unique<ScenarioRepository>(env);
+    return std::make_unique<ScenarioRepository>(env, legacyImport);
 }
 
 IScenarioRepository* GetScenarioRepository()

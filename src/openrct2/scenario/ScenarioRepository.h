@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../core/DateTime.h"
+#include "../core/LegacyImport.h"
 #include "../core/Money.hpp"
 #include "../core/StringTypes.h"
 
@@ -92,7 +93,9 @@ struct IScenarioRepository
     virtual bool TryRecordHighscore(int32_t language, const utf8* scenarioFileName, money64 companyValue, const utf8* name) = 0;
 };
 
-[[nodiscard]] std::unique_ptr<IScenarioRepository> CreateScenarioRepository(OpenRCT2::IPlatformEnvironment& env);
+// Legacy import off: only .park scenarios, and none from the RCT1 or RCT2 installs (D-1811).
+[[nodiscard]] std::unique_ptr<IScenarioRepository> CreateScenarioRepository(
+    OpenRCT2::IPlatformEnvironment& env, OpenRCT2::LegacyImport legacyImport);
 [[nodiscard]] IScenarioRepository* GetScenarioRepository();
 
 void ScenarioRepositoryScan();

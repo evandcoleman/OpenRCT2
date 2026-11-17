@@ -298,6 +298,9 @@ if (UNIX)
 endif ()
 
 # Defines
+# Zoo fork (D-1811): the default legacy-import policy. Private: only core/LegacyImport.cpp reads it.
+target_compile_definitions(libopenrct2 PRIVATE ZOO_LEGACY_IMPORT_DEFAULT=$<BOOL:${ZOO_LEGACY_IMPORT}>)
+
 target_compile_definitions(libopenrct2 PUBLIC
         $<$<BOOL:${USE_MMAP}>:USE_MMAP>
         $<$<BOOL:${DISABLE_NETWORK}>:DISABLE_NETWORK>
