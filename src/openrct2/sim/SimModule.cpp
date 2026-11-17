@@ -14,6 +14,7 @@
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectFactory.h"
+#include "../scripting/ScriptEntityBindings.h"
 
 namespace OpenRCT2::Sim
 {
@@ -25,6 +26,9 @@ namespace OpenRCT2::Sim
         _modules.back()->registerStaffTypes(GetStaffTypeRegistry());
         _modules.back()->registerActions(GameActions::GetModuleActionRegistry());
         _modules.back()->registerObjectTypes(ObjectFactory::GetModuleObjectTypeRegistry());
+#ifdef ENABLE_SCRIPTING
+        _modules.back()->registerScriptBindings(Scripting::GetScriptEntityBindingRegistry());
+#endif
         _modules.back()->registerAttractions(_attractions);
         return *_modules.back();
     }

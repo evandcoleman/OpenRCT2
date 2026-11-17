@@ -35,6 +35,30 @@ namespace OpenRCT2
 
 namespace OpenRCT2::Zoo
 {
+    std::string_view AnimalStateName(AnimalState state)
+    {
+        switch (state)
+        {
+            case AnimalState::idle:
+                return "idle";
+            case AnimalState::roaming:
+                return "roaming";
+            case AnimalState::goingToFood:
+                return "goingToFood";
+            case AnimalState::eating:
+                return "eating";
+            case AnimalState::unhoused:
+                return "unhoused";
+            case AnimalState::goingToWater:
+                return "goingToWater";
+            case AnimalState::drinking:
+                return "drinking";
+            case AnimalState::count:
+                break;
+        }
+        return "unknown";
+    }
+
     namespace
     {
         constexpr uint8_t kTicksPerFrame = 4;

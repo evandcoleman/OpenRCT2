@@ -14,6 +14,7 @@
     #include "../../../entity/Balloon.h"
     #include "../../../entity/Duck.h"
     #include "../../../entity/EntityList.h"
+    #include "../../../entity/EntityTypeRegistry.h"
     #include "../../../entity/JumpingFountain.h"
     #include "../../../entity/MoneyEffect.h"
     #include "../../../entity/Particle.h"
@@ -21,6 +22,7 @@
     #include "../../../ride/RideManager.hpp"
     #include "../../../ride/TrainManager.h"
     #include "../../../ride/Vehicle.h"
+    #include "../../ScriptEntityBindings.h"
     #include "../entity/ScBalloon.hpp"
     #include "../entity/ScGuest.hpp"
     #include "../entity/ScLitter.hpp"
@@ -36,6 +38,17 @@
 
 namespace OpenRCT2::Scripting
 {
+    // A sim module's entity type with a plugin class, by its plugin name ("animal").
+    static const ScriptEntityBinding* FindModuleEntityBinding(std::string_view scriptName)
+    {
+        for (const auto* descriptor : GetEntityTypeRegistry().all())
+        {
+            if (descriptor->scriptName == scriptName)
+                return GetScriptEntityBindingRegistry().find(descriptor->type);
+        }
+        return nullptr;
+    }
+
 
     JSValue ScMap::size_get(JSContext* ctx, JSValue thisVal)
     {
@@ -221,6 +234,12 @@ namespace OpenRCT2::Scripting
                 JS_SetPropertyInt64(ctx, result, idx++, ScCrashedVehicleParticle::New(ctx, sprite->id));
             }
         }
+        else if (const auto* binding = FindModuleEntityBinding(type))
+        {
+            getGameState().entities.forEachEntityOfType(binding->type, [&](EntityBase& entity) {
+                JS_SetPropertyInt64(ctx, result, idx++, binding->wrap(ctx, entity.id));
+            });
+        }
         else
         {
             JS_FreeValue(ctx, result);
@@ -322,6 +341,14 @@ namespace OpenRCT2::Scripting
             for (auto sprite : EntityTileList<VehicleCrashParticle>(pos))
             {
                 JS_SetPropertyInt64(ctx, result, idx++, ScCrashedVehicleParticle::New(ctx, sprite->id));
+            }
+        }
+        else if (const auto* binding = FindModuleEntityBinding(type))
+        {
+            for (auto* entity : EntityTileList<EntityBase>(pos))
+            {
+                if (entity->type == binding->type)
+                    JS_SetPropertyInt64(ctx, result, idx++, binding->wrap(ctx, entity->id));
             }
         }
         else
@@ -570,6 +597,8 @@ namespace OpenRCT2::Scripting
             case EntityType::crashedVehicleParticle:
                 return ScCrashedVehicleParticle::New(ctx, spriteId);
             default:
+                if (const auto* binding = GetScriptEntityBindingRegistry().find(sprite->type))
+                    return binding->wrap(ctx, spriteId);
                 return ScEntity::New(ctx, spriteId);
         }
     }

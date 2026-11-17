@@ -26,6 +26,7 @@
 #include <openrct2/object/ObjectTypes.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/peep/PeepAnimations.h>
+#include <openrct2/scripting/ScriptEngine.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/staff/ZookeeperBehaviour.h>
@@ -204,3 +205,51 @@ TEST_F(ZooSeamModule, ZooModuleRegistersTheAnimalObjectType)
     ASSERT_NE(object, nullptr);
     EXPECT_NE(dynamic_cast<Zoo::AnimalObject*>(object.get()), nullptr);
 }
+
+#ifdef ENABLE_SCRIPTING
+TEST_F(ZooSeamModule, PluginsSeeAnimalsThroughScAnimal)
+{
+    seed();
+    auto builder = Zoo::ScriptedParkBuilder(gameState(), *context);
+    builder.map(32, 32).flatLand(14).ownAll().pathLine({ 8, 12 }, { 16, 12 }).fenceRect({ 9, 13 }, { 15, 19 });
+    builder.animal({ 11, 16 }).animal({ 12, 16 });
+    auto result = builder.finish();
+    ASSERT_TRUE(result.success) << result.error;
+    tick(1);
+
+    auto& engine = static_cast<Scripting::ScriptEngine&>(context->GetScriptEngine());
+    if (engine.GetContext() == nullptr)
+        engine.Initialise();
+    JSContext* ctx = engine.GetContext();
+    const std::string code = R"js(
+        (function () {
+            var all = map.getAllEntities("animal");
+            var first = map.getEntity(all[0].id);
+            var onTile = map.getAllEntitiesOnTile("animal", { x: first.x, y: first.y });
+            return JSON.stringify({
+                count: all.length,
+                type: first.type,
+                species: first.species,
+                enclosure: first.enclosure,
+                housed: first.housed,
+                state: typeof first.state,
+                welfare: typeof first.welfare,
+                fed: first.needs.food > 200,
+                onTile: onTile.length > 0 && onTile[0].species === first.species
+            });
+        })()
+    )js";
+    JSValue value = JS_Eval(ctx, code.c_str(), code.size(), "<zoo-seam-test>", JS_EVAL_TYPE_GLOBAL);
+    ASSERT_FALSE(JS_IsException(value));
+    const char* text = JS_ToCString(ctx, value);
+    ASSERT_NE(text, nullptr);
+    const std::string json = text;
+    JS_FreeCString(ctx, text);
+    JS_FreeValue(ctx, value);
+
+    EXPECT_EQ(
+        json,
+        R"({"count":2,"type":"animal","species":"zoo.animal.capybara","enclosure":0,"housed":true,"state":"string",)"
+        R"("welfare":"number","fed":true,"onTile":true})");
+}
+#endif

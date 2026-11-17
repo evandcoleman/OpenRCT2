@@ -17,6 +17,7 @@
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectFactory.h"
 #include "../object/ObjectManager.h"
+#include "../scripting/ScriptEntityBindings.h"
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
 #include "actions/AnimalRemoveAction.h"
@@ -26,6 +27,7 @@
 #include "object/AnimalObject.h"
 #include "guest/GuestFear.h"
 #include "park/ZooParkChunk.h"
+#include "scripting/ScAnimal.hpp"
 #include "staff/ZookeeperStaffType.h"
 #include "welfare/Habitat.h"
 
@@ -144,6 +146,13 @@ namespace OpenRCT2::Zoo
         objectTypes.add(ObjectType::animal, "animal", []() -> std::unique_ptr<Object> {
             return std::make_unique<AnimalObject>();
         });
+    }
+
+    void ZooModule::registerScriptBindings([[maybe_unused]] Scripting::ScriptEntityBindingRegistry& bindings)
+    {
+#ifdef ENABLE_SCRIPTING
+        bindings.add(GetAnimalScriptBinding());
+#endif
     }
 
     void ZooModule::registerAttractions(Sim::AttractionRegistry& attractions)

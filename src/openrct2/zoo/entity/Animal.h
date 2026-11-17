@@ -17,6 +17,7 @@
 #include "../welfare/Welfare.h"
 
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 namespace OpenRCT2
@@ -43,6 +44,9 @@ namespace OpenRCT2::Zoo
         drinking,
         count,
     };
+
+    // Stable name of a state, as the stats JSON and the plugin API report it.
+    std::string_view AnimalStateName(AnimalState state);
 
     // What an animal sees while it updates. Built by ZooModule once per tick.
     struct AnimalEnvironment

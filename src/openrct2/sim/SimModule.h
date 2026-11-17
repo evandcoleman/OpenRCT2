@@ -31,6 +31,10 @@ namespace OpenRCT2
     {
         class ModuleObjectTypeRegistry;
     }
+    namespace Scripting
+    {
+        class ScriptEntityBindingRegistry;
+    }
     struct GameState_t;
 } // namespace OpenRCT2
 
@@ -134,6 +138,12 @@ namespace OpenRCT2::Sim
 
         // Called once when the module is added: register the object types it owns (same rules).
         virtual void registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry&)
+        {
+        }
+
+        // Called once when the module is added, in builds with scripting: register the plugin API
+        // classes for its entity types (same rules).
+        virtual void registerScriptBindings(Scripting::ScriptEntityBindingRegistry&)
         {
         }
 

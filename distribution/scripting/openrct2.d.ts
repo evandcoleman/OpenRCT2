@@ -1768,6 +1768,7 @@ declare global {
         getAllEntities(type: "litter"): Litter[];
         getAllEntities(type: "balloon"): Balloon[];
         getAllEntities(type: "money_effect"): MoneyEffect[];
+        getAllEntities(type: "animal"): Animal[];
         getAllEntitiesOnTile(type: EntityType, tilePos: CoordsXY): Entity[];
         getAllEntitiesOnTile(type: "guest", tilePos: CoordsXY): Guest[];
         getAllEntitiesOnTile(type: "staff", tilePos: CoordsXY): Staff[];
@@ -1775,6 +1776,7 @@ declare global {
         getAllEntitiesOnTile(type: "litter", tilePos: CoordsXY): Litter[];
         getAllEntitiesOnTile(type: "balloon", tilePos: CoordsXY): Balloon[];
         getAllEntitiesOnTile(type: "money_effect", tilePos: CoordsXY): MoneyEffect[];
+        getAllEntitiesOnTile(type: "animal", tilePos: CoordsXY): Animal[];
         createEntity(type: EntityType, initializer: object): Entity;
 
         /**
@@ -2973,6 +2975,7 @@ declare global {
     }
 
     type EntityType =
+        "animal" |
         "balloon" |
         "car" |
         "crash_splash" |
@@ -4062,6 +4065,38 @@ declare global {
         "empty_drink_carton" |
         "empty_juice_cup" |
         "empty_bowl_blue";
+
+    /**
+     * Represents an animal entity (zoo fork). Read-only: animals change through the simulation and the
+     * animalplace / animalremove actions.
+     */
+    interface Animal extends Entity {
+        /**
+         * The species' object identifier, e.g. "zoo.animal.capybara", or null if its object is not loaded.
+         */
+        readonly species: string | null;
+        /**
+         * The id of the enclosure the animal lives in, or null if it has none.
+         */
+        readonly enclosure: number | null;
+        /**
+         * What the animal is doing: "idle", "roaming", "goingToFood", "eating", "goingToWater", "drinking"
+         * or "unhoused" (its pen is no longer enclosed and it has escaped).
+         */
+        readonly state: string;
+        /**
+         * False once the animal has escaped.
+         */
+        readonly housed: boolean;
+        /**
+         * Composite welfare, 0-255.
+         */
+        readonly welfare: number;
+        /**
+         * Each need, 0-255 where 255 is fully met.
+         */
+        readonly needs: { food: number; water: number; space: number; enrichment: number; health: number };
+    }
 
     /**
      * Represents balloon entity.

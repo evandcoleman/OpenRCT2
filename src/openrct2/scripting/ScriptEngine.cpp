@@ -15,6 +15,7 @@
     #include "../PlatformEnvironment.h"
     #include "../actions/GameAction.hpp"
     #include "../actions/GameActionRegistry.h"
+    #include "ScriptEntityBindings.h"
     #include "../actions/general/CustomAction.h"
     #include "../actions/peep/StaffHireNewAction.h"
     #include "../actions/scenery/BannerPlaceAction.h"
@@ -615,6 +616,9 @@ void ScriptEngine::RegisterClasses(JSContext* ctx)
     gScScenarioObjective.Register(ctx);
     gScPatrolArea.Register(ctx);
     gScPlugin.Register(ctx);
+    // Sim modules' entity classes (the zoo's ScAnimal), after ScEntity they derive from.
+    for (const auto* binding : GetScriptEntityBindingRegistry().all())
+        binding->registerClass(ctx);
 }
 
 void ScriptEngine::UnregisterClasses()
@@ -677,6 +681,8 @@ void ScriptEngine::UnregisterClasses()
     gScScenarioObjective.Unregister();
     gScPatrolArea.Unregister();
     gScPlugin.Unregister();
+    for (const auto* binding : GetScriptEntityBindingRegistry().all())
+        binding->unregisterClass();
 }
 
 JSContext* ScriptEngine::CreateContext() const

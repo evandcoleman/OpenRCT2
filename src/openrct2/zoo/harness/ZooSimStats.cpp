@@ -31,30 +31,6 @@ namespace OpenRCT2::Zoo
         // Date::GetMonth counts from March (0); the stats report calendar months.
         constexpr int32_t kFirstCalendarMonth = 3;
 
-        std::string_view AnimalStateName(AnimalState state)
-        {
-            switch (state)
-            {
-                case AnimalState::idle:
-                    return "idle";
-                case AnimalState::roaming:
-                    return "roaming";
-                case AnimalState::goingToFood:
-                    return "goingToFood";
-                case AnimalState::eating:
-                    return "eating";
-                case AnimalState::unhoused:
-                    return "unhoused";
-                case AnimalState::goingToWater:
-                    return "goingToWater";
-                case AnimalState::drinking:
-                    return "drinking";
-                case AnimalState::count:
-                    break;
-            }
-            return "unknown";
-        }
-
         std::string_view StaffTypeName(StaffType type)
         {
             switch (type)

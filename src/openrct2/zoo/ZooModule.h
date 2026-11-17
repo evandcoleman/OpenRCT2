@@ -55,6 +55,8 @@ namespace OpenRCT2::Zoo
         void registerActions(GameActions::ModuleActionRegistry& actions) override;
         // AnimalObject (ObjectType::animal, JSON "animal").
         void registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry& objectTypes) override;
+        // ScAnimal, the plugin API class for animals.
+        void registerScriptBindings(Scripting::ScriptEntityBindingRegistry& bindings) override;
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 
