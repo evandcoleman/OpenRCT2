@@ -23,7 +23,8 @@ namespace OpenRCT2::Zoo
     /**
      * The zoo's park-sim module: keeps ZooState up to date. It listens to every executed
      * game action and marks enclosures dirty; the next zoo tick (and every park load)
-     * recomputes them.
+     * recomputes them, with animals as the occupants. Each tick it then updates every animal
+     * in entity list order.
      */
     class ZooModule final : public Sim::ISimModule
     {

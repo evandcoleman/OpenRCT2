@@ -315,6 +315,19 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   alternatives: compare against offsets in `object.json` (relative, would share any packaging error). — why:
   absolute check of what the engine draws against model geometry, within 1 px.
 
+- **D-505 (2026-11-16):** Animal entity wiring. `Zoo::Animal` (`zoo/entity/Animal.h`, 512-byte static_assert) is
+  updated by `ZooModule::onTick` after any enclosure recompute; animals (entity list order) are now the
+  recompute occupants, replacing D-304's first-tile stand-in, and each animal's enclosure is reassigned from
+  the result (null = unhoused). Species objects are resolved through a `ZooModule::SpeciesLookup` injected in
+  the constructor (default: the context's object manager). Animals walk one axis per tick (x, then y), at most
+  `walkSpeed` units, and check every tile crossing against enclosure membership and `IsEdgeBlocked`; roaming
+  targets are a random enclosure tile centre plus an offset in [-8, 7] units so animals keep off fences.
+  Animals join the network entity checksum, the desync snapshot, the tweener, scripting (`"animal"`) and the
+  map-resize shift. `Scenario.cpp` is unchanged (animals belong to the scenario like guests; only ducks are
+  ambient), and `ViewportInteraction` ignores animals until M2. Park-file save of animals is step 12: until
+  then a saved park drops them. — alternatives: diagonal steps; a scenario-start reset like ducks. — why: one
+  axis per tick keeps the per-tick displacement bound exact and makes the fence check a single edge test.
+
 ## Orchestrator decisions
 
 - **D-401 (2026-11-16): B-301 resolution. Occupied enclosures count as park attractions for park rating and guest generation.** We add a generic core hook, an `ISimModule` "attraction contribution" with a count and a value. `ParkCalculateParkRating` and the guest-generation probability sum it alongside rides. The zoo module reports one attraction per enclosure with ≥1 animal, valued by species appeal × welfare. — alternatives: (a) keep a placeholder ride in harness parks; (b) seed the park rating or guest count in the harness; (c) relax the harness invariants to relative-only. — why: a zoo with no rides must attract guests, or the game does not work. A generic hook keeps the core reusable for water park and ski resort. (a) and (b) would hide the real gameplay gap. It lands with M1 step 11 (guest viewing), before the step 13 golden test.
