@@ -17,11 +17,16 @@
 #include <openrct2/Date.h>
 #include <openrct2/GameState.h>
 #include <openrct2/PlatformEnvironment.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/ride/RideCreateAction.h>
 #include <openrct2/audio/AudioContext.h>
 #include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/management/Award.h>
 #include <openrct2/management/Research.h>
+#include <openrct2/object/ObjectLimits.h>
+#include <openrct2/ride/Ride.h>
+#include <openrct2/ride/RideData.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/scenario/ScenarioObjective.h>
 #include <openrct2/sim/RideGate.h>
@@ -262,4 +267,31 @@ TEST_F(ZooUpstreamParity, NotGatedOutsideZoo)
     ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
     EXPECT_FALSE(context->GetSimModules().ridesHidden(gameState()));
     EXPECT_FALSE(Sim::RidesHidden(gameState()));
+}
+
+// D-1806: outside a zoo park RideCreateAction answers exactly as upstream for every loaded ride object.
+TEST_F(ZooUpstreamParity, RideCreateUnchanged)
+{
+    const auto queryAll = [this]() {
+        std::vector<GameActions::Status> statuses;
+        for (ObjectEntryIndex i = 0; i < kMaxRideObjects; i++)
+        {
+            const auto* entry = GetRideEntryByIndex(i);
+            if (entry == nullptr)
+                continue;
+            auto action = GameActions::RideCreateAction(
+                entry->GetFirstNonNullRideType(), i, 0, 0, 0, RideInspection::every30Minutes);
+            statuses.push_back(GameActions::Query(&action, gameState()).error);
+        }
+        return statuses;
+    };
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    const auto withZooModule = queryAll();
+
+    useNoModules();
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    const auto upstream = queryAll();
+
+    EXPECT_GT(std::count(upstream.begin(), upstream.end(), GameActions::Status::ok), 1);
+    EXPECT_EQ(withZooModule, upstream);
 }

@@ -3978,3 +3978,4 @@ STR_7634    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the
 STR_7635    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the worst animal care in the country’!
 STR_7636    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best variety of animals in the country’!
 STR_7637    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the most loved animals in the country’!
+STR_7638    :Rides are disabled in this park

@@ -19,6 +19,7 @@
 #include "../../ride/Ride.h"
 #include "../../ride/RideData.h"
 #include "../../ride/ShopItem.h"
+#include "../../sim/RideGate.h"
 #include "../../ui/WindowManager.h"
 #include "../../world/Park.h"
 
@@ -90,6 +91,12 @@ namespace OpenRCT2::GameActions
         {
             LOG_ERROR("Invalid ride type %d", _rideType);
             return Result(Status::invalidParameters, STR_CANT_CREATE_NEW_RIDE_ATTRACTION, STR_INVALID_RIDE_TYPE);
+        }
+
+        // A park that hides rides still builds shops and facilities (D-1806).
+        if (!GetRideTypeDescriptor(_rideType).flags.has(RtdFlag::isShopOrFacility) && Sim::RidesHidden(gameState))
+        {
+            return Result(Status::disallowed, STR_CANT_CREATE_NEW_RIDE_ATTRACTION, STR_RIDES_DISABLED_IN_PARK);
         }
 
         int32_t rideEntryIndex = RideGetEntryIndex(_rideType, _subType);

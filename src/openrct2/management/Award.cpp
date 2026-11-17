@@ -25,6 +25,7 @@
 #include "../scenario/Scenario.h"
 #include "../sim/AwardProvider.h"
 #include "../sim/SimModule.h"
+#include "../sim/RideGate.h"
 #include "../ui/WindowManager.h"
 #include "../world/Park.h"
 #include "NewsItem.h"
@@ -747,8 +748,10 @@ void AwardUpdateAll()
                 awardType = static_cast<AwardType>((((ScenarioRand() & 0xFF) * EnumValue(AwardType::count)) >> 8) & 0xFF);
             } while (activeAwardTypes.has(awardType));
 
-            // Check if award is deserved
-            if (AwardIsDeserved(gameState, park, awardType, activeAwardTypes))
+            // Check if award is deserved. A park that hides rides is not judged on them; the draw above is unchanged,
+            // so the RNG runs as with rides on (D-1804).
+            const bool hiddenRideAward = Sim::IsRideAward(awardType) && Sim::RidesHidden(gameState);
+            if (!hiddenRideAward && AwardIsDeserved(gameState, park, awardType, activeAwardTypes))
             {
                 AwardAdd(awardType);
             }

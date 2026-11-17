@@ -31,6 +31,7 @@
 #include "../ride/RideEntry.h"
 #include "../scenario/Scenario.h"
 #include "../sim/ResearchProvider.h"
+#include "../sim/RideGate.h"
 #include "../sim/SimModule.h"
 #include "../ui/WindowManager.h"
 #include "../windows/Intent.h"
@@ -169,13 +170,26 @@ static void ResearchNextDesign()
         return;
     }
 
+    // A park that hides rides skips ride categories; the items stay in the list (D-1805).
+    const bool ridesHidden = Sim::RidesHidden(gameState);
+    const auto isOffered = [ridesHidden](const ResearchItem& e) {
+        return !ridesHidden || !Sim::IsRideResearchCategory(e.category);
+    };
+
     // Try to find a research item of a matching type, if none found, use any first item
     auto it = std::find_if(
         gameState.researchItemsUninvented.begin(), gameState.researchItemsUninvented.end(),
-        [&gameState](const auto& e) { return (gameState.researchPriorities & EnumToFlag(e.category)) != 0; });
+        [&gameState, &isOffered](const auto& e) {
+            return isOffered(e) && (gameState.researchPriorities & EnumToFlag(e.category)) != 0;
+        });
     if (it == gameState.researchItemsUninvented.end())
     {
-        it = gameState.researchItemsUninvented.begin();
+        it = std::find_if(gameState.researchItemsUninvented.begin(), gameState.researchItemsUninvented.end(), isOffered);
+    }
+    if (it == gameState.researchItemsUninvented.end())
+    {
+        ResearchMarkAsFullyCompleted();
+        return;
     }
 
     gameState.researchNextItem = *it;

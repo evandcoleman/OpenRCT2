@@ -9,6 +9,11 @@
 
 #pragma once
 
+#include <cstdint>
+
+enum class AwardType : uint16_t;
+enum class ResearchCategory : uint8_t;
+
 namespace OpenRCT2
 {
     struct GameState_t;
@@ -24,4 +29,9 @@ namespace OpenRCT2::Sim
 {
     // Whether the context's sim modules hide rides in this park. False with no context.
     [[nodiscard]] bool RidesHidden(const GameState_t& gameState);
+
+    // Upstream awards judged on rides, value for money included (D-1804): not granted while rides are hidden.
+    [[nodiscard]] bool IsRideAward(AwardType type);
+    // Transport, gentle, roller coaster, thrill and water: research skips them while rides are hidden (D-1805).
+    [[nodiscard]] bool IsRideResearchCategory(ResearchCategory category);
 } // namespace OpenRCT2::Sim
