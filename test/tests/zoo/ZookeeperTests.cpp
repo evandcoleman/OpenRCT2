@@ -122,6 +122,18 @@ TEST_F(ZooKeeper, HireSucceeds)
     EXPECT_GT(GetStaffWage(StaffType::zookeeper), 0);
 }
 
+// The uniform's recolour mask (M10, D-2005) draws in the staff's shirt colour: the hire action gives a zookeeper the
+// zookeeper staff colour, dark green by default, and Paint.Staff.cpp draws its sprite with that as the primary colour.
+TEST_F(ZooKeeper, HiredKeeperWearsStaffColour)
+{
+    buildPark();
+    auto* hired = hireKeeper(kKeeperStart);
+    ASSERT_NE(hired, nullptr);
+
+    EXPECT_EQ(StaffGetColour(StaffType::zookeeper), kZookeeperColour);
+    EXPECT_EQ(hired->tShirtColour, StaffGetColour(StaffType::zookeeper));
+}
+
 TEST_F(ZooKeeper, WalksToFeedPointWhenStockLow)
 {
     buildParkWithAnimal();

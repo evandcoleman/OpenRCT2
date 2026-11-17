@@ -14,6 +14,7 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <openrct2/OpenRCT2.h>
@@ -35,6 +36,7 @@ namespace
     constexpr int32_t kCanvas = 200;
     constexpr int32_t kAnchor = kCanvas / 2;
     constexpr std::string_view kRemapCube = "zoo.test.remap_cube";
+    constexpr std::string_view kZookeeperAnimations = "zoo.peep_animations.zookeeper";
 
     // Palette remap ranges (ImageImporter.cpp GetPaletteIndexType).
     struct Range
@@ -180,6 +182,53 @@ TEST_F(ZooSpriteRemap, PrimaryRecoloursOnlyMaskedPixels)
     }
     EXPECT_GE(masked, 4);
     EXPECT_GE(unmasked, 4);
+}
+
+// The keeper's shirt and cap are a primary mask (D-2005), so the staff colour recolours them, and only them: every
+// image has recoloured pixels, each the same shade of either colour, and at zoom 0 none lies in the legs and boots,
+// the bottom kLegShare of the silhouette (the hips are at 12 of the model's 30 units, 0.4).
+TEST_F(ZooSpriteRemap, KeeperShirtRecolours)
+{
+    constexpr double kLegShare = 0.3;
+    ScopedGraphics graphics;
+    LoadedObject loaded(CommittedObjectJsonPath(kZookeeperAnimations));
+    ASSERT_NE(loaded.object, nullptr);
+    const auto base = loaded.object->GetBaseImageId();
+    const auto count = loaded.object->GetImageTable().GetCount();
+    ASSERT_EQ(count % 3, 0u) << "zoom 0, 1 and 2 sets of equal size (D-2004)";
+    PrimaryPalette red(kRedRamp), blue(kBlueRamp);
+    for (uint32_t i = 0; i < count; i++)
+    {
+        SCOPED_TRACE("image " + std::to_string(i));
+        const auto inRed = Draw(base + i, red.map());
+        const auto inBlue = Draw(base + i, blue.map());
+        int32_t top = kCanvas, bottom = -1;
+        for (int32_t y = 0; y < kCanvas; y++)
+            for (int32_t x = 0; x < kCanvas; x++)
+                if (inRed[y][x] != 0)
+                {
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+        ASSERT_GE(bottom, top) << "image draws nothing";
+        const double legsFrom = bottom + 1 - kLegShare * (bottom + 1 - top);
+        int32_t masked = 0;
+        for (int32_t y = 0; y < kCanvas; y++)
+        {
+            for (int32_t x = 0; x < kCanvas; x++)
+            {
+                const auto a = inRed[y][x], b = inBlue[y][x];
+                ASSERT_EQ(a == 0, b == 0) << "the silhouette does not depend on the colour";
+                if (a == 0 || a == b)
+                    continue;
+                masked++;
+                EXPECT_EQ(a - kRedRamp, b - kBlueRamp) << "same shade of each colour";
+                if (i < count / 3)
+                    EXPECT_LT(y, legsFrom) << "recoloured pixel in the legs at (" << x - kAnchor << ", " << y - kAnchor << ")";
+            }
+        }
+        EXPECT_GT(masked, 0) << "no shirt pixel";
+    }
 }
 
 // Animals keep their identity colours (D-2003): no animal image, at any zoom, has a pixel in any remap range.

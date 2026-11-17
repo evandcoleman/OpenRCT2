@@ -5,6 +5,7 @@
   "footprintTiles": [1, 1],
   "modelScale": 0.5,
   "zoomSprites": [1, 2],
+  "exposure": 0.8,
   "anchorWorld": [0, 0, 0],
   "animations": {
     "walking":       { "frames": 8 },

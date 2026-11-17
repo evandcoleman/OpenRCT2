@@ -67,7 +67,7 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
   - **Sprite font:** g1 3861-4757 (897 glyphs); D-903 works around it.
   - **Off-map void:** areas outside the map are not repainted in this mode, so closed windows leave stale pixels
     there in screenshots (`m2-main-view.png` shows the loading window's remnant at the top). Not traced further.
-  - The placeholder zookeeper sprite (16x35) overflows the staff-list tab (M10 art, see M1-SIGNOFF).
+  - The placeholder zookeeper sprite (16x35) overflows the staff-list tab (M10 art, see M1-SIGNOFF). Resolved by D-2005: the final keeper is 8x18.
 - **Estimate for an open UI set:** about 150 sprites cover the zoo slice (19 selection corners + 1 remap palette,
   ~40 toolbar images, ~30 button icons, 2 tab frames, ~50 first-frame tab icons, resize grip); full parity with the
   upstream UI is about 1,500 (g1 5000-5768 plus markers, excluding the font). Same pipeline as
@@ -87,7 +87,7 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
 ## B-901 follow-up: scale and anchoring against real RCT2 graphics (2026-11-17)
 Measured on `docs/zoo/screenshots/rct2-m5-*.png` and `rct2-overview.png` (native pixels, zoom 0). Measurement only; no art changed.
 - Real guest standing: about 18 px head to feet (8x crop of the flamingo shot). Shirt-to-feet about 13 px.
-- Keeper sprite 16x35 (walking frame), so about 1.9x a guest. Too tall: a keeper should be guest height, 18-20 px.
+- Keeper sprite 16x35 (walking frame), so about 1.9x a guest. Too tall: a keeper should be guest height, 18-20 px. Resolved by D-1601 (17 px) and the M10 keeper (D-2005): 18 px walking, 8 px wide.
 - Animal idle sprites (w x h px) and ratio to a guest: capybara 33x27 (1.5x), tortoise 35x28 (1.6x), meerkat 17x26 (1.4x, standing up), flamingo 37x48 (2.7x), zebra 45x54 (3.0x). A capybara is hip-high on a person in life, so 27 px is too large next to an 18 px guest; the tortoise and meerkat are also oversized. Flamingo and zebra stand taller than a guest by design, but are still large against one.
 - Fence panel sprite 41 px tall including the ground diamond; posts rise about 25 px above the tile edge, 1.4x a guest (head-high in the shots). Reads as a tall fence; a zoo fence would be nearer guest-shoulder, about 14-16 px.
 - Fence and gate alignment: fence runs along the pen edge and meets the real path tiles' inner edge on all four sides, no visible gap or overlap. The gate sits in the east panel flush with its neighbours. No misalignment seen. Not checked at sub-pixel level; no per-frame trace was taken.
