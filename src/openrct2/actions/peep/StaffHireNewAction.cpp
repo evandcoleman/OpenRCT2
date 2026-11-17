@@ -16,6 +16,7 @@
 #include "../../entity/EntityList.h"
 #include "../../entity/EntityRegistry.h"
 #include "../../entity/Staff.h"
+#include "../../entity/StaffTypeRegistry.h"
 #include "../../localisation/StringIds.h"
 #include "../../management/Finance.h"
 #include "../../object/ObjectManager.h"
@@ -71,7 +72,8 @@ namespace OpenRCT2::GameActions
         auto res = Result();
         res.expenditure = ExpenditureType::wages;
 
-        if (_staffType >= static_cast<uint8_t>(StaffType::count))
+        if (_staffType >= static_cast<uint8_t>(StaffType::count)
+            || FindStaffTypeDescriptor(static_cast<StaffType>(_staffType)) == nullptr)
         {
             LOG_ERROR("Invalid staff type %u", static_cast<uint32_t>(_staffType));
             return Result(Status::invalidParameters, STR_CANT_HIRE_NEW_STAFF, STR_ERR_VALUE_OUT_OF_RANGE);
@@ -82,8 +84,8 @@ namespace OpenRCT2::GameActions
             return Result(Status::noFreeElements, STR_CANT_HIRE_NEW_STAFF, STR_TOO_MANY_PEOPLE_IN_GAME);
         }
 
-        // Zoo fork: a staff type whose animations object isn't loaded (e.g. a zookeeper in a park
-        // without zoo objects) is refused instead of dereferencing a null object on execute.
+        // Zoo fork: a staff type whose animations object isn't loaded (e.g. a module's staff type in
+        // a park without the module's objects) is refused instead of dereferencing a null object.
         if (_staffType != static_cast<uint8_t>(StaffType::entertainer)
             && findPeepAnimationsIndexForType(getAnimationPeepType(static_cast<StaffType>(_staffType)))
                 == kObjectEntryIndexNull)

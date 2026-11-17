@@ -18,8 +18,12 @@
 #include <openrct2/entity/Duck.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/EntityTypeRegistry.h>
+#include <openrct2/entity/Staff.h>
+#include <openrct2/entity/StaffTypeRegistry.h>
 #include <openrct2/park/ParkFile.h>
+#include <openrct2/peep/PeepAnimations.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/staff/ZookeeperBehaviour.h>
 #include <stdexcept>
 
 using namespace OpenRCT2;
@@ -122,4 +126,42 @@ TEST_F(ZooSeamModule, ZooModuleRegistersTheAnimalEntityType)
     EXPECT_TRUE(animal->isTweened);
     EXPECT_TRUE(animal->isChecksummed);
     EXPECT_EQ(animal->parkFileMinVersion, kAnimalEntitiesVersion);
+}
+
+TEST(ZooSeamStaffTypes, UpstreamRowsKeepTheirBehaviourValues)
+{
+    EXPECT_EQ(GetStaffWage(StaffType::handyman), 50.00_GBP);
+    EXPECT_EQ(GetStaffWage(StaffType::mechanic), 80.00_GBP);
+    EXPECT_EQ(GetStaffWage(StaffType::security), 60.00_GBP);
+    EXPECT_EQ(GetStaffWage(StaffType::entertainer), 55.00_GBP);
+    EXPECT_EQ(GetStaffWage(StaffType::count), 50.00_GBP) << "an unknown type is paid as a handyman";
+    EXPECT_EQ(getAnimationPeepType(StaffType::mechanic), AnimationPeepType::mechanic);
+    EXPECT_EQ(getAnimationPeepType(StaffType::count), AnimationPeepType::entertainer);
+    EXPECT_EQ(StaffGetColour(StaffType::entertainer), Drawing::Colour::black);
+    EXPECT_EQ(GetStaffTypeRegistry().findByScriptName("security")->type, StaffType::security);
+}
+
+TEST(ZooSeamStaffTypes, RegistryRejectsASecondRowForATakenSlot)
+{
+    StaffTypeRegistry registry;
+    constexpr StaffTypeDescriptor kRow{ .type = StaffType::zookeeper, .scriptName = "a" };
+    constexpr StaffTypeDescriptor kOther{ .type = StaffType::zookeeper, .scriptName = "b" };
+    registry.add(kRow);
+    registry.add(kRow);
+    EXPECT_THROW(registry.add(kOther), std::logic_error);
+    EXPECT_EQ(registry.findByScriptName("a"), &kRow);
+    EXPECT_EQ(registry.find(StaffType::handyman), nullptr);
+}
+
+TEST_F(ZooSeamModule, ZooModuleAddsTheZookeeperRow)
+{
+    const auto* keeper = FindStaffTypeDescriptor(StaffType::zookeeper);
+    ASSERT_NE(keeper, nullptr);
+    EXPECT_EQ(keeper->scriptName, "zookeeper");
+    EXPECT_EQ(GetStaffWage(StaffType::zookeeper), Zoo::kZookeeperWage);
+    EXPECT_EQ(StaffGetColour(StaffType::zookeeper), Zoo::kZookeeperColour);
+    EXPECT_EQ(getAnimationPeepType(StaffType::zookeeper), AnimationPeepType::zookeeper);
+    EXPECT_TRUE(getAnimationsByPeepType(AnimationPeepType::zookeeper).find("staffWatering")
+                != getAnimationsByPeepType(AnimationPeepType::zookeeper).end());
+    EXPECT_EQ(GetStaffTypeRegistry().findByAnimationObjectName("zookeeper"), keeper);
 }

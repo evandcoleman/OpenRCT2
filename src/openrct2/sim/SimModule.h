@@ -22,6 +22,7 @@ namespace OpenRCT2
 {
     class OrcaStream;
     class EntityTypeRegistry;
+    class StaffTypeRegistry;
     struct GameState_t;
 } // namespace OpenRCT2
 
@@ -110,6 +111,11 @@ namespace OpenRCT2::Sim
          * slot its ids reserve and registering the same descriptor again is a no-op.
          */
         virtual void registerEntityTypes(EntityTypeRegistry&)
+        {
+        }
+
+        // Called once when the module is added: add the module's staff-type rows (same rules).
+        virtual void registerStaffTypes(StaffTypeRegistry&)
         {
         }
 

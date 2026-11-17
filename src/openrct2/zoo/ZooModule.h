@@ -49,6 +49,8 @@ namespace OpenRCT2::Zoo
         void readWriteChunk(OrcaStream& os, GameState_t& gameState) override;
         // The animal (EntityType::animal).
         void registerEntityTypes(EntityTypeRegistry& entityTypes) override;
+        // The zookeeper (StaffType::zookeeper).
+        void registerStaffTypes(StaffTypeRegistry& staffTypes) override;
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 

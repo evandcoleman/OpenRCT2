@@ -1,0 +1,56 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "ZookeeperStaffType.h"
+
+#include "../../entity/StaffTypeRegistry.h"
+#include "ZookeeperBehaviour.h"
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        // staffWatering is the keeper's "feed" animation, so the fixed PeepAnimations::animations
+        // table needs no new slot (D-111).
+        const EnumMap<PeepAnimationType> kZookeeperAnimations(
+            {
+                { "walking", PeepAnimationType::walking },
+                { "watchRide", PeepAnimationType::watchRide },
+                { "hanging", PeepAnimationType::hanging },
+                { "drowning", PeepAnimationType::drowning },
+                { "staffWatering", PeepAnimationType::staffWatering },
+            });
+
+        bool UpdateZookeeperState(Staff& keeper)
+        {
+            if (keeper.state != PeepState::feedingAnimals)
+                return false;
+            ZookeeperBehaviour::updateFeeding(keeper);
+            return true;
+        }
+
+        const StaffTypeDescriptor kZookeeper{
+            .type = StaffType::zookeeper,
+            .scriptName = "zookeeper",
+            .animationPeepType = AnimationPeepType::zookeeper,
+            .animationObjectName = "zookeeper",
+            .availableAnimations = &kZookeeperAnimations,
+            .wage = kZookeeperWage,
+            .doPathFinding = ZookeeperBehaviour::doPathFinding,
+            // Fixed until the park gains a saved zookeeper colour.
+            .colour = [](const GameState_t&) { return kZookeeperColour; },
+            .updateState = UpdateZookeeperState,
+        };
+    } // namespace
+
+    const StaffTypeDescriptor& GetZookeeperStaffTypeDescriptor()
+    {
+        return kZookeeper;
+    }
+} // namespace OpenRCT2::Zoo

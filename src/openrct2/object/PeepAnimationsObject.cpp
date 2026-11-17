@@ -14,6 +14,7 @@
 #include "../core/Guard.hpp"
 #include "../core/Json.hpp"
 #include "../drawing/Drawing.h"
+#include "../entity/StaffTypeRegistry.h"
 #include "../peep/PeepAnimations.h"
 #include "../rct12/RCT12.h"
 #include "ObjectRepository.h"
@@ -27,8 +28,18 @@ namespace OpenRCT2
             { "mechanic", AnimationPeepType::mechanic },
             { "security", AnimationPeepType::security },
             { "entertainer", AnimationPeepType::entertainer },
-            { "zookeeper", AnimationPeepType::zookeeper },
         });
+
+    static AnimationPeepType ParseAnimationPeepType(const std::string& name)
+    {
+        if (animationPeepTypeMap.find(name) == animationPeepTypeMap.end())
+        {
+            // A module's staff type (the zookeeper) names its own animations.
+            if (const auto* descriptor = GetStaffTypeRegistry().findByAnimationObjectName(name))
+                return descriptor->animationPeepType;
+        }
+        return animationPeepTypeMap[name];
+    }
 
     void PeepAnimationsObject::Load()
     {
@@ -153,7 +164,7 @@ namespace OpenRCT2
     void PeepAnimationsObject::ReadProperties(json_t& props)
     {
         Guard::Assert(props["peepType"].is_string(), "PeepAnimationsObject::ReadProperties expects peepType to be a string");
-        _peepType = animationPeepTypeMap[Json::GetString(props["peepType"])];
+        _peepType = ParseAnimationPeepType(Json::GetString(props["peepType"]));
 
         Guard::Assert(
             props["noRandomPlacement"].is_boolean(),

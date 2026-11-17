@@ -38,8 +38,8 @@
 #include "../world/tile_element/SmallSceneryElement.h"
 #include "../world/tile_element/SurfaceElement.h"
 #include "../world/tile_element/TrackElement.h"
-#include "../zoo/staff/ZookeeperBehaviour.h"
 #include "PatrolArea.h"
+#include "StaffTypeRegistry.h"
 #include "Peep.h"
 
 #include <cassert>
@@ -958,23 +958,13 @@ namespace OpenRCT2
      */
     bool Staff::doPathFinding()
     {
-        switch (assignedStaffType)
+        const auto* descriptor = FindStaffTypeDescriptor(assignedStaffType);
+        if (descriptor == nullptr)
         {
-            case StaffType::handyman:
-                return doHandymanPathFinding();
-            case StaffType::mechanic:
-                return doMechanicPathFinding();
-            case StaffType::security:
-                return doMiscPathFinding();
-            case StaffType::entertainer:
-                return doEntertainerPathFinding();
-            case StaffType::zookeeper:
-                return Zoo::ZookeeperBehaviour::doPathFinding(*this);
-
-            default:
-                assert(false);
-                return false;
+            assert(false);
+            return false;
         }
+        return descriptor->doPathFinding(*this);
     }
 
     void Staff::setHireDate(int32_t value)
@@ -989,24 +979,13 @@ namespace OpenRCT2
 
     Drawing::Colour StaffGetColour(StaffType staffType)
     {
-        const auto& park = getGameState().park;
-        switch (staffType)
+        const auto* descriptor = FindStaffTypeDescriptor(staffType);
+        if (descriptor == nullptr)
         {
-            case StaffType::handyman:
-                return park.staffHandymanColour;
-            case StaffType::mechanic:
-                return park.staffMechanicColour;
-            case StaffType::security:
-                return park.staffSecurityColour;
-            case StaffType::entertainer:
-                return Drawing::Colour::black;
-            case StaffType::zookeeper:
-                // Fixed until the park gains a saved zookeeper colour (M2 staff window).
-                return Zoo::kZookeeperColour;
-            default:
-                assert(false);
-                return Drawing::Colour::black;
+            assert(false);
+            return Drawing::Colour::black;
         }
+        return descriptor->colour(getGameState());
     }
 
     GameActions::Result StaffSetColour(StaffType staffType, OpenRCT2::Drawing::Colour value)
@@ -1843,13 +1822,16 @@ namespace OpenRCT2
                 case PeepState::headingToInspection:
                     updateHeadingToInspect();
                     break;
-                case PeepState::feedingAnimals:
-                    Zoo::ZookeeperBehaviour::updateFeeding(*this);
-                    break;
                 default:
+                {
+                    // States a module's staff type owns (the zookeeper's feedingAnimals).
+                    const auto* descriptor = FindStaffTypeDescriptor(assignedStaffType);
+                    if (descriptor != nullptr && descriptor->updateState != nullptr && descriptor->updateState(*this))
+                        break;
                     // TODO reset to default state
                     assert(false);
                     break;
+                }
             }
         }
     }
@@ -2653,20 +2635,9 @@ namespace OpenRCT2
 
     money64 GetStaffWage(StaffType type)
     {
-        switch (type)
-        {
-            default:
-            case StaffType::handyman:
-                return 50.00_GBP;
-            case StaffType::mechanic:
-                return 80.00_GBP;
-            case StaffType::security:
-                return 60.00_GBP;
-            case StaffType::entertainer:
-                return 55.00_GBP;
-            case StaffType::zookeeper:
-                return Zoo::kZookeeperWage;
-        }
+        // An unknown type is paid as a handyman, as upstream's switch default did.
+        const auto* descriptor = FindStaffTypeDescriptor(type);
+        return (descriptor != nullptr ? descriptor : FindStaffTypeDescriptor(StaffType::handyman))->wage;
     }
 
     void Staff::serialise(DataSerialiser& stream)

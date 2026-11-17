@@ -49,8 +49,8 @@ namespace OpenRCT2::Zoo
      * Zookeeper staff behaviour (StaffType::zookeeper, D-111). Keepers patrol footpaths like
      * security guards; when an enclosure in their patrol area runs low on food they walk to
      * its feed point, face the fence, play the feed animation and top up the stock. They
-     * never leave the footpath (M1 feeds over the fence). Called from the core staff switch
-     * sites; a friend of Staff until the M3 staff-type table replaces them.
+     * never leave the footpath (M1 feeds over the fence). The core reaches it through the
+     * zookeeper's StaffTypeRegistry row (ZookeeperStaffType.cpp), using Staff's public API.
      */
     class ZookeeperBehaviour
     {

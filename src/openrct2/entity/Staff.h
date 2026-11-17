@@ -19,11 +19,6 @@ namespace OpenRCT2::Drawing
     enum class Colour : uint8_t;
 }
 
-namespace OpenRCT2::Zoo
-{
-    class ZookeeperBehaviour;
-}
-
 namespace OpenRCT2
 {
     class DataSerialiser;
@@ -39,7 +34,7 @@ namespace OpenRCT2
         mechanic,
         security,
         entertainer,
-        zookeeper, // zoo fork (D-111); behaviour in zoo/staff/ZookeeperBehaviour
+        zookeeper, // Zoo fork: id reserved for the zoo module's row in StaffTypeRegistry (D-1301).
 
         count
     };
@@ -99,11 +94,14 @@ namespace OpenRCT2
         void setPatrolArea(const MapRange& range, bool value);
         bool hasPatrolArea() const;
 
-    private:
-        // Zoo fork, M1 exception (D-110): the zookeeper's behaviour lives in the zoo module and
-        // reuses the private patrol helpers. M3 replaces this with the staff-type table.
-        friend class Zoo::ZookeeperBehaviour;
+        // Pathfinding strategies; staff-type table rows (StaffTypeRegistry) choose one. Each
+        // returns false when a new destination was set, like doPathFinding.
+        bool doHandymanPathFinding();
+        bool doMechanicPathFinding();
+        bool doEntertainerPathFinding();
+        bool doMiscPathFinding();
 
+    private:
         void updatePatrolling();
         void updateMowing();
         void updateSweeping();
@@ -126,10 +124,6 @@ namespace OpenRCT2
         void updateRideInspected(RideId rideIndex);
         void updateHeadingToInspect();
 
-        bool doHandymanPathFinding();
-        bool doMechanicPathFinding();
-        bool doEntertainerPathFinding();
-        bool doMiscPathFinding();
         bool isMechanicHeadingToFixRideBlockingPath();
 
         Direction handymanDirectionRandSurface(uint8_t validDirections) const;

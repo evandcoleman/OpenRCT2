@@ -13,6 +13,7 @@
 #include "../GameState.h"
 #include "../entity/EntityList.h"
 #include "../entity/EntityTypeRegistry.h"
+#include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectManager.h"
 #include "ZooState.h"
 #include "enclosure/EnclosureMapView.h"
@@ -20,6 +21,7 @@
 #include "entity/AnimalEntityType.h"
 #include "guest/GuestFear.h"
 #include "park/ZooParkChunk.h"
+#include "staff/ZookeeperStaffType.h"
 #include "welfare/Habitat.h"
 
 #include <algorithm>
@@ -118,6 +120,11 @@ namespace OpenRCT2::Zoo
     void ZooModule::registerEntityTypes(EntityTypeRegistry& entityTypes)
     {
         entityTypes.add(GetAnimalEntityTypeDescriptor());
+    }
+
+    void ZooModule::registerStaffTypes(StaffTypeRegistry& staffTypes)
+    {
+        staffTypes.add(GetZookeeperStaffTypeDescriptor());
     }
 
     void ZooModule::registerAttractions(Sim::AttractionRegistry& attractions)

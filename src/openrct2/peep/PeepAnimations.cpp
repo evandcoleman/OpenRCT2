@@ -11,6 +11,7 @@
 
 #include "../Context.h"
 #include "../drawing/Drawing.Sprite.h"
+#include "../entity/StaffTypeRegistry.h"
 #include "../drawing/RenderTarget.h"
 #include "../entity/Peep.h"
 #include "../entity/Staff.h"
@@ -99,17 +100,6 @@ namespace OpenRCT2
             { "wave2", PeepAnimationType::wave2 },
         });
 
-    // Zoo fork (D-111): staffWatering is the keeper's "feed" animation, so the fixed
-    // PeepAnimations::animations table needs no new slot.
-    static const EnumMap<PeepAnimationType> availableZookeeperAnimations(
-        {
-            { "walking", PeepAnimationType::walking },
-            { "watchRide", PeepAnimationType::watchRide },
-            { "hanging", PeepAnimationType::hanging },
-            { "drowning", PeepAnimationType::drowning },
-            { "staffWatering", PeepAnimationType::staffWatering },
-        });
-
     const EnumMap<PeepAnimationType>& getAnimationsByPeepType(AnimationPeepType peepType)
     {
         switch (peepType)
@@ -122,30 +112,23 @@ namespace OpenRCT2
                 return availableMechanicAnimations;
             case AnimationPeepType::security:
                 return availableSecurityAnimations;
-            case AnimationPeepType::zookeeper:
-                return availableZookeeperAnimations;
             case AnimationPeepType::entertainer:
-            default:
                 return availableEntertainerAnimations;
+            default:
+            {
+                // A module's staff type (the zookeeper) brings its own animation list.
+                const auto* descriptor = GetStaffTypeRegistry().findByAnimationPeepType(peepType);
+                if (descriptor != nullptr && descriptor->availableAnimations != nullptr)
+                    return *descriptor->availableAnimations;
+                return availableEntertainerAnimations;
+            }
         }
     }
 
     AnimationPeepType getAnimationPeepType(StaffType staffType)
     {
-        switch (staffType)
-        {
-            case StaffType::handyman:
-                return AnimationPeepType::handyman;
-            case StaffType::mechanic:
-                return AnimationPeepType::mechanic;
-            case StaffType::security:
-                return AnimationPeepType::security;
-            case StaffType::zookeeper:
-                return AnimationPeepType::zookeeper;
-            case StaffType::entertainer:
-            default:
-                return AnimationPeepType::entertainer;
-        }
+        const auto* descriptor = FindStaffTypeDescriptor(staffType);
+        return descriptor != nullptr ? descriptor->animationPeepType : AnimationPeepType::entertainer;
     }
 
     ObjectEntryIndex findPeepAnimationsIndexForType(const AnimationPeepType type)

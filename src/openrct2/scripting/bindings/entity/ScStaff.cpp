@@ -14,6 +14,7 @@
     #include "../../../Context.h"
     #include "../../../entity/PatrolArea.h"
     #include "../../../entity/Staff.h"
+    #include "../../../entity/StaffTypeRegistry.h"
     #include "../../../object/ObjectManager.h"
     #include "../../../object/PeepAnimationsObject.h"
     #include "../../../peep/PeepAnimations.h"
@@ -63,21 +64,8 @@ namespace OpenRCT2::Scripting
         auto peep = GetStaff(thisVal);
         if (peep != nullptr)
         {
-            switch (peep->assignedStaffType)
-            {
-                case StaffType::handyman:
-                    return JSFromStdString(ctx, "handyman");
-                case StaffType::mechanic:
-                    return JSFromStdString(ctx, "mechanic");
-                case StaffType::security:
-                    return JSFromStdString(ctx, "security");
-                case StaffType::entertainer:
-                    return JSFromStdString(ctx, "entertainer");
-                case StaffType::zookeeper:
-                    return JSFromStdString(ctx, "zookeeper");
-                case StaffType::count:
-                    break;
-            }
+            if (const auto* descriptor = FindStaffTypeDescriptor(peep->assignedStaffType))
+                return JSFromStdString(ctx, descriptor->scriptName);
         }
         return JS_UNDEFINED;
     }
@@ -89,28 +77,15 @@ namespace OpenRCT2::Scripting
         auto peep = GetStaff(thisVal);
         if (peep != nullptr)
         {
-            struct StaffTypeName
-            {
-                std::string_view name;
-                StaffType type;
-                AnimationPeepType animations;
-            };
-            static constexpr StaffTypeName kStaffTypes[] = {
-                { "handyman", StaffType::handyman, AnimationPeepType::handyman },
-                { "mechanic", StaffType::mechanic, AnimationPeepType::mechanic },
-                { "security", StaffType::security, AnimationPeepType::security },
-                { "entertainer", StaffType::entertainer, AnimationPeepType::entertainer },
-                { "zookeeper", StaffType::zookeeper, AnimationPeepType::zookeeper },
-            };
-            const auto* match = std::find_if(
-                std::begin(kStaffTypes), std::end(kStaffTypes), [&value](const StaffTypeName& t) { return t.name == value; });
-            if (match != std::end(kStaffTypes) && match->type != peep->assignedStaffType)
+            const auto* match = GetStaffTypeRegistry().findByScriptName(value);
+            if (match != nullptr && match->type != peep->assignedStaffType)
             {
                 // Look the animations up before changing anything: a type whose animations object is
                 // not loaded would leave a null animation index that the next update dereferences.
-                const auto animations = findPeepAnimationsIndexForType(match->animations);
+                const auto animations = findPeepAnimationsIndexForType(match->animationPeepType);
                 if (animations == kObjectEntryIndexNull)
-                    return JS_ThrowPlainError(ctx, "No animations are loaded for staff type '%s'.", match->name.data());
+                    return JS_ThrowPlainError(
+                        ctx, "No animations are loaded for staff type '%s'.", std::string(match->scriptName).c_str());
                 peep->assignedStaffType = match->type;
                 peep->animationObjectIndex = animations;
                 peep->animationGroup = PeepAnimationGroup::normal;
@@ -269,26 +244,7 @@ namespace OpenRCT2::Scripting
 
     EnumMap<PeepAnimationType> ScStaff::animationsByStaffType(StaffType staffType)
     {
-        AnimationPeepType animPeepType{};
-        switch (staffType)
-        {
-            case StaffType::handyman:
-                animPeepType = AnimationPeepType::handyman;
-                break;
-            case StaffType::mechanic:
-                animPeepType = AnimationPeepType::mechanic;
-                break;
-            case StaffType::security:
-                animPeepType = AnimationPeepType::security;
-                break;
-            case StaffType::zookeeper:
-                animPeepType = AnimationPeepType::zookeeper;
-                break;
-            case StaffType::entertainer:
-            default:
-                animPeepType = AnimationPeepType::entertainer;
-        }
-        return getAnimationsByPeepType(animPeepType);
+        return getAnimationsByPeepType(getAnimationPeepType(staffType));
     }
 
     JSValue ScStaff::availableAnimations_get(JSContext* ctx, JSValue thisVal)
