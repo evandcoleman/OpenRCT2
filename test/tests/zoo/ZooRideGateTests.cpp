@@ -20,6 +20,7 @@
 #include <openrct2/actions/ride/RideCreateAction.h>
 #include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/core/MemoryStream.h>
+#include <openrct2/entity/Staff.h>
 #include <openrct2/management/Award.h>
 #include <openrct2/management/Research.h>
 #include <openrct2/object/ObjectLimits.h>
@@ -28,6 +29,7 @@
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideData.h>
 #include <openrct2/scenario/Scenario.h>
+#include <openrct2/scenario/ScenarioObjective.h>
 #include <openrct2/sim/RideGate.h>
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/world/Park.h>
@@ -258,4 +260,92 @@ TEST_F(ZooRideGate, RideCreateRefusesCoasterAllowsStall)
     makeZooPark(true);
     EXPECT_EQ(queryCreate(*coaster), GameActions::Status::ok);
     EXPECT_EQ(queryCreate(*stall), GameActions::Status::ok);
+}
+
+// D-1803: the UI gates. With rides shown, each predicate gives exactly upstream's answer.
+TEST_F(ZooRideGate, NewRideTabsAreShopsOnlyWhenHidden)
+{
+    const std::vector<ResearchCategory> upstream = {
+        ResearchCategory::transport, ResearchCategory::gentle, ResearchCategory::rollercoaster,
+        ResearchCategory::thrill,    ResearchCategory::water,  ResearchCategory::shop,
+    };
+    EXPECT_EQ(Sim::VisibleNewRideTabs(false), upstream);
+    EXPECT_EQ(Sim::VisibleNewRideTabs(true), std::vector<ResearchCategory>{ ResearchCategory::shop });
+}
+
+TEST_F(ZooRideGate, ResearchCategoriesShown)
+{
+    for (auto cat = 0; cat <= EnumValue(ResearchCategory::module); cat++)
+    {
+        const auto category = static_cast<ResearchCategory>(cat);
+        EXPECT_TRUE(Sim::IsResearchCategoryShown(category, false)) << cat;
+        EXPECT_EQ(Sim::IsResearchCategoryShown(category, true), cat >= EnumValue(ResearchCategory::shop)) << cat;
+    }
+}
+
+TEST_F(ZooRideGate, RideObjectivesNotOfferedWhenHidden)
+{
+    using Scenario::ObjectiveType;
+    const std::vector<ObjectiveType> rideObjectives = {
+        ObjectiveType::buildTheBest, ObjectiveType::tenRollercoasters, ObjectiveType::monthlyRideIncome,
+        ObjectiveType::tenRollercoastersLength, ObjectiveType::finishFiveRollercoasters,
+    };
+    for (auto t = 0; t < EnumValue(ObjectiveType::count); t++)
+    {
+        const auto type = static_cast<ObjectiveType>(t);
+        const bool isRide = std::find(rideObjectives.begin(), rideObjectives.end(), type) != rideObjectives.end();
+        EXPECT_EQ(Sim::IsRideObjective(type), isRide) << t;
+        for (const bool noMoney : { false, true })
+        {
+            for (const bool pricesUnlocked : { false, true })
+            {
+                // Upstream's editor dropdown and its reset rule (EditorScenarioOptions).
+                const bool moneyOk = !noMoney || !Scenario::ObjectiveNeedsMoney(type);
+                const bool paymentOk = type != ObjectiveType::monthlyRideIncome || pricesUnlocked;
+                const bool listed = type != ObjectiveType::none && type != ObjectiveType::buildTheBest
+                    && type != ObjectiveType::module;
+                EXPECT_EQ(Sim::IsObjectiveOffered(type, false, noMoney, pricesUnlocked), listed && moneyOk && paymentOk);
+                EXPECT_EQ(Sim::IsObjectiveAllowed(type, false, noMoney, pricesUnlocked), moneyOk && paymentOk);
+                EXPECT_EQ(
+                    Sim::IsObjectiveOffered(type, true, noMoney, pricesUnlocked),
+                    listed && moneyOk && paymentOk && !isRide);
+                EXPECT_EQ(Sim::IsObjectiveAllowed(type, true, noMoney, pricesUnlocked), moneyOk && paymentOk && !isRide);
+            }
+        }
+    }
+}
+
+TEST_F(ZooRideGate, RideConstructionOnlyForShopsWhenHidden)
+{
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    const auto coaster = findRide(false);
+    const auto stall = findRide(true);
+    ASSERT_TRUE(coaster.has_value() && stall.has_value());
+    EXPECT_TRUE(Sim::IsRideConstructionShown(coaster->type, false));
+    EXPECT_TRUE(Sim::IsRideConstructionShown(stall->type, false));
+    EXPECT_FALSE(Sim::IsRideConstructionShown(coaster->type, true));
+    EXPECT_TRUE(Sim::IsRideConstructionShown(stall->type, true));
+}
+
+// D-1806: mechanics stay hireable while any ride that can break down exists.
+TEST_F(ZooRideGate, MechanicsHireableWhileRidesCanBreakDown)
+{
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    auto& gs = gameState();
+    for (auto t = 0; t < EnumValue(StaffType::count); t++)
+    {
+        const auto type = static_cast<StaffType>(t);
+        EXPECT_TRUE(Sim::IsStaffHireable(type, false, gs)) << t;
+        EXPECT_TRUE(Sim::IsStaffHireable(type, true, gs)) << t << ": EverythingPark has rides that break down";
+    }
+
+    // The builder's empty zoo has no rides at all.
+    auto result = ScriptedParkBuilder(gs, *context).map(16, 16).flatLand(14).finish();
+    ASSERT_TRUE(result.success) << result.error;
+    for (auto t = 0; t < EnumValue(StaffType::count); t++)
+    {
+        const auto type = static_cast<StaffType>(t);
+        EXPECT_TRUE(Sim::IsStaffHireable(type, false, gs)) << t;
+        EXPECT_EQ(Sim::IsStaffHireable(type, true, gs), type != StaffType::mechanic) << t;
+    }
 }

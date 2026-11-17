@@ -24,6 +24,7 @@
 #include <openrct2/management/NewsItem.h>
 #include <openrct2/management/Research.h>
 #include <openrct2/ride/RideData.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
 
 namespace OpenRCT2::Ui::Windows
@@ -554,9 +555,14 @@ namespace OpenRCT2::Ui::Windows
         int32_t currentResearchLevel = gameState.researchFundingLevel;
         w->widgets[WIDX_RESEARCH_FUNDING + widgetOffset].text = kResearchFundingLevelNames[currentResearchLevel];
 
-        // Checkboxes
+        // Checkboxes. A park that hides rides hides the ride categories; the rest close up (D-1803).
         uint8_t activeResearchTypes = gameState.researchPriorities;
         int32_t uncompletedResearchTypes = gameState.researchUncompletedCategories;
+        const bool ridesHidden = Sim::RidesHidden(gameState);
+        const auto& firstBox = w->widgets[WIDX_TRANSPORT_RIDES + widgetOffset];
+        const int32_t rowStep = w->widgets[WIDX_GENTLE_RIDES + widgetOffset].top - firstBox.top;
+        const int32_t rowHeight = firstBox.bottom - firstBox.top;
+        int32_t row = 0;
         for (int32_t i = 0; i < 7; i++)
         {
             int32_t mask = 1 << i;
@@ -564,6 +570,16 @@ namespace OpenRCT2::Ui::Windows
             const bool uncompleted = (uncompletedResearchTypes & mask) != 0;
             widgetSetDisabled(*w, widgetIdx, !uncompleted);
             widgetSetPressed(*w, widgetIdx, uncompleted && (activeResearchTypes & mask) != 0);
+            if (!ridesHidden)
+                continue;
+            const bool shown = Sim::IsResearchCategoryShown(static_cast<ResearchCategory>(i), true);
+            w->widgets[widgetIdx].setVisible(shown);
+            if (shown && i > 0)
+            {
+                w->widgets[widgetIdx].top = firstBox.top + row * rowStep;
+                w->widgets[widgetIdx].bottom = w->widgets[widgetIdx].top + rowHeight;
+            }
+            row += shown ? 1 : 0;
         }
     }
 

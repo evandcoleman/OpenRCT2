@@ -41,6 +41,7 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/PeepAnimationsObject.h>
 #include <openrct2/peep/PeepActionFormat.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
 #include <vector>
@@ -249,6 +250,8 @@ namespace OpenRCT2::Ui::Windows
 
         void onPrepareDraw() override
         {
+            ApplyRideGate();
+
             // Set selected tab
             setWidgetPressed(WIDX_STAFF_LIST_HANDYMEN_TAB, false);
             setWidgetPressed(WIDX_STAFF_LIST_MECHANICS_TAB, false);
@@ -278,6 +281,39 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_STAFF_LIST_MAP].right = width - 6;
             widgets[WIDX_STAFF_LIST_HIRE_BUTTON].left = width - 155;
             widgets[WIDX_STAFF_LIST_HIRE_BUTTON].right = width - 11;
+        }
+
+        // A park that hides rides shows mechanics only while it has a ride that breaks down or a mechanic on staff,
+        // and hires them only while it has such a ride (D-1806).
+        void ApplyRideGate()
+        {
+            const auto& gameState = getGameState();
+            const bool ridesHidden = Sim::RidesHidden(gameState);
+            const bool hireable = Sim::IsStaffHireable(StaffType::mechanic, ridesHidden, gameState);
+            const bool showMechanics = hireable || HasStaffOfType(StaffType::mechanic);
+            widgets[WIDX_STAFF_LIST_MECHANICS_TAB].setVisible(showMechanics);
+            setWidgetDisabled(WIDX_STAFF_LIST_MECHANICS_TAB, !showMechanics);
+            if (!showMechanics)
+            {
+                WindowAlignTabs(this, WIDX_STAFF_LIST_HANDYMEN_TAB, WIDX_STAFF_LIST_ZOOKEEPERS_TAB);
+                if (GetSelectedStaffType() == StaffType::mechanic)
+                {
+                    _selectedTab = WINDOW_STAFF_LIST_TAB_HANDYMEN;
+                    RefreshList();
+                }
+            }
+            setWidgetDisabled(
+                WIDX_STAFF_LIST_HIRE_BUTTON, !Sim::IsStaffHireable(GetSelectedStaffType(), ridesHidden, gameState));
+        }
+
+        static bool HasStaffOfType(StaffType type)
+        {
+            for (auto* staff : EntityList<Staff>())
+            {
+                if (staff->assignedStaffType == type)
+                    return true;
+            }
+            return false;
         }
 
         void onDraw(RenderTarget& rt) override
@@ -620,6 +656,8 @@ namespace OpenRCT2::Ui::Windows
 
             auto widgetIndex = WIDX_STAFF_LIST_HANDYMEN_TAB + tabIndex;
             const auto& widget = widgets[widgetIndex];
+            if (widget.isHidden())
+                return;
 
             auto frame = _selectedTab == tabIndex ? _tabAnimationIndex / 4 : 0;
             auto& anim = animObj->GetPeepAnimation(PeepAnimationGroup::normal);
@@ -638,6 +676,8 @@ namespace OpenRCT2::Ui::Windows
 
             auto widgetIndex = WIDX_STAFF_LIST_HANDYMEN_TAB + tabIndex;
             const auto& widget = widgets[widgetIndex];
+            if (widget.isHidden())
+                return;
 
             RenderTarget clippedRT;
             if (ClipRenderTarget(

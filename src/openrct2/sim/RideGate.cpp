@@ -11,8 +11,16 @@
 
 #include "../Context.h"
 #include "../management/Award.h"
+#include "../core/EnumUtils.hpp"
+#include "../entity/Staff.h"
 #include "../management/Research.h"
+#include "../ride/Ride.h"
+#include "../ride/RideData.h"
+#include "../ride/RideManager.hpp"
+#include "../scenario/ScenarioObjective.h"
 #include "SimModule.h"
+
+#include <algorithm>
 
 namespace OpenRCT2::Sim
 {
@@ -53,5 +61,72 @@ namespace OpenRCT2::Sim
             default:
                 return false;
         }
+    }
+} // namespace OpenRCT2::Sim
+
+namespace OpenRCT2::Sim
+{
+    std::vector<ResearchCategory> VisibleNewRideTabs(bool ridesHidden)
+    {
+        std::vector<ResearchCategory> tabs;
+        for (auto cat = EnumValue(ResearchCategory::transport); cat <= EnumValue(ResearchCategory::shop); cat++)
+        {
+            const auto category = static_cast<ResearchCategory>(cat);
+            if (IsResearchCategoryShown(category, ridesHidden))
+                tabs.push_back(category);
+        }
+        return tabs;
+    }
+
+    bool IsResearchCategoryShown(ResearchCategory category, bool ridesHidden)
+    {
+        return !ridesHidden || !IsRideResearchCategory(category);
+    }
+
+    bool IsRideObjective(Scenario::ObjectiveType type)
+    {
+        using Scenario::ObjectiveType;
+        switch (type)
+        {
+            case ObjectiveType::buildTheBest:
+            case ObjectiveType::tenRollercoasters:
+            case ObjectiveType::monthlyRideIncome:
+            case ObjectiveType::tenRollercoastersLength:
+            case ObjectiveType::finishFiveRollercoasters:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    bool IsObjectiveAllowed(Scenario::ObjectiveType type, bool ridesHidden, bool noMoney, bool ridePricesUnlocked)
+    {
+        const bool allowedByMoneyUsage = !noMoney || !Scenario::ObjectiveNeedsMoney(type);
+        // This objective can only work if the player can ask money for rides.
+        const bool allowedByPaymentSettings = type != Scenario::ObjectiveType::monthlyRideIncome || ridePricesUnlocked;
+        return allowedByMoneyUsage && allowedByPaymentSettings && !(ridesHidden && IsRideObjective(type));
+    }
+
+    bool IsObjectiveOffered(Scenario::ObjectiveType type, bool ridesHidden, bool noMoney, bool ridePricesUnlocked)
+    {
+        using Scenario::ObjectiveType;
+        // Module objectives are offered through the module's own options (D-1706, D-1809).
+        if (type == ObjectiveType::none || type == ObjectiveType::buildTheBest || type == ObjectiveType::module)
+            return false;
+        return IsObjectiveAllowed(type, ridesHidden, noMoney, ridePricesUnlocked);
+    }
+
+    bool IsRideConstructionShown(ride_type_t rideType, bool ridesHidden)
+    {
+        return !ridesHidden
+            || (rideType < RIDE_TYPE_COUNT && GetRideTypeDescriptor(rideType).flags.has(RtdFlag::isShopOrFacility));
+    }
+
+    bool IsStaffHireable(StaffType type, bool ridesHidden, const GameState_t& gameState)
+    {
+        if (type != StaffType::mechanic || !ridesHidden)
+            return true;
+        const auto rides = RideManager(gameState);
+        return std::any_of(rides.begin(), rides.end(), [](const Ride& ride) { return ride.canBreakDown(); });
     }
 } // namespace OpenRCT2::Sim

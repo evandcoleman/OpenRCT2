@@ -27,7 +27,10 @@
 #include <openrct2/ride/RideData.h>
 #include <openrct2/ride/RideManager.hpp>
 #include <openrct2/scenes/editor/EditorController.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
+
+#include <algorithm>
 
 using namespace OpenRCT2::Drawing;
 
@@ -227,16 +230,18 @@ namespace OpenRCT2::Ui::Windows
         ScreenSize onScrollGetSize(int32_t scrollIndex) override
         {
             const auto& gameState = getGameState();
-            ScreenSize size{};
-            if (scrollIndex == 0)
-            {
-                size.height = static_cast<int32_t>(gameState.researchItemsInvented.size()) * kScrollableRowHeight;
-            }
-            else
-            {
-                size.height = static_cast<int32_t>(gameState.researchItemsUninvented.size()) * kScrollableRowHeight;
-            }
-            return size;
+            const auto& researchList = scrollIndex == 0 ? gameState.researchItemsInvented : gameState.researchItemsUninvented;
+            const bool ridesHidden = Sim::RidesHidden(gameState);
+            const auto rows = std::count_if(researchList.begin(), researchList.end(), [ridesHidden](const ResearchItem& item) {
+                return IsRowShown(item, ridesHidden);
+            });
+            return { 0, static_cast<int32_t>(rows) * kScrollableRowHeight };
+        }
+
+        // A park that hides rides hides their research rows; the items stay in the lists and are saved (D-1803).
+        static bool IsRowShown(const ResearchItem& item, bool ridesHidden)
+        {
+            return Sim::IsResearchCategoryShown(item.category, ridesHidden);
         }
 
         void onScrollMouseOver(int32_t scrollIndex, const ScreenCoordsXY& screenCoords) override
@@ -283,8 +288,11 @@ namespace OpenRCT2::Ui::Windows
             auto* dragItem = WindowEditorInventionsListDragGetItem();
 
             const auto& researchList = scrollIndex == 0 ? gameState.researchItemsInvented : gameState.researchItemsUninvented;
+            const bool ridesHidden = Sim::RidesHidden(gameState);
             for (const auto& researchItem : researchList)
             {
+                if (!IsRowShown(researchItem, ridesHidden))
+                    continue;
                 itemY += kScrollableRowHeight;
                 if (itemY + kScrollableRowHeight < rt.y || itemY >= rt.y + rt.height)
                     continue;
@@ -552,8 +560,11 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& researchList = isInvented ? gameState.researchItemsInvented : gameState.researchItemsUninvented;
+            const bool ridesHidden = Sim::RidesHidden(gameState);
             for (auto& researchItem : researchList)
             {
+                if (!IsRowShown(researchItem, ridesHidden))
+                    continue;
                 y -= kScrollableRowHeight;
                 if (y < 0)
                 {
@@ -568,8 +579,11 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& gameState = getGameState();
             auto& researchList = isInvented ? gameState.researchItemsInvented : gameState.researchItemsUninvented;
+            const bool ridesHidden = Sim::RidesHidden(gameState);
             for (auto& researchItem : researchList)
             {
+                if (!IsRowShown(researchItem, ridesHidden))
+                    continue;
                 y -= kScrollableRowHeight;
                 if (y < 0)
                 {

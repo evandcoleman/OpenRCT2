@@ -9,7 +9,10 @@
 
 #pragma once
 
+#include "../ride/RideTypes.h"
+
 #include <cstdint>
+#include <vector>
 
 enum class AwardType : uint16_t;
 enum class ResearchCategory : uint8_t;
@@ -17,6 +20,12 @@ enum class ResearchCategory : uint8_t;
 namespace OpenRCT2
 {
     struct GameState_t;
+    enum class StaffType : uint8_t;
+} // namespace OpenRCT2
+
+namespace OpenRCT2::Scenario
+{
+    enum class ObjectiveType : uint8_t;
 }
 
 /**
@@ -34,4 +43,23 @@ namespace OpenRCT2::Sim
     [[nodiscard]] bool IsRideAward(AwardType type);
     // Transport, gentle, roller coaster, thrill and water: research skips them while rides are hidden (D-1805).
     [[nodiscard]] bool IsRideResearchCategory(ResearchCategory category);
+
+    // UI gates (D-1803). Each takes whether rides are hidden; with false it returns upstream's answer.
+
+    // The ride categories the New Ride window has tabs for, in tab order; its research tab is always shown.
+    [[nodiscard]] std::vector<ResearchCategory> VisibleNewRideTabs(bool ridesHidden);
+    // Research priority checkboxes and editor invention rows: ride categories are hidden, not removed.
+    [[nodiscard]] bool IsResearchCategoryShown(ResearchCategory category, bool ridesHidden);
+    // Objectives judged on rides (PLAN 3): old scenarios still evaluate them, the editor stops offering them.
+    [[nodiscard]] bool IsRideObjective(Scenario::ObjectiveType type);
+    // Listed in the scenario editor's objective dropdown.
+    [[nodiscard]] bool IsObjectiveOffered(
+        Scenario::ObjectiveType type, bool ridesHidden, bool noMoney, bool ridePricesUnlocked);
+    // Kept by the scenario editor; anything else is reset to the default objective.
+    [[nodiscard]] bool IsObjectiveAllowed(
+        Scenario::ObjectiveType type, bool ridesHidden, bool noMoney, bool ridePricesUnlocked);
+    // Whether a ride's window offers its construction window: shops and facilities may still be rebuilt.
+    [[nodiscard]] bool IsRideConstructionShown(ride_type_t rideType, bool ridesHidden);
+    // Mechanics stay hireable while any ride that can break down exists (PLAN 3, D-1806).
+    [[nodiscard]] bool IsStaffHireable(StaffType type, bool ridesHidden, const GameState_t& gameState);
 } // namespace OpenRCT2::Sim

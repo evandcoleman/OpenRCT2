@@ -41,6 +41,7 @@
 #include <openrct2/ui/UiContext.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
+#include <openrct2/zoo/ZooPark.h>
 #include "../zoo/ZooUiStringIds.h"
 #include "ZooWindows.h"
 #include <string>
@@ -1112,6 +1113,12 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_FINANCES].setVisible(hasFinanceButton);
         }
 
+        // The zoo button only belongs in a zoo park (D-1807): any park with a species loaded (D-1801).
+        void ApplyZooMode()
+        {
+            widgets[WIDX_ZOO].setVisible(Zoo::IsZooPark());
+        }
+
         void ApplyEditorMode()
         {
             if (!isInEditorMode())
@@ -1319,6 +1326,7 @@ namespace OpenRCT2::Ui::Windows
         {
             ResetWidgetsToDefaultState();
             HideDisabledButtons();
+            ApplyZooMode();
             ApplyEditorMode();
 
             ApplyPausedState();

@@ -68,6 +68,7 @@
 #include <openrct2/ride/TrackDesignRepository.h>
 #include <openrct2/ride/Vehicle.h>
 #include <openrct2/ride/ted/TrackElementDescriptor.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/util/Util.h>
 #include <openrct2/windows/Intent.h>
@@ -2401,6 +2402,8 @@ namespace OpenRCT2::Ui::Windows
 
             const auto& gameState = getGameState();
             setWidgetDisabled(WIDX_CONSTRUCTION, false);
+            // A park that hides rides can still rebuild its shops, not its rides (D-1806).
+            widgets[WIDX_CONSTRUCTION].setVisible(Sim::IsRideConstructionShown(ride->type, Sim::RidesHidden(gameState)));
             setWidgetDisabled(
                 WIDX_DEMOLISH,
                 ride->flags.hasAny(RideFlag::indestructible, RideFlag::indestructibleTrack)
@@ -2495,6 +2498,12 @@ namespace OpenRCT2::Ui::Windows
             }
             for (i = WIDX_OPEN; i <= WIDX_DEMOLISH; i++, widgetHeight += 24)
             {
+                // A hidden construction button leaves no gap (D-1806).
+                if (i == WIDX_CONSTRUCTION && widgets[i].isHidden())
+                {
+                    widgetHeight -= 24;
+                    continue;
+                }
                 widgets[i].left = width - 25;
                 widgets[i].right = width - 2;
                 widgets[i].top = widgetHeight;

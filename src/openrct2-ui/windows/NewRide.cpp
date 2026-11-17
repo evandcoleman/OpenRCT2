@@ -36,6 +36,7 @@
 #include <openrct2/ride/TrackData.h>
 #include <openrct2/ride/TrackDesignRepository.h>
 #include <openrct2/ride/ted/TrackElementDescriptor.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
 
@@ -303,6 +304,14 @@ namespace OpenRCT2::Ui::Windows
             _currentTab = tab;
         }
 
+        // A park that hides rides offers only the shop and research tabs (D-1803).
+        static bool IsTabShown(NewRideTabId tab)
+        {
+            static_assert(static_cast<int32_t>(SHOP_TAB) == static_cast<int32_t>(ResearchCategory::shop));
+            return tab >= RESEARCH_TAB
+                || Sim::IsResearchCategoryShown(static_cast<ResearchCategory>(tab), Sim::RidesHidden(getGameState()));
+        }
+
         static void ResetTabScrolls()
         {
             std::fill_n(_windowNewRideTabScroll, RideTabCount, 0);
@@ -323,6 +332,8 @@ namespace OpenRCT2::Ui::Windows
             width = 1;
             RefreshWidgetSizing();
 
+            if (!IsTabShown(_currentTab))
+                _currentTab = SHOP_TAB;
             if (_currentTab < RESEARCH_TAB)
             {
                 setPage(_currentTab);
@@ -412,6 +423,18 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_FILTER_TEXT_BOX].string = _filter.data();
 
             widgets[WIDX_TAB_7].setHidden(gLegacyScene == LegacyScene::trackDesigner);
+
+            bool anyTabHidden = false;
+            for (auto tab = TRANSPORT_TAB; tab < RESEARCH_TAB; tab = static_cast<NewRideTabId>(tab + 1))
+            {
+                const bool shown = IsTabShown(tab);
+                anyTabHidden |= !shown;
+                const auto tabWidget = static_cast<WidgetIndex>(WIDX_TAB_1 + static_cast<int32_t>(tab));
+                widgets[tabWidget].setVisible(shown);
+                setWidgetDisabled(tabWidget, !shown);
+            }
+            if (anyTabHidden)
+                WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_7);
 
             if (_currentTab == RESEARCH_TAB)
             {
@@ -551,6 +574,8 @@ namespace OpenRCT2::Ui::Windows
         {
             // Skip setting page if we're already on this page, unless we're initialising the window
             if (_currentTab == tab && !widgets.empty())
+                return;
+            if (!IsTabShown(tab))
                 return;
 
             _currentTab = tab;

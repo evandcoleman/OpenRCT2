@@ -32,6 +32,7 @@
 #include <openrct2/management/Finance.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideManager.hpp>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/world/Park.h>
 
@@ -708,19 +709,11 @@ namespace OpenRCT2::Ui::Windows
             for (auto i = 0; i < EnumValue(Scenario::ObjectiveType::count); i++)
             {
                 auto obj = Scenario::ObjectiveType(i);
-                // Module objectives are set by the module's own scenarios, not here (D-1706).
-                if (obj == Scenario::ObjectiveType::none || obj == Scenario::ObjectiveType::buildTheBest
-                    || obj == Scenario::ObjectiveType::module)
-                    continue;
-
-                const bool objectiveAllowedByMoneyUsage = !gameState.park.flags.has(ParkFlag::noMoney)
-                    || !Scenario::ObjectiveNeedsMoney(obj);
-
-                // This objective can only work if the player can ask money for rides.
-                const bool objectiveAllowedByPaymentSettings = (obj != Scenario::ObjectiveType::monthlyRideIncome)
-                    || Park::RidePricesUnlocked(park);
-
-                if (objectiveAllowedByMoneyUsage && objectiveAllowedByPaymentSettings)
+                // Module objectives are set by the module's own scenarios, not here (D-1706); a park that hides
+                // rides is not offered ride objectives (D-1803).
+                if (Sim::IsObjectiveOffered(
+                        obj, Sim::RidesHidden(gameState), gameState.park.flags.has(ParkFlag::noMoney),
+                        Park::RidePricesUnlocked(park)))
                 {
                     gDropdown.items[numItems] = Dropdown::MenuLabel(ObjectiveDropdownOptionNames[i]);
                     gDropdown.items[numItems].value = i;
@@ -1019,14 +1012,10 @@ namespace OpenRCT2::Ui::Windows
 
             auto objectiveType = gameState.scenarioOptions.objective.Type;
 
-            // Check if objective is allowed by money and pay-per-ride settings.
-            const bool objectiveAllowedByMoneyUsage = !park.flags.has(ParkFlag::noMoney) || !ObjectiveNeedsMoney(objectiveType);
-
-            // This objective can only work if the player can ask money for rides.
-            const bool objectiveAllowedByPaymentSettings = (objectiveType != Scenario::ObjectiveType::monthlyRideIncome)
-                || Park::RidePricesUnlocked(park);
-
-            if (!objectiveAllowedByMoneyUsage || !objectiveAllowedByPaymentSettings)
+            // Check if objective is allowed by money and pay-per-ride settings, and by the ride gate (D-1803).
+            if (!Sim::IsObjectiveAllowed(
+                    objectiveType, Sim::RidesHidden(gameState), park.flags.has(ParkFlag::noMoney),
+                    Park::RidePricesUnlocked(park)))
             {
                 // Reset objective
                 SetObjective(Scenario::ObjectiveType::guestsAndRating);
