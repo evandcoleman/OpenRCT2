@@ -7,7 +7,8 @@ from the engine source (src/openrct2/drawing/ImageImporter.h) so it cannot drift
 
 Only "normal" indices are used (ImageImporter::GetPaletteIndexType): special entries (0-9, 230-239, 255)
 and all three remap ranges (primary 243-254, secondary 202-213, tertiary 46-57) are excluded, so an
-animal never changes colour when drawn with a remap. Recolour masks come in M10.
+animal never changes colour when drawn with a remap. A pixel under a recolour mask (M10, D-2012) is the one
+exception: it goes to its channel's range, at the shade whose grey-ramp luma is nearest its own.
 """
 import os
 import re
@@ -66,4 +67,48 @@ def quantise_row(row: bytes) -> bytes:
         if row[x + 3] >= ALPHA_OPAQUE_MIN:
             r, g, b = nearest_rgb((row[x], row[x + 1], row[x + 2]))
             out[x:x + 4] = bytes((r, g, b, 255))
+    return bytes(out)
+
+
+# ---- recolour masks (M10, D-2012) -------------------------------------------------------------------------------
+
+REMAP_FIRST = {"primary": 243, "secondary": 202, "tertiary": 46}
+REMAP_SHADES = 12
+REFERENCE_RAMP_FIRST = 10  # the grey ramp 10..21: remap shade k is drawn as bright as grey shade k
+
+
+def luma(rgb) -> float:
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+
+
+def mask_channel(pixel) -> "str | None":
+    """Remap channel of a mask-render RGBA pixel (red primary, green secondary, blue tertiary), else None."""
+    if pixel[3] < ALPHA_OPAQUE_MIN:
+        return None
+    hot = [c >= 128 for c in pixel[:3]]
+    if hot.count(True) != 1:
+        return None
+    return ("primary", "secondary", "tertiary")[hot.index(True)]
+
+
+@lru_cache(maxsize=None)
+def remap_shade(value: int) -> int:
+    """Shade 0..11 of a remap ramp for a pixel of luma `value`: the grey-ramp shade with the nearest luma."""
+    palette = standard_palette()
+    return min(range(REMAP_SHADES), key=lambda k: (abs(luma(palette[REFERENCE_RAMP_FIRST + k]) - value), k))
+
+
+def remap_rgb(channel: str, rgb) -> tuple:
+    return standard_palette()[REMAP_FIRST[channel] + remap_shade(round(luma(rgb)))]
+
+
+def quantise_masked_row(row: bytes, mask_row: bytes) -> bytes:
+    """quantise_row, except that opaque pixels under a mask channel take that channel's remap shade."""
+    out = bytearray(quantise_row(row))
+    for x in range(0, len(row), 4):
+        if row[x + 3] < ALPHA_OPAQUE_MIN:
+            continue
+        channel = mask_channel(mask_row[x:x + 4])
+        if channel is not None:
+            out[x:x + 4] = bytes((*remap_rgb(channel, row[x:x + 3]), 255))
     return bytes(out)

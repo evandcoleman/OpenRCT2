@@ -24,6 +24,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import zoo_common as zc  # noqa: E402
+import zoo_palette as zp  # noqa: E402
 from package_parkobj import crop  # noqa: E402
 
 LEVELS = (1, 2)  # the chain 0 -> 1 -> 2; zoom 3 downsamples the zoom-2 sprite
@@ -43,23 +44,39 @@ def zoom_levels(spec: dict, spec_path: str) -> list:
     return levels
 
 
-def downsample(width: int, height: int, rows: list, factor: int) -> tuple:
-    """Box filter `factor` x `factor` blocks of an RGBA image: mean RGB of the opaque samples, opaque when any is."""
+# Mask render colours per channel (render_sprites.MASK_COLOURS); a tie between channels in a block goes to the
+# remap channel listed first, so a uniform keeps its colour at zoom 2.
+MASK_RGB = {"primary": (255, 0, 0), "secondary": (0, 255, 0), "tertiary": (0, 0, 255), None: (0, 0, 0)}
+CHANNEL_PRIORITY = ("primary", "secondary", "tertiary", None)
+
+
+def downsample(width: int, height: int, rows: list, factor: int, mask: list = None) -> tuple:
+    """Box filter `factor` x `factor` blocks of an RGBA image: mean RGB of the opaque samples, opaque when any is.
+    With a mask render, a block takes its most common mask channel and averages only the samples in it, so a
+    recolourable part is never shaded with its neighbour's colour; returns (w, h, rows, mask rows or None)."""
     out_w, out_h = width // factor, height // factor
-    out = []
+    out, out_mask = [], [] if mask is not None else None
     for oy in range(out_h):
-        line = bytearray(out_w * 4)
+        line, mline = bytearray(out_w * 4), bytearray(out_w * 4)
         for ox in range(out_w):
-            r = g = b = n = 0
+            samples = {}
             for y in range(oy * factor, (oy + 1) * factor):
-                row = rows[y]
                 for x in range(ox * factor, (ox + 1) * factor):
-                    if row[x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN:
-                        r, g, b, n = r + row[x * 4], g + row[x * 4 + 1], b + row[x * 4 + 2], n + 1
-            if n:
-                line[ox * 4:ox * 4 + 4] = bytes(((r + n // 2) // n, (g + n // 2) // n, (b + n // 2) // n, 255))
+                    px = rows[y][x * 4:x * 4 + 4]
+                    if px[3] >= zc.ALPHA_OPAQUE_MIN:
+                        channel = zp.mask_channel(mask[y][x * 4:x * 4 + 4]) if mask is not None else None
+                        samples.setdefault(channel, []).append(px)
+            if not samples:
+                continue
+            channel = max(samples, key=lambda c: (len(samples[c]), -CHANNEL_PRIORITY.index(c)))
+            chosen, n = samples[channel], len(samples[channel])
+            mean = [(sum(px[i] for px in chosen) + n // 2) // n for i in range(3)]
+            line[ox * 4:ox * 4 + 4] = bytes((*mean, 255))
+            mline[ox * 4:ox * 4 + 4] = bytes((*MASK_RGB[channel], 255))
         out.append(line)
-    return out_w, out_h, out
+        if out_mask is not None:
+            out_mask.append(mline)
+    return out_w, out_h, out, out_mask
 
 
 def zoom_file(level: int, file: str) -> str:
@@ -76,11 +93,16 @@ def render(render_dir: str, spec_path: str) -> None:
         factor = 1 << level
         for img in zc.ordered_manifest_images(manifest):
             w, h, rows = zc.read_png(os.path.join(render_dir, img["file"]))
-            zw, zh, zrows = downsample(w, h, rows, factor)
+            mask = zc.read_png(os.path.join(render_dir, img["mask"]))[2] if "mask" in img else None
+            zw, zh, zrows, zmask = downsample(w, h, rows, factor, mask)
             name = zoom_file(level, img["file"])
             zc.write_png(os.path.join(render_dir, name), zw, zh, zrows)
-            entries.append({"file": name, "source": img["file"], "zoom": level, "anim": img["anim"],
-                            "frame": img["frame"], "dir": img["dir"]})
+            entry = {"file": name, "source": img["file"], "zoom": level, "anim": img["anim"],
+                     "frame": img["frame"], "dir": img["dir"]}
+            if zmask is not None:
+                entry["mask"] = zoom_file(level, img["mask"])
+                zc.write_png(os.path.join(render_dir, entry["mask"]), zw, zh, zmask)
+            entries.append(entry)
     manifest["zoomLevels"] = levels
     manifest["zoomImages"] = entries
     with open(manifest_path, "w") as fh:
@@ -113,7 +135,9 @@ def package(render_dir: str, out: str) -> None:
             if img["zoom"] != level:
                 continue
             key = (img["anim"], img["frame"], img["dir"])
-            (w, h, rows), (x, y) = crop(os.path.join(render_dir, img["file"]), (anchor[0] // factor, anchor[1] // factor))
+            mask = os.path.join(render_dir, img["mask"]) if "mask" in img else None
+            (w, h, rows), (x, y) = crop(os.path.join(render_dir, img["file"]), (anchor[0] // factor, anchor[1] // factor),
+                                        mask)
             path = packaged_name(asset, *key, level=level)
             zc.write_png(os.path.join(out, path), w, h, rows)
             current[key] = len(images)

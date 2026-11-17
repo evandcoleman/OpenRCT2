@@ -36,6 +36,23 @@ ASSET_IDS = {
 }
 
 
+# Test-only assets (M10, D-2012): built from art/zoo/fixtures/<asset>.* into FIXTURE_OBJECTS/<id>/, never shipped.
+FIXTURE_IDS = {
+    "remap_cube": "zoo.test.remap_cube",
+}
+FIXTURE_OBJECTS = "test/tests/testdata/zoo/objects"
+
+
+def object_dir(objects_root, asset):
+    """Where an asset's packaged object lives: `objects_root/<id>` for a shipped asset, the test data dir for a
+    fixture, None for anything else."""
+    if asset in ASSET_IDS:
+        return f"{objects_root}/{ASSET_IDS[asset]}"
+    if asset in FIXTURE_IDS:
+        return f"{FIXTURE_OBJECTS}/{FIXTURE_IDS[asset]}"
+    return None
+
+
 def project(x, y, z=0.0):
     """Game screen offset (px, continuous) of a world offset (units) at view rotation 0."""
     return (y - x, (x + y) / 2.0 - z)

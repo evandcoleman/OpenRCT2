@@ -61,6 +61,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTestData.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalObjectTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSpriteAnchorTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSpriteRemapTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAnimalFixture.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAnimalFixture.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalTests.cpp"

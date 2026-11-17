@@ -117,6 +117,40 @@ def render_to(path):
     bpy.ops.render.render(write_still=True)
 
 
+# Recolour masks (M10, D-2012): flat ID colours per remap channel; every other material renders black.
+MASK_COLOURS = {"primary": (1.0, 0.0, 0.0), "secondary": (0.0, 1.0, 0.0), "tertiary": (0.0, 0.0, 1.0)}
+
+
+def has_remap_materials():
+    return any(m.get("zoo_remap") for m in bpy.data.materials)
+
+
+def render_mask_to(path):
+    """Render the current pose again with each material flat in its mask colour, then restore the scene."""
+    sc = bpy.context.scene
+    saved = {m.name: tuple(m.diffuse_color) for m in bpy.data.materials}
+    light = sc.display.shading.light
+    for m in bpy.data.materials:
+        m.diffuse_color = (*MASK_COLOURS.get(m.get("zoo_remap"), (0.0, 0.0, 0.0)), 1.0)
+    sc.display.shading.light = "FLAT"
+    try:
+        render_to(path)
+    finally:
+        sc.display.shading.light = light
+        for m in bpy.data.materials:
+            m.diffuse_color = saved[m.name]
+
+
+def render_image(out, fname, masked):
+    """Colour render plus, for an asset with remap materials, its mask; returns the manifest fields for it."""
+    render_to(os.path.join(out, fname))
+    if not masked:
+        return {}
+    mask = f"mask_{fname}"
+    render_mask_to(os.path.join(out, mask))
+    return {"mask": mask}
+
+
 def set_marker_visible(marker, visible, others):
     marker.hide_render = not visible
     for o in others:
@@ -189,6 +223,7 @@ JUVENILE_PREFIX = "juvenile_"
 def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix):
     """Every animation, frame and direction of the spec at the model's current scale; images named `prefix + anim`."""
     dirs = spec.get("directions", 4)
+    masked = has_remap_materials()
     for anim, a in spec["animations"].items():
         name = prefix + anim
         for frame in range(a["frames"]):
@@ -196,10 +231,10 @@ def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, pre
             for d in range(a.get("directions", dirs)):
                 yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * (a.get("facing", d))))
                 fname = f"{name}_f{frame:02d}_d{d}.png"
-                render_to(os.path.join(out, fname))
+                extra = render_image(out, fname, masked)
                 manifest["images"].append({"file": fname, "anim": name, "frame": frame, "dir": d,
                                            "anchorWorld": list(aw), "marker": 0,
-                                           "geometry": geometry_stats(aw, anchor_px)})
+                                           "geometry": geometry_stats(aw, anchor_px), **extra})
 
 
 def run_asset(spec_path, out):
@@ -255,10 +290,10 @@ def run_asset(spec_path, out):
             aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
             module.pose(objs, vname, 0, 1)
             fname = f"{vname}.png"
-            render_to(os.path.join(out, fname))
+            extra = render_image(out, fname, has_remap_materials())
             manifest["images"].append({"file": fname, "anim": vname, "frame": 0, "dir": 0,
                                        "anchorWorld": list(aw), "marker": vi,
-                                       "geometry": geometry_stats(aw, anchor_px)})
+                                       "geometry": geometry_stats(aw, anchor_px), **extra})
     else:
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
         aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))

@@ -1,0 +1,11 @@
+{
+  "asset": "remap_cube",
+  "kind": "scenery",
+  "renderSize": [128, 128],
+  "footprintTiles": [1, 1],
+  "paintOffset": [16, 16],
+  "anchorWorld": [0, 0, 0],
+  "animations": {
+    "scenery": { "frames": 1, "directions": 1 }
+  }
+}

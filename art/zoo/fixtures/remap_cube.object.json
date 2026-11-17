@@ -1,0 +1,26 @@
+{
+  "id": "zoo.test.remap_cube",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "properties": {
+    "price": 1,
+    "removalPrice": 1,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 16,
+    "shape": "4/4",
+    "hasPrimaryColour": true,
+    "requiresFlatSurface": true
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Recolour mask test cube"
+    }
+  }
+}

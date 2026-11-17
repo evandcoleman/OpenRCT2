@@ -4,10 +4,19 @@ import bpy
 import math
 
 
-def material(name, rgb):
+REMAP_CHANNELS = ("primary", "secondary", "tertiary")
+
+
+def material(name, rgb, remap=None):
+    """A flat material. `remap` ("primary", "secondary" or "tertiary") makes it a recolour mask (M10, D-2012): its
+    pixels are packaged in that channel's palette range, shaded by luminance, so the engine recolours them."""
+    if remap is not None and remap not in REMAP_CHANNELS:
+        raise ValueError(f"material {name}: remap must be one of {REMAP_CHANNELS}, got {remap!r}")
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.diffuse_color = (rgb[0], rgb[1], rgb[2], 1.0)
     mat.use_nodes = False
+    if remap is not None:
+        mat["zoo_remap"] = remap
     return mat
 
 

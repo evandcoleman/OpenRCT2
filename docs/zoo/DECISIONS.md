@@ -1292,3 +1292,24 @@ are decisions made while building.
   whole colour families (fails the capybara); a pixel-count floor (a thin upright meerkat would need a fat
   model, not markings). — why: what makes a tiny sprite read is a light/dark structure inside its silhouette,
   which this measures in the pixels the engine draws.
+- **D-2003 (2026-11-17): Recolour scope.** Only fences, the gate and the keeper get recolour masks. Animals get
+  none, because a species' colours are its identity; `ZooSpriteRemap.AnimalsHaveNoRemapPixels` checks every image
+  of every species (zoom variants and dung included) has no pixel in any remap range. Masked parts default to
+  colours that match the M9 look.
+- **D-2012 (2026-11-17): How recolour masks are made.** A material built with `material(..., remap="primary")`
+  (or secondary, tertiary) carries a `zoo_remap` property in the `.blend`. For an asset with any such material
+  `render_sprites.py` renders every image twice: the colour pass, then a mask pass with each material flat (FLAT
+  light) in red, green or blue for its channel and black otherwise. Packaging puts a masked pixel into its
+  channel's range at the shade whose grey-ramp (indices 10-21) luma is nearest its own, so shading survives the
+  recolour; unmasked pixels keep D-503's normal-only quantising. Zoom sprites take each block's most common mask
+  channel and average only those samples (ties go to the remap channel, so a uniform keeps its colour at zoom
+  2). `verify_sprites.py` checks every packaged pixel's palette range against the mask, and at least 4 masked
+  pixels per zoom-0 image of a masked asset. Test fixture: `remap_cube` (`art/zoo/fixtures/`), a 16-unit cube
+  whose upper half is primary, built by `make_all.sh` into `test/tests/testdata/zoo/objects/zoo.test.remap_cube`
+  and never shipped; `ZooSpriteRemap.PrimaryRecoloursOnlyMaskedPixels` draws it with two primary colours and
+  checks that exactly the pixels above the projected z = 8 edge change (within 1 px). The test builds the colour
+  palette map itself, because headless tests do not load g1, and draws the image flagged with a primary colour,
+  because the blitter ignores a palette map otherwise. The plan's sprite-truth "mask pixel count" was not added:
+  the truth files cover animals, which have no masks. — alternatives: recolour after rendering by hue (breaks
+  render-is-truth and catches look-alike colours); a mask texture per model (the models are untextured
+  primitives). — why: the mask comes from the same geometry and pose as the colour, so it cannot drift from it.

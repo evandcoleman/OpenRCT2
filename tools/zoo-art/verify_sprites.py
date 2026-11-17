@@ -237,7 +237,7 @@ def zoom_checks(manifest_dir, manifest, name):
         print(f"{name}: {len(manifest['zoomImages'])} zoom images checked (levels {levels})")
 
 
-def verify_zoom_package(obj, object_dir, manifest, rendered_count):
+def verify_zoom_package(obj, object_dir, render_dir, manifest, rendered_count):
     """Each packaged zoom-0 image links (engine `zoom` offset: drawn index = index - zoom) to its own zoom-1 image,
     that one to its zoom-2 image, all after every older image (D-2010), and each variant is drawn where the
     geometry projects at that zoom."""
@@ -252,6 +252,7 @@ def verify_zoom_package(obj, object_dir, manifest, rendered_count):
     check(len(zoomed) == len(levels) * rendered_count, f"{name} package: {len(zoomed)} zoom images, expected "
           f"{len(levels)} x {rendered_count}")
     ax, ay = manifest["anchorPx"]
+    zoom_entries = {(z["anim"], z["frame"], z["dir"], z["zoom"]): z for z in manifest.get("zoomImages", [])}
     for i, img in enumerate(zc.ordered_manifest_images(manifest)):
         index = i
         linked = True
@@ -269,6 +270,9 @@ def verify_zoom_package(obj, object_dir, manifest, rendered_count):
             variant = images[index]
             want = f"_z{level}_{img['anim']}_f{img['frame']:02d}_d{img['dir']}.png"
             check(variant["path"].endswith(want), f"{tag}: variant {variant['path']} is not {want}")
+            zimg = zoom_entries.get((img["anim"], img["frame"], img["dir"], level), {})
+            remap_checks(object_dir, variant, render_dir, zimg.get("mask"), (ax // factor, ay // factor),
+                         f"{tag} variant", 0)
             w, h, _rows = zc.read_png(os.path.join(object_dir, variant["path"]))
             box, _contacts = zoom_geometry(img, factor)
             px0, py0 = variant["x"], variant["y"]
@@ -335,12 +339,42 @@ def readability_checks(manifest_dir, manifest, name):
             check(False, f"{summary}: {'; '.join(problems)}")
 
 
+REMAP_MIN_MASKED_PX = 4  # a zoom-0 image of a masked asset recolours at least this many pixels
+CHANNEL_INDEX_TYPE = {"primary": "primaryRemap", "secondary": "secondaryRemap", "tertiary": "tertiaryRemap",
+                      None: "normal"}
+
+
+def remap_checks(object_dir, entry, render_dir, mask_file, anchor, tag, min_masked):
+    """Recolour masks (D-2012), on the packaged image as the engine imports it: a pixel is in a remap range exactly
+    when the mask render marks it with that channel, and every other pixel is a normal palette index."""
+    index_of = {rgb: i for i, rgb in enumerate(zp.standard_palette())}
+    w, h, rows = zc.read_png(os.path.join(object_dir, entry["path"]))
+    mask = zc.read_png(os.path.join(render_dir, mask_file))[2] if mask_file else None
+    masked = wrong = 0
+    for j in range(h):
+        for i in range(w):
+            px = rows[j][i * 4:i * 4 + 4]
+            if px[3] < zc.ALPHA_OPAQUE_MIN:
+                continue
+            channel = None
+            if mask is not None:
+                rx, ry = anchor[0] + entry["x"] + i, anchor[1] + entry["y"] + j
+                channel = zp.mask_channel(mask[ry][rx * 4:rx * 4 + 4])
+            masked += channel is not None
+            index = index_of.get(tuple(px[:3]))
+            wrong += index is None or zp.index_type(index) != CHANNEL_INDEX_TYPE[channel]
+    check(wrong == 0, f"{tag}: {wrong} pixel(s) whose palette range does not match the recolour mask")
+    if mask is not None:
+        check(masked >= min_masked, f"{tag}: {masked} masked pixel(s) < {min_masked}")
+    return masked
+
+
 def is_zoom_path(path):
     """Packaged zoom images are `images/<asset>_z<n>_<anim>_f<frame>_d<dir>.png` (zoom_sprites.py)."""
     return re.search(r"_z[12]_", path) is not None
 
 
-def verify_package(object_dir, manifest):
+def verify_package(object_dir, render_dir, manifest):
     """Check the packaged object as the engine reads it: draw each cropped image at anchor + (x, y) and
     compare its footprint with the analytic projection of the model geometry (+-1 px)."""
     name = manifest["asset"]
@@ -353,6 +387,7 @@ def verify_package(object_dir, manifest):
     text = open(os.path.join(object_dir, "object.json")).read()
     check('"$' not in text, f"{name} package: contains a $-prefixed reference")
     ax, ay = manifest["anchorPx"]
+    masked_px = 0
     for entry, img in zip(obj["images"], imgs):
         w, h, rows = zc.read_png(os.path.join(object_dir, entry["path"]))
         gx0, gy0, gx1, gy1 = (ax + img["geometry"]["bboxRel"][0], ay + img["geometry"]["bboxRel"][1],
@@ -364,8 +399,10 @@ def verify_package(object_dir, manifest):
               f"{tag}: drawn extent ({px0},{py0},{px0 + w},{py0 + h}) != analytic ({gx0:.1f},{gy0:.1f},{gx1:.1f},{gy1:.1f})")
         if manifest["kind"] in ("animal", "peep"):
             check(near(py0 + h, ay + img["geometry"]["bboxRel"][3]) , f"{tag}: feet row mismatch")
-    verify_zoom_package(obj, object_dir, manifest, len(imgs))
-    print(f"{name}: package {object_dir}: {len(obj['images'])} images checked")
+        masked_px += remap_checks(object_dir, entry, render_dir, img.get("mask"), (ax, ay), tag, REMAP_MIN_MASKED_PX)
+    verify_zoom_package(obj, object_dir, render_dir, manifest, len(imgs))
+    masks = f", {masked_px} recolourable px at zoom 0" if any("mask" in img for img in imgs) else ""
+    print(f"{name}: package {object_dir}: {len(obj['images'])} images checked{masks}")
 
 
 def verify_manifest(path, object_dir=None):
@@ -398,7 +435,7 @@ def verify_manifest(path, object_dir=None):
     readability_checks(mdir, manifest, name)
     print(f"{name}: {len(manifest['images'])} images, {len(manifest['markers'])} markers checked")
     if object_dir:
-        verify_package(object_dir, manifest)
+        verify_package(object_dir, mdir, manifest)
 
 
 def main():
@@ -414,7 +451,7 @@ def main():
         object_dir = None
         if args.objects:
             asset = os.path.basename(os.path.dirname(os.path.abspath(m)))
-            object_dir = os.path.join(args.objects, zc.ASSET_IDS[asset]) if asset in zc.ASSET_IDS else None
+            object_dir = zc.object_dir(args.objects, asset)
         verify_manifest(m, object_dir)
     if FAILURES:
         print(f"{len(FAILURES)} check(s) failed")

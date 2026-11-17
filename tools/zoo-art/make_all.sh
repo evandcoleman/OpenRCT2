@@ -9,6 +9,7 @@ ART=art/zoo
 BUILD=build/zoo-art
 OBJECTS=data/zoo/objects
 TRUTH=test/tests/testdata/zoo/sprite-truth
+FIXTURE_OBJECTS=test/tests/testdata/zoo/objects
 declare_ids() {
   python3 -I -c 'import sys; sys.path.insert(0, "tools/zoo-art"); import zoo_common as zc; print(zc.ASSET_IDS[sys.argv[1]])' "$1"
 }
@@ -49,6 +50,20 @@ for asset in $ASSETS; do
   esac
   # zoom images go after everything else, the dung pile included (D-2010)
   python3 -I tools/zoo-art/zoom_sprites.py package "$BUILD/$asset/" --out "$OBJECTS/$id/"
+done
+
+# 2. test fixtures (D-2012): the same pipeline into the test data, never into the shipped objects
+FIXTURES="remap_cube"
+for fixture in $FIXTURES; do
+  id=$(python3 -I -c 'import sys; sys.path.insert(0, "tools/zoo-art"); import zoo_common as zc; print(zc.FIXTURE_IDS[sys.argv[1]])' "$fixture")
+  if [ -z "${SKIP_BUILD:-}" ] && { [ -n "${REBUILD:-}" ] || [ ! -f "$ART/fixtures/$fixture.blend" ]; }; then
+    "$BLENDER" -b -P tools/zoo-art/build_models.py -- --out "$ART/fixtures" "$fixture" >/dev/null; rm -f "$ART"/fixtures/*.blend1
+  fi
+  rm -rf "${BUILD:?}/$fixture"
+  "$BLENDER" -b "$ART/fixtures/$fixture.blend" -P tools/zoo-art/render_sprites.py -- \
+    --spec "$ART/fixtures/$fixture.sprite.json" --out "$BUILD/$fixture/" >/dev/null
+  python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$fixture/" --object "$ART/fixtures/$fixture.object.json" \
+    --out "$FIXTURE_OBJECTS/$id/"
 done
 
 python3 -I tools/zoo-art/verify_sprites.py --objects "$OBJECTS" "$BUILD"/*/manifest.json
