@@ -1,0 +1,169 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// M3 moved the zoo's entity, staff, action and object types behind core registries. The saved
+// ids and the park-file layout must not move with them: these tests pin both, against a park
+// saved by the last pre-M3 build (testdata/zoo/format/m3-format-pin.park, made with
+// `zoo-sim scripted:m1-capybara --days 12 --seed 3 --save-park`).
+
+#include "../TestData.h"
+#include "ZooTestFixture.h"
+
+#include <cstring>
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/core/Compression.h>
+#include <openrct2/core/Crypt.h>
+#include <openrct2/core/FileStream.h>
+#include <openrct2/core/MemoryStream.h>
+#include <openrct2/core/Path.hpp>
+#include <openrct2/core/String.hpp>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/Peep.h>
+#include <openrct2/entity/Staff.h>
+#include <openrct2/object/ObjectTypes.h>
+#include <openrct2/park/ParkFile.h>
+#include <openrct2/peep/PeepAnimations.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    constexpr uint32_t kEntitiesChunkId = 0x31;
+
+    // Recorded from the pre-M3 build (94325479f7).
+    constexpr const char* kChecksumAtLoad = "db1a7026fa2ef35d";
+    constexpr const char* kChecksumAfter500Ticks = "f9cf0ac6a368da40";
+    // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
+    constexpr const char* kEntitiesChunkHash = "f036860affbb233d";
+
+    std::string FormatPinPath()
+    {
+        return Path::Combine(TestData::GetBasePath(), u8"zoo", u8"format", u8"m3-format-pin.park");
+    }
+
+    std::string ShortChecksum(GameState_t& gameState)
+    {
+        return gameState.entities.getAllEntitiesChecksum().toString().substr(0, 16);
+    }
+
+    // The bytes of one chunk of an uncompressed park file.
+    std::vector<uint8_t> ChunkBytes(const MemoryStream& ms, uint32_t chunkId)
+    {
+        constexpr size_t kHeaderSize = 64;
+        constexpr size_t kNumChunksOffset = 12;
+        constexpr size_t kChunkEntrySize = 20; // id u32, offset u64, length u64
+        const auto* bytes = static_cast<const uint8_t*>(ms.GetData());
+        uint32_t numChunks{};
+        std::memcpy(&numChunks, bytes + kNumChunksOffset, sizeof(numChunks));
+        const size_t dataStart = kHeaderSize + numChunks * kChunkEntrySize;
+        for (uint32_t i = 0; i < numChunks; i++)
+        {
+            const auto* entry = bytes + kHeaderSize + i * kChunkEntrySize;
+            uint32_t id{};
+            uint64_t offset{};
+            uint64_t length{};
+            std::memcpy(&id, entry, sizeof(id));
+            std::memcpy(&offset, entry + 4, sizeof(offset));
+            std::memcpy(&length, entry + 12, sizeof(length));
+            if (id == chunkId)
+                return { bytes + dataStart + offset, bytes + dataStart + offset + length };
+        }
+        return {};
+    }
+
+    std::string Hex(const std::vector<uint8_t>& bytes)
+    {
+        const auto hash = Crypt::FNV1a(bytes.data(), bytes.size());
+        return String::StringFromHex(hash);
+    }
+} // namespace
+
+class ZooFormatPin : public ZooTestFixture
+{
+protected:
+    bool loadFixture()
+    {
+        FileStream fs(FormatPinPath(), FileMode::open);
+        return context->LoadParkFromStream(&fs, FormatPinPath());
+    }
+
+    MemoryStream saveUncompressed()
+    {
+        MemoryStream ms;
+        ParkFileExporter exporter;
+        exporter.Export(gameState(), ms, Compression::kNoCompressionLevel);
+        ms.SetPosition(0);
+        return ms;
+    }
+};
+
+TEST(ZooFormatPinIds, EntityTypeIdsAreFixed)
+{
+    // Saved in every park file's entities chunk and in desync snapshots.
+    EXPECT_EQ(EnumValue(EntityType::vehicle), 0);
+    EXPECT_EQ(EnumValue(EntityType::guest), 1);
+    EXPECT_EQ(EnumValue(EntityType::staff), 2);
+    EXPECT_EQ(EnumValue(EntityType::litter), 3);
+    EXPECT_EQ(EnumValue(EntityType::steamParticle), 4);
+    EXPECT_EQ(EnumValue(EntityType::moneyEffect), 5);
+    EXPECT_EQ(EnumValue(EntityType::crashedVehicleParticle), 6);
+    EXPECT_EQ(EnumValue(EntityType::explosionCloud), 7);
+    EXPECT_EQ(EnumValue(EntityType::crashSplash), 8);
+    EXPECT_EQ(EnumValue(EntityType::explosionFlare), 9);
+    EXPECT_EQ(EnumValue(EntityType::jumpingFountain), 10);
+    EXPECT_EQ(EnumValue(EntityType::balloon), 11);
+    EXPECT_EQ(EnumValue(EntityType::duck), 12);
+    EXPECT_EQ(EnumValue(EntityType::animal), 13);
+    EXPECT_EQ(EnumValue(EntityType::count), 14);
+    EXPECT_EQ(EnumValue(EntityType::null), 255);
+}
+
+TEST(ZooFormatPinIds, StaffAndRelatedIdsAreFixed)
+{
+    EXPECT_EQ(EnumValue(StaffType::handyman), 0);
+    EXPECT_EQ(EnumValue(StaffType::mechanic), 1);
+    EXPECT_EQ(EnumValue(StaffType::security), 2);
+    EXPECT_EQ(EnumValue(StaffType::entertainer), 3);
+    EXPECT_EQ(EnumValue(StaffType::zookeeper), 4);
+    EXPECT_EQ(EnumValue(StaffType::count), 5);
+    EXPECT_EQ(EnumValue(AnimationPeepType::zookeeper), 5);
+    EXPECT_EQ(EnumValue(PeepState::feedingAnimals), 24);
+    EXPECT_EQ(EnumValue(ObjectType::animal), EnumValue(ObjectType::climate) + 1);
+}
+
+TEST_F(ZooFormatPin, PreM3ParkLoadsAndSimulatesIdentically)
+{
+    ASSERT_TRUE(loadFixture());
+
+    EXPECT_EQ(gameState().entities.getEntityListCount(EntityType::animal), 3u);
+    uint32_t keepers = 0;
+    for (auto* staff : EntityList<Staff>())
+        keepers += staff->assignedStaffType == StaffType::zookeeper ? 1 : 0;
+    EXPECT_EQ(keepers, 1u);
+
+    EXPECT_EQ(ShortChecksum(gameState()), kChecksumAtLoad);
+    tick(500);
+    EXPECT_EQ(ShortChecksum(gameState()), kChecksumAfter500Ticks);
+}
+
+TEST_F(ZooFormatPin, SaveRoundTripKeepsTheEntitiesChunk)
+{
+    ASSERT_TRUE(loadFixture());
+    auto first = saveUncompressed();
+    const auto entities = ChunkBytes(first, kEntitiesChunkId);
+    ASSERT_FALSE(entities.empty());
+    EXPECT_EQ(Hex(entities), kEntitiesChunkHash) << "entities chunk layout changed";
+
+    ASSERT_TRUE(context->LoadParkFromStream(&first, ""));
+    EXPECT_EQ(ShortChecksum(gameState()), kChecksumAtLoad);
+    auto second = saveUncompressed();
+    EXPECT_EQ(ChunkBytes(second, kEntitiesChunkId), entities);
+}
