@@ -242,6 +242,22 @@ TEST_F(ZooSim, NoKeeperStarves)
     EXPECT_NE(starved, result.daily.end()) << "no animal starved within " << deadline << " days";
 }
 
+TEST_F(ZooSim, HungryAnimalsEatWhatTheKeeperDelivers)
+{
+    // The 30-day run never gets hungry (fullness starts at 255). By day 45 every capybara has
+    // crossed the hunger threshold, so the food loop must have closed at least once.
+    constexpr uint32_t kDays = 45;
+    const auto result = run(kCapybaraScenario, kDays, 1);
+
+    // Uneaten, fullness would be at most 255 - decay * kMinNeedsUpdatesPerDay * kDays.
+    const auto unfedCeiling = 255 - static_cast<int32_t>(capybaraFoodDecay() * kMinNeedsUpdatesPerDay * kDays);
+    ASSERT_EQ(result.final.animals.size(), 3u);
+    for (const auto& animal : result.final.animals)
+        EXPECT_GT(animal.fullness, unfedCeiling) << "animal " << animal.id << " never ate";
+    ASSERT_EQ(result.final.staff.size(), 1u);
+    EXPECT_GE(result.final.staff[0].feedsCompleted.value_or(0), 1u) << "the pen starts empty; food comes from the keeper";
+}
+
 TEST_F(ZooSim, MatchesGoldenWithinTolerance)
 {
     const auto actual = ZooSimStatsToJson(acceptanceRun().result);
