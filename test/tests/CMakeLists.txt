@@ -54,7 +54,8 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAnimalFixture.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalPlaceActionTests.cpp"
-   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalFoodTests.cpp")
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalFoodTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalRouteTests.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})
 add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)

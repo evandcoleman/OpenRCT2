@@ -80,6 +80,11 @@ namespace OpenRCT2::Zoo
         uint8_t flags;
         uint32_t birthDate;
         uint16_t nameIndex;
+        // goingToFood route: the tile the current step was planned from, and its direction.
+        // Re-planned (BFS over the enclosure) only when the animal enters a new tile.
+        TileCoordsXY routeFrom;
+        Direction routeDirection;
+        uint16_t feedRetryTimer; // ticks before a hungry animal tries an unreachable feed point again
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -105,8 +110,9 @@ namespace OpenRCT2::Zoo
         bool tryStartFeeding(const AnimalEnvironment& env);
         void updateGoingToFood(const AnimalEnvironment& env);
         void updateEating(const AnimalEnvironment& env);
-        // Moves up to walkSpeed units toward destination, one axis per tick.
-        WalkResult walkTowardDestination(const AnimalEnvironment& env);
+        void giveUpFeeding();
+        // Moves up to walkSpeed units toward `target`, one axis per tick.
+        WalkResult walkToward(const AnimalEnvironment& env, const CoordsXY& target);
         bool canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to, Direction direction) const;
     };
     static_assert(sizeof(Animal) <= 512, "Animal must fit in an entity slot (Entity_t is 512 bytes)");

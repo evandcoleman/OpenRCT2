@@ -36,6 +36,8 @@ namespace OpenRCT2::ZooTest
         ObjectEntryIndex capybara = kObjectEntryIndexNull;
 
         void buildPark();
+        // Loads the capybara and seeds the RNG; buildPark calls it, custom parks call it after building.
+        void loadSpecies();
         // Tile centre at surface height.
         CoordsXYZ tileCentre(const TileCoordsXY& tile);
         // Creates (or finds) the enclosure around `tile` directly in the registry.

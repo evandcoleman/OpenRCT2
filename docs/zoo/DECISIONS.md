@@ -357,6 +357,17 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   ration at the end is the simplest rule that never double-books a ration; split-by-area adds rounding
   rules for no M1 benefit, since keepers refill per animal anyway.
 
+- **D-508 (2026-11-17):** Hungry animals route to the feed point tile by tile. `NextStepToward`
+  (`zoo/entity/AnimalRoute`) runs a breadth-first search over the enclosure's tiles, crossing only unblocked
+  edges, with neighbours in direction order so it is deterministic. The animal re-plans only when it enters a
+  new tile (`routeFrom`/`routeDirection` on the entity), walks tile centre to tile centre, and walks straight
+  to the feed spot once on the feed tile. If the feed point is unreachable (the registry is stale until the
+  next zoo tick) or a step is blocked, it idles and waits `kFeedRetryTicks = 256` before trying again.
+  Roaming stays greedy. The loader clamps `walkSpeed` to 2 (the no-teleport bound) with a warning. —
+  alternatives: A* or a cached per-enclosure distance field; storing a whole path. — why: enclosures are
+  small, so a BFS per tile entry costs at most one pass over the enclosure, and nothing extra has to be stored
+  in the 512-byte entity or invalidated when fences change.
+
 ## Orchestrator decisions
 
 - **D-401 (2026-11-16): B-301 resolution. Occupied enclosures count as park attractions for park rating and guest generation.** We add a generic core hook, an `ISimModule` "attraction contribution" with a count and a value. `ParkCalculateParkRating` and the guest-generation probability sum it alongside rides. The zoo module reports one attraction per enclosure with ≥1 animal, valued by species appeal × welfare. — alternatives: (a) keep a placeholder ride in harness parks; (b) seed the park rating or guest count in the harness; (c) relax the harness invariants to relative-only. — why: a zoo with no rides must attract guests, or the game does not work. A generic hook keeps the core reusable for water park and ski resort. (a) and (b) would hide the real gameplay gap. It lands with M1 step 11 (guest viewing), before the step 13 golden test.

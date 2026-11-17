@@ -16,6 +16,7 @@
 #include "../../world/Map.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureRegistry.h"
+#include "AnimalRoute.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -43,6 +44,9 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kMealAnimationLoops = 2;
         // Animals eat a quarter tile in from the fence, facing the keeper's path.
         constexpr int32_t kFeedSpotInset = 4;
+        // A hungry animal that cannot reach its feed point waits this long before trying again.
+        constexpr uint16_t kFeedRetryTicks = 256;
+        constexpr TileCoordsXY kNoRoute{ -1, -1 };
 
         // Engine directions: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
         Direction DirectionOfStep(int32_t dx, int32_t dy)
@@ -102,6 +106,9 @@ namespace OpenRCT2::Zoo
         animal->birthDate = gameState.date.GetMonthsElapsed();
         animal->nameIndex = 0;
         animal->orientation = 0;
+        animal->routeFrom = kNoRoute;
+        animal->routeDirection = 0;
+        animal->feedRetryTimer = 0;
         animal->startIdle();
         animal->moveTo(position);
         return animal;
@@ -117,7 +124,8 @@ namespace OpenRCT2::Zoo
     {
         EntityBase::serialise(stream);
         stream << speciesIndex << enclosure << state << subState << anim << frame << frameTimer << destination << stateTimer
-               << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex;
+               << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex << routeFrom
+               << routeDirection << feedRetryTimer;
     }
 
     ImageIndex Animal::getImage(const AnimalObject& species, int32_t imageDirection) const
@@ -184,11 +192,11 @@ namespace OpenRCT2::Zoo
         return home != nullptr && TileInEnclosure(*home, toTile) && !IsEdgeBlocked(env.map, fromTile, direction);
     }
 
-    WalkResult Animal::walkTowardDestination(const AnimalEnvironment& env)
+    WalkResult Animal::walkToward(const AnimalEnvironment& env, const CoordsXY& target)
     {
         const CoordsXY position{ x, y };
-        const auto dx = destination.x - x;
-        const auto dy = destination.y - y;
+        const auto dx = target.x - x;
+        const auto dy = target.y - y;
         if (dx == 0 && dy == 0)
             return WalkResult::arrived;
 
@@ -225,15 +233,22 @@ namespace OpenRCT2::Zoo
 
     bool Animal::tryStartFeeding(const AnimalEnvironment& env)
     {
-        if (fullness >= env.species->getSpecies().hungryThreshold)
+        if (feedRetryTimer > 0 || fullness >= env.species->getSpecies().hungryThreshold)
             return false;
         const auto* home = env.enclosures.get(enclosure);
         if (home == nullptr || home->foodStock == 0 || !home->feedPoint.has_value())
             return false;
         destination = FeedSpot(*home->feedPoint);
+        routeFrom = kNoRoute;
         setState(AnimalState::goingToFood, 0);
         setAnimation(AnimalAnimation::walk);
         return true;
+    }
+
+    void Animal::giveUpFeeding()
+    {
+        startIdle();
+        feedRetryTimer = kFeedRetryTicks;
     }
 
     void Animal::updateGoingToFood(const AnimalEnvironment& env)
@@ -246,19 +261,42 @@ namespace OpenRCT2::Zoo
             startIdle();
             return;
         }
-        switch (walkTowardDestination(env))
+
+        // Tile by tile along a breadth-first route (concave enclosures), then to the feed spot.
+        const TileCoordsXY tile{ CoordsXY{ x, y } };
+        const TileCoordsXY feedTile{ destination };
+        auto target = destination;
+        if (tile != feedTile)
+        {
+            if (tile != routeFrom)
+            {
+                const auto step = NextStepToward(*home, env.map, tile, feedTile);
+                if (!step.has_value())
+                {
+                    giveUpFeeding();
+                    return;
+                }
+                routeFrom = tile;
+                routeDirection = *step;
+            }
+            target = (tile.toCoordsXY() + CoordsDirectionDelta[routeDirection]).toTileCentre();
+        }
+
+        switch (walkToward(env, target))
         {
             case WalkResult::moving:
                 break;
             case WalkResult::arrived:
             {
+                if (target != destination)
+                    break; // in the next tile; the next tick plans the following step
                 const auto frames = std::max<uint8_t>(1, env.species->getFrameCount(AnimalAnimation::eat));
                 setState(AnimalState::eating, static_cast<uint16_t>(frames * kTicksPerFrame * kMealAnimationLoops));
                 setAnimation(AnimalAnimation::eat);
                 break;
             }
             case WalkResult::blocked:
-                startIdle();
+                giveUpFeeding();
                 break;
         }
     }
@@ -291,6 +329,8 @@ namespace OpenRCT2::Zoo
         }
 
         updateNeeds(env);
+        if (feedRetryTimer > 0)
+            feedRetryTimer--;
 
         switch (state)
         {
@@ -305,7 +345,7 @@ namespace OpenRCT2::Zoo
             case AnimalState::roaming:
                 if (tryStartFeeding(env))
                     break;
-                if (walkTowardDestination(env) != WalkResult::moving)
+                if (walkToward(env, destination) != WalkResult::moving)
                     startIdle();
                 break;
             case AnimalState::goingToFood:

@@ -31,7 +31,11 @@ namespace OpenRCT2::ZooTest
                           .pathLine({ 3, 3 }, { 8, 3 })
                           .finish();
         ASSERT_TRUE(result.success) << result.error;
+        loadSpecies();
+    }
 
+    void ZooAnimalFixture::loadSpecies()
+    {
         auto& objectManager = context->GetObjectManager();
         ASSERT_NE(objectManager.LoadObject(kCapybaraObjectId), nullptr);
         capybara = objectManager.GetLoadedObjectEntryIndex(kCapybaraObjectId);
