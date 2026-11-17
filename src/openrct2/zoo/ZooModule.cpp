@@ -19,6 +19,7 @@
 #include "../object/ObjectManager.h"
 #include "../scenario/Scenario.h"
 #include "../scripting/ScriptEntityBindings.h"
+#include "ZooPark.h"
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
 #include "actions/AnimalRemoveAction.h"
@@ -256,6 +257,11 @@ namespace OpenRCT2::Zoo
     Sim::AttractionContribution ZooModule::attractionContribution(const GameState_t& gameState) const
     {
         return _attractions.contribution(gameState);
+    }
+
+    bool ZooModule::hidesRides(const GameState_t& gameState) const
+    {
+        return RidesHidden(gameState, _speciesLookup);
     }
 
     void ZooModule::onReset(GameState_t&)

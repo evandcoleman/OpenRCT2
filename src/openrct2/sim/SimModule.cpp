@@ -17,6 +17,8 @@
 #include "../scenario/ScenarioObjective.h"
 #include "../scripting/ScriptEntityBindings.h"
 
+#include <algorithm>
+
 namespace OpenRCT2::Sim
 {
     ISimModule& SimModuleRegistry::add(std::unique_ptr<ISimModule> module)
@@ -85,6 +87,12 @@ namespace OpenRCT2::Sim
                 return true;
         }
         return false;
+    }
+
+    bool SimModuleRegistry::ridesHidden(const GameState_t& gameState) const
+    {
+        return std::any_of(
+            _modules.begin(), _modules.end(), [&gameState](const auto& module) { return module->hidesRides(gameState); });
     }
 
     void SimModuleRegistry::postLoad(GameState_t& gameState)

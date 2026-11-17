@@ -282,6 +282,62 @@ TEST_F(ZooParkFile, SchemaTwoParkLoadsWithHealthyAnimals)
     EXPECT_EQ(GetZooState(gameState()).guestsScared, 0u);
 }
 
+// M8 (D-1802): the rides-enabled flag is saved in zoo chunk schema 6.
+TEST_F(ZooParkFile, Schema6RoundTripsRidesEnabled)
+{
+    for (const bool enabled : { true, false })
+    {
+        buildZooPark();
+        GetZooState(gameState()).features.ridesEnabled = enabled;
+        auto ms = save();
+        GetZooState(gameState()).features.ridesEnabled = !enabled;
+        ASSERT_TRUE(load(ms));
+        EXPECT_EQ(GetZooState(gameState()).features.ridesEnabled, enabled);
+    }
+}
+
+TEST_F(ZooParkFile, Schema5LoadsRidesOff)
+{
+    buildZooPark();
+    GetZooState(gameState()).features.ridesEnabled = true;
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u);
+    const uint32_t schemaFive = 5;
+    std::memcpy(MutableBytes(ms) + chunk, &schemaFive, sizeof(schemaFive));
+    ResealParkFile(ms);
+
+    ASSERT_TRUE(load(ms));
+
+    EXPECT_FALSE(GetZooState(gameState()).features.ridesEnabled);
+    EXPECT_FALSE(GetZooState(gameState()).enclosures.all().empty());
+}
+
+TEST_F(ZooParkFile, CorruptRidesEnabledRefused)
+{
+    buildZooPark();
+    GetZooState(gameState()).features.ridesEnabled = true;
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto entry = FindChunkEntry(ms, kZooParkChunkId);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u);
+    uint64_t length{};
+    std::memcpy(&length, MutableBytes(ms) + entry + sizeof(uint32_t) + sizeof(uint64_t), sizeof(length));
+    // The flag ends the chunk; OrcaStream stores integers up to 32 bits as uint32.
+    auto* flag = MutableBytes(ms) + chunk + length - sizeof(uint32_t);
+    uint32_t stored{};
+    std::memcpy(&stored, flag, sizeof(stored));
+    ASSERT_EQ(stored, 1u);
+    const uint32_t corrupt = 2;
+    std::memcpy(flag, &corrupt, sizeof(corrupt));
+    ResealParkFile(ms);
+
+    auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
+    auto result = importer->LoadFromStream(&ms, false);
+    context->GetObjectManager().LoadObjects(result.RequiredObjects);
+    EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
+}
+
 TEST_F(ZooParkFile, UpstreamFormatFileLoadsWithEmptyZoo)
 {
     // Leave a zoo behind first, so stale state from the previous game would show.

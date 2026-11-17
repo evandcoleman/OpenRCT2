@@ -140,6 +140,10 @@ namespace OpenRCT2::Zoo
         // recomputes it) set to `needs`, and its welfare to match.
         ScriptedParkBuilder& animalCondition(const AnimalNeeds& needs);
 
+        // Loads one object into a free slot (any mode). Loading a species makes the park a zoo park (D-1801).
+        ScriptedParkBuilder& loadObject(std::string_view objectId);
+        // The park's ridesEnabled flag (D-1802), written directly: M8 has no action or window that sets it.
+        ScriptedParkBuilder& ridesEnabled(bool enabled);
         ScriptedParkResult finish();
 
     private:

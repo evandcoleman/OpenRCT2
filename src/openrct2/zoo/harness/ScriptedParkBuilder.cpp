@@ -43,6 +43,7 @@
 #include "../../world/tile_element/PathElement.h"
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../MinimalPark.h"
+#include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
 #include "../entity/Animal.h"
 #include "../entity/Dung.h"
@@ -626,6 +627,20 @@ namespace OpenRCT2::Zoo
             animal->social = needs.social;
             animal->welfare = welfare;
         }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::loadObject(std::string_view objectId)
+    {
+        if (canContinue() && _context.GetObjectManager().LoadObject(objectId) == nullptr)
+            fail("missing object: " + std::string(objectId));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::ridesEnabled(bool enabled)
+    {
+        if (canContinue())
+            GetZooState(_gameState).features.ridesEnabled = enabled;
         return *this;
     }
 

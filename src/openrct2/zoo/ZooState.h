@@ -33,6 +33,16 @@ namespace OpenRCT2::Zoo
         bool operator==(const SpeciesWelfareTargets&) const = default;
     };
 
+    // Per-park feature switches (M8, D-1802), saved in zoo chunk schema 6.
+    struct ZooFeatureFlags
+    {
+        // Ride construction, ride research and ride objectives are offered (PLAN 3). Off by default, so a zoo
+        // park hides them; existing rides keep running either way.
+        bool ridesEnabled{};
+
+        bool operator==(const ZooFeatureFlags&) const = default;
+    };
+
     /**
      * All per-game zoo state. Lives in GameState_t::modules, so a new game or a load
      * starts from a fresh instance.
@@ -54,6 +64,8 @@ namespace OpenRCT2::Zoo
         std::vector<SpeciesWelfareTargets> welfareTargets;
         // Guests frightened by an escaped animal, over the whole game (saved, D-1006).
         uint32_t guestsScared{};
+        // Saved (schema 6, D-1802).
+        ZooFeatureFlags features;
 
         // Null when the enclosure is unknown or has not been scanned yet.
         [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;

@@ -196,6 +196,16 @@ namespace OpenRCT2::Sim
         {
             return false;
         }
+
+        /**
+         * Whether this park hides rides (D-1803): ride construction, ride research and ride objectives are
+         * gated off, though existing rides keep running. False unless the module owns the park and its rides
+         * are switched off; with no module every gate keeps upstream behaviour.
+         */
+        [[nodiscard]] virtual bool hidesRides(const GameState_t&) const
+        {
+            return false;
+        }
     };
 
     /**
@@ -219,6 +229,8 @@ namespace OpenRCT2::Sim
             const Scenario::Objective& objective, const Park::ParkData& park, const GameState_t& gameState) const;
         // Same order; false when no module describes it.
         bool formatObjective(const Scenario::Objective& objective, Formatter& ft) const;
+        // True when any module hides rides in this park.
+        [[nodiscard]] bool ridesHidden(const GameState_t& gameState) const;
 
         [[nodiscard]] size_t size() const
         {

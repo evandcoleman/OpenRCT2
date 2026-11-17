@@ -207,6 +207,19 @@ namespace OpenRCT2::Zoo
             return rows;
         }
 
+        // Schema 6 (D-1802). Older files load with rides off; a flag byte other than 0 or 1 is corrupt.
+        ZooFeatureFlags ReadWriteFeatureFlags(
+            OrcaStream::ChunkStream& cs, const ZooFeatureFlags& features, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaFeatureFlags)
+                return {};
+            uint8_t ridesEnabled = features.ridesEnabled ? 1 : 0;
+            cs.readWrite(ridesEnabled);
+            if (ridesEnabled > 1)
+                throw std::runtime_error("Park file has corrupt zoo data: the rides-enabled flag is not 0 or 1");
+            return { ridesEnabled == 1 };
+        }
+
         // The maps behind both lists rely on unique, sorted guest ids.
         template<typename TRow>
         void CheckGuestIds(const std::vector<TRow>& rows, const char* what)
@@ -294,6 +307,7 @@ namespace OpenRCT2::Zoo
                 cs.readWrite(guestsScared);
             auto history = ReadWriteViewHistory(cs, state.viewHistory, schemaVersion);
             const auto goals = ReadWriteAttractionGoals(cs, state.attractionGoals, schemaVersion);
+            const auto features = ReadWriteFeatureFlags(cs, state.features, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -305,6 +319,7 @@ namespace OpenRCT2::Zoo
             state.enclosures = EnclosureRegistry(std::move(enclosures), nextId);
             state.viewCooldowns = ViewCooldowns(std::move(cooldowns));
             state.guestsScared = guestsScared;
+            state.features = features;
             ApplyAnimalWelfare(gameState, welfare);
             state.viewHistory = GuestViewHistory(SanitiseViewHistory(std::move(history)));
             state.attractionGoals = AttractionGoals(SanitiseAttractionGoals(goals, state.enclosures, gameState));

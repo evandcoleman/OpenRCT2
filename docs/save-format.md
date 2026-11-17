@@ -205,6 +205,13 @@ No chunk changes layout; three existing fields gain values:
                             dropped on load (D-1708).
   The network stream version is 4.
 
+Zoo fork, M8 (park version stays 66; zoo chunk schema 6, D-1802). The zoo chunk gains one field at its end:
+  rides-enabled:            uint8               Schema 6+. 0 or 1 (stored as uint32 like every small integer);
+                                                any other value refuses the file. Schema 5 and older load
+                                                with rides off. Whether a park is a zoo park is not saved: it
+                                                is one when any species (animal object) is loaded (D-1801).
+  The network stream version is 5.
+
 
 ## Tile Element
 

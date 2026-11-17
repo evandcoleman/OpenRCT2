@@ -24,6 +24,7 @@
 #include <openrct2/management/Research.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/scenario/ScenarioObjective.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/ui/UiContext.h>
 #include <openrct2/world/Park.h>
@@ -248,4 +249,17 @@ TEST_F(ZooUpstreamParity, ResearchUnchanged)
 
     EXPECT_FALSE(upstream->invented.empty());
     EXPECT_EQ(*withZooModule, *upstream);
+}
+
+// D-1801/D-1803: an upstream park loads no species, so no ride gate applies, with or without the zoo module.
+TEST_F(ZooUpstreamParity, NotGatedOutsideZoo)
+{
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    EXPECT_FALSE(context->GetSimModules().ridesHidden(gameState()));
+    EXPECT_FALSE(Sim::RidesHidden(gameState()));
+
+    useNoModules();
+    ASSERT_TRUE(loadEverythingPark()) << "could not load EverythingPark.park";
+    EXPECT_FALSE(context->GetSimModules().ridesHidden(gameState()));
+    EXPECT_FALSE(Sim::RidesHidden(gameState()));
 }
