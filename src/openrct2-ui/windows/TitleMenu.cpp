@@ -12,6 +12,7 @@
 #include <openrct2-ui/interface/Window.h>
 #include <openrct2-ui/scripting/CustomMenu.h>
 #include <openrct2-ui/windows/Windows.h>
+#include <openrct2-ui/windows/ZooWindows.h>
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/Input.h>
@@ -131,6 +132,11 @@ namespace OpenRCT2::Ui::Windows
         ScreenRect _filterRect;
 
     public:
+        void onUpdate() override
+        {
+            ZooUiShowcaseMaybeStart(); // zoo fork: no-op unless ZOO_UI_SHOWCASE is set (the M8 walk visits the title)
+        }
+
         void onOpen() override
         {
             setWidgets(_titleMenuWidgets);

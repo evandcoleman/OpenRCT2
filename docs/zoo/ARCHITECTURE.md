@@ -641,3 +641,37 @@ seam 1 starting from the Duck template; (c) flood-fill enclosure detector with u
 (seam 11); (d) enclosure-as-shop-ride-type prototype (seam 4) to get guests viewing end-to-end;
 (e) zookeeper staff row (seam 3); (f) decide shop-ride vs first-class `Enclosure` once the
 prototype exposes real friction.
+
+---
+
+## 15. Zoo gates: rides off and legacy import (M8)
+
+**Rides off** (D-1801..D-1807). One seam: `ISimModule::hidesRides` → `SimModuleRegistry::ridesHidden` →
+`Sim::RidesHidden(gameState)`. The zoo module answers true in a zoo park (any `animal` object loaded,
+`Zoo::IsZooPark`) unless `ZooFeatureFlags::ridesEnabled` (zoo chunk 0x40, schema 6) is set. Callers ask pure
+predicates in `sim/RideGate.{h,cpp}`, each upstream's answer when rides are shown:
+
+| Predicate | Caller |
+|---|---|
+| `IsRideAward` | `management/Award.cpp`, after the monthly draw (RNG unchanged) |
+| `IsRideResearchCategory`, `IsResearchCategoryShown` | `management/Research.cpp` (skip, not remove), `windows/Research.cpp` priorities |
+| `VisibleNewRideTabs` | `windows/NewRide.cpp` (toolbar button and F5 both open it) |
+| `IsRideConstructionShown` | `windows/Ride.cpp` construction button (shops keep it) |
+| `IsStaffHireable` | `windows/StaffList.cpp` mechanics tab |
+| `IsRideObjective`, `IsObjectiveOffered`, `IsObjectiveAllowed` | `windows/EditorScenarioOptions.cpp`, objective checks |
+| — | `RideCreateAction` refuses non-shop types; existing rides keep running |
+
+Module objectives in the editor come from `ISimModule::objectiveOptions` (`sim/ObjectiveOption.h`), listed after
+upstream's with dropdown values from 0x100 (D-1809).
+
+**Legacy import** (D-1811). `core/LegacyImport.{h,cpp}` holds `enum class LegacyImport { off, on }`,
+`DefaultLegacyImport()` (from CMake `ZOO_LEGACY_IMPORT`, default OFF) and the predicates for each entry point:
+`IsLegacyFileAllowed`, `ScenarioScanSpec`, `TrackScanPattern`, `IsRootCommandShown`, `TitleToolboxEntries`,
+`MaySearchForRCT2`, `ShouldRunWithoutRCT2`, `ShouldCopyOriginalUserFiles`, `DefaultTitleSequencePreset`. The
+context owns the policy (`CreateContext(..., LegacyImport)`, `IContext::GetLegacyImport`) and passes it to the
+scenario and track repositories; startup files, the file browser, the title sequence player, `convert` and the
+command line ask the predicates. The importers (`S4Importer`, `S6Importer`, TD4/TD6) and
+`Context::LoadParkFromFile` are deliberately not gated: upstream's tests load `.sv6` fixtures through them.
+
+**Network** (D-1810). `park/NetworkPark.{h,cpp}` holds the map save and load the server and client use, so tests
+transfer a park exactly as multiplayer does.

@@ -223,11 +223,11 @@ exceptions, removed in M3: the switch-site cases that name `Animal`/zookeeper no
 | Research | **Extend (M7, done)** | New `Research::EntryType::animal` plus categories. Ride categories are hidden in M8. |
 | Scenarios / objectives / awards | **Extend (M7, done)** | New objectives (`animalsBy`, `speciesCount`, `avgWelfareBy`), zoo awards. Ride objectives are hidden in M8. |
 | UI (`openrct2-ui`) | **Reuse framework, add windows (M2/M6)** | Animal placement tool, enclosure window, animal window, zookeeper in the staff list. Ride windows are hidden later. |
-| Rides | **Keep code, hide later (M8)** | Not deleted. Saves with rides still load and run. Guests still ride them if present. |
+| Rides | **Keep code, hidden in zoo parks (M8, done)** | Not deleted. Saves with rides still load and run. Guests still ride them if present. |
 | Objects | **Extend** | `ObjectType::animal` in M1. Zoo walls are plain `walls` objects with `isTransparent`. JSON/`.parkobj` only, no `$RCT2`/`$G1`. |
 | Paint | **Extend** | `Paint.Animal.cpp`. Large animals need composite images in M5. |
 | Save format | **Extend** | `Animal` in the entities chunk, new zoo chunk 0x40 with its own schema version, core `kParkFileCurrentVersion` 63 → 64 and `kParkFileMinVersion` → 64 (D-112). |
-| Network / replays | **Keep deterministic** | Everything goes through actions and `ScenarioRand`. Not tested as a feature until M8. `GameStateSnapshots` gets the Animal case in M1 so desync tooling keeps working. |
+| Network / replays | **Keep deterministic** | Everything goes through actions and `ScenarioRand`. Tested as a feature in M8 (D-1810). `GameStateSnapshots` gets the Animal case in M1 so desync tooling keeps working. |
 | Scripting | **Extend (M3)** | `ScAnimal`, zoo actions are scriptable for free via the action visitor, and the `"animal"` entity type name is added in M1. |
 | Headless/CLI | **Extend** | `zoo-sim` sub-command (§4). |
 
@@ -487,7 +487,9 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   `docs/plans/2026-11-17-zoo-m7.md`, decisions D-1702..D-1714, screenshots `docs/zoo/screenshots/m7-*.png`.
   Ride-award exclusion moved to M8 (D-1710).
 
-### M8 — Rides off, legacy off
+### M8 — Rides off, legacy off (done, 2026-11-17)
+- **Status:** done. Decisions D-1801..D-1814; plan `docs/plans/2026-11-17-zoo-m8.md`; walk screenshots
+  `docs/zoo/screenshots/m8-*.png`.
 - **Scope:** `ZooFeatureFlags::ridesEnabled=false` hides ride UI, research and objectives;
   `ZOO_LEGACY_IMPORT=OFF` build option; zoo title screen.
 - **Acceptance:** no ride construction is reachable in UI (screenshot walk), and rides in old saves

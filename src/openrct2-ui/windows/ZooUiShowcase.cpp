@@ -19,6 +19,7 @@
  */
 
 #include "../interface/ViewportInteraction.h"
+#include "ZooUiShowcaseTour.h"
 #include "ZooWindows.h"
 
 #include <cstdio>
@@ -55,11 +56,7 @@ namespace OpenRCT2::Ui::Windows
         // Ticks to wait after opening a window before its screenshot, so it has been drawn.
         constexpr uint32_t kSettleTicks = 20;
 
-        void Log(const std::string& message)
-        {
-            std::fprintf(stdout, "[zoo-ui-showcase] %s\n", message.c_str());
-            std::fflush(stdout);
-        }
+        using Showcase::Log;
 
         OpenRCT2::Zoo::Animal* FirstHousedAnimal()
         {
@@ -108,16 +105,17 @@ namespace OpenRCT2::Ui::Windows
             return std::nullopt;
         }
 
-        class Showcase
+        // The M2 tour: the zoo windows on one park.
+        class M2Tour final : public Showcase::ITour
         {
         public:
-            explicit Showcase(std::filesystem::path outDir)
+            explicit M2Tour(std::filesystem::path outDir)
                 : _outDir(std::move(outDir))
             {
                 buildSteps();
             }
 
-            void tick()
+            void tick() override
             {
                 if (_wait > 0)
                 {
@@ -145,18 +143,7 @@ namespace OpenRCT2::Ui::Windows
 
             void screenshot(const std::string& name)
             {
-                const auto saved = ScreenshotDump();
-                if (saved.empty())
-                {
-                    Log("FAIL screenshot " + name);
-                    return;
-                }
-                std::error_code ec;
-                const auto target = _outDir / name;
-                std::filesystem::rename(saved, target, ec);
-                if (ec)
-                    std::filesystem::copy_file(saved, target, std::filesystem::copy_options::overwrite_existing, ec);
-                Log((ec ? "FAIL save " : "saved ") + target.string());
+                Showcase::SaveScreenshot(_outDir, name);
             }
 
             static void closeZooAndStaffWindows()
@@ -292,8 +279,8 @@ namespace OpenRCT2::Ui::Windows
         class ShowcaseDriver final : public Window
         {
         public:
-            explicit ShowcaseDriver(std::filesystem::path outDir)
-                : _showcase(std::move(outDir))
+            explicit ShowcaseDriver(Showcase::ITour& tour)
+                : _tour(tour)
             {
             }
 
@@ -304,7 +291,7 @@ namespace OpenRCT2::Ui::Windows
 
             void onUpdate() override
             {
-                _showcase.tick();
+                _tour.tick();
             }
 
             void onDraw(Drawing::RenderTarget&) override
@@ -314,9 +301,45 @@ namespace OpenRCT2::Ui::Windows
         private:
             static constexpr std::array<Widget, 1> _widgets = { makeWidget(
                 { 0, 0 }, { 1, 1 }, WidgetType::empty, WindowColour::primary) };
-            Showcase _showcase;
+            Showcase::ITour& _tour;
         };
+
+        // The process's tour: it outlives its driver window, which park loads and scene changes close.
+        std::unique_ptr<Showcase::ITour> sTour;
+
+        std::unique_ptr<Showcase::ITour> CreateTour(const std::filesystem::path& outDir)
+        {
+            const char* tour = std::getenv("ZOO_UI_SHOWCASE_TOUR");
+            if (tour != nullptr && std::string_view(tour) == "m8")
+                return Showcase::CreateM8Tour(outDir);
+            return std::make_unique<M2Tour>(outDir);
+        }
     } // namespace
+
+    namespace Showcase
+    {
+        void Log(const std::string& message)
+        {
+            std::fprintf(stdout, "[zoo-ui-showcase] %s\n", message.c_str());
+            std::fflush(stdout);
+        }
+
+        void SaveScreenshot(const std::filesystem::path& outDir, const std::string& name)
+        {
+            const auto saved = ScreenshotDump();
+            if (saved.empty())
+            {
+                Log("FAIL screenshot " + name);
+                return;
+            }
+            std::error_code ec;
+            const auto target = outDir / name;
+            std::filesystem::rename(saved, target, ec);
+            if (ec)
+                std::filesystem::copy_file(saved, target, std::filesystem::copy_options::overwrite_existing, ec);
+            Log((ec ? "FAIL save " : "saved ") + target.string());
+        }
+    } // namespace Showcase
 
     void ZooUiShowcaseMaybeStart()
     {
@@ -327,15 +350,19 @@ namespace OpenRCT2::Ui::Windows
         if (windowMgr->FindByClass(WindowClass::zooUiShowcase) != nullptr)
             return;
 
-        // The host's real mouse must not scroll the view mid-tour (in memory only; not saved).
-        Config::Get().general.edgeScrolling = false;
+        if (sTour == nullptr)
+        {
+            // The host's real mouse must not scroll the view mid-tour (in memory only; not saved).
+            Config::Get().general.edgeScrolling = false;
 
-        std::error_code ec;
-        std::filesystem::create_directories(outDir, ec);
-        Log(std::string("writing to ") + outDir);
+            std::error_code ec;
+            std::filesystem::create_directories(outDir, ec);
+            Log(std::string("writing to ") + outDir);
+            sTour = CreateTour(std::filesystem::path(outDir));
+        }
         windowMgr->Create<ShowcaseDriver>(
             WindowClass::zooUiShowcase, ScreenCoordsXY{ 0, 0 }, ScreenSize{ 1, 1 },
             { WindowFlag::transparent, WindowFlag::noBackground, WindowFlag::noTitleBar, WindowFlag::stickToBack },
-            std::filesystem::path(outDir));
+            *sTour);
     }
 } // namespace OpenRCT2::Ui::Windows
