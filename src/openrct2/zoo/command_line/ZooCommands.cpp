@@ -7,16 +7,16 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-#include "../Context.h"
-#include "../Game.h"
-#include "../GameState.h"
-#include "../OpenRCT2.h"
-#include "../core/Console.hpp"
-#include "../entity/EntityRegistry.h"
-#include "../scenario/Scenario.h"
-#include "../zoo/MinimalPark.h"
-#include "../zoo/harness/DemoPark.h"
-#include "CommandLine.hpp"
+#include "../../Context.h"
+#include "../../Game.h"
+#include "../../GameState.h"
+#include "../../OpenRCT2.h"
+#include "../../core/Console.hpp"
+#include "../../entity/EntityRegistry.h"
+#include "../../scenario/Scenario.h"
+#include "../MinimalPark.h"
+#include "../harness/DemoPark.h"
+#include "../../command_line/CommandLine.hpp"
 
 #include <memory>
 
