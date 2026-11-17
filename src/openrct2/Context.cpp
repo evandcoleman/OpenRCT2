@@ -80,6 +80,7 @@
 #include "world/MapAnimation.h"
 #include "world/MapSelection.h"
 #include "world/Park.h"
+#include "zoo/ZooRuntime.h"
 
 #include <chrono>
 #include <cmath>
@@ -398,7 +399,7 @@ namespace OpenRCT2
             //  return false;
             // } //This comment was relocated so it would stay where it was in relation to the following lines of code.
 
-            if (!gOpenRCT2Headless)
+            if (!gOpenRCT2Headless && !Zoo::IsNoRCT2Mode())
             {
                 auto rct2InstallPath = GetOrPromptRCT2Path();
                 if (rct2InstallPath.empty())

@@ -21,6 +21,7 @@
 #include "../core/String.hpp"
 #include "../drawing/Drawing.Sprite.h"
 #include "../drawing/ImageImporter.h"
+#include "../zoo/ZooRuntime.h"
 #include "Object.h"
 #include "ObjectFactory.h"
 
@@ -288,6 +289,16 @@ namespace OpenRCT2
     {
         std::vector<std::unique_ptr<RequiredImage>> result;
         Object* obj;
+
+        // Zoo fork: never look for RCT2 ObjData files; blank placeholders, same as a missing file.
+        if (Zoo::IsNoRCT2Mode())
+        {
+            for (size_t i = 0; i < range.size(); i++)
+            {
+                result.push_back(std::make_unique<RequiredImage>());
+            }
+            return result;
+        }
 
         auto cached = _objDataCache.find(name);
         if (cached != _objDataCache.end())

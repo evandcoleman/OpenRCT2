@@ -23,6 +23,7 @@
 #include "../platform/Platform.h"
 #include "../rct1/Csg.h"
 #include "../ui/UiContext.h"
+#include "../zoo/ZooRuntime.h"
 #include "Drawing.h"
 #include "RenderTarget.h"
 #include "ScrollingText.h"
@@ -488,9 +489,33 @@ static std::vector<G1Element> _imageListElements;
  *
  *  rct2: 0x00678998
  */
+/**
+ * Zoo fork: a blank g1 with the full element count but no pixels, so code that indexes
+ * base sprites keeps working while nothing from RCT2 is read. Every sprite draws as
+ * nothing (zero width/height).
+ */
+static void GfxLoadStubG1()
+{
+    LOG_INFO("%s set: using blank stub g1 (no RCT2 base graphics)", Zoo::kEnvNoRCT2);
+    _g1.header = {};
+    _g1.header.numEntries = SPR_G1_END;
+    _g1.header.totalSize = 1;
+    _g1.data = std::make_unique<uint8_t[]>(1);
+    _g1.elements.assign(SPR_G1_END, G1Element{});
+    for (auto& element : _g1.elements)
+    {
+        element.offset = _g1.data.get();
+    }
+}
+
 bool GfxLoadG1(const IPlatformEnvironment& env)
 {
     LOG_VERBOSE("GfxLoadG1(...)");
+    if (Zoo::IsNoRCT2Mode())
+    {
+        GfxLoadStubG1();
+        return true;
+    }
     try
     {
         auto path = env.FindFile(DirBase::rct2, DirId::data, u8"g1.dat");
