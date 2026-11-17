@@ -30,6 +30,8 @@
 #include "../ride/RideData.h"
 #include "../ride/RideEntry.h"
 #include "../scenario/Scenario.h"
+#include "../sim/ResearchProvider.h"
+#include "../sim/SimModule.h"
 #include "../ui/WindowManager.h"
 #include "../windows/Intent.h"
 #include "../world/Scenery.h"
@@ -51,6 +53,21 @@ static bool _researchedRideEntries[kMaxRideObjects];
 static bool _researchedSceneryItems[SCENERY_TYPE_COUNT][UINT16_MAX];
 
 bool gSilentResearch = false;
+
+// The context's module research provider for an item type (D-1704); null without a context or provider.
+static const Sim::IResearchEntryProvider* ModuleResearchFor(Research::EntryType type)
+{
+    if (type == Research::EntryType::ride || type == Research::EntryType::scenery)
+        return nullptr;
+    auto* context = GetContext();
+    return context != nullptr ? context->GetSimModules().research().forEntryType(type) : nullptr;
+}
+
+static const Sim::IResearchEntryProvider* ModuleResearchForObjectType(ObjectType type)
+{
+    auto* context = GetContext();
+    return context != nullptr ? context->GetSimModules().research().forObjectType(type) : nullptr;
+}
 
 // clang-format off
 const StringId kResearchFundingLevelNames[] = {
@@ -274,7 +291,7 @@ void ResearchFinishItem(const ResearchItem& researchItem)
             ResearchInvalidateRelatedWindows();
         }
     }
-    else
+    else if (researchItem.type == Research::EntryType::scenery)
     {
         // Scenery
         const auto* sceneryGroupEntry = OpenRCT2::ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(
@@ -300,6 +317,11 @@ void ResearchFinishItem(const ResearchItem& researchItem)
             auto intent = Intent(INTENT_ACTION_INIT_SCENERY);
             ContextBroadcastIntent(&intent);
         }
+    }
+    else if (const auto* provider = ModuleResearchFor(researchItem.type); provider != nullptr)
+    {
+        provider->onInvented(gameState, researchItem);
+        ResearchInvalidateRelatedWindows();
     }
 }
 
@@ -553,7 +575,26 @@ bool ResearchIsInvented(ObjectType objectType, ObjectEntryIndex index)
         case ObjectType::pathAdditions:
             return SceneryIsInvented({ SCENERY_TYPE_PATH_ITEM, index });
         default:
-            return true;
+        {
+            const auto* provider = ModuleResearchForObjectType(objectType);
+            return provider == nullptr || provider->isInvented(getGameState(), index);
+        }
+    }
+}
+
+ObjectType ResearchItemObjectType(const ResearchItem& item)
+{
+    switch (item.type)
+    {
+        case Research::EntryType::ride:
+            return ObjectType::ride;
+        case Research::EntryType::scenery:
+            return ObjectType::sceneryGroup;
+        default:
+        {
+            const auto* provider = ModuleResearchFor(item.type);
+            return provider != nullptr ? provider->objectType() : ObjectType::none;
+        }
     }
 }
 
@@ -730,6 +771,12 @@ StringId ResearchItem::getName() const
         return rideEntry->naming.Name;
     }
 
+    if (type != Research::EntryType::scenery)
+    {
+        const auto* provider = ModuleResearchFor(type);
+        return provider != nullptr ? provider->name(*this) : kStringIdEmpty;
+    }
+
     const auto* sceneryEntry = OpenRCT2::ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(entryIndex);
     if (sceneryEntry == nullptr)
     {
@@ -765,12 +812,60 @@ static void ResearchRemoveNullItems(std::vector<ResearchItem>& items)
         {
             return GetRideEntryByIndex(researchItem.entryIndex) == nullptr;
         }
-        else
+        else if (researchItem.type == Research::EntryType::scenery)
         {
             return OpenRCT2::ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(researchItem.entryIndex) == nullptr;
         }
+        // A module item needs its provider and a loaded object (D-1704).
+        const auto* provider = ModuleResearchFor(researchItem.type);
+        return provider == nullptr || !provider->exists(researchItem.entryIndex);
     });
     items.erase(it, std::end(items));
+
+    // A module item always sits in its provider's category.
+    for (auto& researchItem : items)
+    {
+        if (const auto* provider = ModuleResearchFor(researchItem.type); provider != nullptr)
+            researchItem.category = provider->category();
+    }
+}
+
+static bool ResearchItemIsSupported(const ResearchItem& item)
+{
+    switch (item.type)
+    {
+        case Research::EntryType::ride:
+            return GetRideEntryByIndex(item.entryIndex) != nullptr;
+        case Research::EntryType::scenery:
+            return OpenRCT2::ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(item.entryIndex) != nullptr;
+        default:
+        {
+            const auto* provider = ModuleResearchFor(item.type);
+            return provider != nullptr && provider->exists(item.entryIndex);
+        }
+    }
+}
+
+// The current and last items of a module whose provider or object is gone are cleared, so research
+// restarts on a supported item instead of finishing one nothing can unlock. Upstream items are untouched.
+static void ResearchDropUnsupportedCurrentItems(GameState_t& gameState)
+{
+    const auto isUnsupportedModuleItem = [](const ResearchItem& item) {
+        return item.type != Research::EntryType::ride && item.type != Research::EntryType::scenery
+            && !ResearchItemIsSupported(item);
+    };
+    if (gameState.researchLastItem.has_value() && isUnsupportedModuleItem(*gameState.researchLastItem))
+        gameState.researchLastItem = std::nullopt;
+    if (gameState.researchNextItem.has_value() && isUnsupportedModuleItem(*gameState.researchNextItem))
+    {
+        gameState.researchNextItem = std::nullopt;
+        if (gameState.researchProgressStage == RESEARCH_STAGE_DESIGNING
+            || gameState.researchProgressStage == RESEARCH_STAGE_COMPLETING_DESIGN)
+        {
+            gameState.researchProgressStage = RESEARCH_STAGE_INITIAL_RESEARCH;
+            gameState.researchProgress = 0;
+        }
+    }
 }
 
 static void ResearchMarkItemAsResearched(const ResearchItem& item)
@@ -834,6 +929,9 @@ static void ResearchAddAllMissingItems(bool isResearched)
     bool seenBaseEntry[kMaxRideObjects]{};
     for (auto const& researchItem : gameState.researchItemsInvented)
     {
+        // Module items have no ride type (upstream's scenery items do mark entry 0, as before).
+        if (ModuleResearchFor(researchItem.type) != nullptr)
+            continue;
         ObjectEntryIndex index = researchItem.baseRideType;
         seenBaseEntry[index] = true;
     }
@@ -859,6 +957,8 @@ static void ResearchAddAllMissingItems(bool isResearched)
     // Mark base ridetypes as seen if they exist in the uninvented research list.
     for (auto const& researchItem : gameState.researchItemsUninvented)
     {
+        if (ModuleResearchFor(researchItem.type) != nullptr)
+            continue;
         ObjectEntryIndex index = researchItem.baseRideType;
         seenBaseEntry[index] = true;
     }
@@ -902,6 +1002,7 @@ void ResearchFix()
     // Remove null entries from the research list
     ResearchRemoveNullItems(gameState.researchItemsInvented);
     ResearchRemoveNullItems(gameState.researchItemsUninvented);
+    ResearchDropUnsupportedCurrentItems(gameState);
 
     // Add missing entries to the research list
     // If research is complete, mark all the missing items as available
@@ -991,9 +1092,15 @@ static constexpr StringId _editorInventionsResearchCategories[] = {
 
 StringId ResearchItem::getCategoryInventionString() const
 {
+    if (category == ResearchCategory::module)
+    {
+        const auto* provider = ModuleResearchFor(type);
+        return provider != nullptr ? provider->inventionString() : kStringIdEmpty;
+    }
     const auto categoryValue = EnumValue(category);
-    Guard::Assert(categoryValue <= 6, "Unsupported category invention string");
-    return _editorInventionsResearchCategories[categoryValue];
+    Guard::Assert(categoryValue < std::size(_editorInventionsResearchCategories), "Unsupported category invention string");
+    return categoryValue < std::size(_editorInventionsResearchCategories) ? _editorInventionsResearchCategories[categoryValue]
+                                                                         : kStringIdEmpty;
 }
 
 // clang-format off
@@ -1010,9 +1117,14 @@ static constexpr StringId _researchCategoryNames[] = {
 
 StringId ResearchItem::getCategoryName() const
 {
+    if (category == ResearchCategory::module)
+    {
+        const auto* provider = ModuleResearchFor(type);
+        return provider != nullptr ? provider->categoryName() : kStringIdEmpty;
+    }
     const auto categoryValue = EnumValue(category);
-    Guard::Assert(categoryValue <= 6, "Unsupported category name");
-    return _researchCategoryNames[categoryValue];
+    Guard::Assert(categoryValue < std::size(_researchCategoryNames), "Unsupported category name");
+    return categoryValue < std::size(_researchCategoryNames) ? _researchCategoryNames[categoryValue] : kStringIdEmpty;
 }
 
 bool ResearchItem::operator==(const ResearchItem& rhs) const

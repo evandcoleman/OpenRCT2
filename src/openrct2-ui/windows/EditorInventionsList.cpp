@@ -389,9 +389,9 @@ namespace OpenRCT2::Ui::Windows
                 return;
 
             // Preview image
-            ObjectType objectEntryType = ObjectType::sceneryGroup;
-            if (researchItem->type == Research::EntryType::ride)
-                objectEntryType = ObjectType::ride;
+            const ObjectType objectEntryType = ResearchItemObjectType(*researchItem);
+            if (objectEntryType == ObjectType::none)
+                return;
 
             auto chunk = ObjectEntryGetChunk(objectEntryType, researchItem->entryIndex);
             if (chunk == nullptr)

@@ -332,9 +332,13 @@ namespace OpenRCT2::Ui::Windows
         if (gameState.researchLastItem.has_value())
         {
             auto type = gameState.researchLastItem->type;
-            w->widgets[WIDX_LAST_DEVELOPMENT_BUTTON + widgetOffset].setVisible();
-            const auto image = type == Research::EntryType::ride ? SPR_NEW_RIDE : SPR_NEW_SCENERY;
-            w->widgets[WIDX_LAST_DEVELOPMENT_BUTTON + widgetOffset].image = ImageId(image);
+            // The button opens a ride or scenery news subject; module items have none (D-1704).
+            if (type == Research::EntryType::ride || type == Research::EntryType::scenery)
+            {
+                w->widgets[WIDX_LAST_DEVELOPMENT_BUTTON + widgetOffset].setVisible();
+                const auto image = type == Research::EntryType::ride ? SPR_NEW_RIDE : SPR_NEW_SCENERY;
+                w->widgets[WIDX_LAST_DEVELOPMENT_BUTTON + widgetOffset].image = ImageId(image);
+            }
         }
     }
 
@@ -435,6 +439,12 @@ namespace OpenRCT2::Ui::Windows
             if (gameState.researchLastItem->type == Research::EntryType::scenery)
             {
                 lastDevelopmentFormat = STR_RESEARCH_SCENERY_LABEL;
+                ft.Add<StringId>(gameState.researchLastItem->getName());
+            }
+            else if (gameState.researchLastItem->type != Research::EntryType::ride)
+            {
+                lastDevelopmentFormat = STR_RESEARCH_MODULE_LABEL;
+                ft.Add<StringId>(gameState.researchLastItem->getCategoryName());
                 ft.Add<StringId>(gameState.researchLastItem->getName());
             }
             else

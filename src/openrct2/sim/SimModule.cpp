@@ -32,6 +32,7 @@ namespace OpenRCT2::Sim
 #endif
         _modules.back()->registerAttractions(_attractions);
         _modules.back()->registerAwards(_awards);
+        _modules.back()->registerResearch(_research);
         return *_modules.back();
     }
 

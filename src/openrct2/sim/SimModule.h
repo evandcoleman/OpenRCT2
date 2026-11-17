@@ -11,6 +11,7 @@
 
 #include "Attraction.h"
 #include "AwardProvider.h"
+#include "ResearchProvider.h"
 
 #include <memory>
 #include <optional>
@@ -169,6 +170,11 @@ namespace OpenRCT2::Sim
         {
         }
 
+        // Called once when the module is added: register the research item types it owns (D-1704).
+        virtual void registerResearch(ResearchRegistry&)
+        {
+        }
+
         // What the module's attractions add to park rating and guest generation (D-401).
         [[nodiscard]] virtual AttractionContribution attractionContribution(const GameState_t&) const
         {
@@ -229,10 +235,16 @@ namespace OpenRCT2::Sim
             return _awards;
         }
 
+        [[nodiscard]] const ResearchRegistry& research() const
+        {
+            return _research;
+        }
+
     private:
         // Declared before the modules so providers (owned by modules) are never dangling while they live.
         AttractionRegistry _attractions;
         AwardRegistry _awards;
+        ResearchRegistry _research;
         std::vector<std::unique_ptr<ISimModule>> _modules;
     };
 } // namespace OpenRCT2::Sim

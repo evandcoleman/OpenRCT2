@@ -15,6 +15,7 @@
     #include "../../../GameState.h"
     #include "../../../core/EnumMap.hpp"
     #include "../../../ride/RideData.h"
+    #include "../../../sim/SimModule.h"
     #include "../object/ScObject.hpp"
 
 using namespace OpenRCT2;
@@ -39,12 +40,14 @@ namespace OpenRCT2::Scripting
             { "water", ResearchCategory::water },
             { "shop", ResearchCategory::shop },
             { "scenery", ResearchCategory::sceneryGroup },
+            { "module", ResearchCategory::module },
         });
 
     static const EnumMap<Research::EntryType> ResearchEntryTypeMap(
         {
             { "ride", Research::EntryType::ride },
             { "scenery", Research::EntryType::scenery },
+            { "animal", Research::EntryType::animal },
         });
 
     static inline JSValue ResearchItemToJSValue(JSContext* ctx, const ResearchItem& value)
@@ -109,7 +112,7 @@ namespace OpenRCT2::Scripting
     {
         JSValue result = JS_NewArray(ctx);
         int64_t index = 0;
-        for (auto i = EnumValue(ResearchCategory::transport); i <= EnumValue(ResearchCategory::sceneryGroup); i++)
+        for (auto i = EnumValue(ResearchCategory::transport); i <= EnumValue(ResearchCategory::module); i++)
         {
             auto category = static_cast<ResearchCategory>(i);
             if (getGameState().researchPriorities & EnumToFlag(category))
@@ -297,13 +300,24 @@ namespace OpenRCT2::Scripting
                     result.push_back(researchItem);
                 }
             }
-            else
+            else if (researchItem.type == Research::EntryType::scenery)
             {
                 auto sceneryGroup = objManager.GetLoadedObject<SceneryGroupObject>(researchItem.entryIndex);
                 if (sceneryGroup != nullptr)
                 {
                     researchItem.baseRideType = 0;
                     researchItem.category = ResearchCategory::sceneryGroup;
+                    result.push_back(researchItem);
+                }
+            }
+            else
+            {
+                // A module item (D-1704): kept only when its provider knows the object.
+                const auto* provider = GetContext()->GetSimModules().research().forEntryType(researchItem.type);
+                if (provider != nullptr && provider->exists(researchItem.entryIndex))
+                {
+                    researchItem.baseRideType = 0;
+                    researchItem.category = provider->category();
                     result.push_back(researchItem);
                 }
             }

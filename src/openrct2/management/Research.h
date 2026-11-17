@@ -26,6 +26,8 @@ namespace OpenRCT2::Research
     {
         scenery = 0,
         ride = 1,
+        // Owned by a park-sim module's research provider (sim/ResearchProvider.h, D-1704).
+        animal = 2,
     };
 }
 
@@ -45,6 +47,8 @@ enum class ResearchCategory : uint8_t
     water = 4,
     shop = 5,
     sceneryGroup = 6,
+    // Every module research item (D-1704): the last bit of the 8-bit research priorities.
+    module = 7,
 };
 
 struct ResearchItem
@@ -56,7 +60,7 @@ struct ResearchItem
         {
             OpenRCT2::ObjectEntryIndex entryIndex;
             uint8_t baseRideType;
-            OpenRCT2::Research::EntryType type; // 0: scenery entry, 1: ride entry
+            OpenRCT2::Research::EntryType type; // 0: scenery entry, 1: ride entry, 2+: module entry
         };
     };
     uint8_t flags;
@@ -130,6 +134,8 @@ void ResearchInsertRideEntry(OpenRCT2::ObjectEntryIndex entryIndex, bool researc
 bool ResearchInsertSceneryGroupEntry(OpenRCT2::ObjectEntryIndex entryIndex, bool researched);
 
 bool ResearchIsInvented(OpenRCT2::ObjectType objectType, OpenRCT2::ObjectEntryIndex index);
+// The object type an item's entry index refers to; ObjectType::none for an unsupported module item.
+OpenRCT2::ObjectType ResearchItemObjectType(const ResearchItem& item);
 void RideTypeSetInvented(ride_type_t rideType);
 void RideEntrySetInvented(OpenRCT2::ObjectEntryIndex rideEntryIndex);
 void ScenerySetInvented(const ScenerySelection& sceneryItem);

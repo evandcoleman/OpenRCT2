@@ -21,6 +21,7 @@
 #include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/management/Award.h>
+#include <openrct2/management/Research.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/scenario/ScenarioObjective.h>
 #include <openrct2/sim/SimModule.h>
@@ -65,6 +66,28 @@ namespace
     // Objective statuses for every upstream type, before, at and after its deadline.
     using ObjectiveStatuses = std::vector<Scenario::ObjectiveStatus>;
     constexpr uint8_t kObjectiveYear = 1;
+
+    // Research after a long stretch at maximum funding: both lists, progress and the RNG.
+    struct ResearchOutcome
+    {
+        std::vector<std::pair<uint32_t, uint8_t>> invented; // raw value, category
+        std::vector<std::pair<uint32_t, uint8_t>> uninvented;
+        uint8_t stage{};
+        uint16_t progress{};
+        uint32_t rngS0{};
+        uint32_t rngS1{};
+
+        bool operator==(const ResearchOutcome&) const = default;
+    };
+    constexpr int32_t kResearchSteps = 20000;
+
+    std::vector<std::pair<uint32_t, uint8_t>> ResearchList(const std::vector<ResearchItem>& items)
+    {
+        std::vector<std::pair<uint32_t, uint8_t>> out;
+        for (const auto& item : items)
+            out.emplace_back(item.rawValue, EnumValue(item.category));
+        return out;
+    }
 } // namespace
 
 class ZooUpstreamParity : public ZooTestFixture
@@ -97,6 +120,25 @@ protected:
         auto& park = gameState().park;
         return UpstreamOutcome{ Park::CalculateParkRating(park, gameState()), park.suggestedGuestMaximum, park.rating,
                                 gameState().entities.getAllEntitiesChecksum().toString() };
+    }
+
+    // ResearchFix (as a load runs it), then research at maximum funding for kResearchSteps updates.
+    std::optional<ResearchOutcome> runResearch()
+    {
+        if (!loadEverythingPark())
+            return std::nullopt;
+        seed();
+        ResearchFix();
+        auto& gs = gameState();
+        gs.researchFundingLevel = RESEARCH_FUNDING_MAXIMUM;
+        for (int32_t i = 1; i <= kResearchSteps; i++)
+        {
+            gs.currentTicks = static_cast<uint32_t>(i) * 32;
+            ResearchUpdate();
+        }
+        return ResearchOutcome{ ResearchList(gs.researchItemsInvented), ResearchList(gs.researchItemsUninvented),
+                                gs.researchProgressStage, gs.researchProgress, ScenarioRandState().s0,
+                                ScenarioRandState().s1 };
     }
 
     // Two years of monthly award updates on the open park, recorded after every call.
@@ -192,4 +234,18 @@ TEST_F(ZooUpstreamParity, ObjectivesUnchanged)
     EXPECT_EQ(*withZooModule, *upstream);
     EXPECT_NE(std::count(upstream->begin(), upstream->end(), Scenario::ObjectiveStatus::success), 0)
         << "some objectives should be met on the fixture, or the comparison proves little";
+}
+
+// D-1704: module research items are a new entry type; upstream research runs exactly as before.
+TEST_F(ZooUpstreamParity, ResearchUnchanged)
+{
+    const auto withZooModule = runResearch();
+    ASSERT_TRUE(withZooModule.has_value()) << "could not load EverythingPark.park";
+
+    useNoModules();
+    const auto upstream = runResearch();
+    ASSERT_TRUE(upstream.has_value()) << "could not load EverythingPark.park";
+
+    EXPECT_FALSE(upstream->invented.empty());
+    EXPECT_EQ(*withZooModule, *upstream);
 }
