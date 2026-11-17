@@ -83,3 +83,13 @@ Append-only. Each entry: what is blocked, what was tried, current workaround.
 - Staff window action text for feeding and cleaning still reads "Walking".
 - Open graphics gaps seen in the M5 screenshots: `rct2.terrain_surface.sand` draws blank (white) and pond water has no surface sprite (only the edge faces draw) under `ZOO_NO_RCT2`. Both need entries in `tools/zoo-art/make_base_gfx.py`; with RCT2 data they draw normally. The flamingo and meerkat pens use sand.
 - Large-animal composite sprites (multi-tile footprints drawn in parts) are deferred: every M5 species is 1×1 (zebra and tortoise included), so nothing needs them yet. Sloped fence sprites are deferred with them (D-1411).
+
+## B-901 follow-up: scale and anchoring against real RCT2 graphics (2026-11-17)
+Measured on `docs/zoo/screenshots/rct2-m5-*.png` and `rct2-overview.png` (native pixels, zoom 0). Measurement only; no art changed.
+- Real guest standing: about 18 px head to feet (8x crop of the flamingo shot). Shirt-to-feet about 13 px.
+- Keeper sprite 16x35 (walking frame), so about 1.9x a guest. Too tall: a keeper should be guest height, 18-20 px.
+- Animal idle sprites (w x h px) and ratio to a guest: capybara 33x27 (1.5x), tortoise 35x28 (1.6x), meerkat 17x26 (1.4x, standing up), flamingo 37x48 (2.7x), zebra 45x54 (3.0x). A capybara is hip-high on a person in life, so 27 px is too large next to an 18 px guest; the tortoise and meerkat are also oversized. Flamingo and zebra stand taller than a guest by design, but are still large against one.
+- Fence panel sprite 41 px tall including the ground diamond; posts rise about 25 px above the tile edge, 1.4x a guest (head-high in the shots). Reads as a tall fence; a zoo fence would be nearer guest-shoulder, about 14-16 px.
+- Fence and gate alignment: fence runs along the pen edge and meets the real path tiles' inner edge on all four sides, no visible gap or overlap. The gate sits in the east panel flush with its neighbours. No misalignment seen. Not checked at sub-pixel level; no per-frame trace was taken.
+- Sand (flamingo, meerkat) and pond water (water surface plus rock edge) draw with real data; the blank-sand and bare-edge gaps from the M5 note are `ZOO_NO_RCT2`-only.
+- Flat paths show no railings (upstream draws them only on slopes and bridges), so the overview has none.
