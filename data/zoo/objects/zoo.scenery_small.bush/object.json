@@ -15,7 +15,7 @@
     "price": 30,
     "removalPrice": 10,
     "cursor": "CURSOR_TREE_DOWN",
-    "height": 14,
+    "height": 6,
     "shape": "4/4",
     "isRotatable": true,
     "requiresFlatSurface": true
@@ -23,23 +23,23 @@
   "images": [
     {
       "path": "images/bush_scenery_f00_d0.png",
-      "x": -17,
-      "y": -13
+      "x": -7,
+      "y": -4
     },
     {
       "path": "images/bush_scenery_f00_d1.png",
-      "x": -10,
-      "y": -14
+      "x": -4,
+      "y": -5
     },
     {
       "path": "images/bush_scenery_f00_d2.png",
-      "x": -17,
-      "y": -13
+      "x": -7,
+      "y": -4
     },
     {
       "path": "images/bush_scenery_f00_d3.png",
-      "x": -10,
-      "y": -14
+      "x": -4,
+      "y": -5
     }
   ],
   "strings": {

@@ -10,7 +10,7 @@
   "objectType": "scenery_wall",
   "properties": {
     "price": 60,
-    "height": 3,
+    "height": 2,
     "cursor": "fence_down",
     "isAllowedOnSlope": false,
     "isTransparent": true,
