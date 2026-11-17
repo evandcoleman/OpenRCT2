@@ -1,0 +1,87 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "IEnclosureMapView.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace OpenRCT2::Zoo
+{
+    // Height above the ground band a barrier must reach into to stop an animal (2 z steps).
+    constexpr int32_t kAnimalClearance = 2 * kCoordsZStep;
+    constexpr size_t kDefaultMaxEnclosureTiles = 1024;
+
+    struct DetectorOptions
+    {
+        size_t maxTiles = kDefaultMaxEnclosureTiles;
+        int32_t animalClearance = kAnimalClearance;
+    };
+
+    enum class RegionReason : uint8_t
+    {
+        enclosed,
+        leak,           // reached the map edge through an open edge
+        outsidePark,    // reached land the park does not own
+        pathInside,     // a footpath is inside the region
+        trackInside,    // ride track is inside the region
+        entranceInside, // a ride or park entrance is inside the region
+        tooLarge,       // more than DetectorOptions::maxTiles tiles
+    };
+
+    /**
+     * A footpath tile outside an enclosure, and the edge of that path tile that faces
+     * an enclosure tile across a barrier. Guests view from here; keepers feed from here.
+     */
+    struct ViewEdge
+    {
+        TileCoordsXYZ pathTile;
+        Direction edge{};
+
+        constexpr bool operator==(const ViewEdge&) const = default;
+    };
+
+    struct RegionResult
+    {
+        bool enclosed{};
+        RegionReason reason{ RegionReason::enclosed };
+        std::vector<TileCoordsXY> tiles;  // row-major sorted (y, then x); empty unless enclosed
+        std::vector<ViewEdge> viewEdges; // sorted (y, x, z, edge); empty unless enclosed
+
+        bool operator==(const RegionResult&) const = default;
+    };
+
+    // Row-major tile order used for every sorted tile list in the zoo.
+    struct TileOrder
+    {
+        bool operator()(const TileCoordsXY& a, const TileCoordsXY& b) const
+        {
+            return a.y != b.y ? a.y < b.y : a.x < b.x;
+        }
+    };
+
+    /**
+     * True if a barrier wall stands on the edge between `from` and its neighbour in
+     * `direction`, on either tile's side of that edge, overlapping the ground band
+     * [min(surface from, surface to), max(...) + animalClearance).
+     */
+    bool IsEdgeBlocked(
+        const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction,
+        int32_t animalClearance = kAnimalClearance);
+
+    /**
+     * Flood-fills from `seed` across unblocked edges. The region is enclosed only if
+     * the fill stays on park land, never reaches the map edge, holds no path, track or
+     * entrance, and has at most maxTiles tiles. Pure: depends only on the view.
+     */
+    RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options = {});
+} // namespace OpenRCT2::Zoo

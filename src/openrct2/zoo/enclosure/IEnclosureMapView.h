@@ -1,0 +1,56 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../../world/Location.hpp"
+
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+namespace OpenRCT2::Zoo
+{
+    // A wall the view counts as an animal barrier. Heights are world z units.
+    struct BarrierWall
+    {
+        Direction edge{};
+        int32_t baseZ{};
+        int32_t clearanceZ{};
+    };
+
+    // What occupies a tile, as far as enclosure detection cares.
+    struct TileContents
+    {
+        std::optional<int32_t> lowestPathZ; // world z of the lowest footpath, if any
+        bool hasTrack{};
+        bool hasEntrance{};
+    };
+
+    /**
+     * Read-only view of the map for the enclosure detector. The detector is a pure
+     * function of this view, so tests drive it with a fake grid and the game drives it
+     * with EnclosureMapView over the tile elements. Which walls count as barriers is
+     * the view's decision.
+     */
+    class IEnclosureMapView
+    {
+    public:
+        virtual ~IEnclosureMapView() = default;
+
+        // Inside the playable map (not off the map or on its border ring).
+        [[nodiscard]] virtual bool isValid(const TileCoordsXY& tile) const = 0;
+        // Owned by the park.
+        [[nodiscard]] virtual bool isInPark(const TileCoordsXY& tile) const = 0;
+        // World z of the surface. Only called for valid tiles.
+        [[nodiscard]] virtual int32_t surfaceZ(const TileCoordsXY& tile) const = 0;
+        [[nodiscard]] virtual TileContents contents(const TileCoordsXY& tile) const = 0;
+        [[nodiscard]] virtual std::vector<BarrierWall> barriers(const TileCoordsXY& tile) const = 0;
+    };
+} // namespace OpenRCT2::Zoo

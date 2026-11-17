@@ -1,0 +1,134 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include <map>
+#include <openrct2/zoo/enclosure/IEnclosureMapView.h>
+#include <set>
+#include <utility>
+
+namespace OpenRCT2::ZooTest
+{
+    // Directions as the game uses them: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
+    constexpr Direction kWest = 0;
+    constexpr Direction kNorth = 1;
+    constexpr Direction kEast = 2;
+    constexpr Direction kSouth = 3;
+
+    constexpr int32_t kFakeGroundZ = 14 * kCoordsZStep; // land height 14, as ScriptedParkBuilder::flatLand(14)
+    constexpr int32_t kFakeFenceHeight = 2 * kCoordsZStep;
+
+    /**
+     * In-memory grid for detector tests. Every tile in [0, width) x [0, height) is valid,
+     * owned and flat at kFakeGroundZ unless changed.
+     */
+    class FakeEnclosureMapView final : public Zoo::IEnclosureMapView
+    {
+    public:
+        FakeEnclosureMapView(int32_t width, int32_t height)
+            : _width(width)
+            , _height(height)
+        {
+        }
+
+        FakeEnclosureMapView& wall(const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0)
+        {
+            const auto base = surfaceZ(tile) + baseOffset;
+            _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight });
+            return *this;
+        }
+
+        // Walls on the outer edges of the inclusive rectangle [lo, hi], stored on the inside tiles.
+        FakeEnclosureMapView& fenceRect(const TileCoordsXY& lo, const TileCoordsXY& hi)
+        {
+            for (int32_t y = lo.y; y <= hi.y; y++)
+            {
+                wall({ lo.x, y }, kWest);
+                wall({ hi.x, y }, kEast);
+            }
+            for (int32_t x = lo.x; x <= hi.x; x++)
+            {
+                wall({ x, lo.y }, kSouth);
+                wall({ x, hi.y }, kNorth);
+            }
+            return *this;
+        }
+
+        FakeEnclosureMapView& path(const TileCoordsXY& tile)
+        {
+            _paths.insert(key(tile));
+            return *this;
+        }
+
+        FakeEnclosureMapView& track(const TileCoordsXY& tile)
+        {
+            _tracks.insert(key(tile));
+            return *this;
+        }
+
+        FakeEnclosureMapView& entrance(const TileCoordsXY& tile)
+        {
+            _entrances.insert(key(tile));
+            return *this;
+        }
+
+        FakeEnclosureMapView& unowned(const TileCoordsXY& tile)
+        {
+            _unowned.insert(key(tile));
+            return *this;
+        }
+
+        bool isValid(const TileCoordsXY& tile) const override
+        {
+            return tile.x >= 0 && tile.y >= 0 && tile.x < _width && tile.y < _height;
+        }
+
+        bool isInPark(const TileCoordsXY& tile) const override
+        {
+            return !_unowned.contains(key(tile));
+        }
+
+        int32_t surfaceZ(const TileCoordsXY&) const override
+        {
+            return kFakeGroundZ;
+        }
+
+        Zoo::TileContents contents(const TileCoordsXY& tile) const override
+        {
+            Zoo::TileContents result;
+            if (_paths.contains(key(tile)))
+                result.lowestPathZ = kFakeGroundZ;
+            result.hasTrack = _tracks.contains(key(tile));
+            result.hasEntrance = _entrances.contains(key(tile));
+            return result;
+        }
+
+        std::vector<Zoo::BarrierWall> barriers(const TileCoordsXY& tile) const override
+        {
+            auto it = _walls.find(key(tile));
+            return it == _walls.end() ? std::vector<Zoo::BarrierWall>{} : it->second;
+        }
+
+    private:
+        using Key = std::pair<int32_t, int32_t>;
+        static Key key(const TileCoordsXY& tile)
+        {
+            return { tile.x, tile.y };
+        }
+
+        int32_t _width;
+        int32_t _height;
+        std::map<Key, std::vector<Zoo::BarrierWall>> _walls;
+        std::set<Key> _paths;
+        std::set<Key> _tracks;
+        std::set<Key> _entrances;
+        std::set<Key> _unowned;
+    };
+} // namespace OpenRCT2::ZooTest

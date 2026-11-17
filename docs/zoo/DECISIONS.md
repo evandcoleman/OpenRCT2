@@ -241,3 +241,12 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   would double-count; `GameLoadInit` is the one place every load path (file, network, replay, scenario)
   goes through. The chunk hook has no caller or test until the save format changes.
 
+- **D-303 (2026-11-16):** Detector shape. `IEnclosureMapView` exposes `isValid`, `isInPark`, `surfaceZ`,
+  `contents` (lowest path z, track, entrance) and `barriers` (only walls the view counts as barriers); the
+  detector itself does the two-sided edge test and the ground band. The reason enum is `RegionReason`
+  (`leak` = reached the map edge, `outsidePark`, `pathInside`, `trackInside`, `entranceInside`, `tooLarge`);
+  results carry tiles only when enclosed. `kAnimalClearance` = 2 z steps (16 world units). Tiles sort
+  row-major (y, then x); view edges by (y, x, z, edge). — alternatives: an `edgeBlocked` method on the view,
+  returning the partial fill on failure. — why: keeping the band logic in the pure detector means the
+  "wall on the neighbour's reverse edge" and "wall above the band" rules are tested once, with no game
+  context. A partial fill has no use and invites misuse.
