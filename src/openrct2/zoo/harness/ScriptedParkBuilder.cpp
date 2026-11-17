@@ -101,6 +101,41 @@ namespace OpenRCT2::Zoo
             }
             return false;
         }
+
+        // gameStateInitAll leaves the previous park's saved state that it does not overwrite: older months of
+        // finances, ride-rating progress, weather, research, the saved view, the scenario's file name. Reset it
+        // to what a fresh process holds, so a built park never depends on what ran before it (D-1714).
+        void ResetPreviousParkState(GameState_t& gameState)
+        {
+            gameState.park = {};
+            gameState.scenarioOptions = {};
+            gameState.pluginStorage.clear();
+            gameState.weatherCurrent = {};
+            gameState.weatherNext = {};
+            gameState.weatherUpdateTimer = 0;
+            gameState.scenarioCompanyValueRecord = 0;
+            gameState.editorStep = {};
+            gameState.scenarioFileName.clear();
+            gameState.rideRatingUpdateStates = {};
+            gameState.peepSpawns.clear();
+            gameState.grassSceneryTileLoopPosition = 0;
+            gameState.widePathTileLoopPosition = {};
+            gameState.researchFundingLevel = 0;
+            gameState.researchPriorities = 0;
+            gameState.researchProgress = 0;
+            gameState.researchProgressStage = RESEARCH_STAGE_INITIAL_RESEARCH;
+            gameState.researchExpectedMonth = 0;
+            gameState.researchExpectedDay = 0;
+            gameState.researchLastItem = std::nullopt;
+            gameState.researchNextItem = std::nullopt;
+            gameState.researchItemsUninvented.clear();
+            gameState.researchItemsInvented.clear();
+            gameState.researchUncompletedCategories = 0;
+            gameState.savedView = {};
+            gameState.savedViewRotation = 0;
+            gameState.savedViewZoom = {};
+            gameState.lastEntranceStyle = 0;
+        }
     } // namespace
 
     ScriptedParkBuilder::ScriptedParkBuilder(GameState_t& gameState, IContext& context, Mode mode)
@@ -166,12 +201,10 @@ namespace OpenRCT2::Zoo
             fail("map size out of range");
             return *this;
         }
+        // Includes research progress: a game that ran out of research ("finished all", funding forced to none)
+        // would otherwise leak into this one (D-803).
+        ResetPreviousParkState(_gameState);
         gameStateInitAll(_gameState, { width, height });
-        // gameStateInitAll leaves research progress alone, so a game that ran out of research
-        // ("finished all", funding forced to none) would leak into this one (D-803).
-        _gameState.researchProgressStage = RESEARCH_STAGE_INITIAL_RESEARCH;
-        _gameState.researchProgress = 0;
-        _gameState.researchLastItem = std::nullopt;
         std::vector<std::string_view> objects(kBuilderObjects.begin(), kBuilderObjects.end());
         objects.insert(objects.end(), kSpeciesObjects.begin(), kSpeciesObjects.end());
         if (auto err = LoadMinimalParkObjects(_context.GetObjectManager(), objects); !err.empty())

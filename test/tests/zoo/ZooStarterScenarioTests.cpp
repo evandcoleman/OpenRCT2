@@ -53,6 +53,8 @@ namespace
     constexpr uint32_t kVarietyDays = 100;
     constexpr uint32_t kReloadDay = 30;
     constexpr uint32_t kAfterReloadDays = 20;
+    // Past a month boundary, so finances shift and research and weather move on.
+    constexpr uint32_t kPlayedDays = 40;
     constexpr std::array<uint64_t, 3> kSeeds{ 1, 2, 3 };
     constexpr double kMaxRunSeconds = 5.0;
 
@@ -265,6 +267,32 @@ TEST_F(ZooStarterScenarios, CommittedParksMatchTheBuilder)
                 << ZOO_SOURCE_DATA_DIR << "/scenarios`";
         }
     }
+}
+
+// A scenario built after a played park is the same as one built before it: nothing the previous park left (older
+// months' finances, ride-rating state, weather, research progress) reaches the saved file.
+TEST_F(ZooStarterScenarios, BuildIgnoresThePreviousPark)
+{
+    const auto& s = scenario("willow-meadow");
+    auto buildChunks = [&] {
+        const auto built = BuildStarterScenario(gameState(), *context, s);
+        EXPECT_TRUE(built.success) << built.error;
+        MemoryStream stream;
+        ExportStarterScenario(gameState(), stream);
+        stream.SetPosition(0);
+        auto chunks = ParkChunks(stream);
+        chunks.erase(kAuthoringChunkId);
+        return chunks;
+    };
+    const auto before = buildChunks();
+
+    loadAsScenario(scenario("bramble-hill"));
+    TickDays(gameState(), kPlayedDays);
+    const auto after = buildChunks();
+
+    EXPECT_EQ(before.size(), after.size());
+    for (const auto& [id, bytes] : before)
+        EXPECT_TRUE(after.contains(id) && after.at(id) == bytes) << "chunk 0x" << std::hex << id << " differs";
 }
 
 TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
