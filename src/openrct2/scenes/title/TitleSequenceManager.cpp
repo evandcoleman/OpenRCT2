@@ -39,6 +39,8 @@ namespace OpenRCT2::TitleSequenceManager
         { "*RCT1AALL", "rct1aall.parkseq", STR_TITLE_SEQUENCE_RCT1_AA_LL },
         { "*RCT2", "rct2.parkseq", STR_TITLE_SEQUENCE_RCT2 },
         { "*OPENRCT2", "openrct2.parkseq", STR_TITLE_SEQUENCE_OPENRCT2 },
+        // Zoo fork (D-1812): data/zoo/sequence/zoo.parkseq, made by `openrct2-cli zoo title`.
+        { "*ZOO", "zoo.parkseq", STR_TITLE_SEQUENCE_ZOO },
     };
 
     static std::vector<Item> _items;

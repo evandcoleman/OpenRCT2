@@ -92,4 +92,9 @@ namespace OpenRCT2
     {
         return policy == LegacyImport::on;
     }
+
+    std::string_view DefaultTitleSequencePreset(LegacyImport policy)
+    {
+        return policy == LegacyImport::on ? "*OPENRCT2" : "*ZOO";
+    }
 } // namespace OpenRCT2

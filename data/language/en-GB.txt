@@ -3988,3 +3988,4 @@ STR_7644    :{WINDOW_COLOUR_2}Average welfare:
 STR_7645    :{WINDOW_COLOUR_2}{COMMA32}%
 STR_7646    :{WINDOW_COLOUR_2}Objective Date:
 STR_7647    :RollerCoaster Tycoon 1 and 2 files are turned off in this build
+STR_7648    :Zoo

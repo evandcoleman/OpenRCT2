@@ -67,4 +67,7 @@ namespace OpenRCT2
     [[nodiscard]] bool ShouldRunWithoutRCT2(LegacyImport policy, bool hasExplicitRCT2Data);
     // Off: the install's saved games and landscapes are not copied into the user folder.
     [[nodiscard]] bool ShouldCopyOriginalUserFiles(LegacyImport policy);
+
+    // The title sequence config.ini starts with: off, the zoo's own (*ZOO, D-1812); on, upstream's (*OPENRCT2).
+    [[nodiscard]] std::string_view DefaultTitleSequencePreset(LegacyImport policy);
 } // namespace OpenRCT2

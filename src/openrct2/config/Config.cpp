@@ -18,6 +18,7 @@
 #include "../core/EnumUtils.hpp"
 #include "../core/File.h"
 #include "../core/FileStream.h"
+#include "../core/LegacyImport.h"
 #include "../core/Path.hpp"
 #include "../core/String.hpp"
 #include "../drawing/IDrawingEngine.h"
@@ -399,7 +400,9 @@ namespace OpenRCT2::Config
             model->toolbarShowRotateAnticlockwise = reader->GetBoolean("toolbar_show_rotate_anti_clockwise", false);
             model->consoleSmallFont = reader->GetBoolean("console_small_font", false);
             model->currentThemePreset = reader->GetString("current_theme", "*RCT2");
-            model->currentTitleSequencePreset = reader->GetString("current_title_sequence", "*OPENRCT2");
+            // Zoo fork (D-1812): the zoo's title sequence when legacy import is off.
+            model->currentTitleSequencePreset = reader->GetString(
+                "current_title_sequence", std::string(DefaultTitleSequencePreset(DefaultLegacyImport())));
             model->randomTitleSequence = reader->GetBoolean("random_title_sequence", false);
             model->objectSelectionFilterFlags = reader->GetInt32("object_selection_filter_flags", 0x3FFF);
             model->scenarioSelectLastTab = reader->GetInt32("scenarioselect_last_tab", 0);

@@ -17,6 +17,7 @@
 #include "../MinimalPark.h"
 #include "../harness/DemoPark.h"
 #include "../scenario/StarterScenarios.h"
+#include "../title/ZooTitleSequence.h"
 #include "../../command_line/CommandLine.hpp"
 
 #include <memory>
@@ -29,11 +30,13 @@ namespace OpenRCT2
     static ExitCode HandleZooNewPark(CommandLineArgEnumerator* argEnumerator);
     static ExitCode HandleZooDemoPark(CommandLineArgEnumerator* argEnumerator);
     static ExitCode HandleZooScenarios(CommandLineArgEnumerator* argEnumerator);
+    static ExitCode HandleZooTitle(CommandLineArgEnumerator* argEnumerator);
 
     const CommandLineCommand CommandLine::kZooCommands[]{
         DefineCommand("newpark", "<output park> <ticks>", kNoOptions, HandleZooNewPark),
         DefineCommand("demopark", "<output park> <ticks>", kNoOptions, HandleZooDemoPark),
         DefineCommand("scenarios", "<output directory>", kNoOptions, HandleZooScenarios),
+        DefineCommand("title", "<output .parkseq>", kNoOptions, HandleZooTitle),
         kCommandTableEnd
     };
     // clang-format on
@@ -143,6 +146,34 @@ namespace OpenRCT2
         }
         for (const auto& scenario : Zoo::StarterScenarios())
             Console::WriteLine("Saved %s/%s.park (%s)", outputDir, std::string(scenario.id).c_str(), std::string(scenario.name).c_str());
+        return ExitCode::ok;
+    }
+
+    // Regenerates the zoo title sequence (D-1812), the same as committed in data/zoo/sequence/zoo.parkseq.
+    static ExitCode HandleZooTitle(CommandLineArgEnumerator* argEnumerator)
+    {
+        const utf8* outputPath;
+        if (!argEnumerator->TryPopString(&outputPath))
+        {
+            Console::Error::WriteLine("Expected an output .parkseq path");
+            return ExitCode::fail;
+        }
+
+        gOpenRCT2Headless = true;
+        gOpenRCT2NoGraphics = true;
+        std::unique_ptr<IContext> context(CreateContext());
+        if (!context->Initialise())
+        {
+            Console::Error::WriteLine("Context initialization failed.");
+            return ExitCode::fail;
+        }
+
+        if (const auto error = Zoo::WriteZooTitleSequence(*context, outputPath); !error.empty())
+        {
+            Console::Error::WriteLine("zoo title: %s", error.c_str());
+            return ExitCode::fail;
+        }
+        Console::WriteLine("Saved %s", outputPath);
         return ExitCode::ok;
     }
 } // namespace OpenRCT2

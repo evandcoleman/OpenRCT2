@@ -33,6 +33,7 @@
 #include <openrct2/scenes/title/TitleSequence.h>
 #include <openrct2/scenes/title/TitleSequenceManager.h>
 #include <openrct2/scenes/title/TitleSequencePlayer.h>
+#include <openrct2/sim/SimModule.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
 #include <openrct2/world/MapAnimation.h>
@@ -448,6 +449,9 @@ namespace OpenRCT2::Title
             windowManager->SetMainView(gameState.savedView, gameState.savedViewZoom, gameState.savedViewRotation);
             gameState.entities.resetEntitySpatialIndices();
             ResetAllSpriteQuadrantPlacements();
+            // Zoo fork (D-1812): modules rebuild what they derive from the map (the zoo's enclosures), as
+            // GameLoadInit does for a played park; without it a title park's animals have no enclosure.
+            GetContext()->GetSimModules().postLoad(gameState);
 
             // Invalidate scrolling text cache to prevent stale text from previous park
             Drawing::ScrollingText::invalidate();

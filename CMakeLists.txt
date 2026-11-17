@@ -511,6 +511,8 @@ if (NOT MACOS_BUNDLE OR (MACOS_BUNDLE AND WITH_TESTS))
     install(DIRECTORY "data/zoo/g1-open/" DESTINATION "${CMAKE_INSTALL_DATADIR}/openrct2/zoo/g1-open")
     # Zoo fork: the starter scenarios (D-1712), where the scenario repository scans the data folder.
     install(DIRECTORY "data/zoo/scenarios/" DESTINATION "${CMAKE_INSTALL_DATADIR}/openrct2/scenario/zoo")
+    # Zoo fork (D-1812): the zoo title sequence, next to the downloaded ones.
+    install(DIRECTORY "data/zoo/sequence/" DESTINATION "${CMAKE_INSTALL_DATADIR}/openrct2/sequence")
 
     # even when building WITH_TESTS, none of the below install steps are required for OpenRCT2.app
     if (NOT MACOS_BUNDLE)
