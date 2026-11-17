@@ -1465,6 +1465,7 @@ constexpr static const char* ExpenditureTypes[] = {
     "marketing",
     "research",
     "interest",
+    "animal_feed",
 };
 
 std::string_view ScriptEngine::ExpenditureTypeToString(ExpenditureType expenditureType)

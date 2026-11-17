@@ -65,7 +65,7 @@ namespace OpenRCT2::Sim
             return true;
         }
         // Records a completed view by `guest`.
-        virtual void onViewed(GameState_t& gameState, AttractionRef ref, const Guest& guest, int16_t satisfaction) = 0;
+        virtual void onViewed(GameState_t& gameState, AttractionRef ref, Guest& guest, int16_t satisfaction) = 0;
     };
 
     struct ViewableAttraction

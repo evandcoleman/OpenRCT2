@@ -177,6 +177,9 @@ namespace OpenRCT2
         niceRideDeprecated = 171, // "Nice ride! But not as good as the Phoenix..."
         excitedDeprecated = 172,  // "I'm so excited - It's an Intamin ride!"
         hereWeAre = 173,          // "...and here we are on X!"
+        animalsHappy = 174,       // zoo: "The animals here look happy"
+        animalsUnhappy = 175,     // zoo: "The animals here look miserable"
+        scaredByAnimal = 176,     // zoo: "Help! An animal has escaped!"
 
         none = 255
     };

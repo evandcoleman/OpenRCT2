@@ -51,6 +51,7 @@ static constexpr bool kCountTowardsCurrentExpenditure[EnumValue(ExpenditureType:
     true,  // ExpenditureType::marketing
     false, // ExpenditureType::research
     false, // ExpenditureType::interest
+    false, // ExpenditureType::animalFeed (a running cost, like wages)
 };
 
 /**

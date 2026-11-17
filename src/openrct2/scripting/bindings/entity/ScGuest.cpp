@@ -150,6 +150,9 @@ namespace OpenRCT2::Scripting
             { "nice_ride_deprecated", PeepThoughtType::niceRideDeprecated },
             { "excited_deprecated", PeepThoughtType::excitedDeprecated },
             { "here_we_are", PeepThoughtType::hereWeAre },
+            { "animals_happy", PeepThoughtType::animalsHappy },
+            { "animals_unhappy", PeepThoughtType::animalsUnhappy },
+            { "scared_by_animal", PeepThoughtType::scaredByAnimal },
         });
 
     ScGuest gScGuest;

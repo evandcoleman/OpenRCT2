@@ -1812,6 +1812,19 @@ enum : StringId
     STR_ZOO_ANIMAL_NOT_FOUND = 7508,
     STR_ZOO_ZOOKEEPER_X = 7509,
 
+    // M4 needs & welfare (7600+, so the parallel M2 UI work can use 7510-7599 without collisions).
+    STR_ZOO_FINANCES_SUMMARY_ANIMAL_FEED = 7600,
+    STR_ZOO_THOUGHT_ANIMALS_HAPPY = 7601,
+    STR_ZOO_THOUGHT_ANIMALS_UNHAPPY = 7602,
+    STR_ZOO_THOUGHT_SCARED_BY_ANIMAL = 7603,
+    STR_ZOO_ANIMAL_THOUGHT_ESCAPED = 7604,
+    STR_ZOO_ANIMAL_THOUGHT_HUNGRY = 7605,
+    STR_ZOO_ANIMAL_THOUGHT_THIRSTY = 7606,
+    STR_ZOO_ANIMAL_THOUGHT_UNWELL = 7607,
+    STR_ZOO_ANIMAL_THOUGHT_CRAMPED = 7608,
+    STR_ZOO_ANIMAL_THOUGHT_BORED = 7609,
+    STR_ZOO_ANIMAL_THOUGHT_CONTENT = 7610,
+
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings
 };

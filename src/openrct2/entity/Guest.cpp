@@ -397,7 +397,11 @@ namespace OpenRCT2
         { PeepActionType::walking, PEEP_THOUGHT_ACTION_NO_FLAGS },
         { PeepActionType::joy, PEEP_THOUGHT_ACTION_NO_FLAGS },
         { PeepActionType::walking, PEEP_THOUGHT_ACTION_FLAG_RIDE },
+        { PeepActionType::joy, PEEP_THOUGHT_ACTION_NO_FLAGS },       // zoo: animalsHappy
+        { PeepActionType::shakeHead, PEEP_THOUGHT_ACTION_NO_FLAGS }, // zoo: animalsUnhappy
+        { PeepActionType::walking, PEEP_THOUGHT_ACTION_NO_FLAGS },   // zoo: scaredByAnimal
     };
+    static_assert(std::size(PeepThoughtToActionMap) == EnumValue(PeepThoughtType::scaredByAnimal) + 1);
 
     // These arrays contain the base minimum and maximum nausea ratings for peeps, based on their nausea tolerance level.
     static constexpr RideRating_t kNauseaMinimumThresholds[] = {

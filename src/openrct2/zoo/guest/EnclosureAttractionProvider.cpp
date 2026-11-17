@@ -134,11 +134,28 @@ namespace OpenRCT2::Zoo
     }
 
     void EnclosureAttractionProvider::onViewed(
-        GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest, int16_t satisfaction)
+        GameState_t& gameState, Sim::AttractionRef ref, Guest& guest, int16_t satisfaction)
     {
         auto& zoo = GetZooState(gameState);
-        zoo.enclosures.recordView(EnclosureOf(ref), satisfaction);
-        zoo.viewCooldowns.start(guest.id, EnclosureOf(ref), gameState.currentTicks);
+        const auto enclosure = EnclosureOf(ref);
+        zoo.enclosures.recordView(enclosure, satisfaction);
+        zoo.viewCooldowns.start(guest.id, enclosure, gameState.currentTicks);
+
+        // Guests say what they made of the animals (D-1007).
+        const auto audience = audienceOf(enclosure);
+        if (audience.animals == 0)
+            return;
+        switch (ViewReactionFor(static_cast<uint8_t>(audience.welfareSum / audience.animals)))
+        {
+            case ViewReaction::happy:
+                guest.insertNewThought(PeepThoughtType::animalsHappy);
+                break;
+            case ViewReaction::sad:
+                guest.insertNewThought(PeepThoughtType::animalsUnhappy);
+                break;
+            case ViewReaction::none:
+                break;
+        }
     }
 
     EnclosureAudience EnclosureAttractionProvider::audienceOf(EnclosureId enclosure) const

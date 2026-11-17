@@ -3885,3 +3885,14 @@ STR_7506    :This animal species is not available
 STR_7507    :Can’t remove animal…
 STR_7508    :Animal not found
 STR_7509    :Zookeeper {INT32}
+STR_7600    :Animal feed
+STR_7601    :The animals here look happy
+STR_7602    :The animals here look miserable
+STR_7603    :Help! An animal has escaped!
+STR_7604    :I’m free!
+STR_7605    :I’m hungry
+STR_7606    :I’m thirsty
+STR_7607    :I feel unwell
+STR_7608    :It’s too crowded in here
+STR_7609    :I’m bored
+STR_7610    :I’m content

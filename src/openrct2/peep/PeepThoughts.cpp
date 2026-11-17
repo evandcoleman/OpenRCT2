@@ -12,7 +12,7 @@
 #include "../localisation/StringIds.h"
 
 // clang-format off
-const StringId kPeepThoughtIds[174] = {
+const StringId kPeepThoughtIds[177] = {
     STR_PEEP_THOUGHT_TYPE_CANT_AFFORD_0,
     STR_PEEP_THOUGHT_TYPE_SPENT_MONEY,
     STR_PEEP_THOUGHT_TYPE_SICK,
@@ -187,5 +187,8 @@ const StringId kPeepThoughtIds[174] = {
     STR_PEEP_THOUGHT_TYPE_NICE_RIDE_DEPRECATED,
     STR_PEEP_THOUGHT_TYPE_EXCITED_DEPRECATED,
     STR_PEEP_THOUGHT_TYPE_HERE_WE_ARE,
+    STR_ZOO_THOUGHT_ANIMALS_HAPPY,
+    STR_ZOO_THOUGHT_ANIMALS_UNHAPPY,
+    STR_ZOO_THOUGHT_SCARED_BY_ANIMAL,
 };
 // clang-format on

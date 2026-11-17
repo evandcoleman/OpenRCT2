@@ -9,13 +9,18 @@
 
 #include "ZookeeperBehaviour.h"
 
+#include "../../Context.h"
 #include "../../GameState.h"
+#include "../../entity/EntityList.h"
+#include "../../management/Finance.h"
+#include "../../object/ObjectManager.h"
 #include "../../entity/Staff.h"
 #include "../../peep/GuestPathfinding.h"
 #include "../../util/Util.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../enclosure/EnclosureRegistry.h"
+#include "../entity/Animal.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -41,6 +46,21 @@ namespace OpenRCT2::Zoo
             const auto it = std::find_if(
                 headcounts.begin(), headcounts.end(), [id](const EnclosureHeadcount& h) { return h.enclosure == id; });
             return it == headcounts.end() ? 0 : it->animals;
+        }
+
+        // What `rationsPerAnimal` rations for every animal in the enclosure cost, at each species' price.
+        money64 FeedCost(EnclosureId enclosure, uint16_t rationsPerAnimal)
+        {
+            auto& objects = GetContext()->GetObjectManager();
+            money64 cost = 0;
+            for (const auto* animal : EntityList<Animal>())
+            {
+                if (animal->enclosure != enclosure)
+                    continue;
+                if (const auto* species = objects.GetLoadedObject<AnimalObject>(animal->speciesIndex))
+                    cost += species->getSpecies().feedCostPerRation * rationsPerAnimal;
+            }
+            return cost;
         }
 
         TileCoordsXYZ KeeperTile(const Staff& keeper)
@@ -180,6 +200,10 @@ namespace OpenRCT2::Zoo
             return;
         const auto capped = std::min<uint32_t>(rations, std::numeric_limits<uint16_t>::max());
         zoo.enclosures.addFood(it->id, static_cast<uint16_t>(capped));
+        // The food is bought as it is delivered (D-1004): a running cost, like wages.
+        const auto& gameState = getGameState();
+        if (const auto cost = FeedCost(it->id, kRationsPerAnimal); cost > 0 && !gameState.park.flags.has(ParkFlag::noMoney))
+            FinancePayment(cost, ExpenditureType::animalFeed);
         keeper.staffAnimalsFed = AddClamp(keeper.staffAnimalsFed, 1u);
         keeper.windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
     }

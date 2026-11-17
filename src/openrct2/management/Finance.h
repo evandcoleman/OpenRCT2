@@ -29,6 +29,7 @@ enum class ExpenditureType : int32_t
     marketing,
     research,
     interest,
+    animalFeed, // zoo: rations keepers deliver (appended, so older saves keep their columns)
     count
 };
 
