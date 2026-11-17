@@ -44,6 +44,10 @@ namespace OpenRCT2::Zoo
     class EnclosureRegistry
     {
     public:
+        EnclosureRegistry() = default;
+        // Restores a saved registry: `enclosures` sorted by id, `nextId` the next id to try.
+        EnclosureRegistry(std::vector<Enclosure> enclosures, uint16_t nextId);
+
         // Returns the enclosure holding `seed`, creating one if the region around it is
         // enclosed. nullopt when it is not enclosed.
         std::optional<EnclosureId> createForRegion(

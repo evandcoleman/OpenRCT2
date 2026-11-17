@@ -139,9 +139,22 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    EnclosureRegistry::EnclosureRegistry(std::vector<Enclosure> enclosures, uint16_t nextId)
+        : _enclosures(std::move(enclosures))
+        , _nextId(nextId)
+    {
+    }
+
     EnclosureId EnclosureRegistry::allocateId()
     {
-        return EnclosureId::FromUnderlying(_nextId++);
+        // The 16-bit counter wraps: skip the null id and ids still in use. At most
+        // kMaxAnimalsInPark enclosures are live, so a free id is always found.
+        for (;;)
+        {
+            const auto id = EnclosureId::FromUnderlying(_nextId++);
+            if (!id.IsNull() && get(id) == nullptr)
+                return id;
+        }
     }
 
     std::optional<EnclosureId> EnclosureRegistry::createForRegion(

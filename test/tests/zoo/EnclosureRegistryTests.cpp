@@ -120,6 +120,20 @@ TEST(ZooEnclosureRegistry, OpenedOrEmptyEnclosuresDissolve)
     EXPECT_TRUE(assignment[0].IsNull());
 }
 
+TEST(ZooEnclosureRegistry, IdsWrapSkippingNullAndLiveIds)
+{
+    FakeEnclosureMapView view(8, 3);
+    view.fenceRect({ 1, 1 }, { 1, 1 }).fenceRect({ 3, 1 }, { 3, 1 }).fenceRect({ 5, 1 }, { 5, 1 });
+    auto live = DetectRegion(view, { 1, 1 });
+    ASSERT_TRUE(live.enclosed);
+    std::vector<Enclosure> saved{ { Id(0), live.tiles, live.viewEdges, std::nullopt, 0 } };
+    EnclosureRegistry registry(std::move(saved), 0xFFFE);
+
+    EXPECT_EQ(registry.createForRegion(view, { 3, 1 }), Id(0xFFFE));
+    // The counter wraps past 0xFFFF (the null id) and 0 (still live).
+    EXPECT_EQ(registry.createForRegion(view, { 5, 1 }), Id(1));
+}
+
 TEST(ZooEnclosureRegistry, FeedPointIsViewEdgeClosestToCentroid)
 {
     // 4x3 region (x 4..7, y 4..6): centroid (5.5, 5). Path tiles (5,3) and (5,7) tie at
