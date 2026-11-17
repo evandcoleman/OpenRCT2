@@ -128,7 +128,7 @@ def sprite_checks(manifest_dir, manifest, img, tag):
     # feet on the ground: lowest model z within 0.6 units of the footprint plane (not floating, not sunk)
     check(abs(geo["zMin"]) <= 0.6, f"{tag}: lowest model z {geo['zMin']:.2f} is not on the ground plane")
     half_w, half_h = manifest["footprintTiles"][0] * 16.0, manifest["footprintTiles"][1] * 16.0
-    if manifest["kind"] in ("animal", "peep"):
+    if manifest["kind"] in ("animal", "peep", "scenery"):
         for cwx, cwy in geo["contactsWorld"]:
             cpx, cpy = ax + zc.project(cwx, cwy, 0.0)[0], ay + zc.project(cwx, cwy, 0.0)[1]
             # contact verts lie inside the footprint tile (world, centred on the tile)
@@ -138,6 +138,8 @@ def sprite_checks(manifest_dir, manifest, img, tag):
                       rows[int(cpy) + dy][(int(cpx) + dx) * 4 + 3] >= zc.ALPHA_OPAQUE_MIN
                       for dx in (-1, 0, 1) for dy in (-2, -1, 0, 1))
             check(hit, f"{tag}: no opaque pixel at projected ground contact ({cpx:.1f},{cpy:.1f})")
+    if manifest["kind"] == "scenery":
+        scenery_checks(manifest, img, geo, tag)
     # weighted centroid, anchor relative
     sx = sy = n = 0
     for y, row in enumerate(rows):
@@ -147,6 +149,21 @@ def sprite_checks(manifest_dir, manifest, img, tag):
                 sy += y + 0.5
                 n += 1
     return (sx / n - ax, sy / n - ay)
+
+
+def scenery_checks(manifest, img, geo, tag):
+    """Full-tile small scenery is painted at tile-local offset paintOffset (Paint.SmallScenery.cpp: {15,15}
+    for occupiesFullTile without vOffsetCentre), so the render anchor must be that point, and the model's
+    ground contacts must be centred on the tile centre (0,0) +-1 unit with the lowest vertex on the terrain."""
+    want = zc.tile_local_to_centered(*manifest["paintOffset"])
+    check(near(img["anchorWorld"][0], want[0], 0.01) and near(img["anchorWorld"][1], want[1], 0.01),
+          f"{tag}: anchorWorld {img['anchorWorld'][:2]} != engine paint offset {want}")
+    cs = geo["contactsWorld"]
+    check(bool(cs), f"{tag}: no ground-contact vertices")
+    if cs:
+        cx = (min(c[0] for c in cs) + max(c[0] for c in cs)) / 2.0
+        cy = (min(c[1] for c in cs) + max(c[1] for c in cs)) / 2.0
+        check(near(cx, 0.0) and near(cy, 0.0), f"{tag}: ground contacts centred at ({cx:.2f},{cy:.2f}), not the tile centre")
 
 
 def verify_package(object_dir, manifest):
@@ -215,7 +232,8 @@ def main():
         object_dir = None
         if args.objects:
             asset = os.path.basename(os.path.dirname(os.path.abspath(m)))
-            ids = {"capybara": "zoo.animal.capybara", "zookeeper": "zoo.peep_animations.zookeeper", "fence_wood": "zoo.wall.fence_wood"}
+            ids = {"capybara": "zoo.animal.capybara", "zookeeper": "zoo.peep_animations.zookeeper", "fence_wood": "zoo.wall.fence_wood",
+                   "water_trough": "zoo.scenery_small.water_trough", "enrichment_log": "zoo.scenery_small.enrichment_log"}
             object_dir = os.path.join(args.objects, ids[asset]) if asset in ids else None
         verify_manifest(m, object_dir)
     if FAILURES:

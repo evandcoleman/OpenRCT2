@@ -14,6 +14,8 @@ declare_ids() {
     capybara) echo zoo.animal.capybara ;;
     zookeeper) echo zoo.peep_animations.zookeeper ;;
     fence_wood) echo zoo.wall.fence_wood ;;
+    water_trough) echo zoo.scenery_small.water_trough ;;
+    enrichment_log) echo zoo.scenery_small.enrichment_log ;;
     *) echo "unknown asset $1" >&2; exit 1 ;;
   esac
 }

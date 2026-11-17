@@ -189,6 +189,8 @@ def run_asset(spec_path, out):
     dirs = spec.get("directions", 4)
     manifest = {"asset": name, "kind": spec["kind"], "renderSize": list(size), "anchorPx": list(anchor_px),
                 "footprintTiles": list(tiles), "images": [], "markers": []}
+    if "paintOffset" in spec:
+        manifest["paintOffset"] = spec["paintOffset"]  # engine tile-local paint offset the anchor mirrors
     model_objs = [o for o in bpy.data.objects if o.name not in ("ZSCALE", "YAW", "zoo_cam")]
 
     # footprint-marker pass: only the marker visible, per view

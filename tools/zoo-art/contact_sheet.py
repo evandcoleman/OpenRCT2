@@ -19,7 +19,8 @@ ANCHOR = (255, 64, 64, 255)
 ZOOM = 2
 TILE_W, TILE_H = 80, 76          # source px; anchor at (TILE_W/2, TILE_H - 20)
 ANCHOR_IN_TILE = (TILE_W // 2, TILE_H - 22)
-IDS = {"capybara": "zoo.animal.capybara", "zookeeper": "zoo.peep_animations.zookeeper", "fence_wood": "zoo.wall.fence_wood"}
+IDS = {"capybara": "zoo.animal.capybara", "zookeeper": "zoo.peep_animations.zookeeper", "fence_wood": "zoo.wall.fence_wood",
+       "water_trough": "zoo.scenery_small.water_trough", "enrichment_log": "zoo.scenery_small.enrichment_log"}
 
 
 def new_canvas(w, h, colour):
