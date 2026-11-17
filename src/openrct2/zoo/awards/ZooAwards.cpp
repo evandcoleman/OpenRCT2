@@ -30,12 +30,14 @@ namespace OpenRCT2::Zoo
 
         constexpr auto kIcon = static_cast<ImageIndex>(SPR_AWARD); // per-award icons in M10 (D-1713)
 
+        // Registration order is the monthly rotation (D-1708): worst care comes round first, at a scenario's
+        // first month boundary, so a neglected zoo hears about it at once.
         constexpr std::array<Sim::ModuleAwardDescriptor, 5> kDescriptors{ {
             { ZooAwardId::kBestZoo, true, STR_ZOO_AWARD_BEST_ZOO, STR_ZOO_NEWS_AWARD_BEST_ZOO, kIcon, "bestZoo" },
-            { ZooAwardId::kBestAnimalCare, true, STR_ZOO_AWARD_BEST_ANIMAL_CARE, STR_ZOO_NEWS_AWARD_BEST_ANIMAL_CARE, kIcon,
-              "bestAnimalCare" },
             { ZooAwardId::kWorstAnimalCare, false, STR_ZOO_AWARD_WORST_ANIMAL_CARE, STR_ZOO_NEWS_AWARD_WORST_ANIMAL_CARE,
               kIcon, "worstAnimalCare" },
+            { ZooAwardId::kBestAnimalCare, true, STR_ZOO_AWARD_BEST_ANIMAL_CARE, STR_ZOO_NEWS_AWARD_BEST_ANIMAL_CARE, kIcon,
+              "bestAnimalCare" },
             { ZooAwardId::kBestAnimalVariety, true, STR_ZOO_AWARD_BEST_ANIMAL_VARIETY,
               STR_ZOO_NEWS_AWARD_BEST_ANIMAL_VARIETY, kIcon, "bestAnimalVariety" },
             { ZooAwardId::kMostLovedAnimals, true, STR_ZOO_AWARD_MOST_LOVED_ANIMALS, STR_ZOO_NEWS_AWARD_MOST_LOVED_ANIMALS,

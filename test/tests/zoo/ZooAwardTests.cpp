@@ -61,7 +61,9 @@ namespace
     // Round-robin month on which the zoo offers `award` (D-1708): its index among the zoo's descriptors.
     uint32_t monthOffering(AwardType award)
     {
-        return static_cast<uint32_t>(award) - Sim::kFirstModuleAward;
+        const auto descriptors = ZooAwardProvider().descriptors();
+        const auto it = std::find_if(descriptors.begin(), descriptors.end(), [award](const auto& d) { return d.id == award; });
+        return static_cast<uint32_t>(it - descriptors.begin());
     }
 } // namespace
 
