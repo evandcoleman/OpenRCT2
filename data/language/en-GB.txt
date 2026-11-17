@@ -3965,3 +3965,6 @@ STR_7621    :This species hasn’t been researched yet
 STR_7622    :New species available: {STRINGID}
 STR_7623    :Animals
 STR_7624    :New animals
+STR_7625    :To have at least {COMMA32} animals living in enclosures at the end of {MONTHYEAR_SENTENCE}
+STR_7626    :To have at least {COMMA32} species living in enclosures at the end of {MONTHYEAR_SENTENCE}
+STR_7627    :To have at least {COMMA32} animals living in enclosures and an average animal welfare of at least {COMMA32}% at the end of {MONTHYEAR_SENTENCE}

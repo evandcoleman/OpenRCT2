@@ -17,6 +17,7 @@
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectFactory.h"
 #include "../object/ObjectManager.h"
+#include "../scenario/Scenario.h"
 #include "../scripting/ScriptEntityBindings.h"
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
@@ -29,6 +30,7 @@
 #include "object/AnimalObject.h"
 #include "guest/GuestFear.h"
 #include "park/ZooParkChunk.h"
+#include "scenario/ZooObjectives.h"
 #include "scripting/ScAnimal.hpp"
 #include "staff/ZookeeperStaffType.h"
 #include "welfare/DungLevel.h"
@@ -229,6 +231,21 @@ namespace OpenRCT2::Zoo
     void ZooModule::registerResearch(Sim::ResearchRegistry& research)
     {
         research.add(_research);
+    }
+
+    std::optional<Scenario::ObjectiveStatus> ZooModule::checkObjective(
+        const Scenario::Objective& objective, const Park::ParkData&, const GameState_t& gameState) const
+    {
+        const auto spec = ZooObjectiveFromObjective(objective);
+        if (!spec.has_value())
+            return std::nullopt;
+        return EvaluateZooObjective(
+            *spec, CollectZooObjectiveFacts(gameState), gameState.date.GetMonthsElapsed(), AllowEarlyCompletion());
+    }
+
+    bool ZooModule::formatObjective(const Scenario::Objective& objective, Formatter& ft) const
+    {
+        return FormatZooObjective(objective, ft);
     }
 
     Sim::AttractionContribution ZooModule::attractionContribution(const GameState_t& gameState) const

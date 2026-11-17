@@ -16,6 +16,7 @@
 #include "research/AnimalResearch.h"
 
 #include <functional>
+#include <optional>
 #include <string_view>
 
 namespace OpenRCT2::Zoo
@@ -61,6 +62,9 @@ namespace OpenRCT2::Zoo
         void registerAttractions(Sim::AttractionRegistry& attractions) override;
         // Species as research items (D-1704).
         void registerResearch(Sim::ResearchRegistry& research) override;
+        [[nodiscard]] std::optional<Scenario::ObjectiveStatus> checkObjective(
+            const Scenario::Objective& objective, const Park::ParkData& park, const GameState_t& gameState) const override;
+        bool formatObjective(const Scenario::Objective& objective, Formatter& ft) const override;
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
 
     private:

@@ -1841,6 +1841,10 @@ enum : StringId
     STR_ZOO_NEWS_NEW_SPECIES = 7622,
     STR_ZOO_RESEARCH_CATEGORY_ANIMALS = 7623,
     STR_ZOO_RESEARCH_NEW_ANIMALS = 7624,
+    // M7 zoo objectives (D-1707).
+    STR_ZOO_OBJECTIVE_ANIMALS_BY = 7625,
+    STR_ZOO_OBJECTIVE_SPECIES_BY = 7626,
+    STR_ZOO_OBJECTIVE_WELFARE_BY = 7627,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

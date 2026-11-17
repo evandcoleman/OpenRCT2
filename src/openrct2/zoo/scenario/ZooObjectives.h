@@ -1,0 +1,79 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../../scenario/ScenarioObjective.h"
+
+#include <cstdint>
+#include <optional>
+
+namespace OpenRCT2
+{
+    class Formatter;
+    struct GameState_t;
+} // namespace OpenRCT2
+
+/**
+ * The zoo's scenario objectives (D-1706, D-1707), stored as ObjectiveType::module: the kind and
+ * a small argument in the low bytes of Currency, the target count in NumGuests, the deadline year
+ * in Year. Timing copies upstream's "guests by": decided at the end of October of `Year`, or as soon
+ * as it is met when early completion is allowed.
+ */
+namespace OpenRCT2::Zoo
+{
+    enum class ZooObjectiveKind : uint8_t
+    {
+        none = 0,
+        // At least `target` animals living in enclosures.
+        animalsBy = 1,
+        // At least `target` species with an animal living in an enclosure.
+        speciesCount = 2,
+        // At least `target` animals living in enclosures, and mean welfare over every animal at least
+        // `welfare` (escaped animals count as 0).
+        avgWelfareBy = 3,
+    };
+
+    struct ZooObjectiveSpec
+    {
+        ZooObjectiveKind kind{};
+        uint8_t year{};
+        uint16_t target{};
+        uint8_t welfare{}; // avgWelfareBy only, 0-255
+
+        bool operator==(const ZooObjectiveSpec&) const = default;
+    };
+
+    // What the objectives look at, taken from the animals.
+    struct ZooObjectiveFacts
+    {
+        uint32_t animals{};
+        uint32_t housedAnimals{};
+        uint32_t speciesHoused{};
+        // Housed animals' welfare; escaped ones add 0.
+        uint64_t welfareSum{};
+
+        bool operator==(const ZooObjectiveFacts&) const = default;
+    };
+
+    [[nodiscard]] Scenario::Objective MakeZooObjective(const ZooObjectiveSpec& spec);
+    // nullopt when the objective is not one of the zoo's.
+    [[nodiscard]] std::optional<ZooObjectiveSpec> ZooObjectiveFromObjective(const Scenario::Objective& objective);
+
+    [[nodiscard]] ZooObjectiveFacts CollectZooObjectiveFacts(const GameState_t& gameState);
+
+    [[nodiscard]] bool IsZooObjectiveMet(const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts);
+
+    // Pure: no state, no RNG.
+    [[nodiscard]] Scenario::ObjectiveStatus EvaluateZooObjective(
+        const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts, uint32_t monthsElapsed, bool allowEarlyCompletion);
+
+    // Adds the objective's description string and its arguments; false when it is not the zoo's.
+    bool FormatZooObjective(const Scenario::Objective& objective, Formatter& ft);
+} // namespace OpenRCT2::Zoo
