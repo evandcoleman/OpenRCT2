@@ -62,7 +62,9 @@ add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)
 target_link_libraries(OpenRCT2Tests GTest::gtest GTest::gtest_main libopenrct2)
 target_include_directories(OpenRCT2Tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 # Zoo tests read committed art-pipeline output straight from the source tree.
-target_compile_definitions(OpenRCT2Tests PRIVATE ZOO_SOURCE_DATA_DIR="${CMAKE_SOURCE_DIR}/data/zoo")
+target_compile_definitions(
+    OpenRCT2Tests PRIVATE ZOO_SOURCE_DATA_DIR="${CMAKE_SOURCE_DIR}/data/zoo"
+    ZOO_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/testdata/zoo")
 set_target_properties(OpenRCT2Tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 gtest_discover_tests(OpenRCT2Tests
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}

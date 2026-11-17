@@ -12,7 +12,6 @@
 // (tools/zoo-art/export_sprite_truth.py), within 1 px. Absolute: nothing here compares a
 // sprite with another sprite.
 
-#include "../TestData.h"
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
@@ -133,9 +132,9 @@ class ZooSpriteAnchor : public ZooTestFixture
 
 TEST_F(ZooSpriteAnchor, CapybaraFeetMatchGeometryAtEntityPosition)
 {
-    const auto truth = Json::ReadFromFile(
-        TestData::GetBasePath() + "/zoo/sprite-truth/" + std::string(kCapybaraObjectId) + ".json");
-    const auto& images = truth["images"];
+    const auto truth = Json::ReadFromFile(SpriteTruthPath(kCapybaraObjectId));
+    ASSERT_TRUE(truth.contains("images"));
+    const auto& images = truth.at("images");
 
     auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(kCapybaraObjectId), true);
     ASSERT_NE(object, nullptr);

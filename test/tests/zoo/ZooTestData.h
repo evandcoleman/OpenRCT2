@@ -15,6 +15,9 @@
 #ifndef ZOO_SOURCE_DATA_DIR
     #error "ZOO_SOURCE_DATA_DIR must point at the repository's data/zoo directory"
 #endif
+#ifndef ZOO_TEST_DATA_DIR
+    #error "ZOO_TEST_DATA_DIR must point at test/tests/testdata/zoo"
+#endif
 
 namespace OpenRCT2::ZooTest
 {
@@ -24,5 +27,11 @@ namespace OpenRCT2::ZooTest
     inline std::string CommittedObjectJsonPath(std::string_view objectId)
     {
         return std::string(ZOO_SOURCE_DATA_DIR) + "/objects/" + std::string(objectId) + "/object.json";
+    }
+
+    // Geometry truth exported by tools/zoo-art for an animal's sprites (absolute: any cwd works).
+    inline std::string SpriteTruthPath(std::string_view objectId)
+    {
+        return std::string(ZOO_TEST_DATA_DIR) + "/sprite-truth/" + std::string(objectId) + ".json";
     }
 } // namespace OpenRCT2::ZooTest
