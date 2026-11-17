@@ -167,7 +167,7 @@ export ZOO_USER_DATA_PATH="$PWD/build/zoo-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="
 
 # The M1 sign-off image: m1-capybara after 10 days, real zookeeper (section 7).
 build/openrct2-cli zoo-sim scripted:m1-capybara --days 10 --seed 1 --save-park "$SCRATCH/m1.park" --out /dev/null
-build/openrct2-cli screenshot "$SCRATCH/m1.park" docs/zoo/screenshots/m1-capybara.png 960 640 424 528 0 0 0
+build/openrct2-cli screenshot "$SCRATCH/m1.park" docs/zoo/screenshots/m1-capybara.png 960 640 432 528 112 0 0
 
 # The demo zoo.
 build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000

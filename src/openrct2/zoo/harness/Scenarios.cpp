@@ -28,6 +28,8 @@ namespace OpenRCT2::Zoo
         constexpr TileCoordsXY kPenMin{ 11, 14 };
         constexpr TileCoordsXY kPenMax{ 15, 18 };
         constexpr int32_t kAnimalRow = 16;
+        // The zoo's own fence: it carries its images, so it also draws under ZOO_NO_RCT2.
+        constexpr std::string_view kM1FenceObject = "zoo.wall.fence_wood";
 
         /**
          * PLAN 7 step 13: a 32x32 flat park. Guests spawn at (1,16) outside the park, enter at
@@ -48,7 +50,7 @@ namespace OpenRCT2::Zoo
                 .pathLine({ 16, 13 }, { 16, 19 })
                 .pathLine({ 16, 19 }, { 10, 19 })
                 .pathLine({ 10, 19 }, { 10, 13 })
-                .fenceRect(kPenMin, kPenMax);
+                .fenceRect(kPenMin, kPenMax, kM1FenceObject);
             // Row by row from the middle row, wrapping round the pen (tiles may hold several animals).
             const auto penWidth = kPenMax.x - kPenMin.x + 1;
             const auto penHeight = kPenMax.y - kPenMin.y + 1;
