@@ -41,6 +41,8 @@
 #include <openrct2/windows/Intent.h>
 #include <openrct2/world/MapSelection.h>
 
+#include "../zoo/ZooUiStringIds.h"
+
 namespace OpenRCT2::Ui::Windows
 {
     static constexpr StringId kWindowTitle = kStringIdNone;
@@ -887,7 +889,7 @@ namespace OpenRCT2::Ui::Windows
                     // Security guards don't have an options screen.
                     break;
                 case StaffType::zookeeper:
-                    // Zoo fork: zookeeper options and stats come with the M2 staff window.
+                    // Zoo fork: zookeepers have no orders (the options tab is disabled).
                     break;
                 case StaffType::count:
                     break;
@@ -994,6 +996,10 @@ namespace OpenRCT2::Ui::Windows
                     drawText(rt, screenCoords, STR_STAFF_STAT_GUESTS_ENTERTAINED, ft);
                     break;
                 case StaffType::zookeeper:
+                    ft = Formatter();
+                    ft.Add<uint32_t>(staff->staffAnimalsFed);
+                    drawText(rt, screenCoords, STR_ZOO_STAFF_STAT_FEEDS, ft);
+                    break;
                 case StaffType::count:
                     break;
             }
@@ -1035,7 +1041,8 @@ namespace OpenRCT2::Ui::Windows
                 setWidgetDisabled(widgetIndex, false);
             }
 
-            if (staff->assignedStaffType == StaffType::security)
+            // Security guards and (zoo fork) zookeepers have no orders to set.
+            if (staff->assignedStaffType == StaffType::security || staff->assignedStaffType == StaffType::zookeeper)
             {
                 setWidgetDisabled(WIDX_TAB_2, true);
             }
