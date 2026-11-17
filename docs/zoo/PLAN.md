@@ -1,0 +1,686 @@
+# Zoo Fork — Design & Implementation Plan
+
+Status: draft for owner review (2026-11-16). Companion docs: `docs/zoo/ARCHITECTURE.md` (codebase map),
+`docs/zoo/DECISIONS.md` (decision log, `D-1xx` entries referenced below).
+
+Scope: turn this OpenRCT2 hard fork into a zoo tycoon game in which animals live in fenced enclosures,
+guests on adjacent paths view them, and zookeepers care for them, while keeping a reusable
+park-sim core for later forks (water park, ski resort).
+
+---
+
+## 0. Facts verified in source that this plan depends on
+
+Read from source on 2026-11-16, at `b15d6b8d0c`:
+
+| Claim | Where | Consequence |
+|---|---|---|
+| `union Entity_t { uint8_t pad00[0x200]; EntityBase base; }`, `kMaxEntities = 65535`, `kMaxMiscEntities = 6400` | `entity/EntityRegistry.h:25-39` | Animal struct ≤ 512 B, POD-style. Each `EntityType` has its own list. "Misc" only describes which types count toward the 6400 cap. |
+| `EntityType` ends `…, balloon, duck, count` | `entity/EntityBase.h:11` | Append `animal` before `count`. |
+| `Guest` and `Staff` have `static_assert(sizeof(...) <= 512)` | `Guest.h:454`, `Staff.h:142` | Any new `Guest` field must stay under the limit. D-106 avoids adding one. |
+| Ride-watching is triggered from `Guest::updateWalking` after `PATHING_DESTINATION_REACHED` and **gated by `happiness >= 120`, `nausea <= 140`, `toilet <= 140`**, with a 2849/65536 (≈4 %) chance per waypoint | `Guest.cpp:~5496-5615` | The zoo hook goes *before* the happiness gate (D-107). |
+| `GuestFindRideToLookAt` returns false if a wall on the viewing edge (on either tile) is **not** `WallSceneryFlag2::isTransparent` at guest eye height | `Guest.cpp:6414-6480` | Zoo fences must be `"isTransparent": true` to be seen through (D-120). |
+| `Guest::updateWatching` plays animations and returns the guest to walking. **It never changes happiness.** (ARCHITECTURE.md §2 says it "nudges happiness"; that is wrong.) | `Guest.cpp:5815-5903` | We add the happiness effect ourselves when a guest finishes watching an enclosure. |
+| Watching state packs `edge \| position<<2` into `var37` and sets `currentRide` / `currentSeat` (bit0 = new ride, bit1 = tall). Positions come from `kWatchingPositionOffsets` | `Guest.cpp:153, 5596-5612` | We reuse the edge/position machinery and mark an attraction view with a spare `currentSeat` bit. |
+| Tick order: `DateUpdate, ScenarioUpdate, Weather, MapUpdateTiles, MapUpdatePathWideFlags, PeepUpdateAll, VehicleUpdateAll, updateAllMiscEntities, Ride::updateAll, Park::Update, ResearchUpdate, RideRating::UpdateAll, …` | `GameState.cpp:307-335` | The module tick hook goes after `updateAllMiscEntities()`. |
+| `kTicksPerMonth = 0x10000` and month ticks advance by 4 per tick, so one month is 16384 ticks; day = `(monthTicks * daysInMonth) >> 16` | `Date.h:15`, `Date.cpp:18,62` | A day is about 528 to 546 ticks. The harness counts day boundaries, not a fixed tick count. |
+| `kParkFileCurrentVersion = 63`, `kParkFileMinVersion = 57`. Chunk ids 0x01…0x39 and 0x80 are used, so 0x40 is free | `park/ParkFile.h:22-25`, `ParkFile.cpp:79-104` | Add the zoo chunk at 0x40 and bump the version (D-112). |
+| Entities chunk uses the explicit type lists `ReadEntitiesOfTypes<Vehicle, …, Duck>` / `WriteEntitiesOfTypes<…>` | `ParkFile.cpp:2829-2843` | Append `Animal`. |
+| `StaffType { handyman, mechanic, security, entertainer, count }`, and `AnimationPeepType` = `guest` + the staff types | `Staff.h:31`, `PeepAnimations.h:28-35` | Append `zookeeper` to both. |
+| Peep image index = `baseImage + direction + frame*4`, where direction = imageDirection>>3 (0–3). Duck uses the same layout (`SPR_DUCK + offset*4 + direction/8`) | `Paint.Peep.cpp:33-39`, `Duck.cpp:285` | Animal image tables use **frame-major, direction-minor** ordering. |
+| Sprite bounds are inferred by drawing all frames into a 200×200 bitmap centred on the anchor (`inferMaxAnimationDimensions`), and bounds are `uint8_t` | `PeepAnimations.cpp:284` | Single-image animal sprites must fit within ±100 px of the anchor. Larger animals need a composite (M5). |
+| Projection `screen = (ry − rx, ((rx + ry) >> 1) − z)` | `Viewport.cpp:1919-1924` | One world unit is 1 px horizontally per axis and 1 px vertically per z unit. A tile (32 units) is 64 px wide. `kCoordsZStep = 8`. |
+| PNG image-table entries accept `path, x, y, srcX, srcY, srcWidth, srcHeight, palette, format, zoom` | `drawing/ImageImporter.cpp:443-460` | The art pipeline writes `x` and `y` = −anchor pixel. |
+| `EntityTweener` only tweens `Guest`, `Staff` and `Vehicle` | `EntityTweener.cpp:83-91` | Add `Animal`, otherwise animals visibly step at 40 Hz. |
+| `simulate <park> <ticks>` exists and the root sub-command table is `kRootCommands` | `command_line/SimulateCommands.cpp`, `RootCommands.cpp:143-149` | Add `zoo-sim` as a sibling sub-command. |
+| Wall JSON flags2 has `isTransparent` and `isAnimated`. Bits 5–7 of `WallSceneryFlag2` are free, while `WallSceneryFlag` (8 bits) is full | `WallSceneryEntry.h:20-40`, `WallObject.cpp:121-144` | A future `isAnimalBarrier` flag goes in flags2 (M5). |
+| Blender 5.2.1 LTS installed at `/Applications/Blender.app` | local | Art pipeline target. |
+
+---
+
+## 1. Core design
+
+### 1.1 Module layout
+
+```
+src/openrct2/sim/            generic park-sim seams (no zoo knowledge)
+  SimModule.h                ISimModule, SimModuleRegistry, ModuleStateStore
+  Attraction.h               AttractionKind, AttractionRef, IAttractionProvider, AttractionRegistry
+src/openrct2/peep/GuestViewing.{h,cpp}   core: guest "view an attraction from a path" behaviour
+src/openrct2/zoo/            all zoo-specific code
+  ZooModule.{h,cpp}          implements ISimModule; owns ZooState; registers providers/listeners/chunk
+  ZooIdentifiers.h           EnclosureId (TIdentifier<uint16_t, …>)
+  ZooState.{h,cpp}           EnclosureRegistry + zoo-level counters (lives in ModuleStateStore)
+  enclosure/                 EnclosureDetector (pure), EnclosureMapView (adapter), EnclosureRegistry
+  entity/Animal.{h,cpp}      Animal entity (EntityType::animal)
+  object/AnimalObject.{h,cpp}
+  staff/ZookeeperBehaviour.{h,cpp}
+  guest/EnclosureAttractionProvider.{h,cpp}
+  paint/Paint.Animal.{h,cpp}
+  actions/Animal{Place,Remove}Action.{h,cpp}
+  park/ZooParkChunk.{h,cpp}
+  harness/{ScriptedParkBuilder,ZooSim,ZooSimStats}.{h,cpp}
+src/openrct2/command_line/ZooSimCommands.cpp
+test/tests/zoo/*.cpp
+data/zoo/objects/<id>/object.json + images/   repo-committed open objects (no $RCT2/$G1)
+tools/zoo-art/               Blender + verification + packaging scripts
+art/zoo/                     .blend sources, concept art, licences
+```
+
+Rule: `zoo/` may include core headers, and core may include only `sim/` headers. M1 has three
+exceptions, all removed in M3: the `EntityType`, `StaffType`, `PeepState` and `ObjectType` enum
+appends, and the switch-site cases that name `Animal`/zookeeper (D-110).
+
+### 1.2 Enclosures (first-class, not a fake Ride; D-101)
+
+- An **enclosure** is a set of tiles closed off by barrier edges, plus metadata:
+  `EnclosureId id; std::vector<TileCoordsXY> tiles (sorted); std::vector<ViewEdge> viewEdges;
+  ViewEdge feedPoint; uint16_t foodStock; stats {views, satisfactionSum}; std::string name`.
+  It is an ordinary C++ object inside `ZooState::enclosures` and is not an entity, so the 512 B
+  limit does not apply.
+- `ViewEdge = {TileCoordsXYZ pathTile; Direction edge}`: a footpath tile outside the enclosure whose
+  `edge` touches an enclosure tile across a barrier. These are both the guest viewing spots and the
+  keeper feeding spots.
+- **Existence (D-102):** enclosures are not auto-created for every fenced region. One is created when
+  `AnimalPlaceAction` puts the first animal into an enclosed region, and is dissolved by a recompute
+  that finds its region open or empty of animals. This avoids phantom enclosures around fenced
+  gardens.
+- **Detector (D-103):** `DetectRegion(const IEnclosureMapView&, TileCoordsXY seed, DetectorOptions)
+  → RegionResult{bool enclosed; Reason reason; tiles; viewEdges}`. It does a BFS over tiles. A step
+  from tile A to neighbour B in direction d is **blocked** iff `view.edgeBlocked(A, d)`, which is true
+  when A has a barrier wall with direction d, **or** B has one with direction `DirectionReverse(d)`,
+  and that wall's `[baseZ, clearanceZ)` overlaps the ground band
+  `[min(surfA, surfB), max(surfA, surfB) + kAnimalClearance)`. The barrier predicate is injected:
+  in M1 any non-door wall is a barrier, and in M5 it becomes per-species fence strength. The region
+  is **not enclosed** if the BFS reaches a map edge or a tile outside the park, a tile with a
+  footpath, track or entrance element (`Reason::pathInside` etc.), or exceeds
+  `DetectorOptions::maxTiles` (default 1024). The map view is an interface, so the detector is a
+  pure function that unit tests drive with a fake grid and no game context.
+- **Recompute:** the `ZooModule` subscribes to a new core post-execute action listener
+  (`GameActions::addExecuteListener`), which runs on every peer for every successful `Execute`, so it
+  is deterministic. Wall, footpath, land, scenery, entrance or track actions mark the zoo dirty.
+  Recompute happens at the start of the next zoo tick and again after load. **Identity (D-104):**
+  each existing enclosure re-seeds the detector from its first tile still holding an animal. On a
+  split, the largest region keeps the id. On a merge, the lowest id survives and absorbs the others'
+  animals. An animal whose region opens becomes `unhoused`. In M1 it idles in place; escape
+  behaviour comes in M4.
+
+### 1.3 Animals (new entity type; D-105)
+
+- `EntityType::animal` is appended before `count`. It has its own entity list, is **not** classified
+  as misc (so it doesn't count toward the 6400 cap), and is updated by `ZooModule::tick` iterating
+  `EntityList<Animal>`. It is never touched by `updateAllMiscEntities`.
+- `struct Animal : EntityBase` (POD, `static_assert(sizeof(Animal) <= 512)`). Fields:
+  `ObjectEntryIndex speciesIndex; EnclosureId enclosure; AnimalState state; uint8_t subState;
+  AnimalAnim anim; uint8_t frame, frameTimer; CoordsXY destination; uint16_t stateTimer;
+  uint8_t fullness, thirst, space, enrichment, welfare; uint8_t flags; uint32_t birthDate;
+  uint16_t nameIndex`. That is about 40 B on top of `EntityBase`, leaving room for M4/M9 fields.
+- States (M1): `roaming` (walk to a random enclosure tile), `idle` (stand for `stateTimer` ticks),
+  `goingToFood` (walk to the enclosure tile across `feedPoint.edge`), `eating`, `unhoused`. Animals
+  move sub-tile at the species `walkSpeed`. Before every step they check that the next tile is in the
+  enclosure and that the edge is not blocked. All randomness uses `ScenarioRand()`, and order is list
+  order (determinism).
+- Needs: M1 has **fullness** only (255 = sated). It decays by species `foodDecayPer128Ticks` in a
+  per-animal staggered 128-tick update (same pattern as `tick128UpdateGuest`). In M1,
+  `welfare = fullness`. In M4, welfare becomes a weighted composite of food, water, space,
+  enrichment, health and social.
+- Painting: `Paint.Animal.cpp` mirrors `Paint.Duck.cpp`:
+  `image = baseImage(anim) + frameOffsets[frame]*4 + (imageDirection >> 3)`, drawn with
+  `PaintAddImageAsParent` and a bounding box sized from the species footprint. Add `Animal` to
+  `EntityTweener` so movement is interpolated (no-teleport rule).
+
+### 1.4 Guest viewing (reuses `PeepState::watching`; D-106, D-107, D-108)
+
+- New core file `peep/GuestViewing.cpp` with two entry points, called from two one-line hooks in
+  `Guest.cpp`:
+  1. `GuestTryViewAttraction(Guest&)` is called in `updateWalking` right after the
+     `peepFlags::leavingPark` check and **before** the `happiness < 120` gate, because a zoo should be
+     able to cheer up unhappy guests. Its own gates: not leaving the park, nausea ≤ 140,
+     toilet ≤ 140, not on a level crossing, and a chance of `kViewAttemptChance` per waypoint
+     (default 1/4, tunable in the harness). For each free edge of the current path tile, chosen in
+     `ScenarioRand` rotation order, it asks `AttractionRegistry::findViewable(pathTile, edge)`. On a
+     hit, it reuses the watching set-up: position slot search over `kWatchingPositionOffsets`,
+     `var37 = edge | pos<<2`, `currentRide = RideId::GetNull()`,
+     `currentSeat = kSeatFlagAttraction` (bit 2), `setState(watching)`. The existing scenery thought
+     is **not** inserted. Line of sight across the edge is checked by the provider: the barrier must
+     be transparent, or the edge must have no wall.
+  2. `GuestFinishViewing(Guest&)` is called from `updateWatching` at the point where `timeToStand`
+     reaches 0, if `currentSeat & kSeatFlagAttraction`. It re-resolves the attraction from
+     `(tile, var37 & 3)`, so a fence or enclosure removed mid-view yields no effect, never a stale
+     id. It computes `sat = provider.viewSatisfaction(ref, guest)`, applies
+     `happinessTarget = clamp(happinessTarget + sat)` (the same field `onEnterRide` uses), and calls
+     `provider.onViewed(ref, sat)` for stats.
+- No new `Guest` field is needed. The enclosure is derived from tile+edge, and the marker bit lives
+  in `currentSeat`, which watching already owns and the park file already saves.
+- **Attraction seam:** `sim/Attraction.h`:
+  ```cpp
+  enum class AttractionKind : uint8_t { ride, enclosure /* future: pool, slope */ };
+  struct AttractionRef { AttractionKind kind; uint16_t id; };
+  class IAttractionProvider {
+  public:
+      virtual ~IAttractionProvider() = default;
+      virtual std::optional<AttractionRef> findViewable(const TileCoordsXYZ& pathTile, Direction edge) const = 0;
+      virtual int16_t viewSatisfaction(AttractionRef, const Guest&) const = 0;
+      virtual void onViewed(AttractionRef, int16_t satisfaction) = 0;
+      // M6 adds: appeal(), isOpen(), goalTile(), price() for goal-seeking/choice
+  };
+  ```
+  `AttractionRegistry` holds non-owning providers in registration order and lives on the
+  `SimModuleRegistry`. In M1 only the enclosure provider exists. In M6 a `RideAttractionProvider`
+  adapts `Ride`, and `GuestFindBestRideToGoOn` is generalised to pick across kinds.
+- M1 satisfaction formula (enclosure provider):
+  `sat = animals == 0 ? 0 : (appeal * (welfare − kWelfareNeutral)) / kViewScale`, with
+  `kWelfareNeutral = 64` and `kViewScale` chosen so that appeal 60 at welfare 255 gives +30, the
+  same as a toilet visit (`Guest.cpp` shop interact). Welfare below 64 gives a small negative
+  value, so sad animals upset guests. `welfare` is the enclosure mean.
+
+### 1.5 Zookeepers (D-111)
+
+- `StaffType::zookeeper` and `AnimationPeepType::zookeeper` are appended. Each gets a wage in
+  `GetStaffWage`, a default colour, hire validation, and a `peep_animations` object
+  (`zoo.peep_animations.zookeeper`, Blender placeholder).
+- Behaviour in `zoo/staff/ZookeeperBehaviour.cpp`, called from the `Staff::doPathFinding` switch and a
+  new appended `PeepState::feedingAnimals`:
+  - When idle, every 128 ticks (staggered), the keeper picks the nearest enclosure in its patrol area
+    with `foodStock < animalCount`, breaking ties by `EnclosureId`. It sets the pathfind goal to that
+    enclosure's `feedPoint.pathTile`, following the mechanic "head to ride" pattern
+    (`Staff::doMechanicPathFinding`, `Staff::updateAnswering`).
+  - On arrival it faces `feedPoint.edge`, enters `feedingAnimals`, and plays the feed animation (the
+    `staffWatering` animation slot with new sprites, so the fixed `PeepAnimations::animations[37]`
+    table is unchanged) for `kFeedTicks`. Then it sets `foodStock += kRationsPerAnimal *
+    animalCount` and returns to patrol.
+  - **M1 feeds over the fence:** keepers never enter enclosures, so M1 needs no gates and no keeper
+    walking off-path. Gates (door walls) and in-enclosure tasks (cleaning, vet) come in M5.
+- Animals eat from the feed point: an animal with `fullness < kHungryThreshold` and `foodStock > 0`
+  walks to the enclosure tile across `feedPoint.edge`, plays `eat`, then `fullness += kMealSize` and
+  `foodStock -= 1`.
+
+### 1.6 Generic core seams (what the park-sim core gains)
+
+| Seam | When | Shape |
+|---|---|---|
+| Tick hook + module state | M1 | `ISimModule { id(); onTick(GameState_t&); onReset(GameState_t&); onPostLoad(GameState_t&); readWriteChunk(OrcaStream&, GameState_t&) }`. `SimModuleRegistry` is passed into `Context` (DI) and called from `GameState::tick` after `updateAllMiscEntities()`. `GameState_t::modules` is a `ModuleStateStore` (type-indexed `unique_ptr<IModuleState>`), reset by `gameStateInitAll` and load. |
+| Post-execute action listener | M1 | `GameActions::addExecuteListener(std::function<void(const GameAction&, const Result&)>)`, invoked in `GameActionRunner` after a successful `Execute` on every peer. |
+| Module park-file chunk | M1 | `ParkFile` iterates registered modules after the core chunks and calls `readWriteChunk` with the module's chunk id (zoo = 0x40). |
+| Attraction interface | M1 (viewing), M6 (choice) | §1.4. |
+| Entity-type descriptor registry | M3 | Replaces the six `EntityType` switches (ARCHITECTURE §14.1). Ports Duck first, then Animal. |
+| Staff-type descriptor table | M3 | Replaces `switch (assignedStaffType)` sites (ARCHITECTURE §14.3). The zookeeper becomes a table row. |
+| Module action registration | M3 | `registerActions(GameActionRegistry&)` per module, so core stops including zoo action headers. |
+
+---
+
+## 2. Reuse vs replace
+
+| Subsystem | Verdict | Notes |
+|---|---|---|
+| Guests (`Guest`, motives, thoughts, footpath pathfinding, spending) | **Reuse + hook** | Two hook lines in `Guest.cpp` and the new `peep/GuestViewing.cpp`. New `PeepThoughtType`s (e.g. "animals look happy/sad") come in M4. |
+| Staff | **Extend** | Zookeeper type appended in M1. The staff-type table refactor comes in M3. Handyman, mechanic and security stay. Entertainers stay but can be hidden (§3). |
+| Entity registry | **Extend** | `EntityType::animal` in M1, descriptor registry in M3. |
+| Finances | **Reuse + extend** | Admission, loans, wages and marketing as-is. M4 appends `ExpenditureType::animalFeed` and `animalPurchase` and adds finance window columns. |
+| Research | **Extend (M7)** | New `Research::EntryType::animal` plus categories. Ride categories are hidden in M8. |
+| Scenarios / objectives / awards | **Extend (M7)** | New objectives (`animalsBy`, `speciesCount`, `avgWelfareBy`), zoo awards. Ride objectives are hidden in M8. |
+| UI (`openrct2-ui`) | **Reuse framework, add windows (M2/M6)** | Animal placement tool, enclosure window, animal window, zookeeper in the staff list. Ride windows are hidden later. |
+| Rides | **Keep code, hide later (M8)** | Not deleted. Saves with rides still load and run. Guests still ride them if present. |
+| Objects | **Extend** | `ObjectType::animal` in M1. Zoo walls are plain `walls` objects with `isTransparent`. JSON/`.parkobj` only, no `$RCT2`/`$G1`. |
+| Paint | **Extend** | `Paint.Animal.cpp`. Large animals need composite images in M5. |
+| Save format | **Extend** | `Animal` in the entities chunk, new zoo chunk 0x40 with its own schema version, core `kParkFileCurrentVersion` 63 → 64 and `kParkFileMinVersion` → 64 (D-112). |
+| Network / replays | **Keep deterministic** | Everything goes through actions and `ScenarioRand`. Not tested as a feature until M8. `GameStateSnapshots` gets the Animal case in M1 so desync tooling keeps working. |
+| Scripting | **Extend (M3)** | `ScAnimal`, zoo actions are scriptable for free via the action visitor, and the `"animal"` entity type name is added in M1. |
+| Headless/CLI | **Extend** | `zoo-sim` sub-command (§4). |
+
+---
+
+## 3. Proposed removals / disablements (nothing deleted now)
+
+| Item | How (when) | Why keep the code |
+|---|---|---|
+| Ride construction UI (track builder, ride/shop picker) | Hide toolbar entries behind `ZooFeatureFlags::ridesEnabled` (M8) | Shops/stalls are reused, so only "thrill/gentle/coaster/water/transport" categories get hidden. |
+| Ride research categories | Filter out of the research list (M8) | Same flag. |
+| Ride-based objectives (`tenRollercoasters`, `finishFiveRollercoasters`, `buildTheBest`, `monthlyRideIncome`, `tenRollercoastersLength`) | Hide in the objective editor (M7/M8) | Old scenarios still evaluate. |
+| Ride-based awards (best coasters, etc.) | Exclude from award rotation (M7) | — |
+| Track designs manager / track designer / `track` CLI | Hide from title menu and CLI help (M8) | — |
+| Mechanics | Keep hireable only while rides exist (M8) | They become relevant again if rides return. |
+| Entertainers | Keep (zoo mascots) | — |
+| RCT1/RCT2 importers (S4/S6/TD4/TD6), `set-rct2`, Steam/GOG RCT2 detection | Compile-time `ZOO_LEGACY_IMPORT=OFF` default (M8) | Upstream tests need them; zoo builds don't. |
+| Legacy `.DAT` object loading, `$RCT2`/`$G1`/`$CSG` image refs | Off once open base objects exist (depends on the parallel no-RCT2 task) | — |
+| RCT title sequences, scenario packs, intro | Replace with zoo title/scenarios (M7/M10) | — |
+| Ride music objects, vehicle sounds | Leave, unused | — |
+| Ducks, jumping fountains | Keep (park decor) | — |
+
+---
+
+## 4. Test loop — headless zoo harness
+
+### 4.1 Shape
+
+- Library: `zoo/harness/ZooSim.{h,cpp}` provides
+  `ZooSimResult RunZooSim(IContext&, const ZooSimConfig&)` and `json_t ZooSimStatsToJson(const ZooSimResult&)`.
+  The CLI and gtest both call it in-process. No subprocess.
+- `ZooSimConfig { ParkSource source; uint32_t days; uint64_t seed; uint32_t sampleEveryDays = 1;
+  std::optional<fs::path> savePark; Overrides overrides /* e.g. viewAttemptChance */ }`, where
+  `ParkSource` is either a `.park` path or `scripted:<name>`.
+- CLI (new `command_line/ZooSimCommands.cpp`, registered in `kRootCommands` next to `simulate`):
+  ```
+  openrct2-cli zoo-sim <park.park | scripted:<name>> --days N [--seed S] [--sample-every D]
+                       [--out stats.json] [--save-park out.park] [--set key=value]...
+  openrct2-cli zoo-sim --list-scenarios
+  ```
+  Exit codes: 0 = ok, 1 = load/run error, 2 = invariant violation (when `--check` is set).
+- **Scripted parks** (`zoo/harness/ScriptedParkBuilder`) build everything through game actions, so
+  the same code paths as play are exercised. Steps: `gameStateInitAll(mapSize)`, flatten and own
+  land, place a park entrance, footpaths, fences, animals, staff, set the entrance fee, open the park.
+  Scenarios are named C++ functions in a registry, e.g. `m1-capybara` and `m1-control` (identical
+  but with no animals). Builders use **only repo-committed open objects** from `data/zoo/objects/`
+  plus whatever base objects the parallel no-RCT2 task commits (terrain, footpath, park entrance,
+  guest animations, peep names). If that task is late, M1 step 1 commits stub base objects with
+  1×1 transparent PNGs under `test/tests/testdata/zoo/objects/`. No RCT2 data is required at any
+  point, and `.park` fixtures used in tests are themselves produced by `--save-park` from scripted
+  builders.
+
+### 4.2 Determinism
+
+- After the park is built or loaded: `ScenarioRandSeed(splitmix(seed), splitmix(seed+1))`,
+  `gGameSpeed = 1`, network mode `none`, headless + no graphics. Saved RNG state in a loaded park is
+  overridden, so `--seed` fully determines the run.
+- Days: tick `gameStateUpdateLogic()` until `N` day-boundary transitions (day index changes) have
+  happened. `meta.ticks` is recorded.
+- JSON is written with sorted keys and fixed formatting. Floats (`avgHappiness`, means) are rounded
+  to 2 dp. Integer sim state is the source of truth.
+
+### 4.3 Stats JSON (schema v1)
+
+```json
+{
+  "schemaVersion": 1,
+  "meta": { "park": "scripted:m1-capybara", "seed": 1, "days": 30, "ticks": 15856, "build": "<git sha>" },
+  "final": {
+    "date": { "year": 1, "month": 3, "day": 30 },
+    "guestsInPark": 87, "avgHappiness": 171.4, "cash": 1234500, "parkRating": 612,
+    "animals":    [ { "id": 12, "species": "zoo.animal.capybara", "enclosure": 0, "state": "idle",
+                      "fullness": 201, "welfare": 201, "needs": { "food": 201 } } ],
+    "enclosures": [ { "id": 0, "tiles": 25, "animals": 3, "foodStock": 4, "views": 412,
+                      "avgViewSatisfaction": 27.8, "avgWelfare": 198.0 } ],
+    "staff":      [ { "id": 40, "type": "zookeeper", "feedsCompleted": 18 } ]
+  },
+  "daily": [ { "day": 1, "guestsInPark": 3, "avgHappiness": 128.0, "cash": 1000000, "parkRating": 500,
+               "minAnimalFullness": 255, "views": 0 } ]
+}
+```
+Money is raw `money64` (no formatting). `needs` gains `water/space/enrichment` in M4 without a
+schema bump, because readers must ignore unknown keys. Renames or removals bump `schemaVersion`.
+
+### 4.4 gtest integration and golden policy (D-114)
+
+`test/tests/zoo/ZooSimTests.cpp` (fixture creates a headless context, as `PlayTests.cpp` does):
+
+1. **Determinism (exact):** run `m1-capybara` for 10 days twice with seed 1 → byte-identical JSON.
+   Run once with seed 2 → different. This guards the network/replay property.
+2. **Invariants (directional, the real acceptance):**
+   - `avgHappiness(m1-capybara) − avgHappiness(m1-control) ≥ 8` at day 30 (seed 1).
+   - With a keeper: `minAnimalFullness > 0` on every day. Without a keeper (`--set keepers=0`):
+     fullness reaches 0 before day `ceil(255 / dailyDecay) + 1`.
+   - `enclosures[0].views > 0`, and every animal position over the run was inside its enclosure
+     (tracked by a per-tick trace hook in the harness, `ZooSimConfig::traceSink`).
+3. **Golden envelope:** `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json` compared with
+   these tolerances: `guestsInPark` ±5 % (min ±2), `avgHappiness` ±4.0, `cash` ±2 %,
+   `parkRating` ±25, per-animal `welfare` ±16, enclosure `views` ±10 %, `foodStock` ±2, and exact
+   structural match (same ids, species, counts). Tolerances absorb harmless retuning. Anything
+   outside fails with a per-field diff. Regenerate with
+   `openrct2-cli zoo-sim scripted:m1-capybara --days 30 --seed 1 --out <golden>`. The commit must
+   include the JSON diff and a reason line.
+4. Runtime budget: each harness test under 3 s on Dionysus (tiny 32×32 map, ≤ 100 guests). Measure
+   when it is added. A slow test is a defect.
+
+---
+
+## 5. Art pipeline (Blender → .parkobj)
+
+### 5.1 Projection constants (verified against `Translate3DTo2DWithZ`)
+
+- Game: ground axes project to `x → (−1, +½)` and `y → (+1, +½)` px per world unit, and `z → (0, −1)`.
+  A tile (32 units) is a 64×32 px diamond, and one z unit is 1 px.
+- Blender equivalent: **orthographic camera, elevation 30°** (`rotation_euler.x = 60°`), azimuth
+  `45° + 90°·k` for view k ∈ 0..3. With 1 Blender unit (BU) = 1 tile, horizontal scale is
+  `64/√2 ≈ 45.255 px/BU`, so `ortho_scale = W_px · √2 / 64` for a render W px wide. True ortho at
+  30° gives vertical BU→px of `45.255·cos30° = 39.19`, but the game needs 32 px per tile of height.
+  **Scale the model's Z by √(2/3) ≈ 0.8165** (on a parent empty) before rendering (D-115).
+- Calibration test (pipeline step 0, must pass before any asset): render a 1×1×1-tile cube at the
+  origin. Assert that its top face is a 64×32 diamond and its vertical edges are 32 px, with corners
+  within 1 px of the analytic positions.
+
+### 5.2 Scripts (`tools/zoo-art/`)
+
+| Script | Runs as | Does |
+|---|---|---|
+| `render_sprites.py` | `/Applications/Blender.app/Contents/MacOS/Blender -b art/zoo/<asset>.blend -P tools/zoo-art/render_sprites.py -- --spec art/zoo/<asset>.sprite.json --out build/zoo-art/<asset>/` | Sets up the camera per §5.1, renders each animation × frame × view as RGBA PNG (Eevee, no AA on the alpha edge, flat/toon shading), plus a footprint-marker pass per view. Writes `manifest.json` with the analytic anchor pixel of world origin per image. |
+| `verify_sprites.py` | `python3 -I tools/zoo-art/verify_sprites.py build/zoo-art/<asset>/manifest.json` | Absolute checks (§5.4). Exit 1 on failure. |
+| `package_parkobj.py` | `python3 -I tools/zoo-art/package_parkobj.py build/zoo-art/<asset>/ --object art/zoo/<asset>.object.json --out data/zoo/objects/<id>/` | Crops each PNG to its opaque bbox, sets `x = −(anchorX − cropX)` and `y = −(anchorY − cropY)`, writes `images/*.png` and the `images` array in **frame-major, direction-minor** order, fails on any `$` image reference, and optionally zips to `<id>.parkobj` (`object.json` + `images/`). |
+| `make_all.sh` | shell | Runs the three scripts for every asset in `art/zoo/assets.txt`. |
+
+Sprite spec (`<asset>.sprite.json`): `{ "kind": "animal|peep|wall", "renderSize": [128,128],
+"footprintTiles": [1,1], "animations": { "walk": {"action": "Walk", "frames": 8},
+"idle": {"action": "Idle", "frames": 4}, "eat": {"action": "Eat", "frames": 6} } }`.
+
+### 5.3 Sizes and frame counts
+
+- **Animals (our format):** 4 views × (walk 8 + idle 4 + eat 6) = 72 images per species in M1.
+  The M1 capybara fits in about 40×28 px at zoom 0. Bounds come from `inferMaxAnimationDimensions`
+  semantics (200×200 canvas), so a single image must stay within ±100 px of the anchor. Larger
+  species (M5) split into parts painted as child images.
+- **Peeps (zookeeper):** must provide every animation the zookeeper type requires (the new
+  `availableZookeeperAnimations`: `walking`, `watchRide`, `hanging`, `drowning`, `staffWatering`,
+  the last used as "feed"). Frame counts are data-driven via `frameOffsets`. The M1 placeholder uses
+  walk 8 frames, and 4 frames for the others, which may share images. Size should stay within the
+  usual peep envelope (about 16 px wide, about 30 px tall). Before finalising, check the handyman
+  object in the downloaded objects repo for exact peep conventions. It was not available locally.
+- **Fences (walls objects):** M1 has flat ground only (`isAllowedOnSlope: false`), and the image set
+  follows `WallObject`'s layout for flat walls (2 images: NE/SW-facing and NW/SE-facing). Slopes come
+  in M5.
+- Palette: the engine's `ImageImporter` quantises RGBA PNGs to the game palette at load. Blender
+  output stays RGBA and `palette` is left unset. Recolour masks (remap colours) come in M10.
+
+### 5.4 Verification (absolute, not relative; D-116)
+
+1. **Pipeline (`verify_sprites.py`)**, per image:
+   (a) the footprint-marker pass's diamond corners match the analytic projection of the footprint
+   tile corners at z = 0 relative to the recorded anchor, within 1 px;
+   (b) the animal's lowest opaque pixel row equals the anchor row within 1 px (feet on ground, not
+   floating or sunk), and contact pixels lie inside the projected footprint diamond;
+   (c) per animation, the anchor-relative centroid drifts by ≤ 1 px between frames for idle/eat,
+   and by monotone, bounded steps for walk (no jitter or teleport within a cycle).
+2. **In-engine (`test/tests/zoo/ZooSpriteAnchorTests.cpp`)** loads the committed object, draws each
+   frame with `GfxDrawSpriteSoftware` at a known screen anchor (the same technique as
+   `inferMaxAnimationDimensions`), and asserts (b) against ground truth computed from
+   `Translate3DTo2DWithZ` of the footprint corners. This checks the packaged object as the game reads
+   it, offsets included.
+3. **Rebuild means reimport:** after packaging, `openrct2-cli scan-objects` (or a test-context
+   restart) must run before screenshots, and the object repository index must be newer than the
+   PNGs.
+
+### 5.5 Concept art & textures
+
+Codex produces species concept sheets (side, front, top) and tileable textures (fur, hide, foliage)
+into `art/zoo/concepts/<species>/`. Each file gets a provenance line in `art/zoo/LICENSES.md`. Models
+are built low-poly in Blender against the sheets. Textures are baked to simple albedo, because the
+game palette flattens fine detail. Placeholder art (M1) is primitive geometry (capsules, boxes)
+with flat colours and no Codex step.
+
+---
+
+## 6. Milestones
+
+Prerequisite **M0 (parallel task, not ours):** headless run without RCT2 data, plus open base objects.
+M1 steps 1 and 13 depend on it, and each has a stub fallback.
+
+### M1 — Vertical slice
+- **Scope:** one species (capybara, placeholder art), fence-built enclosure, enclosure detector and
+  registry, Animal entity that roams and has a fullness need, AnimalPlace/Remove actions, zookeeper
+  who feeds over the fence, guests who view from paths and get happier, zoo park-file chunk, the
+  `zoo-sim` harness with golden, and a screenshot.
+- **Files:** §7.
+- **Acceptance:** all `Zoo*` gtests green (determinism, invariants, golden). `zoo-sim
+  scripted:m1-capybara --days 30` shows `avgHappiness` ≥ control + 8 and minimum fullness > 0. A
+  screenshot of the saved park shows animals inside the fence, a keeper at the feed point and
+  guests watching, inspected at native pixels. A windowed or `--save-park` capture over consecutive
+  days shows animals moving without jumps.
+
+### M2 — Playable slice (UI)
+- **Scope:** "Zoo" toolbar button, animal placement tool (species picker, enclosure highlight, error
+  "Area not enclosed"), enclosure window (name, animals, food stock, views, welfare), animal window
+  (needs bars, follow camera), zookeeper in hire list, viewport picking for animals.
+- **Files:** `openrct2-ui/windows/{ZooAnimalPlace,Enclosure,Animal}.cpp`,
+  `openrct2-ui/interface/ViewportInteraction.cpp`, `openrct2-ui/windows/StaffList.cpp`, string
+  entries in `data/language/en-GB.txt`.
+- **Acceptance:** scripted UI-free tests for any new actions. A manual run builds the M1 scenario by
+  hand from a blank park (recorded capture). Screenshots of each window.
+
+### M3 — Core seams
+- **Scope:** entity-type descriptor registry (port Duck, then Animal), staff-type descriptor table
+  (zookeeper becomes a row), module action registration, `ScAnimal` scripting binding. This removes
+  the M1 "core names zoo types" exceptions.
+- **Files:** `entity/EntityBase.cpp`, `EntityRegistry.cpp`, `paint/Paint.Entity.cpp`,
+  `park/ParkFile.cpp`, `GameStateSnapshots.cpp`, `scripting/bindings/entity/*`, `entity/Staff.cpp`,
+  `PatrolArea.cpp`, `management/Award.cpp`, `actions/GameActionRegistry.cpp`.
+- **Acceptance:** zero behaviour change. M1 golden passes unchanged, the full upstream suite passes
+  (including `ReplayTests`), and `grep -r "zoo/" src/openrct2 --include=*.cpp` outside `zoo/`
+  returns only module registration in `Context.cpp`.
+
+### M4 — Needs & welfare
+- **Scope:** water (trough scenery object or water tiles in enclosure), space (tiles per animal vs
+  species requirement), enrichment (scenery tagged `enrichment` inside enclosure), health, a
+  composite welfare score, guest thoughts (animals happy/sad), animal thoughts in the animal window,
+  feed cost (`ExpenditureType::animalFeed`), unhoused animals escaping and guest fear.
+- **Acceptance:** harness invariants per need (removing water → welfare falls below threshold by day
+  N; adding enrichment raises welfare). Golden is re-baselined with a reviewed diff.
+
+### M5 — Multiple species & habitat
+- **Scope:** 4–6 species with habitat preferences (terrain surface, foliage density via small
+  scenery, water), compatibility rules, per-species barrier strength (`WallSceneryFlag2` bit 5
+  `isAnimalBarrier` plus strength property), gates (door walls) and keeper in-enclosure tasks
+  (cleaning dung entities, vet), large-animal composite sprites, sloped fences.
+- **Acceptance:** detector tests for gates. Habitat score tests. Sprite anchor tests for every
+  species. Screenshot per species.
+
+### M6 — Guest choice & zoo rating
+- **Scope:** `RideAttractionProvider`, a generalised best-attraction choice (guests head to
+  enclosures as goals), viewing history via `RideUse`-style per-guest history, favourite animal,
+  zoo rating contribution to `CalculateParkRating`, donation boxes.
+- **Acceptance:** guests with an enclosure goal reach a view edge (trace). Park rating rises with
+  welfare × appeal in the harness.
+
+### M7 — Research, scenarios, awards
+- **Scope:** `Research::EntryType::animal`, zoo objectives (`animalsBy`, `speciesCount`,
+  `avgWelfareBy`), zoo awards, 3 starter scenarios built with `ScriptedParkBuilder` and saved as
+  `.park`.
+- **Acceptance:** each scenario is completable in the harness by a scripted "player" (sequence of
+  actions), and objective evaluation tests pass.
+
+### M8 — Rides off, legacy off
+- **Scope:** `ZooFeatureFlags::ridesEnabled=false` hides ride UI, research and objectives;
+  `ZOO_LEGACY_IMPORT=OFF` build option; zoo title screen.
+- **Acceptance:** no ride construction is reachable in UI (screenshot walk), and rides in old saves
+  still simulate (test).
+
+### M9 — Breeding & lifecycle
+- **Scope:** age, sex, maturity, pregnancy, juveniles (scaled sprites), old age/death, trading
+  animals.
+- **Acceptance:** harness population trajectories within bounds over 3 in-game years, and
+  determinism holds.
+
+### M10 — Art pass
+- **Scope:** final models for all species, recolour masks, zoom-level sprites, zookeeper uniforms,
+  fence variety.
+- **Acceptance:** pipeline verification is green for every asset, plus a native-pixel review of
+  in-game screenshots.
+
+---
+
+## 7. M1 implementation steps (hand to implementers in order)
+
+Common commands (CMake build dir `build/`):
+- Build: `cmake --build build --target OpenRCT2Tests openrct2-cli -j` (wrap in `heavy` on Dionysus
+  for full builds).
+- Zoo tests: `build/OpenRCT2Tests --gtest_filter='Zoo*'` (or `ctest --test-dir build -R Zoo`).
+- Each step: write the named test first, watch it fail, implement, and run the zoo filter. The full
+  suite runs only at the M1 merge gate.
+
+**Step 1 — Scripted park builder + zoo test fixture**
+- Files: `src/openrct2/zoo/harness/ScriptedParkBuilder.{h,cpp}`, `test/tests/zoo/ZooTestFixture.{h,cpp}`,
+  CMake source lists (`src/openrct2/CMakeLists.txt` glob check, `test/tests/CMakeLists.txt`),
+  `test/tests/testdata/zoo/objects/` (stub base objects only if M0 hasn't landed).
+- API: `ScriptedParkBuilder(GameState_t&, IContext&)` with fluent `.map(32,32).flatLand(height)
+  .ownAll().parkEntrance(tile, dir).pathLine(a, b).fenceRect(rect, wallObj).entranceFee(money)
+  .openPark()`. Every mutation goes through a `GameAction` executed via `GameActions::Execute`.
+- Failing test: `ZooScriptedPark.BuildsOpenParkWithPathLoop`: after build, the map is 32×32, path
+  tile count equals the expected count, the park is open, and after 2 in-game days `guestsInPark > 0`.
+- Verify: `build/OpenRCT2Tests --gtest_filter='ZooScriptedPark.*'`.
+
+**Step 2 — Sim module seam (tick hook + module state + action listener)**
+- Files: `src/openrct2/sim/SimModule.{h,cpp}`, `src/openrct2/GameState.{h,cpp}` (call
+  `modules.tick(gameState)` after `updateAllMiscEntities()`, plus `ModuleStateStore` member and
+  reset in `gameStateInitAll`), `src/openrct2/Context.cpp` (owns `SimModuleRegistry`, registers
+  `ZooModule`), `src/openrct2/actions/GameActionRunner.cpp` + `GameAction.h` (`addExecuteListener`),
+  `src/openrct2/zoo/ZooModule.{h,cpp}`, `src/openrct2/zoo/ZooState.{h,cpp}` (stub).
+- Failing tests: `ZooSimModule.TickCalledOncePerGameTickInRegistrationOrder` (two fake modules
+  record call order), `ZooSimModule.StateResetOnNewGame`, `ZooSimModule.ExecuteListenerFiresOnlyOnSuccess`.
+- Verify: `--gtest_filter='ZooSimModule.*'`.
+
+**Step 3 — Enclosure detector (pure)**
+- Files: `src/openrct2/zoo/enclosure/EnclosureDetector.{h,cpp}`, `IEnclosureMapView.h`,
+  `test/tests/zoo/EnclosureDetectorTests.cpp` (fake grid map view, no context).
+- Failing tests (one per behaviour): closed 3×3 ring → enclosed, 9 tiles; one missing edge →
+  `Reason::leak`; wall stored only on the neighbour's reverse edge still blocks; wall above the
+  ground band doesn't block; path tile inside → `Reason::pathInside`; region touching map edge or
+  unowned land → not enclosed; `maxTiles` exceeded → `Reason::tooLarge`; L-shaped region; two
+  regions sharing one fence line are distinct; `viewEdges` lists exactly the outside path tiles
+  facing the fence, in deterministic order.
+- Verify: `--gtest_filter='EnclosureDetector.*'` (target < 50 ms total).
+
+**Step 4 — Real map adapter + enclosure registry + recompute**
+- Files: `zoo/enclosure/EnclosureMapView.{h,cpp}` (TileElement adapter: barrier predicate = non-door
+  `WallElement`), `zoo/enclosure/EnclosureRegistry.{h,cpp}`, `zoo/ZooIdentifiers.h`,
+  `zoo/ZooModule.cpp` (listener marks dirty; recompute on tick and post-load).
+- Failing tests: `ZooEnclosureRegistry.CreateForRegionAssignsSequentialIds`,
+  `.RemovingFenceDissolvesEnclosure` (built with step 1 builder, `WallRemoveAction`),
+  `.SplitKeepsIdOnLargest`, `.MergeKeepsLowestId`, `.AdapterMatchesFakeForSameLayout` (same layout
+  through fake and real map → same `RegionResult`).
+- Verify: `--gtest_filter='ZooEnclosure*'`.
+
+**Step 5 — Art pipeline + placeholder assets**
+- Files: `tools/zoo-art/{render_sprites.py,verify_sprites.py,package_parkobj.py,make_all.sh,README.md}`,
+  `art/zoo/{capybara,zookeeper,fence_wood}.blend`, `art/zoo/*.sprite.json`, `art/zoo/*.object.json`,
+  outputs committed to `data/zoo/objects/{zoo.animal.capybara,zoo.peep_animations.zookeeper,zoo.wall.fence_wood}/`.
+  The fence object sets `"isTransparent": true`.
+- Failing test: calibration cube (§5.1) via `verify_sprites.py --calibrate` (exit 1 before the camera
+  is right), then per-asset verification.
+- Verify: `tools/zoo-art/make_all.sh && python3 -I tools/zoo-art/verify_sprites.py build/zoo-art/*/manifest.json`.
+  Then `grep -r '"\$' data/zoo/objects` must find nothing.
+
+**Step 6 — `AnimalObject` (`ObjectType::animal`)**
+- Files: `src/openrct2/zoo/object/AnimalObject.{h,cpp}`, `object/ObjectTypes.{h,cpp}` (append
+  `animal`, bump transient count, name string `"animal"`), `object/ObjectFactory.cpp`,
+  `object/ObjectLimits.h` (`kMaxAnimalObjects = 255`), and the ObjectManager per-type table (check
+  for per-type arrays as noted unverified in ARCHITECTURE §6).
+- JSON properties: `appeal` (0–100), `price`, `walkSpeed`, `foodDecayPer128Ticks`, `mealSize`,
+  `hungryThreshold`, `footprint`, `animations: { walk|idle|eat: { "offset": n, "frameOffsets": [...] } }`.
+- Failing tests: `ZooAnimalObject.ParsesCommittedCapybara`, `.RejectsMissingRequiredAnimation`,
+  `.ImageCountMatchesFramesTimesFourViews`.
+- Verify: `--gtest_filter='ZooAnimalObject.*'`.
+
+**Step 7 — Animal entity type + roaming**
+- Files: `zoo/entity/Animal.{h,cpp}`, `zoo/paint/Paint.Animal.{h,cpp}`; core switch sites:
+  `entity/EntityBase.{h,cpp}`, `entity/EntityRegistry.cpp` (not misc), `entity/EntityTweener.cpp`,
+  `paint/Paint.Entity.cpp`, `GameStateSnapshots.cpp`, `scripting/bindings/entity/ScEntity.cpp`
+  (`"animal"`), `world/Map.cpp` (resize shift), `scenario/Scenario.cpp` (reset),
+  `openrct2-ui/interface/ViewportInteraction.cpp` (ignore for now; picking comes in M2).
+  `ZooModule::tick` iterates `EntityList<Animal>`.
+- Failing tests: `ZooAnimal.StaysInsideEnclosureFor20Days` (per-tick trace: tile ∈ enclosure every
+  tick), `.NoTeleport` (per-tick displacement ≤ `walkSpeed` + 1, visibility continuous),
+  `.NotCountedAsMisc` (`getMiscEntityCount()` unchanged after spawning 10),
+  `static_assert(sizeof(Animal) <= 512)`.
+- Verify: `--gtest_filter='ZooAnimal.*'`.
+
+**Step 8 — `AnimalPlaceAction` / `AnimalRemoveAction`**
+- Files: `zoo/actions/Animal{Place,Remove}Action.{h,cpp}`, `actions/GameCommand.h` (append),
+  `actions/GameActionRegistry.cpp`, strings (`STR_ZOO_AREA_NOT_ENCLOSED`, …) in `data/language/en-GB.txt`.
+- Query: in park, region enclosed (detector), species loaded, entity headroom (`getNumFreeEntities()
+  >= 400`, matching staff hire), `kMaxAnimalsInPark = 1000`, affordability. Execute: create or attach
+  an enclosure, spawn at the tile centre at surface z, charge the species price (existing
+  `ExpenditureType::landscaping` until M4 adds `animalPurchase`).
+- Failing tests: `ZooAnimalPlace.SucceedsInsideClosedFence`, `.FailsInOpenFence`, `.FailsOnPath`,
+  `.ChargesPrice`, `.RemoveDissolvesEmptyEnclosure`.
+- Verify: `--gtest_filter='ZooAnimalPlace.*'`.
+
+**Step 9 — Food need + eating**
+- Files: `zoo/entity/Animal.cpp` (staggered 128-tick needs update, `goingToFood`/`eating`),
+  `zoo/enclosure/EnclosureRegistry.cpp` (`foodStock`, feed point = first `viewEdge` closest to the
+  region centroid, ties by order).
+- Failing tests: `ZooAnimalFood.FullnessDecaysAtSpeciesRate` (exact after K updates),
+  `.StarvesWithoutFood`, `.EatsWhenStockAvailable` (fullness up, stock down),
+  `.WalksToFeedTileWithoutTeleport` (trace).
+- Verify: `--gtest_filter='ZooAnimalFood.*'`.
+
+**Step 10 — Zookeeper staff type + feeding**
+- Files: `entity/Staff.{h,cpp}` (append `zookeeper`, switch cases delegating to
+  `zoo/staff/ZookeeperBehaviour`), `entity/Peep.h` (append `PeepState::feedingAnimals`),
+  `peep/PeepAnimations.{h,cpp}` (`AnimationPeepType::zookeeper`, `availableZookeeperAnimations`),
+  `actions/peep/StaffHireNewAction.cpp`, `management/Finance.cpp` (`GetStaffWage`),
+  `entity/PatrolArea.cpp`, `management/Award.cpp` (ignore zookeeper), `scripting/bindings/entity/ScStaff.cpp`
+  (`"zookeeper"`), `zoo/staff/ZookeeperBehaviour.{h,cpp}`.
+- Failing tests: `ZooKeeper.HireSucceeds`, `.WalksToFeedPointWhenStockLow`, `.FeedingRaisesStock`,
+  `.NeverLeavesFootpath` (trace: every tick has a path element at the keeper's tile),
+  `.NoKeeperNoFeeding`.
+- Verify: `--gtest_filter='ZooKeeper.*'`.
+
+**Step 11 — Guest viewing via Attraction seam**
+- Files: `src/openrct2/sim/Attraction.{h,cpp}`, `src/openrct2/peep/GuestViewing.{h,cpp}`,
+  `entity/Guest.cpp` (two hook lines; `kSeatFlagAttraction`), `zoo/guest/EnclosureAttractionProvider.{h,cpp}`
+  (registered by `ZooModule`; line-of-sight = no wall on edge or wall `isTransparent`).
+- Failing tests: `ZooGuestViewing.GuestAdjacentToEnclosureEntersWatching` (scripted guest placed on
+  view-edge tile, forced chance = 1), `.FinishingRaisesHappinessTargetBySatisfaction` (exact value
+  from formula), `.NoAnimalsNoViewing`, `.OpaqueFenceBlocksViewing`,
+  `.LowWelfareGivesNonPositiveSatisfaction`, `.EnclosureRemovedMidViewGivesNoEffect`,
+  `.NoSceneryThoughtInserted`.
+- Verify: `--gtest_filter='ZooGuestViewing.*'`.
+
+**Step 12 — Park-file zoo chunk + version bump**
+- Files: `park/ParkFile.{h,cpp}` (`kParkFileCurrentVersion = 64`, `kParkFileMinVersion = 64`,
+  `ReadWriteEntity(…, Animal&)`, `Animal` in both entity type lists, module chunk iteration),
+  `zoo/park/ZooParkChunk.{h,cpp}` (chunk 0x40: `zooSchemaVersion = 1`, enclosures with id, tiles,
+  feed point, stock and stats, plus next id), `docs/save-format.md` (document chunk 0x40).
+- Failing tests: `ZooParkFile.RoundTripPreservesAnimalsAndEnclosures` (save to memory stream, reload,
+  compare every field and id), `.V63FileLoadsWithEmptyZoo` (use an existing test park if one is
+  committed, otherwise a v63 file written by the pre-change builder fixture), `.FutureZooSchemaFailsCleanly`,
+  `.SimulationContinuesIdenticallyAfterReload` (run 5 days, save, reload, run 5 more days, then compare
+  JSON stats to a straight 10-day run: exact).
+- Verify: `--gtest_filter='ZooParkFile.*'`.
+
+**Step 13 — `zoo-sim` harness, CLI and golden**
+- Files: `zoo/harness/ZooSim.{h,cpp}`, `zoo/harness/ZooSimStats.{h,cpp}`, `zoo/harness/Scenarios.cpp`
+  (`m1-capybara`: 32×32, path loop, 5×5 enclosure, 3 capybaras, 1 keeper, entrance fee £10;
+  `m1-control`: same without animals), `command_line/ZooSimCommands.cpp`, `command_line/CommandLine.hpp`,
+  `command_line/RootCommands.cpp`, `test/tests/zoo/ZooSimTests.cpp`,
+  `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json`.
+- Failing tests: §4.4 items 1–3 (`ZooSim.Deterministic`, `.AnimalsRaiseHappinessVsControl`,
+  `.KeeperPreventsStarvation`, `.NoKeeperStarves`, `.MatchesGoldenWithinTolerance`).
+- Verify: `build/openrct2-cli zoo-sim scripted:m1-capybara --days 30 --seed 1 --out "$SCRATCH/stats.json" && build/OpenRCT2Tests --gtest_filter='ZooSim.*'`.
+
+**Step 14 — Screenshot + M1 sign-off**
+- `build/openrct2-cli zoo-sim scripted:m1-capybara --days 10 --seed 1 --save-park "$SCRATCH/m1.park"`,
+  then `build/openrct2-cli screenshot "$SCRATCH/m1.park" "$SCRATCH/m1.png" 800 600 <cx> <cy> 0 0`
+  for zoom 0, with all 4 rotations, inspected at native pixels. Check: animals inside the fence,
+  feet on terrain, keeper on path at the feed edge, guests at view edges, no z-fighting with fences.
+  Repeat at days 10 and 11 to confirm movement.
+- Depends on M0 for terrain/peep base graphics. If M0 hasn't landed, take the capture on a machine
+  with RCT2 data and record that in the PR.
+- Gate: full upstream test suite + all `Zoo*` tests (load-aware, `heavy`), then a fresh-context code
+  review before merge.
+
+---
+
+## 8. Open questions for the owner (each with the answer this plan assumes)
+
+1. **M1 species?** → Capybara: small, one tile, easy low-poly placeholder.
+2. **Are enclosures auto-detected or player-designated?** → Implicit: one is created when the first
+   animal is placed into a closed region (D-102). Explicit "designate habitat" can come with the M2 UI.
+3. **Do guests pay per enclosure?** → No. Revenue is admission + shops, with donation boxes in M6
+   (D-118).
+4. **Does any wall count as an animal barrier?** → In M1, yes (any non-door wall). From M5,
+   per-species barrier strength on zoo fence objects.
+5. **Do keepers enter enclosures in M1?** → No, they feed over the fence. Gates come in M5 (D-111).
+6. **Upstream save compatibility?** → Break it deliberately: `kParkFileMinVersion = 64`, so upstream
+   builds refuse zoo saves instead of silently dropping animals. The fork owns its version line from
+   here (D-112).
+7. **Multiplayer?** → Keep the sim deterministic and route everything through actions. Don't
+   feature-test multiplayer until M8.
+8. **Where do base objects (terrain, paths, park entrance, guest sprites) come from without RCT2
+   data?** → From the parallel no-RCT2 task. Stubs in test data are the fallback for headless tests.
+   Screenshots need real base art, so the owner's machine with RCT2 data is the fallback there.
+9. **Art direction?** → Low-poly, flat/toon-shaded 3D renders quantised to the game palette, close
+   to the existing pixel look. Concepts come from Codex.
+10. **Rides: remove or hide?** → Hide behind a feature flag in M8. Keep shops and stalls (D-119).
+11. **Animal count cap?** → `kMaxAnimalsInPark = 1000` (performance budget; revisit after profiling).
+12. **Should park rating reward the zoo before M6?** → No. M1 acceptance uses happiness, not rating.
+    The harness reports rating for trend only.
+13. **Order of M2 (UI) vs M3 (core seams)?** → UI first, so the slice is playable by hand early. The
+    seams follow before species and staff types multiply switch sites (D-121).

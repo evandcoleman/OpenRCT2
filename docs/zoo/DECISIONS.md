@@ -21,3 +21,144 @@ Append-only. Each entry: what was decided, alternatives considered, why.
 - **Why:** They are OpenRCT2-authored, openly licensed, version-pinned with SHA-256.
   No RCT1/RCT2 original data is ever downloaded. Vendoring would bloat history and
   complicate later replacement with zoo-specific content.
+
+## Plan decisions (D-1xx)
+
+
+- **D-101 (2026-11-16):** Enclosures are a first-class zoo concept: `EnclosureId` plus `EnclosureRegistry`
+  in `ZooState`, as plain C++ objects outside the entity union. They are not a fake `Ride` type. — alternatives: enclosure as a
+  shop-like `ride_type_t` (ARCHITECTURE §4 prototype path). — why: `Ride` drags vehicles, stations, track,
+  ratings and `kMaxRidesInPark`. Guest viewing doesn't need ride entry/exit (see D-106). The shared guest-facing
+  surface is captured by the Attraction seam (D-108) instead.
+
+- **D-102 (2026-11-16):** An enclosure is created implicitly when `AnimalPlaceAction` puts the first animal into
+  an enclosed region. It is dissolved when a recompute finds its region open or animal-free. — alternatives:
+  auto-create for every closed fenced region, or explicit player designation. — why: auto-creation makes
+  phantom enclosures around fenced gardens and queue areas. Explicit designation needs UI that M1 lacks, and it can be
+  added in M2 without breaking this model.
+
+- **D-103 (2026-11-16):** The enclosure detector is an edge-aware BFS over an injected `IEnclosureMapView`. A step is
+  blocked if a barrier wall sits on either tile's side of the shared edge (direction d on A, or reverse(d) on B)
+  and overlaps the ground band. Path, track or entrance tiles inside, map edge, unowned land, or more than `maxTiles`
+  (1024) means not enclosed. In M1 any non-door wall is a barrier, via an injected predicate. — alternatives: tile-based
+  fill, a new tile-element type for fences, or a fence-object-only barrier flag now. — why: walls live on edges
+  and either tile may store them (verified in `GuestFindRideToLookAt`, which checks both sides). The interface
+  makes the detector a pure, context-free unit-testable function. An object flag isn't needed until species
+  differ (M5), and `WallSceneryFlag2` has free bits 5–7 for it.
+
+- **D-104 (2026-11-16):** Enclosures are recomputed when a new core post-execute action listener marks the zoo
+  dirty, then on the next zoo tick and after load. On a split the largest region keeps the id. On a merge the lowest id
+  survives. Animals in opened regions become `unhoused`. — alternatives: periodic full-map rescans, or
+  hooking each wall/path action individually. — why: actions are the single deterministic mutation choke
+  point (they run on every peer). One generic listener serves every future module. Periodic scans are O(map) and
+  lag behind edits.
+
+- **D-105 (2026-11-16):** Animals are `EntityType::animal`, appended before `count`. They have their own entity list, are
+  classified not-misc, are updated by `ZooModule::tick` (not `updateAllMiscEntities`), carry
+  `static_assert(sizeof(Animal) <= 512)`, and are added to `EntityTweener`. — alternatives: misc entity like
+  Duck, or animals as a Peep subtype. — why: misc shares the 6400 cap with litter and particles. A Peep subtype inherits
+  footpath-bound guest machinery that animals don't use. `EntityTweener` only tweens Guest/Staff/Vehicle
+  today, so without it animals would step at 40 Hz (a no-teleport rule violation).
+
+- **D-106 (2026-11-16):** Guest viewing reuses `PeepState::watching`. The guest enters watching with
+  `currentRide = null` and a new `currentSeat` bit (`kSeatFlagAttraction`, bit 2). The enclosure is re-resolved from
+  (tile, `var37 & 3`) when watching ends, and only then does `happinessTarget += satisfaction`. No new `Guest` field. —
+  alternatives: store an `EnclosureId` on `Guest`, a new PeepState, or a ride-style entry/exit visit. — why:
+  watching already provides edge slots, position offsets, animations and save-file persistence. `Guest` is
+  size-asserted at 512 B. Re-resolving at the end means a removed fence or enclosure yields no effect rather than a
+  stale id. Applying at the end mirrors `onExitRide`. Verified that `updateWatching` itself never changes
+  happiness (ARCHITECTURE §2 was wrong on this).
+
+- **D-107 (2026-11-16):** The zoo viewing hook runs in `Guest::updateWalking` before the existing
+  `happiness < 120` gate, with its own gates (not leaving, nausea ≤ 140, toilet ≤ 140, chance 1/4 per waypoint).
+  — alternatives: piggyback on the ride-watch roll (happy guests only, ~4 % chance). — why: unhappy
+  guests must be able to be cheered up by animals, which is the core zoo loop. The ride-watch rate is too low for
+  a primary attraction.
+
+- **D-108 (2026-11-16):** Introduce `sim/Attraction.h` (`AttractionKind`, `AttractionRef`,
+  `IAttractionProvider`, `AttractionRegistry`) in M1, used only for viewing (`findViewable`, `viewSatisfaction`,
+  `onViewed`). Ride adaptation and generalised guest choice come in M6. — alternatives: a full `IAttraction` covering
+  rides in M1, or no interface until M6. — why: M1 needs a seam so `Guest.cpp` and `GuestViewing` never include zoo
+  headers. Generalising `GuestFindBestRideToGoOn` now is high-risk churn in the 7000-line `Guest.cpp` with no M1
+  payoff.
+
+- **D-109 (2026-11-16):** Add a generic sim-module seam: `ISimModule` (tick, reset, post-load, park-file chunk),
+  a `SimModuleRegistry` injected into `Context`, and a `ModuleStateStore` member on `GameState_t` reset by
+  `gameStateInitAll`/load. The zoo is the first module. — alternatives: a `Zoo::ZooState zoo` member directly on
+  `GameState_t`, or zoo state owned by `Context`. — why: keeping state on `GameState_t` ties it to the
+  new-game/load lifecycle, which avoids stale-state bugs. The type-indexed store keeps core free of zoo types and is reusable
+  for water park and ski resort modules.
+
+- **D-110 (2026-11-16):** The entity-type descriptor registry and the staff-type descriptor table are deferred to M3.
+  M1 appends to the closed enums (`EntityType`, `StaffType`, `AnimationPeepType`, `PeepState`, `ObjectType`,
+  `GameCommand`), and the switch cases delegate to zoo functions. — alternatives: build both registries first
+  (orchestrator guidance listed them as core hooks). — why: they are refactors of six or more existing switch sites with
+  regression risk and no M1 behaviour. Doing them after the harness and golden exist (M1) gives a
+  zero-behaviour-change safety net, and they land before M5 multiplies species and staff types. This defers timing
+  but keeps the guidance.
+
+- **D-111 (2026-11-16):** The zookeeper is `StaffType::zookeeper` (appended). It feeds over the fence from the enclosure's
+  feed point (a view-edge path tile) in a new appended `PeepState::feedingAnimals`, using the
+  `staffWatering` animation slot with new sprites. — alternatives: keepers enter through gates in M1, or a new
+  `PeepAnimationType`. — why: gates need door handling, off-path staff movement and detector gate rules, which is
+  too much for the slice. `PeepAnimations::animations[37]` is a fixed array, so reusing a slot avoids
+  touching every animation object.
+
+- **D-112 (2026-11-16):** Save format: `Animal` goes in the existing entities chunk. A new zoo chunk at 0x40 carries
+  its own `zooSchemaVersion`. Core `kParkFileCurrentVersion` 63 → 64 and `kParkFileMinVersion` 57 → 64. —
+  alternatives: keep `minVersion` (upstream readers silently drop animals), offset version numbers
+  (e.g. 1063, which breaks `>= N` checks once upstream changes are merged), or store animals inside the zoo chunk. —
+  why: a hard fork should make upstream builds refuse zoo saves rather than corrupt them. A module schema
+  version lets zoo data evolve without touching the core number, and entities stay in the
+  entities chunk like every other type. Cost: the fork owns its version line, so upstream save changes are
+  ported by hand.
+
+- **D-113 (2026-11-16):** The harness is a library function (`RunZooSim`) shared by the `openrct2-cli zoo-sim` CLI and
+  gtest, run in-process. Parks are `.park` files or `scripted:<name>` built via game actions from repo-committed
+  open objects. `--seed` overrides the saved RNG. Days are counted as day-boundary transitions. Output is sorted-key JSON
+  schema v1. — alternatives: drive the `simulate` command via subprocess, plugin/JS scenario scripts, or
+  committed binary parks. — why: no RCT2 data is available, so programmatic parks are required. Sharing one function avoids
+  CLI/test drift. Days vary from about 528 to 546 ticks, so fixed tick counts would misreport days.
+
+- **D-114 (2026-11-16):** Golden policy has three tiers: exact determinism (same seed → byte-identical JSON),
+  directional invariants (animals vs control happiness delta, no starvation with a keeper) as the real
+  acceptance, and a tolerance-envelope golden (guests ±5 %, happiness ±4, cash ±2 %, rating ±25, welfare ±16, views
+  ±10 %) regenerated with a reviewed diff. — alternatives: exact-match golden only, or invariants only. — why:
+  exact goldens churn on every tuning change. Invariants alone miss slow drift. Determinism has to be exact
+  because multiplayer and replays depend on it.
+
+- **D-115 (2026-11-16):** Blender projection: an orthographic camera at 30° elevation with azimuth 45°+90°k, and the model Z
+  scaled by √(2/3). `ortho_scale = W·√2/64`. Images are in frame-major, direction-minor order
+  (`base + frame*4 + dir`). The anchor comes from analytic projection of world origin, and offsets are
+  `x,y = −(anchor − crop)`. The engine importer quantises the palette. — alternatives: 26.565° elevation (the common
+  "2:1" misconception, which gives the wrong ground ratio), or rendering with true vertical scale. — why: derived from
+  `Translate3DTo2DWithZ` (ground 2:1 needs sin(elev) = ½, and the game's z is 1 px/unit versus ortho's 1.2247). The
+  layout matches `Paint.Peep.cpp` and `Duck::getFrameImage`. A calibration cube test enforces it.
+
+- **D-116 (2026-11-16):** Sprite anchors are verified absolutely in two places. In the pipeline, the footprint-marker
+  diamond must match the analytic projection and the feet row must equal the anchor row (±1 px). In engine,
+  `ZooSpriteAnchorTests` draws the packaged frames with `GfxDrawSpriteSoftware` and checks against
+  `Translate3DTo2DWithZ` footprint corners. — alternatives: visual inspection, or relative alignment checks
+  (sprite vs fence). — why: relative checks share placement errors. Absolute ground truth catches floating
+  or sunk sprites (game-presentation rules).
+
+- **D-117 (2026-11-16):** The M1 species is the capybara. M1 welfare equals fullness, and the composite welfare comes in M4. —
+  alternatives: a large iconic animal (elephant, giraffe). — why: one-tile footprint and small sprite fit the
+  ±100 px bounds without composite images. Single-need welfare keeps the slice minimal.
+
+- **D-118 (2026-11-16):** There is no per-enclosure admission fee. Revenue comes from park entrance, shops and later donation
+  boxes (M6). — alternatives: ride-style per-attraction pricing. — why: zoos charge at the gate, and viewing from
+  paths has no entry point to charge at.
+
+- **D-119 (2026-11-16):** Rides are hidden behind `ZooFeatureFlags::ridesEnabled`, and legacy import goes behind
+  `ZOO_LEGACY_IMPORT`, in M8. No subsystem deletion. Shops and stalls stay. — alternatives: delete ride code now. —
+  why: rides are entangled with guest AI, saves and tests. Deleting is irreversible and blocks upstream merges.
+
+- **D-120 (2026-11-16):** Zoo fence wall objects set `"isTransparent": true`. The enclosure provider's
+  line-of-sight rule is that the edge has no wall, or the wall is transparent. — alternatives: ignore walls for zoo viewing. — why:
+  `GuestFindRideToLookAt` already treats non-transparent walls as view blockers. Reusing the flag keeps
+  solid walls (e.g. a brick back wall) meaningful as a design tool.
+
+- **D-121 (2026-11-16):** Milestone order is M2 playable UI, then M3 core seams, then M4 needs/welfare. — alternatives: seams
+  immediately after M1. — why: a hand-playable slice early validates the fun. The seams still land before
+  species and staff types multiply switch sites in M5.
