@@ -123,6 +123,31 @@ namespace OpenRCT2::Zoo
             animal.litter = record.litter;
         }
 
+        void AnnounceBirth(GameState_t& gameState, const AnimalObject* species, uint16_t young)
+        {
+            if (species == nullptr || species->getNameStringId() == kStringIdNone)
+                return;
+            Formatter ft;
+            ft.Add<StringId>(species->getNameStringId());
+            ft.Add<uint16_t>(young);
+            gameState.park.newsItems.addItemToQueue(News::ItemType::blank, STR_ZOO_NEWS_ANIMALS_BORN, 0, ft);
+        }
+
+        // The young of one litter, where their mother stands. Returns how many were spawned.
+        uint16_t Deliver(GameState_t& gameState, const Animal& mother, const std::vector<LifeRecord>& young)
+        {
+            uint16_t born = 0;
+            for (const auto& record : young)
+            {
+                auto* baby = Animal::createNewborn(gameState, mother);
+                if (baby == nullptr)
+                    break;
+                WriteBack(*baby, record);
+                born++;
+            }
+            return born;
+        }
+
         void AnnounceDeath(GameState_t& gameState, const AnimalObject* species)
         {
             if (species == nullptr || species->getNameStringId() == kStringIdNone)
@@ -175,6 +200,7 @@ namespace OpenRCT2::Zoo
 
         LifecycleDayResult result;
         result.conceptions = day.conceptions;
+        // The dead first (no mother among them gives birth), then each litter in mother order.
         for (const auto index : day.deaths)
         {
             auto* animal = animals[index];
@@ -182,7 +208,15 @@ namespace OpenRCT2::Zoo
             animal->remove(gameState);
             result.deaths++;
         }
+        for (const auto& birth : day.births)
+        {
+            const auto born = Deliver(gameState, *animals[birth.mother], birth.young);
+            if (born > 0)
+                AnnounceBirth(gameState, speciesLookup(animals[birth.mother]->speciesIndex), born);
+            result.births += born;
+        }
         zoo.lifecycleTotals.deaths += result.deaths;
+        zoo.lifecycleTotals.births += result.births;
         return result;
     }
 } // namespace OpenRCT2::Zoo

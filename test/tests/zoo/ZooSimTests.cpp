@@ -285,14 +285,34 @@ TEST_F(ZooSim, HungryAnimalsEatWhatTheKeeperDelivers)
 {
     // The 30-day run never gets hungry (fullness starts at 255). By day 45 every capybara has
     // crossed the hunger threshold, so the food loop must have closed at least once.
+    // Young may be born by then (M9); the check follows the three founders, which were there from the first tick.
     constexpr uint32_t kDays = 45;
-    const auto result = run(kCapybaraScenario, kDays, 1);
+    std::set<uint16_t> founders;
+    ZooSimConfig config;
+    config.source = kCapybaraScenario;
+    config.days = kDays;
+    config.seed = 1;
+    config.traceSink = [&](GameState_t&) {
+        if (!founders.empty())
+            return;
+        for (const auto* animal : EntityList<Animal>())
+            founders.insert(animal->id.ToUnderlying());
+    };
+    const auto result = RunZooSim(*context, config);
+    ASSERT_TRUE(result.success) << result.error;
 
     // Uneaten, fullness would be at most 255 - decay * kMinNeedsUpdatesPerDay * kDays.
     const auto unfedCeiling = 255 - static_cast<int32_t>(capybaraFoodDecay() * kMinNeedsUpdatesPerDay * kDays);
-    ASSERT_EQ(result.final.animals.size(), 3u);
+    ASSERT_EQ(founders.size(), 3u);
+    size_t foundersSeen = 0;
     for (const auto& animal : result.final.animals)
+    {
+        if (!founders.contains(animal.id))
+            continue;
+        foundersSeen++;
         EXPECT_GT(animal.fullness, unfedCeiling) << "animal " << animal.id << " never ate";
+    }
+    EXPECT_EQ(foundersSeen, founders.size());
     ASSERT_EQ(result.final.staff.size(), 1u);
     EXPECT_GE(result.final.staff[0].feedsCompleted.value_or(0), 1u) << "the pen starts empty; food comes from the keeper";
 }
@@ -327,10 +347,10 @@ TEST_F(ZooSim, AnimalMotionIsContinuousThroughAMeal)
         };
         if (auto unhoused = CheckAnimalsHoused(gameState))
             violations.push_back("tick " + std::to_string(tick) + ": " + *unhoused);
-        size_t count = 0;
+        std::set<EntityId> present;
         for (const auto* animal : EntityList<Animal>())
         {
-            count++;
+            present.insert(animal->id);
             statesSeen.insert(animal->state);
             const auto position = animal->getLocation();
             if (animal->x == kLocationNull)
@@ -346,8 +366,15 @@ TEST_F(ZooSim, AnimalMotionIsContinuousThroughAMeal)
             }
             previous[animal->id] = { position, animal->state };
         }
-        if (count != 3)
-            violations.push_back("tick " + std::to_string(tick) + ": " + std::to_string(count) + " animals");
+        // Births may add animals (M9; BreedingTests trace a newborn's first tick), but none may vanish: lifespans
+        // are far beyond this run.
+        if (present.size() < 3)
+            violations.push_back("tick " + std::to_string(tick) + ": " + std::to_string(present.size()) + " animals");
+        for (const auto& [id, before] : previous)
+        {
+            if (!present.contains(id) && violations.size() < 10)
+                violations.push_back("tick " + std::to_string(tick) + " animal " + std::to_string(id.ToUnderlying()) + ": vanished");
+        }
     };
     const auto result = RunZooSim(*context, config);
     ASSERT_TRUE(result.success) << result.error;

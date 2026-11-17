@@ -118,6 +118,9 @@ namespace OpenRCT2::Zoo
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
             GameState_t& gameState, const CoordsXYZ& position, ObjectEntryIndex species, EnclosureId enclosure);
+        // A newborn (M9, D-1901): where its mother stands, in her enclosure, facing her way, idle for the minimum
+        // time. Draws no randomness; the caller sets its lifecycle. nullptr when no entity slot is free.
+        static Animal* createNewborn(GameState_t& gameState, const Animal& mother);
 
         // One game tick of behaviour and animation.
         void update(const AnimalEnvironment& env);
@@ -155,6 +158,8 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] ImageIndex getImage(const AnimalObject& species, int32_t imageDirection) const;
 
     private:
+        // The common part of create and createNewborn: a sated animal with no lifecycle, idle with no timer yet.
+        static Animal* spawn(GameState_t& gameState, const CoordsXYZ& position, ObjectEntryIndex species, EnclosureId enclosure);
         void setState(AnimalState newState, uint16_t timer);
         void setAnimation(AnimalAnimation animation);
         void updateAnimation(const AnimalObject& species);

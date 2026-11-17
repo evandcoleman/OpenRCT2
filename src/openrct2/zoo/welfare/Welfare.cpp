@@ -30,7 +30,7 @@ namespace OpenRCT2::Zoo
         };
 
         constexpr std::array<std::string_view, static_cast<size_t>(AnimalThought::count)> kThoughtNames = {
-            "escaped", "hungry", "thirsty", "unwell", "cramped", "bored", "homesick", "stressed", "content", "elderly",
+            "escaped", "hungry", "thirsty", "unwell", "cramped", "bored", "homesick", "stressed", "content", "elderly", "expecting",
         };
     } // namespace
 
@@ -137,6 +137,7 @@ namespace OpenRCT2::Zoo
         add(needs.social <= kNeedThoughtThreshold, AnimalThought::stressed);
         add(thoughts.empty() && inputs.welfare >= kContentWelfare, AnimalThought::content);
         add(inputs.isElderly, AnimalThought::elderly);
+        add(inputs.isExpecting, AnimalThought::expecting);
         return thoughts;
     }
 

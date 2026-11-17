@@ -23,6 +23,7 @@
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
 #include "actions/AnimalRemoveAction.h"
+#include "actions/EnclosureSetBreedingAction.h"
 #include "enclosure/BarrierSecurity.h"
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
@@ -164,13 +165,17 @@ namespace OpenRCT2::Zoo
         {
             zoo.viewHistory.pruneDeparted(gameState);
             zoo.attractionGoals.pruneDeparted(gameState);
-            // Ageing and old-age deaths (D-1901). Breeding joins in M9 step 4. Pens and welfare targets follow
-            // the new population at once: an emptied pen dissolves (D-102).
-            const auto lifecycle = RunLifecycleDay(gameState, _speciesLookup, _limits, false);
+        }
+        updateAnimals(gameState);
+        // The lifecycle's daily pass (D-1901) runs after the animals moved, so a newborn appears exactly where its
+        // mother stands this tick. Pens and welfare targets follow the new population at once: an emptied pen
+        // dissolves (D-102).
+        if (gameState.date.IsDayStart())
+        {
+            const auto lifecycle = RunLifecycleDay(gameState, _speciesLookup, _limits, true);
             if (lifecycle.changedPopulation())
                 RecomputeEnclosures(gameState, _speciesLookup);
         }
-        updateAnimals(gameState);
         ScareGuestsNearEscapedAnimals(gameState);
     }
 
@@ -220,6 +225,7 @@ namespace OpenRCT2::Zoo
         // Same names as the core registry's REGISTER_ACTION gave them in M1.
         actions.add<AnimalPlaceAction>("Zoo::AnimalPlaceAction", "animalplace");
         actions.add<AnimalRemoveAction>("Zoo::AnimalRemoveAction", "animalremove");
+        actions.add<EnclosureSetBreedingAction>("Zoo::EnclosureSetBreedingAction", "enclosuresetbreeding");
     }
 
     void ZooModule::registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry& objectTypes)

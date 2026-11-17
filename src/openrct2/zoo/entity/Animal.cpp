@@ -145,6 +145,26 @@ namespace OpenRCT2::Zoo
 
     Animal* Animal::create(GameState_t& gameState, const CoordsXYZ& position, ObjectEntryIndex species, EnclosureId enclosure)
     {
+        auto* animal = spawn(gameState, position, species, enclosure);
+        if (animal == nullptr)
+            return nullptr;
+        animal->startIdle();
+        return animal;
+    }
+
+    Animal* Animal::createNewborn(GameState_t& gameState, const Animal& mother)
+    {
+        auto* animal = spawn(gameState, mother.getLocation(), mother.speciesIndex, mother.enclosure);
+        if (animal == nullptr)
+            return nullptr;
+        animal->orientation = mother.orientation;
+        animal->setState(AnimalState::idle, kMinIdleTicks);
+        animal->setAnimation(AnimalAnimation::idle);
+        return animal;
+    }
+
+    Animal* Animal::spawn(GameState_t& gameState, const CoordsXYZ& position, ObjectEntryIndex species, EnclosureId enclosure)
+    {
         auto* animal = gameState.entities.createEntity<Animal>();
         if (animal == nullptr)
             return nullptr;
@@ -175,7 +195,8 @@ namespace OpenRCT2::Zoo
         animal->habitat = kMaxNeed;
         animal->social = kMaxNeed;
         animal->clearLifecycle();
-        animal->startIdle();
+        animal->state = AnimalState::idle;
+        animal->stateTimer = 0;
         animal->moveTo(position);
         return animal;
     }
@@ -366,6 +387,7 @@ namespace OpenRCT2::Zoo
         inputs.welfare = welfare;
         inputs.isHoused = isHoused();
         inputs.isElderly = lifeStage(species) == LifeStage::elder;
+        inputs.isExpecting = isPregnant();
         if (species != nullptr)
         {
             inputs.hungryThreshold = species->getSpecies().hungryThreshold;

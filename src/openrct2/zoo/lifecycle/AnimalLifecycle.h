@@ -56,8 +56,8 @@ namespace OpenRCT2::Zoo
 
     /**
      * The daily pass (D-1901), run by ZooModule at the start of each day: every animal in entity list order goes
-     * through AdvanceLifecycleDay with ScenarioRand; then the updated fields are written back, and the dead are
-     * removed, each with a news item (D-1906). An animal of a species with a lifecycle whose own is still unset
+     * through AdvanceLifecycleDay with ScenarioRand; then the updated fields are written back, the dead are
+     * removed, each with a news item (D-1906), and each litter is born where its mother stands, with a news item. An animal of a species with a lifecycle whose own is still unset
      * (spawned directly, or a species that gained a lifecycle) first becomes a young adult of the rarer sex.
      * `breedingEnabled` false holds every pen's breeding off.
      */

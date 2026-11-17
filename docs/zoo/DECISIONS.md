@@ -1128,6 +1128,15 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   and lifespan from `ScenarioRand`. An animal of a lifecycle species whose own is unset (spawned directly, as
   some tests and tools do, or a species that gained the block) gets the same young-adult defaults at the start
   of its first daily pass, so no animal is left immortal or dies at age 0.
+- **D-1905 (2026-11-17): Capacity and population limits.** A pen holds ⌊tiles ÷ spacePerAnimal⌋ animals for a
+  species (all its tiles when the species has no space need), the headcount at which `SpaceTarget` would fall below
+  255, counting every animal in the pen whatever its species. A female conceives only while headcount plus young
+  already expected plus her species' `litterMax` fits; a birth is still clamped to the pen's room, the park cap
+  (1000 animals) and the entity reserve (400 free slots), so a litter can be smaller than conceived or lost
+  entirely. The two park-wide limits are a `PopulationLimits` the module is built with (defaults as
+  `AnimalPlaceAction` uses), so tests inject small ones. Newborns appear at the mother's position in her pen,
+  face her way and idle for `kMinIdleTicks` before roaming; they draw no randomness of their own beyond sex and
+  lifespan. Each litter adds a news item. A pregnant female thinks `expecting` (after `elderly`, not a complaint).
 - **D-1906 (2026-11-17): Death is from old age only.** In the daily pass an animal dies on the day its age
   reaches its own lifespan: it is removed, `lifecycleTotals.deaths` counts it and a `blank` news item (as
   D-1704's research news) says "Your <species> has died of old age". A pregnancy is lost with its mother. Low
@@ -1135,3 +1144,15 @@ old age only, trading done as selling, and a breeding toggle per enclosure.
   the module recomputes enclosures in the same tick, so an emptied pen dissolves at once (D-102) and welfare
   targets follow the new headcount; the plan said to set `enclosuresDirty`, which would wait a tick. Elders (the
   last `elderShare` of their lifespan) think `elderly`, a new thought after `content` that is not a complaint.
+- **D-1909 (2026-11-17): m1 golden re-baselined at step 4.** `scripted:m1-capybara --days 30 --seed 1` now
+  rolls for conception each day for its two eligible females (one `ScenarioRand` draw each until one conceives),
+  which shifts every later draw: guest arrivals, happiness, views and the habitat samples that follow from where
+  the animals wander differ from day 3 on. No young are born within 30 days (gestation 30); at the end one female
+  is `expecting`. The 45-day feeding test now follows the three founders and the motion trace allows births but
+  no disappearance. A5's "upstream awards still come" was one seed winning the monthly award lottery; it now looks
+  across seeds 1-3 (seed 2 earns `safest`) and asks for best animal variety on each. The title sequence is
+  regenerated; the starter scenarios are unchanged, and A3 (none won by waiting) still holds.
+- **D-1910 (2026-11-17): Breeding toggle per enclosure, on by default.** `EnclosureSetBreedingAction` (enclosure
+  id, allowed) flips `Enclosure::breedingAllowed`, saved in schema 7 and carried across recomputes; a split pen
+  starts allowed. It is allowed while paused and sits in the scenery permission group with placement. Older saves
+  load with every pen allowed. Off stops new conceptions only: a pregnancy already under way still ends in a birth.

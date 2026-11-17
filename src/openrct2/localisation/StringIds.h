@@ -1872,6 +1872,10 @@ enum : StringId
     // M9 lifecycle (D-1906).
     STR_ZOO_NEWS_ANIMAL_DIED = 7649,
     STR_ZOO_ANIMAL_THOUGHT_ELDERLY = 7650,
+    STR_ZOO_ANIMAL_THOUGHT_EXPECTING = 7651,
+    STR_ZOO_NEWS_ANIMALS_BORN = 7652,
+    STR_ZOO_CANT_CHANGE_BREEDING = 7653,
+    STR_ZOO_ENCLOSURE_NOT_FOUND = 7654,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

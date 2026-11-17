@@ -106,6 +106,7 @@ namespace OpenRCT2::Zoo
         stressed, // M5: social need low
         content,
         elderly, // M9: in the last share of its lifespan (D-1906)
+        expecting, // M9: pregnant
         count,
     };
 
@@ -122,6 +123,7 @@ namespace OpenRCT2::Zoo
         uint8_t welfare{};
         bool isHoused{ true };
         bool isElderly{};
+        bool isExpecting{};
         uint8_t hungryThreshold{};
         uint8_t thirstyThreshold{};
     };

@@ -56,7 +56,7 @@ namespace OpenRCT2::Zoo
         void registerEntityTypes(EntityTypeRegistry& entityTypes) override;
         // The zookeeper (StaffType::zookeeper).
         void registerStaffTypes(StaffTypeRegistry& staffTypes) override;
-        // AnimalPlaceAction and AnimalRemoveAction.
+        // AnimalPlaceAction, AnimalRemoveAction and EnclosureSetBreedingAction.
         void registerActions(GameActions::ModuleActionRegistry& actions) override;
         // AnimalObject (ObjectType::animal, JSON "animal").
         void registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry& objectTypes) override;

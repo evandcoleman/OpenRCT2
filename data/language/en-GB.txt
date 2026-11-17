@@ -3991,3 +3991,7 @@ STR_7647    :RollerCoaster Tycoon 1 and 2 files are turned off in this build
 STR_7648    :Zoo
 STR_7649    :Your {STRINGID} has died of old age
 STR_7650    :I’m getting old
+STR_7651    :I’m expecting young
+STR_7652    :Your {STRINGID} has had {UINT16} young
+STR_7653    :Can’t change breeding…
+STR_7654    :Enclosure not found

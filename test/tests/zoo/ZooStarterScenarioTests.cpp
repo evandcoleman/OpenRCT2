@@ -353,25 +353,30 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
 }
 
 // A5: awards follow care. The neglected Old Quarry earns worst animal care at its first month boundary; Bramble
-// Hill's player earns best animal variety before the objective is decided; upstream awards still come.
+// Hill's player earns best animal variety before the objective is decided, on every seed; upstream awards still
+// come. Upstream awards are a monthly draw of one random type (Award.cpp), so they are looked for across the seeds
+// rather than pinned to one seed's lottery (M9's conception rolls moved the draws, D-1909).
 TEST_F(ZooStarterScenarios, AwardsFollowCare)
 {
     const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, {});
     ASSERT_TRUE(oldQuarry.result.success) << oldQuarry.result.error;
     EXPECT_TRUE(HasAward(oldQuarry.firstMonthAwards, ZooAwardId::kWorstAnimalCare));
 
-    const auto brambleHill = runScenario(scenario("bramble-hill"), 1, kVarietyDays, { { "player", "1" } });
-    ASSERT_TRUE(brambleHill.result.success) << brambleHill.result.error;
-    EXPECT_EQ(brambleHill.result.final.objective.status, "undecided");
-    bool variety = false;
+    const auto isUpstream = [](uint16_t t) { return t < Sim::kFirstModuleAward; };
     bool upstream = false;
-    for (const auto& sample : brambleHill.result.daily)
+    for (const auto seed : kSeeds)
     {
-        variety = variety || HasAward(sample.awards, ZooAwardId::kBestAnimalVariety);
-        upstream = upstream
-            || std::any_of(sample.awards.begin(), sample.awards.end(), [](uint16_t t) { return t < Sim::kFirstModuleAward; });
+        const auto brambleHill = runScenario(scenario("bramble-hill"), seed, kVarietyDays, { { "player", "1" } });
+        ASSERT_TRUE(brambleHill.result.success) << brambleHill.result.error;
+        EXPECT_EQ(brambleHill.result.final.objective.status, "undecided") << seed;
+        bool variety = false;
+        for (const auto& sample : brambleHill.result.daily)
+        {
+            variety = variety || HasAward(sample.awards, ZooAwardId::kBestAnimalVariety);
+            upstream = upstream || std::any_of(sample.awards.begin(), sample.awards.end(), isUpstream);
+        }
+        EXPECT_TRUE(variety) << seed;
     }
-    EXPECT_TRUE(variety);
     EXPECT_TRUE(upstream);
 }
 

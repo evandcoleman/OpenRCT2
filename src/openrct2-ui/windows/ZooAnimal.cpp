@@ -150,6 +150,8 @@ namespace OpenRCT2::Ui::Windows
                 return STR_ZOO_ANIMAL_THOUGHT_CONTENT;
             case AnimalThought::elderly:
                 return STR_ZOO_ANIMAL_THOUGHT_ELDERLY;
+            case AnimalThought::expecting:
+                return STR_ZOO_ANIMAL_THOUGHT_EXPECTING;
             case AnimalThought::count:
                 break;
         }
