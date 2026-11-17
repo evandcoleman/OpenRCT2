@@ -65,10 +65,10 @@ namespace
     void ExpectSpriteBox(const G1Element& e, const Box& expected, const std::string& what)
     {
         SCOPED_TRACE(what);
-        EXPECT_NEAR(e.xOffset, expected.x0, 1.5);
-        EXPECT_NEAR(e.yOffset, expected.y0, 1.5);
-        EXPECT_NEAR(e.xOffset + e.width, expected.x1, 1.5);
-        EXPECT_NEAR(e.yOffset + e.height, expected.y1, 1.5);
+        EXPECT_NEAR(e.xOffset, expected.x0, kTolerancePx);
+        EXPECT_NEAR(e.yOffset, expected.y0, kTolerancePx);
+        EXPECT_NEAR(e.xOffset + e.width, expected.x1, kTolerancePx);
+        EXPECT_NEAR(e.yOffset + e.height, expected.y1, kTolerancePx);
     }
 
     class ScopedEnv
@@ -207,7 +207,7 @@ TEST_F(ZooBaseGraphics, SpritesSitWhereThePaintCodePutsThem)
         const auto* peep = GfxGetG1Element(static_cast<ImageIndex>(index));
         ASSERT_TRUE(IsFilled(peep));
         EXPECT_NEAR(peep->yOffset + peep->height, 0, kTolerancePx) << "g1[" << index << "] feet";
-        EXPECT_NEAR(peep->xOffset + peep->width / 2.0, 0, 1.5) << "g1[" << index << "] centred";
+        EXPECT_NEAR(peep->xOffset + peep->width / 2.0, 0, kTolerancePx) << "g1[" << index << "] centred";
         EXPECT_GE(peep->height, 12);
         EXPECT_LE(peep->height, 24);
     }
