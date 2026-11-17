@@ -15,6 +15,7 @@
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/park/ParkSetEntranceFeeAction.h>
+#include <openrct2/entity/Guest.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/zoo/ZooModule.h>
@@ -191,4 +192,141 @@ TEST_F(ZooSimModule, GhostActionsDoNotDirtyEnclosures)
     const GameActions::ParkSetEntranceFeeAction real(5.00_GBP);
     ASSERT_EQ(GameActions::Execute(&real, gameState()).error, GameActions::Status::ok);
     EXPECT_TRUE(zoo.enclosuresDirty);
+}
+
+namespace
+{
+    // Offers fixed (id, draw) candidates and records goals; viewing is never asked here.
+    class FakeChoiceProvider final : public Sim::IAttractionProvider
+    {
+    public:
+        explicit FakeChoiceProvider(std::vector<std::pair<uint16_t, int32_t>> offers)
+            : _offers(std::move(offers))
+        {
+        }
+
+        std::optional<Sim::AttractionRef> findViewable(const GameState_t&, const TileCoordsXYZ&, Direction) const override
+        {
+            return std::nullopt;
+        }
+        int16_t viewSatisfaction(const GameState_t&, Sim::AttractionRef, const Guest&) const override
+        {
+            return 0;
+        }
+        void onViewed(GameState_t&, Sim::AttractionRef, Guest&, int16_t) override
+        {
+        }
+        void appendCandidates(const GameState_t&, Guest&, std::vector<Sim::AttractionCandidate>& out) const override
+        {
+            for (const auto& [id, draw] : _offers)
+                out.push_back({ nullptr, { Sim::AttractionKind::enclosure, id }, draw, TileCoordsXYZ{ id, 1, 2 }, 1 });
+        }
+        std::optional<Sim::AttractionGoal> goalOf(const GameState_t&, const Guest&) const override
+        {
+            return goal;
+        }
+
+        std::optional<Sim::AttractionGoal> goal;
+
+    private:
+        std::vector<std::pair<uint16_t, int32_t>> _offers;
+    };
+} // namespace
+
+class ZooSeamChoice : public ZooTestFixture
+{
+protected:
+    Sim::AttractionRegistry registry;
+    Guest guest;
+
+    std::optional<Sim::AttractionCandidate> pick()
+    {
+        return registry.pickBest(gameState(), guest);
+    }
+};
+
+TEST_F(ZooSeamChoice, HighestDrawWins)
+{
+    FakeChoiceProvider low({ { 1, 100 }, { 2, 300 } });
+    FakeChoiceProvider high({ { 3, 250 } });
+    registry.add(low);
+    registry.add(high);
+
+    const auto best = pick();
+
+    ASSERT_TRUE(best.has_value());
+    EXPECT_EQ(best->provider, &low);
+    EXPECT_EQ(best->ref.id, 2);
+    EXPECT_EQ(best->draw, 300);
+    EXPECT_EQ(best->goalTile, (TileCoordsXYZ{ 2, 1, 2 }));
+}
+
+TEST_F(ZooSeamChoice, TiesGoToRegistrationOrderThenLowerId)
+{
+    FakeChoiceProvider first({ { 9, 200 }, { 4, 200 } });
+    FakeChoiceProvider second({ { 1, 200 } });
+    registry.add(first);
+    registry.add(second);
+
+    const auto best = pick();
+
+    ASSERT_TRUE(best.has_value());
+    EXPECT_EQ(best->provider, &first);
+    EXPECT_EQ(best->ref.id, 4);
+}
+
+TEST_F(ZooSeamChoice, NoCandidatesPicksNothing)
+{
+    FakeChoiceProvider none({});
+    registry.add(none);
+
+    EXPECT_FALSE(pick().has_value());
+    EXPECT_FALSE(Sim::AttractionRegistry{}.pickBest(gameState(), guest).has_value());
+}
+
+TEST_F(ZooSeamChoice, NonPositiveDrawsAreIgnored)
+{
+    FakeChoiceProvider dull({ { 1, 0 }, { 2, -40 } });
+    registry.add(dull);
+    EXPECT_FALSE(pick().has_value());
+
+    FakeChoiceProvider faint({ { 3, 1 } });
+    registry.add(faint);
+    const auto best = pick();
+    ASSERT_TRUE(best.has_value());
+    EXPECT_EQ(best->ref.id, 3);
+}
+
+TEST_F(ZooSeamChoice, PickingDrawsNoRandomNumbers)
+{
+    FakeChoiceProvider a({ { 1, 10 }, { 2, 10 } });
+    FakeChoiceProvider b({ { 3, 10 } });
+    registry.add(a);
+    registry.add(b);
+    seed();
+    const auto before = ScenarioRandState();
+
+    (void)pick();
+    (void)registry.goalOf(gameState(), guest);
+
+    EXPECT_EQ(ScenarioRandState().s0, before.s0);
+    EXPECT_EQ(ScenarioRandState().s1, before.s1);
+}
+
+TEST_F(ZooSeamChoice, GoalOfReturnsFirstProvidersGoal)
+{
+    FakeChoiceProvider a({});
+    FakeChoiceProvider b({});
+    FakeChoiceProvider c({});
+    registry.add(a);
+    registry.add(b);
+    registry.add(c);
+    EXPECT_FALSE(registry.goalOf(gameState(), guest).has_value());
+
+    const Sim::AttractionGoal second{ { Sim::AttractionKind::enclosure, 7 }, { 1, 2, 3 }, 2, 40 };
+    const Sim::AttractionGoal third{ { Sim::AttractionKind::enclosure, 8 }, { 4, 5, 6 }, 3, 50 };
+    b.goal = second;
+    c.goal = third;
+
+    EXPECT_EQ(registry.goalOf(gameState(), guest), second);
 }

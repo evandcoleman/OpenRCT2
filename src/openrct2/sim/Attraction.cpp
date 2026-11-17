@@ -26,4 +26,38 @@ namespace OpenRCT2::Sim
         }
         return std::nullopt;
     }
+
+    std::optional<AttractionCandidate> AttractionRegistry::pickBest(const GameState_t& gameState, Guest& guest) const
+    {
+        std::optional<AttractionCandidate> best;
+        std::vector<AttractionCandidate> candidates;
+        for (auto* provider : _providers)
+        {
+            candidates.clear();
+            provider->appendCandidates(gameState, guest, candidates);
+            for (auto& candidate : candidates)
+            {
+                if (candidate.draw <= 0)
+                    continue;
+                candidate.provider = provider;
+                // A later provider only wins with a strictly higher draw; within one, the lower id wins ties.
+                const bool isBetter = !best.has_value() || candidate.draw > best->draw
+                    || (candidate.draw == best->draw && best->provider == candidate.provider
+                        && candidate.ref.id < best->ref.id);
+                if (isBetter)
+                    best = candidate;
+            }
+        }
+        return best;
+    }
+
+    std::optional<AttractionGoal> AttractionRegistry::goalOf(const GameState_t& gameState, const Guest& guest) const
+    {
+        for (const auto* provider : _providers)
+        {
+            if (auto goal = provider->goalOf(gameState, guest); goal.has_value())
+                return goal;
+        }
+        return std::nullopt;
+    }
 } // namespace OpenRCT2::Sim

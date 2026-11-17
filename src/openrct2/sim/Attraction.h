@@ -44,6 +44,30 @@ namespace OpenRCT2::Sim
         constexpr bool operator==(const AttractionRef&) const = default;
     };
 
+    class IAttractionProvider;
+
+    // Something a guest could head for (D-1501). `draw` is in ride-excitement hundredths, the scale every
+    // kind shares; the guest walks to `goalTile` and, for a viewable attraction, looks across `goalEdge`.
+    struct AttractionCandidate
+    {
+        IAttractionProvider* provider{};
+        AttractionRef ref;
+        int32_t draw{};
+        TileCoordsXYZ goalTile;
+        Direction goalEdge{};
+    };
+
+    // A guest's chosen attraction, kept by the provider that owns it (D-1502).
+    struct AttractionGoal
+    {
+        AttractionRef ref;
+        TileCoordsXYZ tile;
+        Direction edge{};
+        uint32_t chosenTick{};
+
+        constexpr bool operator==(const AttractionGoal&) const = default;
+    };
+
     class IAttractionProvider
     {
     public:
@@ -66,6 +90,24 @@ namespace OpenRCT2::Sim
         }
         // Records a completed view by `guest`.
         virtual void onViewed(GameState_t& gameState, AttractionRef ref, Guest& guest, int16_t satisfaction) = 0;
+
+        // Choice (D-1501). Appends what `guest` could head for now, each with its draw. Called once per
+        // pick; module providers must not consume ScenarioRand (the ride adapter reproduces upstream's).
+        virtual void appendCandidates(const GameState_t&, Guest&, std::vector<AttractionCandidate>&) const
+        {
+        }
+        // Makes `candidate` (one this provider appended) the guest's goal.
+        virtual void setGoal(GameState_t&, Guest&, const AttractionCandidate&)
+        {
+        }
+        // The guest's current goal at one of this provider's attractions, if any (D-1502).
+        [[nodiscard]] virtual std::optional<AttractionGoal> goalOf(const GameState_t&, const Guest&) const
+        {
+            return std::nullopt;
+        }
+        virtual void clearGoal(GameState_t&, const Guest&)
+        {
+        }
     };
 
     struct ViewableAttraction
@@ -90,6 +132,12 @@ namespace OpenRCT2::Sim
 
         [[nodiscard]] std::optional<ViewableAttraction> findViewable(
             const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const;
+
+        // The candidate with the highest draw over every provider. Ties go to the provider registered
+        // first, then the lower ref id; draws <= 0 are never picked. Draws no ScenarioRand itself.
+        [[nodiscard]] std::optional<AttractionCandidate> pickBest(const GameState_t& gameState, Guest& guest) const;
+        // The first provider's goal for `guest`, in registration order.
+        [[nodiscard]] std::optional<AttractionGoal> goalOf(const GameState_t& gameState, const Guest& guest) const;
 
         [[nodiscard]] bool empty() const
         {
