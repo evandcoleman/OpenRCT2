@@ -1639,6 +1639,14 @@ public:
             _error = true;
     }
 
+    bool HasParameter(std::string_view name) const override
+    {
+        JSValue val = JS_GetPropertyStr(_ctx, _jsValue, std::string(name).c_str());
+        const bool present = !JS_IsUndefined(val);
+        JS_FreeValue(_ctx, val);
+        return present;
+    }
+
     bool GetErrorFlag() const
     {
         return _error;

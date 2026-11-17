@@ -48,7 +48,7 @@ namespace OpenRCT2::Zoo
     {
         visitor.Visit(_loc);
         visitor.Visit("species", _species);
-        visitor.Visit("sex", _sex);
+        visitor.VisitOptional("sex", _sex); // plugins may leave it out: kAutoSex
     }
 
     void AnimalPlaceAction::Serialise(DataSerialiser& stream)

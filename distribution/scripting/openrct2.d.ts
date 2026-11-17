@@ -335,6 +335,7 @@ declare global {
          */
         queryAction(action: string, args: object, callback?: (result: GameActionResult) => void): void;
         queryAction(action: ActionType, args: object, callback?: (result: GameActionResult) => void): void;
+        queryAction(action: "animalplace", args: AnimalPlaceArgs, callback?: (result: GameActionResult) => void): void;
         queryAction(action: "balloonpress", args: BalloonPressArgs, callback?: (result: GameActionResult) => void): void;
         queryAction(action: "bannerplace", args: BannerPlaceArgs, callback?: (result: BannerCreateActionResult) => void): void;
         queryAction(action: "bannerremove", args: BannerRemoveArgs, callback?: (result: GameActionResult) => void): void;
@@ -426,6 +427,7 @@ declare global {
          */
         executeAction(action: string, args: object, callback?: (result: GameActionResult) => void): void;
         executeAction(action: ActionType, args: object, callback?: (result: GameActionResult) => void): void;
+        executeAction(action: "animalplace", args: AnimalPlaceArgs, callback?: (result: GameActionResult) => void): void;
         executeAction(action: "balloonpress", args: BalloonPressArgs, callback?: (result: GameActionResult) => void): void;
         executeAction(action: "bannerplace", args: BannerPlaceArgs, callback?: (result: BannerCreateActionResult) => void): void;
         executeAction(action: "bannerremove", args: BannerRemoveArgs, callback?: (result: GameActionResult) => void): void;
@@ -689,6 +691,7 @@ declare global {
         "interest";
 
     type ActionType =
+        "animalplace" |
         "balloonpress" |
         "bannerplace" |
         "bannerremove" |
@@ -775,6 +778,22 @@ declare global {
     interface GameActionArgs {
         /** @see `GameCommand` in {@link https://github.com/OpenRCT2/OpenRCT2/blob/develop/src/openrct2/Game.h} */
         flags?: number;
+    }
+
+    /**
+     * Places an animal at the centre of a tile inside a fully fenced region (zoo fork).
+     */
+    interface AnimalPlaceArgs extends GameActionArgs {
+        x: number;
+        y: number;
+        /**
+         * The loaded animal object's index.
+         */
+        species: number;
+        /**
+         * 0 female, 1 male. Leave it out to get the rarer sex among the species in the pen, female on a tie.
+         */
+        sex?: number;
     }
 
     interface BalloonPressArgs extends GameActionArgs {

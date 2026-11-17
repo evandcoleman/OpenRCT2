@@ -80,6 +80,21 @@ namespace OpenRCT2::GameActions
             param = static_cast<T>(value);
         }
 
+        // Zoo fork: whether the caller supplied this parameter. Only the plugin visitor can tell; the rest
+        // always have every parameter.
+        virtual bool HasParameter([[maybe_unused]] std::string_view name) const
+        {
+            return true;
+        }
+
+        // A parameter callers may leave out: when missing it keeps the value it already has (its default).
+        template<typename T>
+        void VisitOptional(std::string_view name, T& param)
+        {
+            if (HasParameter(name))
+                Visit(name, param);
+        }
+
         template<typename T, T TNull, typename TTag>
         void Visit(std::string_view name, TIdentifier<T, TNull, TTag>& param)
         {

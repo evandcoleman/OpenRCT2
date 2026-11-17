@@ -13,9 +13,11 @@
 #include "ZooTestFixture.h"
 
 #include <openrct2/Context.h>
+#include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameAction.hpp>
 #include <openrct2/actions/GameActionRegistry.h>
+#include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/core/MemoryStream.h>
 #include <openrct2/entity/Duck.h>
 #include <openrct2/entity/EntityList.h>
@@ -23,12 +25,14 @@
 #include <openrct2/entity/Staff.h>
 #include <openrct2/entity/StaffTypeRegistry.h>
 #include <openrct2/object/ObjectFactory.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectTypes.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/peep/PeepAnimations.h>
 #include <openrct2/scripting/ScriptEngine.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/lifecycle/Lifecycle.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/staff/ZookeeperBehaviour.h>
 #include <stdexcept>
@@ -300,5 +304,44 @@ TEST_F(ZooScripting, AnimalLifecycleProperties)
         json,
         R"([{"sex":"female","age":)" + age + R"(,"stage":"adult","pregnant":true},)"
         R"({"sex":"male","age":3,"stage":"juvenile","pregnant":false}])");
+}
+
+// M9: a plugin may leave out animalplace's sex; the animal then gets the rarer sex in its pen (D-1904), as from the
+// toolbar. CreateGameAction is what context.executeAction calls; its error flag is "Invalid action parameters.".
+TEST_F(ZooScripting, AnimalPlaceWithoutSexAssignsOne)
+{
+    seed();
+    auto builder = Zoo::ScriptedParkBuilder(gameState(), *context);
+    builder.map(32, 32).flatLand(14).ownAll().pathLine({ 8, 12 }, { 16, 12 }).fenceRect({ 9, 13 }, { 15, 19 });
+    auto result = builder.finish();
+    ASSERT_TRUE(result.success) << result.error;
+    auto& objectManager = context->GetObjectManager();
+    ASSERT_NE(objectManager.LoadObject("zoo.animal.capybara"), nullptr);
+    const auto species = objectManager.GetLoadedObjectEntryIndex("zoo.animal.capybara");
+
+    auto& engine = static_cast<Scripting::ScriptEngine&>(context->GetScriptEngine());
+    if (engine.GetContext() == nullptr)
+        engine.Initialise();
+    JSContext* ctx = engine.GetContext();
+    std::vector<Zoo::AnimalSex> placed;
+    for (const auto tileX : { 11, 12 })
+    {
+        const auto code = "({ x: " + std::to_string(tileX * kCoordsXYStep) + ", y: " + std::to_string(16 * kCoordsXYStep)
+            + ", species: " + std::to_string(species) + " })";
+        JSValue args = JS_Eval(ctx, code.c_str(), code.size(), "<zoo-animalplace-test>", JS_EVAL_TYPE_GLOBAL);
+        ASSERT_FALSE(JS_IsException(args));
+        auto [action, invalid] = engine.CreateGameAction(ctx, "animalplace", args, "test");
+        JS_FreeValue(ctx, args);
+        ASSERT_NE(action, nullptr);
+        ASSERT_FALSE(invalid) << "animalplace without sex is refused as invalid parameters";
+
+        gInUpdateCode = true;
+        const auto placeResult = GameActions::Execute(action.get(), gameState());
+        gInUpdateCode = false;
+        ASSERT_EQ(placeResult.error, GameActions::Status::ok) << placeResult.getErrorMessage();
+    }
+    for (const auto* animal : EntityList<Zoo::Animal>())
+        placed.push_back(animal->sex);
+    EXPECT_EQ(placed, (std::vector<Zoo::AnimalSex>{ Zoo::AnimalSex::female, Zoo::AnimalSex::male }));
 }
 #endif
