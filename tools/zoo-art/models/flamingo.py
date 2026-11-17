@@ -1,25 +1,31 @@
-"""Placeholder flamingo: pink egg body, two long thin legs, S-curved neck, hooked black-tipped beak. Faces -x.
-About 36 units tall, 24 long. The idle pose stands on one leg."""
+"""Flamingo (M10 final, D-2001): soft pink egg body, saturated pink wing coverts with a black flight-feather band
+along the rear of the folded wing, two long pink legs, S-curved neck and a pale bill with a black hooked tip
+(D-1205). Faces -x. About 36 units tall, 24 long. The idle pose stands on one leg. The black band and tip give the
+small sprite a light/dark structure that survives zoom 2 (D-2008)."""
 import math
 
 from models.blender_helpers import box, ellipsoid, empty, material, model_root, set_pitch
 
-PINK = (1.0, 0.24, 0.32)
-PINK_DARK = (0.8, 0.1, 0.18)
-LEG = (1.0, 0.3, 0.36)
-BEAK_TIP = (0.07, 0.05, 0.06)
-BEAK = (0.97, 0.75, 0.7)
+PINK = (1.0, 0.3, 0.4)
+PINK_DARK = (0.92, 0.16, 0.3)
+FLIGHT = (0.05, 0.04, 0.05)
+LEG = (0.98, 0.42, 0.48)
+BEAK_TIP = (0.05, 0.04, 0.05)
+BEAK = (0.97, 0.86, 0.8)
 HIP_Z = 17.0
 HIPS = {"leg_l": -2.4, "leg_r": 2.4}
 BODY_C = (1.0, 0, 21.0)
 
+TIP_BASE_X, TIP_LENGTH = -4.4, 2.4  # bill tip box: base face x and length, in the head's frame
+CHICK_TIP_SHARE = 0.5
 
 def build():
     pink, dark, leg = material("fl_pink", PINK), material("fl_dark", PINK_DARK), material("fl_leg", LEG)
-    tip, beak = material("fl_tip", BEAK_TIP), material("fl_beak", BEAK)
+    tip, beak, flight = material("fl_tip", BEAK_TIP), material("fl_beak", BEAK), material("fl_flight", FLIGHT)
     root = model_root()
     ellipsoid("body", (8.0, 4.6, 5.4), BODY_C, pink, root, segments=10, rings=6)
-    ellipsoid("wing", (5.4, 1.0, 3.2), (3.0, 0, 21.0), dark, root)  # darker folded wing, outside the body hull
+    ellipsoid("wing", (5.6, 1.0, 3.4), (2.6, 0, 21.4), dark, root)  # folded wing, outside the body hull
+    box("flight_feathers", (5.0, 9.6, 2.2), (6.4, 0, 21.4), flight, root)  # black primaries at the back of the wing
     for name, sy in HIPS.items():
         hip = empty(name, (1.0, sy, HIP_Z), root)
         box(name + "_thigh", (1.6, 1.6, HIP_Z), (0, 0, -HIP_Z / 2), leg, hip)
@@ -31,9 +37,19 @@ def build():
     head = empty("head", (-1.2, 0, 6.2), mid)
     ellipsoid("head_mesh", (2.6, 2.0, 2.2), (-0.6, 0, 0.6), pink, head, segments=8, rings=5)
     box("beak_base", (3.0, 1.8, 1.6), (-3.2, 0, 0.4), beak, head)
-    box("beak_tip", (2.4, 1.9, 1.5), (-5.6, 0, -0.1), tip, head)
+    box("beak_tip", (TIP_LENGTH, 1.9, 1.5), (TIP_BASE_X - TIP_LENGTH / 2, 0, -0.1), tip, head)
     tail = empty("tail", (8.5, 0, 22.0), root)
-    box("tail_mesh", (4.0, 2.4, 1.6), (1.6, 0, -0.6), dark, tail)
+    box("tail_mesh", (4.0, 2.4, 1.6), (1.6, 0, -0.6), flight, tail)
+
+
+def juvenile(objs):
+    """Chick proportions (D-2007): a bigger head on the same legs; feet stay on the ground. The black bill tip is
+    shorter (base kept), as a chick's bill is, so its end never thins to a sub-pixel corner at chick size."""
+    objs["head"].scale = (1.2, 1.2, 1.2)
+    tip = objs["beak_tip"]
+    length = TIP_LENGTH * CHICK_TIP_SHARE
+    tip.scale = (length, tip.scale[1], tip.scale[2])
+    tip.location = (TIP_BASE_X - length / 2, tip.location[1], tip.location[2])
 
 
 def pose(objs, animation, frame, frames):

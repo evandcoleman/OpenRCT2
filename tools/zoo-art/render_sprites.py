@@ -36,7 +36,7 @@ def parse_args():
     return ap.parse_args(argv)
 
 
-def setup_scene(size, flat):
+def setup_scene(size, flat, exposure=0.0):
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.render.resolution_x, sc.render.resolution_y = size
@@ -49,6 +49,9 @@ def setup_scene(size, flat):
     sc.display.render_aa = "OFF"
     sc.view_settings.view_transform = "Standard"
     sc.view_settings.look = "None"
+    # Exposure in stops (M10, D-2013): the studio light peaks near 70% of a material's colour, which dulls light
+    # coats into the palette's tans and greys; a final model lifts it to keep its identity colours.
+    sc.view_settings.exposure = exposure
     sc.display_settings.display_device = "sRGB"
     shading = sc.display.shading
     shading.light = "FLAT" if flat else "STUDIO"
@@ -132,11 +135,14 @@ def render_mask_to(path):
     light = sc.display.shading.light
     for m in bpy.data.materials:
         m.diffuse_color = (*MASK_COLOURS.get(m.get("zoo_remap"), (0.0, 0.0, 0.0)), 1.0)
+    exposure = sc.view_settings.exposure
     sc.display.shading.light = "FLAT"
+    sc.view_settings.exposure = 0.0
     try:
         render_to(path)
     finally:
         sc.display.shading.light = light
+        sc.view_settings.exposure = exposure
         for m in bpy.data.materials:
             m.diffuse_color = saved[m.name]
 
@@ -252,7 +258,10 @@ def run_asset(spec_path, out):
     model_scale = parse_model_scale(spec.get("modelScale", 1.0), spec_path)
     authored_scale = tuple(root.scale)
     root.scale = tuple(c * k for c, k in zip(authored_scale, model_scale))
-    sc = setup_scene(size, flat=False)
+    exposure = spec.get("exposure", 0.0)
+    if isinstance(exposure, bool) or not isinstance(exposure, (int, float)) or not 0.0 <= exposure <= 2.0:
+        raise SystemExit(f"{spec_path}: exposure must be a number of stops in [0, 2], got {exposure!r}")
+    sc = setup_scene(size, flat=False, exposure=float(exposure))
     cam = make_camera(size)
     zs, yaw = build_rig(root)
     os.makedirs(out, exist_ok=True)
@@ -306,6 +315,9 @@ def run_asset(spec_path, out):
                 raise SystemExit(f"{spec_path}: only animals have a juvenile set")
             juvenile_scale = parse_model_scale(juvenile.get("modelScale"), spec_path)
             root.scale = tuple(c * k for c, k in zip(authored_scale, juvenile_scale))
+            # Baby proportions (M10, D-2007): a model may reshape itself for its juvenile set, e.g. a bigger head.
+            if hasattr(module, "juvenile"):
+                module.juvenile(objs)
             manifest["juvenileModelScale"] = list(juvenile_scale)
             render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix=JUVENILE_PREFIX)
     manifest["zScale"] = Z_SCALE

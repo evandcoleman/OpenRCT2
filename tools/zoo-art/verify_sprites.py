@@ -33,7 +33,7 @@ READABILITY_MIN_GROUPS = 2
 READABILITY_MIN_GROUP_SHARE = 0.15
 READABILITY_MIN_LUMA_SPAN = 64.0  # Rec. 601 luma, max - min over opaque pixels
 # Known failures (asset names) reported as KNOWN rather than FAIL; the art that fixes them empties this.
-READABILITY_KNOWN_FAILURES = {"meerkat", "flamingo"}  # step 5 and step 4 of the M10 plan
+READABILITY_KNOWN_FAILURES = {"meerkat"}  # step 5 of the M10 plan
 FAILURES = []
 
 

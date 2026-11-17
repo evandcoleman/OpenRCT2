@@ -6,6 +6,7 @@
   "modelScale": 0.36,
   "juvenile": { "modelScale": 0.23 },
   "zoomSprites": [1, 2],
+  "exposure": 0.8,
   "anchorWorld": [0, 0, 0],
   "animations": {
     "walk": { "frames": 8 },

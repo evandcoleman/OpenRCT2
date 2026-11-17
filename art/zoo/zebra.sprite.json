@@ -12,6 +12,7 @@
   "modelScale": 0.27,
   "juvenile": { "modelScale": 0.18 },
   "zoomSprites": [1, 2],
+  "exposure": 0.8,
   "anchorWorld": [
     0,
     0,

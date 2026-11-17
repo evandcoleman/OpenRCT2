@@ -1313,3 +1313,38 @@ are decisions made while building.
   the truth files cover animals, which have no masks. — alternatives: recolour after rendering by hue (breaks
   render-is-truth and catches look-alike colours); a mask texture per model (the models are untextured
   primitives). — why: the mask comes from the same geometry and pose as the colour, so it cannot drift from it.
+- **D-2001 (2026-11-17): Art style for the final species models.** Low-poly, flat-shaded "toy naturalism": each
+  species is procedural Blender primitives with 2-3 materials per body region (light, mid, shadow come from the
+  fixed Workbench light), and contrast lives in the model, not in an outline pass (keeps D-1603). Species identity
+  colours stay saturated: zebra warm white (1.0, 0.98, 0.92) with near-black bands, mane, muzzle, hooves, ears and
+  tail tuft; flamingo pink (1.0, 0.3, 0.4) with a darker pink back, black flight feathers, black tail and a pale bill
+  with a black tip (D-1205); capybara reddish brown with a dark back saddle, a lighter belly, a blunt square snout
+  with a dark nose and dark ears. Heights hold D-1601/D-1602 within 1 px with `modelScale` unchanged: zebra 15 px
+  (target 15), flamingo 13 px (12), capybara 9 px (10). Readability (D-2008) at zoom 0/1/2, luma span: zebra
+  231/210/145, flamingo 136/136/95, capybara 120/94/94. The plan's "4 bold zebra stripes, each at least 2 px wide"
+  is not met literally: at 15 px a 2 px band is about a seventh of the body, so the zebra has three body bands plus
+  a neck band and two bands per leg, each 1-2 px at zoom 0. — alternatives: an outline post-process (D-1603 rejected
+  it); textures (the palette flattens them). — why: the silhouette and two strong tones are what survive 8-15 px.
+- **D-2002 (2026-11-17): Concept sheets.** Codex drew one orthographic side/front/top SVG per species and the keeper
+  (`art/zoo/concepts/<asset>/sheet.svg`): flat colour, dimensions in game units at 4 px per unit, material swatches,
+  no embedded images, fonts or external references. They are reference, not render input. `art/zoo/LICENSES.md`
+  records the provenance of every file under `art/zoo/`: all original to this project and GPLv3, nothing downloaded
+  and nothing derived from RCT2 data. — alternatives: painted concept images (the 12-step palette flattens painted
+  texture, so they would over-promise). — why: dimensions in game units carry straight into the model code.
+- **D-2007 (2026-11-17): Juvenile proportions.** A model may define `juvenile(objs)`, which `render_sprites.py` calls
+  after applying `juvenile.modelScale` and before the juvenile set. Zebra, flamingo and capybara (and the tortoise
+  and meerkat in step 5) scale the head 1.2x about the neck joint, so the feet stay on the ground. Legs are not
+  shortened: every model's legs hang from fixed hip joints, so a shorter leg lifts the foot off z = 0 unless the
+  body is lowered with it, which would need a second rig per species. Where the bigger head pushes a thin part into
+  a sub-pixel corner that misses the 1 px bbox bound (as the zebra's ears did at 0.28 in D-1601), the juvenile hook
+  shortens it with its base kept: foal ears at 0.6 of their height, the chick's black bill tip at half its length
+  (chicks have short straight bills). `juvenile.modelScale` stays as D-1907 set it; juvenile idle heights are now
+  zebra 10.35 px, flamingo 8.32 px, capybara 6.73 px, all above the 5 px floor. — why: a bigger head on the same body
+  reads as young at 6-10 px, where a uniformly smaller adult reads as far away.
+- **D-2013 (2026-11-17): Per-asset exposure.** Workbench's studio light peaks at about 70% and greys every colour
+  out. A `.sprite.json` may set `exposure` (stops, 0 to 2; default 0), which `render_sprites.py` applies as the
+  scene's view exposure for the colour pass only; the mask pass (D-2012) renders at exposure 0. Zebra, flamingo and
+  capybara use 0.8, so the zebra is white rather than blue-grey and the flamingo pink rather than beige. Scenery
+  keeps 0 in M10 (its final models are not in M10). — alternatives: brighter base colours (clips at 1.0 before the
+  lit face reaches white); a different studio light (changes every asset at once, including scenery). — why: one
+  number per asset, so the change is scoped to the assets this pass touches.
