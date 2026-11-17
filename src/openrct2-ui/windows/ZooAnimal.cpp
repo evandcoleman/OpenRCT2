@@ -74,7 +74,7 @@ namespace OpenRCT2::Ui::Windows
     static constexpr int32_t kInfoLines = 5;
     static constexpr int32_t kNeedsTop = kInfoTop + kLineHeight * kInfoLines;
     static_assert(kNeedsTop + kLineHeight * kNeedRows <= kWindowSize.height, "need bars fit in the window");
-    static constexpr int32_t kBarLeft = 70;
+    static constexpr int32_t kBarLeft = 82;
     static constexpr int32_t kBarWidth = kWindowSize.width - kBarLeft - 6;
     // Below this percentage a bar blinks, as the guest window's hunger bar does.
     static constexpr uint8_t kLowNeedBlinkPercent = 30;
