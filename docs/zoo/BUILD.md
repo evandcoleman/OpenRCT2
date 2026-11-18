@@ -603,7 +603,8 @@ without it.
   - Without RCT2 data: a "Unable to open X.DAT" warning per object (thousands for a big
     park) and blank placeholders. `ZOO_NO_RCT2` skips the lookup and the warning.
   - Headless with no graphics: never read.
-- **Fonts.** The sprite font comes from g1 (`FontSpriteInitialiseCharacters`).
+- **Fonts.** The sprite font comes from fonts.dat (`SPR_FONTS_BEGIN`), whose Latin glyphs carry the RCT2 font;
+  `ZOO_NO_RCT2` replaces it with the open font in `data/zoo/g1-open` (D-2518).
   - The TrueType path (freetype plus system fonts) does not need RCT2.
   - `fonts.dat`, `g2.dat` and `palettes.dat` are built from OpenRCT2's own `resources/`.
 

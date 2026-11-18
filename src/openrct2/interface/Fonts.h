@@ -35,4 +35,13 @@ extern TTFFontSetDescriptor TTFFontNotoSansCJK;
 extern TTFFontSetDescriptor TTFFontNotoNaskhArabic;
 #endif // DISABLE_TTF
 
+#ifndef DISABLE_TTF
+    #include "FontFamilies.h"
+
+    #include <string_view>
+// The font family to load for a language: its own, except in ZOO_NO_RCT2 mode, where a sprite-font language the
+// open font does not cover uses TrueType (D-2518).
+TTFontFamily const* FontFamilyForLanguage(TTFontFamily const* family, std::string_view locale);
+#endif // DISABLE_TTF
+
 void TryLoadFonts(OpenRCT2::Localisation::LocalisationService& localisationService);

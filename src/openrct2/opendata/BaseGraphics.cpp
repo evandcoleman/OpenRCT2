@@ -129,6 +129,37 @@ namespace OpenRCT2::OpenData
             }
         }
 
+        // The manifest's `fonts` section (D-2518): {"glyphCount": n, "ranges": [...], "languages": ["en-GB", ...]}.
+        // Offsets index fonts.dat (style * glyphCount + slot) and must stay inside its three styles.
+        template<typename SpriteFor>
+        void ReadFonts(
+            const json_t& section, SpriteFor&& spriteFor, std::vector<std::pair<uint32_t, ImportedSprite>>& fonts,
+            uint32_t& glyphCount, std::vector<std::string>& languages)
+        {
+            constexpr int32_t kStyles = 3;
+            if (!section.is_object() || !section.contains("glyphCount") || !section.at("glyphCount").is_number_integer()
+                || !section.contains("ranges") || !section.contains("languages") || !section.at("languages").is_array())
+                throw std::runtime_error("fonts needs an integer glyphCount, ranges and a languages array");
+            const auto count = section.at("glyphCount").get<int32_t>();
+            if (count <= 0 || count > 0xFFFF)
+                throw std::runtime_error("fonts glyphCount is out of range");
+            glyphCount = static_cast<uint32_t>(count);
+            ForEachSlot(
+                section.at("ranges"),
+                [&](int32_t offset, const std::string& id) {
+                    if (offset >= count * kStyles)
+                        throw std::runtime_error("font glyph offset is past the third style");
+                    fonts.emplace_back(static_cast<uint32_t>(offset), spriteFor(id));
+                },
+                [](int32_t) {});
+            for (const auto& language : section.at("languages"))
+            {
+                if (!language.is_string() || language.get<std::string>().empty())
+                    throw std::runtime_error("fonts languages must be locale names");
+                languages.push_back(language.get<std::string>());
+            }
+        }
+
         std::shared_ptr<const OpenBaseGraphics> _installed;
     } // namespace
 
@@ -169,6 +200,12 @@ namespace OpenRCT2::OpenData
             }
         }
 
+        std::vector<std::pair<uint32_t, ImportedSprite>> fonts;
+        uint32_t fontGlyphCount = 0;
+        std::vector<std::string> fontLanguages;
+        if (manifest.contains("fonts"))
+            ReadFonts(manifest["fonts"], spriteFor, fonts, fontGlyphCount, fontLanguages);
+
         OpenBaseGraphics result;
         result.pixels = importer.releasePool();
         auto place = [&](const ImportedSprite& sprite) {
@@ -186,6 +223,10 @@ namespace OpenRCT2::OpenData
         }
         for (const auto& [key, sprite] : objData)
             result.objData[key] = place(sprite);
+        for (const auto& [offset, sprite] : fonts)
+            result.fonts[offset] = place(sprite);
+        result.fontGlyphCount = fontGlyphCount;
+        result.fontLanguages = std::move(fontLanguages);
         return result;
     }
 
@@ -214,6 +255,19 @@ namespace OpenRCT2::OpenData
     bool IsIntentionallyBlank(uint32_t index)
     {
         return _installed != nullptr && _installed->blankG1.count(index) != 0;
+    }
+
+    const G1Element* FindOpenFontGlyph(uint32_t offset)
+    {
+        if (_installed == nullptr)
+            return nullptr;
+        auto it = _installed->fonts.find(offset);
+        return it == _installed->fonts.end() ? nullptr : &it->second;
+    }
+
+    std::vector<std::string> OpenFontLanguages()
+    {
+        return _installed == nullptr ? std::vector<std::string>{} : _installed->fontLanguages;
     }
 
     const G1Element* FindObjDataImage(std::string_view file, int32_t index)

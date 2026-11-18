@@ -710,11 +710,37 @@ static bool GfxLoadOpenRCT2Gx(std::string filename, Gx& target, size_t expectedN
     return false;
 }
 
+// Zoo fork (D-2518): in ZOO_NO_RCT2 mode the sprite font is the open set's own, never fonts.dat, whose Latin glyphs
+// carry the RCT2 font. A slot the set does not draw (Cyrillic, whose languages use TrueType) is an empty glyph that
+// advances nothing.
+static void GfxLoadOpenFont()
+{
+    static uint8_t blankPixel = 0;
+    G1Element blank{};
+    blank.offset = &blankPixel;
+    blank.width = 1;
+    blank.height = 1;
+    blank.flags = { G1Flag::hasTransparency };
+
+    _fonts.data.reset();
+    _fonts.header = {};
+    _fonts.header.numEntries = kFontsDatSpriteCount;
+    _fonts.elements.assign(kFontsDatSpriteCount, blank);
+    for (uint32_t offset = 0; offset < kFontsDatSpriteCount; offset++)
+    {
+        if (const auto* glyph = OpenData::FindOpenFontGlyph(offset))
+            _fonts.elements[offset] = *glyph;
+    }
+}
+
 void GfxLoadG2PalettesFontsTracks()
 {
     GfxLoadOpenRCT2Gx("g2.dat", _g2, kG2SpriteCount);
     GfxLoadOpenRCT2Gx("palettes.dat", _palettes, kPalettesDatSpriteCount);
-    GfxLoadOpenRCT2Gx("fonts.dat", _fonts, kFontsDatSpriteCount);
+    if (OpenData::IsNoRCT2Mode())
+        GfxLoadOpenFont();
+    else
+        GfxLoadOpenRCT2Gx("fonts.dat", _fonts, kFontsDatSpriteCount);
     GfxLoadOpenRCT2Gx("tracks.dat", _tracks, kTracksDatSpriteCount);
 }
 

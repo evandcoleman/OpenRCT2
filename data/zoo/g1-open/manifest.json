@@ -25244,8 +25244,25 @@
    }
   ],
   "languages": [
+   "ca-ES",
+   "cs-CZ",
+   "de-DE",
    "en-GB",
-   "en-US"
+   "en-US",
+   "eo-ZZ",
+   "es-ES",
+   "fi-FI",
+   "fr-CA",
+   "fr-FR",
+   "ga-IE",
+   "hu-HU",
+   "it-IT",
+   "nb-NO",
+   "nl-NL",
+   "pl-PL",
+   "pt-BR",
+   "sv-SE",
+   "tr-TR"
   ]
  }
 }

@@ -19,6 +19,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 #include <utility>
 
 namespace OpenRCT2
@@ -42,6 +43,11 @@ namespace OpenRCT2::OpenData
         // g1 slots the manifest lists as null: nothing to draw there on purpose (edge-on surfaces).
         std::unordered_set<uint32_t> blankG1;
         std::map<std::pair<std::string, int32_t>, G1Element> objData;
+        // Sprite-font glyphs by fonts.dat offset (style * fontGlyphCount + slot), and the languages whose every
+        // character they draw (D-2518). Empty when the manifest has no fonts section.
+        std::unordered_map<uint32_t, G1Element> fonts;
+        uint32_t fontGlyphCount{};
+        std::vector<std::string> fontLanguages;
     };
 
     /**
@@ -61,6 +67,11 @@ namespace OpenRCT2::OpenData
     bool IsOpenG1(uint32_t index);
     /** The installed set lists g1[index] as deliberately empty. */
     bool IsIntentionallyBlank(uint32_t index);
+
+    /** The installed set's glyph at fonts.dat `offset`, or nullptr when it has none. */
+    const G1Element* FindOpenFontGlyph(uint32_t offset);
+    /** Languages the installed set's font draws completely; empty when no set (or no font) is installed. */
+    std::vector<std::string> OpenFontLanguages();
 
     /** The open replacement for `$RCT2:OBJDATA/<file>[index]`, or nullptr when there is none. */
     const G1Element* FindObjDataImage(std::string_view file, int32_t index);

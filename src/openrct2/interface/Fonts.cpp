@@ -9,6 +9,7 @@
 
 #include "Fonts.h"
 
+#include "../opendata/BaseGraphics.h"
 #include "../opendata/OpenDataRuntime.h"
 
 #include "../Diagnostic.h"
@@ -18,6 +19,9 @@
 #include "../localisation/Language.h"
 #include "../localisation/LocalisationService.h"
 #include "FontFamilies.h"
+
+#include <algorithm>
+#include <string_view>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Localisation;
@@ -170,16 +174,25 @@ static bool LoadCustomConfigFont(LocalisationService& localisationService)
 }
 #endif // DISABLE_TTF
 
+#ifndef DISABLE_TTF
+// Zoo fork (D-903, D-2518): without RCT2 data the sprite font is the open set's, which draws only the languages its
+// manifest lists; any other sprite-font language uses the system sans-serif fonts.
+TTFontFamily const* FontFamilyForLanguage(TTFontFamily const* family, std::string_view locale)
+{
+    if (family != kFamilyOpenRCT2Sprite || !OpenRCT2::OpenData::IsNoRCT2Mode())
+        return family;
+    const auto languages = OpenRCT2::OpenData::OpenFontLanguages();
+    const bool covered = std::find(languages.begin(), languages.end(), locale) != languages.end();
+    return covered ? family : &TTFFamilySansSerif;
+}
+#endif // DISABLE_TTF
+
 void TryLoadFonts(LocalisationService& localisationService)
 {
 #ifndef DISABLE_TTF
     auto currentLanguage = localisationService.GetCurrentLanguage();
-    TTFontFamily const* fontFamily = LanguagesDescriptors[currentLanguage].font_family;
-    // Zoo fork: without RCT2 data the sprite font's glyphs are blank, so use system fonts.
-    if (fontFamily == kFamilyOpenRCT2Sprite && OpenRCT2::OpenData::IsNoRCT2Mode())
-    {
-        fontFamily = &TTFFamilySansSerif;
-    }
+    TTFontFamily const* fontFamily = FontFamilyForLanguage(
+        LanguagesDescriptors[currentLanguage].font_family, LanguagesDescriptors[currentLanguage].locale);
 
     if (fontFamily != kFamilyOpenRCT2Sprite)
     {

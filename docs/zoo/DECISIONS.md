@@ -2245,3 +2245,20 @@ recommended choice; D-2506 onward are the implementer's.
   `ZooCursorTests` checks the selector in both modes and that no open cursor equals an upstream one. The provenance
   pattern now forbids `CursorData.cpp` (the bitmaps) rather than any mention of `CursorData`, so the generator can
   name the layout header; `make_cursors.py` joined the scanned sources.
+- **D-2518 (2026-11-18): An original sprite font, overlaid on fonts.dat in open mode.** The engine's sprite font
+  is not g1 3861-4757 (the plan's guess; those slots are documentation only) but fonts.dat at `SPR_FONTS_BEGIN`,
+  three styles of `SPR_FONTS_GLYPH_COUNT`, built from upstream `resources/fonts`, whose Latin glyphs carry the RCT2
+  font. `base_gfx/font.py` draws every Latin slot pixel by pixel (ASCII, the CSChar code page, Latin-1 and the
+  `SPR_FONTS_*` extras; accents composed from Unicode decompositions; medium is an algorithmic bold that opens a
+  column at every 1 px gap before smearing). Each glyph sprite carries the text palette roles: 1 fill, 2 a 4-neighbour
+  outline, 3 a down-right shadow, so outlined and inset (disabled) text work. Small: caps 7 px from row 1, x-height
+  5, descenders 2; tiny: caps 5 from row 0, x-height 4, sized for the 8 x 8 scrolling-text bitmap. In open mode
+  `GfxLoadG2PalettesFontsTracks` never loads fonts.dat: every glyph comes from the open set's new `fonts` manifest
+  section, and a slot it lacks (Cyrillic) is an empty glyph with zero advance. `FontFamilyForLanguage` keeps the
+  sprite font for the 19 languages the manifest lists and falls back to TrueType for any other sprite-font language
+  (ru-RU and uk-UA are Cyrillic; da-DK and gl-ES use U+2011 / U+200B, for which the engine has no glyph slot);
+  this supersedes D-903 for those 19. Guards (failed first): `test_font.py` (slot layout against
+  SpriteIds.h/CSChar.h/Font.h, advance, palette roles, cap height and baseline, confusables, bold keeps every gap,
+  scrolling bitmap), `ZooFontTests` (every glyph from the open set; every character of each listed language
+  maps through `FontSpriteGetCodepointOffset` to an open glyph in all three styles; pixels are indices 1-3; the
+  family choice).

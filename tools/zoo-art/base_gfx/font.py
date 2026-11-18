@@ -76,8 +76,10 @@ EXTRAS = ([("AE_UPPER", "Æ"), ("AE_LOWER", "æ"), ("O_STROKE_UPPER", "Ø"),
 GLYPH_COUNT = EXTRAS_FIRST + len(EXTRAS)
 
 # Languages whose every string the font draws (proved through the engine's mapping in ZooFontTests.cpp); any other
-# sprite-font language keeps the TrueType font in open mode.
-LANGUAGES = ("en-GB", "en-US")
+# sprite-font language keeps the TrueType font in open mode: ru-RU and uk-UA (Cyrillic), da-DK (U+2011) and gl-ES
+# (U+200B), whose files use characters the engine's sprite font has no slot for.
+LANGUAGES = ("ca-ES", "cs-CZ", "de-DE", "en-GB", "en-US", "eo-ZZ", "es-ES", "fi-FI", "fr-CA", "fr-FR", "ga-IE",
+             "hu-HU", "it-IT", "nb-NO", "nl-NL", "pl-PL", "pt-BR", "sv-SE", "tr-TR")
 
 
 def _maps(text):
