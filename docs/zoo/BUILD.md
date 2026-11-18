@@ -471,6 +471,19 @@ ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_brief=1
 ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_filter='Zoo*'
 ```
 
+### Art guards and the import check (M14, D-2402)
+
+```sh
+python3 -I -m unittest discover -s tools/zoo-art -p 'test_*.py'   # art guards on data/zoo/objects; no Blender needed
+tools/zoo-art/make_all.sh capybara zebra                          # rebuild only the named assets (REBUILD=1 for .blend)
+heavy ninja -C build install                                      # the import step: copy data/zoo/objects into the install
+build/openrct2 scan-objects                                       # refresh the object index in $ZOO_USER_DATA_PATH
+python3 -I tools/zoo-art/check_import.py --index "$ZOO_USER_DATA_PATH/objects.idx"
+```
+
+`check_import.py` fails unless every committed object file is installed byte for byte and, with `--index`, the
+object index is newer than every installed `object.json`. Run it after any art rebuild and before any capture.
+
 `ZooScenarioBalanceLong` (M12, D-2210) plays every scenario for 735 days with each player on seeds 1-3 (45 runs)
 and checks the balance: do-nothing loses, the competent player wins between day 300 and the deadline, medium wins
 only Duckweed Common, and no zoo is empty in year 3. It is skipped unless `ZOO_LONG_TESTS=1`, and goes through

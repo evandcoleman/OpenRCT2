@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build models, render, verify and package every asset in art/zoo/assets.txt, then write the contact sheet.
+# Build models, render, verify and package every asset in art/zoo/assets.txt (or only the assets named as
+# arguments), then write the contact sheet.
 # Run from the repository root. Deterministic: same inputs -> same PNGs and object.json.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -15,6 +16,15 @@ declare_ids() {
 }
 
 ASSETS=$(grep -v '^#' "$ART/assets.txt" | grep -v '^$')
+# Optional asset names (M14): rebuild, render and package only those. Verification still covers every render in
+# $BUILD, and the test fixtures are only rebuilt by a full run.
+if [ $# -gt 0 ]; then
+  for asset in "$@"; do
+    if ! printf '%s\n' $ASSETS | grep -qx "$asset"; then echo "make_all: unknown asset $asset" >&2; exit 2; fi
+  done
+  ASSETS="$*"
+  FILTERED=1
+fi
 
 # 0. calibration cube (must pass before any asset)
 python3 -I tools/zoo-art/verify_sprites.py --calibrate
@@ -54,6 +64,7 @@ done
 
 # 2. test fixtures (D-2012): the same pipeline into the test data, never into the shipped objects
 FIXTURES="remap_cube"
+if [ -n "${FILTERED:-}" ]; then FIXTURES=""; fi
 for fixture in $FIXTURES; do
   id=$(python3 -I -c 'import sys; sys.path.insert(0, "tools/zoo-art"); import zoo_common as zc; print(zc.FIXTURE_IDS[sys.argv[1]])' "$fixture")
   if [ -z "${SKIP_BUILD:-}" ] && { [ -n "${REBUILD:-}" ] || [ ! -f "$ART/fixtures/$fixture.blend" ]; }; then
