@@ -37,6 +37,7 @@
 #include "../object/ObjectManager.h"
 #include "../object/PeepAnimationsObject.h"
 #include "../peep/GuestPathfinding.h"
+#include "../peep/GuestViewing.h"
 #include "../peep/PeepActionFormat.h"
 #include "../profiling/Profiling.h"
 #include "../ride/Ride.h"
@@ -1332,6 +1333,8 @@ namespace OpenRCT2
             case PeepState::sitting:
                 return { PeepActionDescriptionType::sitting };
             case PeepState::watching:
+                if (currentRide.IsNull() && is<Guest>() && (currentSeat & kSeatFlagAttraction) != 0)
+                    return { PeepActionDescriptionType::watchingAttraction };
                 if (!currentRide.IsNull())
                 {
                     auto ride = GetRide(currentRide);

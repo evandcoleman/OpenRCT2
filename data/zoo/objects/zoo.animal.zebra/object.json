@@ -2591,6 +2591,9 @@
     "name": {
       "en-GB": "Zebra"
     },
+    "plural": {
+      "en-GB": "zebras"
+    },
     "description": {
       "en-GB": "A striped grazer that wants open grass, a trough and a strong fence."
     }

@@ -13,7 +13,11 @@
 #include "../entity/Staff.h"
 #include "../entity/StaffTypeRegistry.h"
 #include "../localisation/StringIds.h"
+#include "../Context.h"
+#include "../GameState.h"
 #include "../ride/Ride.h"
+#include "../sim/Attraction.h"
+#include "../sim/SimModule.h"
 
 namespace OpenRCT2
 {
@@ -48,8 +52,28 @@ namespace OpenRCT2
         { STR_FIXING_RIDE, kStringIdEmpty },                       // fixingRide
         { STR_ANSWERING_RADIO_CALL, kStringIdEmpty },              // answeringRadioCall
         { STR_RESPONDING_TO_RIDE_BREAKDOWN_CALL, kStringIdEmpty }, // respondingToBreakdownCall
+        { STR_LOOKING_AT_SCENERY, STR_GUESTS_LOOKING_AT_SCENERY }, // watchingAttraction, when its provider has no words
     });
     static_assert(std::size(kPeepActionToStringMapping) == kNumPeepActionDescriptionTypes);
+
+    namespace
+    {
+        // A viewing guest's words come from the provider of what it faces (D-2704); false when it has none.
+        bool formatViewingTo(const Peep& peep, Formatter& ft, bool asGroup)
+        {
+            auto* context = GetContext();
+            if (context == nullptr)
+                return false;
+            const auto text = context->GetSimModules().attractions().viewingText(
+                getGameState(), TileCoordsXYZ{ peep.nextLoc }, static_cast<Direction>(peep.var37 & 3));
+            if (!text.has_value())
+                return false;
+            ft.Add<StringId>(asGroup ? text->group : text->singular);
+            if (text->subject != kStringIdNone)
+                ft.Add<StringId>(text->subject);
+            return true;
+        }
+    } // namespace
 
     void formatPeepActionTo(const Peep& peep, Formatter& ft, bool asGroup)
     {
@@ -68,6 +92,8 @@ namespace OpenRCT2
         }
 
         auto description = peep.getActionDescription();
+        if (description.type == PeepActionDescriptionType::watchingAttraction && formatViewingTo(peep, ft, asGroup))
+            return;
         auto stringIds = kPeepActionToStringMapping[EnumValue(description.type)];
         ft.Add<StringId>(asGroup ? stringIds.group : stringIds.singular);
 

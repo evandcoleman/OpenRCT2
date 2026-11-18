@@ -2403,6 +2403,12 @@ recommended choice; D-2506 onward are the implementer's.
   there are more records than animals or they are unsorted. The park file version stays 66, so upstream's entity
   layout and `kChecksumAtLoad` are untouched; a schema-8 park loads with both at zero. — alternative (the plan):
   bump the park version to 67 and append to the animal entity (moves the format pins for two integers).
+- **D-2707 (2026-11-18): The species thought goes through the attraction seam.** The item slot is free on
+  `animalsHappy` and `animalsUnhappy`, so the provider stores the leading species' object index there and
+  `AttractionRegistry::thoughtSubject` turns it into the plural ("The zebras here look happy"); without a provider
+  or a plural it says "animals". The viewing label uses the same seam (`viewingText`), so core never includes zoo
+  headers. Species plurals are a new object string, `strings.plural`. — alternative: a zoo hook in `Guest.cpp`
+  (breaks the layering).
 - **D-2708 (2026-11-18): A led animal first steps to its own tile's centre.** At a walk the keeper outpaces it, so
   the lead runs centre to centre and C6's two-tile bound holds; from an off-centre start the gap reached 69 units.
   Recapture tests that waited M16's lead time get the walk's (seven tiles at 0.23 tiles a second: 2400 ticks).

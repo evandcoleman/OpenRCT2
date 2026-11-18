@@ -2591,6 +2591,9 @@
     "name": {
       "en-GB": "Capybara"
     },
+    "plural": {
+      "en-GB": "capybaras"
+    },
     "description": {
       "en-GB": "A calm, sociable rodent that loves to graze."
     }

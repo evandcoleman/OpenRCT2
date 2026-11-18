@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../core/Money.hpp"
+#include "../localisation/StringIdType.h"
 #include "../world/Location.hpp"
 
 #include <cstdint>
@@ -45,6 +46,15 @@ namespace OpenRCT2::Sim
     };
 
     class IAttractionProvider;
+
+    // What a guest viewing an attraction is doing, in the guest window and grouped in the guest list (D-2704).
+    // `subject`, when not kStringIdNone, is the {STRINGID} argument of both strings.
+    struct ViewingText
+    {
+        StringId singular{ kStringIdNone };
+        StringId group{ kStringIdNone };
+        StringId subject{ kStringIdNone };
+    };
 
     // Something a guest could head for (D-1501). `draw` is in ride-excitement hundredths, the scale every
     // kind shares; the guest walks to `goalTile` and, for a viewable attraction, looks across `goalEdge`.
@@ -101,6 +111,17 @@ namespace OpenRCT2::Sim
         [[nodiscard]] virtual bool canView(const GameState_t&, AttractionRef, const Guest&) const
         {
             return true;
+        }
+        // What a guest viewing `ref` is doing; nothing keeps the core "Looking at scenery". Must not consume
+        // ScenarioRand: the UI asks every frame.
+        [[nodiscard]] virtual std::optional<ViewingText> viewingText(const GameState_t&, AttractionRef) const
+        {
+            return std::nullopt;
+        }
+        // The {STRINGID} a module thought names for `item` (a zoo species), if this provider owns such items.
+        [[nodiscard]] virtual std::optional<StringId> thoughtSubject(uint16_t /*item*/) const
+        {
+            return std::nullopt;
         }
         // Records a completed view by `guest`.
         virtual void onViewed(GameState_t& gameState, AttractionRef ref, Guest& guest, int16_t satisfaction) = 0;
@@ -160,6 +181,13 @@ namespace OpenRCT2::Sim
 
         [[nodiscard]] std::optional<ViewableAttraction> findViewable(
             const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const;
+
+        // The words for a guest viewing across `edge` of `pathTile`, from the provider of what it sees.
+        [[nodiscard]] std::optional<ViewingText> viewingText(
+            const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const;
+
+        // The first provider's name for a thought's `item`, if any provider has one.
+        [[nodiscard]] std::optional<StringId> thoughtSubject(uint16_t item) const;
 
         // The candidate with the highest draw over every provider. Ties go to the provider registered
         // first, then the lower ref id; draws <= 0 are never picked. Draws no ScenarioRand itself.

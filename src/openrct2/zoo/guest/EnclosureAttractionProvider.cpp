@@ -10,6 +10,7 @@
 #include "EnclosureAttractionProvider.h"
 
 #include "../../GameState.h"
+#include "../../localisation/StringIds.h"
 #include "../../entity/EntityList.h"
 #include "../../entity/Guest.h"
 #include "../../object/WallSceneryEntry.h"
@@ -25,6 +26,7 @@
 #include "EnclosureChoice.h"
 
 #include <algorithm>
+#include <map>
 
 namespace OpenRCT2::Zoo
 {
@@ -176,13 +178,16 @@ namespace OpenRCT2::Zoo
         const auto audience = audienceOf(enclosure);
         if (audience.animals == 0)
             return;
+        // The thought names the species that clearly leads the pen, else "the animals" (D-2707).
+        const auto leader = leadingSpecies(enclosure);
+        const auto subject = leader.has_value() ? static_cast<uint16_t>(*leader) : kPeepThoughtItemNone;
         switch (ViewReactionFor(static_cast<uint8_t>(audience.welfareSum / audience.animals)))
         {
             case ViewReaction::happy:
-                guest.insertNewThought(PeepThoughtType::animalsHappy);
+                guest.insertNewThought(PeepThoughtType::animalsHappy, subject);
                 break;
             case ViewReaction::sad:
-                guest.insertNewThought(PeepThoughtType::animalsUnhappy);
+                guest.insertNewThought(PeepThoughtType::animalsUnhappy, subject);
                 break;
             case ViewReaction::none:
                 break;
@@ -333,6 +338,39 @@ namespace OpenRCT2::Zoo
         zoo->attractionGoals.set(guest.id, guest.peepId, { goal->ref, next->pathTile, next->edge, goal->chosenTick });
         guest.resetPathfindGoal();
         return true;
+    }
+
+    std::optional<ObjectEntryIndex> EnclosureAttractionProvider::leadingSpecies(EnclosureId enclosure) const
+    {
+        std::map<ObjectEntryIndex, uint32_t> heads;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->enclosure == enclosure)
+                heads[animal->speciesIndex]++;
+        }
+        const auto leader = std::max_element(
+            heads.begin(), heads.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+        if (leader == heads.end()
+            || std::count_if(heads.begin(), heads.end(), [&leader](const auto& h) { return h.second == leader->second; }) != 1)
+            return std::nullopt;
+        return leader->first;
+    }
+
+    std::optional<StringId> EnclosureAttractionProvider::thoughtSubject(uint16_t item) const
+    {
+        const auto* species = _speciesLookup(static_cast<ObjectEntryIndex>(item));
+        if (species == nullptr || species->getPluralStringId() == kStringIdNone)
+            return std::nullopt;
+        return species->getPluralStringId();
+    }
+
+    std::optional<Sim::ViewingText> EnclosureAttractionProvider::viewingText(const GameState_t&, Sim::AttractionRef ref) const
+    {
+        const auto leader = leadingSpecies(EnclosureOf(ref));
+        const auto* species = leader.has_value() ? _speciesLookup(*leader) : nullptr;
+        if (species != nullptr && species->getPluralStringId() != kStringIdNone)
+            return Sim::ViewingText{ STR_ZOO_WATCHING_SPECIES, STR_ZOO_GUESTS_WATCHING_SPECIES, species->getPluralStringId() };
+        return Sim::ViewingText{ STR_ZOO_WATCHING_ANIMALS, STR_ZOO_GUESTS_WATCHING_ANIMALS, kStringIdNone };
     }
 
     EnclosureAudience EnclosureAttractionProvider::audienceOf(EnclosureId enclosure) const

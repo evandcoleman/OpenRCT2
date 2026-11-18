@@ -2591,6 +2591,9 @@
     "name": {
       "en-GB": "Meerkat"
     },
+    "plural": {
+      "en-GB": "meerkats"
+    },
     "description": {
       "en-GB": "A tiny sentry that stands guard on its hind legs and loves to dig."
     }

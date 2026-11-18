@@ -491,6 +491,8 @@ namespace OpenRCT2::Zoo
         GetStringTable().Sort();
         // Object strings live in the context's localisation service; tools without one get no id.
         _nameStringId = GetContext() != nullptr ? LanguageAllocateObjectString(GetName()) : kStringIdNone;
+        const auto plural = GetString(ObjectStringID::plural);
+        _pluralStringId = GetContext() != nullptr && !plural.empty() ? LanguageAllocateObjectString(plural) : kStringIdNone;
         _baseImageIndex = LoadImages();
     }
 
@@ -499,6 +501,9 @@ namespace OpenRCT2::Zoo
         if (_nameStringId != kStringIdNone && GetContext() != nullptr)
             LanguageFreeObjectString(_nameStringId);
         _nameStringId = kStringIdNone;
+        if (_pluralStringId != kStringIdNone && GetContext() != nullptr)
+            LanguageFreeObjectString(_pluralStringId);
+        _pluralStringId = kStringIdNone;
         UnloadImages();
         _baseImageIndex = kImageIndexUndefined;
     }

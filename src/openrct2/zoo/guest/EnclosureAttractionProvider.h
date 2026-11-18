@@ -60,6 +60,12 @@ namespace OpenRCT2::Zoo
             const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const override;
         // False while the guest's cooldown for this enclosure runs (D-805).
         [[nodiscard]] bool canView(const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const override;
+        // "Watching the zebras" for the species that clearly leads the pen by head count, otherwise "Watching the
+        // animals" (D-2704).
+        [[nodiscard]] std::optional<Sim::ViewingText> viewingText(
+            const GameState_t& gameState, Sim::AttractionRef ref) const override;
+        // A thought's item is a species index: its plural (D-2707).
+        [[nodiscard]] std::optional<StringId> thoughtSubject(uint16_t item) const override;
         // Records the view, starts the guest's cooldown for this enclosure, adds the pen and its species to
         // the guest's history and updates its favourite species (D-1505).
         void onViewed(GameState_t& gameState, Sim::AttractionRef ref, Guest& guest, int16_t satisfaction) override;
@@ -84,6 +90,8 @@ namespace OpenRCT2::Zoo
 
     private:
         void recordInHistory(GuestViewRecord& record, EnclosureId enclosure, const Guest& guest, int16_t satisfaction) const;
+        // The species that clearly leads the pen by head count (more animals than any other), if any (D-2704).
+        [[nodiscard]] std::optional<ObjectEntryIndex> leadingSpecies(EnclosureId enclosure) const;
         [[nodiscard]] ObjectEntryIndex mostAppealing(const std::vector<ObjectEntryIndex>& species) const;
 
         SpeciesLookup _speciesLookup;

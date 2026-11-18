@@ -67,6 +67,9 @@
     "name": {
       "en-GB": "Giant Tortoise"
     },
+    "plural": {
+      "en-GB": "giant tortoises"
+    },
     "description": {
       "en-GB": "A slow, heavy grazer that needs room, a trough and a sturdy fence."
     }

@@ -330,6 +330,7 @@ namespace OpenRCT2
         fixingRide,
         answeringRadioCall,
         respondingToBreakdownCall,
+        watchingAttraction, // viewing a module attraction such as a zoo enclosure (D-2704)
 
         count,
     };

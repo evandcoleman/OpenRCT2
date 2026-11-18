@@ -10,6 +10,8 @@
 #include "Guest.h"
 
 #include "../Context.h"
+#include "../sim/Attraction.h"
+#include "../sim/SimModule.h"
 #include "../Diagnostic.h"
 #include "../GameState.h"
 #include "../OpenRCT2.h"
@@ -216,6 +218,8 @@ namespace OpenRCT2
         PEEP_THOUGHT_ACTION_FLAG_RIDE = (1 << 0),
         PEEP_THOUGHT_ACTION_FLAG_SHOP_ITEM_SINGULAR = (1 << 1),
         PEEP_THOUGHT_ACTION_FLAG_SHOP_ITEM_INDEFINITE = (1 << 2),
+        // The item names what an attraction showed (a zoo species), worded by its provider (D-2707).
+        PEEP_THOUGHT_ACTION_FLAG_ATTRACTION_SUBJECT = (1 << 3),
     };
 
     /** rct2: 0x00981DB0 */
@@ -398,8 +402,8 @@ namespace OpenRCT2
         { PeepActionType::walking, PEEP_THOUGHT_ACTION_NO_FLAGS },
         { PeepActionType::joy, PEEP_THOUGHT_ACTION_NO_FLAGS },
         { PeepActionType::walking, PEEP_THOUGHT_ACTION_FLAG_RIDE },
-        { PeepActionType::joy, PEEP_THOUGHT_ACTION_NO_FLAGS },       // zoo: animalsHappy
-        { PeepActionType::shakeHead, PEEP_THOUGHT_ACTION_NO_FLAGS }, // zoo: animalsUnhappy
+        { PeepActionType::joy, PEEP_THOUGHT_ACTION_FLAG_ATTRACTION_SUBJECT },       // zoo: animalsHappy
+        { PeepActionType::shakeHead, PEEP_THOUGHT_ACTION_FLAG_ATTRACTION_SUBJECT }, // zoo: animalsUnhappy
         { PeepActionType::walking, PEEP_THOUGHT_ACTION_NO_FLAGS },   // zoo: scaredByAnimal
     };
     static_assert(std::size(PeepThoughtToActionMap) == EnumValue(PeepThoughtType::scaredByAnimal) + 1);
@@ -6921,6 +6925,14 @@ namespace OpenRCT2
         else if (flags & PEEP_THOUGHT_ACTION_FLAG_SHOP_ITEM_INDEFINITE)
         {
             ft.Add<StringId>(GetShopItemDescriptor(thought->shopItem).Naming.Indefinite);
+        }
+        else if (flags & PEEP_THOUGHT_ACTION_FLAG_ATTRACTION_SUBJECT)
+        {
+            auto* context = GetContext();
+            const auto subject = context != nullptr && thought->item != kPeepThoughtItemNone
+                ? context->GetSimModules().attractions().thoughtSubject(thought->item)
+                : std::nullopt;
+            ft.Add<StringId>(subject.value_or(STR_ZOO_ANIMALS));
         }
     }
 

@@ -159,6 +159,11 @@ namespace OpenRCT2::Zoo
         {
             return _nameStringId;
         }
+        // The species' plural ("zebras") as a string id while loaded; kStringIdNone when the object has none.
+        [[nodiscard]] StringId getPluralStringId() const
+        {
+            return _pluralStringId;
+        }
 
     private:
         AnimalSpecies _species;
@@ -166,5 +171,6 @@ namespace OpenRCT2::Zoo
         std::optional<AnimalAnimationSet> _juvenileAnimations;
         ImageIndex _baseImageIndex{ kImageIndexUndefined };
         StringId _nameStringId{ kStringIdNone };
+        StringId _pluralStringId{ kStringIdNone };
     };
 } // namespace OpenRCT2::Zoo

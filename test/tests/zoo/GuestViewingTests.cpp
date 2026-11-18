@@ -17,6 +17,10 @@
 #include <openrct2/actions/GameActionResult.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/Guest.h>
+#include <openrct2/localisation/Formatter.h>
+#include <openrct2/localisation/Formatting.h>
+#include <openrct2/localisation/StringIds.h>
+#include <openrct2/peep/PeepActionFormat.h>
 #include <openrct2/peep/GuestAttractionChoice.h>
 #include <openrct2/peep/GuestViewing.h>
 #include <openrct2/ride/ShopItem.h>
@@ -30,6 +34,7 @@
 #include <openrct2/zoo/guest/EnclosureChoice.h>
 #include <openrct2/zoo/guest/GuestFear.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <string>
 #include <vector>
 
 using namespace OpenRCT2;
@@ -46,6 +51,14 @@ namespace
     // Capybara appeal (data/zoo/objects/zoo.animal.capybara).
     constexpr int32_t kCapybaraAppeal = 40;
     constexpr uint8_t kStartHappinessTarget = 100;
+
+    // What the guest window (or, as a group, the guest list) says the guest is doing.
+    std::string ActionText(const Guest& guest, bool asGroup = false)
+    {
+        Formatter ft;
+        formatPeepActionTo(guest, ft, asGroup);
+        return FormatStringIDLegacy(STR_STRINGID, ft.Data());
+    }
 } // namespace
 
 class ZooGuestViewing : public ZooAnimalFixture
@@ -804,4 +817,52 @@ TEST_F(ZooGuestViewing, APenGivenUpOnIsNotOfferedAgain)
         EXPECT_EQ(attractions.pickBest(gameState(), guest()).has_value(), c.offeredAgain)
             << "reason " << static_cast<int>(c.reason);
     }
+}
+
+// M17 (D-2704): a guest at a pen says what it is watching, not "Looking at scenery".
+TEST_F(ZooGuestViewing, GuestAtAPenSaysWhichAnimalsItWatches)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+
+    EXPECT_EQ(ActionText(guest()), "Watching the capybaras");
+    EXPECT_EQ(ActionText(guest(), true), "Guests watching the capybaras");
+}
+
+TEST_F(ZooGuestViewing, MixedPenNamesTheSpeciesThatClearlyLeads)
+{
+    buildViewingPark();
+    const auto flamingo = loadSpeciesObject("zoo.animal.flamingo");
+    ASSERT_NE(flamingo, kObjectEntryIndexNull);
+    ASSERT_NE(spawnAnimal({ 6, 6 }, home, flamingo), nullptr);
+    ASSERT_TRUE(tickUntilViewing());
+
+    // One capybara, one flamingo: no species leads.
+    EXPECT_EQ(ActionText(guest()), "Watching the animals");
+    ASSERT_NE(spawnAnimal({ 6, 5 }, home, flamingo), nullptr);
+    EXPECT_EQ(ActionText(guest()), "Watching the flamingos");
+}
+
+TEST_F(ZooGuestViewing, WatchingWithoutAnAttractionStillLooksAtScenery)
+{
+    buildViewingPark();
+    guest().setState(PeepState::watching);
+    guest().currentSeat = 0;
+
+    EXPECT_EQ(ActionText(guest()), "Looking at scenery");
+}
+
+TEST_F(ZooGuestViewing, ThoughtsNameTheSpeciesWatched)
+{
+    buildViewingPark();
+    ASSERT_TRUE(tickUntilViewing());
+    clearDung();
+    animal().welfare = 255;
+
+    GuestFinishViewing(guest());
+
+    ASSERT_EQ(guest().thoughts[0].type, PeepThoughtType::animalsHappy);
+    Formatter ft;
+    PeepThoughtSetFormatArgs(&guest().thoughts[0], ft);
+    EXPECT_EQ(FormatStringIDLegacy(STR_STRINGID, ft.Data()), "The capybaras here look happy");
 }

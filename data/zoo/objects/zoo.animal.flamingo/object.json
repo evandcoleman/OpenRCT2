@@ -2591,6 +2591,9 @@
     "name": {
       "en-GB": "Flamingo"
     },
+    "plural": {
+      "en-GB": "flamingos"
+    },
     "description": {
       "en-GB": "A tall wading bird that stands on one leg and wants shallow water and company."
     }

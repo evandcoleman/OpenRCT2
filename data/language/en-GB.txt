@@ -3964,8 +3964,8 @@ STR_7585    :{WINDOW_COLOUR_2}Escaped: {BLACK}being led home
 STR_7586    :{WINDOW_COLOUR_2}Water: {BLACK}{COMMA16} trough(s), lowest {COMMA16}%
 STR_7587    :{WINDOW_COLOUR_2}Water: {RED}{COMMA16} trough(s), lowest {COMMA16}%
 STR_7600    :Animal feed
-STR_7601    :The animals here look happy
-STR_7602    :The animals here look miserable
+STR_7601    :The {STRINGID} here look happy
+STR_7602    :The {STRINGID} here look miserable
 STR_7603    :Help! An animal has escaped!
 STR_7604    :I’m free!
 STR_7605    :I’m hungry
@@ -4044,3 +4044,8 @@ STR_7677    :Cleaning enclosure
 STR_7678    :Refilling trough
 STR_7679    :Recapturing animal
 STR_7680    :Treating animal
+STR_7681    :Watching the {STRINGID}
+STR_7682    :Guests watching the {STRINGID}
+STR_7683    :Watching the animals
+STR_7684    :Guests watching the animals
+STR_7685    :animals

@@ -34,6 +34,23 @@ namespace OpenRCT2::Sim
         return std::nullopt;
     }
 
+    std::optional<ViewingText> AttractionRegistry::viewingText(
+        const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const
+    {
+        const auto viewed = findViewable(gameState, pathTile, edge);
+        return viewed.has_value() ? viewed->provider->viewingText(gameState, viewed->ref) : std::nullopt;
+    }
+
+    std::optional<StringId> AttractionRegistry::thoughtSubject(uint16_t item) const
+    {
+        for (auto* provider : _providers)
+        {
+            if (auto subject = provider->thoughtSubject(item); subject.has_value())
+                return subject;
+        }
+        return std::nullopt;
+    }
+
     std::optional<AttractionCandidate> AttractionRegistry::pickBest(const GameState_t& gameState, Guest& guest) const
     {
         std::optional<AttractionCandidate> best;

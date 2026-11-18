@@ -30,6 +30,7 @@ namespace OpenRCT2
         scenarioDetails = 2,
         capacity = 2,
         vehicleName = 3,
+        plural = 4, // a zoo species' plural, as in "Watching the zebras" (D-2704)
     };
 
     struct StringTableEntry

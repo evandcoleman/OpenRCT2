@@ -96,6 +96,8 @@ namespace OpenRCT2
             return ObjectStringID::capacity;
         if (s == "vehicleName")
             return ObjectStringID::vehicleName;
+        if (s == "plural")
+            return ObjectStringID::plural;
         return ObjectStringID::unknown;
     }
 
