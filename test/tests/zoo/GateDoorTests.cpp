@@ -18,7 +18,9 @@
 #include <openrct2/GameState.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Staff.h>
+#include <openrct2/paint/tile_element/Paint.Wall.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/WallElement.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
 #include <openrct2/zoo/harness/Scenarios.h>
@@ -47,13 +49,60 @@ TEST(ZooGateDoor, FramesMonotonicWithDistance)
     EXPECT_EQ(LevelAt(1000.0), kShut);
 }
 
-TEST(ZooGateDoor, LevelsMapToTheSwingFrames)
+// The backwards bit of a door wall's animation frame (Paint.Wall.cpp): it picks the other half of the door table.
+constexpr uint8_t kBackwardsBit = 1 << 4;
+
+// M14 (D-2417): a swinging pen gate is painted from the backwards half of the door table, which swings the leaf into
+// the wall's own tile; that tile's ground is painted before the wall. The forwards half swings it into the neighbouring
+// tile, and at the camera-facing edges that tile is painted after the wall, so its ground covered the leaf: the m14
+// gate capture showed only the posts and lintel at 45 and 90 degrees.
+TEST(ZooGateDoor, LevelsMapToTheInwardSwingFrames)
 {
     EXPECT_EQ(AnimationFrame(kShut), 0);
-    EXPECT_EQ(AnimationFrame(1), 2);
-    EXPECT_EQ(AnimationFrame(2), 3);
-    EXPECT_EQ(AnimationFrame(3), 4);
-    EXPECT_EQ(AnimationFrame(kOpen), 5);
+    EXPECT_EQ(AnimationFrame(1), 2 | kBackwardsBit);
+    EXPECT_EQ(AnimationFrame(2), 3 | kBackwardsBit);
+    EXPECT_EQ(AnimationFrame(3), 4 | kBackwardsBit);
+    EXPECT_EQ(AnimationFrame(kOpen), 5 | kBackwardsBit);
+}
+
+namespace
+{
+    uint8_t sAskedDirection = 0xFF;
+
+    std::optional<uint8_t> RecordingProvider(const CoordsXY&, uint8_t direction)
+    {
+        sAskedDirection = direction;
+        return uint8_t{ 4 };
+    }
+
+    // Puts the zoo's own provider back however the test ends (ZooModule installs it at start-up).
+    struct ProviderGuard
+    {
+        explicit ProviderGuard(WallDoorFrameProvider provider)
+        {
+            SetWallDoorFrameProvider(provider);
+        }
+        ~ProviderGuard()
+        {
+            SetWallDoorFrameProvider(PaintFrame);
+        }
+    };
+} // namespace
+
+// M14 (D-2417): the provider is asked about the wall's own edge. Painting hands the wall's direction rotated by the
+// camera, which at rotations 1-3 names another edge of the tile: the gate never swung there, and a door wall on the
+// edge the rotation named could swing instead.
+TEST(ZooGateDoor, PaintSeamAsksAboutTheWallsOwnEdge)
+{
+    const ProviderGuard guard(RecordingProvider);
+    for (uint8_t direction = 0; direction < 4; direction++)
+    {
+        WallElement wall{};
+        wall.setDirection(direction);
+        sAskedDirection = 0xFF;
+        EXPECT_EQ(WallDoorAnimationFrame({ 32, 32 }, wall), 4);
+        EXPECT_EQ(sAskedDirection, direction);
+    }
 }
 
 TEST(ZooGateDoor, EdgeCentresSitOnTheWallsEdge)

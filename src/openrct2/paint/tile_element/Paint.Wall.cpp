@@ -69,6 +69,21 @@ void OpenRCT2::SetWallDoorFrameProvider(WallDoorFrameProvider provider)
     _doorFrameProvider = provider;
 }
 
+uint8_t OpenRCT2::WallDoorAnimationFrame(const CoordsXY& tile, const WallElement& wall)
+{
+    // Zoo fork: a module's door swing replaces the saved frame and its backwards bit.
+    if (_doorFrameProvider != nullptr)
+    {
+        if (const auto frame = _doorFrameProvider(tile, static_cast<uint8_t>(wall.getDirection() & 3)); frame.has_value())
+            return *frame;
+    }
+    auto animationFrame = wall.getAnimationFrame();
+    // Add the direction as well
+    if (wall.animationIsBackwards())
+        animationFrame |= (1 << 4);
+    return animationFrame;
+}
+
 static void PaintWallDoor(
     PaintSession& session, const WallSceneryEntry& wallEntry, const WallElement& wallElement, ImageId imageTemplate,
     Direction direction, int32_t height)
@@ -76,18 +91,7 @@ static void PaintWallDoor(
     PROFILED_FUNCTION();
 
     auto bbHeight = wallEntry.height * 8 - 2;
-    auto animationFrame = wallElement.getAnimationFrame();
-
-    // Add the direction as well
-    if (wallElement.animationIsBackwards())
-        animationFrame |= (1 << 4);
-
-    // Zoo fork: a module's door swing replaces the saved frame (always a forward frame, below bit 4).
-    if (_doorFrameProvider != nullptr)
-    {
-        if (const auto frame = _doorFrameProvider(session.MapPosition, static_cast<uint8_t>(direction & 3)); frame.has_value())
-            animationFrame = *frame;
-    }
+    const auto animationFrame = WallDoorAnimationFrame(session.MapPosition, wallElement);
 
     auto imageId = wallEntry.image + DirectionToDoorImageOffset[direction & 3][animationFrame];
     switch (direction)

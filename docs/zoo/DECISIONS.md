@@ -2072,3 +2072,26 @@ choice by the orchestrator (2026-11-18).
   a pale rail, a plank seam, iron hoops and a glint ([17, 10, 0]); its M10 water quantised to lavender and, with a
   muted blue, to the teal grey ramp, so the water material is now a saturated blue that lands on ramp 10. Zoom 0:
   rock 13 px, log 12 px, trough 10 px; all distinct from every other sprite (D-2407).
+- **D-2416 (2026-11-18): The staged gate capture and its thresholds.** `ZOO_UI_SHOWCASE_TOUR=m14` runs on the m10
+  base park (m1-control, which has a clear plot; the plan named Duckweed Common). It removes every guest, closes the
+  park, builds a 3x3 steel pen and saves the gate edge empty, then the gate shut, at 45 and at 90 degrees (levels 0,
+  2, 4) with the sim paused, in all four camera rotations, and traces a keeper walking in and back out.
+  `gate_check.py` crops every still round the gate where it was on screen (the first view was still easing by 3 px),
+  masks the door against the empty edge and requires, per rotation and pose pair, 1 - IoU >= 0.35 and at least 150
+  changed pixels; no entity in the window; and a crossing where each pass opens and shuts one level at a time and
+  the keeper is drawn every tick. The plan's 600 px floor is out of reach: a whole door is about 400 px at zoom 0.
+  Calibration: M13 art at rotation 0, half vs open 1 - IoU 0.02 and 4 px (fails); M14, every rotation, 0.52-0.67 and
+  214-408 px. The pen needs a resident before it has a gate (D-102), so one animal is placed in the far corner after
+  the stills.
+- **D-2417 (2026-11-18): Why the gate did not swing: two paint causes, fixed through the D-2321 seam.** The art was
+  sound: the 36 door images hold a full leaf at every step. (1) The zoo's swing frames came from the forwards half of
+  the door table, which swings the leaf out of the wall's own tile into the neighbour. For a camera-facing edge that
+  neighbour is painted after the wall, and its ground covered the leaf: only the posts and lintel showed at 45 and 90
+  degrees (M13's "frames 0/3/4/5 differ by a few pixels"). `GateDoor::AnimationFrame` now sets the backwards bit, so
+  the leaf swings into the wall's own tile, whose ground is painted first; that holds whichever side of the edge the
+  wall stands on. (2) `Paint.Wall.cpp` asked the provider about the camera-rotated direction, which at rotations 1-3
+  names another edge, so the gate stood still there. `WallDoorAnimationFrame` now asks about the element's own edge.
+  Both are scoped to the provider seam: other doors keep their saved frame and backwards bit. Tests:
+  `ZooGateDoor.LevelsMapToTheInwardSwingFrames`, `ZooGateDoor.PaintSeamAsksAboutTheWallsOwnEdge` (both failed
+  first). Remaining: at 45 degrees the leaf is seen edge-on in two of the four rotations, a thin stroke under the
+  lintel (step 11).

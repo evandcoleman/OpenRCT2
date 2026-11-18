@@ -38,7 +38,9 @@ namespace OpenRCT2::Zoo::GateDoor
     // The door level for an actor `distance` units from the gate's centre (never negative).
     [[nodiscard]] uint8_t LevelAt(double distance);
     // The wall's animation frame that paints `level` (Paint.Wall.cpp's DirectionToDoorImageOffset): frame 0 is shut,
-    // frames 2..5 the four swing steps.
+    // frames 2..5 the four swing steps, with the backwards bit (1 << 4) so the leaf swings into the wall's own tile,
+    // whose ground is painted before the wall; swung into the neighbouring tile, it was covered by that tile's ground
+    // wherever that tile is painted later (D-2417).
     [[nodiscard]] uint8_t AnimationFrame(uint8_t level);
     // The middle of a wall's edge: the tile at `tile` (world units, tile origin) and the wall's direction 0..3.
     [[nodiscard]] CoordsXY EdgeCentre(const CoordsXY& tile, uint8_t direction);

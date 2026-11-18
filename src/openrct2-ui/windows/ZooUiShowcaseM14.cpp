@@ -12,13 +12,14 @@
  * ZOO_UI_SHOWCASE=<dir> and ZOO_UI_SHOWCASE_TOUR=m14. It
  *  - removes every guest and closes the park, so no guest can stand in front of the gate;
  *  - builds a 3x3 steel pen on a clear plot with its east-middle panel left open and a path tile outside it, and saves
- *    that edge with no gate at zoom 0 (`gate-background.png`, the reference the poses are diffed against);
- *  - places a pen gate on that edge and, with the sim paused, saves it shut, at 45 and at 90 degrees
- *    (`gate-shut.png`, `gate-half.png`, `gate-open.png`), posed by a tour-only door frame provider for that one gate;
+ *    that edge with no gate at zoom 0 in each of the four camera rotations (`gate-r<N>-background.png`, the reference
+ *    the poses are diffed against);
+ *  - places a pen gate on that edge and, with the sim paused, saves it shut, at 45 and at 90 degrees in each rotation
+ *    (`gate-r<N>-shut.png`, `-half`, `-open`), posed by a tour-only door frame provider for that one gate;
  *  - restores the zoo's own provider, places one animal in the pen's far corner (a pen only exists while something
  *    lives in it, D-102, so it has no gate before) and walks a keeper through the gate, recording the door level, the keeper's
  *    position and whether the keeper is drawn every tick (`crossing`).
- * <dir>/gate.json holds the gate's screen window, each still's file and every entity whose screen box overlaps the
+ * <dir>/gate.json holds each still's file, rotation, the gate's screen window and every entity whose screen box overlaps the
  * window (`occluders`), for tools/zoo-art/gate_check.py. The process exits 2 when a step cannot be staged.
  */
 
@@ -72,6 +73,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint8_t kGateEdge = 2;
         constexpr TileCoordsXY kPathTile{ kGateTile.x + 1, kGateTile.y };
         constexpr int8_t kZoom = 0;
+        // Every camera rotation: the door table and the paint order differ for each (D-2417).
+        constexpr uint8_t kRotations = 4;
         // Half the side of the square screen window around the gate's edge centre that gate_check.py crops (zoom 0).
         constexpr int32_t kWindowHalf = 40;
         constexpr uint32_t kPilesStaged = 2;
@@ -123,6 +126,11 @@ namespace OpenRCT2::Ui::Windows::Showcase
             return ScreenRect{ convert(rect.point1), convert(rect.point2) };
         }
 
+        json_t WindowJson(const ScreenRect& window)
+        {
+            return { { "left", window.getLeft() }, { "top", window.getTop() }, { "right", window.getRight() }, { "bottom", window.getBottom() } };
+        }
+
         class M14Tour final : public ITour
         {
         public:
@@ -135,15 +143,23 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     [this] { settle(); },
                     [this] { clearGuests(); },
                     [this] { buildPen(); },
-                    [this] { view(kZoom, gateWorld()); },
-                    [this] { captureStill("background"); },
-                    [this] { placeGate(); },
                 };
-                for (const auto& pose : kPoses)
+                for (uint8_t rotation = 0; rotation < kRotations; rotation++)
                 {
-                    _steps.push_back([this, pose] { stagePose(pose); });
-                    _steps.push_back([this, pose] { captureStill(pose.name); });
+                    _steps.push_back([this, rotation] { viewGate(rotation); });
+                    _steps.push_back([this, rotation] { captureStill(rotation, "background"); });
                 }
+                _steps.push_back([this] { placeGate(); });
+                for (uint8_t rotation = 0; rotation < kRotations; rotation++)
+                {
+                    _steps.push_back([this, rotation] { viewGate(rotation); });
+                    for (const auto& pose : kPoses)
+                    {
+                        _steps.push_back([this, pose] { stagePose(pose); });
+                        _steps.push_back([this, rotation, pose] { captureStill(rotation, pose.name); });
+                    }
+                }
+                _steps.push_back([this] { viewGate(0); });
                 _steps.push_back([this] { endPoses(); });
                 _steps.push_back([this] { placeResident(); });
                 _steps.push_back([this] { stageCrossing(); });
@@ -207,12 +223,17 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 return { centre, TileElementHeight(centre) };
             }
 
-            void view(int8_t zoom, const CoordsXYZ& at)
+            // The main view on the gate at zoom 0, turned to camera rotation `rotation`.
+            void viewGate(uint8_t rotation)
             {
-                if (auto* main = WindowGetMain(); main != nullptr)
+                if (auto* main = WindowGetMain(); main != nullptr && main->viewport != nullptr)
                 {
-                    WindowZoomSet(*main, ZoomLevel{ zoom }, false);
-                    WindowScrollToLocation(*main, at);
+                    WindowZoomSet(*main, ZoomLevel{ kZoom }, false);
+                    for (uint8_t turns = 0; turns < kRotations && main->viewport->rotation != rotation; turns++)
+                        ViewportRotateSingle(main, 1);
+                    if (main->viewport->rotation != rotation)
+                        violation("view", "could not turn the camera to rotation " + std::to_string(rotation));
+                    WindowScrollToLocation(*main, gateWorld());
                 }
                 settle(kViewSettleTicks);
             }
@@ -302,14 +323,18 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 settle(4);
             }
 
-            void captureStill(const std::string& name)
+            void captureStill(uint8_t rotation, const std::string& name)
             {
-                const auto file = "gate-" + name + ".png";
+                const auto file = "gate-r" + std::to_string(rotation) + "-" + name + ".png";
                 SaveScreenshot(_outDir, file);
-                _stills.push_back({ { "pose", name },
-                                    { "file", file },
+                json_t still = { { "pose", name },
+                                 { "rotation", rotation },
+                                 { "file", file },
                                     { "frame", sStagedFrame.has_value() ? json_t(*sStagedFrame) : json_t(nullptr) },
-                                    { "occluders", occluders() } });
+                                 { "occluders", occluders() } };
+                if (const auto window = gateWindow())
+                    still["window"] = WindowJson(*window);
+                _stills.push_back(std::move(still));
                 settle(2);
             }
 
@@ -439,12 +464,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
             void finish()
             {
-                json_t gate = { { "stills", _stills }, { "crossing", _crossing }, { "staged", _staged }, { "violations", _violations } };
-                if (const auto window = gateWindow())
-                    gate["window"] = { { "left", window->getLeft() },
-                                       { "top", window->getTop() },
-                                       { "right", window->getRight() },
-                                       { "bottom", window->getBottom() } };
+                const json_t gate = { { "stills", _stills }, { "crossing", _crossing }, { "staged", _staged }, { "violations", _violations } };
                 std::ofstream(_outDir / "gate.json") << gate.dump(2) << '\n';
                 Log("wrote gate.json (" + std::to_string(_violations.size()) + " violations)");
                 if (!_violations.empty())

@@ -29,6 +29,8 @@ namespace OpenRCT2::Zoo::GateDoor
         constexpr int32_t kHalfTile = kTileSize / 2;
         // Wall animation frames 2..5 paint the 20, 45, 70 and 90 degree swings; frame 0 is shut.
         constexpr uint8_t kFirstSwingFrame = 2;
+        // The door table's backwards half (Paint.Wall.cpp): the leaf swings into the wall's own tile (D-2417).
+        constexpr uint8_t kInwardSwing = 1 << 4;
     } // namespace
 
     uint8_t LevelAt(double distance)
@@ -44,7 +46,9 @@ namespace OpenRCT2::Zoo::GateDoor
 
     uint8_t AnimationFrame(uint8_t level)
     {
-        return level == kShut ? uint8_t{ 0 } : static_cast<uint8_t>(kFirstSwingFrame + std::min<uint8_t>(level, kOpen) - 1);
+        if (level == kShut)
+            return 0;
+        return static_cast<uint8_t>((kFirstSwingFrame + std::min<uint8_t>(level, kOpen) - 1) | kInwardSwing);
     }
 
     CoordsXY EdgeCentre(const CoordsXY& tile, uint8_t direction)

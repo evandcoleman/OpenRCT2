@@ -46,6 +46,16 @@ class PoseTests(unittest.TestCase):
         self.assertEqual(len(problems), 3)
 
 
+class WindowTests(unittest.TestCase):
+    def test_stills_are_aligned_on_their_own_windows(self):
+        rows = [bytearray(b"".join(bytes((x, y, 0, 255)) for x in range(8))) for y in range(8)]
+        a = gc.window_pixels(rows, {"left": 1, "top": 1, "right": 3, "bottom": 3})
+        b = gc.window_pixels(rows, {"left": 2, "top": 1, "right": 4, "bottom": 3})
+        self.assertEqual(a[(0, 0)], bytes((1, 1, 0)))
+        self.assertEqual(b[(0, 0)], bytes((2, 1, 0)))
+        self.assertEqual(sorted(a), sorted(b))
+
+
 class OccluderTests(unittest.TestCase):
     def test_an_entity_in_the_window_fails_its_still(self):
         gate = {"stills": [{"pose": "shut", "occluders": []}, {"pose": "open", "occluders": [{"id": 7, "type": 0}]}]}

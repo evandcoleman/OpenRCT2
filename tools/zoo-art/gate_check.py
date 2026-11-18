@@ -2,11 +2,11 @@
 
   python3 -I tools/zoo-art/gate_check.py <ZOO_UI_SHOWCASE dir of a ZOO_UI_SHOWCASE_TOUR=m14 run>
 
-The m14 tour saves the gate's edge with no gate (`gate-background.png`) and the gate posed shut, at 45 and at 90
-degrees, all at zoom 0 with the sim paused, plus a per-tick trace of a keeper walking through. `gate.json` gives the
-screen window round the gate and the entities overlapping it in each still. The check fails when
+The m14 tour saves the gate's edge with no gate (`gate-r<N>-background.png`) and the gate posed shut, at 45 and at 90
+degrees, at zoom 0 in each of the four camera rotations with the sim paused, plus a per-tick trace of a keeper walking through. `gate.json` gives each still's
+rotation, the screen window round the gate and the entities overlapping it. The check fails when
   - any still has an entity in the gate's window (a guest or keeper in front hides the swing);
-  - any two poses do not read as different shapes: the door's mask (pose minus background) must differ by
+  - in any rotation, any two poses do not read as different shapes: the door's mask (pose minus background) must differ by
     1 - IoU >= MIN_SILHOUETTE_CHANGE, with at least MIN_CHANGED_PIXELS pixels changed between the two stills;
   - the crossing trace is not smooth: on each pass the door level must rise one step at a time and fall back one
     step at a time, it must open fully at least once and end shut, and the keeper must be drawn on every traced tick.
@@ -24,18 +24,20 @@ from zoo_common import read_png  # noqa: E402
 POSES = ("shut", "half", "open")
 BACKGROUND = "background"
 MIN_SILHOUETTE_CHANGE = 0.35
-MIN_CHANGED_PIXELS = 600
+MIN_CHANGED_PIXELS = 150  # a whole door is about 400 px at zoom 0; M13 half vs open changed 4 (D-2416)
 OPEN_LEVEL = 4
 
 
 def window_pixels(rows, window):
-    """{(x, y): (r, g, b)} for the screen window (inclusive left/top/right/bottom), clipped to the image."""
+    """{(x, y): (r, g, b)} for the screen window (inclusive left/top/right/bottom), clipped to the image, in
+    window-relative coordinates: each still is cropped round the gate where it was on screen, so a view that had not
+    quite stopped scrolling still lines up with the others."""
     height, width = len(rows), len(rows[0]) // 4 if rows else 0
     pixels = {}
     for y in range(max(0, window["top"]), min(height, window["bottom"] + 1)):
         row = rows[y]
         for x in range(max(0, window["left"]), min(width, window["right"] + 1)):
-            pixels[(x, y)] = bytes(row[x * 4:x * 4 + 3])
+            pixels[(x - window["left"], y - window["top"])] = bytes(row[x * 4:x * 4 + 3])
     return pixels
 
 
@@ -72,7 +74,8 @@ def pose_problems(stills, background, min_change=MIN_SILHOUETTE_CHANGE, min_pixe
 
 
 def occluder_problems(gate):
-    return [f"{still['pose']}: {len(still['occluders'])} entities in the gate window {still['occluders']}"
+    return [f"rotation {still.get('rotation', 0)} {still['pose']}: {len(still['occluders'])} entities in the gate "
+            f"window {still['occluders']}"
             for still in gate.get("stills", []) if still.get("occluders")]
 
 
@@ -110,20 +113,27 @@ def crossing_problems(trace, open_level=OPEN_LEVEL):
 
 
 def check(out_dir):
-    """(problems, metrics) for one m14 tour output directory."""
+    """(problems, metrics) for one m14 tour output directory; poses are compared within each camera rotation."""
     with open(os.path.join(out_dir, "gate.json"), encoding="utf-8") as handle:
         gate = json.load(handle)
     problems = [f"tour: {v}" for v in gate.get("violations", [])]
-    if "window" not in gate:
-        return problems + ["gate.json has no window"], {}
-    files = {still["pose"]: still["file"] for still in gate.get("stills", [])}
-    missing = [name for name in (BACKGROUND, *POSES) if name not in files]
-    if missing:
-        return problems + [f"missing stills: {missing}"], {}
-    pixels = {name: window_pixels(read_png(os.path.join(out_dir, files[name]))[2], gate["window"])
-              for name in (BACKGROUND, *POSES)}
-    pose_issues, metrics = pose_problems({name: pixels[name] for name in POSES}, pixels[BACKGROUND])
-    problems += occluder_problems(gate) + pose_issues + crossing_problems(gate.get("crossing", []))
+    by_rotation = {}
+    for still in gate.get("stills", []):
+        by_rotation.setdefault(still.get("rotation", 0), {})[still["pose"]] = still
+    if not by_rotation:
+        return problems + ["gate.json has no stills"], {}
+    metrics = {}
+    for rotation, stills in sorted(by_rotation.items()):
+        missing = [name for name in (BACKGROUND, *POSES) if name not in stills or "window" not in stills[name]]
+        if missing:
+            problems.append(f"rotation {rotation}: missing stills or windows {missing}")
+            continue
+        pixels = {name: window_pixels(read_png(os.path.join(out_dir, stills[name]["file"]))[2], stills[name]["window"])
+                  for name in (BACKGROUND, *POSES)}
+        issues, found = pose_problems({name: pixels[name] for name in POSES}, pixels[BACKGROUND])
+        problems += [f"rotation {rotation}: {issue}" for issue in issues]
+        metrics.update({f"r{rotation} {pair}": values for pair, values in found.items()})
+    problems += occluder_problems(gate) + crossing_problems(gate.get("crossing", []))
     return problems, metrics
 
 
