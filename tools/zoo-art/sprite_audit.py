@@ -98,10 +98,33 @@ def widget_misses(merged, allowlist=()):
             if row["kind"] == "g1" and row["surface"] == "widget" and row["index"] not in allowed]
 
 
+FRAME_CONTEXT = re.compile(r"^frame-\d+$")
+
+
+def tidy_contexts(contexts):
+    """Motion walks name a context per captured frame; one `frame-*` stands for all of them."""
+    return sorted({"frame-*" if FRAME_CONTEXT.match(name) else name for name in contexts})
+
+
+def tidy_rows(rows):
+    return [{**row, "contexts": tidy_contexts(row["contexts"])} for row in rows]
+
+
+def baseline_report(merged):
+    """What is committed as the baseline: the widget misses (the fix list), and counts for the surfaces left out.
+
+    Viewport misses go to the backlog file; load misses number in the hundreds of thousands and name no draw."""
+    counts = {surface: sum(1 for row in merged["missing"] if row["surface"] == surface)
+              for surface in ("widget", "viewport", "load")}
+    return {"version": SUPPORTED_VERSION, "mode": merged["mode"], "contexts": tidy_contexts(merged["contexts"]),
+            "counts": counts, "missing": tidy_rows([row for row in merged["missing"] if row["surface"] == "widget"]),
+            "drawn": merged["drawn"]}
+
+
 def viewport_backlog(merged):
     """The M15 backlog: every viewport miss, in the merged report's row shape."""
     return {"version": SUPPORTED_VERSION, "mode": merged["mode"],
-            "missing": [row for row in merged["missing"] if row["surface"] == "viewport"]}
+            "missing": tidy_rows([row for row in merged["missing"] if row["surface"] == "viewport"])}
 
 
 def read_json(path):
@@ -126,7 +149,7 @@ def main(argv=None):
     parser.add_argument("--widget-strict", action="store_true",
                         help="exit 1 if a widget miss is not on the allowlist")
     parser.add_argument("--allowlist", help="JSON list of g1 indices to accept as blank widgets")
-    parser.add_argument("--out", help="write the merged report here")
+    parser.add_argument("--out", help="write the baseline (widget misses, counts, drawn ranges) here")
     parser.add_argument("--viewport-out", help="write the viewport misses (the M15 backlog) here")
     args = parser.parse_args(argv)
 
@@ -134,7 +157,7 @@ def main(argv=None):
     allowlist = read_json(allowlist_path) if allowlist_path else []
     merged = merge_reports([read_json(path) for path in args.reports], load_symbols())
     if args.out:
-        write_json(args.out, merged)
+        write_json(args.out, baseline_report(merged))
     if args.viewport_out:
         write_json(args.viewport_out, viewport_backlog(merged))
 

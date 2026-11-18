@@ -40,6 +40,7 @@
 #include <openrct2/GameState.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/drawing/Drawing.Screen.h>
+#include <openrct2/drawing/SpriteAudit.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/Staff.h>
@@ -726,6 +727,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (!_violations.empty())
                 {
                     // A developer tool's verdict: no orderly shutdown, so the exit code survives.
+                    SpriteAudit::Flush();
                     std::fflush(nullptr);
                     std::_Exit(2);
                 }

@@ -109,7 +109,10 @@ namespace OpenRCT2::SpriteAudit
             Detail::RecordObjDataSlow(file, index);
     }
 
-    /** Everything resolved inside the scope counts as `surface`; outside any scope it is a widget. */
+    /**
+     * Everything resolved inside the scope counts as `surface`; outside any scope it is a widget. A load scope
+     * covers its own thread only; a viewport scope covers every thread while it lasts, for the world's paint jobs.
+     */
     class SurfaceScope
     {
     public:
@@ -119,6 +122,6 @@ namespace OpenRCT2::SpriteAudit
         SurfaceScope& operator=(const SurfaceScope&) = delete;
 
     private:
-        Surface _previous;
+        Surface _surface;
     };
 } // namespace OpenRCT2::SpriteAudit

@@ -1742,6 +1742,8 @@ namespace OpenRCT2
             rt.cullingWidth = rt.width;
             rt.cullingHeight = rt.height;
 
+            // Zoo fork: hit-testing paints the world's sprites too, so it is viewport art for the sprite audit.
+            const SpriteAudit::SurfaceScope auditSurface(SpriteAudit::Surface::viewport);
             PaintSession* session = PaintSessionAlloc(rt, viewport->flags, viewport->rotation);
             PaintSessionGenerate(*session);
             PaintSessionArrange(*session);

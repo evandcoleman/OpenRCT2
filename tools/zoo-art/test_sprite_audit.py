@@ -64,6 +64,18 @@ class GateTests(unittest.TestCase):
     def test_viewport_backlog_holds_only_viewport_misses(self):
         self.assertEqual([r["index"] for r in sprite_audit.viewport_backlog(self.merged())["missing"]], [9])
 
+    def test_baseline_keeps_widget_misses_only_with_counts_for_the_rest(self):
+        baseline = sprite_audit.baseline_report(self.merged())
+        self.assertEqual([r["index"] for r in baseline["missing"]], [7, 8])
+        self.assertEqual(baseline["counts"], {"widget": 2, "viewport": 1, "load": 1})
+
+    def test_frame_contexts_collapse_to_one(self):
+        merged = sprite_audit.merge_reports([report([miss(7, contexts=("frame-001", "frame-002", "m8-title"))],
+                                                    contexts=("frame-001", "frame-002", "m8-title"))])
+        tidy = sprite_audit.baseline_report(merged)
+        self.assertEqual(tidy["missing"][0]["contexts"], ["frame-*", "m8-title"])
+        self.assertEqual(tidy["contexts"], ["frame-*", "m8-title"])
+
     def run_main(self, missing, extra=()):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "r.json")

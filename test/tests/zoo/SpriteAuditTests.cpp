@@ -10,11 +10,13 @@
 // M13 step 1: the sprite coverage audit (D-2303). The recorder is driven directly, so these tests need no
 // window and no graphics; the JSON it writes is what tools/zoo-art/sprite_audit.py reads.
 
+#include <atomic>
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/drawing/SpriteAudit.h>
 #include <string>
+#include <thread>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::SpriteAudit;
@@ -185,5 +187,52 @@ TEST(ZooSpriteAudit, EnabledFlushWritesTheReportWithTheCurrentSurface)
     EXPECT_NE(FindMissing(report, "g1", kMissingA, "widget"), nullptr);
     EXPECT_NE(FindMissing(report, "g1", kMissingB, "viewport"), nullptr);
     EXPECT_NE(FindMissing(report, "g1", kMissingC, "widget"), nullptr);
+    std::filesystem::remove(path);
+}
+
+// A loader thread copying g1 images must not turn the UI thread's widget draws into loads (the title menu's
+// icons were read as load misses while a park's objects loaded).
+TEST(ZooSpriteAudit, SurfaceScopeIsPerThread)
+{
+    const auto path = (std::filesystem::temp_directory_path() / "zoo-sprite-audit-threads.json").string();
+    std::filesystem::remove(path);
+    Start(path, "open", Classify);
+    std::atomic<bool> loading{ false };
+    std::atomic<bool> drawn{ false };
+    std::thread loader([&] {
+        SurfaceScope scope(Surface::load);
+        loading = true;
+        while (!drawn)
+            std::this_thread::yield();
+    });
+    while (!loading)
+        std::this_thread::yield();
+    RecordG1(kMissingA); // this thread draws a widget while the loader's scope is open
+    drawn = true;
+    loader.join();
+    Flush();
+    Stop();
+
+    const auto report = Json::ReadFromFile(path);
+    EXPECT_NE(FindMissing(report, "g1", kMissingA, "widget"), nullptr);
+    EXPECT_EQ(FindMissing(report, "g1", kMissingA, "load"), nullptr);
+    std::filesystem::remove(path);
+}
+
+TEST(ZooSpriteAudit, ViewportScopeCoversWorkerThreads)
+{
+    const auto path = (std::filesystem::temp_directory_path() / "zoo-sprite-audit-workers.json").string();
+    std::filesystem::remove(path);
+    Start(path, "open", Classify);
+    {
+        SurfaceScope scope(Surface::viewport);
+        std::thread worker([] { RecordG1(kMissingB); });
+        worker.join();
+    }
+    Flush();
+    Stop();
+
+    const auto report = Json::ReadFromFile(path);
+    EXPECT_NE(FindMissing(report, "g1", kMissingB, "viewport"), nullptr);
     std::filesystem::remove(path);
 }

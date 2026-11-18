@@ -40,7 +40,17 @@ namespace OpenRCT2::SpriteAudit
             return session;
         }
 
-        std::atomic<Surface> _surface{ Surface::widget };
+        // A load scope is per thread: a loader thread's copies must not reclassify the UI thread's draws. A viewport
+        // scope is process-wide: the world paints on worker jobs that the scope's thread starts and joins.
+        thread_local int _loadDepth = 0;
+        std::atomic<int> _viewportDepth{ 0 };
+
+        Surface CurrentSurface()
+        {
+            if (_loadDepth > 0)
+                return Surface::load;
+            return _viewportDepth.load() > 0 ? Surface::viewport : Surface::widget;
+        }
     } // namespace
 
     namespace Detail
@@ -52,7 +62,7 @@ namespace OpenRCT2::SpriteAudit
             auto& session = GetSession();
             std::lock_guard guard(session.lock);
             if (session.recorder)
-                session.recorder->recordG1(index, _surface.load());
+                session.recorder->recordG1(index, CurrentSurface());
         }
 
         void RecordObjDataSlow(std::string_view file, int32_t index)
@@ -173,12 +183,33 @@ namespace OpenRCT2::SpriteAudit
     }
 
     SurfaceScope::SurfaceScope(Surface surface)
-        : _previous(_surface.exchange(surface))
+        : _surface(surface)
     {
+        switch (_surface)
+        {
+            case Surface::load:
+                _loadDepth++;
+                break;
+            case Surface::viewport:
+                _viewportDepth++;
+                break;
+            case Surface::widget:
+                break;
+        }
     }
 
     SurfaceScope::~SurfaceScope()
     {
-        _surface.store(_previous);
+        switch (_surface)
+        {
+            case Surface::load:
+                _loadDepth--;
+                break;
+            case Surface::viewport:
+                _viewportDepth--;
+                break;
+            case Surface::widget:
+                break;
+        }
     }
 } // namespace OpenRCT2::SpriteAudit
