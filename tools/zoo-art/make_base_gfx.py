@@ -14,7 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import bridge, edges, path, peeps, railings, scenery, sheets, terrain, ui_gfx, water  # noqa: E402
+from base_gfx import bridge, edges, font, path, peeps, railings, scenery, sheets, terrain, ui_gfx, water  # noqa: E402
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
 # (first entry, end, g1 index of the first entry) per run of entries.
@@ -210,6 +210,8 @@ def main():
                             ("ui.png", ui_named)):
         records.update(sheets.pack(named, out, filename))
     records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))
+    font_named, fonts = font.build()
+    records.update(sheets.pack(font_named, out, "font.png"))
 
     g1 = surface_ranges(entry_sprites) + edge_ranges() + mask_ranges() + water_ranges()
     g1.append({"start": BLANK_TILE, "sprites": ["blank.tile"]})
@@ -237,6 +239,8 @@ def main():
         "sprites": {name: records[name] for name in sorted(records) if records[name] is not None},
         "g1": g1,
         "objdata": objdata,
+        # Sprite-font glyphs by fonts.dat offset (style * glyphCount + slot), overlaid in open mode (D-2518).
+        "fonts": fonts,
     }
     with open(os.path.join(out, "manifest.json"), "w") as fh:
         json.dump(manifest, fh, indent=1, sort_keys=False)
