@@ -2487,3 +2487,39 @@ recommended choice; D-2506 onward are the implementer's.
   - Accepted risk: a guest list filtered by "watching" looks up each guest's viewing label through the attraction
     seam on every refresh (D-2704). That is a per-guest pen lookup, cheap at zoo guest counts and paid only while
     that filter is open.
+- **D-2801 (2026-11-18): Zoo rides are allowed by ride type, not by object id.** M18's allow-list
+  (`zoo/rides/ZooRideSet`) names ride types: miniature railway, monorail, suspended monorail, chairlift,
+  merry-go-round, observation tower, boat hire, junior coaster, plus every shop and facility type. Any object of an
+  allowed type may be built in a zoo park. `ridesEnabled` keeps meaning "all rides", and ride awards and objectives
+  stay excluded (D-1804). — alternative: an object-id list (breaks on third-party objects of the same type).
+- **D-2802 (2026-11-18): The zoo research-category remap is computed when read.** The saved per-item category byte
+  is never rewritten. In a zoo park the junior coaster and boat hire read as gentle ("Family rides"); other
+  coaster, thrill and water items read as hidden. — alternative: rewrite categories on load (moves the park format).
+- **D-2803 (2026-11-18): The Animals research checkbox is bit 7 of the saved priority byte.** Bit 7 already is
+  the module category. `Research.cpp` sets it only when the animal items are first added, so unchecking survives
+  save/load. — alternative: a new saved field (format change).
+- **D-2804 (2026-11-18, decided by the orchestrator): Pylon spacing over pens.** Over pen tiles, in zoo parks only,
+  track supports paint on every 4th tile of a straight run plus turns and slopes; animals path around those
+  footings. Upstream parks and non-pen tiles paint every support as before. — alternative: every-tile supports
+  (cheaper, but a monorail line then splits the pen and "path around" is untrue).
+- **D-2805 (2026-11-18): Track clearance over a pen.** Track counts as overhead when its underside is at least the
+  surface plus the higher of the tallest wall top on the pen and the tallest loaded species' `standingHeight`, plus
+  16 z of headroom. Hanging rides (suspended monorail, chairlift) measure from the car's underside. — alternative:
+  a fixed height (wrong for steel fences and tall species).
+- **D-2806 (2026-11-18): Ride view bonus.** A ride sees the pen tiles within Chebyshev 1 of its track (over or
+  alongside). The excitement bonus is linear in distinct pen tiles × the pen's attraction value, capped (starting
+  at +1.00), computed in the rating pass and never saved. — alternative: a flat bonus per pen (ignores pen size).
+- **D-2807 (2026-11-18): Passenger viewing.** Every 32 ticks, riders in a car within 1 tile of a pen with animals
+  gain half the fence happiness gain and, under the shared per-guest cooldown, the species thought. Nothing new is
+  saved. — alternative: per-tick checks (costlier, same result after the cooldown).
+- **D-2808 (2026-11-18): A stall has open art when its images come from the zoo's own sources.** Open mode hides
+  every ride type and shows only stalls whose image source is not an RCT data file. No zoo stall has open art yet,
+  so open mode shows no ride or shop tabs until M19. — alternative: decide by namespace (a `zoo.` object could
+  still reference RCT images).
+- **D-2809 (2026-11-18): Starter rides and services.** Duckweed Common and Harebell Heights start with a carousel,
+  a burger bar, a drinks stall and toilets invented; every scenario can research the information kiosk, first aid
+  and souvenirs; Fernley gets the miniature railway to research. — alternative: services in every scenario (moves
+  every balance number at once).
+- **D-2810 (2026-11-18): Low track over a pen stays an enclosure break, not a build refusal.** Track below the
+  clearance inside a pen breaks closure, as today. A placement refusal is proposed for M19. — alternative: refuse
+  the track piece (a new construction error path in upstream code).

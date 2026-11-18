@@ -634,6 +634,33 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - The M12 balance gate (`*Long.*`) holds; `kChecksumAtLoad` and upstream `ReplayTests` don't move.
   - Native-pixel captures of each fix in both graphics modes where the fix is visual.
 
+### M18 — Zoo rides, guest services and research (planned, 2026-11-18)
+- **Status:** planned. Spec `docs/zoo/specs/2026-11-18-m18-zoo-rides.md` (approved by Evan, 2026-11-18); plan
+  `docs/plans/2026-11-18-zoo-m18.md`. Decisions from D-2801.
+- **Scope:**
+  - Ride set (zoo parks only): an allow-list of ride types. Transport: miniature railway, monorail, suspended
+    monorail, chairlift. Family rides: carousel, observation tower, boat hire, one junior coaster. Every other
+    coaster and thrill ride stays hidden. Upstream ride parks are unchanged.
+  - Guest services: food stalls, drink stalls, toilets, information kiosk, first aid and a souvenir or gift shop
+    are researchable and buildable.
+  - Research: one budget, with zoo labels on the existing categories (Transport, Family rides, Guest services,
+    Habitats & scenery, Animals) and no save-format change. Rollercoaster, thrill and water are folded or hidden;
+    the junior coaster and boat hire file under Family rides. Animals get a visible priority checkbox.
+  - Ride-through exhibits: elevated track may pass over a pen with clearance above the fence and the animals
+    without breaking closure; support footings are obstacles animals path around; ground-level track in a pen stays
+    refused. Pen tiles a ride passes over or alongside give it an excitement bonus scaled by attraction value, and
+    passengers get the "Watching the zebras" effect.
+  - Starter content: one or two scenarios start with a carousel, food and toilets researched; Fernley or Duckweed
+    gets a transport ride in its research list.
+- **Acceptance:**
+  - In a zoo park the new-ride window shows only the allow-listed rides and services under the zoo tab labels, with
+    one icon per tab in both graphics modes. Upstream parks are unchanged, and ReplayTests stay green.
+  - A scripted monorail-over-zebra-pen fixture checks: the enclosure stays valid, no animal ever stands on a track or
+    support tile (per-tick trace), excitement rises against the same track over grass, riders gain happiness over
+    the pen, and a capture shows the train passing over the zebras.
+  - Scenario balance (`*Long.*`) still holds.
+  - Goldens and ZooFormatPin move only with a logged reason.
+
 ---
 
 ## 7. M1 implementation steps (hand to implementers in order)
