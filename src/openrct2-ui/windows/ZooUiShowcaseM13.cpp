@@ -37,6 +37,7 @@
 #include <openrct2-ui/interface/Window.h>
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/Context.h>
+#include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/drawing/Drawing.Screen.h>
@@ -63,6 +64,7 @@
 #include <openrct2/zoo/staff/PenVisit.h>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace OpenRCT2::Ui::Windows::Showcase
@@ -73,9 +75,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
         using Zoo::AnimalState;
 
         constexpr uint32_t kSettleTicks = 20;
+        // What LocalisationService returns for a string id no loaded language defines.
+        constexpr std::string_view kUndefinedString = "(undefined string)";
         constexpr uint32_t kViewSettleTicks = 60;
         // A still of a staged state is taken this many ticks after staging, then the state is checked again.
         constexpr uint32_t kShotDelayTicks = 1;
+        // Ticks a window needs to repaint after a state change before a still is taken.
+        constexpr uint32_t kRepaintTicks = 3;
         constexpr uint32_t kMaxShotAttempts = 4;
         constexpr uint32_t kMinAnimals = 2;
         // Gate frames: every few ticks while the keeper is within this many units of the gate's centre.
@@ -233,14 +239,31 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 Log("VIOLATION " + step + ": " + text);
             }
 
+            // A staff still freezes the simulation while it is taken: the staged task lasts a tick or two, which is
+            // shorter than a frame can take to repaint the window's label. Windows still update and draw while paused.
+            static void setPaused(bool paused)
+            {
+                if (paused)
+                    gGamePaused |= GAME_PAUSED_NORMAL;
+                else
+                    gGamePaused &= static_cast<uint8_t>(~GAME_PAUSED_NORMAL);
+            }
+
             void stage(const std::string& what)
             {
                 _staged.push_back(what);
                 Log("staged " + what);
             }
 
+            // Every line a step records must be real text: LocalisationService answers an unknown string id with
+            // "(undefined string)", which is non-empty and so passes every other check.
             void record(const std::string& step, std::vector<std::string> lines)
             {
+                for (const auto& line : lines)
+                {
+                    if (line.find(kUndefinedString) != std::string::npos)
+                        violation(step, "a line reads \"" + line + "\"");
+                }
                 _walk.push_back({ { "step", step }, { "lines", std::move(lines) } });
                 SaveScreenshot(_outDir, "m13-" + step + ".png");
             }
@@ -270,7 +293,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
             void closeAll()
             {
                 for (const auto cls : { WindowClass::zooAnimal, WindowClass::zooEnclosure, WindowClass::zooAnimalPlace,
-                                        WindowClass::staffList, WindowClass::staff, WindowClass::parkInformation,
+                                        WindowClass::staffList, WindowClass::staff, WindowClass::peep, WindowClass::parkInformation,
                                         WindowClass::finances, WindowClass::research })
                     GetWindowManager()->CloseByClass(cls);
             }
@@ -390,6 +413,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 const auto text = std::string(FormatStringID(ActionStringId(*staff)));
                 if (text.empty())
                     violation(task.name, "the action line is empty");
+                if (text.find(kUndefinedString) != std::string::npos)
+                    violation(task.name, "the action line is an undefined string");
                 if (task.expected != STR_WALKING && text == FormatStringID(STR_WALKING))
                     violation(task.name, "the action line still reads Walking");
 
@@ -398,26 +423,39 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (ContextOpenIntent(&intent) == nullptr)
                     violation(task.name, "the staff window did not open");
                 ContextOpenWindow(WindowClass::staffList);
-                _active = [this, index, id = staff->id, attempts = uint32_t{ 0 }]() mutable {
-                    return shootTask(index, id, attempts);
+                _active = [this, index, id = staff->id, attempts = uint32_t{ 0 }, painted = false]() mutable {
+                    return shootTask(index, id, attempts, painted);
                 };
+                setPaused(true);
                 Drawing::GfxInvalidateScreen();
-                _wait = kShotDelayTicks;
+                _wait = kRepaintTicks;
             }
 
-            // The still is taken only while the staged state still holds; otherwise it is staged again. True when done.
-            bool shootTask(size_t index, EntityId staffId, uint32_t& attempts)
+            // The still is taken only while the staged state still holds, and only after a repaint has had time to show
+            // it: the first time the state holds the screen is invalidated and the state checked again after the wait.
+            // Otherwise it is staged again. True when done.
+            bool shootTask(size_t index, EntityId staffId, uint32_t& attempts, bool& painted)
             {
                 const auto& task = taskStages()[index];
                 auto* staff = GetStaff(staffId);
                 if (staff != nullptr && ActionStringId(*staff) == task.expected)
                 {
-                    record(task.name, { std::string(FormatStringID(ActionStringId(*staff))) });
-                    return true;
+                    if (painted)
+                    {
+                        record(task.name, { std::string(FormatStringID(ActionStringId(*staff))) });
+                        setPaused(false);
+                        return true;
+                    }
+                    painted = true;
+                    Drawing::GfxInvalidateScreen();
+                    _wait = kRepaintTicks;
+                    return false;
                 }
+                painted = false;
                 if (++attempts >= kMaxShotAttempts || staff == nullptr)
                 {
                     violation(task.name, "the staged state did not hold for a still");
+                    setPaused(false);
                     return true;
                 }
                 task.stage(*staff);
@@ -712,9 +750,16 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 auto* sceneManager = GetContext()->GetSceneManager();
                 sceneManager->setActiveScene(sceneManager->getTitleScene());
                 settle(kSceneTicks);
+                // A first run opens the changelog over the middle of the title scene, where the menu's buttons are.
+                _queued.push_back([this] {
+                    GetWindowManager()->CloseByClass(WindowClass::changelog);
+                    settle();
+                });
                 _queued.push_back([this] {
                     if (Find(WindowClass::titleMenu) == nullptr)
                         violation("title-menu", "the title menu is not open");
+                    if (Find(WindowClass::changelog) != nullptr)
+                        violation("title-menu", "the changelog still covers the title menu");
                     record("title-menu", {});
                     settle(2);
                 });
