@@ -26,8 +26,15 @@ JUVENILE_PREFIX = "juvenile_"
 SPEC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "zoo")
 
 
-def crop(path, anchor, mask_path=None):
-    """Crop to the opaque bbox and quantise; with a mask render, masked pixels go to their remap range (D-2012)."""
+def ramp_allowlist(manifest):
+    """The manifest's `rampAllowlist` as the quantiser takes it (a tuple of ramps), or None (M14, D-2403)."""
+    ramps = manifest.get("rampAllowlist")
+    return None if ramps is None else tuple(ramps)
+
+
+def crop(path, anchor, mask_path=None, ramps=None):
+    """Crop to the opaque bbox and quantise; with a mask render, masked pixels go to their remap range (D-2012).
+    `ramps` restricts unmasked pixels to those palette ramps (D-2403)."""
     w, h, rows = zc.read_png(path)
     bb = zc.opaque_bbox(w, h, rows)
     if bb is None:
@@ -39,8 +46,8 @@ def crop(path, anchor, mask_path=None):
         if (mw, mh) != (w, h):
             raise SystemExit(f"{mask_path}: {mw}x{mh} mask for a {w}x{h} image")
     # Snap to the game palette: the engine drops any pixel that is not an exact palette colour.
-    cropped = [zp.quantise_row(bytes(rows[y][x0 * 4:(x1 + 1) * 4])) if mask is None else
-               zp.quantise_masked_row(bytes(rows[y][x0 * 4:(x1 + 1) * 4]), bytes(mask[y][x0 * 4:(x1 + 1) * 4]))
+    cropped = [zp.quantise_row(bytes(rows[y][x0 * 4:(x1 + 1) * 4]), ramps) if mask is None else
+               zp.quantise_masked_row(bytes(rows[y][x0 * 4:(x1 + 1) * 4]), bytes(mask[y][x0 * 4:(x1 + 1) * 4]), ramps)
                for y in range(y0, y1 + 1)]
     return (x1 - x0 + 1, y1 - y0 + 1, cropped), (-(anchor[0] - x0), -(anchor[1] - y0))
 
@@ -77,7 +84,8 @@ def main():
             for d in sorted(frames[frame]):
                 img = frames[frame][d]
                 mask = os.path.join(args.render_dir, img["mask"]) if "mask" in img else None
-                (w, h, rows), (x, y) = crop(os.path.join(args.render_dir, img["file"]), anchor, mask)
+                (w, h, rows), (x, y) = crop(os.path.join(args.render_dir, img["file"]), anchor, mask,
+                                            ramp_allowlist(manifest))
                 name = f"{manifest['asset']}_{anim}_f{frame:02d}_d{d}.png"
                 zc.write_png(os.path.join(img_dir, name), w, h, rows)
                 entries.append({"path": f"images/{name}", "x": x, "y": y})

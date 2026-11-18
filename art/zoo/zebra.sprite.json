@@ -13,6 +13,17 @@
   "juvenile": { "modelScale": 0.18 },
   "zoomSprites": [1, 2],
   "exposure": 0.8,
+  "rampAllowlist": [0],
+  "pattern": {
+    "barrelCentre": [2.0, 0.0, 19.5],
+    "barrelHalfLength": 11.0,
+    "darkMaxLuma": 61,
+    "lightMinLuma": 145,
+    "minDarkShare": 0.25,
+    "minLightShare": 0.2,
+    "minBands": 1,
+    "juvenileMinBands": 0
+  },
   "anchorWorld": [
     0,
     0,

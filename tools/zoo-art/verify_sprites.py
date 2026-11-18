@@ -297,10 +297,16 @@ def luma(rgb):
     return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
-def tone_shares(width, rows):
-    """{tone group: share of opaque pixels} and the opaque pixels of an RGBA sprite as the engine imports it."""
+def allowlist(manifest):
+    ramps = manifest.get("rampAllowlist")
+    return None if ramps is None else tuple(ramps)
+
+
+def tone_shares(width, rows, ramps=None):
+    """{tone group: share of opaque pixels} and the opaque pixels of an RGBA sprite as the engine imports it (with
+    the asset's palette ramp allowlist, D-2403)."""
     index_of = {rgb: i for i, rgb in enumerate(zp.standard_palette())}
-    quantised = [zp.quantise_row(bytes(row)) for row in rows]
+    quantised = [zp.quantise_row(bytes(row), ramps) for row in rows]
     pixels = [tuple(row[x * 4:x * 4 + 3]) for row in quantised for x in range(width) if row[x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN]
     counts = {}
     for rgb in pixels:
@@ -309,9 +315,9 @@ def tone_shares(width, rows):
     return {group: n / len(pixels) for group, n in counts.items()} if pixels else {}, pixels, quantised
 
 
-def readability(width, height, rows):
+def readability(width, height, rows, ramps=None):
     """(height px, tone-group shares largest first, luma span) of an RGBA sprite as the engine imports it."""
-    by_group, pixels, quantised = tone_shares(width, rows)
+    by_group, pixels, quantised = tone_shares(width, rows, ramps)
     if not pixels:
         return 0, [], 0.0
     bb = zc.opaque_bbox(width, height, quantised)
@@ -341,7 +347,7 @@ def distinct_checks(manifest_paths):
         for asset in (a, b):
             mdir, manifest = by_asset[asset]
             width, _, rows = zc.read_png(os.path.join(mdir, readability_frame(manifest)["file"]))
-            shares.append(tone_shares(width, rows)[0])
+            shares.append(tone_shares(width, rows, allowlist(manifest))[0])
         groups = set(shares[0]) | set(shares[1])
         differ = sum(abs(shares[0].get(g, 0.0) - shares[1].get(g, 0.0)) for g in groups) / 2
         summary = f"{a} vs {b} at zoom 0: {differ:.2f} of the pixels in different tone groups"
@@ -357,7 +363,7 @@ def readability_checks(manifest_dir, manifest, name):
     tallest = readability_frame(manifest)
     for level in [0] + manifest.get("zoomLevels", []):
         file = tallest["file"] if level == 0 else f"z{level}_{tallest['file']}"
-        height, shares, span = readability(*zc.read_png(os.path.join(manifest_dir, file)))
+        height, shares, span = readability(*zc.read_png(os.path.join(manifest_dir, file)), allowlist(manifest))
         groups = sum(1 for share in shares if share >= READABILITY_MIN_GROUP_SHARE)
         problems = []
         if height < READABILITY_MIN_HEIGHT[level]:

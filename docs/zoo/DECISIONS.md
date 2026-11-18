@@ -2012,3 +2012,25 @@ choice by the orchestrator (2026-11-18).
   `art/zoo/<asset>.object.json` over the shipped object, and M12's illness retune (28e5d015f6, `illnessChance` 364 →
   30) edited only `data/zoo/objects`, so the first M14 repackage put 364 back. The five animal templates now say 30,
   and `TemplateTests` fails when a template and its shipped object disagree on any field the packager does not write.
+- **D-2410 (2026-11-18): Bold zebra stripes, and how the guard measures them.** The M10 bands were ellipsoids standing
+  0.35 units proud of the barrel, so only a sliver about 1.5 units wide showed. They are now three elliptic rings
+  (`cylinder`, 4.2 units wide, 4-unit gaps, at x = −8.2, 0 and 8.2 from the barrel centre) sized to the barrel at
+  the band's inner edge. The neck gets one wrapping band, each leg keeps one band and the hoof (the lower leg band
+  went, so the hide stays a real share), and the mane is a crest on the neck's back edge (2.2 units, was 4.4),
+  which had blacked out the neck in the rear views. The plan's guard (four light-bounded bands on one scanline)
+  cannot be met: the adult barrel is about 7 px long, and four bands need 9. Line counts also barely separated M13
+  from the new art (3 against 3 in d1), because the legs and neck produce bands of their own. The guard
+  (`StripeTests`, `pattern` in `zebra.sprite.json`) reads a barrel window instead: the 4 rows around the projected
+  barrel centre, between the projected barrel ends. In every view of walk frame 0, the stripe share (luma ≤ 61) must
+  be at least 0.25, the hide share (luma ≥ 145) at least 0.20, and at least one row must hold a stripe with hide on
+  both sides (`juvenileMinBands` 0 for the foal, whose ~5 px barrel is too short for that). Calibration: M13 adult
+  (dark, light, bands) per view was (0.22, 0.57, 1), (0.15, 0.70, 0), (0.14, 0.55, 0), (0.29, 0.71, 1), which fails;
+  the M13 foal had d0 0.14 and d3 0.0 dark. M14 adult: (0.70, 0.22, 1), (0.25, 0.45, 1), (0.59, 0.36, 1),
+  (0.27, 0.41, 2). The stripe colour stays near-black, and the zebra gets `rampAllowlist: [0]` (D-2403), because its
+  shaded black snapped to dark red (35, 0, 0) on some pixels. The plan's "dark pixels off the teal ramp" rule is
+  dropped: index 10 (23, 35, 35) is the palette's darkest neutral and reads black.
+- **D-2411 (2026-11-18): The ramp allowlist mechanism (D-2403) landed with the zebra, before the stone wall.** The
+  `rampAllowlist` list in `.sprite.json` goes into the render manifest. From there `package_parkobj.crop`, the zoom
+  packager and `verify_sprites`' readability and staff-distinctness checks all quantise with
+  `zoo_palette.allowed_entries(ramps)`. Remap-masked pixels are unaffected. A ramp must be a normal 12-shade ramp
+  (0..17, not the remap ramps 3 or 16). `RampAllowlistTests` checks every packaged pixel of an allowlisted asset.

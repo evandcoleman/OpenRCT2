@@ -272,6 +272,8 @@ def run_asset(spec_path, out):
         manifest["centroidStepMax"] = spec["centroidStepMax"]  # per-animation override of the verifier frame-step limit
     if "paintOffset" in spec:
         manifest["paintOffset"] = spec["paintOffset"]  # engine tile-local paint offset the anchor mirrors
+    if "rampAllowlist" in spec:
+        manifest["rampAllowlist"] = spec["rampAllowlist"]  # palette ramps the quantiser may use (M14, D-2403)
     model_objs = [o for o in bpy.data.objects if o.name not in ("ZSCALE", "YAW", "zoo_cam")]
 
     # footprint-marker pass: only the marker visible, per view

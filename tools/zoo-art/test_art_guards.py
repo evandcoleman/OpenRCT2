@@ -42,6 +42,49 @@ class DistinctnessTests(unittest.TestCase):
         self.assertEqual(confusable, {})
 
 
+def assets_with(key: str) -> list:
+    return [asset for asset in ag.zc.ASSET_IDS if key in ag.sprite_spec(asset)]
+
+
+class StripeTests(unittest.TestCase):
+    def test_striped_hides_show_bold_stripes_on_the_barrel_in_every_view(self):
+        """D-2410: on walk frame 0 of each view, the barrel shows both stripe and hide in real shares, with at least
+        one stripe bounded by hide in a row (`pattern` in the asset's .sprite.json). A foal's barrel is about 5 px long,
+        too short for hide on both sides of a stripe, so `juvenileMinBands` relaxes that rule for the young."""
+        self.assertIn("zebra", assets_with("pattern"))
+        for asset in assets_with("pattern"):
+            pattern = ag.sprite_spec(asset)["pattern"]
+            for age in ("adult", ag.JUVENILE):
+                for direction in ag.DIRECTIONS:
+                    sprite = ag.load_sprite(ag.zc.ASSET_IDS[asset], ag.image_path(asset, "walk", 0, direction, age))
+                    window = ag.barrel_window(sprite, pattern, direction, ag.model_scale(asset, age))
+                    dark, light, bands = ag.stripe_stats(window, pattern)
+                    with self.subTest(asset=asset, age=age, direction=direction, dark=dark, light=light, bands=bands):
+                        self.assertGreaterEqual(dark, pattern["minDarkShare"])
+                        self.assertGreaterEqual(light, pattern["minLightShare"])
+                        min_bands = pattern["juvenileMinBands"] if age == ag.JUVENILE else pattern["minBands"]
+                        self.assertGreaterEqual(bands, min_bands)
+
+
+class RampAllowlistTests(unittest.TestCase):
+    def test_every_unmasked_pixel_of_an_allowlisted_asset_is_in_its_ramps(self):
+        """D-2403: the quantiser honoured the asset's `rampAllowlist` in every packaged image, zoom images included."""
+        for asset in assets_with("rampAllowlist"):
+            ramps = set(ag.sprite_spec(asset)["rampAllowlist"])
+            object_id = ag.zc.ASSET_IDS[asset]
+            stray = {}
+            dung = ag.object_json(object_id).get("properties", {}).get("dungImage")
+            for n, entry in enumerate(ag.object_json(object_id)["images"]):
+                if n == dung:
+                    continue  # the dung pile is drawn by make_dung.py, not rendered
+                for index in ag.load_sprite(object_id, entry["path"]).pixels.values():
+                    ramp = ag.ramp_of(index)
+                    if ramp not in ramps and not str(ramp).endswith("Remap"):
+                        stray[ramp] = stray.get(ramp, 0) + 1
+            with self.subTest(asset=asset):
+                self.assertEqual(stray, {})
+
+
 GENERATED_PROPERTIES = {"animations", "juvenileAnimations", "dungImage"}  # written by the packager
 
 

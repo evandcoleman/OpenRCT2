@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import zoo_common as zc  # noqa: E402
 import zoo_palette as zp  # noqa: E402
-from package_parkobj import crop  # noqa: E402
+from package_parkobj import crop, ramp_allowlist  # noqa: E402
 
 LEVELS = (1, 2)  # the chain 0 -> 1 -> 2; zoom 3 downsamples the zoom-2 sprite
 ZOOM_PATH = re.compile(r"_z[12]_")
@@ -137,7 +137,7 @@ def package(render_dir: str, out: str) -> None:
             key = (img["anim"], img["frame"], img["dir"])
             mask = os.path.join(render_dir, img["mask"]) if "mask" in img else None
             (w, h, rows), (x, y) = crop(os.path.join(render_dir, img["file"]), (anchor[0] // factor, anchor[1] // factor),
-                                        mask)
+                                        mask, ramp_allowlist(manifest))
             path = packaged_name(asset, *key, level=level)
             zc.write_png(os.path.join(out, path), w, h, rows)
             current[key] = len(images)

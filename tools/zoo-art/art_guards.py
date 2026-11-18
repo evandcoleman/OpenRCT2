@@ -262,3 +262,58 @@ def confusable_frames(a: SpriteSet, b: SpriteSet) -> list:
              min(len(x.pixels), len(y.pixels)))
             for x, y in compared_frames(a, b) if not frames_distinct(x, y)]
 
+
+
+# ---- stripe pattern (M14, D-2410) --------------------------------------------------------------------------------------
+
+def dark_bands(lumas: list, dark_max: float, light_min: float) -> int:
+    """Runs of dark pixels with a light pixel before and after them on the line (mid tones neither open nor close a
+    band; a transparent pixel breaks the line), i.e. stripes on a hide rather than legs against the ground."""
+    count, seen_light, pending = 0, False, False
+    for luma in lumas:
+        if luma is None:
+            seen_light, pending = False, False
+        elif luma >= light_min:
+            count += pending
+            seen_light, pending = True, False
+        elif luma <= dark_max and seen_light:
+            pending = True
+    return count
+
+
+def model_scale(asset: str, age: str = "adult") -> float:
+    spec = sprite_spec(asset)
+    scale = spec["juvenile"]["modelScale"] if age == JUVENILE else spec.get("modelScale", 1.0)
+    if isinstance(scale, list):
+        raise ValueError(f"{asset}: per-axis modelScale has no single projection scale")
+    return float(scale)
+
+
+def project_model_point(point: tuple, direction: int, scale: float) -> tuple:
+    """Anchor-relative screen position of a model-space point (game units, the model facing -x) drawn in `direction`:
+    the model yaws by -90 degrees per direction (render_sprites), then the engine projection applies."""
+    x, y, z = (c * scale for c in point)
+    for _ in range(direction):
+        x, y = y, -x
+    return zc.project(x, y, z)
+
+
+def barrel_window(sprite: Sprite, pattern: dict, direction: int, scale: float) -> list:
+    """Rows of palette indices (None where transparent) over the barrel: the 4 rows around the projected barrel centre,
+    between the projected barrel ends (`pattern` in the asset's .sprite.json, model units)."""
+    cx, cy, cz = pattern["barrelCentre"]
+    half = pattern["barrelHalfLength"]
+    ends = [project_model_point((cx + s * half, cy, cz), direction, scale)[0] for s in (-1, 1)]
+    centre_y = round(project_model_point((cx, cy, cz), direction, scale)[1])
+    xs = range(int(min(ends)), int(max(ends)) + 1)
+    return [[sprite.pixels.get((x, y)) for x in xs] for y in range(centre_y - 2, centre_y + 2)]
+
+
+def stripe_stats(rows: list, pattern: dict) -> tuple:
+    """(dark share, light share, most light-bounded dark bands in one row) of a barrel window."""
+    lumas = [[None if i is None else luma_of(i) for i in row] for row in rows]
+    opaque = [v for row in lumas for v in row if v is not None]
+    dark = sum(v <= pattern["darkMaxLuma"] for v in opaque) / len(opaque)
+    light = sum(v >= pattern["lightMinLuma"] for v in opaque) / len(opaque)
+    bands = max(dark_bands(row, pattern["darkMaxLuma"], pattern["lightMinLuma"]) for row in lumas)
+    return round(dark, 2), round(light, 2), bands
