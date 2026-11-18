@@ -11,6 +11,537 @@
    "x": -32,
    "y": 0
   },
+  "bridge.wood.0": {
+   "sheet": "sheets/path.png",
+   "srcX": 413,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 22,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.1": {
+   "sheet": "sheets/path.png",
+   "srcX": 443,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.10": {
+   "sheet": "sheets/path.png",
+   "srcX": 713,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.11": {
+   "sheet": "sheets/path.png",
+   "srcX": 743,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 20,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.12": {
+   "sheet": "sheets/path.png",
+   "srcX": 773,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.13": {
+   "sheet": "sheets/path.png",
+   "srcX": 803,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.14": {
+   "sheet": "sheets/path.png",
+   "srcX": 833,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.15": {
+   "sheet": "sheets/path.png",
+   "srcX": 0,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.16": {
+   "sheet": "sheets/path.png",
+   "srcX": 953,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.17": {
+   "sheet": "sheets/path.png",
+   "srcX": 893,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.18": {
+   "sheet": "sheets/path.png",
+   "srcX": 863,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.19": {
+   "sheet": "sheets/path.png",
+   "srcX": 30,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.2": {
+   "sheet": "sheets/path.png",
+   "srcX": 473,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 19,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.20": {
+   "sheet": "sheets/path.png",
+   "srcX": 983,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 23,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.21": {
+   "sheet": "sheets/path.png",
+   "srcX": 923,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 22,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.22": {
+   "sheet": "sheets/path.png",
+   "srcX": 60,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 44,
+   "x": -16,
+   "y": -22
+  },
+  "bridge.wood.23": {
+   "sheet": "sheets/path.png",
+   "srcX": 90,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.24": {
+   "sheet": "sheets/path.png",
+   "srcX": 120,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 22,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.25": {
+   "sheet": "sheets/path.png",
+   "srcX": 150,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 23,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.26": {
+   "sheet": "sheets/path.png",
+   "srcX": 180,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.27": {
+   "sheet": "sheets/path.png",
+   "srcX": 210,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.28": {
+   "sheet": "sheets/path.png",
+   "srcX": 240,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 22,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.29": {
+   "sheet": "sheets/path.png",
+   "srcX": 270,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 20,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.3": {
+   "sheet": "sheets/path.png",
+   "srcX": 503,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.30": {
+   "sheet": "sheets/path.png",
+   "srcX": 300,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.31": {
+   "sheet": "sheets/path.png",
+   "srcX": 330,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.32": {
+   "sheet": "sheets/path.png",
+   "srcX": 360,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 19,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.33": {
+   "sheet": "sheets/path.png",
+   "srcX": 390,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 23,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.34": {
+   "sheet": "sheets/path.png",
+   "srcX": 420,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.35": {
+   "sheet": "sheets/path.png",
+   "srcX": 450,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 25,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.36": {
+   "sheet": "sheets/path.png",
+   "srcX": 480,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.37": {
+   "sheet": "sheets/path.png",
+   "srcX": 510,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.38": {
+   "sheet": "sheets/path.png",
+   "srcX": 540,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.39": {
+   "sheet": "sheets/path.png",
+   "srcX": 720,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.4": {
+   "sheet": "sheets/path.png",
+   "srcX": 533,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 22,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.40": {
+   "sheet": "sheets/path.png",
+   "srcX": 660,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.41": {
+   "sheet": "sheets/path.png",
+   "srcX": 600,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.42": {
+   "sheet": "sheets/path.png",
+   "srcX": 570,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 23,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.43": {
+   "sheet": "sheets/path.png",
+   "srcX": 750,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.44": {
+   "sheet": "sheets/path.png",
+   "srcX": 690,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.45": {
+   "sheet": "sheets/path.png",
+   "srcX": 630,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 22,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.46": {
+   "sheet": "sheets/path.png",
+   "srcX": 780,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 44,
+   "x": -16,
+   "y": -22
+  },
+  "bridge.wood.47": {
+   "sheet": "sheets/path.png",
+   "srcX": 810,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 28,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.48": {
+   "sheet": "sheets/path.png",
+   "srcX": 840,
+   "srcY": 165,
+   "srcWidth": 29,
+   "srcHeight": 14,
+   "x": -16,
+   "y": 8
+  },
+  "bridge.wood.49": {
+   "sheet": "sheets/path.png",
+   "srcX": 870,
+   "srcY": 165,
+   "srcWidth": 64,
+   "srcHeight": 35,
+   "x": -32,
+   "y": 0
+  },
+  "bridge.wood.5": {
+   "sheet": "sheets/path.png",
+   "srcX": 563,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 25,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.50": {
+   "sheet": "sheets/path.png",
+   "srcX": 935,
+   "srcY": 165,
+   "srcWidth": 63,
+   "srcHeight": 35,
+   "x": -32,
+   "y": 0
+  },
+  "bridge.wood.51": {
+   "sheet": "sheets/path.png",
+   "srcX": 0,
+   "srcY": 210,
+   "srcWidth": 64,
+   "srcHeight": 51,
+   "x": -32,
+   "y": -16
+  },
+  "bridge.wood.52": {
+   "sheet": "sheets/path.png",
+   "srcX": 98,
+   "srcY": 210,
+   "srcWidth": 63,
+   "srcHeight": 19,
+   "x": -32,
+   "y": 0
+  },
+  "bridge.wood.53": {
+   "sheet": "sheets/path.png",
+   "srcX": 227,
+   "srcY": 210,
+   "srcWidth": 64,
+   "srcHeight": 19,
+   "x": -32,
+   "y": 0
+  },
+  "bridge.wood.54": {
+   "sheet": "sheets/path.png",
+   "srcX": 356,
+   "srcY": 210,
+   "srcWidth": 64,
+   "srcHeight": 51,
+   "x": -32,
+   "y": -16
+  },
+  "bridge.wood.55": {
+   "sheet": "sheets/path.png",
+   "srcX": 65,
+   "srcY": 210,
+   "srcWidth": 32,
+   "srcHeight": 32,
+   "x": 0,
+   "y": 0
+  },
+  "bridge.wood.56": {
+   "sheet": "sheets/path.png",
+   "srcX": 162,
+   "srcY": 210,
+   "srcWidth": 64,
+   "srcHeight": 32,
+   "x": -32,
+   "y": 0
+  },
+  "bridge.wood.57": {
+   "sheet": "sheets/path.png",
+   "srcX": 292,
+   "srcY": 210,
+   "srcWidth": 63,
+   "srcHeight": 32,
+   "x": -32,
+   "y": 0
+  },
+  "bridge.wood.58": {
+   "sheet": "sheets/path.png",
+   "srcX": 421,
+   "srcY": 210,
+   "srcWidth": 32,
+   "srcHeight": 32,
+   "x": -32,
+   "y": 0
+  },
+  "bridge.wood.6": {
+   "sheet": "sheets/path.png",
+   "srcX": 593,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 17,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.7": {
+   "sheet": "sheets/path.png",
+   "srcX": 623,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 23,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.8": {
+   "sheet": "sheets/path.png",
+   "srcX": 653,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 15,
+   "x": -16,
+   "y": -6
+  },
+  "bridge.wood.9": {
+   "sheet": "sheets/path.png",
+   "srcX": 683,
+   "srcY": 123,
+   "srcWidth": 29,
+   "srcHeight": 23,
+   "x": -16,
+   "y": -6
+  },
   "btn.5160": {
    "sheet": "sheets/ui.png",
    "srcX": 242,
@@ -2677,6 +3208,132 @@
    "x": 0,
    "y": 0,
    "format": "raw"
+  },
+  "railing.wood.0": {
+   "sheet": "sheets/path.png",
+   "srcX": 63,
+   "srcY": 123,
+   "srcWidth": 34,
+   "srcHeight": 25,
+   "x": -1,
+   "y": -9
+  },
+  "railing.wood.1": {
+   "sheet": "sheets/path.png",
+   "srcX": 98,
+   "srcY": 123,
+   "srcWidth": 34,
+   "srcHeight": 25,
+   "x": -33,
+   "y": -9
+  },
+  "railing.wood.10": {
+   "sheet": "sheets/path.png",
+   "srcX": 397,
+   "srcY": 123,
+   "srcWidth": 3,
+   "srcHeight": 11,
+   "x": -2,
+   "y": -7
+  },
+  "railing.wood.11": {
+   "sheet": "sheets/path.png",
+   "srcX": 401,
+   "srcY": 123,
+   "srcWidth": 3,
+   "srcHeight": 11,
+   "x": 22,
+   "y": 5
+  },
+  "railing.wood.12": {
+   "sheet": "sheets/path.png",
+   "srcX": 405,
+   "srcY": 123,
+   "srcWidth": 3,
+   "srcHeight": 11,
+   "x": -2,
+   "y": 17
+  },
+  "railing.wood.13": {
+   "sheet": "sheets/path.png",
+   "srcX": 409,
+   "srcY": 123,
+   "srcWidth": 3,
+   "srcHeight": 11,
+   "x": -26,
+   "y": 5
+  },
+  "railing.wood.2": {
+   "sheet": "sheets/path.png",
+   "srcX": 133,
+   "srcY": 123,
+   "srcWidth": 30,
+   "srcHeight": 23,
+   "x": -1,
+   "y": -9
+  },
+  "railing.wood.3": {
+   "sheet": "sheets/path.png",
+   "srcX": 164,
+   "srcY": 123,
+   "srcWidth": 30,
+   "srcHeight": 23,
+   "x": -29,
+   "y": -9
+  },
+  "railing.wood.4": {
+   "sheet": "sheets/path.png",
+   "srcX": 195,
+   "srcY": 123,
+   "srcWidth": 30,
+   "srcHeight": 23,
+   "x": 3,
+   "y": -7
+  },
+  "railing.wood.5": {
+   "sheet": "sheets/path.png",
+   "srcX": 226,
+   "srcY": 123,
+   "srcWidth": 30,
+   "srcHeight": 23,
+   "x": -33,
+   "y": -7
+  },
+  "railing.wood.6": {
+   "sheet": "sheets/path.png",
+   "srcX": 257,
+   "srcY": 123,
+   "srcWidth": 34,
+   "srcHeight": 41,
+   "x": -1,
+   "y": -25
+  },
+  "railing.wood.7": {
+   "sheet": "sheets/path.png",
+   "srcX": 292,
+   "srcY": 123,
+   "srcWidth": 34,
+   "srcHeight": 9,
+   "x": -1,
+   "y": -9
+  },
+  "railing.wood.8": {
+   "sheet": "sheets/path.png",
+   "srcX": 327,
+   "srcY": 123,
+   "srcWidth": 34,
+   "srcHeight": 41,
+   "x": -33,
+   "y": -25
+  },
+  "railing.wood.9": {
+   "sheet": "sheets/path.png",
+   "srcX": 362,
+   "srcY": 123,
+   "srcWidth": 34,
+   "srcHeight": 9,
+   "x": -33,
+   "y": -9
   },
   "resize": {
    "sheet": "sheets/ui.png",
@@ -15366,6 +16023,89 @@
      "path.tarmac.48",
      "path.tarmac.49",
      "path.tarmac.50"
+    ]
+   },
+   {
+    "start": 73,
+    "sprites": [
+     "railing.wood.0",
+     "railing.wood.1",
+     "railing.wood.2",
+     "railing.wood.3",
+     "railing.wood.4",
+     "railing.wood.5",
+     "railing.wood.6",
+     "railing.wood.7",
+     "railing.wood.8",
+     "railing.wood.9",
+     "railing.wood.10",
+     "railing.wood.11",
+     "railing.wood.12",
+     "railing.wood.13"
+    ]
+   },
+   {
+    "start": 109,
+    "sprites": [
+     "bridge.wood.0",
+     "bridge.wood.1",
+     "bridge.wood.2",
+     "bridge.wood.3",
+     "bridge.wood.4",
+     "bridge.wood.5",
+     "bridge.wood.6",
+     "bridge.wood.7",
+     "bridge.wood.8",
+     "bridge.wood.9",
+     "bridge.wood.10",
+     "bridge.wood.11",
+     "bridge.wood.12",
+     "bridge.wood.13",
+     "bridge.wood.14",
+     "bridge.wood.15",
+     "bridge.wood.16",
+     "bridge.wood.17",
+     "bridge.wood.18",
+     "bridge.wood.19",
+     "bridge.wood.20",
+     "bridge.wood.21",
+     "bridge.wood.22",
+     "bridge.wood.23",
+     "bridge.wood.24",
+     "bridge.wood.25",
+     "bridge.wood.26",
+     "bridge.wood.27",
+     "bridge.wood.28",
+     "bridge.wood.29",
+     "bridge.wood.30",
+     "bridge.wood.31",
+     "bridge.wood.32",
+     "bridge.wood.33",
+     "bridge.wood.34",
+     "bridge.wood.35",
+     "bridge.wood.36",
+     "bridge.wood.37",
+     "bridge.wood.38",
+     "bridge.wood.39",
+     "bridge.wood.40",
+     "bridge.wood.41",
+     "bridge.wood.42",
+     "bridge.wood.43",
+     "bridge.wood.44",
+     "bridge.wood.45",
+     "bridge.wood.46",
+     "bridge.wood.47",
+     "bridge.wood.48",
+     "bridge.wood.49",
+     "bridge.wood.50",
+     "bridge.wood.51",
+     "bridge.wood.52",
+     "bridge.wood.53",
+     "bridge.wood.54",
+     "bridge.wood.55",
+     "bridge.wood.56",
+     "bridge.wood.57",
+     "bridge.wood.58"
     ]
    }
   ]

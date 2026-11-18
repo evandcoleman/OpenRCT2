@@ -14,7 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import edges, path, peeps, sheets, terrain, ui_gfx, water  # noqa: E402
+from base_gfx import bridge, edges, path, peeps, railings, sheets, terrain, ui_gfx, water  # noqa: E402
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
 # (first entry, end, g1 index of the first entry) per run of entries.
@@ -32,6 +32,8 @@ HANDYMAN_FIRST, HANDYMAN_LAST = 11261, 11440
 HANDYMAN_WALKING = 11261
 HANDYMAN_HANGING = (11289, 11300)
 TARMAC_IMAGES = 51                       # $RCT2:OBJDATA/TARMAC.DAT[0..50]
+RAILINGS_FIRST, RAILING_IMAGES = 73, 14  # rct2.footpath_railings.wood railingsImage + 0..13
+BRIDGE_FIRST, BRIDGE_IMAGES = 109, 59    # bridgeImage + 0..58
 BLANK_TILE = 3123                        # SPR_BLANK_TILE: BlankTilesPaint, every tile beyond the map edge
 BLANK_TILE_COLOUR = 10                   # black: the darkest palette entry an image can use (0..9 are reserved)
 
@@ -125,7 +127,18 @@ def mask_ranges():
 
 
 def build_path():
-    return {f"path.tarmac.{i}": path.render(i) for i in range(TARMAC_IMAGES)}
+    named = {f"path.tarmac.{i}": path.render(i) for i in range(TARMAC_IMAGES)}
+    named.update({f"railing.wood.{i}": sprite for i, sprite in railings.images().items()})
+    named.update({f"bridge.wood.{i}": sprite for i, sprite in bridge.images().items()})
+    return named
+
+
+def tarmac_ranges():
+    """TARMAC.DAT: the surface (0..50), the wood railings (73..86) and the box supports and decks (109..167).
+    The queue railings and banners (87..108) are out of scope (D-2505)."""
+    return [{"start": 0, "sprites": [f"path.tarmac.{i}" for i in range(TARMAC_IMAGES)]},
+            {"start": RAILINGS_FIRST, "sprites": [f"railing.wood.{i}" for i in range(RAILING_IMAGES)]},
+            {"start": BRIDGE_FIRST, "sprites": [f"bridge.wood.{i}" for i in range(BRIDGE_IMAGES)]}]
 
 
 def build_peeps():
@@ -176,7 +189,7 @@ def main():
     g1.append({"start": HANDYMAN_FIRST,
                "sprites": peep_sequence("staff", HANDYMAN_FIRST, HANDYMAN_LAST, (HANDYMAN_WALKING,), HANDYMAN_HANGING)})
     g1.extend(ui_ranges)
-    objdata = {"TARMAC.DAT": [{"start": 0, "sprites": [f"path.tarmac.{i}" for i in range(TARMAC_IMAGES)]}]}
+    objdata = {"TARMAC.DAT": tarmac_ranges()}
 
     # Sprites with no pixels (a surface seen edge-on) have no record: leave those slots null (blank).
     def blank_missing(ranges):

@@ -2185,3 +2185,19 @@ recommended choice; D-2506 onward are the implementer's.
   on a frame with under 200 water pixels, ripples changing place between frames (over 10%), or wave colours
   changing in under half the frame pairs. The baseline frames fail it (0 water pixels in all 40); the regenerated
   set passes (404 ripple pixels in every frame, none changing place, colours moving in 23 of 39 pairs).
+- **D-2513 (2026-11-18): Wooden path railings and box supports; queue railings stay out.**
+  `rct2.footpath_railings.wood` (TARMAC.DAT[73..167]) is filled except its queue images:
+  - railings + 0..13 (73..86): low two-rail fences on the lines the paint code uses (x or y = 4 / 28). Short rails
+    end on the crossing rail's line, so an L meets at a point; sloped rails follow the path; corner posts stand at
+    the crossings.
+  - bridge + 0..58 (109..167): each support piece is a timber bent across the path at the tile centre (two legs, a
+    cap and an X brace where there is room; neSw and nwSe by `PathSupportOrientation`). The base pieces stand on
+    the ground through the engine's fold of the slope, steep slopes in two halves. Decks are the full tile plate
+    in the path's tarmac with a stringer along the path, and the slope transitions are the wedge under a sloped
+    deck.
+  - Wood uses palette ramp 17, the M10 pen fences' ramp.
+  - The guards (`test_path_gfx.py`, failed first) check every image against its paint line, tile column, top
+    plane and the terrain height under each leg to 1 px (2 px on sloped ground); mutations of a support top
+    (2 z short) and of a raised foot fail them.
+  - The queue railings and banners (+ 14..35, TARMAC.DAT[87..108]) are out of scope per D-2505: only queue paths
+    draw them, and no zoo walk loads a queue surface. `m15-out-of-scope.json` now takes an objdata index `range`.

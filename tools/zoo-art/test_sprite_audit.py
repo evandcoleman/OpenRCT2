@@ -143,6 +143,15 @@ class WorldTests(unittest.TestCase):
         self.assertEqual([(r["kind"], r["index"]) for r in sprite_audit.world_misses(merged, scope)],
                          [("g1", 11600), ("objdata", 1)])
 
+    def test_out_of_scope_objdata_entry_can_name_an_index_range(self):
+        merged = sprite_audit.merge_reports([report([
+            miss(86, "load", kind="objdata", file="TARMAC.DAT", contexts=ZOO),
+            miss(87, "load", kind="objdata", file="TARMAC.DAT", contexts=ZOO),
+            miss(108, "load", kind="objdata", file="TARMAC.DAT", contexts=ZOO),
+            miss(109, "load", kind="objdata", file="TARMAC.DAT", contexts=ZOO)], contexts=ZOO)])
+        scope = [{"objdata": "TARMAC.DAT", "range": [87, 108], "reason": "r", "evidence": "e"}]
+        self.assertEqual([r["index"] for r in sprite_audit.world_misses(merged, scope)], [86, 109])
+
     def test_out_of_scope_entries_need_a_reason_and_evidence(self):
         with self.assertRaises(ValueError):
             sprite_audit.validate_out_of_scope([{"g1": [1, 2], "reason": "r"}])

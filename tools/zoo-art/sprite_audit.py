@@ -123,7 +123,8 @@ def widget_misses(merged, allowlist=()):
 
 
 def validate_out_of_scope(entries):
-    """Each entry names a g1 range [start, end] or an objdata file, with a reason and the evidence for it."""
+    """Each entry names a g1 range [start, end] or an objdata file (optionally an index "range" in it), with a reason
+    and the evidence for it."""
     for entry in entries:
         if not entry.get("reason") or not entry.get("evidence"):
             raise ValueError("out-of-scope entry needs a reason and evidence: %r" % (entry,))
@@ -137,7 +138,9 @@ def out_of_scope(row, entries):
         if row["kind"] == "g1" and "g1" in entry and entry["g1"][0] <= row["index"] <= entry["g1"][1]:
             return True
         if row["kind"] == "objdata" and entry.get("objdata") == row.get("file"):
-            return True
+            first, last = entry.get("range", (0, float("inf")))
+            if first <= row["index"] <= last:
+                return True
     return False
 
 
