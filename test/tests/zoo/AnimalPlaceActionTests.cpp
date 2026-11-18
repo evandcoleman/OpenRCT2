@@ -8,20 +8,29 @@
  *****************************************************************************/
 
 #include "ZooAnimalFixture.h"
+#include "ZooTestData.h"
 
+#include <openrct2/Context.h>
+#include <openrct2/Date.h>
 #include <openrct2/Game.h>
+#include <openrct2/OpenRCT2.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/scenery/WallRemoveAction.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/localisation/StringIds.h>
+#include <openrct2/management/Finance.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/actions/AnimalRemoveAction.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
+#include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/research/AnimalResearch.h>
+#include <openrct2/zoo/scenario/StarterScenarios.h>
 #include <openrct2/zoo/entity/Animal.h>
 
 using namespace OpenRCT2;
@@ -188,4 +197,45 @@ TEST_F(ZooAnimalPlace, RemoveDissolvesEmptyEnclosure)
 
     // Removing it again fails cleanly.
     EXPECT_EQ(run(AnimalRemoveAction(id)).error, GameActions::Status::invalidParameters);
+}
+
+// M12 (D-2203): buying never closes. Late in year 3 of a starter scenario (mid-June: about day 600), with no cheats,
+// a researched species is still offered by the placement tool (it lists species by IsSpeciesAvailable) and bought at
+// its price, booked to animal trade; research stays the only gate.
+TEST_F(ZooAnimalPlace, ResearchedSpeciesBuyableOnAnyDay)
+{
+    constexpr uint32_t kJuneOfYear3 = MONTH_COUNT * 2 + MONTH_JUNE;
+    constexpr uint16_t kMidMonth = 0x8000;
+    const auto& scenario = StarterScenarios().front();
+    ASSERT_FALSE(scenario.uninvented.empty());
+    ASSERT_TRUE(context->LoadParkFromFile(
+        std::string(ZOO_SOURCE_DATA_DIR) + "/scenarios/" + std::string(scenario.id) + ".park", false, true));
+    auto& gs = gameState();
+    gs.date = Date{ kJuneOfYear3, kMidMonth };
+    ASSERT_FALSE(isInEditorMode());
+    ASSERT_FALSE(gs.cheats.ignoreResearchStatus);
+    ASSERT_FALSE(gs.cheats.sandboxMode);
+    const auto& pens = GetZooState(gs).enclosures.all();
+    ASSERT_FALSE(pens.empty());
+    const auto tile = pens.front().tiles.front();
+
+    auto& objects = GetContext()->GetObjectManager();
+    const auto researched = objects.GetLoadedObjectEntryIndex(scenario.invented.front());
+    const auto* species = objects.GetLoadedObject<AnimalObject>(researched);
+    ASSERT_NE(species, nullptr);
+    const auto price = species->getSpecies().price;
+    const auto cashBefore = gs.park.cash;
+    const auto tradeBefore = gs.park.expenditureTable[0][EnumValue(ExpenditureType::animalTrade)];
+    ASSERT_GE(cashBefore, price);
+
+    EXPECT_TRUE(IsSpeciesAvailable(gs, researched)) << "the placement tool lists it";
+    EXPECT_EQ(run(AnimalPlaceAction(tile.toCoordsXY(), researched)).error, GameActions::Status::ok);
+    EXPECT_EQ(gs.park.cash, cashBefore - price);
+    EXPECT_EQ(gs.park.expenditureTable[0][EnumValue(ExpenditureType::animalTrade)], tradeBefore - price);
+
+    const auto uninvented = objects.GetLoadedObjectEntryIndex(scenario.uninvented.front());
+    EXPECT_FALSE(IsSpeciesAvailable(gs, uninvented));
+    const auto refused = run(AnimalPlaceAction(tile.toCoordsXY(), uninvented));
+    EXPECT_EQ(refused.error, GameActions::Status::disallowed);
+    EXPECT_EQ(errorMessage(refused), STR_ZOO_SPECIES_NOT_RESEARCHED);
 }
