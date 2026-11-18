@@ -54,6 +54,10 @@ title-sequences, and replays for the tests) into `build/install/share/openrct2`,
 symlinks `build/data` to that folder. Everything is OpenRCT2-authored and none of it is
 RCT1/RCT2 data (D-002). The binaries in `build/` find their data through `build/data`.
 
+That folder is a copy. After editing `data/language/*.txt`, refresh it
+(`cp data/language/*.txt build/install/share/openrct2/language/`) or the binary shows "(undefined string)" for the new
+strings. The M13 walk fails on that text.
+
 ## 5. Environment switches (`src/openrct2/opendata/OpenDataRuntime.h`)
 
 Always set `ZOO_USER_DATA_PATH`. Subcommands ignore `--user-data-path`. Without the variable,
@@ -421,6 +425,42 @@ pass `--prefix rct2-m11-` to `care_sheets.py`. They are gitignored (D-1701).
 Ground sprites in the open set (terrain, the blank tile, rock edges) start on a multiple of 8 world pixels from
 their paint position, as RCT2's do, so they meet with no seam at every zoom level (D-1817).
 Run it with `game_path` (see below) for `rct2-m8-*.png`; those are never committed.
+
+### M13 UI walk (staff tasks, escapee window, gate swing, every zoo window)
+
+`ZOO_UI_SHOWCASE_TOUR=m13` runs on Duckweed Common. It stages each staff task (idle, feeding, cleaning, refilling,
+recapturing, treating) on a keeper or the vet and checks the staff window's action line against the task's name (never
+"Walking", never "(undefined string)"), saving `m13-staff-*.png` with the sim paused for the still. It lets an animal
+out clear of every pen and checks the animal window's home, escape and thought rows while it is escaped, sedated and led
+home (`m13-animal-*.png`). It walks the keeper through the pen gate, saving a frame every second tick into `<dir>/gate/` with the
+door's and keeper's screen positions in `gate.json`, then opens every zoo window (`m13-window-*.png`), the title menu
+(`m13-title-menu.png`) and the scenario list. The process exits 2 on any violation (a wrong line, a missing window, a
+state that never comes) and writes the sprite audit first.
+
+```sh
+export ZOO_USER_DATA_PATH="$SCRATCH/m13-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+ZOO_UI_SHOWCASE="$SCRATCH/m13" ZOO_UI_SHOWCASE_TOUR=m13 build/openrct2 data/zoo/scenarios/duckweed-common.park; echo $?
+cp "$SCRATCH"/m13/m13-*.png docs/zoo/screenshots/
+python3 -I tools/zoo-art/care_sheets.py --gate "$SCRATCH/m13" docs/zoo/screenshots --prefix m13-
+```
+
+`rct2-m13-*.png` come from the same walk with `game_path` set (see "Running with RCT2 data"); they are gitignored.
+
+### Sprite audit (M13, D-2303, D-2314, D-2320)
+
+`ZOO_SPRITE_AUDIT=<file.json>` makes the game write every g1 or object-data sprite a walk asked for and found blank,
+by surface (widget, viewport or load) with counts and the screenshot each was drawn for. Run each walk with its own file,
+then merge and gate them:
+
+```sh
+python3 -I tools/zoo-art/sprite_audit.py --widget-strict --out m13-final.json --viewport-out m15-backlog.json "$SCRATCH"/audit/audit-*.json
+```
+
+`--widget-strict` exits 1 for any widget miss not on the allowlist, so a blank button or icon fails the check. The
+committed result is `docs/zoo/audit/m13-final.json` (0 widget misses over the m2, m8, m9, m10, m11, m12 and m13 walks;
+`m13-baseline.json` is the 13 it started from). Viewport misses are the world's blank sprites and go to
+`docs/zoo/audit/m15-backlog.json`. Load rows (the object loader copying images) are only counted. Run
+`openrct2 scan-objects` before any walk after a rebuild of the art.
 
 ## 9. Tests
 

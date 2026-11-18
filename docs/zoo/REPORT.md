@@ -101,6 +101,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - M9: [expecting](screenshots/m9-animal-expecting.png), [juvenile](screenshots/m9-animal-juvenile.png), [sell](screenshots/m9-animal-sell.png), [birth before/after](screenshots/m9-birth-before.png), [breeding off](screenshots/m9-enclosure-breeding-off.png), [finances](screenshots/m9-finances.png), [pen with juveniles](screenshots/m9-pen-juveniles-day120.png)
 - M10: [pen z0](screenshots/m10-pen-z0.png), [fences z0](screenshots/m10-fences-z0.png), [keeper z0](screenshots/m10-keeper-z0.png), [animal crops z0](screenshots/m10-crops-animals-z0.png); z1 and z2 variants sit beside them
 - M12: [Duckweed Common](screenshots/m12-duckweed-common.png), [Harebell Heights](screenshots/m12-harebell-heights.png), [Slatefall Quarry](screenshots/m12-slatefall-quarry.png), [Fernley](screenshots/m12-fernley.png), [Marshlight](screenshots/m12-marshlight.png), [scenario list](screenshots/m12-scenario-select.png)
+- M13: [title menu](screenshots/m13-title-menu.png), [staff idle](screenshots/m13-staff-idle.png), [feeding](screenshots/m13-staff-feeding.png), [cleaning](screenshots/m13-staff-cleaning.png), [refilling](screenshots/m13-staff-refilling.png), [recapturing](screenshots/m13-staff-recapturing.png), [treating](screenshots/m13-staff-treating.png), [animal escaped](screenshots/m13-animal-escaped.png), [sedated](screenshots/m13-animal-sedated.png), [led home](screenshots/m13-animal-led-home.png), [gate swing](screenshots/m13-gate-sheet.png), [scenario list](screenshots/m13-scenario-list.png), and `m13-window-*.png` for each zoo window
 - Art and base graphics: [art sheet](screenshots/art-contact-sheet.png), [M5 art sheet](screenshots/m5-art-contact-sheet.png), [UI icons](screenshots/ui-icons-contact-sheet.png), [base park](screenshots/basegfx-minimal-park.png), [base park with animals](screenshots/basegfx-minimal-park-animals.png)
 
 ## 4. Broken, stubbed or deferred
@@ -109,13 +110,13 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 
 | Id | Item |
 |---|---|
-| B-001 | The GUI has no complete base graphics without RCT2. Terrain, path, peeps, UI icons and the zoo slice are covered; the rest of g1 is blank. Full UI parity is about 1,500 sprites (B-901). |
+| B-001 | The world has no complete base graphics without RCT2. Every widget sprite the UI walks draw is covered (M13 audit: 0 misses); 2,082 world sprites are still blank, listed in `docs/zoo/audit/m15-backlog.json` for M15. |
 | B-002 | Upstream test data may contain original RCT content (`volcania.sea`, `.sv6` saves). Left in place (D-402). |
 | B-003 | Upstream `simulate` needs `ZOO_NO_RCT2=1` to run without data. |
 | B-901 | Open-UI gaps remain: the g1 font (D-903 works around it) and the off-map void, which leaves stale pixels in screenshots. The zookeeper sprite no longer overflows the staff tab, but this was not re-checked. |
 
 **Gameplay and art**
-- **Open graphics gaps without RCT2 data:** sand draws blank/white and pond water has no surface sprite. The flamingo and meerkat pens use sand. With RCT2 data both draw. Fix is entries in `tools/zoo-art/make_base_gfx.py`. No park entrance graphic either (M1-SIGNOFF). The blank tile and cliff seams are fixed (D-1816, D-1817).
+- **Open graphics gaps without RCT2 data:** the world sprites in `docs/zoo/audit/m15-backlog.json` (M15). Earlier notes: sand draws blank/white and pond water has no surface sprite. The flamingo and meerkat pens use sand. With RCT2 data both draw. Fix is entries in `tools/zoo-art/make_base_gfx.py`. No park entrance graphic either (M1-SIGNOFF). The blank tile and cliff seams are fixed (D-1816, D-1817).
 - **Art polish:** the juvenile meerkat and tortoise look alike, zebra stripes are weak, the capybara silhouette does not read, and the stone wall comes out green-tinted.
 - **No recapture:** an escaped animal is re-housed only if a recompute finds it inside a closed fence. Keepers do not catch it (D-1006, D-1012).
 - **Unlimited water:** a trough in a pen gives water with no stock or refill (D-1003).
