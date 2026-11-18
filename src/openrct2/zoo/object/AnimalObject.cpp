@@ -31,7 +31,6 @@ namespace OpenRCT2::Zoo
         };
 
         constexpr int32_t kMaxAppeal = 100;
-        constexpr uint8_t kMaxWalkSpeed = 2; // world units per tick (the no-teleport bound)
         constexpr int64_t kMaxSpacePerAnimal = 64;       // tiles
         constexpr int64_t kMaxEnrichmentWanted = 16;     // items
         constexpr int64_t kMaxFeedCostPerRation = 10000; // £1,000 a ration
@@ -69,6 +68,52 @@ namespace OpenRCT2::Zoo
                 return T{};
             }
             return static_cast<T>(value);
+        }
+
+        constexpr double kMaxGaitTilesPerSecond = 3.0;
+        constexpr double kMaxWalkStride = 64.0; // world units a cycle: two tiles
+
+        // A gait in tiles a game-second, (0, 3], as Q16 world units a tick (32 units a tile, 40 ticks a second).
+        uint32_t ReadGait(IReadObjectContext* context, const json_t& gaits, const char* name)
+        {
+            const auto* member = FindMember(gaits, name);
+            const auto value = member != nullptr && member->is_number() ? member->get<double>() : 0.0;
+            if (!std::isfinite(value) || value <= 0.0 || value > kMaxGaitTilesPerSecond)
+            {
+                LogError(context, std::string("Animal gait '") + name + "' must be a number above 0 and at most 3.");
+                return 0;
+            }
+            return static_cast<uint32_t>(std::max<long>(1, std::lround(value * 32.0 / 40.0 * 65536.0)));
+        }
+
+        // `properties.gaits` (D-2701): required, every gait valid.
+        AnimalGaits ReadGaits(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto* gaits = FindMember(properties, "gaits");
+            if (gaits == nullptr || !gaits->is_object())
+            {
+                LogError(context, "Animal property 'gaits' is missing or not an object.");
+                return {};
+            }
+            return { ReadGait(context, *gaits, "amble"), ReadGait(context, *gaits, "walk"), ReadGait(context, *gaits, "run") };
+        }
+
+        // `properties.walkStride` (D-2702): world units a walk cycle, (0, 64]; the default (with a warning) when absent.
+        uint32_t ReadWalkStride(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto* member = FindMember(properties, "walkStride");
+            if (member == nullptr)
+            {
+                context->LogWarning(ObjectError::invalidProperty, "Animal has no 'walkStride'; using 4 units a cycle.");
+                return kDefaultWalkStride;
+            }
+            const auto value = member->is_number() ? member->get<double>() : 0.0;
+            if (!std::isfinite(value) || value <= 0.0 || value > kMaxWalkStride)
+            {
+                LogError(context, "Animal 'walkStride' must be a number above 0 and at most 64.");
+                return kDefaultWalkStride;
+            }
+            return static_cast<uint32_t>(std::max<long>(1, std::lround(value * 65536.0)));
         }
 
         void LogSectionWarning(IReadObjectContext* context, const char* section, const std::string& message)
@@ -376,13 +421,8 @@ namespace OpenRCT2::Zoo
 
         _species.appeal = ReadRequired<uint8_t>(context, properties, "appeal", 0, kMaxAppeal);
         _species.price = ReadRequired<money64>(context, properties, "price", 0, std::numeric_limits<int32_t>::max());
-        _species.walkSpeed = ReadRequired<uint8_t>(context, properties, "walkSpeed", 1, 16);
-        if (_species.walkSpeed > kMaxWalkSpeed)
-        {
-            // Animals move one axis per tick; above 2 units a tick they would visibly jump.
-            context->LogWarning(ObjectError::invalidProperty, "Animal walkSpeed is above 2 and was clamped to 2.");
-            _species.walkSpeed = kMaxWalkSpeed;
-        }
+        _species.gaits = ReadGaits(context, properties);
+        _species.walkStride = ReadWalkStride(context, properties);
         _species.foodDecayPer128Ticks = ReadRequired<uint8_t>(context, properties, "foodDecayPer128Ticks", 0, 255);
         _species.mealSize = ReadRequired<uint8_t>(context, properties, "mealSize", 1, 255);
         _species.hungryThreshold = ReadRequired<uint8_t>(context, properties, "hungryThreshold", 0, 255);

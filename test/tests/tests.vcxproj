@@ -85,6 +85,7 @@
     <ClInclude Include="helpers\StringHelpers.hpp" />
     <ClInclude Include="TestData.h" />
     <ClInclude Include="tests_pch.h" />
+    <ClInclude Include="zoo\AnimalMotionTrace.h" />
     <ClInclude Include="zoo\FakeEnclosureMapView.h" />
     <ClInclude Include="zoo\ZooAnimalFixture.h" />
     <ClInclude Include="zoo\ZooTestData.h" />
@@ -135,6 +136,7 @@
     <ClCompile Include="zoo\AnimalResearchTests.cpp" />
     <ClCompile Include="zoo\AnimalRouteTests.cpp" />
     <ClCompile Include="zoo\AnimalTests.cpp" />
+    <ClCompile Include="zoo\AnimalMotionTests.cpp" />
     <ClCompile Include="zoo\AnimalWindowLinesTests.cpp" />
     <ClCompile Include="zoo\AwardSeamTests.cpp" />
     <ClCompile Include="zoo\BarrierStrengthTests.cpp" />

@@ -1,0 +1,91 @@
+   WandersAtAnAmbleWithPausesAndGrazing/capybara:     Which is: "ticks 121-197: 19 frames for 76 units (one frame per 0.183750) (+72)"
+      (b) foot slide
+   WandersAtAnAmbleWithPausesAndGrazing/capybara: Expected: (pacing.longestHop) <= (kMaxHopUnits), actual: 196 vs 96
+      (c) a pause at least every three tiles
+   WandersAtAnAmbleWithPausesAndGrazing/capybara: Expected: (pacing.shortestPause) >= (kMinPauseTicks), actual: 34 vs 40
+      (c) pauses last
+      (c) grazes between hops
+FAILED WandersAtAnAmbleWithPausesAndGrazing/capybara
+   WandersAtAnAmbleWithPausesAndGrazing/flamingo:     Which is: "ticks 261-394: 133 units, expected 21.440000 (+30)"
+      (a) amble speed
+   WandersAtAnAmbleWithPausesAndGrazing/flamingo:     Which is: "ticks 121-197: 19 frames for 76 units (one frame per 0.735000) (+70)"
+      (b) foot slide
+   WandersAtAnAmbleWithPausesAndGrazing/flamingo: Expected: (pacing.longestHop) <= (kMaxHopUnits), actual: 196 vs 96
+      (c) a pause at least every three tiles
+   WandersAtAnAmbleWithPausesAndGrazing/flamingo: Expected: (pacing.shortestPause) >= (kMinPauseTicks), actual: 34 vs 40
+      (c) pauses last
+      (c) grazes between hops
+FAILED WandersAtAnAmbleWithPausesAndGrazing/flamingo
+   WandersAtAnAmbleWithPausesAndGrazing/gianttortoise:     Which is: "ticks 121-197: 19 frames for 76 units (one frame per 0.207500) (+72)"
+      (b) foot slide
+   WandersAtAnAmbleWithPausesAndGrazing/gianttortoise: Expected: (pacing.longestHop) <= (kMaxHopUnits), actual: 196 vs 96
+      (c) a pause at least every three tiles
+   WandersAtAnAmbleWithPausesAndGrazing/gianttortoise: Expected: (pacing.shortestPause) >= (kMinPauseTicks), actual: 34 vs 40
+      (c) pauses last
+      (c) grazes between hops
+FAILED WandersAtAnAmbleWithPausesAndGrazing/gianttortoise
+   WandersAtAnAmbleWithPausesAndGrazing/meerkat:     Which is: "ticks 121-159: 9 frames for 76 units (one frame per 0.185000) (+89)"
+      (b) foot slide
+   WandersAtAnAmbleWithPausesAndGrazing/meerkat: Expected: (pacing.longestHop) <= (kMaxHopUnits), actual: 194 vs 96
+      (c) a pause at least every three tiles
+   WandersAtAnAmbleWithPausesAndGrazing/meerkat: Expected: (pacing.shortestPause) >= (kMinPauseTicks), actual: 33 vs 40
+      (c) pauses last
+      (c) grazes between hops
+   WandersAtAnAmbleWithPausesAndGrazing/meerkat:     Which is: "moved 2 at tick 122 (+3865)"
+      (d) no teleports
+FAILED WandersAtAnAmbleWithPausesAndGrazing/meerkat
+   WandersAtAnAmbleWithPausesAndGrazing/zebra:     Which is: "ticks 8044-8141: 194 units, expected 16.464000 (+1)"
+      (a) amble speed
+   WandersAtAnAmbleWithPausesAndGrazing/zebra:     Which is: "ticks 121-159: 9 frames for 76 units (one frame per 0.558750) (+89)"
+      (b) foot slide
+   WandersAtAnAmbleWithPausesAndGrazing/zebra: Expected: (pacing.longestHop) <= (kMaxHopUnits), actual: 194 vs 96
+      (c) a pause at least every three tiles
+   WandersAtAnAmbleWithPausesAndGrazing/zebra: Expected: (pacing.shortestPause) >= (kMinPauseTicks), actual: 33 vs 40
+      (c) pauses last
+      (c) grazes between hops
+   WandersAtAnAmbleWithPausesAndGrazing/zebra:     Which is: "moved 2 at tick 122 (+3865)"
+      (d) no teleports
+FAILED WandersAtAnAmbleWithPausesAndGrazing/zebra
+   WalksToWaterAtItsWalkGait/capybara:     Which is: "ticks 1-169: 168 units, expected 21.767200 (+0)"
+      (a) walk speed
+   WalksToWaterAtItsWalkGait/capybara:     Which is: "ticks 1-169: 42 frames for 168 units (one frame per 0.183750) (+0)"
+      (b) foot slide
+FAILED WalksToWaterAtItsWalkGait/capybara
+   WalksToWaterAtItsWalkGait/flamingo:     Which is: "ticks 1-169: 168 units, expected 74.360000 (+0)"
+      (a) walk speed
+   WalksToWaterAtItsWalkGait/flamingo:     Which is: "ticks 1-169: 42 frames for 168 units (one frame per 0.735000) (+0)"
+      (b) foot slide
+FAILED WalksToWaterAtItsWalkGait/flamingo
+   WalksToWaterAtItsWalkGait/gianttortoise:     Which is: "ticks 1-169: 42 frames for 168 units (one frame per 0.207500) (+0)"
+      (b) foot slide
+FAILED WalksToWaterAtItsWalkGait/gianttortoise
+   WalksToWaterAtItsWalkGait/meerkat:     Which is: "ticks 1-85: 21 frames for 168 units (one frame per 0.185000) (+0)"
+      (b) foot slide
+   WalksToWaterAtItsWalkGait/meerkat:     Which is: "moved 2 at tick 2 (+83)"
+      (d) no teleports
+FAILED WalksToWaterAtItsWalkGait/meerkat
+   WalksToWaterAtItsWalkGait/zebra:     Which is: "ticks 1-85: 168 units, expected 28.560000 (+0)"
+      (a) walk speed
+   WalksToWaterAtItsWalkGait/zebra:     Which is: "ticks 1-85: 21 frames for 168 units (one frame per 0.558750) (+0)"
+      (b) foot slide
+   WalksToWaterAtItsWalkGait/zebra:     Which is: "moved 2 at tick 2 (+83)"
+      (d) no teleports
+FAILED WalksToWaterAtItsWalkGait/zebra
+[  FAILED  ] ZooAnimalObject.ParsesCommittedCapybara (61 ms)
+[  FAILED  ] ZooAnimalObject.RejectsGaitsOutsideTheRange (53 ms)
+[  FAILED  ] ZooAnimalObject.FastestGaitBoundsTheStepPerTick (50 ms)
+[  FAILED  ] ZooAnimalObject.RejectsAZeroWalkStride (52 ms)
+[  FAILED  ] ZooAnimalObject.MissingWalkStrideFallsBackToTheDefault (50 ms)
+[  PASSED  ] 24 tests.
+[  FAILED  ] ZooParkFile.Schema9RoundTripsMotion (253 ms)
+[  PASSED  ] 0 tests.
+    Which is: "Looking at scenery"
+    Which is: "Guests looking at scenery"
+[  FAILED  ] ZooGuestViewing.GuestAtAPenSaysWhichAnimalsItWatches (160 ms)
+    Which is: "Looking at scenery"
+    Which is: "Looking at scenery"
+[  FAILED  ] ZooGuestViewing.MixedPenNamesTheSpeciesThatClearlyLeads (108 ms)
+[  PASSED  ] 1 test.
+    Which is: "The animals here look happy"
+[  FAILED  ] ZooGuestViewing.ThoughtsNameTheSpeciesWatched (215 ms)
+[  PASSED  ] 0 tests.

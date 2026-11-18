@@ -43,6 +43,14 @@ namespace OpenRCT2::ZooTest
         seed();
     }
 
+    ObjectEntryIndex ZooAnimalFixture::loadSpeciesObject(std::string_view objectId)
+    {
+        auto& objectManager = context->GetObjectManager();
+        if (objectManager.LoadObject(objectId) == nullptr)
+            return kObjectEntryIndexNull;
+        return objectManager.GetLoadedObjectEntryIndex(objectId);
+    }
+
     CoordsXYZ ZooAnimalFixture::tileCentre(const TileCoordsXY& tile)
     {
         const auto centre = tile.toCoordsXY().toTileCentre();
@@ -57,7 +65,13 @@ namespace OpenRCT2::ZooTest
 
     Zoo::Animal* ZooAnimalFixture::spawnAnimal(const TileCoordsXY& tile, Zoo::EnclosureId enclosureId)
     {
-        return Zoo::Animal::create(gameState(), tileCentre(tile), capybara, enclosureId);
+        return spawnAnimal(tile, enclosureId, capybara);
+    }
+
+    Zoo::Animal* ZooAnimalFixture::spawnAnimal(
+        const TileCoordsXY& tile, Zoo::EnclosureId enclosureId, ObjectEntryIndex species)
+    {
+        return Zoo::Animal::create(gameState(), tileCentre(tile), species, enclosureId);
     }
 
     const Zoo::Enclosure* ZooAnimalFixture::enclosure(Zoo::EnclosureId id)

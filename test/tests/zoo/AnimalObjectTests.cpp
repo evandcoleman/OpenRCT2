@@ -11,6 +11,7 @@
 #include "ZooTestFixture.h"
 
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <openrct2/core/Json.hpp>
@@ -45,6 +46,14 @@ namespace
     }
 } // namespace
 
+namespace
+{
+    uint32_t Q16PerTick(double tilesPerSecond)
+    {
+        return static_cast<uint32_t>(std::lround(tilesPerSecond * 32.0 / 40.0 * 65536.0));
+    }
+} // namespace
+
 class ZooAnimalObject : public ZooTestFixture
 {
 };
@@ -60,7 +69,12 @@ TEST_F(ZooAnimalObject, ParsesCommittedCapybara)
     const auto& species = animal->getSpecies();
     EXPECT_EQ(species.appeal, 40);
     EXPECT_EQ(species.price, 4000);
-    EXPECT_EQ(species.walkSpeed, 1);
+    // Committed capybara gaits 0.092 / 0.23 / 0.23 tiles a game-second and a 1.47-unit stride (D-2701, D-2702).
+    EXPECT_EQ(species.gaits.amble, Q16PerTick(0.092));
+    EXPECT_EQ(species.gaits.walk, Q16PerTick(0.23));
+    EXPECT_EQ(species.gaits.run, Q16PerTick(0.23));
+    EXPECT_EQ(species.walkStride, static_cast<uint32_t>(std::lround(1.47 * 65536)));
+    EXPECT_EQ(species.gaits.maxStepPerTick(), 1);
     EXPECT_EQ(species.foodDecayPer128Ticks, 1);
     EXPECT_EQ(species.mealSize, 64);
     EXPECT_EQ(species.hungryThreshold, 96);
@@ -139,11 +153,33 @@ TEST_F(ZooAnimalObject, IgnoresTagsThatAreNotStrings)
     EXPECT_EQ(object->GetTags(), std::vector<std::string>{ "water" });
 }
 
-TEST_F(ZooAnimalObject, ClampsWalkSpeedToTwo)
+TEST_F(ZooAnimalObject, RejectsGaitsOutsideTheRange)
 {
-    auto object = LoadMutatedCapybara("fast", [](json_t& root) { root["properties"]["walkSpeed"] = 9; });
+    // Each gait must be above 0 and at most 3 tiles a game-second (D-2701).
+    EXPECT_EQ(LoadMutatedCapybara("gait-zero", [](json_t& root) { root["properties"]["gaits"]["amble"] = 0; }), nullptr);
+    EXPECT_EQ(LoadMutatedCapybara("gait-fast", [](json_t& root) { root["properties"]["gaits"]["run"] = 3.5; }), nullptr);
+    EXPECT_EQ(LoadMutatedCapybara("gait-text", [](json_t& root) { root["properties"]["gaits"]["walk"] = "slow"; }), nullptr);
+    EXPECT_EQ(LoadMutatedCapybara("no-gaits", [](json_t& root) { root["properties"].erase("gaits"); }), nullptr);
+}
+
+TEST_F(ZooAnimalObject, FastestGaitBoundsTheStepPerTick)
+{
+    auto object = LoadMutatedCapybara("gait-max", [](json_t& root) { root["properties"]["gaits"]["run"] = 3; });
     ASSERT_NE(object, nullptr);
-    EXPECT_EQ(static_cast<AnimalObject*>(object.get())->getSpecies().walkSpeed, 2);
+    // 3 tiles a second is 2.4 units a tick: an animal may move 3 whole units in one tick.
+    EXPECT_EQ(static_cast<AnimalObject*>(object.get())->getSpecies().gaits.maxStepPerTick(), 3);
+}
+
+TEST_F(ZooAnimalObject, RejectsAZeroWalkStride)
+{
+    EXPECT_EQ(LoadMutatedCapybara("stride-zero", [](json_t& root) { root["properties"]["walkStride"] = 0; }), nullptr);
+}
+
+TEST_F(ZooAnimalObject, MissingWalkStrideFallsBackToTheDefault)
+{
+    auto object = LoadMutatedCapybara("no-stride", [](json_t& root) { root["properties"].erase("walkStride"); });
+    ASSERT_NE(object, nullptr);
+    EXPECT_EQ(static_cast<AnimalObject*>(object.get())->getSpecies().walkStride, kDefaultWalkStride);
 }
 
 TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)

@@ -11,7 +11,12 @@
   "properties": {
     "appeal": 65,
     "price": 3500,
-    "walkSpeed": 2,
+    "gaits": {
+      "amble": 0.116,
+      "walk": 0.185,
+      "run": 0.231
+    },
+    "walkStride": 1.48,
     "foodDecayPer128Ticks": 2,
     "mealSize": 64,
     "hungryThreshold": 96,

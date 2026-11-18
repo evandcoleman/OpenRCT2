@@ -14,6 +14,7 @@
 #include "../care/Care.h"
 #include "../lifecycle/Lifecycle.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -64,11 +65,34 @@ namespace OpenRCT2::Zoo
         bool operator==(const HabitatPreferences&) const = default;
     };
 
+    // Q16 fixed point: 65536 is one world unit. Gaits are world units per tick (D-2701).
+    constexpr uint32_t kAnimalQ16One = 1u << 16;
+
+    // The stride a species without `walkStride` gets: 4 world units a walk cycle (D-2702).
+    constexpr uint32_t kDefaultWalkStride = 4 * kAnimalQ16One;
+
+    struct AnimalGaits
+    {
+        uint32_t amble{}; // wandering
+        uint32_t walk{};  // purposeful: to food or water, or led by a keeper
+        uint32_t run{};   // escaped
+
+        bool operator==(const AnimalGaits&) const = default;
+
+        // Whole world units the fastest gait can move in one tick: the no-teleport bound.
+        [[nodiscard]] int32_t maxStepPerTick() const
+        {
+            const auto fastest = std::max({ amble, walk, run });
+            return static_cast<int32_t>((fastest + kAnimalQ16One - 1) >> 16);
+        }
+    };
+
     struct AnimalSpecies
     {
         uint8_t appeal{};               // 0-100, how much guests enjoy watching
         money64 price{};                // purchase price, raw money64
-        uint8_t walkSpeed{};            // world units moved per tick while walking (1-2; the loader clamps)
+        AnimalGaits gaits;              // ground speed per behaviour (D-2701)
+        uint32_t walkStride{};          // Q16 world units covered per walk cycle, measured from the rig (D-2702)
         uint8_t foodDecayPer128Ticks{}; // fullness lost per needs update
         uint8_t mealSize{};             // fullness gained per meal
         uint8_t hungryThreshold{};      // goes to eat below this fullness

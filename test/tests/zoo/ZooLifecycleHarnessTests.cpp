@@ -157,7 +157,7 @@ namespace
                 if (const auto* object = GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index))
                 {
                     facts.name = std::string(object->GetIdentifier());
-                    facts.walkSpeed = std::max<int32_t>(1, object->getSpecies().walkSpeed);
+                    facts.walkSpeed = std::max<int32_t>(1, object->getSpecies().gaits.maxStepPerTick());
                     facts.spacePerAnimal = object->getSpecies().spacePerAnimal;
                     if (const auto& lifecycle = object->getSpecies().lifecycle)
                         facts.minBreedingWelfare = lifecycle->minBreedingWelfare;

@@ -345,14 +345,20 @@ namespace OpenRCT2::Zoo
         PenLayout pen;
         pen.min = min;
         pen.max = { min.x + width - 1, min.y + depth - 1 };
-        for (uint32_t i = 0; i < std::min(spec.troughs, kMaxPenItems); i++)
-            pen.troughs.push_back({ pen.max.x - static_cast<int32_t>(i), pen.max.y });
-        for (uint32_t i = 0; i < std::min(spec.enrichmentItems, kMaxPenItems); i++)
-            pen.enrichment.push_back({ pen.max.x - static_cast<int32_t>(i), min.y });
         // Flooding a tile removes the walls on it (WaterSetHeightAction), so ponds keep off the fenced rim.
         const auto pondRow = pen.max.y - 1;
         for (uint32_t i = 0; width > 2 && i < std::min<uint32_t>(spec.ponds, width - 2); i++)
             pen.ponds.push_back({ min.x + 1 + static_cast<int32_t>(i), pondRow });
+        // Troughs along the middle row from the east (M17): at a slow walk, a trough in a corner costs the far
+        // animals most of a drink's worth of water on the way.
+        const auto troughRow = min.y + depth / 2;
+        for (uint32_t i = 0; i < std::min(spec.troughs, kMaxPenItems); i++)
+        {
+            const TileCoordsXY tile{ pen.max.x - 1 - static_cast<int32_t>(i), troughRow };
+            pen.troughs.push_back(Contains(pen.ponds, tile) ? TileCoordsXY{ pen.max.x - static_cast<int32_t>(i), pen.max.y } : tile);
+        }
+        for (uint32_t i = 0; i < std::min(spec.enrichmentItems, kMaxPenItems); i++)
+            pen.enrichment.push_back({ pen.max.x - static_cast<int32_t>(i), min.y });
 
         std::vector<TileCoordsXY> free;
         for (int32_t y = min.y; y <= pen.max.y; y++)

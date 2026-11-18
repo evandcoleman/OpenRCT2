@@ -260,7 +260,7 @@ TEST_F(ZooBreeding, BirthAtMotherPositionInsidePen)
             ASSERT_NE(baby, nullptr);
             const auto here = baby->getLocation();
             EXPECT_TRUE(TileInEnclosure(*enclosure, TileCoordsXY{ CoordsXY{ here.x, here.y } })) << "tick " << t;
-            EXPECT_LE(std::abs(here.x - last[i].x) + std::abs(here.y - last[i].y), species->getSpecies().walkSpeed)
+            EXPECT_LE(std::abs(here.x - last[i].x) + std::abs(here.y - last[i].y), species->getSpecies().gaits.maxStepPerTick())
                 << "tick " << t;
             last[i] = here;
         }

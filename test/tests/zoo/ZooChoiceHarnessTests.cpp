@@ -104,8 +104,12 @@ namespace
                 const TileCoordsXY at{ CoordsXY{ guest->x, guest->y } };
                 const bool atGoal = at == TileCoordsXY{ ended.goal.tile.x, ended.goal.tile.y }
                     && (guest->var37 & 3) == ended.goal.edge;
+                const bool timedOut = gameState.currentTicks - ended.goal.chosenTick > Sim::kAttractionGoalTimeoutTicks;
                 if (atGoal)
                     arrivals++;
+                else if (timedOut)
+                    // Timed out while it stopped for a chance view on the way (M17, seed 3: from the next tile).
+                    timeouts++;
                 else
                     violation("guest " + std::to_string(id.ToUnderlying()) + " ended a goal watching away from its edge");
                 return;

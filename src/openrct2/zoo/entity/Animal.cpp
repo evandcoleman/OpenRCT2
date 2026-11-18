@@ -21,8 +21,11 @@
 #include "EscapeTerrain.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
+#include <iterator>
 #include <limits>
+#include <vector>
 
 namespace OpenRCT2
 {
@@ -83,6 +86,12 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kDrinkAnimationLoops = 1;
         // An escaped animal picks somewhere within this many tiles of where it stands (D-1006).
         constexpr int32_t kEscapeRadiusTiles = 3;
+        // Wandering (D-2703): hops last about this long at the amble, never more than three tiles, then a pause of
+        // 6-15 s, standing or grazing.
+        constexpr uint32_t kHopTicks = 320;
+        constexpr int32_t kMaxHopTiles = 3;
+        constexpr uint16_t kMinPauseTicks = 240;
+        constexpr uint16_t kPauseTicksRange = 360;
 
         uint8_t Decay(uint8_t value, uint8_t amount)
         {
@@ -190,6 +199,8 @@ namespace OpenRCT2::Zoo
         animal->anim = AnimalAnimation::idle;
         animal->frame = 0;
         animal->frameTimer = 0;
+        animal->moveRemainder = 0;
+        animal->strideProgress = 0;
         animal->destination = position;
         animal->fullness = kMaxNeed;
         animal->thirst = kMaxNeed;
@@ -227,7 +238,7 @@ namespace OpenRCT2::Zoo
                << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex << routeFrom
                << routeDirection << feedRetryTimer << health << habitat << social << sex << litter << ageDays
                << lifespanDays << pregnancyDays << breedCooldownDays << condition << conditionDays << carerId << homeTile
-               << escapedDays;
+               << escapedDays << moveRemainder << strideProgress;
     }
 
     void Animal::clearLifecycle()
@@ -287,7 +298,10 @@ namespace OpenRCT2::Zoo
     void Animal::startLed()
     {
         setState(AnimalState::led, 0);
-        destination = { x, y };
+        // First to the centre of its own tile, so the keeper waits for it there and the lead runs centre to centre:
+        // at its walk gait an animal lags its keeper by up to a tile, and from an off-centre start it would drift
+        // further (M17).
+        destination = CoordsXY{ x, y }.toTileCentre();
     }
 
     void Animal::leadTo(const CoordsXY& target)
@@ -308,23 +322,16 @@ namespace OpenRCT2::Zoo
         routeFrom = kNoRoute;
     }
 
-    // The keeper only sets targets along tiles it has walked through, so the walk checks no barriers: one axis
-    // per tick (x first), at most walkSpeed units.
+    // The keeper only sets targets along tiles it has walked through, so the walk checks no barriers.
     void Animal::updateLed(const AnimalEnvironment& env)
     {
-        const auto dx = destination.x - x;
-        const auto dy = destination.y - y;
-        if (dx == 0 && dy == 0)
+        if (x == destination.x && y == destination.y)
         {
             setAnimation(AnimalAnimation::idle);
             return;
         }
-        const int32_t speed = std::max<int32_t>(1, env.species->getSpecies().walkSpeed);
-        const CoordsXY step = dx != 0 ? CoordsXY{ ClampStep(dx, speed), 0 } : CoordsXY{ 0, ClampStep(dy, speed) };
-        const CoordsXY next = CoordsXY{ x, y } + step;
-        orientation = DirectionOfStep(step.x, step.y) << 3;
         setAnimation(AnimalAnimation::walk);
-        moveTo({ next, TileElementHeight(next) });
+        stepToward(env, destination, false);
     }
 
     LifeStage Animal::lifeStage(const AnimalObject* species) const
@@ -344,6 +351,9 @@ namespace OpenRCT2::Zoo
         clearLifecycle();
         // Restored by the zoo chunk (schema 8); older parks load healthy (D-2104).
         clearCare();
+        // Restored by the zoo chunk (schema 9); older parks start a fresh stride (D-2706).
+        moveRemainder = 0;
+        strideProgress = 0;
         if (state >= AnimalState::count || anim >= AnimalAnimation::count)
         {
             setState(AnimalState::idle, kMinIdleTicks);
@@ -383,10 +393,28 @@ namespace OpenRCT2::Zoo
         anim = animation;
         frame = 0;
         frameTimer = 0;
+        strideProgress = 0;
+    }
+
+    void Animal::advanceStride(const AnimalObject& species, uint32_t distance)
+    {
+        const auto frames = species.getFrameCount(AnimalAnimation::walk);
+        if (anim != AnimalAnimation::walk || frames == 0)
+            return;
+        const auto perFrame = std::max<uint32_t>(1, species.getSpecies().walkStride / frames);
+        strideProgress += distance;
+        if (strideProgress < perFrame)
+            return;
+        frame = static_cast<uint8_t>((frame + strideProgress / perFrame) % frames);
+        strideProgress %= perFrame;
+        invalidate();
     }
 
     void Animal::updateAnimation(const AnimalObject& species)
     {
+        // The walk cycle follows the ground covered instead (advanceStride, D-2702).
+        if (anim == AnimalAnimation::walk)
+            return;
         if (++frameTimer < kTicksPerFrame)
             return;
         frameTimer = 0;
@@ -401,15 +429,44 @@ namespace OpenRCT2::Zoo
         setAnimation(AnimalAnimation::idle);
     }
 
+    void Animal::startPause(const AnimalObject& species)
+    {
+        setState(AnimalState::idle, static_cast<uint16_t>(kMinPauseTicks + ScenarioRandMax(kPauseTicksRange)));
+        const bool graze = species.getFrameCount(AnimalAnimation::eat) > 0 && ScenarioRandMax(2) == 0;
+        setAnimation(graze ? AnimalAnimation::eat : AnimalAnimation::idle);
+    }
+
+    uint32_t Animal::gaitSpeed(const AnimalSpecies& species) const
+    {
+        switch (state)
+        {
+            case AnimalState::roaming:
+                return species.gaits.amble;
+            case AnimalState::unhoused:
+                return species.gaits.run;
+            default:
+                return species.gaits.walk;
+        }
+    }
+
     void Animal::startRoaming(const AnimalEnvironment& env)
     {
         const auto* home = env.enclosures.get(enclosure);
-        if (home == nullptr || home->tiles.empty())
+        const TileCoordsXY here{ CoordsXY{ x, y } };
+        // As far as the amble covers in kHopTicks, to the nearest tile (D-2703).
+        const auto hopUnits = static_cast<int32_t>((uint64_t{ env.species->getSpecies().gaits.amble } * kHopTicks) >> 16);
+        const auto hopTiles = std::min(kMaxHopTiles, (hopUnits + kCoordsXYStep / 2) / kCoordsXYStep);
+        std::vector<TileCoordsXY> near;
+        if (home != nullptr)
+            std::copy_if(home->tiles.begin(), home->tiles.end(), std::back_inserter(near), [&](const TileCoordsXY& t) {
+                return TileDistance(t, here) <= hopTiles;
+            });
+        if (near.empty())
         {
             startIdle();
             return;
         }
-        const auto& tile = home->tiles[ScenarioRandMax(static_cast<uint32_t>(home->tiles.size()))];
+        const auto& tile = near[ScenarioRandMax(static_cast<uint32_t>(near.size()))];
         const auto offsetX = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
         const auto offsetY = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
         destination = tile.toCoordsXY().toTileCentre() + CoordsXY{ offsetX, offsetY };
@@ -437,17 +494,27 @@ namespace OpenRCT2::Zoo
 
     WalkResult Animal::walkToward(const AnimalEnvironment& env, const CoordsXY& target)
     {
+        return stepToward(env, target, true);
+    }
+
+    WalkResult Animal::stepToward(const AnimalEnvironment& env, const CoordsXY& target, bool checkBarriers)
+    {
         const CoordsXY position{ x, y };
         const auto dx = target.x - x;
         const auto dy = target.y - y;
         if (dx == 0 && dy == 0)
             return WalkResult::arrived;
 
-        const int32_t speed = std::max<int32_t>(1, env.species->getSpecies().walkSpeed);
-        // One axis per tick (x first) so the per-tick displacement never exceeds walkSpeed.
+        // Q16 ground speed (D-2701): whole units this tick, the fraction carried to the next. A tick with no whole
+        // unit still counts as walking, so the legs keep their cadence.
+        const auto speed = gaitSpeed(env.species->getSpecies());
+        const uint32_t budget = uint32_t{ moveRemainder } + speed;
+        const auto units = static_cast<int32_t>(budget >> 16);
+        const auto probe = std::max(units, 1);
+        // One axis per tick (x first) so the per-tick displacement never exceeds the gait.
         const std::array<CoordsXY, 2> steps = {
-            CoordsXY{ ClampStep(dx, speed), 0 },
-            CoordsXY{ 0, ClampStep(dy, speed) },
+            CoordsXY{ ClampStep(dx, probe), 0 },
+            CoordsXY{ 0, ClampStep(dy, probe) },
         };
         for (const auto& step : steps)
         {
@@ -455,13 +522,19 @@ namespace OpenRCT2::Zoo
                 continue;
             const auto direction = DirectionOfStep(step.x, step.y);
             const auto next = position + step;
-            if (!canStep(env, position, next, direction))
+            if (checkBarriers && !canStep(env, position, next, direction))
                 continue;
             orientation = direction << 3;
-            moveTo({ next, TileElementHeight(next) });
+            moveRemainder = static_cast<uint16_t>(budget & 0xFFFF);
+            if (units > 0)
+                moveTo({ next, TileElementHeight(next) });
+            else
+                invalidate();
+            advanceStride(*env.species, speed);
             return WalkResult::moving;
         }
         // Blocked on both axes (an internal fence or a concave corner).
+        moveRemainder = 0;
         return WalkResult::blocked;
     }
 
@@ -726,7 +799,7 @@ namespace OpenRCT2::Zoo
                 if (tryStartNeedTrip(env))
                     break;
                 if (walkToward(env, destination) != WalkResult::moving)
-                    startIdle();
+                    startPause(*env.species);
                 break;
             case AnimalState::goingToFood:
                 updateGoingToFood(env);

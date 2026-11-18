@@ -325,11 +325,11 @@ TEST_F(ZooSim, HungryAnimalsEatWhatTheKeeperDelivers)
 TEST_F(ZooSim, AnimalMotionIsContinuousThroughAMeal)
 {
     // Per-tick trace of every animal, through roaming, the walk to the feed point and eating
-    // (the first meal is around day 38). ZooAnimal.NoTeleport only covers a roaming animal.
-    constexpr uint32_t kDays = 40;
+    // (the first meal is around day 38, later at the M17 walk gait). ZooAnimal.NoTeleport only covers a roaming animal.
+    constexpr uint32_t kDays = 60;
     const auto* species = capybara();
     ASSERT_NE(species, nullptr);
-    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().gaits.maxStepPerTick());
 
     struct Previous
     {
@@ -473,7 +473,7 @@ TEST_F(ZooSim, EscapedAnimalsMoveWithoutTeleporting)
 {
     const auto* species = capybara();
     ASSERT_NE(species, nullptr);
-    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().gaits.maxStepPerTick());
     std::map<EntityId, CoordsXYZ> previous;
     std::set<TileCoordsXY, TileOrder> tilesVisited;
     std::vector<std::string> violations;

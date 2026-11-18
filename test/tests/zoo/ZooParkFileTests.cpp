@@ -1092,6 +1092,36 @@ TEST_F(ZooParkFile, Schema8RoundTripsCare)
     EXPECT_EQ(reloaded.troughLevels, troughs);
 }
 
+TEST_F(ZooParkFile, Schema9RoundTripsMotion)
+{
+    buildZooPark();
+    tick(1);
+    using Fields = std::tuple<EntityId, uint16_t, uint32_t>;
+    std::vector<Fields> expected;
+    uint16_t n = 1;
+    for (auto* animal : animals())
+    {
+        animal->moveRemainder = static_cast<uint16_t>(1000 * n);
+        animal->strideProgress = 70000u + n;
+        expected.emplace_back(animal->id, animal->moveRemainder, animal->strideProgress);
+        n++;
+    }
+    ASSERT_FALSE(expected.empty());
+    auto ms = save();
+    for (auto* animal : animals())
+    {
+        animal->moveRemainder = 0;
+        animal->strideProgress = 0;
+    }
+
+    ASSERT_TRUE(load(ms));
+
+    std::vector<Fields> loaded;
+    for (const auto* animal : animals())
+        loaded.emplace_back(animal->id, animal->moveRemainder, animal->strideProgress);
+    EXPECT_EQ(loaded, expected);
+}
+
 // Older parks: healthy animals with no carer, a home where they stand when housed, troughs full, no totals.
 TEST_F(ZooParkFile, Schema7LoadsHealthyWithHomeTile)
 {

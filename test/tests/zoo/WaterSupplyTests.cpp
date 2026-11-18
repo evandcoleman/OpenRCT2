@@ -30,7 +30,8 @@ using namespace OpenRCT2::ZooTest;
 namespace
 {
     constexpr uint8_t kThirsty = 100; // under the capybara's thirsty threshold (128)
-    constexpr uint32_t kMaxTicksPerDrink = 1024;
+    // Across the 4x4 fixture pen (six tiles) at the capybara walk, then the drink.
+    constexpr uint32_t kMaxTicksPerDrink = 10 * ZooTest::kCapybaraTicksPerTile;
     constexpr TileCoordsXY kTrough{ 7, 7 };
     constexpr TileCoordsXY kSecondTrough{ 4, 7 };
 } // namespace

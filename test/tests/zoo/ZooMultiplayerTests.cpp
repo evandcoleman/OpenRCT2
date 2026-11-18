@@ -94,6 +94,23 @@ namespace
         return Fnv1a(static_cast<const uint8_t*>(ms.GetData()), ms.GetLength());
     }
 
+    // Plays the recording back and digests the zoo state at `recordedTick`, the tick the recording's digest was taken
+    // at: playback runs one tick past it, which the per-tick motion state (D-2706) would show.
+    uint64_t PlayBackToTick(IReplayManager& replayManager, const std::string& path, GameState_t& gameState, uint32_t recordedTick)
+    {
+        replayManager.StartPlayback(path);
+        uint64_t digest = 0;
+        while (replayManager.IsReplaying())
+        {
+            gameStateUpdateLogic();
+            if (gameState.currentTicks == recordedTick)
+                digest = ZooStateDigest(gameState);
+            if (replayManager.IsPlaybackStateMismatching())
+                break;
+        }
+        return digest;
+    }
+
     struct TickRecord
     {
         uint32_t tick{};
@@ -374,18 +391,13 @@ TEST_F(ZooMultiplayer, BreedingToggleAndSaleReplay)
     EXPECT_GT(GetZooState(state).lifecycleTotals.births, births) << "the pregnancy under way did not end in a birth";
 
     const auto recordedDigest = ZooStateDigest(state);
+    const auto recordedTick = state.currentTicks;
     ASSERT_TRUE(replayManager->StopRecording());
 
-    replayManager->StartPlayback(path);
-    while (replayManager->IsReplaying())
-    {
-        gameStateUpdateLogic();
-        if (replayManager->IsPlaybackStateMismatching())
-            break;
-    }
+    const auto replayed = PlayBackToTick(*replayManager, path, state, recordedTick);
     std::filesystem::remove(path);
     ASSERT_FALSE(replayManager->IsPlaybackStateMismatching()) << "replay hit a faulty checksum";
-    EXPECT_EQ(ZooStateDigest(state), recordedDigest);
+    EXPECT_EQ(replayed, recordedDigest);
     EXPECT_EQ(GetZooState(state).lifecycleTotals.sales, 1u);
 }
 
@@ -431,18 +443,13 @@ TEST_F(ZooMultiplayer, ZooActionsReplayWithoutChecksumFault)
     tickDays(kReplayDays);
 
     const auto recordedDigest = ZooStateDigest(state);
+    const auto recordedTick = state.currentTicks;
     ASSERT_TRUE(replayManager->StopRecording());
 
-    replayManager->StartPlayback(path);
-    while (replayManager->IsReplaying())
-    {
-        gameStateUpdateLogic();
-        if (replayManager->IsPlaybackStateMismatching())
-            break;
-    }
+    const auto replayed = PlayBackToTick(*replayManager, path, state, recordedTick);
     std::filesystem::remove(path);
     ASSERT_FALSE(replayManager->IsPlaybackStateMismatching()) << "replay hit a faulty checksum";
-    EXPECT_EQ(ZooStateDigest(state), recordedDigest);
+    EXPECT_EQ(replayed, recordedDigest);
 }
 
 
@@ -516,18 +523,13 @@ TEST_F(ZooMultiplayer, HireVetReplay)
     })) << "the new vet treated nobody";
 
     const auto recordedDigest = ZooStateDigest(state);
+    const auto recordedTick = state.currentTicks;
     const auto recordedTreatments = GetZooState(state).careTotals.treatments;
     ASSERT_TRUE(replayManager->StopRecording());
 
-    replayManager->StartPlayback(path);
-    while (replayManager->IsReplaying())
-    {
-        gameStateUpdateLogic();
-        if (replayManager->IsPlaybackStateMismatching())
-            break;
-    }
+    const auto replayed = PlayBackToTick(*replayManager, path, state, recordedTick);
     std::filesystem::remove(path);
     ASSERT_FALSE(replayManager->IsPlaybackStateMismatching()) << "replay hit a faulty checksum";
-    EXPECT_EQ(ZooStateDigest(state), recordedDigest);
+    EXPECT_EQ(replayed, recordedDigest);
     EXPECT_EQ(GetZooState(state).careTotals.treatments, recordedTreatments);
 }

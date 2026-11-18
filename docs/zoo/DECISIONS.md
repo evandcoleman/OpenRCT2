@@ -2367,10 +2367,11 @@ recommended choice; D-2506 onward are the implementer's.
 
 ## M17: playtest fixes (2026-11-18)
 
-- **D-2701 (2026-11-18): Animal speed is a gait per behaviour state, held in Q8 fixed point.** Each species gives
+- **D-2701 (2026-11-18): Animal speed is a gait per behaviour state, held in Q16 fixed point.** Each species gives
   `gaits: {amble, walk, run}` in tiles per game-second: amble for wandering, walk for purposeful trips (food,
-  water, being led), run for escaped or fleeing animals. The loader converts each to Q8 units per tick and the
-  animal carries the fractional remainder, saved in the entity chunk. Starting table (plan §Speed proposal), to be
+  water, being led), run for escaped or fleeing animals. The loader converts each to Q16 units per tick (Q8 could not
+  hold the tortoise's 0.05 tiles/s without a 10% error) and the animal carries the fractional remainder, saved in
+  the zoo chunk (D-2706). Starting table (plan §Speed proposal), to be
   retuned against the measured stride: zebra 0.35/0.8/1.8, meerkat 0.3/0.7/1.5, capybara 0.25/0.6/1.2, flamingo
   0.2/0.55/1.0, giant tortoise 0.05/0.08/0.1. — alternatives: step one unit every k ticks with no saved state
   (jerky at low speeds); keep one speed per species (the bug).
@@ -2378,10 +2379,40 @@ recommended choice; D-2506 onward are the implementer's.
   advances one step per `walkStride / 8` units travelled and never while standing, so the feet can't slide. A run
   plays the same frames at the cadence its speed implies. Gallop art is a follow-up. — alternative: commission run
   art now (out of scope for a playtest fix).
-- **D-2703 (2026-11-18): Grazing is a pose on the idle state, not a new state.** A wandering animal hops to a tile
-  within three of its own, then idles or grazes (the eat animation, no food consumed) for 3–12 s. No new state
+- **D-2703 (2026-11-18): Grazing is a pose on the idle state, not a new state.** A wandering animal hops to a pen tile
+  within as many tiles as its amble covers in 8 s (at most three), then idles or grazes (the eat animation, no food
+  consumed; even odds) for 6–15 s. No new state
   means no save-format or scripting change for it. — alternative: a `grazing` state (save and plugin API churn).
 - **D-2704 (2026-11-18): The viewing label is derived, not saved.** A watching guest with the attraction seat flag
   shows "Watching the <plural>" for the species that clearly leads the pen by count, otherwise "Watching the
   animals". Upstream parks never set the flag, so their label is unchanged. The species-named thought ships only if
   a thought's item slot can carry the species. — alternative: a saved per-guest species (format churn for a label).
+- **D-2705 (2026-11-18): Gaits retuned to the measured stride; the art caps the speed.** `tools/zoo-art/measure_stride.py`
+  poses each rig's walk in Blender and sums the planted foot's backward travel per frame, times `modelScale`
+  (world units per cycle): zebra 4.47, meerkat 1.48, capybara 1.47, flamingo 5.88, giant tortoise 1.66. The plan's
+  stride guesses (zebra 32) assumed a 44-unit zebra; with its 0.27 scale it is 11 units long. At one walk frame a
+  tick (5 cycles a second) the fastest slide-free speed is stride × 5, so the table is the plan's capped by cadence
+  (amble about 1.5–2.5 cycles a second, walk 3–4, run 5): zebra 0.21/0.42/0.7, meerkat 0.116/0.185/0.231, capybara
+  0.092/0.23/0.23, flamingo 0.2/0.55/0.9, giant tortoise 0.05/0.08/0.1 tiles a second. The capybara walks at its
+  run cadence: at 0.161 its trips to food and water cost a kept pen about 4 welfare points against M16, enough to
+  halve the choice harness's welfare draw (I2, 65:37 goals over nine seeds; 77:27 at 0.23). Animals are 2–10×
+  slower than M16's 1–2 units a tick. — alternatives: skip frames above one a tick (legs flicker); slide the feet
+  (the bug). Follow-up: rigs with a longer stride would allow faster gaits.
+- **D-2706 (2026-11-18): Motion state lives in the zoo chunk (schema 9), not the entities chunk.** The movement
+  remainder and stride progress go in a per-animal record after the care totals, sorted by entity id, refused when
+  there are more records than animals or they are unsorted. The park file version stays 66, so upstream's entity
+  layout and `kChecksumAtLoad` are untouched; a schema-8 park loads with both at zero. — alternative (the plan):
+  bump the park version to 67 and append to the animal entity (moves the format pins for two integers).
+- **D-2708 (2026-11-18): A led animal first steps to its own tile's centre.** At a walk the keeper outpaces it, so
+  the lead runs centre to centre and C6's two-tile bound holds; from an off-centre start the gap reached 69 units.
+  Recapture tests that waited M16's lead time get the walk's (seven tiles at 0.23 tiles a second: 2400 ticks).
+- **D-2709 (2026-11-18): Harness pens put the trough on the middle row, one tile in from the east fence.** At the
+  new gaits a corner trough costs the far animals most of a drink on the way; `m11-water`'s kept pen emptied in
+  four of six seeds with it, one with the trough central. A pond on that tile keeps the old corner. `LayOutPen`
+  builds the starter scenarios too, so their committed parks and the m1 golden are regenerated (step 9).
+- **D-2710 (2026-11-18): Three harness checks fixed, found by the new random streams.** The choice tracer counts a
+  goal that timed out during a chance view as a timeout, not a missed edge (I1: 3253 ticks old, one tile short);
+  C3 lets an animal that dies of old age the day after falling ill go, as C4 already did; the multiplayer replay
+  tests compare digests at the recorded tick (the replay ran one tick past it, now visible in the per-tick
+  remainder). `ZooAnimalNeeds.OpenedPenLetsAnimalsEscape` holds the ten-day sanctuary deadline off while the
+  escapee looks for the gap at its run.

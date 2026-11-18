@@ -306,6 +306,53 @@ namespace OpenRCT2::Zoo
             }
         }
 
+        struct AnimalMotionRecord
+        {
+            EntityId animal;
+            uint16_t moveRemainder{};
+            uint32_t strideProgress{};
+        };
+
+        // Schema 9 (D-2706): the sub-unit motion the entities chunk doesn't hold, in entity list (id) order.
+        std::vector<AnimalMotionRecord> ReadWriteAnimalMotion(OrcaStream::ChunkStream& cs, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaMotion)
+                return {};
+            std::vector<AnimalMotionRecord> records;
+            if (cs.getMode() != OrcaStream::Mode::reading)
+            {
+                for (const auto* animal : EntityList<Animal>())
+                    records.push_back({ animal->id, animal->moveRemainder, animal->strideProgress });
+            }
+            cs.readWriteVector(records, [&cs](AnimalMotionRecord& r) {
+                cs.readWrite(r.animal);
+                cs.readWrite(r.moveRemainder);
+                cs.readWrite(r.strideProgress);
+            });
+            return records;
+        }
+
+        // Untrusted like the care records: sorted by id with no repeats; ids that aren't animals are skipped. Any
+        // remainder and progress are safe (the walk frame wraps). Older files keep the zeroes sanitiseLoaded set.
+        void ApplyAnimalMotion(GameState_t& gameState, const std::vector<AnimalMotionRecord>& records)
+        {
+            if (records.size() > kMaxAnimalsInPark)
+                throw std::runtime_error("Park file has corrupt zoo data: more motion records than animals allowed");
+            for (size_t i = 1; i < records.size(); i++)
+            {
+                if (!(records[i - 1].animal < records[i].animal))
+                    throw std::runtime_error("Park file has corrupt zoo data: motion records are not sorted by animal");
+            }
+            for (const auto& record : records)
+            {
+                auto* animal = gameState.entities.getEntity<Animal>(record.animal);
+                if (animal == nullptr)
+                    continue;
+                animal->moveRemainder = record.moveRemainder;
+                animal->strideProgress = record.strideProgress;
+            }
+        }
+
         std::vector<TroughLevel> ReadWriteTroughLevels(
             OrcaStream::ChunkStream& cs, const std::vector<TroughLevel>& levels, uint32_t schemaVersion)
         {
@@ -516,6 +563,7 @@ namespace OpenRCT2::Zoo
             const auto care = ReadWriteAnimalCare(cs, schemaVersion);
             auto troughs = ReadWriteTroughLevels(cs, state.troughLevels, schemaVersion);
             const auto careTotals = ReadWriteCareTotals(cs, state.careTotals, schemaVersion);
+            const auto motion = ReadWriteAnimalMotion(cs, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -533,6 +581,7 @@ namespace OpenRCT2::Zoo
             ApplyAnimalWelfare(gameState, welfare);
             ApplyLifecycle(gameState, lifecycle);
             ApplyAnimalCare(gameState, care, schemaVersion);
+            ApplyAnimalMotion(gameState, motion);
             state.troughLevels = SanitiseTroughLevels(std::move(troughs));
             state.careTotals = careTotals;
             state.viewHistory = GuestViewHistory(SanitiseViewHistory(std::move(history)));

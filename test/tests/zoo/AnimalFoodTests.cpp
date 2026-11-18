@@ -171,7 +171,7 @@ TEST_F(ZooAnimalFood, WalksToFeedTileWithoutTeleport)
     auto previous = animal().getLocation();
     bool walkedToFood = false;
     bool startedEating = false;
-    for (uint32_t i = 0; i < 1000 && !startedEating; i++)
+    for (uint32_t i = 0; i < 8 * kCapybaraTicksPerTile && !startedEating; i++)
     {
         tick(1);
         const auto& a = animal();
@@ -204,7 +204,7 @@ TEST_F(ZooAnimalFood, ReachesFeedPointRoundACorner)
     int32_t gaveUp = 0;
     bool startedEating = false;
     uint32_t ticks = 0;
-    for (; ticks < 1000 && !startedEating; ticks++)
+    for (; ticks < 12 * kCapybaraTicksPerTile && !startedEating; ticks++)
     {
         const auto before = animal().state;
         tick(1);
@@ -224,8 +224,8 @@ TEST_F(ZooAnimalFood, ReachesFeedPointRoundACorner)
     }
     EXPECT_TRUE(startedEating);
     EXPECT_EQ(gaveUp, 0);
-    // Down 3 tiles, across 2, up 3, plus the walk inside the end tiles: ~ 9 tiles at 1 unit a tick.
-    EXPECT_LT(ticks, 9u * 32u);
+    // Down 3 tiles, across 2, up 3, plus the walk inside the end tiles: ~ 9 tiles at the walk gait.
+    EXPECT_LT(ticks, 9u * kCapybaraTicksPerTile);
 }
 
 TEST_F(ZooAnimalFood, UnreachableFeedPointRetriesAfterCooldown)

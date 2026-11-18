@@ -48,7 +48,7 @@ namespace
     // D-1911's per-run budget, in CPU time.
     constexpr double kMaxRunSeconds = 5.0;
     constexpr size_t kMaxReported = 5;
-    // C6: world units an animal may move per tick (the fastest walks 2), and a staff member's z change per tick.
+    // C6: world units an animal may move per tick (no gait reaches 1; D-2701), and a staff member's z change per tick.
     constexpr int32_t kMaxAnimalStep = 4;
     constexpr int32_t kMaxStaffRise = 2;
     // C6: a led animal heads for the centre of the tile its keeper just left, and the keeper waits for it, so the two
@@ -538,7 +538,9 @@ TEST_F(ZooCareHarness, VetTreatsEveryCondition)
             const auto lastDay = episode.end == EpisodeEnd::open ? kThreeYears : episode.endDay;
             EXPECT_LE(lastDay - episode.startDay, kMaxTreatedConditionDays)
                 << label << ": animal " << episode.animal << " from day " << episode.startDay;
-            EXPECT_NE(episode.end, EpisodeEnd::gone) << label << ": animal " << episode.animal << " left while unwell";
+            // Old age can take an animal the day after it falls ill, before any vet could; C4 allows for that too.
+            if (!episode.diedOfAge)
+                EXPECT_NE(episode.end, EpisodeEnd::gone) << label << ": animal " << episode.animal << " left while unwell";
             cleared += episode.end == EpisodeEnd::cleared ? 1 : 0;
         }
         EXPECT_EQ(cleared, CareTotal(run, "treatments")) << label;

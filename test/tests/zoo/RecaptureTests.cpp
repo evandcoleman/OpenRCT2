@@ -354,7 +354,8 @@ TEST_F(ZooRecapture, RecaptureBeatsFeeding)
 // through the gate and the release.
 TEST_F(ZooRecapture, ReloadMidLeadMatchesUnbroken)
 {
-    constexpr uint32_t kTicksAfterSave = 1200;
+    // The lead home is about seven tiles at a capybara's walk, 0.23 tiles a second (M17): some 1200 ticks, so twice that.
+    constexpr uint32_t kTicksAfterSave = 2400;
     ASSERT_NO_FATAL_FAILURE(build());
     withoutCareRolls();
     stockFood();

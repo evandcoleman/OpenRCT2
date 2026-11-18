@@ -36,8 +36,8 @@ namespace
     constexpr uint32_t kNeedsPeriod = 128;
     // Ten needs updates for every animal.
     constexpr uint32_t kTenUpdates = 10 * kNeedsPeriod;
-    // A capybara walks a tile in 32 ticks; the fixture pen is 4x4.
-    constexpr uint32_t kMaxTicksToReachWater = 1024;
+    // Corner to far corner of the 4x4 fixture pen is six tiles at the capybara's walk (about 250 ticks a tile).
+    constexpr uint32_t kMaxTicksToReachWater = 10 * kCapybaraTicksPerTile;
 
     constexpr Direction kEast = 2;
 } // namespace
@@ -256,8 +256,12 @@ TEST_F(ZooAnimalNeeds, OpenedPenLetsAnimalsEscape)
     ASSERT_FALSE(animal().isHoused());
 
     bool leftThePen = false;
-    for (uint32_t i = 0; i < 4096 && !leftThePen; i++)
+    // Loose, it runs (0.23 tiles a second) toward random spots within three tiles, pausing between them. Finding a
+    // one-tile gap at that pace can outlast the ten-day escape deadline (EscapeDeadlineReached), which removes the
+    // animal; that deadline has its own tests, so it is held off here.
+    for (uint32_t i = 0; i < 32768 && !leftThePen; i++)
     {
+        animal().escapedDays = 0;
         tick(1);
         const TileCoordsXY tile{ CoordsXY{ animal().x, animal().y } };
         leftThePen = tile.x < kEnclosureMin.x || tile.x > kEnclosureMax.x || tile.y < kEnclosureMin.y

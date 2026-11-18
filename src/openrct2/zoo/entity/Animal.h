@@ -130,6 +130,9 @@ namespace OpenRCT2::Zoo
         EntityId carerId;       // the keeper or vet working on it; null when none
         TileCoordsXY homeTile;  // where it was last housed (D-2111); kUnknownHomeTile when never
         uint16_t escapedDays;   // days loose: 0 while housed
+        // M17 motion (D-2701, D-2702). Saved by the zoo chunk (schema 9), not the entities chunk.
+        uint16_t moveRemainder;  // Q16 fraction of a world unit carried to the next tick
+        uint32_t strideProgress; // Q16 world units walked since the walk frame last stepped
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -155,7 +158,7 @@ namespace OpenRCT2::Zoo
         void holdForTreatment(Direction facing);
         // Recapture (M11, D-2112). Darted: frozen where it stands on idle frame 0.
         void sedate();
-        // Led by its keeper: walks to `destination` (leadTo), no faster than walkSpeed, and waits there.
+        // Led by its keeper: walks to `destination` (leadTo) at its walk gait, and waits there.
         void startLed();
         void leadTo(const CoordsXY& target);
         [[nodiscard]] bool hasReachedLeadTarget() const;
@@ -202,7 +205,14 @@ namespace OpenRCT2::Zoo
         void setAnimation(AnimalAnimation animation);
         void updateAnimation(const AnimalObject& species);
         void startIdle();
+        // After a wandering hop: stands or grazes (the eat animation, no food taken) for a while (D-2703).
+        void startPause(const AnimalObject& species);
+        // A short hop to somewhere near, inside the pen (D-2703).
         void startRoaming(const AnimalEnvironment& env);
+        // The gait its state moves at (D-2701): amble when wandering, run when loose, walk otherwise.
+        [[nodiscard]] uint32_t gaitSpeed(const AnimalSpecies& species) const;
+        // Walk frames follow ground covered, one per walkStride / frames (D-2702).
+        void advanceStride(const AnimalObject& species, uint32_t distance);
         // Needs change once every 128 ticks, staggered by entity id; welfare is then recomputed.
         void updateNeeds(const AnimalEnvironment& env);
         // Starts a trip to eat or drink, the lower need first. True if it did.
@@ -220,8 +230,10 @@ namespace OpenRCT2::Zoo
         void giveUpTrip();
         // Walks the breadth-first route through `home` to `destination`.
         WalkResult followRoute(const AnimalEnvironment& env, const Enclosure& home);
-        // Moves up to walkSpeed units toward `target`, one axis per tick.
+        // Moves toward `target` at the state's gait, one axis per tick (x first), checking barriers.
         WalkResult walkToward(const AnimalEnvironment& env, const CoordsXY& target);
+        // The same; `checkBarriers` false when a keeper picks the way (led).
+        WalkResult stepToward(const AnimalEnvironment& env, const CoordsXY& target, bool checkBarriers);
         bool canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to, Direction direction) const;
         // An escaped animal may go anywhere in the park that no barrier or cliff blocks.
         bool canStepFree(const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const;

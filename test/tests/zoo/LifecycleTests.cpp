@@ -262,7 +262,7 @@ TEST_F(ZooLifecycle, StageChangeKeepsPositionAndFrame)
     ASSERT_TRUE(species->hasJuvenileImages());
     animal->ageDays = static_cast<uint16_t>(params().maturityDays - 1);
     ASSERT_EQ(animal->lifeStage(species), LifeStage::juvenile);
-    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+    const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().gaits.maxStepPerTick());
 
     struct Sample
     {

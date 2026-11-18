@@ -121,7 +121,9 @@ TEST_P(ZooSpeciesScenario, AnimalsMoveWithoutTeleportingForTenDays)
         if (violations.size() < 5)
             violations.push_back(std::move(what));
     };
-    uint32_t moves = 0;
+    // Ground covered, summed over the animals: a tortoise ambles a unit every 20-odd ticks (D-2705), so count units, not
+    // ticks with a step.
+    int32_t distance = 0;
     for (uint32_t t = 0; t < kTicks; t++)
     {
         tick(1);
@@ -129,7 +131,7 @@ TEST_P(ZooSpeciesScenario, AnimalsMoveWithoutTeleportingForTenDays)
         {
             const auto* species = context->GetObjectManager().GetLoadedObject<AnimalObject>(animal->speciesIndex);
             ASSERT_NE(species, nullptr);
-            const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().walkSpeed);
+            const int32_t walkSpeed = std::max<int32_t>(1, species->getSpecies().gaits.maxStepPerTick());
             const auto now = animal->getLocation();
             if (now.x == kLocationNull)
             {
@@ -140,7 +142,7 @@ TEST_P(ZooSpeciesScenario, AnimalsMoveWithoutTeleportingForTenDays)
             if (it != previous.end())
             {
                 const auto step = std::abs(now.x - it->second.x) + std::abs(now.y - it->second.y);
-                moves += step > 0 ? 1 : 0;
+                distance += step;
                 if (step > walkSpeed)
                     note("moved " + std::to_string(step) + " at tick " + std::to_string(t));
                 if (std::abs(now.z - it->second.z) > walkSpeed)
@@ -150,7 +152,7 @@ TEST_P(ZooSpeciesScenario, AnimalsMoveWithoutTeleportingForTenDays)
         }
     }
     EXPECT_TRUE(violations.empty()) << violations.front();
-    EXPECT_GT(moves, kTicks / 10) << "the animals hardly moved: the check proved little";
+    EXPECT_GT(distance, 4 * kCoordsXYStep) << "the animals hardly moved: the check proved little";
 }
 
 INSTANTIATE_TEST_SUITE_P(EverySpecies, ZooSpeciesScenario, testing::ValuesIn(kSpeciesCases), CaseName);
