@@ -94,7 +94,7 @@
     },
     {
       "path": "images/fence_gate_14_leaf_f00_d0.png",
-      "x": -15,
+      "x": -9,
       "y": -14
     },
     {
@@ -124,7 +124,7 @@
     },
     {
       "path": "images/fence_gate_20_leaf_f00_d0.png",
-      "x": -34,
+      "x": -33,
       "y": -16
     },
     {
@@ -144,7 +144,7 @@
     },
     {
       "path": "images/fence_gate_24_leaf_f00_d0.png",
-      "x": -37,
+      "x": -36,
       "y": -16
     },
     {
@@ -164,8 +164,8 @@
     },
     {
       "path": "images/fence_gate_28_leaf_f00_d0.png",
-      "x": -34,
-      "y": -20
+      "x": -36,
+      "y": -17
     },
     {
       "path": "images/fence_gate_28_lintel_f00_d0.png",
@@ -175,7 +175,7 @@
     {
       "path": "images/fence_gate_30_leaf_f00_d0.png",
       "x": -2,
-      "y": -19
+      "y": -16
     },
     {
       "path": "images/fence_gate_30_lintel_f00_d0.png",

@@ -4,7 +4,7 @@ leaf rails) is a primary recolour mask like the fence rails (M10, D-2009); posts
 Door walls use 36 images (Paint.Wall.cpp PaintWallDoor, DirectionToDoorImageOffset): offsets 0, 2 are the closed gate
 for edges along x (0) and along y (2); each offset o is a pair, image o = posts + leaf and image o+1 = posts +
 lintel (drawn as the low and high bounding boxes of the same door). Offsets 4k (x edge) and 4k+2 (y edge) for
-k = 1..4 are the four swing steps 20/45/70/90 degrees to side A, k = 5..8 the same steps to side B.
+k = 1..4 are the four swing steps 15/30/60/90 degrees to side A, k = 5..8 the same steps to side B.
 Variant names are `<offset>_leaf` / `<offset>_lintel`; `pose` parses them."""
 import math
 import re
@@ -15,7 +15,8 @@ WOOD = (0.58, 0.4, 0.22)
 WOOD_DARK = (0.4, 0.27, 0.14)
 POST_H, LINTEL_TOP, LINTEL_H = 24.0, 24.0, 3.0
 LEAF_LEN, LEAF_BOTTOM, LEAF_TOP = 26.0, 3.0, 21.0
-STEPS = (20.0, 45.0, 70.0, 90.0)
+# No 45 degree step: a leaf at 45 degrees is seen edge-on in two camera rotations (M14, D-2418)
+STEPS = (15.0, 30.0, 60.0, 90.0)
 PIVOT_LOCAL = 1.0  # hinge centre across the edge; posts are 2 wide
 LEAF_START = 3.0   # first leaf unit along the edge (post occupies 0..2, 1 unit gap)
 

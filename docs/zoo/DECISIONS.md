@@ -2095,3 +2095,12 @@ choice by the orchestrator (2026-11-18).
   `ZooGateDoor.LevelsMapToTheInwardSwingFrames`, `ZooGateDoor.PaintSeamAsksAboutTheWallsOwnEdge` (both failed
   first). Remaining: at 45 degrees the leaf is seen edge-on in two of the four rotations, a thin stroke under the
   lintel (step 11).
+- **D-2418 (2026-11-18): No 45 degree swing step.** With the leaf drawn (D-2417), the half-open pose (level 2,
+  45 degrees) was edge-on in two of the four camera rotations: a leaf at 45 degrees to an iso-projected wall lies
+  along the view, so it drew as a 2 px stroke under the lintel (images 8 and 10: 141 px against 363 shut). The swing
+  steps are now 15, 30, 60 and 90 degrees (`fence_gate.py` STEPS); the narrowest view of a step is then
+  |cos 30 - sin 30| = 0.37 of the leaf. The image count, file names and index roles are unchanged (D-2010). Guards in
+  `test_gate_art.py`: every swing image keeps at least 0.6 of the shut image's pixels (failed on 8 and 10), and per
+  edge and side the shut, half and open images differ by 1 - IoU >= 0.35 and 150 px, as `gate_check.py`. The plan's
+  diagonal brace was not needed: the miss was the angle, not the leaf's design; the rails already take the primary
+  remap. m14 capture after the change: 1 - IoU 0.50-0.67, 271-408 px changed, every rotation.

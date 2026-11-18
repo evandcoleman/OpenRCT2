@@ -31,7 +31,7 @@ namespace OpenRCT2::Zoo::GateDoor
     // The door is shut at or beyond this many world units from the gate's centre, and open within kOpenWithin.
     constexpr int32_t kClosedAtDistance = 16;
     constexpr int32_t kOpenWithin = 4;
-    // Levels: 0 shut, 1..3 the 20, 45 and 70 degree swings, 4 open at 90 degrees.
+    // Levels: 0 shut, 1..3 the 15, 30 and 60 degree swings, 4 open at 90 degrees (fence_gate.py, D-2418).
     constexpr uint8_t kShut = 0;
     constexpr uint8_t kOpen = 4;
 

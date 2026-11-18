@@ -27,7 +27,7 @@ namespace OpenRCT2::Zoo::GateDoor
         constexpr double kBandWidth = static_cast<double>(kClosedAtDistance - kOpenWithin) / (kOpen - 1);
         constexpr int32_t kTileSize = 32;
         constexpr int32_t kHalfTile = kTileSize / 2;
-        // Wall animation frames 2..5 paint the 20, 45, 70 and 90 degree swings; frame 0 is shut.
+        // Wall animation frames 2..5 paint the 15, 30, 60 and 90 degree swings (D-2418); frame 0 is shut.
         constexpr uint8_t kFirstSwingFrame = 2;
         // The door table's backwards half (Paint.Wall.cpp): the leaf swings into the wall's own tile (D-2417).
         constexpr uint8_t kInwardSwing = 1 << 4;
