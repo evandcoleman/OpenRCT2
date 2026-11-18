@@ -33,6 +33,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 | Graphics fixes | Open blank tile beyond the map edge (D-1816); no seams between open terrain, cliffs and the blank tile when zoomed out (D-1817) | `e690f9a8c4`, `49f556eaf1` |
 | M9 breeding and lifecycle | Pure lifecycle rules, species `lifecycle` block, chunk schema 7, sex, ageing, pregnancy, births, pen capacity, old-age death, per-pen breeding switch, selling, juvenile sprites, lifecycle UI and scripting, three-year harness runs. Plan: [m9](../plans/2026-11-17-zoo-m9.md) | `f633451a1e`…`c85914dc39`, `e17a65ee7d`, `039830e24b`, `271680a2fb` |
 | M10 art pass | Zoom-1/2 sprites, readability check, recolour masks, final zebra/flamingo/capybara/tortoise/meerkat models, keeper in the staff colour, recolourable wood/steel/gate fences plus rope, stone and bamboo fences, art walk. Plan: [m10](../plans/2026-11-17-zoo-m10.md) | `ef3349b917`…`220172ed63`, `311f580463` |
+| M12 scenario balance | Three player strategies (`player=0\|1\|2`), `birthsBy` objective, illness retuned, breedable 4x6 starter pens with adult pairs, starters renamed and retuned, two advanced scenarios (breeding, care), `ZooScenarioBalanceLong` gate. Plan: [m12](../plans/2026-11-17-zoo-m12.md) | `a6cab9a42e`…`dc1bd38586` |
 
 ## 3. What works
 
@@ -74,13 +75,15 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 
 **RCT2-data mode** works through the `game_path` config key, including with legacy import off (D-1811); `rct2-*.png` screenshots stay local only (D-1701).
 
-**M7 scenarios** (D-1711, D-1712; each completed by its scripted player on seeds 1–3 at its deadline, and not won by waiting)
+**Scenarios** (M12, D-2207..D-2209). Each is played for 735 days on seeds 1-3 by `ZooScenarioBalanceLong`: do-nothing loses, the competent player wins between day 300 and the deadline, and medium wins only Duckweed Common.
 
-| Scenario (placeholder name) | Difficulty | Objective |
-|---|---|---|
-| Willow Meadow | beginner | 10 animals by year 1 |
-| Bramble Hill | challenging | 4 species by year 2; zebra must be researched |
-| Old Quarry | expert | 12 animals at mean welfare ≥ 192 by year 2; bare pens, dung, weak fence, tired animals |
+| Scenario | Difficulty | Objective | Deadline | Competent wins on day (s1/s2/s3) |
+|---|---|---|---|---|
+| Duckweed Common | beginner | `animalsBy` 18 | year 2 | 403 / 408 / 370 |
+| Harebell Heights | challenging | `speciesCount` 5 (zebra and tortoise researched) | year 2 | 429 / 424 / 414 |
+| Slatefall Quarry | expert | `avgWelfareBy` 22 at 69 % | year 3 | 448 / 437 / 451 |
+| Fernley Breeding Programme | expert (advanced) | `birthsBy` 24 with 18 housed | year 3 | 365 / 376 / 363 |
+| Marshlight Sanctuary | expert (advanced) | `avgWelfareBy` 14 at 69 % | year 2 | 373 / 355 / 360 |
 
 - Awards follow care (D-1709): best zoo, worst care, best care, variety, most loved. A neglected zoo hears about it at its first month boundary.
 - Reload keeps results: a test pins each shipped `.park` to its builder and checks determinism across a reload.
@@ -97,6 +100,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - M8: [zoo main](screenshots/m8-zoo-main.png), [new ride](screenshots/m8-zoo-new-ride.png), [objectives](screenshots/m8-zoo-objectives.png), [research](screenshots/m8-zoo-research.png), [staff](screenshots/m8-zoo-staff.png), [title](screenshots/m8-title.png)
 - M9: [expecting](screenshots/m9-animal-expecting.png), [juvenile](screenshots/m9-animal-juvenile.png), [sell](screenshots/m9-animal-sell.png), [birth before/after](screenshots/m9-birth-before.png), [breeding off](screenshots/m9-enclosure-breeding-off.png), [finances](screenshots/m9-finances.png), [pen with juveniles](screenshots/m9-pen-juveniles-day120.png)
 - M10: [pen z0](screenshots/m10-pen-z0.png), [fences z0](screenshots/m10-fences-z0.png), [keeper z0](screenshots/m10-keeper-z0.png), [animal crops z0](screenshots/m10-crops-animals-z0.png); z1 and z2 variants sit beside them
+- M12: [Duckweed Common](screenshots/m12-duckweed-common.png), [Harebell Heights](screenshots/m12-harebell-heights.png), [Slatefall Quarry](screenshots/m12-slatefall-quarry.png), [Fernley](screenshots/m12-fernley.png), [Marshlight](screenshots/m12-marshlight.png), [scenario list](screenshots/m12-scenario-select.png)
 - Art and base graphics: [art sheet](screenshots/art-contact-sheet.png), [M5 art sheet](screenshots/m5-art-contact-sheet.png), [UI icons](screenshots/ui-icons-contact-sheet.png), [base park](screenshots/basegfx-minimal-park.png), [base park with animals](screenshots/basegfx-minimal-park-animals.png)
 
 ## 4. Broken, stubbed or deferred

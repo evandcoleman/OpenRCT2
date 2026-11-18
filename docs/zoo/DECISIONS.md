@@ -1895,3 +1895,19 @@ implementation departed from the plan the entry says so and why.
   Common (the tours find their pens and animals at run time); the `m7-*.png` screenshots stay as history.
   One catch: CMake's `install(DIRECTORY)` never prunes, so an install folder made before M12 still lists the three
   old scenarios until they are removed from `<install>/share/openrct2/scenario/zoo` by hand.
+- **D-2210 (2026-11-18): The long runs live in `ZooScenarioBalanceLong`.** As planned: it is skipped unless
+  `ZOO_LONG_TESTS=1` and runs at the gate under `heavy`. It makes 45 runs of 735 days (five scenarios, three players,
+  seeds 1-3), cached by (scenario, seed, player) and shared by its seven tests. Three more runs re-play Fernley for
+  B5's byte-identity check, and one 200-day run sets up the reload. At the M12 gate it took 136 s of CPU (138 s
+  wall) and passed 7/7. The fast `ZooScenarioBalance` suite keeps the pure checks (five scenarios listed, deadlines,
+  do-nothing's static ceiling, medium's capacity for the beginner target), each under a second.
+- **D-2213 (2026-11-18): Accepted risks at hand-off.** Known, below the bar, and not fixed in M12. Review findings
+  are added here when the review runs.
+  - Bought stock arrives with every need full (`Animal::create`), so buying animals lifts a welfare mean for a few
+    weeks. A player can sometimes reach an `avgWelfareBy` target sooner by buying than by care. The competent players
+    do not rely on it, and the gate tests only those players. Fixing it means new animals arriving stressed, a sim
+    change for a later milestone.
+  - CMake's `install(DIRECTORY)` never prunes, so an install folder from before M12 still lists the three old
+    scenarios (D-2211). A fresh install is clean.
+  - The `m12` UI tour hovers rows by calling the list's own mouse-over handler. A real pointer resting over the list
+    during the run can move the highlight, so the frames are checked by eye.

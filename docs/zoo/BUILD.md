@@ -191,9 +191,11 @@ build/openrct2-cli zoo-sim data/zoo/scenarios/slatefall-quarry.park --scenario -
 
 - **`--scenario`** loads the park as a new scenario: date, cash, awards and research start afresh, as when it is
   picked from the scenario list.
-- **`player=1`** plays the starter scenario's scripted player: its steps run in order at the start of each day,
-  each once. A failed step exits 1 with `player step '<name>' failed on day N`. Since M11 each player hires a vet
-  first (D-2114), so it holds its objective to the deadline (`ZooStarterScenarios.PlayerHoldsTheObjectiveToItsDeadline`).
+- **`player=0|1|2`** picks who plays (M12, D-2202). `0` is do-nothing: no step at all, the same run as no
+  `player`. `1` is the scenario's own competent player: its steps run in order at the start of each day, each once,
+  except a repeating step, which plays on every day it is ready and holds the later steps back. `2` is the medium
+  player, the same for every scenario: it hires a vet on day 1 and keeps the pens it started with stocked while it
+  has the cash. A failed step exits 1 with `player step '<name>' failed on day N`.
 - **`earlyCompletion=1`** turns on the "allow early scenario completion" option for this run only.
 - **Stats (M7):**
   - `final.objective` has `type`, `kind`, `status` (undecided, success or failure) and `completedDay`.
@@ -285,6 +287,10 @@ magick \( "$SCRATCH"/m6r0.png "$SCRATCH"/m6r1.png +append \) \( "$SCRATCH"/m6r2.
   -append docs/zoo/screenshots/m6-choice-rotations.png
 
 # M7: the m7-*.png opening views are history: M12 replaced those scenarios (D-2207); the M12 views follow.
+# M12: each scenario's opening view, centred over the first three pen slots.
+for id in duckweed-common harebell-heights slatefall-quarry fernley marshlight; do
+  build/openrct2-cli screenshot data/zoo/scenarios/$id.park docs/zoo/screenshots/m12-$id.png 960 640 400 528 112 0 0
+done
 
 # The demo zoo.
 build/openrct2-cli zoo demopark "$SCRATCH/demo.park" 3000
@@ -372,6 +378,21 @@ For `rct2-m10-*.png`, run the same tour with a scratch user folder whose `config
 with RCT2 data") and `ZOO_NO_RCT2`/`ZOO_G1_OPEN_PATH` unset, copy each `m10-*.png` as `rct2-m10-*.png`, and pass
 `--prefix rct2-m10-` to `showcase_crops.py`. They are gitignored (D-1701).
 
+### M12 scenario list
+
+`ZOO_UI_SHOWCASE_TOUR=m12` opens the scenario list from the title screen and points at each zoo scenario in turn,
+saving `m12-scenario-select-<n>.png` with its name and description shown and logging the window's rectangle. It exits
+2 unless the list holds exactly the five M12 scenarios (an install made before M12 still holds the old three: remove
+them from `<install>/share/openrct2/scenario/zoo`). The five frames, cropped to the window, are stacked into one image:
+
+```sh
+export ZOO_USER_DATA_PATH="$PWD/build/zoo-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+ZOO_UI_SHOWCASE="$SCRATCH/m12" ZOO_UI_SHOWCASE_TOUR=m12 build/openrct2 | tee "$SCRATCH/m12.log"; echo $?
+rect=$(grep -m1 -o 'window [0-9x+]*' "$SCRATCH/m12.log" | cut -d' ' -f2)
+magick "$SCRATCH"/m12/m12-scenario-select-{1,2,3,4,5}.png -crop "$rect" +repage -append \
+  docs/zoo/screenshots/m12-scenario-select.png
+```
+
 ### M11 care walk (the vet, a treatment, a recapture, a dry trough)
 
 `ZOO_UI_SHOWCASE_TOUR=m11` runs on Duckweed Common. In the first pen with two animals it hires a vet through the
@@ -408,6 +429,15 @@ cd build   # test data paths (testdata/parks/...) are relative to the working di
 ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_brief=1
 # Zoo-only tests:
 ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_filter='Zoo*'
+```
+
+`ZooScenarioBalanceLong` (M12, D-2210) plays every scenario for 735 days with each player on seeds 1-3 (45 runs)
+and checks the balance: do-nothing loses, the competent player wins between day 300 and the deadline, medium wins
+only Duckweed Common, and no zoo is empty in year 3. It is skipped unless `ZOO_LONG_TESTS=1`, and goes through
+`heavy` as a background job:
+
+```sh
+ZOO_LONG_TESTS=1 ZOO_USER_DATA_PATH="$PWD/zoo-user" heavy ./OpenRCT2Tests --gtest_filter='*Long.*'
 ```
 
 Run from `build/`. From the repo root, every test that loads a fixture park fails: the upstream

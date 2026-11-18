@@ -542,7 +542,12 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - Sick animals are treated when a vet is present and decline when none is.
   - Pens without upkeep run out of water.
 
-### M12 — Scenario balance
+### M12 — Scenario balance (done, 2026-11-18)
+- **Status:** done. Decisions D-2201..D-2213; plan `docs/plans/2026-11-17-zoo-m12.md`; screenshots
+  `docs/zoo/screenshots/m12-*.png` (each scenario's opening view and the scenario list). Three player strategies
+  (`player=0|1|2`), `birthsBy`, illness retuned, breedable 4x6 starter pens, the starters renamed and retuned (Duckweed
+  Common, Harebell Heights, Slatefall Quarry) and two advanced scenarios, Fernley Breeding Programme (breeding) and
+  Marshlight Sanctuary (care). The balance gate is `ZooScenarioBalanceLong` (`ZOO_LONG_TESTS=1`, D-2210).
 - **Scope:**
   - Starter pens can breed (adult pairs of both sexes).
   - Animals can be bought throughout the game, so players can restock.
