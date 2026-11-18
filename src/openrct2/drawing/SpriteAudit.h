@@ -28,8 +28,8 @@
  *    drawn:{g1:[[start,end],...]}}
  *
  * `missing` means not open and not intentionally blank. `widget` misses are UI sprites (M13 fixes them);
- * `viewport` misses are world art (M15's backlog); `load` is an ObjData image an object asked for at load
- * time. tools/zoo-art/sprite_audit.py merges reports and gates on them.
+ * `viewport` misses are world art (M15's backlog); `load` is an image an object asked for while loading, a g1
+ * image it copies (`$G1` ranges, terrain patterns) or an ObjData image, which no draw has asked for yet. tools/zoo-art/sprite_audit.py merges reports and gates on them.
  */
 namespace OpenRCT2::SpriteAudit
 {
@@ -40,6 +40,7 @@ namespace OpenRCT2::SpriteAudit
     {
         widget,
         viewport,
+        load, // an object copying a g1 image at load time: not a draw
     };
 
     enum class Coverage

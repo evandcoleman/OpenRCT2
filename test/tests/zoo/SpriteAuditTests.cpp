@@ -88,6 +88,17 @@ TEST(ZooSpriteAudit, OpenAndIntentionallyBlankNotReported)
     EXPECT_EQ(report.at("drawn").at("g1"), json_t::parse("[[100,100],[200,200],[300,300]]"));
 }
 
+TEST(ZooSpriteAudit, LoadTimeResolvesAreNotWidgetMisses)
+{
+    // An object copying a g1 image while it loads is not a draw: the walk's widget gate must not count it.
+    Recorder recorder("open", Classify);
+    recorder.recordG1(kMissingA, Surface::load);
+
+    const auto report = Report(recorder);
+    EXPECT_EQ(FindMissing(report, "g1", kMissingA, "widget"), nullptr);
+    EXPECT_NE(FindMissing(report, "g1", kMissingA, "load"), nullptr);
+}
+
 TEST(ZooSpriteAudit, ObjDataMissesAreKeyedByFile)
 {
     Recorder recorder("open", Classify);

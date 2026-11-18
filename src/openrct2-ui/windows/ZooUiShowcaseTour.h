@@ -44,4 +44,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM11Tour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=m12 (M12 step 11): the scenario list, pointing at each zoo scenario in turn.
     std::unique_ptr<ITour> CreateM12Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m13 (M13 step 8): staff task names, the escapee's window, the gate's swing, every zoo window.
+    std::unique_ptr<ITour> CreateM13Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

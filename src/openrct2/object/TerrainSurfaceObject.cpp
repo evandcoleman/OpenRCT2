@@ -20,6 +20,7 @@
 #include "../drawing/Image.h"
 #include "../drawing/PaletteMap.h"
 #include "../drawing/RenderTarget.h"
+#include "../drawing/SpriteAudit.h"
 #include "../interface/ScreenCoords.hpp"
 #include "../world/Location.hpp"
 #include "ObjectManager.h"
@@ -45,6 +46,7 @@ namespace OpenRCT2
                 // TODO: this is a lot of ceremony for what on the face of it should be a simple task: applying a colour to the
                 // primary remap and saving that in a G1Element. Especially the need to get 3 structures (G1Element,
                 // RenderTarget and ImageId) involved.
+                const SpriteAudit::SurfaceScope auditLoad(SpriteAudit::Surface::load);
                 G1Element newElement = *(GfxGetG1Element(PatternBaseImageId + patternOffset));
                 size_t numPixels = newElement.width * newElement.height;
                 auto pixels8 = new uint8_t[numPixels];

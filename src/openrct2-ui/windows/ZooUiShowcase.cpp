@@ -32,6 +32,7 @@
 #include <openrct2/GameState.h>
 #include <openrct2/config/Config.h>
 #include <openrct2/drawing/Drawing.Screen.h>
+#include <openrct2/drawing/SpriteAudit.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/interface/Screenshot.h>
@@ -307,6 +308,8 @@ namespace OpenRCT2::Ui::Windows
                 return Showcase::CreateM11Tour(outDir);
             if (tour != nullptr && std::string_view(tour) == "m12")
                 return Showcase::CreateM12Tour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "m13")
+                return Showcase::CreateM13Tour(outDir);
             return std::make_unique<M2Tour>(outDir);
         }
     } // namespace
@@ -333,6 +336,8 @@ namespace OpenRCT2::Ui::Windows
 
         void SaveScreenshot(const std::filesystem::path& outDir, const std::string& name)
         {
+            // The sprite audit (ZOO_SPRITE_AUDIT) attributes what is drawn from here on to this still (D-2303).
+            SpriteAudit::SetContext(std::filesystem::path(name).stem().string());
             const auto saved = ScreenshotDump();
             if (saved.empty())
             {

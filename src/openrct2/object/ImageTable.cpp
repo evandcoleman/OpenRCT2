@@ -32,6 +32,13 @@
 
 namespace OpenRCT2
 {
+    // The g1 image an object copies while loading: the sprite audit counts it as a load, not a draw (D-2303).
+    static const G1Element* AuditedLoadG1(uint32_t idx)
+    {
+        const SpriteAudit::SurfaceScope scope(SpriteAudit::Surface::load);
+        return GfxGetG1Element(idx);
+    }
+
     static thread_local std::map<u8string, std::unique_ptr<Object>> _objDataCache = {};
 
     struct ImageTable::RequiredImage
@@ -106,7 +113,7 @@ namespace OpenRCT2
                         result.push_back(
                             std::make_unique<RequiredImage>(
                                 static_cast<uint32_t>(SPR_CSG_BEGIN + i),
-                                [](uint32_t idx) -> const G1Element* { return GfxGetG1Element(idx); }));
+                                AuditedLoadG1));
                     }
                 }
                 else
@@ -133,7 +140,7 @@ namespace OpenRCT2
                 {
                     result.push_back(
                         std::make_unique<RequiredImage>(
-                            static_cast<uint32_t>(i), [](uint32_t idx) -> const G1Element* { return GfxGetG1Element(idx); }));
+                            static_cast<uint32_t>(i), AuditedLoadG1));
                 }
             }
         }

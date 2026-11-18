@@ -20,8 +20,7 @@ namespace OpenRCT2::SpriteAudit
 {
     namespace
     {
-        constexpr const char* kSurfaceNames[] = { "widget", "viewport" };
-        constexpr const char* kLoadSurface = "load";
+        constexpr const char* kSurfaceNames[] = { "widget", "viewport", "load" };
 
         const char* NameOf(Surface surface)
         {
@@ -95,7 +94,7 @@ namespace OpenRCT2::SpriteAudit
 
     void Recorder::recordObjData(std::string_view file, int32_t index)
     {
-        recordMiss({ "objdata", kLoadSurface, std::string(file), index });
+        recordMiss({ "objdata", NameOf(Surface::load), std::string(file), index });
     }
 
     std::string Recorder::toJson() const
