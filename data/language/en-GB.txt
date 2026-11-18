@@ -4014,3 +4014,6 @@ STR_7656    :Can’t sell animal…
 STR_7657    :Sedated
 STR_7658    :Being led home
 STR_7659    :Being treated
+STR_7660    :I feel ill
+STR_7661    :I’m hurt
+STR_7662    :Your {STRINGID} has died of illness

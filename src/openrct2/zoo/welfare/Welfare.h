@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "../care/Care.h"
+
 #include <array>
 #include <cstdint>
 #include <string_view>
@@ -107,6 +109,8 @@ namespace OpenRCT2::Zoo
         content,
         elderly, // M9: in the last share of its lifespan (D-1906)
         expecting, // M9: pregnant
+        ill,       // M11: falling ill (D-2101), listed ahead of unwell
+        injured,   // M11: hurt, listed ahead of unwell
         count,
     };
 
@@ -124,6 +128,7 @@ namespace OpenRCT2::Zoo
         bool isHoused{ true };
         bool isElderly{};
         bool isExpecting{};
+        AnimalCondition condition{ AnimalCondition::none }; // M11
         uint8_t hungryThreshold{};
         uint8_t thirstyThreshold{};
     };

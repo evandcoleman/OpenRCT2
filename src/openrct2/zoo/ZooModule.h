@@ -75,11 +75,31 @@ namespace OpenRCT2::Zoo
         // The zoo objectives, in a zoo park only.
         [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const override;
 
+        /**
+         * Run settings for the daily care pass (M11), not saved: the harness sets them for one run and puts them
+         * back (`--set care=0`). Off, the pass is skipped entirely (no rolls, no draws): for runs that measure an
+         * earlier milestone's mechanics, which care would confound (D-2119).
+         */
+        struct CareSettings
+        {
+            bool enabled{ true };
+            bool operator==(const CareSettings&) const = default;
+        };
+        [[nodiscard]] CareSettings careSettings() const
+        {
+            return _care;
+        }
+        void setCareSettings(const CareSettings& settings)
+        {
+            _care = settings;
+        }
+
     private:
         void updateAnimals(GameState_t& gameState);
 
         SpeciesLookup _speciesLookup;
         PopulationLimits _limits;
+        CareSettings _care;
         EnclosureAttractionProvider _attractions;
         AnimalResearchProvider _research;
         ZooAwardProvider _awards;

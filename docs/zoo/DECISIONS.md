@@ -1528,12 +1528,33 @@ record what implementation found.
   below half means a keeper refills at one drink left. — alternatives: capacity 3 (dry on day 17, golden moves at step
   3); keep 8 (dry around day 55, refills rare). — why: it keeps step 3 golden-neutral and still shows a dry pen early in
   a run.
-- **D-2117 (2026-11-17): A5's "upstream awards still come" looks across every shared starter-scenario run.** The
-  refill visits shift the keepers' `ScenarioRand` draws, and Bramble Hill's three 100-day runs no longer win the monthly
-  upstream award lottery (`safest` is the only upstream award a ride-less zoo deserves, drawn about 1 month in 17).
-  The check now also reads the nine shared player runs (three scenarios, seeds 1-3, 60 days), which the suite runs
-  anyway; Willow Meadow and Old Quarry seed 1 earn `safest` on day 31. Run alone the test costs 3.4 s instead of 1.4 s.
-  Also: `ZooWater.EmptyTroughDropsHabitatWater` read a welfare-target pointer across a rescan that replaces the
-  vector; it now copies the value. — alternatives: pin a winning seed (the lottery D-1909 moved away from); call the
-  award check directly (upstream keeps it static). — why: the property is about upstream awards being granted at all,
-  which a wider sample shows without a seed hunt.
+- **D-2109 (2026-11-17): m1 golden re-baselined at step 5 for the daily care rolls.** Each capybara now draws one
+  `ScenarioRand` a day for its care roll, which shifts every later draw, and seed 1's first roll makes capybara 2 ill
+  on day 1 (364/65536 a day each, D-2103); untreated, it dies on day 22 (no vet in m1). Value changes at day 30:
+  animals 3 -> 2 (capybara 2 gone), deaths 0 -> 1, capybara 0's pregnancy 23 -> 27 days, capybara 1's water need 135
+  -> 137 and state roaming -> idle, avg happiness 145.38 -> 146.07, the pen's animals 3 -> 2, tiles per animal 8.33 ->
+  12.5, views 170 -> 178, avg view satisfaction 12.76 -> 11.91, goals chosen 1 -> 0, guests' favourite 3 -> 2. Daily
+  samples differ from day 2 (health). The title sequence is regenerated.
+- **D-2117 (2026-11-17): A5 judges the upstream award draw directly instead of waiting for a run to win it.** The
+  refill visits (step 4) and the care rolls (step 5) each moved the monthly award lottery, and Bramble Hill's runs
+  stopped winning an upstream award (`safest`, about 1 month in 17 for a ride-less zoo). In the zoo the last variety
+  run leaves, the test now runs 64 months' upstream draws in a row from one fixed RNG state, clearing the awards each
+  time, and requires an upstream award to be granted: the property (upstream awards still come in a zoo with module
+  awards) without a seed lottery. `ZooWater.EmptyTroughDropsHabitatWater` also stopped reading a welfare-target
+  pointer across a rescan that replaces the vector. — alternatives: widen the seeds (still a lottery; 12 runs missed
+  at step 5); pin a winning seed (what D-1909 moved away from). — why: deterministic, and it fails only if upstream
+  awards stop being granted.
+- **D-2118 (2026-11-17): The care pass runs just before the lifecycle pass, not after it.** D-2101 put it after;
+  then a mother dying of illness the same day could give birth first and vanish, so the newborn appeared beside no
+  living mother (M9's L6 trace). Run first, the ill whose health ran out die before the lifecycle pass and their
+  litters are lost with them (D-1906). Both passes still draw in entity list order. — alternatives: after, with a
+  birth-then-death allowance in the trace. — why: a dying animal giving birth reads wrong, and L6 stays as it was.
+- **D-2119 (2026-11-17): `--set care=0` runs a park without the care pass, for earlier milestones' mechanics.**
+  `ZooModule::CareSettings` (not saved) turns the daily pass off for one harness run (a scoped setting, like the view
+  settings); off, nothing is rolled or drawn. M9's lifecycle acceptance runs (L1-L6) and the M1-M4 acceptance runs
+  in `ZooSim.*` (feeding, motion through a meal, no water, crowding, enrichment, escapes) use it: illness deaths and
+  injuries in no-vet pens would confound births, populations and welfare comparisons they measure, and M11's own
+  harness scenarios test care. The golden keeps the pass on and now runs separately from the acceptance run. —
+  alternatives: change the M1-M10 assertions to allow deaths (weakens what they check); give those pens a vet (a
+  vet's walks would move them too, and needs step 6). — why: each milestone's acceptance stays about its own
+  mechanics.

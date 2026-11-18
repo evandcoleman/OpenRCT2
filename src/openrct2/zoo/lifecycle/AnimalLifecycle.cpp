@@ -148,15 +148,22 @@ namespace OpenRCT2::Zoo
             return born;
         }
 
-        void AnnounceDeath(GameState_t& gameState, const AnimalObject* species)
+        void AnnounceDeath(GameState_t& gameState, const AnimalObject* species, StringId news)
         {
             if (species == nullptr || species->getNameStringId() == kStringIdNone)
                 return;
             Formatter ft;
             ft.Add<StringId>(species->getNameStringId());
-            gameState.park.newsItems.addItemToQueue(News::ItemType::blank, STR_ZOO_NEWS_ANIMAL_DIED, 0, ft);
+            gameState.park.newsItems.addItemToQueue(News::ItemType::blank, news, 0, ft);
         }
     } // namespace
+
+    void RemoveDeadAnimal(GameState_t& gameState, Animal& animal, const AnimalObject* species, StringId news)
+    {
+        AnnounceDeath(gameState, species, news);
+        animal.remove(gameState);
+        GetZooState(gameState).lifecycleTotals.deaths++;
+    }
 
     LifecycleDayResult RunLifecycleDay(
         GameState_t& gameState, const SpeciesLookup& speciesLookup, const PopulationLimits& limits, bool breedingEnabled)
@@ -204,8 +211,7 @@ namespace OpenRCT2::Zoo
         for (const auto index : day.deaths)
         {
             auto* animal = animals[index];
-            AnnounceDeath(gameState, speciesLookup(animal->speciesIndex));
-            animal->remove(gameState);
+            RemoveDeadAnimal(gameState, *animal, speciesLookup(animal->speciesIndex), STR_ZOO_NEWS_ANIMAL_DIED);
             result.deaths++;
         }
         for (const auto& birth : day.births)
@@ -215,7 +221,6 @@ namespace OpenRCT2::Zoo
                 AnnounceBirth(gameState, speciesLookup(animals[birth.mother]->speciesIndex), born);
             result.births += born;
         }
-        zoo.lifecycleTotals.deaths += result.deaths;
         zoo.lifecycleTotals.births += result.births;
         return result;
     }

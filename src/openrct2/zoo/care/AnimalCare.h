@@ -9,6 +9,10 @@
 
 #pragma once
 
+#include "../object/AnimalObject.h"
+
+#include <cstdint>
+
 namespace OpenRCT2
 {
     struct GameState_t;
@@ -24,4 +28,26 @@ namespace OpenRCT2::Zoo
      * (Animal::releaseFromCarer). Draws no randomness and moves nothing.
      */
     void SanitiseCareOnLoad(GameState_t& gameState);
+
+    struct CareDayResult
+    {
+        uint32_t illnesses{};
+        uint32_t injuries{};
+        uint32_t illnessDeaths{};
+
+        [[nodiscard]] bool changedPopulation() const
+        {
+            return illnessDeaths > 0;
+        }
+    };
+
+    /**
+     * The daily care pass (D-2101), run by ZooModule just before the lifecycle pass (D-2118): every animal in entity list order goes
+     * through AdvanceCareDay with ScenarioRand (one draw per animal of a species with a `care` block, none
+     * otherwise), and the condition, its days and the days loose are written back. Then each ill animal whose health
+     * has reached 0 dies through the lifecycle's removal path with a news item naming the cause (D-1906: a pregnancy
+     * is lost with her), counted in careTotals.illnessDeaths and lifecycleTotals.deaths. `illnessBoost` multiplies
+     * the illness chance (the m11-sick harness scenario; 1 in play).
+     */
+    CareDayResult RunCareDay(GameState_t& gameState, const SpeciesLookup& speciesLookup, uint8_t illnessBoost = 1);
 } // namespace OpenRCT2::Zoo

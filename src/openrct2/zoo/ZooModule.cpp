@@ -190,10 +190,13 @@ namespace OpenRCT2::Zoo
         // The lifecycle's daily pass (D-1901) runs after the animals moved, so a newborn appears exactly where its
         // mother stands this tick. Pens and welfare targets follow the new population at once: an emptied pen
         // dissolves (D-102).
+        // The care pass (D-2101, D-2118) goes first: conditions start and age, and the ill whose health ran out die
+        // before the lifecycle pass, so a dying mother's litter is lost with her (D-1906).
         if (gameState.date.IsDayStart())
         {
+            const auto care = _care.enabled ? RunCareDay(gameState, _speciesLookup) : CareDayResult{};
             const auto lifecycle = RunLifecycleDay(gameState, _speciesLookup, _limits, true);
-            if (lifecycle.changedPopulation())
+            if (lifecycle.changedPopulation() || care.changedPopulation())
                 RecomputeEnclosures(gameState, _speciesLookup);
         }
         ScareGuestsNearEscapedAnimals(gameState);

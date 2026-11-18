@@ -40,6 +40,9 @@ namespace
     constexpr std::string_view kControlScenario = "scripted:m1-control";
     constexpr uint32_t kDeterminismDays = 10;
     constexpr uint32_t kAcceptanceDays = 30;
+    // The M1-M4 acceptance runs measure feeding, welfare and escapes; M11's illness and injury (deaths, welfare dips)
+    // would confound them, so they run without the care pass (D-2119). The golden keeps it.
+    const std::vector<std::pair<std::string, std::string>> kWithoutCare{ { "care", "0" } };
     // PLAN 4.4: animals must lift mean guest happiness by at least this much at day 30.
     constexpr double kMinHappinessGain = 8.0;
     // A day is 528-546 ticks, so needs update at least this many times a day (every 128 ticks).
@@ -197,6 +200,7 @@ protected:
             config.source = kCapybaraScenario;
             config.days = kAcceptanceDays;
             config.seed = 1;
+            config.overrides = kWithoutCare;
             config.traceSink = [&accepted](GameState_t& gameState) {
                 if (CheckAnimalsHoused(gameState).has_value())
                     accepted.ticksWithUnhousedViolations++;
@@ -292,6 +296,7 @@ TEST_F(ZooSim, HungryAnimalsEatWhatTheKeeperDelivers)
     config.source = kCapybaraScenario;
     config.days = kDays;
     config.seed = 1;
+    config.overrides = kWithoutCare;
     config.traceSink = [&](GameState_t&) {
         if (!founders.empty())
             return;
@@ -339,6 +344,7 @@ TEST_F(ZooSim, AnimalMotionIsContinuousThroughAMeal)
     config.source = kCapybaraScenario;
     config.days = kDays;
     config.seed = 1;
+    config.overrides = kWithoutCare;
     config.traceSink = [&](GameState_t& gameState) {
         tick++;
         auto report = [&](const Animal& animal, const std::string& what) {
@@ -395,7 +401,7 @@ TEST_F(ZooSim, AnimalMotionIsContinuousThroughAMeal)
 
 TEST_F(ZooSim, RemovingWaterDropsWelfareBelowThreshold)
 {
-    const auto dry = run(kNoWaterScenario, kNoWaterDeadlineDay, 1);
+    const auto dry = run(kNoWaterScenario, kNoWaterDeadlineDay, 1, kWithoutCare);
     ASSERT_EQ(dry.final.enclosures.size(), 1u);
     EXPECT_EQ(dry.final.enclosures[0].troughs, 0);
     const auto poor = std::find_if(dry.daily.begin(), dry.daily.end(), [](const ZooSimDaySample& day) {
@@ -412,7 +418,7 @@ TEST_F(ZooSim, RemovingWaterDropsWelfareBelowThreshold)
 TEST_F(ZooSim, EnrichmentRaisesWelfare)
 {
     const auto withLog = MeanWelfare(acceptanceRun().result);
-    const auto withoutLog = MeanWelfare(run(kNoEnrichmentScenario, kAcceptanceDays, 1));
+    const auto withoutLog = MeanWelfare(run(kNoEnrichmentScenario, kAcceptanceDays, 1, kWithoutCare));
     RecordProperty("welfareWithLog", std::to_string(withLog));
     RecordProperty("welfareWithoutLog", std::to_string(withoutLog));
     EXPECT_GE(withLog - withoutLog, kMinEnrichmentWelfareGain) << withLog << " vs " << withoutLog;
@@ -421,7 +427,7 @@ TEST_F(ZooSim, EnrichmentRaisesWelfare)
 TEST_F(ZooSim, TooSmallEnclosureLowersWelfare)
 {
     const auto& roomy = acceptanceRun().result;
-    const auto crowded = run(kSmallPenScenario, kAcceptanceDays, 1);
+    const auto crowded = run(kSmallPenScenario, kAcceptanceDays, 1, kWithoutCare);
     ASSERT_EQ(crowded.final.enclosures.size(), 1u);
     ASSERT_FALSE(roomy.daily.empty());
     EXPECT_EQ(crowded.final.enclosures[0].tiles, 4u);
@@ -452,7 +458,7 @@ TEST_F(ZooSim, FeedCostShowsInFinances)
 
 TEST_F(ZooSim, EscapedAnimalsFrightenGuests)
 {
-    const auto result = run(kEscapeScenario, kAcceptanceDays, 1);
+    const auto result = run(kEscapeScenario, kAcceptanceDays, 1, kWithoutCare);
     ASSERT_EQ(result.final.animals.size(), 3u);
     for (const auto& animal : result.final.animals)
         EXPECT_FALSE(animal.enclosure.has_value()) << "animal " << animal.id;
@@ -501,7 +507,8 @@ TEST_F(ZooSim, EscapedAnimalsMoveWithoutTeleporting)
 
 TEST_F(ZooSim, MatchesGoldenWithinTolerance)
 {
-    const auto actual = ZooSimStatsToJson(acceptanceRun().result);
+    // The golden is the CLI run as documented, care pass included (unlike the acceptance run, D-2119).
+    const auto actual = ZooSimStatsToJson(run(kCapybaraScenario, kAcceptanceDays, 1));
     const auto golden = Json::ReadFromFile(GoldenPath());
 
     const auto failures = CompareWithGolden(actual, golden);

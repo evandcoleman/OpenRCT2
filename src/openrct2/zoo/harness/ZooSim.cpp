@@ -19,6 +19,7 @@
 #include "../../park/ParkFile.h"
 #include "../../scenario/Scenario.h"
 #include "../../sim/SimModule.h"
+#include "../ZooModule.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
 #include "ScriptedParkBuilder.h"
@@ -46,6 +47,7 @@ namespace OpenRCT2::Zoo
             bool player{};
             std::optional<bool> earlyCompletion;
             bool breeding{ true }; // false holds every pen's breeding switch off for the whole run
+            std::optional<bool> care; // M11: false skips the daily care pass for the run (D-2119)
         };
 
         // splitmix64: spreads small consecutive seeds over the whole RNG state space.
@@ -126,6 +128,12 @@ namespace OpenRCT2::Zoo
                 const auto n = ParseNumber<uint32_t>(value, max);
                 (key == "foliage" ? out.scenario.foliageItems : out.scenario.ponds) = n.value_or(0);
                 return n ? "" : std::string(key) + " must be 0-" + std::to_string(max);
+            }
+            if (key == "care")
+            {
+                const auto n = ParseNumber<uint32_t>(value, 1);
+                out.care = n.value_or(1) == 1;
+                return n ? "" : "care must be 0 or 1";
             }
             if (key == "parkOpen" || key == "breeding")
             {
@@ -268,6 +276,32 @@ namespace OpenRCT2::Zoo
             bool _previousGoals;
         };
 
+        // Sets the zoo module's care settings for one run (`--set care=0`), then restores them. No zoo module, no-op.
+        class CareSettingsScope
+        {
+        public:
+            CareSettingsScope(Sim::SimModuleRegistry& modules, std::optional<bool> enabled)
+                : _module(dynamic_cast<ZooModule*>(modules.find(ZooModule::kId)))
+            {
+                if (_module == nullptr)
+                    return;
+                _previous = _module->careSettings();
+                if (enabled)
+                    _module->setCareSettings({ .enabled = *enabled });
+            }
+            ~CareSettingsScope()
+            {
+                if (_module != nullptr)
+                    _module->setCareSettings(_previous);
+            }
+            CareSettingsScope(const CareSettingsScope&) = delete;
+            CareSettingsScope& operator=(const CareSettingsScope&) = delete;
+
+        private:
+            ZooModule* _module;
+            ZooModule::CareSettings _previous;
+        };
+
         // Sets the early-completion option for one run (`--set earlyCompletion=1`), then restores it.
         class EarlyCompletionScope
         {
@@ -365,6 +399,7 @@ namespace OpenRCT2::Zoo
             { "donationBoxes", "scripted parks: 1 puts a donation box on every path tile facing a pen (m6 parks)" },
             { "parkOpen", "scripted parks: 0 keeps the park closed to guests (default 1)" },
             { "breeding", "0 switches breeding off in every pen for the whole run (default 1)" },
+            { "care", "0 skips the daily care pass (no illness or injury) for the whole run (default 1)" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
             { "goals", "0: guests never choose a pen to visit and see pens only by chance (default 1)" },
             { "player", "1 plays the park's scripted player (starter scenarios)" },
@@ -401,6 +436,7 @@ namespace OpenRCT2::Zoo
 
         AttractionSettingsScope attractionSettings(context.GetSimModules().attractions(), overrides);
         const EarlyCompletionScope earlyCompletion(overrides.earlyCompletion);
+        const CareSettingsScope careSettings(context.GetSimModules(), overrides.care);
         if (auto error = PreparePark(context, config, overrides.scenario); !error.empty())
             return fail(error);
         // The seed fully determines the run: a loaded park's saved RNG state is overridden.

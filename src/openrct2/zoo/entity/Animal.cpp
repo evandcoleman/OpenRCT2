@@ -422,7 +422,11 @@ namespace OpenRCT2::Zoo
             habitat = DriftToward(habitat, env.habitatTarget, kHabitatDriftPerUpdate);
             social = DriftToward(social, env.socialTarget, kSocialDriftPerUpdate);
         }
-        health = NextHealth(health, fullness, thirst);
+        const auto nextHealth = NextHealth(health, fullness, thirst);
+        // A condition overrides the M4 rule (M11, D-2103); a species without a care block ignores one.
+        health = species.care.has_value() && condition != AnimalCondition::none
+            ? ConditionHealth(*species.care, condition, health, nextHealth)
+            : nextHealth;
         welfare = ComputeWelfare(needs()).welfare;
     }
 
@@ -434,6 +438,7 @@ namespace OpenRCT2::Zoo
         inputs.isHoused = isHoused();
         inputs.isElderly = lifeStage(species) == LifeStage::elder;
         inputs.isExpecting = isPregnant();
+        inputs.condition = condition;
         if (species != nullptr)
         {
             inputs.hungryThreshold = species->getSpecies().hungryThreshold;

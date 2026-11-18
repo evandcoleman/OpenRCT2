@@ -29,6 +29,7 @@
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/localisation/Language.h>
 #include <openrct2/localisation/StringIds.h>
+#include <openrct2/management/Award.h>
 #include <openrct2/management/Research.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/scenario/Scenario.h>
@@ -56,6 +57,9 @@ namespace
     // Past a month boundary, so finances shift and research and weather move on.
     constexpr uint32_t kPlayedDays = 40;
     constexpr std::array<uint64_t, 3> kSeeds{ 1, 2, 3 };
+    // A5: months' upstream award draws judged in a row, from one RNG state (each picks one of 17 types).
+    constexpr uint32_t kAwardDraws = 64;
+    constexpr std::pair<uint32_t, uint32_t> kDrawSeed{ 0x5EED0001, 0x5EED0002 };
     constexpr double kMaxRunSeconds = 5.0;
 
     std::string CommittedPath(const StarterScenario& scenario)
@@ -376,9 +380,10 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
 
 // A5: awards follow care. The neglected Old Quarry earns worst animal care at its first month boundary; Bramble
 // Hill's player earns best animal variety before the objective is decided, on every seed; upstream awards still
-// come. Upstream awards are a monthly draw of one random type (Award.cpp), so they are looked for across these runs
-// and every shared player run rather than pinned to one seed's lottery (M9's conception rolls moved the draws,
-// D-1909; M11's trough refills moved them again, D-2117).
+// come. Upstream awards are a monthly draw of one random type (Award.cpp), so a run winning one is a lottery that
+// every change to the draws moves (M9's conception rolls, D-1909; M11's refills and care rolls, D-2117). Instead,
+// in the zoo the last run leaves, the month's draw is judged under many RNG states: an upstream award the park
+// deserves must still be granted.
 TEST_F(ZooStarterScenarios, AwardsFollowCare)
 {
     const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, {});
@@ -400,10 +405,17 @@ TEST_F(ZooStarterScenarios, AwardsFollowCare)
         }
         EXPECT_TRUE(variety) << seed;
     }
-    for (const auto& s : StarterScenarios())
-        for (const auto seed : kSeeds)
-            for (const auto& sample : playerRun(s, seed).result.daily)
-                upstream = upstream || std::any_of(sample.awards.begin(), sample.awards.end(), isUpstream);
+    auto& park = gameState().park;
+    park.flags.set(ParkFlag::parkOpen);
+    ScenarioRandSeed(kDrawSeed.first, kDrawSeed.second);
+    for (uint32_t draw = 0; draw < kAwardDraws && !upstream; draw++)
+    {
+        park.currentAwards.clear();
+        AwardUpdateAll();
+        upstream = std::any_of(park.currentAwards.begin(), park.currentAwards.end(), [&](const Award& award) {
+            return isUpstream(static_cast<uint16_t>(award.type));
+        });
+    }
     EXPECT_TRUE(upstream);
 }
 

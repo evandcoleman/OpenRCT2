@@ -42,6 +42,13 @@ namespace OpenRCT2::Zoo
     // A bought animal: a young adult (age = maturity) with its placement lifespan. Without a lifecycle only the sex is set.
     void GiveYoungAdultLifecycle(Animal& animal, const std::optional<LifecycleParams>& lifecycle, AnimalSex sex);
 
+    /**
+     * The one way an animal dies (D-1906): a news item `news` naming its species (formatted with the species name),
+     * then removal, which takes any pregnancy with it, counted in lifecycleTotals.deaths. Old age uses
+     * STR_ZOO_NEWS_ANIMAL_DIED; illness its own text (M11).
+     */
+    void RemoveDeadAnimal(GameState_t& gameState, Animal& animal, const AnimalObject* species, StringId news);
+
     struct LifecycleDayResult
     {
         uint32_t births{};

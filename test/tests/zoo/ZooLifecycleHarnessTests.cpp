@@ -368,6 +368,9 @@ protected:
         config.check = true;
         config.overrides = overrides;
         config.overrides.emplace_back("parkOpen", "0");
+        // M9's acceptance measures the lifecycle alone: M11's illness and injury would add deaths and welfare dips
+        // its invariants do not model (D-2119).
+        config.overrides.emplace_back("care", "0");
         config.traceSink = [tracer](GameState_t& gameState) { (*tracer)(gameState); };
 
         auto run = std::make_unique<LifeRun>();
