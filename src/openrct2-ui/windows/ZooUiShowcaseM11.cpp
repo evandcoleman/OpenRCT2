@@ -239,7 +239,19 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
             // ---- set-up ----
 
-            // The first pen with kMinAnimals; a vet hired through the builder, as the player's hire would.
+            // Whether a trough stands on one of `tiles`: the dry-trough step needs one to drain.
+            static bool hasTrough(const std::vector<TileCoordsXY>& tiles)
+            {
+                for (const auto& trough : ZooStateNow().troughLevels)
+                {
+                    if (std::find(tiles.begin(), tiles.end(), trough.tile) != tiles.end())
+                        return true;
+                }
+                return false;
+            }
+
+            // The first pen with kMinAnimals and a trough (the regenerated starter parks have pens without one); a vet
+            // hired through the builder, as the player's hire would.
             void setUp()
             {
                 for (const auto& enclosure : ZooStateNow().enclosures.all())
@@ -250,7 +262,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         if (animal->enclosure == enclosure.id)
                             residents.push_back(animal->id);
                     }
-                    if (residents.size() >= kMinAnimals)
+                    if (residents.size() >= kMinAnimals && hasTrough(enclosure.tiles))
                     {
                         _pen = enclosure.id;
                         _penTiles = enclosure.tiles;
@@ -261,7 +273,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 }
                 if (_pen.IsNull())
                 {
-                    violation("set-up", "no pen with " + std::to_string(kMinAnimals) + " animals");
+                    violation("set-up", "no pen with " + std::to_string(kMinAnimals) + " animals and a trough");
                     finish();
                     return;
                 }

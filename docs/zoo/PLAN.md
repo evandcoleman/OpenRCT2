@@ -559,7 +559,7 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - No scenario still ends with an empty zoo by year 3.
 
 ### M13 — UI loose ends (done, 2026-11-18)
-- **Status:** done. Decisions D-2301..D-2320; plan `docs/plans/2026-11-18-zoo-m13.md`; screenshots `docs/zoo/screenshots/m13-*.png` and the gate frame sheet; audit in `docs/zoo/audit/`. The park gate is the pen gate door (D-2301). Viewport misses went to M15 (`m15-backlog.json`); the M11 walk is stale against the M12 park (BLOCKERS).
+- **Status:** done. Decisions D-2301..D-2320; plan `docs/plans/2026-11-18-zoo-m13.md`; screenshots `docs/zoo/screenshots/m13-*.png` and the gate frame sheet; audit in `docs/zoo/audit/`. The park gate is the pen gate door (D-2301). Viewport misses went to M15 (`m15-backlog.json`).
 - **Scope:**
   - The park gate animates.
   - The staff window shows zoo task names (feeding, cleaning, recapturing, treating) instead of "Walking".

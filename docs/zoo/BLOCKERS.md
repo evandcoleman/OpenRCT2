@@ -97,6 +97,5 @@ Measured on `docs/zoo/screenshots/rct2-m5-*.png` and `rct2-overview.png` (native
 
 ## M13 deferrals (2026-11-18)
 
-- **M11 walk is stale against the M12 Duckweed Common.** After D-2318 the escape stage works, but `enclosure-dry` fails ("no trough in the pen") because the regenerated pen has no trough for the tour to drain. The walk exits 2 on open and RCT2 graphics. Its screenshots in `docs/zoo/screenshots/m11-*.png` are from before M12 and stay as they are. Fix: have the walk pick a pen that has a trough, or place one. The audit still counts what m11 drew before it stopped.
 - **Viewport sprites are not covered in open mode (B-001, M15).** 2,082 g1 sprites the world paints are blank without RCT2 data; they are listed with counts and contexts in `docs/zoo/audit/m15-backlog.json`. The M13 acceptance covers widgets only, as PLAN §6 M13 words it.
 - **The installed language file goes stale.** `build/data` points at `build/install/share/openrct2`, a copy made by `ninja install`. A change to `data/language/*.txt` is invisible to the binary until that copy is refreshed (BUILD.md §4). It showed as "(undefined string)" in the M13 staff stills.
