@@ -2171,3 +2171,17 @@ recommended choice; D-2506 onward are the implementer's.
   face up to the kTunnels height. Rock uses only palette ramp 17 (214-225): nearest-colour picks had pulled in the
   green and teal ramps. The 76 edge masks (28883-28958) are dithered bands within 8 world units of their edge,
   palette 255 (the masked draw ANDs it with the pattern), raw images.
+- **D-2512 (2026-11-18): Open water: a blend-table mask and a palette-animated overlay.** SPR_WATER_MASK
+  (5048-5052) is drawn blended through `paletteWater`, so each screen pixel becomes
+  `table[(mask index - 1) * 256 + screen index]` of OpenRCT2's own water blend table
+  (resources/palettes/map_base/palette_map_water.png, 5 rows): mask pixels must be indices 1..5, which pick the
+  depth of teal. The first cut used index 21, read past the table and drew the ponds dark brown; the guard
+  `test_water_masks_index_rows_of_the_engine_water_blend_table` (failed first) reads the row count from that file.
+  The mask is mostly row 3 with a sparse scatter of rows 2 and 4. SPR_WATER_OVERLAY (5053-5057) draws short
+  ripples in the wave (230-234) and sparkle (235-239) entries that `UpdatePaletteEffects` rotates every frame from
+  the g2 and water-object palettes, both available in open mode: that rotation is the motion, the overlay itself
+  never moves. Offsets 1..4 are the half of a three-corner-up tile toward its low corner (Byte97B740).
+  `tools/zoo-art/water_trace.py` traces a run of consecutive captures (the m13 gate frames, 2 ticks apart): it fails
+  on a frame with under 200 water pixels, ripples changing place between frames (over 10%), or wave colours
+  changing in under half the frame pairs. The baseline frames fail it (0 water pixels in all 40); the regenerated
+  set passes (404 ripple pixels in every frame, none changing place, colours moving in 23 of 39 pairs).

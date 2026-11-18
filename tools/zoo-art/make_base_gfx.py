@@ -14,7 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import edges, path, peeps, sheets, terrain, ui_gfx  # noqa: E402
+from base_gfx import edges, path, peeps, sheets, terrain, ui_gfx, water  # noqa: E402
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
 # (first entry, end, g1 index of the first entry) per run of entries.
@@ -100,6 +100,20 @@ def edge_ranges():
     return out
 
 
+WATER_MASK, WATER_OVERLAY, WATER_OFFSETS = 5048, 5053, 5   # Paint.Surface.h SPR_WATER_MASK / SPR_WATER_OVERLAY
+
+
+def build_water():
+    named = {f"water.mask.{o}": water.render_mask(o) for o in range(WATER_OFFSETS)}
+    named.update({f"water.overlay.{o}": water.render_overlay(o) for o in range(WATER_OFFSETS)})
+    return named
+
+
+def water_ranges():
+    return [{"start": WATER_MASK, "sprites": [f"water.mask.{o}" for o in range(WATER_OFFSETS)]},
+            {"start": WATER_OVERLAY, "sprites": [f"water.overlay.{o}" for o in range(WATER_OFFSETS)]}]
+
+
 def build_masks():
     return {f"mask.{edge}.{offset}": edges.render_mask(edge, offset)
             for edge in edges.MASK_BASES for offset in range(terrain.IMAGES_PER_ENTRY)}
@@ -146,6 +160,7 @@ def main():
     terrain_named, entry_sprites = build_terrain()
     terrain_named.update(build_blank_tile())
     terrain_named.update(build_surface_icons())
+    terrain_named.update(build_water())
     ui_named, ui_ranges = ui_gfx.build()
     records = {}
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
@@ -154,7 +169,7 @@ def main():
         records.update(sheets.pack(named, out, filename))
     records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))
 
-    g1 = surface_ranges(entry_sprites) + edge_ranges() + mask_ranges()
+    g1 = surface_ranges(entry_sprites) + edge_ranges() + mask_ranges() + water_ranges()
     g1.append({"start": BLANK_TILE, "sprites": ["blank.tile"]})
     g1.append({"start": GUEST_FIRST,
                "sprites": peep_sequence("guest", GUEST_FIRST, GUEST_LAST, GUEST_WALKING, GUEST_HANGING)})

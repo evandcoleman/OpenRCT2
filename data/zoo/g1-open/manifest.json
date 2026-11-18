@@ -8428,6 +8428,96 @@
    "srcHeight": 48,
    "x": -32,
    "y": -16
+  },
+  "water.mask.0": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 349,
+   "srcY": 1519,
+   "srcWidth": 63,
+   "srcHeight": 32,
+   "x": -32,
+   "y": 0
+  },
+  "water.mask.1": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 413,
+   "srcY": 1519,
+   "srcWidth": 32,
+   "srcHeight": 32,
+   "x": -32,
+   "y": 0
+  },
+  "water.mask.2": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 446,
+   "srcY": 1519,
+   "srcWidth": 31,
+   "srcHeight": 32,
+   "x": 0,
+   "y": 0
+  },
+  "water.mask.3": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 478,
+   "srcY": 1519,
+   "srcWidth": 63,
+   "srcHeight": 16,
+   "x": -32,
+   "y": 0
+  },
+  "water.mask.4": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 542,
+   "srcY": 1519,
+   "srcWidth": 63,
+   "srcHeight": 16,
+   "x": -32,
+   "y": 16
+  },
+  "water.overlay.0": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 606,
+   "srcY": 1519,
+   "srcWidth": 51,
+   "srcHeight": 31,
+   "x": -24,
+   "y": 0
+  },
+  "water.overlay.1": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 658,
+   "srcY": 1519,
+   "srcWidth": 24,
+   "srcHeight": 28,
+   "x": -24,
+   "y": 3
+  },
+  "water.overlay.2": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 683,
+   "srcY": 1519,
+   "srcWidth": 27,
+   "srcHeight": 28,
+   "x": 0,
+   "y": 0
+  },
+  "water.overlay.3": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 711,
+   "srcY": 1519,
+   "srcWidth": 47,
+   "srcHeight": 16,
+   "x": -24,
+   "y": 0
+  },
+  "water.overlay.4": {
+   "sheet": "sheets/terrain.png",
+   "srcX": 759,
+   "srcY": 1519,
+   "srcWidth": 51,
+   "srcHeight": 15,
+   "x": -24,
+   "y": 16
   }
  },
  "g1": [
@@ -9172,6 +9262,26 @@
     null,
     "mask.TL.17",
     "mask.TL.18"
+   ]
+  },
+  {
+   "start": 5048,
+   "sprites": [
+    "water.mask.0",
+    "water.mask.1",
+    "water.mask.2",
+    "water.mask.3",
+    "water.mask.4"
+   ]
+  },
+  {
+   "start": 5053,
+   "sprites": [
+    "water.overlay.0",
+    "water.overlay.1",
+    "water.overlay.2",
+    "water.overlay.3",
+    "water.overlay.4"
    ]
   },
   {

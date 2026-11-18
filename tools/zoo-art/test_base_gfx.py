@@ -71,6 +71,7 @@ if __name__ == "__main__":
 # --- Terrain ground truth (M15 step 3). Tables are parsed from the engine, not taken from the generator. ----------
 import g1_open  # noqa: E402
 import art_guards  # noqa: E402
+import zoo_common  # noqa: E402
 import zoo_palette  # noqa: E402
 
 SURFACE_CPP = os.path.join(ROOT, "src", "openrct2", "paint", "tile_element", "Paint.Surface.cpp")
@@ -372,3 +373,54 @@ class EdgeTests(unittest.TestCase):
                     wx, wy = surface_world_xy(corners[offset], levels[offset], sx + 0.5, sy + 0.5)
                     distance = abs(wx - ex1) if ex1 == ex2 else abs(wy - ey1)
                     self.assertLessEqual(distance, MASK_BAND + 1.0, label)
+
+
+# --- Water (M15 step 5) -------------------------------------------------------------------------------------------
+WATER_MASK, WATER_OVERLAY = 5048, 5053          # Paint.Surface.h
+WATER_BLEND_TABLE = os.path.join(ROOT, "resources", "palettes", "map_base", "palette_map_water.png")
+WATER_ANIMATED = set(range(230, 240))           # PaletteIndex waterWaves0.. / waterSparkles0.. (rotated per frame)
+
+
+def water_shape(offset):
+    """The water's footprint per image offset (Paint.Surface.cpp Byte97B740): the tile, or the low-corner half of
+    a three-corners-up tile."""
+    tri = {1: ((0, 0), (32, 32), (32, 0)), 2: ((0, 0), (32, 32), (0, 32)), 3: ((0, 32), (32, 0), (0, 0)),
+           4: ((0, 32), (32, 0), (32, 32))}
+    if offset == 0:
+        return footprint((0, 0, 0, 0))
+    return polygon_pixels([project(x, y, 0) for x, y in tri[offset]])
+
+
+class WaterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.gfx = g1_open.default_set()
+        palette = zoo_palette.standard_palette()
+        cls.index_of = {rgb: i for i, rgb in enumerate(palette)}
+
+    def test_water_masks_cover_their_shape_exactly(self):
+        for offset in range(5):
+            got = set(self.gfx.g1_pixels(WATER_MASK + offset))
+            want = water_shape(offset)
+            self.assertEqual((sorted(got - want)[:4], sorted(want - got)[:4]), ([], []), "mask %d" % offset)
+
+    def test_water_masks_index_rows_of_the_engine_water_blend_table(self):
+        # The mask is drawn blended through paletteWater: the result is table[(src - 1) * 256 + dst], so every
+        # mask index must name one of the table's rows (resources/palettes/map_base/palette_map_water.png).
+        _, table_rows, _, _ = zoo_common.read_png_indexed(WATER_BLEND_TABLE)
+        valid = set(range(1, table_rows + 1))
+        for offset in range(5):
+            indices = {self.index_of[rgba[:3]] for rgba in self.gfx.g1_pixels(WATER_MASK + offset).values()}
+            self.assertEqual(indices - valid, set(), "mask %d" % offset)
+
+    def test_water_overlays_animate_and_stay_inside_the_water(self):
+        for offset in range(5):
+            pixels = self.gfx.g1_pixels(WATER_OVERLAY + offset)
+            shape = water_shape(offset)
+            label = "overlay %d" % offset
+            self.assertEqual(set(pixels) - shape, set(), label)
+            indices = [self.index_of[rgba[:3]] for rgba in pixels.values()]
+            self.assertEqual(set(indices) - WATER_ANIMATED, set(), label)
+            share = len(pixels) / len(shape)
+            self.assertTrue(0.08 <= share <= 0.35, "%s covers %.2f of the water" % (label, share))
+            self.assertTrue(set(indices) & set(range(230, 235)) and set(indices) & set(range(235, 240)), label)

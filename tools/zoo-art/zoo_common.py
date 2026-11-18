@@ -83,8 +83,8 @@ def footprint_corners_px(anchor_px, anchor_world_centered, tiles=(1, 1)):
 
 # ---- minimal PNG (8-bit RGBA, non-interlaced) -------------------------------------------------
 
-def read_png(path):
-    """Return (width, height, rows) where rows is a list of bytearrays of RGBA, 4 bytes per pixel."""
+def _png_lines(path):
+    """Decode a PNG to (width, height, bytes per pixel, unfiltered lines, palette, tRNS alphas)."""
     with open(path, "rb") as fh:
         data = fh.read()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
@@ -135,6 +135,15 @@ def read_png(path):
         elif ft != 0:
             raise ValueError(f"{path}: bad filter {ft}")
         prev = line
+        rows.append(line)
+    return w, h, bpp, rows, palette, alphas
+
+
+def read_png(path):
+    """Return (width, height, rows) where rows is a list of bytearrays of RGBA, 4 bytes per pixel."""
+    w, h, bpp, lines, palette, alphas = _png_lines(path)
+    rows = []
+    for line in lines:
         if bpp == 1:  # palette (game screenshots): index -> RGBA, alpha from tRNS
             rows.append(bytearray(b"".join(
                 palette[i][:3] + (bytes((alphas[i],)) if i < len(alphas) else b"\xff") for i in line)))
@@ -147,6 +156,14 @@ def read_png(path):
         else:
             rows.append(line)
     return w, h, rows
+
+
+def read_png_indexed(path):
+    """A paletted PNG (game screenshots) as (width, height, rows of palette indices, [(r, g, b)] * entries)."""
+    w, h, bpp, lines, palette, _ = _png_lines(path)
+    if bpp != 1:
+        raise ValueError(f"{path}: not a paletted PNG")
+    return w, h, lines, [tuple(entry[:3]) for entry in palette]
 
 
 def write_png(path, width, height, rows):
