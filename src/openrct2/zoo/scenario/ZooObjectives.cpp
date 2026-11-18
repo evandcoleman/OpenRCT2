@@ -13,6 +13,7 @@
 #include "../../entity/EntityList.h"
 #include "../../localisation/Formatter.h"
 #include "../../localisation/StringIds.h"
+#include "../ZooState.h"
 #include "../entity/Animal.h"
 
 #include <algorithm>
@@ -22,7 +23,7 @@ namespace OpenRCT2::Zoo
 {
     namespace
     {
-        constexpr uint8_t kMaxKind = static_cast<uint8_t>(ZooObjectiveKind::avgWelfareBy);
+        constexpr uint8_t kMaxKind = static_cast<uint8_t>(ZooObjectiveKind::birthsBy);
         constexpr uint32_t kMaxWelfare = 255;
         constexpr uint32_t kPercent = 100;
         constexpr uint64_t kPerMille = 1000;
@@ -46,6 +47,8 @@ namespace OpenRCT2::Zoo
                 return "speciesCount";
             case ZooObjectiveKind::avgWelfareBy:
                 return "avgWelfareBy";
+            case ZooObjectiveKind::birthsBy:
+                return "birthsBy";
             case ZooObjectiveKind::none:
             default:
                 return "none";
@@ -73,9 +76,11 @@ namespace OpenRCT2::Zoo
                                  objective.moduleArg() };
     }
 
-    ZooObjectiveFacts CollectZooObjectiveFacts(const GameState_t&)
+    ZooObjectiveFacts CollectZooObjectiveFacts(const GameState_t& gameState)
     {
         ZooObjectiveFacts facts;
+        // Read only: getOrCreate creates the state only for a park that has none, which has had no births.
+        facts.births = GetZooState(const_cast<GameState_t&>(gameState)).lifecycleTotals.births;
         std::vector<ObjectEntryIndex> species;
         for (const auto* animal : EntityList<Animal>())
         {
@@ -103,6 +108,8 @@ namespace OpenRCT2::Zoo
                 // mean >= welfare, in integers: sum >= welfare * animals.
                 return facts.housedAnimals >= spec.target && facts.animals > 0
                     && facts.welfareSum >= uint64_t{ spec.welfare } * facts.animals;
+            case ZooObjectiveKind::birthsBy:
+                return facts.births >= spec.target && facts.housedAnimals >= spec.welfare;
             case ZooObjectiveKind::none:
             default:
                 return false;
@@ -125,6 +132,8 @@ namespace OpenRCT2::Zoo
                 const auto welfare = PerMille(facts.welfareSum, uint64_t{ spec.welfare } * facts.animals);
                 return std::min(PerMille(facts.housedAnimals, spec.target), welfare);
             }
+            case ZooObjectiveKind::birthsBy:
+                return std::min(PerMille(facts.births, spec.target), PerMille(facts.housedAnimals, spec.welfare));
             case ZooObjectiveKind::none:
             default:
                 return 0;
@@ -170,6 +179,12 @@ namespace OpenRCT2::Zoo
                 ft.Add<int32_t>(static_cast<int32_t>((spec->welfare * kPercent + kMaxWelfare / 2) / kMaxWelfare));
                 ft.Add<int16_t>(deadline);
                 return true;
+            case ZooObjectiveKind::birthsBy:
+                ft.Add<StringId>(STR_ZOO_OBJECTIVE_BIRTHS_BY);
+                ft.Add<int32_t>(spec->target);
+                ft.Add<int32_t>(spec->welfare);
+                ft.Add<int16_t>(deadline);
+                return true;
             case ZooObjectiveKind::none:
             default:
                 return false;
@@ -190,6 +205,11 @@ namespace OpenRCT2::Zoo
         const Sim::ObjectiveArgSpec species{
             STR_ZOO_OBJECTIVE_ARG_SPECIES, ObjectiveField::numGuests, ObjectiveArgDisplay::count, 1, kMaxSpeciesTarget, 1
         };
+        const Sim::ObjectiveArgSpec births{
+            STR_ZOO_OBJECTIVE_ARG_BIRTHS, ObjectiveField::numGuests, ObjectiveArgDisplay::count, 1, kMaxAnimalsTarget, 1
+        };
+        const Sim::ObjectiveArgSpec housed{ STR_ZOO_OBJECTIVE_ARG_HOUSED, ObjectiveField::moduleArg,
+                                            ObjectiveArgDisplay::count, 0, static_cast<int32_t>(kMaxWelfare), 1 };
         const Sim::ObjectiveArgSpec year{ STR_ZOO_OBJECTIVE_ARG_DATE, ObjectiveField::year, ObjectiveArgDisplay::date, 1,
                                           kMaxYear, 1 };
         const Sim::ObjectiveArgSpec welfare{ STR_ZOO_OBJECTIVE_ARG_WELFARE,
@@ -205,6 +225,8 @@ namespace OpenRCT2::Zoo
               { species, year } },
             { STR_ZOO_OBJECTIVE_DROPDOWN_WELFARE_BY, MakeZooObjective({ ZooObjectiveKind::avgWelfareBy, 3, 10, 160 }),
               { animals, year, welfare } },
+            { STR_ZOO_OBJECTIVE_DROPDOWN_BIRTHS_BY, MakeZooObjective({ ZooObjectiveKind::birthsBy, 3, 10, 10 }),
+              { births, year, housed } },
         };
     }
 } // namespace OpenRCT2::Zoo

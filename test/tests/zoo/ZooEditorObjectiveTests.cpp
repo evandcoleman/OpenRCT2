@@ -71,9 +71,9 @@ TEST_F(ZooEditorObjective, OptionsDescribeEachKind)
     seed();
     BuildThreeSpeciesPark(gameState(), *context);
     const auto options = context->GetSimModules().objectiveOptions(gameState());
-    ASSERT_EQ(options.size(), 3u);
+    ASSERT_EQ(options.size(), 4u);
     const ZooObjectiveKind kinds[] = { ZooObjectiveKind::animalsBy, ZooObjectiveKind::speciesCount,
-                                       ZooObjectiveKind::avgWelfareBy };
+                                       ZooObjectiveKind::avgWelfareBy, ZooObjectiveKind::birthsBy };
     for (size_t i = 0; i < options.size(); i++)
     {
         const auto& option = options[i];
@@ -99,8 +99,16 @@ TEST_F(ZooEditorObjective, OptionsDescribeEachKind)
         EXPECT_EQ(target->min, 1);
         EXPECT_EQ(target->max, kinds[i] == ZooObjectiveKind::speciesCount ? 32 : 500);
         const auto* welfare = ArgFor(option, ObjectiveField::moduleArg);
-        EXPECT_EQ(welfare != nullptr, kinds[i] == ZooObjectiveKind::avgWelfareBy);
-        if (welfare != nullptr)
+        EXPECT_EQ(welfare != nullptr, kinds[i] == ZooObjectiveKind::avgWelfareBy || kinds[i] == ZooObjectiveKind::birthsBy);
+        if (welfare != nullptr && kinds[i] == ZooObjectiveKind::birthsBy)
+        {
+            // M12 (D-2204): the births kind's argument is a housed-animals floor, counted, not a percentage.
+            EXPECT_EQ(welfare->min, 0);
+            EXPECT_EQ(welfare->max, 255);
+            EXPECT_EQ(welfare->step, 1);
+            EXPECT_EQ(welfare->display, ObjectiveArgDisplay::count);
+        }
+        else if (welfare != nullptr)
         {
             EXPECT_EQ(welfare->min, 0);
             EXPECT_EQ(welfare->max, 255);
@@ -143,7 +151,7 @@ TEST_F(ZooEditorObjective, EditedObjectiveSavesAndChecks)
     seed();
     BuildThreeSpeciesPark(gameState(), *context);
     const auto options = context->GetSimModules().objectiveOptions(gameState());
-    ASSERT_EQ(options.size(), 3u);
+    ASSERT_EQ(options.size(), 4u);
     const auto& species = options[1];
     auto& objective = gameState().scenarioOptions.objective;
     objective = species.initial;

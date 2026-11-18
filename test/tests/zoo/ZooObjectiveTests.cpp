@@ -9,6 +9,7 @@
 
 // The zoo's scenario objectives (D-1707) on the module objective seam (D-1706).
 
+#include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
 #include <openrct2/Context.h>
@@ -23,6 +24,8 @@
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/scenario/StarterScenarios.h>
 #include <openrct2/zoo/scenario/ZooObjectives.h>
 
 using namespace OpenRCT2;
@@ -40,13 +43,21 @@ namespace
     {
         return ZooObjectiveFacts{ animals, housed, species, welfareSum };
     }
+
+    ZooObjectiveFacts birthFacts(uint32_t animals, uint32_t housed, uint32_t births)
+    {
+        auto out = facts(animals, housed, 1, 0);
+        out.births = births;
+        return out;
+    }
 } // namespace
 
 TEST(ZooObjectiveSpecs, RoundTripThroughTheModuleObjective)
 {
     for (const auto& spec : { ZooObjectiveSpec{ ZooObjectiveKind::animalsBy, 1, 12, 0 },
                               ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 3, 4, 0 },
-                              ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 5, 30, kWelfare70 } })
+                              ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 5, 30, kWelfare70 },
+                              ZooObjectiveSpec{ ZooObjectiveKind::birthsBy, 3, 24, 18 } })
     {
         const auto objective = MakeZooObjective(spec);
         EXPECT_EQ(objective.Type, ObjectiveType::module);
@@ -60,7 +71,7 @@ TEST(ZooObjectiveSpecs, OtherObjectivesAreNotTheZoos)
     guests.Type = ObjectiveType::guestsBy;
     EXPECT_FALSE(ZooObjectiveFromObjective(guests).has_value());
 
-    for (uint8_t kind : { 0, 4, 200 })
+    for (uint8_t kind : { 0, 5, 200 })
     {
         Objective unknown{};
         unknown.Type = ObjectiveType::module;
@@ -90,6 +101,20 @@ TEST(ZooObjectiveRules, AverageWelfareCountsEscapedAnimalsAsZero)
     EXPECT_FALSE(IsZooObjectiveMet(welfare, facts(1, 1, 1, 255))) << "too few animals";
     EXPECT_FALSE(IsZooObjectiveMet(ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, kYear, 0, 0 }, facts(0, 0, 0, 0)))
         << "an empty zoo has no average";
+}
+
+// M12 (D-2204): births since the scenario started, with at least the argument's number of animals in enclosures.
+TEST(ZooObjectiveRules, BirthsByNeedsHousedArgument)
+{
+    const ZooObjectiveSpec births{ ZooObjectiveKind::birthsBy, kYear, 24, 18 };
+    EXPECT_TRUE(IsZooObjectiveMet(births, birthFacts(20, 18, 24)));
+    EXPECT_FALSE(IsZooObjectiveMet(births, birthFacts(20, 17, 30))) << "too few housed";
+    EXPECT_FALSE(IsZooObjectiveMet(births, birthFacts(20, 20, 23))) << "too few births";
+    EXPECT_TRUE(IsZooObjectiveMet(ZooObjectiveSpec{ ZooObjectiveKind::birthsBy, kYear, 2, 0 }, birthFacts(0, 0, 2)))
+        << "no housed floor";
+    EXPECT_EQ(ZooObjectiveProgress(births, birthFacts(20, 9, 24)), 500u) << "9 of 18 housed";
+    EXPECT_EQ(ZooObjectiveProgress(births, birthFacts(20, 18, 6)), 250u) << "6 of 24 births";
+    EXPECT_EQ(ZooObjectiveKindName(ZooObjectiveKind::birthsBy), "birthsBy");
 }
 
 // M12 (D-2202): how far a run got towards its objective, per mille, capped at 1000; for the difficulty curve (B4).
@@ -132,6 +157,17 @@ TEST(ZooObjectiveTiming, EarlyCompletionSucceedsAsSoonAsMetButFailsOnlyAtTheDead
     EXPECT_EQ(EvaluateZooObjective(spec, facts(2, 2, 2, 0), 1, true), ObjectiveStatus::success);
     EXPECT_EQ(EvaluateZooObjective(spec, facts(2, 2, 1, 0), 1, true), ObjectiveStatus::undecided);
     EXPECT_EQ(EvaluateZooObjective(spec, facts(2, 2, 1, 0), kDeadline, true), ObjectiveStatus::failure);
+}
+
+TEST(ZooObjectiveTiming, BirthsByDecidedAtDeadline)
+{
+    const ZooObjectiveSpec spec{ ZooObjectiveKind::birthsBy, kYear, 4, 2 };
+    const auto met = birthFacts(3, 3, 4);
+    const auto unmet = birthFacts(3, 3, 3);
+    EXPECT_EQ(EvaluateZooObjective(spec, met, kDeadline - 1, false), ObjectiveStatus::undecided);
+    EXPECT_EQ(EvaluateZooObjective(spec, met, kDeadline, false), ObjectiveStatus::success);
+    EXPECT_EQ(EvaluateZooObjective(spec, unmet, kDeadline, false), ObjectiveStatus::failure);
+    EXPECT_EQ(EvaluateZooObjective(spec, met, 1, true), ObjectiveStatus::success);
 }
 
 class ZooObjective : public ZooTestFixture
@@ -189,6 +225,17 @@ TEST_F(ZooObjective, FactsComeFromTheAnimals)
     EXPECT_EQ(escaped.welfareSum, 400u);
 }
 
+// M12 (D-2204): births are the zoo's lifecycle births; a starter scenario starts with none.
+TEST_F(ZooObjective, BirthsByCountsFromScenarioStart)
+{
+    const auto& scenario = StarterScenarios().front();
+    ASSERT_TRUE(context->LoadParkFromFile(
+        std::string(ZOO_SOURCE_DATA_DIR) + "/scenarios/" + std::string(scenario.id) + ".park", false, true));
+    EXPECT_EQ(CollectZooObjectiveFacts(gameState()).births, 0u);
+    GetZooState(gameState()).lifecycleTotals.births = 7;
+    EXPECT_EQ(CollectZooObjectiveFacts(gameState()).births, 7u);
+}
+
 TEST_F(ZooObjective, MetObjectiveCompletesTheScenarioAtTheDeadline)
 {
     buildPark();
@@ -237,4 +284,7 @@ TEST_F(ZooObjective, DescribedInWords)
     EXPECT_NE(welfare.find("at least 30 animals"), std::string::npos) << welfare;
     EXPECT_NE(welfare.find("at least 70%"), std::string::npos) << welfare;
     EXPECT_NE(welfare.find("October"), std::string::npos) << welfare;
+    const auto births = describe({ ZooObjectiveKind::birthsBy, kYear, 24, 18 });
+    EXPECT_NE(births.find("at least 24 animals born"), std::string::npos) << births;
+    EXPECT_NE(births.find("at least 18 animals living in enclosures"), std::string::npos) << births;
 }

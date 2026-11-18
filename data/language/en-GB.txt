@@ -4031,3 +4031,7 @@ STR_7664    :Vets
 STR_7665    :Vet
 STR_7666    :Hire new vet
 STR_7667    :Your escaped {STRINGID} has been taken to a sanctuary
+STR_7668    :To have at least {COMMA32} animals born in your zoo, with at least {COMMA32} animals living in enclosures, at the end of {MONTHYEAR_SENTENCE}
+STR_7669    :Births and animals at a given date
+STR_7670    :{WINDOW_COLOUR_2}Number of births:
+STR_7671    :{WINDOW_COLOUR_2}Animals in enclosures:

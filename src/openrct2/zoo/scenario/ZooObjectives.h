@@ -41,6 +41,9 @@ namespace OpenRCT2::Zoo
         // At least `target` animals living in enclosures, and mean welfare over every animal at least
         // `welfare` (escaped animals count as 0).
         avgWelfareBy = 3,
+        // M12 (D-2204): at least `target` animals born in the zoo, with at least `housed` (the argument byte, 0-255)
+        // animals living in enclosures.
+        birthsBy = 4,
     };
 
     struct ZooObjectiveSpec
@@ -48,7 +51,7 @@ namespace OpenRCT2::Zoo
         ZooObjectiveKind kind{};
         uint8_t year{};
         uint16_t target{};
-        uint8_t welfare{}; // avgWelfareBy only, 0-255
+        uint8_t welfare{}; // avgWelfareBy: mean welfare, 0-255; birthsBy: housed animals, 0-255
 
         bool operator==(const ZooObjectiveSpec&) const = default;
     };
@@ -61,6 +64,8 @@ namespace OpenRCT2::Zoo
         uint32_t speciesHoused{};
         // Housed animals' welfare; escaped ones add 0.
         uint64_t welfareSum{};
+        // M12: animals born in the zoo (ZooState::lifecycleTotals.births).
+        uint32_t births{};
 
         bool operator==(const ZooObjectiveFacts&) const = default;
     };
@@ -87,7 +92,7 @@ namespace OpenRCT2::Zoo
     // Adds the objective's description string and its arguments; false when it is not the zoo's.
     bool FormatZooObjective(const Scenario::Objective& objective, Formatter& ft);
 
-    // The scenario editor's options for the three kinds (D-1809): animals 1-500, species 1-32, years 1-25 and
-    // welfare 0-255 in steps of 8.
+    // The scenario editor's options for the four kinds (D-1809, M12 D-2204): animals and births 1-500, species 1-32,
+    // years 1-25, welfare 0-255 in steps of 8 and the births kind's housed floor 0-255.
     [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> ZooObjectiveOptions();
 } // namespace OpenRCT2::Zoo
