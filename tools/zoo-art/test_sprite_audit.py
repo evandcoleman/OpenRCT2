@@ -95,5 +95,96 @@ class GateTests(unittest.TestCase):
             self.assertEqual(self.run_main([miss(7)], ("--allowlist", allow)), 0)
 
 
+ZOO = ("m11-pen", "gate-01")
+UPSTREAM = ("m8-everything-main", "m8-title-toolbox")
+
+
+def write_manifest(tmp, sprites, g1, objdata=None, sheet_rows=None):
+    """A g1-open manifest whose one sheet is 4x2 RGBA: row 0 opaque, row 1 transparent."""
+    import zoo_common
+    os.makedirs(os.path.join(tmp, "sheets"), exist_ok=True)
+    rows = sheet_rows or [bytes([9, 9, 9, 255] * 4), bytes([0, 0, 0, 0] * 4)]
+    zoo_common.write_png(os.path.join(tmp, "sheets", "s.png"), 4, len(rows), rows)
+    records = {name: {"sheet": "sheets/s.png", "srcX": 0, "srcY": y, "srcWidth": 4, "srcHeight": 1, "x": 0, "y": 0}
+               for name, y in sprites.items()}
+    with open(os.path.join(tmp, "manifest.json"), "w") as handle:
+        json.dump({"version": 1, "sprites": records, "g1": g1, "objdata": objdata or {}}, handle)
+
+
+class WorldTests(unittest.TestCase):
+    """--world-strict (M15, D-2501): every viewport or load miss a zoo walk reaches."""
+
+    def test_load_rows_without_contexts_take_the_contexts_of_an_all_zoo_report(self):
+        merged = sprite_audit.merge_reports([report([miss(2086, "load", contexts=())], contexts=ZOO)])
+        self.assertEqual(merged["missing"][0]["contexts"], sorted(ZOO))
+
+    def test_load_rows_of_a_report_with_upstream_walks_stay_unattributed(self):
+        merged = sprite_audit.merge_reports([report([miss(2086, "load", contexts=())], contexts=ZOO + UPSTREAM)])
+        self.assertEqual(merged["missing"][0]["contexts"], [sprite_audit.UNATTRIBUTED])
+        self.assertEqual(sprite_audit.world_misses(merged), [])
+
+    def test_world_misses_keep_zoo_viewport_and_load_rows_only(self):
+        merged = sprite_audit.merge_reports([report([
+            miss(5048, "viewport", contexts=("m8-zoo-main",)),
+            miss(14000, "viewport", contexts=UPSTREAM),
+            miss(3, "load", kind="objdata", file="PKENT1.DAT", contexts=("m10-pen-z0",)),
+            miss(7, "widget", contexts=ZOO),
+        ], contexts=ZOO + UPSTREAM + ("m8-zoo-main", "m10-pen-z0"))])
+        self.assertEqual(sorted((r["surface"], r["index"]) for r in sprite_audit.world_misses(merged)),
+                         [("load", 3), ("viewport", 5048)])
+
+    def test_out_of_scope_ranges_and_files_are_filtered(self):
+        merged = sprite_audit.merge_reports([report([
+            miss(11500, "load", contexts=ZOO), miss(11600, "load", contexts=ZOO),
+            miss(0, "load", kind="objdata", file="BURGB.DAT", contexts=ZOO),
+            miss(1, "load", kind="objdata", file="WFW1.DAT", contexts=ZOO)], contexts=ZOO)])
+        scope = [{"g1": [11441, 11550], "reason": "r", "evidence": "e"},
+                 {"objdata": "BURGB.DAT", "reason": "r", "evidence": "e"}]
+        self.assertEqual([(r["kind"], r["index"]) for r in sprite_audit.world_misses(merged, scope)],
+                         [("g1", 11600), ("objdata", 1)])
+
+    def test_out_of_scope_entries_need_a_reason_and_evidence(self):
+        with self.assertRaises(ValueError):
+            sprite_audit.validate_out_of_scope([{"g1": [1, 2], "reason": "r"}])
+
+    def test_blank_slots_are_covered_slots_whose_sheet_rect_is_fully_transparent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_manifest(tmp, {"solid": 0, "empty": 1},
+                           [{"start": 10, "sprites": ["solid", "empty", None]}],
+                           {"F.DAT": [{"start": 4, "sprites": ["empty"]}]})
+            self.assertEqual(sprite_audit.blank_slots(tmp), [("g1", "", 11), ("objdata", "F.DAT", 4)])
+
+    def test_buckets_name_the_art_a_row_needs(self):
+        self.assertEqual(sprite_audit.bucket_of(miss(2100, "load")), "terrain.sand")
+        self.assertEqual(sprite_audit.bucket_of(miss(0, "load", kind="objdata", file="PKENT1.DAT")), "objdata.PKENT1")
+        self.assertEqual(sprite_audit.bucket_of(miss(99999, "load")), "g1.other")
+
+    def run_world(self, missing, contexts, extra=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "r.json")
+            with open(path, "w") as handle:
+                json.dump(report(missing, contexts=contexts), handle)
+            write_manifest(tmp, {"solid": 0}, [{"start": 1, "sprites": ["solid"]}])
+            scope = os.path.join(tmp, "scope.json")
+            with open(scope, "w") as handle:
+                json.dump([], handle)
+            return sprite_audit.main(["--world-strict", "--g1-open", tmp, "--out-of-scope", scope, *extra, path])
+
+    def test_world_strict_exit_code(self):
+        self.assertEqual(self.run_world([miss(5048, "viewport", contexts=ZOO)], ZOO), 1)
+        self.assertEqual(self.run_world([miss(5048, "viewport", contexts=UPSTREAM)], UPSTREAM), 0)
+
+    def test_world_strict_fails_on_a_blank_open_sprite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_manifest(tmp, {"empty": 1}, [{"start": 1, "sprites": ["empty"]}])
+            path = os.path.join(tmp, "r.json")
+            with open(path, "w") as handle:
+                json.dump(report([], contexts=ZOO), handle)
+            scope = os.path.join(tmp, "scope.json")
+            with open(scope, "w") as handle:
+                json.dump([], handle)
+            self.assertEqual(sprite_audit.main(["--world-strict", "--g1-open", tmp, "--out-of-scope", scope, path]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,11 @@ are ObjData images an object asked for.
 
 --widget-strict exits 1 when a widget miss is not on the allowlist (a JSON list of g1 indices, default
 docs/zoo/audit/widget-allowlist.json when it exists). Reports from RCT2 mode never miss anything.
+
+--world-strict (M15, D-2501) exits 1 on any viewport or load miss a zoo walk reached that is not listed in
+docs/zoo/audit/m15-out-of-scope.json, and on any open sprite whose sheet rect is fully transparent (a blank slot).
+Load rows name no walk stage: they take the contexts of their report when every context in it is a zoo one, and
+are otherwise UNATTRIBUTED (the m8 walk loads every object). --world-out writes the world rows, bucketed.
 """
 import argparse
 import json
@@ -19,9 +24,17 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import zoo_common  # noqa: E402
+
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 SPRITE_IDS = os.path.join(ROOT, "src", "openrct2", "SpriteIds.h")
 DEFAULT_ALLOWLIST = os.path.join(ROOT, "docs", "zoo", "audit", "widget-allowlist.json")
+DEFAULT_OUT_OF_SCOPE = os.path.join(ROOT, "docs", "zoo", "audit", "m15-out-of-scope.json")
+DEFAULT_G1_OPEN = os.path.join(ROOT, "data", "zoo", "g1-open")
+UNATTRIBUTED = "load-unattributed"
+# Walk stages of the zoo game (D-2501). m8-everything-* and m8-title-toolbox walk upstream content on purpose.
+ZOO_CONTEXT = re.compile(r"^(m2-|m9-|m1[0-9]-|gate-|frame-|m8-zoo-|m8-title$)")
 SUPPORTED_VERSION = 1
 SYMBOL_LINE = re.compile(r"^\s*(SPR_[A-Z0-9_]+)\s*=\s*(\d+)\s*,")
 
@@ -58,6 +71,16 @@ def merge_ranges(ranges):
     return merged
 
 
+def is_zoo_context(name):
+    return bool(ZOO_CONTEXT.match(name))
+
+
+def report_load_contexts(report):
+    """What a context-less load row of this report is attributed to: its walk, if the whole walk is the zoo game."""
+    names = report.get("contexts", [])
+    return list(names) if names and all(is_zoo_context(name) for name in names) else [UNATTRIBUTED]
+
+
 def merge_reports(reports, symbols=None):
     """Sum several reports into one. Raises ValueError on an unsupported version or mixed modes."""
     modes = {report.get("mode") for report in reports}
@@ -71,11 +94,12 @@ def merge_reports(reports, symbols=None):
             raise ValueError("unsupported report version %r" % report.get("version"))
         contexts.update(report.get("contexts", []))
         drawn.extend(report.get("drawn", {}).get("g1", []))
+        load_contexts = report_load_contexts(report)
         for entry in report.get("missing", []):
             key = (entry["kind"], entry["surface"], entry.get("file", ""), entry["index"])
             slot = missing.setdefault(key, {"count": 0, "contexts": set()})
             slot["count"] += entry["count"]
-            slot["contexts"].update(entry.get("contexts", []))
+            slot["contexts"].update(entry.get("contexts") or (load_contexts if entry["surface"] == "load" else []))
     rows = []
     for (kind, surface, file, index), slot in sorted(missing.items()):
         row = {"kind": kind, "index": index, "surface": surface, "count": slot["count"],
@@ -96,6 +120,93 @@ def widget_misses(merged, allowlist=()):
     allowed = set(allowlist)
     return [row for row in merged["missing"]
             if row["kind"] == "g1" and row["surface"] == "widget" and row["index"] not in allowed]
+
+
+def validate_out_of_scope(entries):
+    """Each entry names a g1 range [start, end] or an objdata file, with a reason and the evidence for it."""
+    for entry in entries:
+        if not entry.get("reason") or not entry.get("evidence"):
+            raise ValueError("out-of-scope entry needs a reason and evidence: %r" % (entry,))
+        if ("g1" in entry) == ("objdata" in entry):
+            raise ValueError("out-of-scope entry names exactly one of g1 or objdata: %r" % (entry,))
+    return entries
+
+
+def out_of_scope(row, entries):
+    for entry in entries:
+        if row["kind"] == "g1" and "g1" in entry and entry["g1"][0] <= row["index"] <= entry["g1"][1]:
+            return True
+        if row["kind"] == "objdata" and entry.get("objdata") == row.get("file"):
+            return True
+    return False
+
+
+def world_misses(merged, scope=()):
+    """Viewport and load misses a zoo walk reached, less the out-of-scope list (D-2501, D-2502)."""
+    return [row for row in merged["missing"]
+            if row["surface"] in ("viewport", "load") and any(is_zoo_context(c) for c in row["contexts"])
+            and not out_of_scope(row, scope)]
+
+
+def blank_slots(g1_open_dir):
+    """(kind, file, index) of every manifest slot whose sprite rect has no opaque pixel: covered on paper, blank on screen."""
+    with open(os.path.join(g1_open_dir, "manifest.json"), encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    sheets = {}
+
+    def is_blank(name):
+        record = manifest["sprites"].get(name)
+        if record is None:
+            return True
+        if record["sheet"] not in sheets:
+            sheets[record["sheet"]] = zoo_common.read_png(os.path.join(g1_open_dir, record["sheet"]))
+        _, _, rows = sheets[record["sheet"]]
+        x0, y0 = record["srcX"], record["srcY"]
+        return not any(rows[y][x * 4 + 3] for y in range(y0, y0 + record["srcHeight"])
+                       for x in range(x0, x0 + record["srcWidth"]))
+
+    found = []
+    for kind, file, ranges in [("g1", "", manifest.get("g1", []))] + [
+            ("objdata", file, ranges) for file, ranges in sorted(manifest.get("objdata", {}).items())]:
+        for block in ranges:
+            for offset, name in enumerate(block["sprites"]):
+                if name is not None and is_blank(name):
+                    found.append((kind, file, block["start"] + offset))
+    return found
+
+
+# g1 ranges by the art that fills them (M15 step 2 baseline buckets). First match wins.
+G1_BUCKETS = (
+    ((1574, 1578), "ui.scrolling_text"), ((1579, 1914), "terrain.edge"), ((5593, 5593), "terrain.edge"),
+    ((1915, 1971), "terrain.grass"), ((2663, 3042), "terrain.grass"), ((5579, 5579), "terrain.grass"),
+    ((28959, 28964), "terrain.grass"), ((2086, 2142), "terrain.sand"), ((5580, 5580), "terrain.sand"),
+    ((28983, 28988), "terrain.sand"), ((2485, 2541), "terrain.dirt"), ((5581, 5581), "terrain.dirt"),
+    ((28977, 28982), "terrain.dirt"), ((1972, 2598), "terrain.other_surface"), ((5582, 5592), "terrain.other_surface"),
+    ((28965, 29012), "terrain.other_surface"), ((28883, 28940), "terrain.edge_mask"), ((5048, 5053), "water"),
+    ((22872, 22872), "fence.boundary"), ((3124, 3704), "upstream.supports"), ((14000, 22133), "upstream.track"),
+    ((22134, 22871), "upstream.ride_fx"), ((23215, 23999), "upstream.photo"), ((6409, 11228), "peeps.guest"),
+    ((11261, 11440), "peeps.handyman"), ((11441, 11880), "peeps.mechanic"), ((11881, 11972), "peeps.security"),
+    ((22600, 22700), "peeps.items"), ((5000, 5600), "ui.icons"), ((24000, 29999), "upstream.other"),
+)
+
+
+def bucket_of(row):
+    if row["kind"] == "objdata":
+        return "objdata." + os.path.splitext(row.get("file", "?"))[0]
+    return next((name for (lo, hi), name in G1_BUCKETS if lo <= row["index"] <= hi), "g1.other")
+
+
+def bucket_counts(rows):
+    counts = {}
+    for row in rows:
+        counts[bucket_of(row)] = counts.get(bucket_of(row), 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def world_report(merged, rows, blanks):
+    return {"version": SUPPORTED_VERSION, "mode": merged["mode"], "contexts": tidy_contexts(merged["contexts"]),
+            "buckets": bucket_counts(rows), "blank": [list(b) for b in blanks],
+            "missing": tidy_rows([dict(row, bucket=bucket_of(row)) for row in rows])}
 
 
 FRAME_CONTEXT = re.compile(r"^frame-\d+$")
@@ -151,6 +262,11 @@ def main(argv=None):
     parser.add_argument("--allowlist", help="JSON list of g1 indices to accept as blank widgets")
     parser.add_argument("--out", help="write the baseline (widget misses, counts, drawn ranges) here")
     parser.add_argument("--viewport-out", help="write the viewport misses (the M15 backlog) here")
+    parser.add_argument("--world-strict", action="store_true",
+                        help="exit 1 on a zoo-reached viewport/load miss not out of scope, or a blank open sprite")
+    parser.add_argument("--out-of-scope", default=DEFAULT_OUT_OF_SCOPE, help="JSON list of upstream-only ranges")
+    parser.add_argument("--g1-open", default=DEFAULT_G1_OPEN, help="the open set checked for blank slots")
+    parser.add_argument("--world-out", help="write the zoo-reached world misses, bucketed, here")
     args = parser.parse_args(argv)
 
     allowlist_path = args.allowlist or (DEFAULT_ALLOWLIST if os.path.exists(DEFAULT_ALLOWLIST) else None)
@@ -169,9 +285,19 @@ def main(argv=None):
         sum(1 for row in merged["missing"] if row["surface"] == "load")))
     for row in offending:
         print("  WIDGET " + describe(row))
-    if args.widget_strict and offending:
-        return 1
-    return 0
+    failed = bool(args.widget_strict and offending)
+    if args.world_strict or args.world_out:
+        scope = validate_out_of_scope(read_json(args.out_of_scope)) if os.path.exists(args.out_of_scope) else []
+        world = world_misses(merged, scope)
+        blanks = blank_slots(args.g1_open)
+        if args.world_out:
+            write_json(args.world_out, world_report(merged, world, blanks))
+        print("world: %d zoo-reached miss(es), %d blank open sprite(s); buckets %s" % (
+            len(world), len(blanks), json.dumps(bucket_counts(world))))
+        for kind, file, index in blanks:
+            print("  BLANK %s %s[%d]" % (kind, file, index))
+        failed = failed or bool(args.world_strict and (world or blanks))
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

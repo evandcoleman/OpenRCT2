@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Run every zoo UI tour in open mode with the sprite audit on (M15, D-2501), one report per tour.
+#
+#   tools/zoo-art/run_audit_tours.sh OUT_DIR [tour ...]      (default: m2 m8 m9 m10 m11 m12 m13 m14)
+#
+# Writes OUT_DIR/audit/audit-<tour>.json and each tour's screenshots to OUT_DIR/<tour>/. The art is read from the
+# repo copy (ZOO_G1_OPEN_PATH), so a regenerated set is what the walk sees. Exit status is the number of tours
+# that failed. Run it under `heavy`, in the background: it plays every tour in turn.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+
+OUT="${1:?usage: run_audit_tours.sh OUT_DIR [tour ...]}"
+shift
+TOURS=("$@")
+[ ${#TOURS[@]} -eq 0 ] && TOURS=(m2 m8 m9 m10 m11 m12 m13 m14)
+OUT="$(mkdir -p "$OUT" && cd "$OUT" && pwd)"
+mkdir -p "$OUT/audit"
+export ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+DUCKWEED=data/zoo/scenarios/duckweed-common.park
+
+sim() { # scenario days save
+  ZOO_USER_DATA_PATH="$OUT/user-sim" build/openrct2-cli zoo-sim "scripted:$1" --days "$2" --seed 1 \
+    --save-park "$3" --out /dev/null
+}
+
+walk() { # tour park
+  local tour="$1"; shift
+  local user="$OUT/user-$tour" name="$tour"
+  [ "$tour" = m2 ] && name=""   # the m2 walk is the default tour
+  mkdir -p "$user"
+  ZOO_USER_DATA_PATH="$user" build/openrct2 scan-objects >/dev/null 2>&1
+  ZOO_USER_DATA_PATH="$user" ZOO_SPRITE_AUDIT="$OUT/audit/audit-$tour.json" ZOO_UI_SHOWCASE="$OUT/$tour" \
+    ZOO_UI_SHOWCASE_TOUR="$name" build/openrct2 "$@" >"$OUT/$tour.log" 2>&1
+}
+
+failed=0
+for tour in "${TOURS[@]}"; do
+  case "$tour" in
+    m2)  sim m1-capybara 20 "$OUT/m2.park" && walk m2 "$OUT/m2.park" ;;
+    m8|m9|m11|m13) walk "$tour" "$DUCKWEED" ;;
+    m10|m14) sim m1-control 1 "$OUT/m10-base.park" && walk "$tour" "$OUT/m10-base.park" ;;
+    m12) walk m12 ;;
+    *) echo "unknown tour $tour"; false ;;
+  esac
+  status=$?
+  echo "tour $tour exit $status"
+  [ $status -eq 0 ] || failed=$((failed + 1))
+done
+echo "done: $failed tour(s) failed"
+exit $failed
