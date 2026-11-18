@@ -1780,3 +1780,14 @@ implementation departed from the plan the entry says so and why.
   11.91 → 13.17, `guestsFavourite` 2 → 5; added fields only (the old file predated M11's `care`, `condition`,
   `escapedDays`, `carer` and `troughLevels`, and M12's `objective.progress`). Date, staff, pens' tiles, water and
   enrichment are unchanged. The title sequence (Willow Meadow played 30 days) was regenerated for the same cause.
+- **D-2206 (2026-11-17): Starter pens are 4x6, founded by adult pairs.** The spine park's six slots are 4 tiles along
+  the spine and 6 deep away from it (`BuildSpinePen` and `LayOutPen` take a depth; square pens elsewhere are
+  unchanged), and `FullPen` covers each species' foliage share of 24 tiles. Founders are placed one after another,
+  so D-1904's rarer-sex rule makes them female, male, female, male: a pair, and two pairs for a species whose litter
+  can reach 4 (meerkats). A 4x6 pen holds 6 capybaras, 12 meerkats, 8 flamingos, 3 zebras or 4 tortoises
+  (`PenCapacity`), so a pair leaves room for its largest litter (D-1905); `ZooStarterScenarios.StarterPensCanBreed`
+  checks every starter pen, and `StarterPenBirthWithin120Days` that the first scenario left alone has young by day
+  120. The quarry no longer starts with a wood panel its zebras walk out through while the scenario is built (their
+  pen started empty); A5's worst-care check stages its own escape instead (the first pen's west panel out on day 1,
+  care pass off). — alternative: let a partial litter be conceived where the full one would not fit, which changes
+  M9's D-1905 and moves L1-L6. — why: room for a litter is the player's lever; the starter pens should model it.

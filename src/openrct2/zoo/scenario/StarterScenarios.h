@@ -48,6 +48,8 @@ namespace OpenRCT2::Zoo
         void (*build)(ScriptedParkBuilder& builder);
         // The competent player (`player=1`); the medium one is MediumPlayer for every scenario.
         ScenarioPlayer (*player)();
+        // M12 (D-2209): an advanced scenario starts in trouble on purpose; a starter one's pens can breed (D-2206).
+        bool advanced{};
     };
 
     std::span<const StarterScenario> StarterScenarios();

@@ -53,39 +53,42 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kZebra = "zoo.animal.zebra";
         constexpr std::string_view kTortoise = "zoo.animal.giant_tortoise";
 
-        // ---- The shared spine park: the M6 layout, with six 4x4 pen slots off the spine. ----
+        // ---- The shared spine park: the M6 layout, with six 4x6 pen slots off the spine (M12, D-2206). ----
         constexpr int32_t kMapSize = 32;
         constexpr uint8_t kLandHeight = 14;
         constexpr int32_t kSpineY = 16;
-        constexpr int32_t kPenSide = 4;
+        constexpr int32_t kPenSide = 4;  // east-west, along the spine
+        constexpr int32_t kPenDepth = 6; // north-south, away from it
+        constexpr uint32_t kPenTiles = kPenSide * kPenDepth;
         constexpr TileCoordsXY kSpineStart{ 4, kSpineY };
         constexpr TileCoordsXY kSpineEnd{ 25, kSpineY };
         // North slots sit above the spine, south slots below it, in three columns.
         constexpr std::array<TileCoordsXY, 6> kPenSlots{ {
-            { 8, 12 },
-            { 8, 17 },
-            { 14, 12 },
-            { 14, 17 },
-            { 20, 12 },
-            { 20, 17 },
+            { 8, kSpineY - kPenDepth },
+            { 8, kSpineY + 1 },
+            { 14, kSpineY - kPenDepth },
+            { 14, kSpineY + 1 },
+            { 20, kSpineY - kPenDepth },
+            { 20, kSpineY + 1 },
         } };
         // The fixed RNG state a committed scenario is saved with (loading as a scenario reseeds it anyway).
         constexpr uint32_t kSaveSeed0 = 0x5EED0001;
         constexpr uint32_t kSaveSeed1 = 0x5EED0002;
 
-        // A species' full habitat in a 4x4 pen (data/zoo/objects/zoo.animal.*: surface, foliage density, water,
-        // enrichment), and the most animals its space allows there.
+        // A species' full habitat in a 4x6 pen (data/zoo/objects/zoo.animal.*: surface, water, enrichment, and
+        // foliage covering its foliageDensity of the 24 tiles, rounded up).
         PenSpec FullPen(std::string_view species, uint32_t animals)
         {
+            static_assert(kPenTiles == 24, "foliage counts are for 24 tiles");
             if (species == kMeerkat)
-                return { species, animals, 1, 2, 2, 0, kSandSurfaceObject };
+                return { species, animals, 1, 2, 3, 0, kSandSurfaceObject };
             if (species == kFlamingo)
-                return { species, animals, 0, 0, 2, 2, kSandSurfaceObject };
+                return { species, animals, 0, 0, 3, 2, kSandSurfaceObject };
             if (species == kZebra)
-                return { species, animals, 1, 1, 4, 0, {} };
+                return { species, animals, 1, 1, 6, 0, {} };
             if (species == kTortoise)
-                return { species, animals, 1, 1, 5, 0, {} };
-            return { species, animals, 1, 1, 7, 1, {} }; // capybara
+                return { species, animals, 1, 1, 8, 0, {} };
+            return { species, animals, 1, 1, 10, 1, {} }; // capybara
         }
 
         std::string_view FenceFor(std::string_view species)
@@ -95,14 +98,15 @@ namespace OpenRCT2::Zoo
 
         void Pen(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
         {
-            BuildSpinePen(builder, kPenSlots[slot], kPenSide, kSpineY, spec, FenceFor(spec.species));
+            BuildSpinePen(builder, kPenSlots[slot], kPenSide, kSpineY, spec, FenceFor(spec.species), kPenDepth);
         }
 
         PenLayout SlotLayout(size_t slot, const PenSpec& spec)
         {
             const auto& min = kPenSlots[slot];
             const bool isNorth = min.y < kSpineY;
-            return LayOutPen(min, kPenSide, spec, TileCoordsXY{ min.x, isNorth ? min.y + kPenSide - 1 : min.y });
+            return LayOutPen(
+                min, kPenSide, kPenDepth, spec, TileCoordsXY{ min.x, isNorth ? min.y + kPenDepth - 1 : min.y });
         }
 
         ObjectEntryIndex SpeciesIndex(std::string_view id)
@@ -117,7 +121,10 @@ namespace OpenRCT2::Zoo
         }
 
         // ---- S1 Willow Meadow (beginner) ----
-        constexpr uint32_t kS1Capybaras = 3;
+        // Founders are breeding pairs (D-2206): placed one after another they alternate female, male (D-1904).
+        constexpr uint32_t kPair = 2;
+        constexpr uint32_t kTwoPairs = 4;
+        constexpr uint32_t kS1Capybaras = kPair;
         constexpr uint32_t kS1Meerkats = 6;
 
         constexpr std::array kS1Invented{ kCapybara, kMeerkat };
@@ -148,8 +155,8 @@ namespace OpenRCT2::Zoo
 
         void BuildBrambleHill(ScriptedParkBuilder& builder)
         {
-            Pen(builder, 0, FullPen(kCapybara, 3));
-            Pen(builder, 1, FullPen(kMeerkat, 4));
+            Pen(builder, 0, FullPen(kCapybara, kPair));
+            Pen(builder, 1, FullPen(kMeerkat, kTwoPairs));
             builder.zookeeper().zookeeper();
         }
 
@@ -167,30 +174,22 @@ namespace OpenRCT2::Zoo
         }
 
         // ---- S3 Old Quarry (expert) ----
-        // Three bare pens: grass, no water, no foliage or enrichment, dung lying about, and a wood panel in the
-        // zebras' steel fence that they walk through.
+        // Three bare pens: grass, no water, no foliage or enrichment, and dung lying about. (M12, D-2206: no wood
+        // panel the zebras walk out through while the scenario is built; their pen starts with its pair in it.)
         constexpr size_t kS3CapybaraSlot = 0;
         constexpr size_t kS3MeerkatSlot = 1;
         constexpr size_t kS3ZebraSlot = 2;
-        constexpr uint32_t kS3Meerkats = 4;
+        constexpr uint32_t kS3Meerkats = kTwoPairs;
         constexpr AnimalNeeds kS3Condition{ 90, 70, 255, 60, 180, 50, 255 };
-
-        TileCoordsXY S3WeakPanelTile()
-        {
-            const auto& min = kPenSlots[kS3ZebraSlot];
-            return { min.x, min.y + 1 }; // west column, second row: off the gate
-        }
 
         constexpr std::array kS3Invented{ kCapybara, kMeerkat, kZebra };
         constexpr std::array kS3Uninvented{ kFlamingo, kTortoise };
 
         void BuildOldQuarry(ScriptedParkBuilder& builder)
         {
-            Pen(builder, kS3CapybaraSlot, PenSpec{ kCapybara, 4 });
+            Pen(builder, kS3CapybaraSlot, PenSpec{ kCapybara, kPair });
             Pen(builder, kS3MeerkatSlot, PenSpec{ kMeerkat, kS3Meerkats });
-            Pen(builder, kS3ZebraSlot, PenSpec{ kZebra, 2 });
-            const auto weak = S3WeakPanelTile();
-            builder.removeFence(weak, 0).fence(weak, 0, kWoodFenceObject);
+            Pen(builder, kS3ZebraSlot, PenSpec{ kZebra, kPair });
             const std::array<std::pair<size_t, std::string_view>, 3> pens{ {
                 { kS3CapybaraSlot, kCapybara },
                 { kS3MeerkatSlot, kMeerkat },
@@ -215,11 +214,6 @@ namespace OpenRCT2::Zoo
         {
             return {
                 Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
-                Step("mend the zebra fence",
-                     [](ScriptedParkBuilder& b) {
-                         const auto weak = S3WeakPanelTile();
-                         b.removeFence(weak, 0).fence(weak, 0, kSteelFenceObject);
-                     }),
                 Step("hire two keepers", [](ScriptedParkBuilder& b) { b.zookeeper().zookeeper(); }),
                 Step("furnish the capybara pen", [](ScriptedParkBuilder& b) { FurnishPen(b, kS3CapybaraSlot, kCapybara); }),
                 Step("furnish the meerkat pen", [](ScriptedParkBuilder& b) { FurnishPen(b, kS3MeerkatSlot, kMeerkat); }),

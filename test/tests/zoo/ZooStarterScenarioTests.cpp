@@ -38,7 +38,10 @@
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/awards/ZooAwards.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/lifecycle/Lifecycle.h>
+#include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
 #include <openrct2/zoo/scenario/StarterScenarios.h>
 #include <variant>
@@ -131,7 +134,7 @@ protected:
 
     ScenarioRun runScenario(
         const StarterScenario& s, uint64_t seed, uint32_t days, std::vector<std::pair<std::string, std::string>> overrides,
-        std::optional<std::string> savePark = std::nullopt)
+        std::optional<std::string> savePark = std::nullopt, ScenarioPlayer player = {})
     {
         ScenarioRun run;
         ZooSimConfig config;
@@ -143,6 +146,7 @@ protected:
         config.overrides = std::move(overrides);
         config.playerLookup = FindStarterScenarioPlayer;
         config.savePark = std::move(savePark);
+        config.player = std::move(player);
         uint32_t day = 1;
         int32_t lastDay = -1;
         bool sawFirstMonth = false;
@@ -368,6 +372,59 @@ TEST_F(ZooStarterScenarios, FoundersOutliveTheObjectiveDeadline)
     }
 }
 
+// M12 (D-2206): each starter scenario's pens can breed: an adult female and an adult male of the pen's species, and
+// room for that species' largest litter (D-1905). The advanced scenarios start in trouble on purpose (D-2209).
+TEST_F(ZooStarterScenarios, StarterPensCanBreed)
+{
+    auto& objects = GetContext()->GetObjectManager();
+    for (const auto& s : StarterScenarios())
+    {
+        if (s.advanced)
+            continue;
+        loadAsScenario(s);
+        const auto& pens = GetZooState(gameState()).enclosures.all();
+        ASSERT_FALSE(pens.empty()) << s.id;
+        for (const auto& pen : pens)
+        {
+            uint32_t headcount = 0;
+            uint32_t females = 0;
+            uint32_t males = 0;
+            const AnimalObject* species = nullptr;
+            for (const auto* animal : EntityList<Animal>())
+            {
+                if (animal->enclosure != pen.id)
+                    continue;
+                const auto* object = objects.GetLoadedObject<AnimalObject>(animal->speciesIndex);
+                ASSERT_NE(object, nullptr);
+                EXPECT_TRUE(species == nullptr || species == object) << s.id << ": one species a pen";
+                species = object;
+                headcount++;
+                if (animal->lifeStage(object) == LifeStage::adult)
+                    (animal->sex == AnimalSex::female ? females : males)++;
+            }
+            ASSERT_NE(species, nullptr) << s.id << ": pen " << pen.id.ToUnderlying() << " is empty";
+            const auto& life = species->getSpecies();
+            ASSERT_TRUE(life.lifecycle.has_value());
+            const auto label = std::string(s.id) + " " + std::string(species->GetIdentifier());
+            EXPECT_GE(females, 1u) << label;
+            EXPECT_GE(males, 1u) << label;
+            const auto capacity = PenCapacity(static_cast<uint32_t>(pen.tiles.size()), life.spacePerAnimal);
+            EXPECT_LE(headcount + life.lifecycle->litterMax, capacity) << label << ": no room for a litter";
+        }
+    }
+}
+
+// M12 (D-2206): left alone, the first starter scenario's pens have young within 120 days.
+TEST_F(ZooStarterScenarios, StarterPenBirthWithin120Days)
+{
+    constexpr uint32_t kDays = 120;
+    const auto run = runScenario(StarterScenarios().front(), 1, kDays, {});
+    ASSERT_TRUE(run.result.success) << run.result.error;
+    EXPECT_GE(run.result.final.births, 1u);
+    EXPECT_EQ(run.result.violationCount, 0u);
+    EXPECT_LE(run.cpuSeconds, kMaxRunSeconds);
+}
+
 // A4: Bramble Hill refuses zebras until they are researched, and the player places each new species only after
 // it is invented.
 TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
@@ -407,9 +464,14 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
 // deserves must still be granted.
 TEST_F(ZooStarterScenarios, AwardsFollowCare)
 {
-    // Without the care pass (D-2119, D-2120): with it Old Quarry's escapees go to a sanctuary within the month, so
-    // no animal is still loose when the first award is drawn.
-    const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, { { "care", "0" } });
+    // An escape, staged (M12 dropped the quarry's weak panel, D-2206): the first pen's west panel taken out on day 1.
+    // Without the care pass (D-2119, D-2120): with it the escapees go to a sanctuary within the month, so no animal
+    // is still loose when the first award is drawn.
+    const ScenarioPlayer openAPen{ PlayerStep{ "open a pen", nullptr, [](ScriptedParkBuilder& b) {
+                                                  const auto& pens = GetZooState(getGameState()).enclosures.all();
+                                                  b.removeFence(pens.front().tiles.front(), 0);
+                                              } } };
+    const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, { { "care", "0" } }, std::nullopt, openAPen);
     ASSERT_TRUE(oldQuarry.result.success) << oldQuarry.result.error;
     EXPECT_TRUE(HasAward(oldQuarry.firstMonthAwards, ZooAwardId::kWorstAnimalCare));
 

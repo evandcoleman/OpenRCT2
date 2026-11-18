@@ -336,16 +336,22 @@ namespace OpenRCT2::Zoo
     PenLayout LayOutPen(
         const TileCoordsXY& min, int32_t side, const PenSpec& spec, std::optional<TileCoordsXY> keepClear)
     {
+        return LayOutPen(min, side, side, spec, keepClear);
+    }
+
+    PenLayout LayOutPen(
+        const TileCoordsXY& min, int32_t width, int32_t depth, const PenSpec& spec, std::optional<TileCoordsXY> keepClear)
+    {
         PenLayout pen;
         pen.min = min;
-        pen.max = { min.x + side - 1, min.y + side - 1 };
+        pen.max = { min.x + width - 1, min.y + depth - 1 };
         for (uint32_t i = 0; i < std::min(spec.troughs, kMaxPenItems); i++)
             pen.troughs.push_back({ pen.max.x - static_cast<int32_t>(i), pen.max.y });
         for (uint32_t i = 0; i < std::min(spec.enrichmentItems, kMaxPenItems); i++)
             pen.enrichment.push_back({ pen.max.x - static_cast<int32_t>(i), min.y });
         // Flooding a tile removes the walls on it (WaterSetHeightAction), so ponds keep off the fenced rim.
         const auto pondRow = pen.max.y - 1;
-        for (uint32_t i = 0; side > 2 && i < std::min<uint32_t>(spec.ponds, side - 2); i++)
+        for (uint32_t i = 0; width > 2 && i < std::min<uint32_t>(spec.ponds, width - 2); i++)
             pen.ponds.push_back({ min.x + 1 + static_cast<int32_t>(i), pondRow });
 
         std::vector<TileCoordsXY> free;
@@ -394,12 +400,13 @@ namespace OpenRCT2::Zoo
 
     PenLayout BuildSpinePen(
         ScriptedParkBuilder& builder, const TileCoordsXY& min, int32_t side, int32_t spineY, const PenSpec& spec,
-        std::string_view fence)
+        std::string_view fence, int32_t depth)
     {
+        const auto rows = depth > 0 ? depth : side;
         const bool isNorth = min.y < spineY;
-        const TileCoordsXY gate{ min.x, isNorth ? min.y + side - 1 : min.y };
+        const TileCoordsXY gate{ min.x, isNorth ? min.y + rows - 1 : min.y };
         const Direction towardsSpine = isNorth ? 1 : 3;
-        const auto pen = LayOutPen(min, side, spec, gate);
+        const auto pen = LayOutPen(min, side, rows, spec, gate);
         builder.fenceRect(pen.min, pen.max, fence);
         PlaceHabitat(builder, pen, spec.surface);
         PlaceAnimals(builder, pen, 0, spec.animals, spec.species);

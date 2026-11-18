@@ -122,6 +122,9 @@ namespace OpenRCT2::Zoo
     // the troughs from one tile in from the west; foliage spreads evenly over the tiles left, skipping `keepClear`.
     PenLayout LayOutPen(
         const TileCoordsXY& min, int32_t side, const PenSpec& spec, std::optional<TileCoordsXY> keepClear = std::nullopt);
+    // M12: a pen `width` tiles east-west and `depth` north-south, laid out the same way.
+    PenLayout LayOutPen(
+        const TileCoordsXY& min, int32_t width, int32_t depth, const PenSpec& spec, std::optional<TileCoordsXY> keepClear);
     void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, std::string_view surface);
     // Row by row from the middle row, wrapping round the pen. Without `sex` each gets the rarer sex (D-1904).
     void PlaceAnimals(
@@ -129,11 +132,12 @@ namespace OpenRCT2::Zoo
         std::optional<AnimalSex> sex = std::nullopt);
     /**
      * An M6 pen off an east-west spine path at row `spineY`: fenced, its habitat and animals placed, and the
-     * spine-facing panel of its west column a gate (keepers' way in, D-1409).
+     * spine-facing panel of its west column a gate (keepers' way in, D-1409). `depth` (M12) makes it `side` wide and
+     * `depth` deep, north-south; 0 keeps it square.
      */
     PenLayout BuildSpinePen(
         ScriptedParkBuilder& builder, const TileCoordsXY& min, int32_t side, int32_t spineY, const PenSpec& spec,
-        std::string_view fence);
+        std::string_view fence, int32_t depth = 0);
 
     using ScenarioBuildFunc = ScriptedParkResult (*)(GameState_t&, IContext&, const ScenarioOptions&);
 
