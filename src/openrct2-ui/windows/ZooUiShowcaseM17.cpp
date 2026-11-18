@@ -11,6 +11,7 @@
  * The M17 tour (playtest fixes): start the game on a zoo park with ZOO_UI_SHOWCASE=<dir> and ZOO_UI_SHOWCASE_TOUR=m17,
  * in either graphics mode. It saves, logging each window's rectangle for cropping:
  *  - m17-new-ride.png: the build window, whose ride tabs a zoo hides (part F);
+ *  - m17-finances.png: the finances summary with the zoo's expenditure rows (part G);
  *  - m17-staff-<n>.png: each staff tab the window shows (part D);
  *  - m17-scenery-<group>.png: each zoo scenery group's tab (part E);
  *  - m17-guest-watching.png: a guest's window while it watches a pen (part B);
@@ -117,6 +118,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
             {
                 _steps.push_back([this] { openNewRide(); });
                 _steps.push_back([this] { capture(WindowClass::constructRide, "m17-new-ride.png"); });
+                _steps.push_back([this] { openFinances(); });
+                _steps.push_back([this] { capture(WindowClass::finances, "m17-finances.png"); });
                 _steps.push_back([this] { openStaff(); });
             }
 
@@ -161,6 +164,14 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 GetWindowManager()->CloseAll();
                 if (NewRideOpen() == nullptr)
                     Violation("the build window did not open");
+                settle();
+            }
+
+            void openFinances()
+            {
+                GetWindowManager()->CloseAll();
+                if (FinancesOpen() == nullptr)
+                    Violation("the finances window did not open");
                 settle();
             }
 
