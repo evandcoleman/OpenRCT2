@@ -6,5 +6,6 @@
   "modelScale": 0.45,
   "paintOffset": [15, 15],
   "anchorWorld": [-1, -1, 0],
-  "animations": { "scenery": { "frames": 1, "directions": 4 } }
+  "animations": { "scenery": { "frames": 1, "directions": 4 } },
+  "rampAllowlist": [17, 10, 0]
 }

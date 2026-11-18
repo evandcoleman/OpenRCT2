@@ -24,5 +24,6 @@
       "frames": 1,
       "directions": 4
     }
-  }
+  },
+  "rampAllowlist": [17]
 }

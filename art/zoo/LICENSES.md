@@ -21,6 +21,9 @@ fonts, no external references.
 | `concepts/bush/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
 | `concepts/tall_grass/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
 | `concepts/tree/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
+| `concepts/rock/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
+| `concepts/enrichment_log/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
+| `concepts/water_trough/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
 
 ## Models and renders
 

@@ -2064,3 +2064,11 @@ choice by the orchestrator (2026-11-18).
   luma span 64) to every view of every scenery object on the packaged images, since scenery is placed in any rotation,
   and fails while any model docstring still says placeholder. `verify_sprites` now also checks scenery readability
   (the scenery anim), skipping fixtures that are not shipped assets. Zoom 0: bush 9-10 px, grass 11-12 px, tree 29 px.
+- **D-2415 (2026-11-18): Final scenery models, batch B (rock, enrichment log, water trough).** This closes the M10
+  deferral: no model docstring says placeholder, and `SceneryTests` is green for all six. The rock is a faceted
+  sandstone boulder (dark skirt, warm grey flank, pale cap) on the warm grey ramp ([17]), matching the stone wall;
+  the M10 rock was cool grey on the teal ramp. The log gains bark rings, pale cut ends round the hollow and moss
+  ([17, 2, 5]); the bright green ramp 7 was too saturated, and with it the moss quantised to brown. The trough gains
+  a pale rail, a plank seam, iron hoops and a glint ([17, 10, 0]); its M10 water quantised to lavender and, with a
+  muted blue, to the teal grey ramp, so the water material is now a saturated blue that lands on ramp 10. Zoom 0:
+  rock 13 px, log 12 px, trough 10 px; all distinct from every other sprite (D-2407).
