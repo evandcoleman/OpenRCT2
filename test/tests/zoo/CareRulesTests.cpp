@@ -271,7 +271,10 @@ namespace
     // One animal for three game years, its needs met; `vetAfterDays` < 0 means no vet ever comes.
     Trajectory RunThreeYears(uint32_t seed, int vetAfterDays)
     {
-        const CareParams params;
+        // M11's illness rate, not the shipped one (M12 retuned it, D-2205): this checks the rules, not the balance.
+        constexpr uint16_t kM11IllnessChance = 364;
+        CareParams params;
+        params.illnessChance = kM11IllnessChance;
         const auto rng = SeededRng(seed);
         Trajectory result;
         auto record = Healthy();

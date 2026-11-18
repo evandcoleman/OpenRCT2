@@ -1714,3 +1714,69 @@ record what implementation found.
   (5) Vets pick the nearest gate without checking that it is reachable, the same as keepers' feeding and cleaning.
   (6) For up to one day after load, a housed animal shows a stale `escapedDays` in the UI and the plugin API.
   Also queued for M13: an escapee's window still says "Home: none" and "I'm free!" while it is being led home.
+
+## M12 scenario balance (D-22xx)
+
+Plan: `docs/plans/2026-11-17-zoo-m12.md`. D-2201…D-2213 are the plan's decisions, taken for Evan; where the
+implementation departed from the plan the entry says so and why.
+
+- **D-2202 (2026-11-17): Three player strategies.** `zoo-sim --set player=0|1|2`: 0 is do-nothing (no step at all,
+  not even a vet: byte-identical to asking for no player), 1 the scenario's own competent player (as in M7, so
+  `player=1` keeps its meaning) and 2 the medium player, the same for every scenario (`MediumPlayer`,
+  `zoo/scenario/ScenarioPlayers.cpp`): it hires a vet on day 1, notes the pens it starts with (one tile, the species
+  of the first animal, `PenCapacity`), and from then on buys one animal a day for the first of them below capacity
+  whenever it has the cash. It never builds a pen, never changes research and never fixes habitat. `PlayerStep`
+  gained `repeats` (a step that plays every day it is ready, at most once a day, and holds later steps back for
+  good). The stats gained `final.objective.progress` and daily `objectiveProgress` (schema stays 1): per mille
+  towards a zoo objective from the animals that day, capped at 1000, 1000 once it succeeded; two-part kinds take the
+  lower part. — alternatives: a scenario-specific medium player (would make the curve whatever each script says).
+  — why: one generic medium player is a fixed yardstick across scenarios.
+- **D-2203 (2026-11-17): Restocking needs no new mechanic.** `AnimalPlaceAction` gates buying by research
+  (`IsSpeciesAvailable`) and the entity limit only; the placement window lists species by the same
+  `IsSpeciesAvailable` and calls the same action (`ZooAnimalPlace.cpp` `RefreshSpecies`, `placeAt`), so there is no
+  second gate. `ZooAnimalPlace.ResearchedSpeciesBuyableOnAnyDay` pins it: mid-June of year 3 (about day 600) of a
+  starter scenario, no cheats, a researched species is offered and bought at its price, booked to animal trade, and
+  an uninvented one is refused for research. It passed at once, so it was watched failing against a temporary
+  year-3 gate. The plan's separate `PlacementToolUsesTheSameAction` test is folded into it: the window lives in
+  `openrct2-ui`, which the test binary does not link, so the test checks the predicate the window filters by. What
+  stopped players restocking after year 2 was that the starter pens could not breed (D-1912), fixed by D-2206.
+- **D-2204 (2026-11-17): One new objective kind, `birthsBy` (kind 4).** At least `target` animals born in the zoo
+  (`ZooState::lifecycleTotals.births`), with at least the argument byte's number of animals in enclosures (0-255),
+  decided at the end of October of the deadline year like the other kinds. Same D-1706 encoding, so no format change;
+  in the editor's zoo objective list (births 1-500, housed 0-255 in steps of 1) and described in words (STR_7668-7671).
+  Births count over the park's life, not from the moment it became a scenario: the zoo module has no scenario-begin
+  hook, and adding one means touching upstream `ScenarioReset`. The generated scenarios start with none
+  (`ZooObjective.BirthsByCountsFromScenarioStart`); a scenario saved in the editor from a played park would carry its
+  births (accepted; a follow-up if the editor ever makes scenarios from saves). No care-specific kind: Marshlight
+  uses `avgWelfareBy` with illness, escapes and thirst as the obstacles.
+- **D-2205 (2026-11-17): Illness retuned to 30/65536 a day (about 1 in 2200).** M11 deferred care balance (D-2123).
+  An untreated illness is always fatal (D-2108), so the plan's starting point of 180/65536 (about one illness a year
+  per animal) would still kill most of a no-vet pen in three years. Measured on `m11-water` (one kept capybara pen,
+  no vet, park closed, 735 days), illnesses and illness deaths per seed 1/2/3:
+
+  | illnessChance | illnesses | illness deaths | animals left at day 735 |
+  |---|---|---|---|
+  | 364 (M11) | 3 / 5 / 5 | 3 / 5 / 5 | 0 / 0 / 0 (empty by day ~200) |
+  | 90 | 2 / 4 / 2 | 2 / 4 / 2 | 0 / 2 / 3 |
+  | 45 | 1 / 3 / 2 | 1 / 3 / 2 | 1 / 3 / 4 |
+  | **30** | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 2 / 5 |
+  | 20 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 2 / 5 |
+
+  30 is the highest tried that meets the bar (`ZooCareHarness.NoVetPenSurvivesThreeYears`: at most 2 illness deaths
+  a seed, at least one illness across the seeds, animals left at day 735); 45 kills three on seed 2. Same for all
+  five species; the neglect ×4, dung ×2 and stress ×8 multipliers and the injury chance (64) are unchanged, and
+  `Care.h`'s default follows the objects. Over a 20-animal zoo that is still about 4-5 illnesses in two years, so a
+  vet matters. Consequences in the tests: C3 and C4 (with `illnessBoost=8`) still hold; `ZooCare.PureTrajectoryThreeYears`
+  now pins M11's 364 itself, since it checks the rules, not the balance; the care tracer counted an old-age death of
+  an ill or injured animal as an illness death (the daily pass ages and removes an animal at once, so it is last seen
+  a day short of its lifespan) and now allows for that; C5's kept-trough bound is 3 days, not 2, because the m11-water
+  pen now lives three years with up to six capybaras on one 4-drink trough (follow-up: trough supply that scales with
+  headcount).
+- **D-2212 (2026-11-17): Golden re-baselined once, for the care retune.** `m1-capybara-30d-seed1.json` regenerated by
+  the documented command. Cause: with illness at 30/65536 the capybara that fell ill and died by day 30 now lives.
+  Per-field diff of `final` (checked fields and the rest): `animals` 2 → 3 (and its enclosure's `animals` 2 → 3,
+  `species[0].animals` 2 → 3, `tilesPerAnimal` 12.5 → 8.33), `deaths` 1 → 0, `animals[1].state` idle → roaming,
+  `avgHappiness` 146.07 → 148.46, `guestsInPark` 40 → 41, enclosure `views` 178 → 184, `avgViewSatisfaction`
+  11.91 → 13.17, `guestsFavourite` 2 → 5; added fields only (the old file predated M11's `care`, `condition`,
+  `escapedDays`, `carer` and `troughLevels`, and M12's `objective.progress`). Date, staff, pens' tiles, water and
+  enrichment are unchanged. The title sequence (Willow Meadow played 30 days) was regenerated for the same cause.

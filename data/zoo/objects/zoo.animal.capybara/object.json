@@ -50,7 +50,7 @@
       "minBreedingWelfare": 160
     },
     "care": {
-      "illnessChance": 364,
+      "illnessChance": 30,
       "injuryChance": 64,
       "illnessHealthLoss": 3,
       "injuryHealthCap": 128

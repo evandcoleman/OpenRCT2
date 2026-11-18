@@ -58,7 +58,9 @@ namespace
     constexpr uint32_t kMaxTreatedConditionDays = 5;
     // C5 (D-2116): an unkept trough runs dry by this day; a kept one is never empty longer than this.
     constexpr uint32_t kDryByDay = 40;
-    constexpr uint32_t kMaxEmptyDaysKept = 2;
+    // M12 (D-2205): three, not M11's two. With illness retuned m11-water's pen lives three years and holds up to six
+    // capybaras on one trough of four drinks, which runs dry for three days at most before its keeper comes.
+    constexpr uint32_t kMaxEmptyDaysKept = 3;
     // C5: an animal alive this long after the trough ran dry has gone thirsty.
     constexpr uint32_t kThirstyWithinDays = 10;
 
@@ -369,7 +371,9 @@ namespace
                 episode->end = end;
                 episode->endDay = _day;
                 episode->lastHealth = last.health;
-                episode->diedOfAge = last.lifespanDays > 0 && last.ageDays >= last.lifespanDays;
+                // The daily pass ages an animal and removes it in one go, so it was last seen a day short of its
+                // lifespan.
+                episode->diedOfAge = last.lifespanDays > 0 && last.ageDays + 1 >= last.lifespanDays;
             }
         }
 
@@ -562,6 +566,29 @@ TEST_F(ZooCareHarness, IllnessDeclinesWithoutVet)
         }
         EXPECT_EQ(illnessDeaths, CareTotal(run, "illnessDeaths")) << label;
     }
+}
+
+// M12 (D-2205): with the care values retuned, a kept pen with no vet still has animals after three years. Illness
+// happens (a vet matters) but kills at most two animals a seed (it is not a death sentence for the pen).
+TEST_F(ZooCareHarness, NoVetPenSurvivesThreeYears)
+{
+    constexpr uint32_t kMaxIllnessDeaths = 2;
+    uint32_t illnesses = 0;
+    for (const auto seed : kSeeds)
+    {
+        const auto& run = careRun(kWater, seed);
+        const auto label = RunKey(kWater, seed);
+        EXPECT_EQ(CareTotal(run, "treatments"), 0u) << label << ": no vet";
+        EXPECT_LE(CareTotal(run, "illnessDeaths"), kMaxIllnessDeaths) << label;
+        illnesses += CareTotal(run, "illnesses");
+        uint32_t housed = 0;
+        for (const auto& animal : run.result.final.animals)
+            housed += animal.enclosure.has_value() ? 1 : 0;
+        EXPECT_GT(housed, 0u) << label;
+        RecordProperty(label + "-illnesses", static_cast<int>(CareTotal(run, "illnesses")));
+        RecordProperty(label + "-illnessDeaths", static_cast<int>(CareTotal(run, "illnessDeaths")));
+    }
+    EXPECT_GE(illnesses, 1u) << "no illness at all: a vet would never matter";
 }
 
 // C5: unkept troughs run dry by day 40 and stay dry, and the animals go thirsty; a keeper never lets one stay empty

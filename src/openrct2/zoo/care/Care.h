@@ -41,7 +41,7 @@ namespace OpenRCT2::Zoo
      */
     struct CareParams
     {
-        uint16_t illnessChance{ 364 }; // per day, out of kCareChanceScale (about 1 in 180)
+        uint16_t illnessChance{ 30 }; // per day, out of kCareChanceScale (about 1 in 2200; M12, D-2205)
         uint16_t injuryChance{ 64 };   // per day, out of kCareChanceScale
         uint8_t illnessHealthLoss{ 3 }; // health lost per needs update while ill
         uint8_t injuryHealthCap{ 128 }; // an injured animal's health drifts down to this and stays at or under it
