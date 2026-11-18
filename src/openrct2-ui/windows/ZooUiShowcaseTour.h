@@ -91,4 +91,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM13Tour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=m14 (M14 step 9): the pen gate staged shut, half open and open, and a keeper crossing.
     std::unique_ptr<ITour> CreateM14Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m15 (M15 step 14): consecutive frames of a pond and its paths, to watch them move.
+    std::unique_ptr<ITour> CreateM15Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase
