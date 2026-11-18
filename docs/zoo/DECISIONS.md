@@ -2464,3 +2464,11 @@ recommended choice; D-2506 onward are the implementer's.
   wide and overlaps no other; before the fix it failed with "tab 0 is 1 wide". Other callers whose first tab
   never hides are unchanged. — alternative: change `WindowAlignTabs` itself (it has lost the start by then; every
   upstream window would need a template).
+- **D-2715 (2026-11-18): The zoo's finance rows open with the label colour; the ride rows keep their wording.**
+  The finances summary draws each row label as its string formats it, and upstream's labels open with
+  `{WINDOW_COLOUR_2}`. "Animal feed", "Donations" and "Animal trade" (STR_7600, STR_7616, STR_7655) had no colour
+  code, so they drew in the default text colour and looked disabled. A test holds them to the colour that upstream's
+  "Loan interest" uses. "Ride construction", "Ride running costs" and "Ride tickets" keep upstream's wording:
+  M18 brings zoo rides back, so the rows will mean what they say, and swapping their string ids would fork an
+  upstream window for one milestone. — alternatives: zoo wording such as "Enclosure construction" (wrong once
+  rides return); hide the ride rows in zoo parks (empties a table the M18 rides fill).

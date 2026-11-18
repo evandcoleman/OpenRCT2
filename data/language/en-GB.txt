@@ -3963,7 +3963,7 @@ STR_7584    :{WINDOW_COLOUR_2}Escaped: {BLACK}sedated
 STR_7585    :{WINDOW_COLOUR_2}Escaped: {BLACK}being led home
 STR_7586    :{WINDOW_COLOUR_2}Water: {BLACK}{COMMA16} trough(s), lowest {COMMA16}%
 STR_7587    :{WINDOW_COLOUR_2}Water: {RED}{COMMA16} trough(s), lowest {COMMA16}%
-STR_7600    :Animal feed
+STR_7600    :{WINDOW_COLOUR_2}Animal feed
 STR_7601    :The {STRINGID} here look happy
 STR_7602    :The {STRINGID} here look miserable
 STR_7603    :Help! An animal has escaped!
@@ -3979,7 +3979,7 @@ STR_7612    :I don’t feel safe with the others in here
 STR_7613    :Warning: these species don’t get on and will be stressed
 STR_7614    :This fence isn’t strong enough to hold this animal
 STR_7615    :{RED}{STRINGID}
-STR_7616    :Donations
+STR_7616    :{WINDOW_COLOUR_2}Donations
 STR_7617    :{BLACK}{STRINGID}
 STR_7618    :This park’s objective needs a game feature this version doesn’t have
 STR_7619    :Special objective
@@ -4018,7 +4018,7 @@ STR_7651    :I’m expecting young
 STR_7652    :Your {STRINGID} has had {UINT16} young
 STR_7653    :Can’t change breeding…
 STR_7654    :Enclosure not found
-STR_7655    :Animal trade
+STR_7655    :{WINDOW_COLOUR_2}Animal trade
 STR_7656    :Can’t sell animal…
 STR_7657    :Sedated
 STR_7658    :Being led home
