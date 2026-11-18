@@ -72,15 +72,13 @@ class ProvenanceTests(unittest.TestCase):
                 self.assertIsNone(FORBIDDEN_TEXT.search(handle.read()), path)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 # --- Terrain ground truth (M15 step 3). Tables are parsed from the engine, not taken from the generator. ----------
 import g1_open  # noqa: E402
 import art_guards  # noqa: E402
 import zoo_common  # noqa: E402
 import zoo_palette  # noqa: E402
+from base_gfx import palette  # noqa: E402
 
 SURFACE_CPP = os.path.join(ROOT, "src", "openrct2", "paint", "tile_element", "Paint.Surface.cpp")
 SLOPE_CPP = os.path.join(ROOT, "src", "openrct2", "world", "tile_element", "Slope.cpp")
@@ -432,3 +430,61 @@ class WaterTests(unittest.TestCase):
             share = len(pixels) / len(shape)
             self.assertTrue(0.08 <= share <= 0.35, "%s covers %.2f of the water" % (label, share))
             self.assertTrue(set(indices) & set(range(230, 235)) and set(indices) & set(range(235, 240)), label)
+
+
+# --- Coherence with the M10 art (M15 step 12, D-2519). -----------------------------------------------------------
+WORLD_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png", "sheets/scenery.png", "sheets/peeps.png",
+                "sheets/smoothing.png")
+GROUND_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png")
+REMAP_KINDS = {"primaryRemap", "secondaryRemap"}
+ENGINE_INDEX_SPRITES = ("mask.", "water.")   # masks and water carry indices the engine defines (D-2511, D-2512)
+
+
+class CoherenceTests(unittest.TestCase):
+    """The open world art is drawn from the M10 objects' palette ramps and sits in their brightness band, so a park
+    reads as one style. The UI sheet is chrome, not world art, and keeps its accent ramps."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m10_ramps, lumas = set(), []
+        for sprite_set in art_guards.all_sprite_sets():
+            for view in sprite_set.views:
+                for index in view.pixels.values():
+                    cls.m10_ramps.add(art_guards.ramp_of(index))
+                    if sprite_set.kind == "scenery" and zoo_palette.index_type(index) == "normal":
+                        lumas.append(art_guards.luma_of(index))
+        lumas.sort()
+        cls.m10_band = (lumas[len(lumas) // 10], lumas[len(lumas) * 9 // 10])
+        cls.gfx = g1_open.default_set()
+        cls.index_of = {rgb: i for i, rgb in enumerate(zoo_palette.standard_palette())}
+
+    def sprite_indices(self, sheets):
+        for name, rec in self.gfx.manifest["sprites"].items():
+            if rec["sheet"] in sheets:
+                yield name, [self.index_of[rgba[:3]] for rgba in self.gfx.pixels(name).values()]
+
+    def test_world_sprites_use_only_m10_ramps(self):
+        allowed = (self.m10_ramps - {"special"}) | REMAP_KINDS
+        offenders = {}
+        for name, indices in self.sprite_indices(WORLD_SHEETS):
+            extra = {art_guards.ramp_of(i) for i in indices} - allowed
+            if name.startswith(ENGINE_INDEX_SPRITES):
+                extra -= {"special"} | {art_guards.ramp_of(i) for i in WATER_ANIMATED}
+            if extra:
+                offenders[name] = sorted(map(str, extra))
+        self.assertEqual(offenders, {}, "ramps outside the M10 set %s" % sorted(map(str, allowed)))
+
+    def test_generator_world_ramps_are_the_m10_ramps(self):
+        self.assertEqual(set(palette.WORLD_RAMPS), {r for r in self.m10_ramps if isinstance(r, int)})
+
+    def test_ground_sits_in_the_m10_brightness_band(self):
+        low, high = self.m10_band
+        for sheet in GROUND_SHEETS:
+            lumas = sorted(art_guards.luma_of(i) for _, indices in self.sprite_indices((sheet,)) for i in indices
+                           if zoo_palette.index_type(i) == "normal")
+            median = lumas[len(lumas) // 2]
+            self.assertTrue(low <= median <= high, "%s median luma %.1f outside %.1f..%.1f" % (sheet, median, low, high))
+
+
+if __name__ == "__main__":
+    unittest.main()

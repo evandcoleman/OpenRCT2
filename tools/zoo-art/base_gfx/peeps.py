@@ -16,8 +16,8 @@ SKIN = palette.nearest((236, 190, 150))
 SKIN_SHADE = palette.nearest((196, 150, 112))
 HAIR = palette.nearest((60, 40, 24))
 SHOE = palette.nearest((40, 36, 36))
-HAT = palette.nearest((226, 170, 40))
-VEST = palette.nearest((240, 130, 20))
+HAT = palette.nearest_world((226, 170, 40))
+VEST = palette.nearest_world((225, 230, 70))   # hi-vis yellow: clears every uniform colour
 SHIRT, SHIRT_DARK = palette.PRIMARY_REMAP["mid"], palette.PRIMARY_REMAP["dark"]
 TROUSER, TROUSER_DARK = palette.SECONDARY_REMAP["mid"], palette.SECONDARY_REMAP["dark"]
 

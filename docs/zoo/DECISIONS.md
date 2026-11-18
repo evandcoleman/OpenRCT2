@@ -2268,3 +2268,15 @@ recommended choice; D-2506 onward are the implementer's.
   `MEDIUM` hand-draws v w x M V W X Y * ^ × ¥ ° ₩ with the same rows and 2 px strokes, accented medium letters are
   composed from the medium letter and an even-width medium mark set, and small v, x, m and + were redrawn (guards:
   symmetric glyphs stay symmetric in bold, m's arch is closed, v converges).
+- **D-2519 (2026-11-18): World art draws only from the M10 ramps; the UI sheet keeps its accents.** M15 step 12.
+  `CoherenceTests` (test_base_gfx.py) derives the ramp set from the M10 object sprites (0 1 2 4 5 6 8 9 10 11 13 17
+  plus the remaps) and fails any terrain, edge, path, scenery, peep or smoothing sprite with a pixel elsewhere
+  (engine-index sprites keep their water and mask indices). Generators pick world colours with
+  `palette.nearest_world`, and `palette.WORLD_RAMPS` is checked against the derived set. Fixed offenders: the path
+  and bridge edge (index 226 → ramp 0), the burger bar's lettuce and cheese (ramps 7, 14 → 5, 2) and the staff hat
+  and vest (ramp 14 → 2; the vest became hi-vis yellow on ramp 5, which clears every uniform colour, where an orange
+  vest vanished on a red one). The plan named `tone_shares` and `dark_bands`; neither fits base graphics:
+  `tone_shares` compares paired views of one object and `dark_bands` counts stripes on an animal's hide. The
+  analogue used is a brightness band: each ground sheet's median luma sits inside the 10th-90th percentile of the
+  M10 scenery pixels. The UI sheet is exempt: it is chrome, and its accent ramps carry meaning (red close, green
+  confirm).

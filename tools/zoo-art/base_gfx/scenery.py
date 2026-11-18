@@ -23,8 +23,8 @@ BOARD = solid.shades(34, 8, 9, 10)
 RED = solid.shades(58, 4, 6, 7)
 BUN = solid.shades(34, 4, 6, 7)          # golden bun: ramp 2
 PATTY = solid.shades(214, 0, 1, 2)
-LETTUCE = solid.shades(94, 3, 5, 6)
-CHEESE = solid.shades(178, 6, 8, 9)
+LETTUCE = solid.shades(70, 5, 7, 8)      # ramp 5 greens
+CHEESE = solid.shades(34, 8, 9, 10)      # ramp 2, paler than the bun
 OPENING = 10
 
 # fence style -> (post spacing, post top, rail bands [(z0, z1, shades)], post shades, post half width, rail half)

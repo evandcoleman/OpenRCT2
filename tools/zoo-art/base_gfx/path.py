@@ -25,7 +25,7 @@ TABLE = [
 ]
 
 SURFACE = palette.ramp((92, 92, 100), (108, 108, 116), (124, 124, 132))
-EDGE = palette.nearest((62, 62, 70))
+EDGE = palette.nearest_world((62, 62, 70))
 
 # Image offset -> first (edges | corners << 4) that selects it.
 OFFSET_TO_KEY = {}
