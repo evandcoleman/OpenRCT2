@@ -32,6 +32,11 @@ READABILITY_MIN_HEIGHT = {0: 8, 1: 4, 2: 2}  # px; zoom 0 is D-1601's floor, hal
 READABILITY_MIN_GROUPS = 2
 READABILITY_MIN_GROUP_SHARE = 0.15
 READABILITY_MIN_LUMA_SPAN = 64.0  # Rec. 601 luma, max - min over opaque pixels
+# Staff told apart at zoom 0 (M11, D-2113): on the readability frame, as rendered (uniform masks still grey, so the
+# staff colours do not count), at least this share of the pixels must sit in different tone groups (half the L1
+# distance between the two tone-group distributions).
+DISTINCT_PAIRS = [("vet", "zookeeper")]
+DISTINCT_MIN_SHARE = 0.25
 FAILURES = []
 
 
@@ -292,29 +297,64 @@ def luma(rgb):
     return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
-def readability(width, height, rows):
-    """(height px, tone-group shares largest first, luma span) of an RGBA sprite as the engine imports it."""
+def tone_shares(width, rows):
+    """{tone group: share of opaque pixels} and the opaque pixels of an RGBA sprite as the engine imports it."""
     index_of = {rgb: i for i, rgb in enumerate(zp.standard_palette())}
     quantised = [zp.quantise_row(bytes(row)) for row in rows]
     pixels = [tuple(row[x * 4:x * 4 + 3]) for row in quantised for x in range(width) if row[x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN]
-    if not pixels:
-        return 0, [], 0.0
-    bb = zc.opaque_bbox(width, height, quantised)
     counts = {}
     for rgb in pixels:
         group = tone_group(index_of[rgb])
         counts[group] = counts.get(group, 0) + 1
-    shares = sorted((n / len(pixels) for n in counts.values()), reverse=True)
+    return {group: n / len(pixels) for group, n in counts.items()} if pixels else {}, pixels, quantised
+
+
+def readability(width, height, rows):
+    """(height px, tone-group shares largest first, luma span) of an RGBA sprite as the engine imports it."""
+    by_group, pixels, quantised = tone_shares(width, rows)
+    if not pixels:
+        return 0, [], 0.0
+    bb = zc.opaque_bbox(width, height, quantised)
+    shares = sorted(by_group.values(), reverse=True)
     lumas = [luma(rgb) for rgb in pixels]
     return bb[3] - bb[1] + 1, shares, max(lumas) - min(lumas)
+
+
+def readability_frame(manifest):
+    """The image readability is judged on: frame 0 of idle (walking for a peep) in its tallest view."""
+    anim = "walking" if manifest["kind"] == "peep" else "idle"
+    frames = [img for img in manifest["images"] if img["anim"] == anim and img["frame"] == 0]
+    return max(frames, key=lambda img: (img["geometry"]["bboxRel"][3] - img["geometry"]["bboxRel"][1], -img["dir"]))
+
+
+def distinct_checks(manifest_paths):
+    """D-2113: each pair of staff sprites differs at zoom 0 in at least DISTINCT_MIN_SHARE of its tone groups."""
+    by_asset = {}
+    for path in manifest_paths:
+        manifest = json.load(open(path))
+        if manifest.get("kind") == "peep":
+            by_asset[manifest["asset"]] = (os.path.dirname(path), manifest)
+    for a, b in DISTINCT_PAIRS:
+        if a not in by_asset or b not in by_asset:
+            continue
+        shares = []
+        for asset in (a, b):
+            mdir, manifest = by_asset[asset]
+            width, _, rows = zc.read_png(os.path.join(mdir, readability_frame(manifest)["file"]))
+            shares.append(tone_shares(width, rows)[0])
+        groups = set(shares[0]) | set(shares[1])
+        differ = sum(abs(shares[0].get(g, 0.0) - shares[1].get(g, 0.0)) for g in groups) / 2
+        summary = f"{a} vs {b} at zoom 0: {differ:.2f} of the pixels in different tone groups"
+        if differ >= DISTINCT_MIN_SHARE:
+            print(f"{summary}: ok")
+        else:
+            check(False, f"{summary} < {DISTINCT_MIN_SHARE}")
 
 
 def readability_checks(manifest_dir, manifest, name):
     if manifest["kind"] not in ("animal", "peep"):
         return
-    anim = "walking" if manifest["kind"] == "peep" else "idle"
-    frames = [img for img in manifest["images"] if img["anim"] == anim and img["frame"] == 0]
-    tallest = max(frames, key=lambda img: (img["geometry"]["bboxRel"][3] - img["geometry"]["bboxRel"][1], -img["dir"]))
+    tallest = readability_frame(manifest)
     for level in [0] + manifest.get("zoomLevels", []):
         file = tallest["file"] if level == 0 else f"z{level}_{tallest['file']}"
         height, shares, span = readability(*zc.read_png(os.path.join(manifest_dir, file)))
@@ -448,6 +488,7 @@ def main():
             asset = os.path.basename(os.path.dirname(os.path.abspath(m)))
             object_dir = zc.object_dir(args.objects, asset)
         verify_manifest(m, object_dir)
+    distinct_checks(args.manifests)
     if FAILURES:
         print(f"{len(FAILURES)} check(s) failed")
         sys.exit(1)

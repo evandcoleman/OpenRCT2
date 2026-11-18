@@ -24,6 +24,7 @@ ASSET_IDS = {
     "meerkat": "zoo.animal.meerkat",
     "zebra": "zoo.animal.zebra",
     "zookeeper": "zoo.peep_animations.zookeeper",
+    "vet": "zoo.peep_animations.vet",
     "fence_wood": "zoo.wall.fence_wood",
     "fence_gate": "zoo.wall.fence_gate",
     "fence_steel": "zoo.wall.fence_steel",

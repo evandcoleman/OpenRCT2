@@ -1,0 +1,18 @@
+{
+  "id": "zoo.peep_animations.vet",
+  "authors": ["Blackpaw Studio"],
+  "version": "1.0",
+  "sourceGame": ["custom"],
+  "objectType": "peep_animations",
+  "properties": {
+    "peepType": "vet",
+    "noRandomPlacement": true
+  },
+  "animationGroups": [
+    { "scriptName": "zoo.peep_animations.vet", "animations": {} }
+  ],
+  "images": [],
+  "strings": {
+    "name": { "en-GB": "Vet" }
+  }
+}

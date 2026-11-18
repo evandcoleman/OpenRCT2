@@ -123,6 +123,18 @@ TEST_F(ZooVet, HireCreatesVetRow)
     EXPECT_NE(ft.Data(), nullptr);
 }
 
+// The coat and cap are a primary mask (D-2113), drawn in the staff colour: light blue for a vet unless the park
+// changes it, as for the keeper (D-2005).
+TEST_F(ZooVet, HiredVetWearsStaffColour)
+{
+    ASSERT_NO_FATAL_FAILURE(build());
+    auto* vet = hireVet();
+    ASSERT_NE(vet, nullptr);
+    EXPECT_EQ(StaffGetColour(StaffType::vet), kVetColour);
+    EXPECT_EQ(vet->tShirtColour, StaffGetColour(StaffType::vet));
+    EXPECT_NE(StaffGetColour(StaffType::vet), StaffGetColour(StaffType::zookeeper)) << "told apart from the keeper";
+}
+
 TEST_F(ZooVet, TreatsIllAnimalThroughGate)
 {
     ASSERT_NO_FATAL_FAILURE(build());

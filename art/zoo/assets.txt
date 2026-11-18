@@ -1,5 +1,6 @@
 capybara
 zookeeper
+vet
 fence_wood
 water_trough
 enrichment_log

@@ -38,6 +38,7 @@ namespace
     constexpr int32_t kAnchor = kCanvas / 2;
     constexpr std::string_view kRemapCube = "zoo.test.remap_cube";
     constexpr std::string_view kZookeeperAnimations = "zoo.peep_animations.zookeeper";
+    constexpr std::string_view kVetAnimations = "zoo.peep_animations.vet";
 
     // Palette remap ranges (ImageImporter.cpp GetPaletteIndexType).
     struct Range
@@ -185,19 +186,20 @@ TEST_F(ZooSpriteRemap, PrimaryRecoloursOnlyMaskedPixels)
     EXPECT_GE(unmasked, 4);
 }
 
-// The keeper's shirt and cap are a primary mask (D-2005), so the staff colour recolours them, and only them: every
-// image has recoloured pixels, each the same shade of either colour, and at zoom 0 none lies in the legs and boots,
-// the bottom kLegShare of the silhouette (the hips are at 12 of the model's 30 units, 0.4).
-TEST_F(ZooSpriteRemap, KeeperShirtRecolours)
+// A staff uniform is a primary mask (D-2005), so the staff colour recolours it, and only it: every image has
+// recoloured pixels, each the same shade of either colour, and at zoom 0 none lies in the bottom `legShare` of the
+// silhouette (the legs and boots below the uniform). With `skirtShare`, the uniform also reaches below that share of
+// the silhouette in most zoom-0 images (a long coat, not a shirt).
+static void ExpectUniformRecolours(std::string_view objectId, double legShare, double skirtShare = 0.0)
 {
-    constexpr double kLegShare = 0.3;
     ScopedGraphics graphics;
-    LoadedObject loaded(CommittedObjectJsonPath(kZookeeperAnimations));
+    LoadedObject loaded(CommittedObjectJsonPath(objectId));
     ASSERT_NE(loaded.object, nullptr);
     const auto base = loaded.object->GetBaseImageId();
     const auto count = loaded.object->GetImageTable().GetCount();
     ASSERT_EQ(count % 3, 0u) << "zoom 0, 1 and 2 sets of equal size (D-2004)";
     PrimaryPalette red(kRedRamp), blue(kBlueRamp);
+    uint32_t longUniform = 0;
     for (uint32_t i = 0; i < count; i++)
     {
         SCOPED_TRACE("image " + std::to_string(i));
@@ -212,8 +214,10 @@ TEST_F(ZooSpriteRemap, KeeperShirtRecolours)
                     bottom = std::max(bottom, y);
                 }
         ASSERT_GE(bottom, top) << "image draws nothing";
-        const double legsFrom = bottom + 1 - kLegShare * (bottom + 1 - top);
+        const double legsFrom = bottom + 1 - legShare * (bottom + 1 - top);
+        const double skirtFrom = bottom + 1 - skirtShare * (bottom + 1 - top);
         int32_t masked = 0;
+        int32_t lowestMasked = -1;
         for (int32_t y = 0; y < kCanvas; y++)
         {
             for (int32_t x = 0; x < kCanvas; x++)
@@ -223,13 +227,32 @@ TEST_F(ZooSpriteRemap, KeeperShirtRecolours)
                 if (a == 0 || a == b)
                     continue;
                 masked++;
+                lowestMasked = std::max(lowestMasked, y);
                 EXPECT_EQ(a - kRedRamp, b - kBlueRamp) << "same shade of each colour";
                 if (i < count / 3)
                     EXPECT_LT(y, legsFrom) << "recoloured pixel in the legs at (" << x - kAnchor << ", " << y - kAnchor << ")";
             }
         }
-        EXPECT_GT(masked, 0) << "no shirt pixel";
+        EXPECT_GT(masked, 0) << "no uniform pixel";
+        if (i < count / 3 && lowestMasked >= skirtFrom)
+            longUniform++;
     }
+    if (skirtShare > 0.0)
+        EXPECT_GE(longUniform * 2, count / 3) << "the uniform reaches the lower body in most zoom-0 images";
+}
+
+
+// The keeper's shirt and cap (D-2005): the hips are at 12 of the model's 30 units (0.4), so nothing below 0.3.
+TEST_F(ZooSpriteRemap, KeeperShirtRecolours)
+{
+    ExpectUniformRecolours(kZookeeperAnimations, 0.3);
+}
+
+// The vet's long coat and cap (D-2113): the coat reaches below the knees, so only the shins and shoes (0.15) are free
+// of the staff colour, and it reaches below 0.35 of the silhouette (the keeper's shirt stops at 0.4: told apart).
+TEST_F(ZooSpriteRemap, VetUniformRecolours)
+{
+    ExpectUniformRecolours(kVetAnimations, 0.15, 0.35);
 }
 
 // Fences (D-2003, D-2009): the recolourable fences carry a primary mask in every image and a default colour, so the
