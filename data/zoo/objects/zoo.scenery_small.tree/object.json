@@ -23,23 +23,23 @@
   "images": [
     {
       "path": "images/tree_scenery_f00_d0.png",
-      "x": -10,
-      "y": -25
+      "x": -15,
+      "y": -27
     },
     {
       "path": "images/tree_scenery_f00_d1.png",
-      "x": -10,
-      "y": -25
+      "x": -15,
+      "y": -27
     },
     {
       "path": "images/tree_scenery_f00_d2.png",
-      "x": -10,
-      "y": -25
+      "x": -15,
+      "y": -27
     },
     {
       "path": "images/tree_scenery_f00_d3.png",
-      "x": -10,
-      "y": -25
+      "x": -15,
+      "y": -27
     }
   ],
   "strings": {

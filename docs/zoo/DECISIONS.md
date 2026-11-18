@@ -2054,3 +2054,13 @@ choice by the orchestrator (2026-11-18).
   bbox height/width ≥ 0.80 and fills ≥ 0.60 of the bbox, and the idle frame stands 10 px. M13 per view was aspect
   0.75/0.67/0.67/0.75 and fill 0.51/0.57/0.57/0.51, which fails. M14 is aspect 0.82–0.91 and fill 0.60–0.64. Juveniles
   are not held to it: at 5–8 px a loaf and a lizard don't separate (the M13 pup filled 0.65 in d1).
+- **D-2414 (2026-11-18): Final scenery models, batch A (bush, tall grass, tree).** The M10 models were placeholders
+  (D-2405). The bush is seven ellipsoid leaf clumps (dark core, mid ring, light top) with red berries, on the cool dark
+  green, bright green and red ramps (`rampAllowlist` [11, 7, 13]); the M10 bush stood 6 px in d0/d2 and failed
+  readability. The tall grass is 16 straw blades with seed heads on the olive and ochre ramps ([1, 2]), so it no
+  longer vanishes into the green terrain; its tones span pale straw to dark ochre because one mid tone left d3 with a
+  single tone group (0.66). The tree is an acacia with a flat umbrella canopy on two limbs ([17, 5, 11]). New guards
+  in `test_art_guards.py`: `SceneryTests` applies the D-2008 readability rule (height 8 px, two tone groups of 15 %,
+  luma span 64) to every view of every scenery object on the packaged images, since scenery is placed in any rotation,
+  and fails while any model docstring still says placeholder. `verify_sprites` now also checks scenery readability
+  (the scenery anim), skipping fixtures that are not shipped assets. Zoom 0: bush 9-10 px, grass 11-12 px, tree 29 px.

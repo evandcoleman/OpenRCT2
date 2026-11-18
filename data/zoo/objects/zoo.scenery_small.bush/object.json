@@ -24,21 +24,21 @@
     {
       "path": "images/bush_scenery_f00_d0.png",
       "x": -7,
-      "y": -4
+      "y": -6
     },
     {
       "path": "images/bush_scenery_f00_d1.png",
-      "x": -4,
+      "x": -7,
       "y": -5
     },
     {
       "path": "images/bush_scenery_f00_d2.png",
       "x": -7,
-      "y": -4
+      "y": -6
     },
     {
       "path": "images/bush_scenery_f00_d3.png",
-      "x": -4,
+      "x": -7,
       "y": -5
     }
   ],

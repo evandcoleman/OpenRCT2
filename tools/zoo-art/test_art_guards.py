@@ -84,6 +84,47 @@ class SilhouetteTests(unittest.TestCase):
                 self.assertEqual(ag.sprite_height(ag.readability_sprite(asset)), rule["idleHeight"])
 
 
+# Readability (D-2008) as verify_sprites applies it, here for scenery on the packaged images (M14, D-2414)
+READABILITY_MIN_HEIGHT = 8
+READABILITY_MIN_GROUPS = 2
+READABILITY_MIN_GROUP_SHARE = 0.15
+READABILITY_MIN_LUMA_SPAN = 64.0
+MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
+
+
+def readability_problems(sprite: ag.Sprite) -> list:
+    shares = sorted(ag.tone_shares(sprite).values(), reverse=True)
+    lumas = [ag.luma_of(i) for i in sprite.pixels.values()]
+    problems = []
+    if ag.sprite_height(sprite) < READABILITY_MIN_HEIGHT:
+        problems.append(f"height {ag.sprite_height(sprite)}")
+    if sum(1 for share in shares if share >= READABILITY_MIN_GROUP_SHARE) < READABILITY_MIN_GROUPS:
+        problems.append(f"tone groups {[round(share, 2) for share in shares[:4]]}")
+    if max(lumas) - min(lumas) < READABILITY_MIN_LUMA_SPAN:
+        problems.append(f"luma span {max(lumas) - min(lumas):.1f}")
+    return problems
+
+
+class SceneryTests(unittest.TestCase):
+    def test_scenery_reads_in_every_view_at_zoom_0(self):
+        """Every view, not only the tallest: a scenery object is placed in any rotation."""
+        for asset in ag.zc.ASSET_IDS:
+            if ag.asset_kind(asset) != "scenery":
+                continue
+            for direction in ag.DIRECTIONS:
+                sprite = ag.load_sprite(ag.zc.ASSET_IDS[asset], ag.image_path(asset, "scenery", 0, direction))
+                with self.subTest(asset=asset, direction=direction):
+                    self.assertEqual(readability_problems(sprite), [])
+
+    def test_no_model_is_still_a_placeholder(self):
+        """M14 closes the M10 deferral: every shipped asset's model is final (its docstring does not say Placeholder)."""
+        for asset in ag.zc.ASSET_IDS:
+            with open(os.path.join(MODELS, f"{asset}.py"), encoding="utf-8") as handle:
+                header = handle.read().split('"""')[1]
+            with self.subTest(asset=asset):
+                self.assertNotIn("placeholder", header.lower())
+
+
 class RampAllowlistTests(unittest.TestCase):
     def test_every_unmasked_pixel_of_an_allowlisted_asset_is_in_its_ramps(self):
         """D-2403: the quantiser honoured the asset's `rampAllowlist` in every packaged image, zoom images included."""

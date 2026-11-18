@@ -9,6 +9,7 @@
     1,
     1
   ],
+  "rampAllowlist": [1, 2],
   "modelScale": 0.31,
   "paintOffset": [
     15,

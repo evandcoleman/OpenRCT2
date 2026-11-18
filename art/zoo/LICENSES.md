@@ -18,6 +18,9 @@ fonts, no external references.
 | `concepts/giant_tortoise/sheet.svg` | Codex, for this project (M10) | 2026-11-17 | GPLv3 |
 | `concepts/meerkat/sheet.svg` | Codex, for this project (M10) | 2026-11-17 | GPLv3 |
 | `concepts/zookeeper/sheet.svg` | Codex, for this project (M10) | 2026-11-17 | GPLv3 |
+| `concepts/bush/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
+| `concepts/tall_grass/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
+| `concepts/tree/sheet.svg` | Claude, for this project (M14) | 2026-11-18 | GPLv3 |
 
 ## Models and renders
 

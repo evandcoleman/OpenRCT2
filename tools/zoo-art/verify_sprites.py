@@ -327,8 +327,9 @@ def readability(width, height, rows, ramps=None):
 
 
 def readability_frame(manifest):
-    """The image readability is judged on: frame 0 of idle (walking for a peep) in its tallest view."""
-    anim = "walking" if manifest["kind"] == "peep" else "idle"
+    """The image readability is judged on: frame 0 of idle (walking for a peep, the scenery pose for scenery, M14)
+    in its tallest view."""
+    anim = {"peep": "walking", "scenery": "scenery"}.get(manifest["kind"], "idle")
     frames = [img for img in manifest["images"] if img["anim"] == anim and img["frame"] == 0]
     return max(frames, key=lambda img: (img["geometry"]["bboxRel"][3] - img["geometry"]["bboxRel"][1], -img["dir"]))
 
@@ -358,8 +359,10 @@ def distinct_checks(manifest_paths):
 
 
 def readability_checks(manifest_dir, manifest, name):
-    if manifest["kind"] not in ("animal", "peep"):
+    if manifest["kind"] not in ("animal", "peep", "scenery"):  # scenery from M14 (D-2414), zoom 0 only
         return
+    if manifest["kind"] == "scenery" and manifest["asset"] not in zc.ASSET_IDS:
+        return  # test fixtures (remap_cube) are not art
     tallest = readability_frame(manifest)
     for level in [0] + manifest.get("zoomLevels", []):
         file = tallest["file"] if level == 0 else f"z{level}_{tallest['file']}"

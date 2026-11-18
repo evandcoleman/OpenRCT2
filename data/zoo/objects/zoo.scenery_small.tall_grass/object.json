@@ -24,22 +24,22 @@
     {
       "path": "images/tall_grass_scenery_f00_d0.png",
       "x": -4,
-      "y": -6
+      "y": -9
     },
     {
       "path": "images/tall_grass_scenery_f00_d1.png",
-      "x": -4,
-      "y": -6
+      "x": -5,
+      "y": -10
     },
     {
       "path": "images/tall_grass_scenery_f00_d2.png",
       "x": -4,
-      "y": -6
+      "y": -9
     },
     {
       "path": "images/tall_grass_scenery_f00_d3.png",
-      "x": -4,
-      "y": -6
+      "x": -5,
+      "y": -10
     }
   ],
   "strings": {
