@@ -56,6 +56,18 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(sorted(a), sorted(b))
 
 
+class SheetTests(unittest.TestCase):
+    def test_sheet_lays_rotations_in_rows_and_poses_in_columns_at_native_pixels(self):
+        crops = {0: [still(set()), still(column(1)), still(column(4)), still(column(8))],
+                 1: [still(set()), still(column(2)), still(column(5)), still(column(7))]}
+        width, height, rows = gc.pose_sheet(crops, (10, 10))
+        self.assertEqual((width, height), (4 * 10 + 3 * gc.SHEET_GAP, 2 * 10 + gc.SHEET_GAP))
+        pixel = lambda x, y: bytes(rows[y][x * 4:x * 4 + 3])  # noqa: E731
+        self.assertEqual(pixel(10 + gc.SHEET_GAP + 1, 3), WOOD)  # row 0, shut: column x=1
+        self.assertEqual(pixel(10 + gc.SHEET_GAP + 2, 10 + gc.SHEET_GAP + 3), WOOD)  # row 1, shut: column x=2
+        self.assertEqual(pixel(10, 0), gc.SHEET_GAP_RGB)
+
+
 class OccluderTests(unittest.TestCase):
     def test_an_entity_in_the_window_fails_its_still(self):
         gate = {"stills": [{"pose": "shut", "occluders": []}, {"pose": "open", "occluders": [{"id": 7, "type": 0}]}]}

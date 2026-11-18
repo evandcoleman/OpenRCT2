@@ -10,6 +10,8 @@ rotation, the screen window round the gate and the entities overlapping it. The 
     1 - IoU >= MIN_SILHOUETTE_CHANGE, with at least MIN_CHANGED_PIXELS pixels changed between the two stills;
   - the crossing trace is not smooth: on each pass the door level must rise one step at a time and fall back one
     step at a time, it must open fully at least once and end shut, and the keeper must be drawn on every traced tick.
+With --sheet it also writes the stills at native pixels, one row per rotation (background, shut, half, open), and
+with --crossing-sheet the keeper's crossing frames (every second tick near the gate, rotation 0) as a grid.
 Exit status 1 on any failure. Thresholds and the numbers they were calibrated on are in DECISIONS.md (D-2416).
 """
 import argparse
@@ -19,13 +21,16 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zoo_common import read_png  # noqa: E402
+from zoo_common import read_png, write_png  # noqa: E402
 
 POSES = ("shut", "half", "open")
 BACKGROUND = "background"
 MIN_SILHOUETTE_CHANGE = 0.35
 MIN_CHANGED_PIXELS = 150  # a whole door is about 400 px at zoom 0; M13 half vs open changed 4 (D-2416)
 OPEN_LEVEL = 4
+SHEET_GAP = 2
+CROSSING_COLUMNS = 8
+SHEET_GAP_RGB = b"\xff\xff\xff"
 
 
 def window_pixels(rows, window):
@@ -112,6 +117,53 @@ def crossing_problems(trace, open_level=OPEN_LEVEL):
     return problems
 
 
+def pose_sheet(crops, size):
+    """(width, height, RGBA rows) of a native-pixel review sheet: one row per rotation (sorted), columns background,
+    shut, half and open. `crops` maps rotation to four window-relative pixel maps of `size` (width, height)."""
+    cell_w, cell_h = size
+    columns = len(next(iter(crops.values())))
+    width = columns * cell_w + (columns - 1) * SHEET_GAP
+    height = len(crops) * cell_h + (len(crops) - 1) * SHEET_GAP
+    gap = SHEET_GAP_RGB + b"\xff"
+    rows = [bytearray(gap * width) for _ in range(height)]
+    for r, rotation in enumerate(sorted(crops)):
+        for c, pixels in enumerate(crops[rotation]):
+            for (x, y), rgb in pixels.items():
+                if 0 <= x < cell_w and 0 <= y < cell_h:
+                    px, py = c * (cell_w + SHEET_GAP) + x, r * (cell_h + SHEET_GAP) + y
+                    rows[py][px * 4:px * 4 + 4] = rgb + b"\xff"
+    return width, height, rows
+
+
+def write_sheet(out_dir, path):
+    """The m14 stills as a native-pixel sheet (pose_sheet) at `path`."""
+    with open(os.path.join(out_dir, "gate.json"), encoding="utf-8") as handle:
+        gate = json.load(handle)
+    by_rotation = {}
+    for still in gate.get("stills", []):
+        by_rotation.setdefault(still.get("rotation", 0), {})[still["pose"]] = still
+    crops, size = {}, None
+    for rotation, stills in by_rotation.items():
+        crops[rotation] = [window_pixels(read_png(os.path.join(out_dir, stills[name]["file"]))[2], stills[name]["window"])
+                           for name in (BACKGROUND, *POSES)]
+        window = stills[BACKGROUND]["window"]
+        size = (window["right"] - window["left"] + 1, window["bottom"] - window["top"] + 1)
+    write_png(path, *pose_sheet(crops, size))
+
+
+def write_crossing_sheet(out_dir, path, columns=CROSSING_COLUMNS):
+    """The saved crossing frames, cut from the rotation-0 gate window, as a native-pixel grid at `path`."""
+    with open(os.path.join(out_dir, "gate.json"), encoding="utf-8") as handle:
+        gate = json.load(handle)
+    window = next(s["window"] for s in gate["stills"] if s.get("rotation", 0) == 0 and s["pose"] == BACKGROUND)
+    frames = [window_pixels(read_png(os.path.join(out_dir, t["file"]))[2], window) for t in gate["crossing"] if t.get("file")]
+    grid = {row: frames[row * columns:(row + 1) * columns] for row in range((len(frames) + columns - 1) // columns)}
+    blank = {}
+    grid = {row: cells + [blank] * (columns - len(cells)) for row, cells in grid.items()}
+    size = (window["right"] - window["left"] + 1, window["bottom"] - window["top"] + 1)
+    write_png(path, *pose_sheet(grid, size))
+
+
 def check(out_dir):
     """(problems, metrics) for one m14 tour output directory; poses are compared within each camera rotation."""
     with open(os.path.join(out_dir, "gate.json"), encoding="utf-8") as handle:
@@ -140,7 +192,13 @@ def check(out_dir):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out_dir")
+    parser.add_argument("--sheet", help="also write the stills as a native-pixel sheet here (rotations x poses)")
+    parser.add_argument("--crossing-sheet", help="also write the keeper's crossing frames as a native-pixel grid here")
     args = parser.parse_args(argv)
+    if args.sheet:
+        write_sheet(args.out_dir, args.sheet)
+    if args.crossing_sheet:
+        write_crossing_sheet(args.out_dir, args.crossing_sheet)
     problems, metrics = check(args.out_dir)
     for pair, values in metrics.items():
         print(f"{pair}: 1-IoU {values['silhouetteChange']}, {values['changedPixels']} px changed")

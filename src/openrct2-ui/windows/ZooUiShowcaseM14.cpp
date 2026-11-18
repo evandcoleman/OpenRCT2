@@ -18,7 +18,8 @@
  *    (`gate-r<N>-shut.png`, `-half`, `-open`), posed by a tour-only door frame provider for that one gate;
  *  - restores the zoo's own provider, places one animal in the pen's far corner (a pen only exists while something
  *    lives in it, D-102, so it has no gate before) and walks a keeper through the gate, recording the door level, the keeper's
- *    position and whether the keeper is drawn every tick (`crossing`).
+ *    position and whether the keeper is drawn every tick (`crossing`), saving a frame every second tick near the gate
+ *    (`crossing/crossing-NN.png`) for gate_check.py --crossing-sheet.
  * <dir>/gate.json holds each still's file, rotation, the gate's screen window and every entity whose screen box overlaps the
  * window (`occluders`), for tools/zoo-art/gate_check.py. The process exits 2 when a step cannot be staged.
  */
@@ -80,6 +81,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kPilesStaged = 2;
         constexpr uint32_t kMaxCrossingTicks = 4000;
         constexpr int32_t kCrossingRadius = 24;
+        // A crossing frame every few ticks while the keeper is near the gate, for the review sheet.
+        constexpr uint32_t kCrossingFrameEveryTicks = 2;
+        constexpr uint32_t kMaxCrossingFrames = 48;
 
         struct Pose
         {
@@ -138,7 +142,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 : _outDir(std::move(outDir))
             {
                 std::error_code ec;
-                std::filesystem::create_directories(_outDir, ec);
+                std::filesystem::create_directories(_outDir / "crossing", ec);
                 _steps = {
                     [this] { settle(); },
                     [this] { clearGuests(); },
@@ -197,6 +201,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
             std::optional<Zoo::ViewEdge> _gate;
             EntityId _keeper{ EntityId::GetNull() };
             uint32_t _crossingTicks{};
+            uint32_t _crossingFrames{};
             bool _wentIn{};
 
             void settle(uint32_t ticks = kSettleTicks)
@@ -451,7 +456,16 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     _wentIn = _wentIn || (visiting && near);
                     if (near)
                     {
+                        json_t file = nullptr;
+                        if (_crossingTicks % kCrossingFrameEveryTicks == 0 && _crossingFrames < kMaxCrossingFrames)
+                        {
+                            char name[40];
+                            std::snprintf(name, sizeof(name), "crossing/crossing-%02u.png", _crossingFrames++);
+                            SaveScreenshot(_outDir, name);
+                            file = name;
+                        }
                         _crossing.push_back({ { "tick", _crossingTicks },
+                                              { "file", file },
                                               { "level", Zoo::GateDoor::LevelFor(kGateTile.toCoordsXY(), kGateEdge, Zoo::GateDoor::CrossingActors()) },
                                               { "distance", distance },
                                               { "x", at.x },
