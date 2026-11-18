@@ -2279,3 +2279,29 @@ recommended choice; D-2506 onward are the implementer's.
   `tone_shares` compares paired views of one object and `dark_bands` counts stripes on an animal's hide. The
   analogue used is a brightness band: each ground sheet's median luma sits inside the 10th-90th percentile of the
   M10 scenery pixels. The UI sheet is exempt: it is chrome, not world art, and keeps its accent ramps.
+- **D-2520 (2026-11-18): M15 review fixes: stall supports, the open '?', the font glyph count, still captures.**
+  (P1) Shops and facilities stand on `DrawSupportForSequenceA<flatTrack1x1A>` (truss, neSw and nwSe) and
+  `SPR_FLOOR_PLANKS` / `_90_DEG`: 51 g1 slots, 3390-3396 and 3514-3557, that the out-of-scope supports range hid, so
+  a stall on a slope or raised floated over a blank gap. The range is split around them (`[3124, 3389]`,
+  `[3397, 3513]`, `[3558, 3704]`); corners (3558+) and the mine type stay out, since only tracked rides reach them.
+  `test_shop_supports.py` derives the reach from the engine's tables (Shop.cpp / Facility.cpp, `kFlatTrack1x1ASeq0`,
+  `rotatedWoodenSupportSubTypes`, `WoodenSupportImageIds[truss]`, `word_97B3C4`, TrackPaint.h, and no shop RTD
+  setting a `supportType`). The slots reuse the path box supports' timber bents (bridge.py): WoodenSupportsPaintSetupCommon
+  anchors both the same way, so one geometry and one material serve paths and stalls; the shared `check_support`
+  checks each piece against its tile column and the slope's ground. The floors are new: the tile plate at the stall's
+  base, 2 z deep, boards along x (3395) or y (3396). The art is drawn in the fixed wood ramp, not the primary remap
+  the engine passes (`ShopSupportColour`, dark brown), so it matches the path supports and fences; the remap leaves
+  non-remap indices alone. The m15 tour builds a gallery first: a stall on all 18 surface slopes in both orientations,
+  two raised three steps and two raised over a path (the flat sill), captured as `m15-stalls`. `--world-strict` on
+  it failed with 51 misses before the art and passes after. (a) A sprite-font slot the open set does not draw
+  (Cyrillic) shows the open '?' of its style, as upstream does for a character with no slot, instead of a zero-width
+  glyph. (b) A manifest `fonts.glyphCount` other than `SPR_FONTS_GLYPH_COUNT` loads the set without its font and
+  languages (logged), so every language uses TrueType. (c) The m2 and m9 tours' `settle()` also waits for a still
+  view (`StillView`: 10 unchanged ticks, at most 400), as m10 does. The 13 px open-vs-RCT2 offset was two captures
+  caught mid-ease at different points: settled, m2's pen sits at the viewport centre (640, 360); the earlier open and
+  RCT2 shots had it 71 and 61 px lower. — alternatives: separate shop-support art (a second timber style beside the
+  bridges, for no gain); a remap-coloured support (would differ from the path supports beside it); failing the whole
+  set on a glyph-count mismatch (loses the world art for a font problem). Accepted risks (below the review bar):
+  (1) the m8 audit's load rows carry no context (the object loader copies images before any screenshot), so they are
+  counted but never attributed to a zoo walk; (2) `ALLOWED_READ_ROOTS` in test_base_gfx.py admits whole engine source
+  folders, broader than the few headers the generator reads; a stray read inside them would pass the provenance test.
