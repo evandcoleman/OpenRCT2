@@ -76,8 +76,6 @@
   </ItemDefinitionGroup>
   <!-- Files -->
   <ItemGroup>
-    <None Include="data\shaders\**\*.vert" />
-    <None Include="data\shaders\**\*.frag" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\resources\resource.h" />
@@ -92,7 +90,6 @@
     <ClInclude Include="actions\GameActionRegistry.h" />
     <ClInclude Include="actions\GameActionResult.h" />
     <ClInclude Include="actions\GameActionRunner.h" />
-    <ClInclude Include="actions\GameCommands.h" />
     <ClInclude Include="actions\general\BalloonPressAction.h" />
     <ClInclude Include="actions\general\CustomAction.h" />
     <ClInclude Include="actions\general\GameSetSpeedAction.h" />
@@ -201,7 +198,6 @@
     <ClInclude Include="core\Collections.hpp" />
     <ClInclude Include="core\Compression.h" />
     <ClInclude Include="core\Console.hpp" />
-    <ClInclude Include="core\CoordsRange.h" />
     <ClInclude Include="core\Crypt.h" />
     <ClInclude Include="core\DataSerialiser.h" />
     <ClInclude Include="core\DataSerialiserTag.h" />
@@ -383,7 +379,6 @@
     <ClInclude Include="object\ObjectManager.h" />
     <ClInclude Include="object\ObjectRepository.h" />
     <ClInclude Include="object\ObjectSourceGame.h" />
-    <ClInclude Include="object\ObjectType.h" />
     <ClInclude Include="object\ObjectTypes.h" />
     <ClInclude Include="object\PathAdditionEntry.h" />
     <ClInclude Include="object\PathAdditionObject.h" />
@@ -414,7 +409,6 @@
     <ClInclude Include="paint\Paint.h" />
     <ClInclude Include="paint\Paint.SessionFlags.h" />
     <ClInclude Include="paint\Painter.h" />
-    <ClInclude Include="paint\Balloon.h" />
     <ClInclude Include="paint\entity\Paint.CrashSplashParticle.h" />
     <ClInclude Include="paint\entity\Paint.Duck.h" />
     <ClInclude Include="paint\entity\Paint.ExplosionCloud.h" />
@@ -456,7 +450,6 @@
     <ClInclude Include="park\NetworkPark.h" />
     <ClInclude Include="park\ParkFile.h" />
     <ClInclude Include="park\ParkPreview.h" />
-    <ClInclude Include="peep\Guest.h" />
     <ClInclude Include="peep\GuestAttractionChoice.h" />
     <ClInclude Include="peep\GuestPathfinding.h" />
     <ClInclude Include="peep\GuestViewing.h" />
@@ -499,7 +492,6 @@
     <ClInclude Include="ride\RideConstruction.h" />
     <ClInclude Include="ride\RideData.h" />
     <ClInclude Include="ride\RideEntry.h" />
-    <ClInclude Include="ride\RideManager.h" />
     <ClInclude Include="ride\RideRatings.h" />
     <ClInclude Include="ride\RideStringIds.h" />
     <ClInclude Include="ride\RideTypes.h" />
@@ -626,7 +618,6 @@
     <ClInclude Include="ride\VehicleData.h" />
     <ClInclude Include="ride\VehicleFlags.h" />
     <ClInclude Include="ride\VehicleGeometry.h" />
-    <ClInclude Include="ride\VehicleRiderControl.h" />
     <ClInclude Include="ride\VehicleSubpositionData.h" />
     <ClInclude Include="sawyer_coding\SawyerCoding.h" />
     <ClInclude Include="sawyer_coding\SawyerChunk.h" />
@@ -707,7 +698,6 @@
     <ClInclude Include="scripting\ScriptEngine.h" />
     <ClInclude Include="scripting\ScriptEntityBindings.h" />
     <ClInclude Include="scripting\ScriptUtil.hpp" />
-    <ClInclude Include="scripting\SoundNames.hpp" />
     <ClInclude Include="sim\Attraction.h" />
     <ClInclude Include="sim\AwardProvider.h" />
     <ClInclude Include="sim\ObjectiveOption.h" />
@@ -729,7 +719,6 @@
     <ClInclude Include="world\Entrance.h" />
     <ClInclude Include="world\Footpath.h" />
     <ClInclude Include="world\FootpathDragSlope.h" />
-    <ClInclude Include="world\LargeScenery.h" />
     <ClInclude Include="world\Location.hpp" />
     <ClInclude Include="world\Map.h" />
     <ClInclude Include="world\MapOwnership.h" />

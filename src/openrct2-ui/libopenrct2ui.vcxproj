@@ -95,7 +95,6 @@
     <ClInclude Include="scripting\ScViewport.hpp" />
     <ClInclude Include="scripting\ScWidget.hpp" />
     <ClInclude Include="scripting\ScWindow.h" />
-    <ClInclude Include="scripting\ScWindow.hpp" />
     <ClInclude Include="scripting\UiExtensions.h" />
     <ClInclude Include="ProvisionalElements.h" />
     <ClInclude Include="SDLException.h" />
