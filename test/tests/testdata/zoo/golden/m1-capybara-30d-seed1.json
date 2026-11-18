@@ -82,7 +82,7 @@
         "water": 229.0
       },
       "avgAnimalWelfare": 240.0,
-      "avgHappiness": 128.0,
+      "avgHappiness": 134.0,
       "awards": [],
       "births": 0,
       "cash": 99880,
@@ -90,7 +90,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 2,
+      "guestsInPark": 1,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -100,7 +100,7 @@
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
       "parkRating": 772,
-      "pregnant": 1,
+      "pregnant": 0,
       "unhousedAnimals": 0,
       "views": 1,
       "zooRatingPoints": 72
@@ -117,7 +117,7 @@
         "water": 221.0
       },
       "avgAnimalWelfare": 236.0,
-      "avgHappiness": 128.5,
+      "avgHappiness": 132.25,
       "awards": [],
       "births": 0,
       "cash": 99880,
@@ -125,7 +125,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 6,
+      "guestsInPark": 4,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -134,8 +134,8 @@
       "minAnimalWelfare": 236,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 564,
-      "pregnant": 1,
+      "parkRating": 664,
+      "pregnant": 0,
       "unhousedAnimals": 0,
       "views": 1,
       "zooRatingPoints": 64
@@ -152,7 +152,7 @@
         "water": 213.0
       },
       "avgAnimalWelfare": 232.0,
-      "avgHappiness": 126.44,
+      "avgHappiness": 127.57,
       "awards": [],
       "births": 0,
       "cash": 99880,
@@ -160,7 +160,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 9,
+      "guestsInPark": 7,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -169,10 +169,10 @@
       "minAnimalWelfare": 232,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 488,
+      "parkRating": 520,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 2,
+      "views": 1,
       "zooRatingPoints": 64
     },
     {
@@ -187,7 +187,7 @@
         "water": 205.0
       },
       "avgAnimalWelfare": 219.0,
-      "avgHappiness": 128.92,
+      "avgHappiness": 130.7,
       "awards": [],
       "births": 0,
       "cash": 99880,
@@ -195,7 +195,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 13,
+      "guestsInPark": 10,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -204,7 +204,7 @@
       "minAnimalWelfare": 219,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 541,
+      "parkRating": 520,
       "pregnant": 1,
       "unhousedAnimals": 0,
       "views": 3,
@@ -222,7 +222,7 @@
         "water": 197.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 129.93,
+      "avgHappiness": 131.77,
       "awards": [],
       "births": 0,
       "cash": 99880,
@@ -230,7 +230,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 14,
+      "guestsInPark": 13,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -239,7 +239,7 @@
       "minAnimalWelfare": 204,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 557,
+      "parkRating": 636,
       "pregnant": 1,
       "unhousedAnimals": 0,
       "views": 5,
@@ -257,7 +257,7 @@
         "water": 187.0
       },
       "avgAnimalWelfare": 192.0,
-      "avgHappiness": 130.72,
+      "avgHappiness": 132.44,
       "awards": [],
       "births": 0,
       "cash": 98963,
@@ -265,7 +265,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 18,
+      "guestsInPark": 16,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -274,10 +274,10 @@
       "minAnimalWelfare": 192,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 569,
+      "parkRating": 591,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 10,
+      "views": 8,
       "zooRatingPoints": 44
     },
     {
@@ -285,14 +285,14 @@
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 217.0,
-        "habitat": 124.0,
+        "habitat": 136.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 179.0
       },
-      "avgAnimalWelfare": 188.0,
-      "avgHappiness": 132.23,
+      "avgAnimalWelfare": 200.0,
+      "avgHappiness": 132.83,
       "awards": [],
       "births": 0,
       "cash": 98963,
@@ -300,20 +300,20 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 22,
+      "guestsInPark": 23,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 217,
-      "minAnimalWelfare": 188,
+      "minAnimalWelfare": 200,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 501,
+      "parkRating": 567,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 12,
-      "zooRatingPoints": 48
+      "views": 11,
+      "zooRatingPoints": 56
     },
     {
       "animals": 3,
@@ -327,7 +327,7 @@
         "water": 171.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 133.63,
+      "avgHappiness": 134.54,
       "awards": [],
       "births": 0,
       "cash": 98963,
@@ -335,7 +335,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 24,
+      "guestsInPark": 28,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -344,10 +344,10 @@
       "minAnimalWelfare": 204,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 577,
+      "parkRating": 568,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 16,
+      "views": 17,
       "zooRatingPoints": 56
     },
     {
@@ -362,7 +362,7 @@
         "water": 163.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 135.79,
+      "avgHappiness": 135.13,
       "awards": [],
       "births": 0,
       "cash": 98963,
@@ -370,7 +370,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 28,
+      "guestsInPark": 31,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -379,10 +379,10 @@
       "minAnimalWelfare": 204,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 702,
+      "parkRating": 598,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 23,
+      "views": 20,
       "zooRatingPoints": 56
     },
     {
@@ -397,7 +397,7 @@
         "water": 155.0
       },
       "avgAnimalWelfare": 192.0,
-      "avgHappiness": 135.56,
+      "avgHappiness": 135.37,
       "awards": [],
       "births": 0,
       "cash": 98963,
@@ -405,7 +405,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 34,
+      "guestsInPark": 35,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -414,25 +414,25 @@
       "minAnimalWelfare": 192,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 686,
+      "parkRating": 630,
       "pregnant": 1,
       "unhousedAnimals": 0,
       "views": 27,
-      "zooRatingPoints": 48
+      "zooRatingPoints": 44
     },
     {
       "animals": 3,
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 201.0,
-        "habitat": 138.0,
+        "habitat": 128.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
         "water": 147.0
       },
-      "avgAnimalWelfare": 202.0,
-      "avgHappiness": 135.14,
+      "avgAnimalWelfare": 192.0,
+      "avgHappiness": 136.79,
       "awards": [],
       "births": 0,
       "cash": 98963,
@@ -440,20 +440,20 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 36,
+      "guestsInPark": 38,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 201,
-      "minAnimalWelfare": 202,
+      "minAnimalWelfare": 192,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 698,
+      "parkRating": 654,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 32,
-      "zooRatingPoints": 56
+      "views": 33,
+      "zooRatingPoints": 52
     },
     {
       "animals": 3,
@@ -467,7 +467,7 @@
         "water": 139.0
       },
       "avgAnimalWelfare": 203.0,
-      "avgHappiness": 138.03,
+      "avgHappiness": 138.28,
       "awards": [],
       "births": 0,
       "cash": 98963,
@@ -475,7 +475,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 38,
+      "guestsInPark": 39,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -484,10 +484,10 @@
       "minAnimalWelfare": 203,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 694,
+      "parkRating": 659,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 42,
+      "views": 44,
       "zooRatingPoints": 56
     },
     {
@@ -502,46 +502,11 @@
         "water": 131.0
       },
       "avgAnimalWelfare": 195.0,
-      "avgHappiness": 140.37,
+      "avgHappiness": 141.49,
       "awards": [],
       "births": 0,
       "cash": 98963,
       "day": 15,
-      "deaths": 0,
-      "donations": 0,
-      "emptyTroughs": 0,
-      "guestsInPark": 38,
-      "guestsScared": 0,
-      "ill": 0,
-      "injured": 0,
-      "juveniles": 0,
-      "minAnimalFullness": 193,
-      "minAnimalWelfare": 195,
-      "objectiveProgress": null,
-      "objectiveStatus": "undecided",
-      "parkRating": 714,
-      "pregnant": 1,
-      "unhousedAnimals": 0,
-      "views": 49,
-      "zooRatingPoints": 52
-    },
-    {
-      "animals": 3,
-      "avgAnimalNeeds": {
-        "enrichment": 255.0,
-        "food": 188.0,
-        "habitat": 124.0,
-        "health": 255.0,
-        "social": 255.0,
-        "space": 255.0,
-        "water": 251.0
-      },
-      "avgAnimalWelfare": 188.0,
-      "avgHappiness": 140.67,
-      "awards": [],
-      "births": 0,
-      "cash": 98046,
-      "day": 16,
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
@@ -550,33 +515,33 @@
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
-      "minAnimalFullness": 188,
-      "minAnimalWelfare": 188,
+      "minAnimalFullness": 193,
+      "minAnimalWelfare": 195,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 702,
+      "parkRating": 719,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 53,
-      "zooRatingPoints": 44
+      "views": 55,
+      "zooRatingPoints": 52
     },
     {
       "animals": 3,
       "avgAnimalNeeds": {
         "enrichment": 255.0,
-        "food": 184.0,
-        "habitat": 132.0,
+        "food": 188.0,
+        "habitat": 130.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 243.0
+        "water": 121.0
       },
-      "avgAnimalWelfare": 196.0,
-      "avgHappiness": 142.68,
+      "avgAnimalWelfare": 185.0,
+      "avgHappiness": 143.28,
       "awards": [],
       "births": 0,
       "cash": 98046,
-      "day": 17,
+      "day": 16,
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
@@ -585,15 +550,50 @@
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
-      "minAnimalFullness": 184,
-      "minAnimalWelfare": 196,
+      "minAnimalFullness": 188,
+      "minAnimalWelfare": 185,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 731,
+      "parkRating": 747,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 65,
-      "zooRatingPoints": 52
+      "views": 59,
+      "zooRatingPoints": 48
+    },
+    {
+      "animals": 3,
+      "avgAnimalNeeds": {
+        "enrichment": 255.0,
+        "food": 184.0,
+        "habitat": 140.0,
+        "health": 255.0,
+        "social": 255.0,
+        "space": 255.0,
+        "water": 247.0
+      },
+      "avgAnimalWelfare": 204.0,
+      "avgHappiness": 143.81,
+      "awards": [],
+      "births": 0,
+      "cash": 98046,
+      "day": 17,
+      "deaths": 0,
+      "donations": 0,
+      "emptyTroughs": 0,
+      "guestsInPark": 43,
+      "guestsScared": 0,
+      "ill": 0,
+      "injured": 0,
+      "juveniles": 0,
+      "minAnimalFullness": 184,
+      "minAnimalWelfare": 204,
+      "objectiveProgress": null,
+      "objectiveStatus": "undecided",
+      "parkRating": 759,
+      "pregnant": 1,
+      "unhousedAnimals": 0,
+      "views": 70,
+      "zooRatingPoints": 56
     },
     {
       "animals": 3,
@@ -604,10 +604,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 235.0
+        "water": 239.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 145.6,
+      "avgHappiness": 146.37,
       "awards": [],
       "births": 0,
       "cash": 98046,
@@ -615,7 +615,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 40,
+      "guestsInPark": 43,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -627,7 +627,7 @@
       "parkRating": 759,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 75,
+      "views": 77,
       "zooRatingPoints": 56
     },
     {
@@ -639,10 +639,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 227.0
+        "water": 231.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 145.74,
+      "avgHappiness": 146.82,
       "awards": [],
       "births": 0,
       "cash": 98046,
@@ -650,7 +650,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 42,
+      "guestsInPark": 44,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -662,7 +662,7 @@
       "parkRating": 759,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 81,
+      "views": 86,
       "zooRatingPoints": 56
     },
     {
@@ -674,10 +674,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 219.0
+        "water": 223.0
       },
       "avgAnimalWelfare": 188.0,
-      "avgHappiness": 146.91,
+      "avgHappiness": 149.25,
       "awards": [],
       "births": 0,
       "cash": 98046,
@@ -685,7 +685,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 45,
+      "guestsInPark": 44,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -697,7 +697,7 @@
       "parkRating": 751,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 89,
+      "views": 97,
       "zooRatingPoints": 44
     },
     {
@@ -705,14 +705,14 @@
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 168.0,
-        "habitat": 124.0,
+        "habitat": 128.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 211.0
+        "water": 215.0
       },
-      "avgAnimalWelfare": 188.0,
-      "avgHappiness": 145.48,
+      "avgAnimalWelfare": 192.0,
+      "avgHappiness": 149.28,
       "awards": [],
       "births": 0,
       "cash": 98046,
@@ -720,20 +720,20 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 46,
+      "guestsInPark": 47,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 168,
-      "minAnimalWelfare": 188,
+      "minAnimalWelfare": 192,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 743,
+      "parkRating": 747,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 95,
-      "zooRatingPoints": 48
+      "views": 109,
+      "zooRatingPoints": 52
     },
     {
       "animals": 3,
@@ -744,10 +744,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 203.0
+        "water": 207.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 146.33,
+      "avgHappiness": 150.02,
       "awards": [],
       "births": 0,
       "cash": 98046,
@@ -767,7 +767,7 @@
       "parkRating": 755,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 105,
+      "views": 116,
       "zooRatingPoints": 56
     },
     {
@@ -779,10 +779,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 195.0
+        "water": 199.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 148.1,
+      "avgHappiness": 150.59,
       "awards": [],
       "births": 0,
       "cash": 98046,
@@ -802,7 +802,7 @@
       "parkRating": 759,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 117,
+      "views": 123,
       "zooRatingPoints": 56
     },
     {
@@ -810,14 +810,14 @@
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 155.0,
-        "habitat": 128.0,
+        "habitat": 134.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 185.0
+        "water": 189.0
       },
-      "avgAnimalWelfare": 192.0,
-      "avgHappiness": 148.9,
+      "avgAnimalWelfare": 198.0,
+      "avgHappiness": 152.34,
       "awards": [],
       "births": 0,
       "cash": 97629,
@@ -831,14 +831,14 @@
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 155,
-      "minAnimalWelfare": 192,
+      "minAnimalWelfare": 198,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
       "parkRating": 751,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 128,
-      "zooRatingPoints": 48
+      "views": 134,
+      "zooRatingPoints": 56
     },
     {
       "animals": 3,
@@ -849,10 +849,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 177.0
+        "water": 181.0
       },
       "avgAnimalWelfare": 204.0,
-      "avgHappiness": 150.25,
+      "avgHappiness": 152.27,
       "awards": [],
       "births": 0,
       "cash": 97629,
@@ -869,10 +869,10 @@
       "minAnimalWelfare": 204,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 751,
+      "parkRating": 759,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 139,
+      "views": 145,
       "zooRatingPoints": 56
     },
     {
@@ -884,10 +884,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 169.0
+        "water": 173.0
       },
-      "avgAnimalWelfare": 202.0,
-      "avgHappiness": 149.9,
+      "avgAnimalWelfare": 203.0,
+      "avgHappiness": 153.0,
       "awards": [],
       "births": 0,
       "cash": 97629,
@@ -895,19 +895,19 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 51,
+      "guestsInPark": 52,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 147,
-      "minAnimalWelfare": 202,
+      "minAnimalWelfare": 203,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
       "parkRating": 759,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 148,
+      "views": 157,
       "zooRatingPoints": 56
     },
     {
@@ -919,10 +919,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 161.0
+        "water": 165.0
       },
-      "avgAnimalWelfare": 199.0,
-      "avgHappiness": 148.68,
+      "avgAnimalWelfare": 200.0,
+      "avgHappiness": 151.68,
       "awards": [],
       "births": 0,
       "cash": 97629,
@@ -930,19 +930,19 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 47,
+      "guestsInPark": 53,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 143,
-      "minAnimalWelfare": 199,
+      "minAnimalWelfare": 200,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
       "parkRating": 759,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 156,
+      "views": 163,
       "zooRatingPoints": 52
     },
     {
@@ -950,14 +950,14 @@
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 139.0,
-        "habitat": 134.0,
+        "habitat": 120.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 153.0
+        "water": 157.0
       },
-      "avgAnimalWelfare": 196.0,
-      "avgHappiness": 150.8,
+      "avgAnimalWelfare": 184.0,
+      "avgHappiness": 150.86,
       "awards": [],
       "births": 0,
       "cash": 97629,
@@ -965,34 +965,34 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 46,
+      "guestsInPark": 50,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 139,
-      "minAnimalWelfare": 196,
+      "minAnimalWelfare": 184,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 751,
+      "parkRating": 752,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 166,
-      "zooRatingPoints": 52
+      "views": 175,
+      "zooRatingPoints": 48
     },
     {
       "animals": 3,
       "avgAnimalNeeds": {
         "enrichment": 255.0,
         "food": 135.0,
-        "habitat": 140.0,
+        "habitat": 136.0,
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 145.0
+        "water": 149.0
       },
       "avgAnimalWelfare": 195.0,
-      "avgHappiness": 150.02,
+      "avgHappiness": 148.94,
       "awards": [],
       "births": 0,
       "cash": 97629,
@@ -1000,7 +1000,7 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 44,
+      "guestsInPark": 49,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
@@ -1009,10 +1009,10 @@
       "minAnimalWelfare": 195,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
-      "parkRating": 755,
+      "parkRating": 751,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 178,
+      "views": 186,
       "zooRatingPoints": 52
     },
     {
@@ -1024,10 +1024,10 @@
         "health": 255.0,
         "social": 255.0,
         "space": 255.0,
-        "water": 137.0
+        "water": 141.0
       },
-      "avgAnimalWelfare": 192.0,
-      "avgHappiness": 148.46,
+      "avgAnimalWelfare": 193.0,
+      "avgHappiness": 148.17,
       "awards": [],
       "births": 0,
       "cash": 97629,
@@ -1035,19 +1035,19 @@
       "deaths": 0,
       "donations": 0,
       "emptyTroughs": 0,
-      "guestsInPark": 41,
+      "guestsInPark": 46,
       "guestsScared": 0,
       "ill": 0,
       "injured": 0,
       "juveniles": 0,
       "minAnimalFullness": 131,
-      "minAnimalWelfare": 192,
+      "minAnimalWelfare": 193,
       "objectiveProgress": null,
       "objectiveStatus": "undecided",
       "parkRating": 755,
       "pregnant": 1,
       "unhousedAnimals": 0,
-      "views": 184,
+      "views": 198,
       "zooRatingPoints": 52
     }
   ],
@@ -1070,18 +1070,18 @@
           "health": 255,
           "social": 255,
           "space": 255,
-          "water": 137
+          "water": 141
         },
-        "pregnancyDays": 27,
+        "pregnancyDays": 25,
         "sex": "female",
         "species": "zoo.animal.capybara",
         "stage": "adult",
-        "state": "roaming",
+        "state": "idle",
         "thoughts": [
           "content",
           "expecting"
         ],
-        "welfare": 192,
+        "welfare": 193,
         "welfareBreakdown": {
           "cap": 195,
           "contributions": {
@@ -1091,10 +1091,10 @@
             "health": 40,
             "social": 20,
             "space": 30,
-            "water": 27
+            "water": 28
           },
           "limitingNeed": "food",
-          "weightedMean": 192
+          "weightedMean": 193
         }
       },
       {
@@ -1112,17 +1112,17 @@
           "health": 255,
           "social": 255,
           "space": 255,
-          "water": 137
+          "water": 141
         },
         "pregnancyDays": null,
         "sex": "male",
         "species": "zoo.animal.capybara",
         "stage": "adult",
-        "state": "roaming",
+        "state": "idle",
         "thoughts": [
           "content"
         ],
-        "welfare": 192,
+        "welfare": 193,
         "welfareBreakdown": {
           "cap": 195,
           "contributions": {
@@ -1132,10 +1132,10 @@
             "health": 40,
             "social": 20,
             "space": 30,
-            "water": 27
+            "water": 28
           },
           "limitingNeed": "food",
-          "weightedMean": 192
+          "weightedMean": 193
         }
       },
       {
@@ -1153,7 +1153,7 @@
           "health": 255,
           "social": 255,
           "space": 255,
-          "water": 137
+          "water": 141
         },
         "pregnancyDays": null,
         "sex": "female",
@@ -1163,7 +1163,7 @@
         "thoughts": [
           "content"
         ],
-        "welfare": 192,
+        "welfare": 193,
         "welfareBreakdown": {
           "cap": 195,
           "contributions": {
@@ -1173,14 +1173,14 @@
             "health": 40,
             "social": 20,
             "space": 30,
-            "water": 27
+            "water": 28
           },
           "limitingNeed": "food",
-          "weightedMean": 192
+          "weightedMean": 193
         }
       }
     ],
-    "avgHappiness": 148.46,
+    "avgHappiness": 148.17,
     "awards": [],
     "births": 0,
     "care": {
@@ -1202,17 +1202,17 @@
     "enclosures": [
       {
         "animals": 3,
-        "avgViewSatisfaction": 13.17,
-        "avgWelfare": 192.0,
+        "avgViewSatisfaction": 13.12,
+        "avgWelfare": 193.0,
         "breeding": true,
         "capacity": 6,
         "dung": 0,
         "enrichmentItems": 1,
         "foliageTiles": 0,
         "foodStock": 6,
-        "goalArrivals": 0,
-        "goalsChosen": 0,
-        "guestsFavourite": 5,
+        "goalArrivals": 1,
+        "goalsChosen": 1,
+        "guestsFavourite": 9,
         "id": 0,
         "juveniles": 0,
         "species": [
@@ -1232,11 +1232,11 @@
           4
         ],
         "troughs": 1,
-        "views": 184,
+        "views": 198,
         "waterTiles": 0
       }
     ],
-    "guestsInPark": 41,
+    "guestsInPark": 46,
     "guestsScared": 0,
     "objective": {
       "completedDay": null,
@@ -1267,7 +1267,7 @@
     "zooRatingPoints": 52
   },
   "meta": {
-    "build": "OpenRCT2, v0.5.7-246 (a6cab9a42e on zoo/foundation)",
+    "build": "OpenRCT2, v0.5.7-332 (e2043cefe9 on zoo/foundation)",
     "days": 30,
     "park": "scripted:m1-capybara",
     "seed": 1,

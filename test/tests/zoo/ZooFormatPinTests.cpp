@@ -52,8 +52,11 @@ namespace
     // stands. The entities chunk hash is unchanged. The 500-tick value re-recorded at M11 step 7 from
     // 6ba292ff9be9a9f6: a housed animal's home tile now follows it on every needs update (D-2111), and the home
     // tile is in the desync serialisation. The load value and the entities chunk hash are unchanged.
+    // The 500-tick value re-recorded for M17 (D-2701, D-2703) from 6ba29229d2826ccb: animals walk at their species'
+    // gaits with a distance-driven walk cycle and wander in short hops with pauses, so where they stand after 500
+    // ticks moved. The load value and the entities chunk hash are unchanged.
     constexpr const char* kChecksumAtLoad = "a5f7424e68c3efaa";
-    constexpr const char* kChecksumAfter500Ticks = "6ba29229d2826ccb";
+    constexpr const char* kChecksumAfter500Ticks = "ba190273feb5e921";
     // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
     constexpr const char* kEntitiesChunkHash = "d04f62f35e62537e";
 

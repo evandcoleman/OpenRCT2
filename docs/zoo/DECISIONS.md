@@ -2401,7 +2401,9 @@ recommended choice; D-2506 onward are the implementer's.
 - **D-2706 (2026-11-18): Motion state lives in the zoo chunk (schema 9), not the entities chunk.** The movement
   remainder and stride progress go in a per-animal record after the care totals, sorted by entity id, refused when
   there are more records than animals or they are unsorted. The park file version stays 66, so upstream's entity
-  layout and `kChecksumAtLoad` are untouched; a schema-8 park loads with both at zero. — alternative (the plan):
+  layout and `kChecksumAtLoad` are untouched; a schema-8 park loads with both at zero. Both also stay out of the
+  animal's desync snapshot (`Animal::serialise`), which feeds the checksum: in it, two zeros moved every park's
+  checksum at load, and any divergence in them reaches the snapshotted position within a tick. — alternative (the plan):
   bump the park version to 67 and append to the animal entity (moves the format pins for two integers).
 - **D-2707 (2026-11-18): The species thought goes through the attraction seam.** The item slot is free on
   `animalsHappy` and `animalsUnhappy`, so the provider stores the leading species' object index there and
