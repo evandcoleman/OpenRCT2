@@ -17,6 +17,7 @@
       "run": 0.231
     },
     "walkStride": 1.48,
+    "standingHeight": 8,
     "foodDecayPer128Ticks": 2,
     "mealSize": 64,
     "hungryThreshold": 96,

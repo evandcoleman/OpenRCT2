@@ -9,6 +9,9 @@
 
 #include "EnclosureMapView.h"
 
+#include "../../Context.h"
+#include "../../object/ObjectLimits.h"
+#include "../../object/ObjectManager.h"
 #include "../../object/WallSceneryEntry.h"
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
@@ -17,7 +20,11 @@
 #include "../../world/tile_element/TileElement.h"
 #include "../../world/tile_element/WallElement.h"
 
+#include "../object/AnimalObject.h"
+#include "TrackClearance.h"
+
 #include <algorithm>
+#include <optional>
 
 namespace OpenRCT2::Zoo
 {
@@ -37,9 +44,36 @@ namespace OpenRCT2::Zoo
         return std::max<int32_t>(TileElementHeight(loc), TileElementWaterHeight(loc));
     }
 
-    EnclosureMapView::EnclosureMapView(BarrierStrengthOf strengthOf)
-        : _strengthOf(std::move(strengthOf))
+    int32_t TallestLoadedStandingHeight()
     {
+        auto* context = GetContext();
+        if (context == nullptr)
+            return kDefaultStandingHeight;
+        auto& objects = context->GetObjectManager();
+        std::optional<int32_t> tallest;
+        for (ObjectEntryIndex i = 0; i < kMaxAnimalObjects; i++)
+        {
+            if (const auto* animal = objects.GetLoadedObject<AnimalObject>(i))
+                tallest = std::max(tallest.value_or(0), animal->getSpecies().standingHeight);
+        }
+        return tallest.value_or(kDefaultStandingHeight);
+    }
+
+    EnclosureMapView::EnclosureMapView(BarrierStrengthOf strengthOf, int32_t tallestStanding)
+        : _strengthOf(std::move(strengthOf))
+        , _tallestStanding(tallestStanding)
+    {
+    }
+
+    int32_t EnclosureMapView::tallestBarrierTopZ(const TileCoordsXY& tile) const
+    {
+        int32_t top = 0;
+        for (const auto* wall : TileElementsView<WallElement>(tile))
+        {
+            if (!wall->isGhost() && _strengthOf(*wall) > 0)
+                top = std::max(top, wall->getClearanceZ());
+        }
+        return top;
     }
 
     bool EnclosureMapView::isValid(const TileCoordsXY& tile) const
@@ -92,8 +126,16 @@ namespace OpenRCT2::Zoo
                     break;
                 }
                 case TileElementType::track:
-                    result.hasTrack = true;
+                {
+                    // Track that clears the fence and the animals passes overhead; its supports stand on the tile
+                    // (D-2804, D-2805).
+                    const auto clearance = PenClearanceZ(surfaceZ(tile), tallestBarrierTopZ(tile), _tallestStanding);
+                    if (element->getBaseZ() >= clearance)
+                        result.hasFooting = true;
+                    else
+                        result.hasTrack = true;
                     break;
+                }
                 case TileElementType::entrance:
                     result.hasEntrance = true;
                     break;

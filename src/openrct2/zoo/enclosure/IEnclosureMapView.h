@@ -32,7 +32,8 @@ namespace OpenRCT2::Zoo
     struct TileContents
     {
         std::optional<int32_t> lowestPathZ; // world z of the lowest footpath, if any
-        bool hasTrack{};
+        bool hasTrack{};   // ride track below the pen's clearance: inside the pen (D-2805)
+        bool hasFooting{}; // a support of overhead track stands here: animals walk around it (D-2804)
         bool hasEntrance{};
         bool hasLargeScenery{};
         int32_t waterDepth{}; // world z of water above the surface; 0 when dry

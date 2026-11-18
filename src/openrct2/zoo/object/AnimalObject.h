@@ -93,6 +93,7 @@ namespace OpenRCT2::Zoo
         money64 price{};                // purchase price, raw money64
         AnimalGaits gaits;              // ground speed per behaviour (D-2701)
         uint32_t walkStride{};          // Q16 world units covered per walk cycle, measured from the rig (D-2702)
+        int32_t standingHeight{};       // world z an adult stands above the ground; ride track clears it (D-2805)
         uint8_t foodDecayPer128Ticks{}; // fullness lost per needs update
         uint8_t mealSize{};             // fullness gained per meal
         uint8_t hungryThreshold{};      // goes to eat below this fullness

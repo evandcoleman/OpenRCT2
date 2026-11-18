@@ -14,6 +14,7 @@
 #include "../../drawing/Drawing.h"
 #include "../../interface/ScreenCoords.hpp"
 #include "../../localisation/Language.h"
+#include "../enclosure/TrackClearance.h"
 
 #include <algorithm>
 #include <cmath>
@@ -114,6 +115,22 @@ namespace OpenRCT2::Zoo
                 return kDefaultWalkStride;
             }
             return static_cast<uint32_t>(std::max<long>(1, std::lround(value * 65536.0)));
+        }
+
+        // `properties.standingHeight` (D-2805): world z an adult stands, 1-255; 32 when absent.
+        int32_t ReadStandingHeight(IReadObjectContext* context, const json_t& properties)
+        {
+            constexpr int32_t kMaxStandingHeight = 255;
+            const auto* member = FindMember(properties, "standingHeight");
+            if (member == nullptr)
+                return kDefaultStandingHeight;
+            const auto value = member->is_number_integer() ? member->get<int64_t>() : 0;
+            if (value < 1 || value > kMaxStandingHeight)
+            {
+                LogError(context, "Animal 'standingHeight' must be a whole number from 1 to 255.");
+                return kDefaultStandingHeight;
+            }
+            return static_cast<int32_t>(value);
         }
 
         void LogSectionWarning(IReadObjectContext* context, const char* section, const std::string& message)
@@ -423,6 +440,7 @@ namespace OpenRCT2::Zoo
         _species.price = ReadRequired<money64>(context, properties, "price", 0, std::numeric_limits<int32_t>::max());
         _species.gaits = ReadGaits(context, properties);
         _species.walkStride = ReadWalkStride(context, properties);
+        _species.standingHeight = ReadStandingHeight(context, properties);
         _species.foodDecayPer128Ticks = ReadRequired<uint8_t>(context, properties, "foodDecayPer128Ticks", 0, 255);
         _species.mealSize = ReadRequired<uint8_t>(context, properties, "mealSize", 1, 255);
         _species.hungryThreshold = ReadRequired<uint8_t>(context, properties, "hungryThreshold", 0, 255);
