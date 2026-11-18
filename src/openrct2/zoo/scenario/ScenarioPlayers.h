@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../../Identifiers.h"
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
 #include "../harness/ZooSim.h"
@@ -56,6 +57,14 @@ namespace OpenRCT2::Zoo
     // The first pen below capacity whose species the park can buy now, keeping `reserve`; nullopt when none.
     [[nodiscard]] std::optional<StockedPen> PenToRestock(
         const GameState_t& gameState, std::span<const StockedPen> pens, money64 reserve = 0);
+
+    /**
+     * M12 (D-2209): the animal a breeder sells from `pen` to give a hen ready to breed room for her largest litter
+     * (D-1905). It keeps a breeding pair (the oldest adult male, the oldest hen ready to breed) and every pregnant hen,
+     * and picks the youngest of the rest, the latest bought on a tie. nullopt while the pen has room, or when no hen in
+     * it is ready to breed with a male there.
+     */
+    [[nodiscard]] std::optional<EntityId> SurplusAnimal(const GameState_t& gameState, const StockedPen& pen);
 
     // Buys one animal a day for the first of `pens()` below capacity, while the park can pay and keep `reserve`.
     PlayerStep RestockStep(std::function<std::vector<StockedPen>()> pens, money64 reserve = 0);

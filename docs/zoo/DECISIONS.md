@@ -1840,6 +1840,26 @@ implementation departed from the plan the entry says so and why.
   meerkats a log short, zebras on sand), which caps welfare near 69 % but leaves it above the breeding floor, with
   dung about; relaying a pen's ground costs about £720, so its player repairs as cash allows, then builds a fourth pen
   and hires two more keepers. Every competent player buys only what it can pay for (`CanAfford`, a £1,000 pen budget).
+- **D-2209 (2026-11-18): Advanced scenarios.** Both are expert, `advanced`, on the spine park and built only by the
+  generator.
+  - **Fernley Breeding Programme** (`fernley`): `birthsBy` 24 with at least 18 housed by year 3 (day 735). It starts
+    with a zebra pair (3 places), a flamingo pair (8 places) and one keeper. Cash £6,000, loan £5,000 of £10,000
+    (as planned), gate fee £4.00. Flamingo and zebra are invented, tortoise uninvented, research at minimum.
+  - Departure from the plan: capybaras and meerkats are left out of the park altogether rather than invented
+    (`StarterScenario::absent`, `ScriptedParkBuilder::unloadSpecies`, which unloads the objects and drops their
+    research items). With meerkats on sale a breeder buys two pairs on day 1 and, at litters of 2-4 every 45 days,
+    has 24 births in about 150 days. No cash level within the ±50 % bound slows that past day 300.
+  - With only the one-at-a-time breeders, 24 births need many hens. The competent player starts a flock pen in each
+    free slot as it can pay for one: three hens and a male, bought by sex (D-1904 would give two of each). It also
+    makes room in full pens. `SurplusAnimal` (ScenarioPlayers) acts on a pen too full for its species' largest
+    litter (D-1905) while a hen there is ready to breed. It keeps the breeding pair (the oldest adult male, the oldest
+    ready hen) and every pregnant hen, and sells the youngest of the rest through `AnimalSellAction`
+    (`ScriptedParkBuilder::sellAnimal`).
+  - Second departure: the plan said "sells surplus males". Selling only males stalls a pen once its young are all
+    hens, so the player sells the youngest of either sex.
+  - Results, seeds 1/2/3: competent wins on days 365 / 376 / 363 (seeds 4-11: 353-386), with 56-61 births by
+    day 735 and no illness deaths. Medium fails with no births: restocking fills both pens, which stops breeding
+    (D-1905). Do-nothing fails with 5-9 births (progress 208-375 at the deadline).
 - **D-2211 (2026-11-18, with step 7): Retired and adapted tests.** Done with the starter rename, not at step 10, so
   each commit stays green. A2 `PlayerCompletesEachScenario` (an early win within 60 days) is gone: B2 replaces it. L7
   `FoundersOutliveTheObjectiveDeadline` is gone: `StarterPensCanBreed` and B3 replace it. M11's

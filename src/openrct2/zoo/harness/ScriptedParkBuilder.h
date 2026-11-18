@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../../Identifiers.h"
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
 #include "../lifecycle/Lifecycle.h"
@@ -117,6 +118,8 @@ namespace OpenRCT2::Zoo
         // Loads the species object first. Without `sex` it gets the rarer one in its pen (D-1904).
         ScriptedParkBuilder& animal(
             const TileCoordsXY& tile, std::string_view species = kDefaultSpecies, std::optional<AnimalSex> sex = std::nullopt);
+        // Sells one animal (AnimalSellAction, M9): it leaves the park for its sale value.
+        ScriptedParkBuilder& sellAnimal(EntityId animal);
         // Hires a zookeeper (StaffHireNewAction, auto-positioned): the hire action drops it on a
         // random park footpath using ScenarioRand, so seed before building for a repeatable park.
         ScriptedParkBuilder& zookeeper();
@@ -130,6 +133,9 @@ namespace OpenRCT2::Zoo
          */
         ScriptedParkBuilder& researchAnimals(
             std::span<const std::string_view> invented, std::span<const std::string_view> uninvented);
+        // M12 (D-2209): leaves species out of the park being built: their objects are unloaded and their research
+        // items dropped, so the park neither offers nor saves them. Refused while an animal of one is in the park.
+        ScriptedParkBuilder& unloadSpecies(std::span<const std::string_view> species);
         // Research funding level (RESEARCH_FUNDING_*), through ParkSetResearchFundingAction.
         ScriptedParkBuilder& researchFunding(uint8_t level);
 

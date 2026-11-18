@@ -52,6 +52,8 @@ namespace OpenRCT2::Zoo
         bool advanced{};
         // M12 (D-2208): the gate fee, the scenario's main income (the park's own default when 0).
         money64 entranceFee{};
+        // M12 (D-2209): species the scenario leaves out altogether: unloaded, so neither bought nor researched.
+        std::span<const std::string_view> absent{};
     };
 
     std::span<const StarterScenario> StarterScenarios();

@@ -50,6 +50,12 @@ namespace OpenRCT2::Zoo
             = "An old quarry zoo, deep in debt, whose pens were laid on the wrong ground and are short of logs. Put them "
               "right and keep 22 animals at an average welfare of 69% by the end of October, Year 3.";
 
+        constexpr std::string_view kFernleyName = "Fernley Breeding Programme";
+        constexpr std::string_view kFernleyDetails
+            = "A rare-breeds centre that starts with one pair of zebras and one of flamingos. Build pens for new flocks, "
+              "sell surplus stock to make room, and breed 24 young with at least 18 animals housed by the end of "
+              "October, Year 3.";
+
         constexpr std::string_view kCapybara = "zoo.animal.capybara";
         constexpr std::string_view kMeerkat = "zoo.animal.meerkat";
         constexpr std::string_view kFlamingo = "zoo.animal.flamingo";
@@ -317,6 +323,84 @@ namespace OpenRCT2::Zoo
                 SurveyAndRestock());
         }
 
+        // ---- A1 Fernley Breeding Programme (expert, advanced) ----
+        // Only the slow breeders (D-2209): flamingos and zebras raise one young at a time, so 24 births need many
+        // breeding hens, pens to keep them in and room made in full pens. Capybaras and meerkats are left out.
+        constexpr size_t kA1ZebraSlot = 0;
+        constexpr size_t kA1FlamingoSlot = 1;
+        constexpr size_t kA1FirstFlockSlot = 2;
+        constexpr uint16_t kA1Births = 24;
+        constexpr uint8_t kA1Housed = 18;
+        constexpr uint32_t kA1FlockHens = 3;
+        constexpr uint32_t kA1FlockMales = 1;
+        constexpr std::array kA1Invented{ kFlamingo, kZebra };
+        constexpr std::array kA1Uninvented{ kTortoise };
+        constexpr std::array kA1Absent{ kCapybara, kMeerkat };
+
+        void BuildFernley(ScriptedParkBuilder& builder)
+        {
+            Pen(builder, kA1ZebraSlot, FullPen(kZebra, kPair));
+            Pen(builder, kA1FlamingoSlot, FullPen(kFlamingo, kPair));
+            builder.zookeeper();
+        }
+
+        // A flamingo flock of three hens and a male (bought one by one they would come two of each, D-1904), and a
+        // keeper to look after it.
+        void FlockPen(ScriptedParkBuilder& builder, size_t slot)
+        {
+            const auto spec = FullPen(kFlamingo, 0);
+            Pen(builder, slot, spec);
+            const auto layout = SlotLayout(slot, spec);
+            PlaceAnimals(builder, layout, 0, kA1FlockHens, kFlamingo, AnimalSex::female);
+            PlaceAnimals(builder, layout, kA1FlockHens, kA1FlockMales, kFlamingo, AnimalSex::male);
+            builder.zookeeper();
+        }
+
+        std::optional<size_t> FreeFlockSlot(const GameState_t& gameState)
+        {
+            for (size_t slot = kA1FirstFlockSlot; slot < kPenSlots.size(); slot++)
+            {
+                if (PenHeadcount(gameState, kPenSlots[slot]) == 0)
+                    return slot;
+            }
+            return std::nullopt;
+        }
+
+        std::optional<EntityId> AnySurplusAnimal(const GameState_t& gameState)
+        {
+            for (const auto& pen : SurveyPens(gameState))
+            {
+                if (const auto animal = SurplusAnimal(gameState, pen))
+                    return animal;
+            }
+            return std::nullopt;
+        }
+
+        bool CanStartFlock(const GameState_t& gameState)
+        {
+            return FreeFlockSlot(gameState).has_value()
+                && CanAffordPen(gameState, kFlamingo, kA1FlockHens + kA1FlockMales);
+        }
+
+        // Each day: make room in a full pen by selling its youngest spare animal, else start a flock when the park
+        // can pay for one.
+        ScenarioPlayer FernleyPlayer()
+        {
+            return {
+                Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
+                Repeat(
+                    "run the breeding programme",
+                    [](const GameState_t& gs) { return AnySurplusAnimal(gs).has_value() || CanStartFlock(gs); },
+                    [](ScriptedParkBuilder& b) {
+                        const auto& gs = getGameState();
+                        if (const auto animal = AnySurplusAnimal(gs))
+                            b.sellAnimal(*animal);
+                        else if (const auto slot = FreeFlockSlot(gs); slot && CanStartFlock(gs))
+                            FlockPen(b, *slot);
+                    }),
+            };
+        }
+
         // ---- The table ----
         const std::array kStarterScenarios{
             StarterScenario{ "duckweed-common", kDuckweedCommonName, kDuckweedCommonDetails, Scenario::Category::beginner,
@@ -332,6 +416,10 @@ namespace OpenRCT2::Zoo
                              ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 3, kS3Target, kS3Welfare }, 1250.00_GBP,
                              8000.00_GBP, 8000.00_GBP, kS3Invented, kS3Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildSlatefallQuarry, SlatefallQuarryPlayer, false, 3.50_GBP },
+            StarterScenario{ "fernley", kFernleyName, kFernleyDetails, Scenario::Category::expert,
+                             ZooObjectiveSpec{ ZooObjectiveKind::birthsBy, 3, kA1Births, kA1Housed }, 6000.00_GBP,
+                             5000.00_GBP, 10000.00_GBP, kA1Invented, kA1Uninvented, RESEARCH_FUNDING_MINIMUM,
+                             BuildFernley, FernleyPlayer, true, 4.00_GBP, kA1Absent },
         };
     } // namespace
 
@@ -387,7 +475,8 @@ namespace OpenRCT2::Zoo
             .peepSpawn({ 1, kSpineY }, 0)
             .pathLine(kSpineStart, kSpineEnd)
             .scenarioInfo(scenario.name, scenario.details, scenario.category)
-            .objective(MakeZooObjective(scenario.objective));
+            .objective(MakeZooObjective(scenario.objective))
+            .unloadSpecies(scenario.absent);
         scenario.build(builder);
         if (scenario.entranceFee != 0)
             builder.entranceFee(scenario.entranceFee);

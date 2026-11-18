@@ -11,6 +11,7 @@
 
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <openrct2/Context.h>
@@ -204,4 +205,53 @@ TEST_F(ZooResearch, ItemsAreNamedAfterTheSpecies)
     EXPECT_EQ(item.getName(), meerkat->getNameStringId());
     EXPECT_EQ(item.getCategoryName(), STR_ZOO_RESEARCH_CATEGORY_ANIMALS);
     EXPECT_EQ(item.getCategoryInventionString(), STR_ZOO_RESEARCH_NEW_ANIMALS);
+}
+
+// M12 (D-2209): a scenario can leave species out altogether: unloaded, they are neither offered, researched nor saved.
+TEST_F(ZooResearch, UnloadedSpeciesLeaveThePark)
+{
+    seed();
+    ScriptedParkBuilder builder(gameState(), *context);
+    const std::array invented{ kCapybara };
+    const std::array uninvented{ kMeerkat };
+    const std::array absent{ kMeerkat };
+    const auto result = builder.map(16, 16)
+                            .flatLand(14)
+                            .ownAll()
+                            .researchAnimals(invented, uninvented)
+                            .unloadSpecies(absent)
+                            .openPark()
+                            .finish();
+    ASSERT_TRUE(result.success) << result.error;
+
+    const auto animalItems = [](const auto& items) {
+        return std::count_if(items.begin(), items.end(), [](const ResearchItem& item) {
+            return item.type == Research::EntryType::animal;
+        });
+    };
+    EXPECT_EQ(species(kMeerkat), kObjectEntryIndexNull);
+    EXPECT_EQ(animalItems(gameState().researchItemsUninvented), 0);
+    EXPECT_EQ(animalItems(gameState().researchItemsInvented), 1);
+
+    auto ms = save();
+    ASSERT_TRUE(context->LoadParkFromStream(&ms, ""));
+    EXPECT_EQ(species(kMeerkat), kObjectEntryIndexNull);
+    ASSERT_NE(species(kCapybara), kObjectEntryIndexNull);
+    EXPECT_TRUE(IsSpeciesResearched(gameState(), species(kCapybara)));
+}
+
+TEST_F(ZooResearch, ASpeciesWithAnimalsInTheParkCannotBeUnloaded)
+{
+    seed();
+    ScriptedParkBuilder builder(gameState(), *context);
+    const std::array absent{ kCapybara };
+    const auto result = builder.map(16, 16)
+                            .flatLand(14)
+                            .ownAll()
+                            .fenceRect({ 4, 4 }, { 7, 7 })
+                            .animal({ 5, 5 }, kCapybara)
+                            .unloadSpecies(absent)
+                            .finish();
+    EXPECT_FALSE(result.success);
+    EXPECT_NE(species(kCapybara), kObjectEntryIndexNull);
 }

@@ -20,7 +20,9 @@
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ZooSim.h>
+#include <openrct2/zoo/scenario/ScenarioPlayers.h>
 #include <openrct2/zoo/scenario/StarterScenarios.h>
 #include <string>
 #include <vector>
@@ -252,4 +254,108 @@ TEST_F(ZooSimPlayer, StatsReportObjectiveAwardsAndResearch)
     EXPECT_TRUE(result.final.research.uninventedAnimals.empty());
     ASSERT_FALSE(result.daily.empty());
     EXPECT_EQ(result.daily.back().objectiveStatus, "undecided");
+}
+
+// M12 (D-2209): what a breeder sells from a pen too full for another litter (D-1905). It keeps a breeding pair (the
+// oldest adult male and the oldest hen ready to breed) and every pregnant hen, and sells the youngest of the rest.
+class ZooSurplusAnimal : public ZooTestFixture
+{
+protected:
+    static constexpr std::string_view kFlamingo = "zoo.animal.flamingo";
+    static constexpr uint32_t kFlamingoPenCapacity = 5; // 16 tiles at 3 a bird
+    static constexpr uint16_t kLifespan = 900;
+
+    struct Bird
+    {
+        AnimalSex sex;
+        uint16_t ageDays;
+        uint8_t litter{};
+        uint16_t cooldownDays{};
+    };
+
+    // Ids of `birds` in the order given.
+    std::vector<EntityId> flock;
+
+    // A 4x4 flamingo pen of well-kept `birds`.
+    StockedPen buildPen(const std::vector<Bird>& birds)
+    {
+        seed();
+        ScriptedParkBuilder builder(gameState(), *context);
+        builder.map(16, 16).flatLand(14).ownAll().fenceRect({ 4, 4 }, { 7, 7 });
+        for (size_t i = 0; i < birds.size(); i++)
+            builder.animal({ 4 + static_cast<int32_t>(i % 4), 4 + static_cast<int32_t>(i / 4) }, kFlamingo, birds[i].sex);
+        const auto result = builder.openPark().finish();
+        EXPECT_TRUE(result.success) << result.error;
+
+        std::vector<Animal*> animals;
+        for (auto* animal : EntityList<Animal>())
+            animals.push_back(animal);
+        std::sort(animals.begin(), animals.end(), [](const Animal* a, const Animal* b) {
+            return a->id.ToUnderlying() < b->id.ToUnderlying();
+        });
+        EXPECT_EQ(animals.size(), birds.size());
+        for (size_t i = 0; i < animals.size() && i < birds.size(); i++)
+        {
+            auto& animal = *animals[i];
+            animal.sex = birds[i].sex;
+            animal.lifespanDays = kLifespan;
+            animal.ageDays = birds[i].ageDays;
+            animal.litter = birds[i].litter;
+            animal.breedCooldownDays = birds[i].cooldownDays;
+            animal.welfare = 255;
+            flock.push_back(animal.id);
+        }
+        const auto pens = SurveyPens(gameState());
+        EXPECT_EQ(pens.size(), 1u);
+        if (pens.empty())
+            return {};
+        EXPECT_EQ(pens.front().capacity, kFlamingoPenCapacity);
+        return pens.front();
+    }
+};
+
+TEST_F(ZooSurplusAnimal, SellsTheYoungestSpareBirdOfAFullPen)
+{
+    const auto pen = buildPen({
+        { AnimalSex::female, 400 }, // the breeding hen
+        { AnimalSex::female, 30 },  // a chick: the youngest
+        { AnimalSex::male, 380 },   // the breeding male
+        { AnimalSex::female, 370 },
+        { AnimalSex::male, 360 },
+    });
+    EXPECT_EQ(SurplusAnimal(gameState(), pen), flock[1]);
+}
+
+TEST_F(ZooSurplusAnimal, KeepsTheBreedingPairWhenTheyAreTheYoungest)
+{
+    const auto pen = buildPen({
+        { AnimalSex::female, 400, 0, 50 }, // resting
+        { AnimalSex::female, 390, 0, 50 },
+        { AnimalSex::male, 160 },   // the only male: the breeding male
+        { AnimalSex::female, 200 }, // the only hen ready: the breeding hen
+        { AnimalSex::female, 380, 0, 50 },
+    });
+    EXPECT_EQ(SurplusAnimal(gameState(), pen), flock[4]);
+}
+
+TEST_F(ZooSurplusAnimal, KeepsEveryBirdWhileThePenHasRoom)
+{
+    const auto pen = buildPen({
+        { AnimalSex::female, 400 },
+        { AnimalSex::female, 30 },
+        { AnimalSex::male, 380 },
+        { AnimalSex::female, 370 },
+    });
+    EXPECT_EQ(SurplusAnimal(gameState(), pen), std::nullopt);
+}
+
+TEST_F(ZooSurplusAnimal, KeepsEveryBirdWhenNoHenIsReadyToBreed)
+{
+    const auto pen = buildPen({
+        { AnimalSex::female, 400, 1 }, // her chick takes the last place
+        { AnimalSex::female, 30 },
+        { AnimalSex::male, 380 },
+        { AnimalSex::female, 370, 0, 50 },
+    });
+    EXPECT_EQ(SurplusAnimal(gameState(), pen), std::nullopt);
 }

@@ -19,6 +19,7 @@
 #include "../lifecycle/Lifecycle.h"
 #include "../object/AnimalObject.h"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -118,6 +119,70 @@ namespace OpenRCT2::Zoo
                 return pen;
         }
         return std::nullopt;
+    }
+
+    namespace
+    {
+        // `a` is older than `b`, or as old and bought first.
+        bool IsOlder(const Animal* a, const Animal* b)
+        {
+            return a->ageDays != b->ageDays ? a->ageDays > b->ageDays : a->id.ToUnderlying() < b->id.ToUnderlying();
+        }
+
+        // The oldest of `animals` that `matches`, or nullptr.
+        template<typename Pred>
+        const Animal* Oldest(const std::vector<const Animal*>& animals, Pred matches)
+        {
+            const Animal* oldest = nullptr;
+            for (const auto* animal : animals)
+            {
+                if (matches(animal) && (oldest == nullptr || IsOlder(animal, oldest)))
+                    oldest = animal;
+            }
+            return oldest;
+        }
+    } // namespace
+
+    std::optional<EntityId> SurplusAnimal(const GameState_t& gameState, const StockedPen& pen)
+    {
+        const auto* species = SpeciesObject(pen.species);
+        const auto enclosure = ReadZooState(gameState).enclosures.findByTile(pen.tile);
+        if (species == nullptr || !species->getSpecies().lifecycle.has_value() || !enclosure)
+            return std::nullopt;
+        const auto& life = *species->getSpecies().lifecycle;
+
+        std::vector<const Animal*> animals;
+        uint32_t reservedYoung = 0;
+        for (const auto* animal : EntityList<Animal>())
+        {
+            if (animal->isHoused() && animal->enclosure == *enclosure)
+            {
+                animals.push_back(animal);
+                reservedYoung += animal->litter;
+            }
+        }
+        if (static_cast<uint32_t>(animals.size()) + reservedYoung + life.litterMax <= pen.capacity)
+            return std::nullopt;
+
+        const auto isAdult = [species](const Animal* a) { return a->lifeStage(species) == LifeStage::adult; };
+        const auto* male = Oldest(animals, [&](const Animal* a) { return a->sex == AnimalSex::male && isAdult(a); });
+        const auto* hen = Oldest(animals, [&](const Animal* a) {
+            return a->sex == AnimalSex::female && isAdult(a) && !a->isPregnant() && a->breedCooldownDays == 0
+                && a->welfare >= life.minBreedingWelfare;
+        });
+        if (male == nullptr || hen == nullptr)
+            return std::nullopt;
+
+        const Animal* youngest = nullptr;
+        for (const auto* animal : animals)
+        {
+            if (animal != male && animal != hen && !animal->isPregnant() && !animal->isInCare()
+                && (youngest == nullptr || IsOlder(youngest, animal)))
+                youngest = animal;
+        }
+        if (youngest == nullptr)
+            return std::nullopt;
+        return youngest->id;
     }
 
     PlayerStep RestockStep(std::function<std::vector<StockedPen>()> pens, money64 reserve)

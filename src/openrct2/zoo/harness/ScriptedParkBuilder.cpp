@@ -33,6 +33,7 @@
 #include "../../core/EnumUtils.hpp"
 #include "../../entity/EntityList.h"
 #include "../../management/Research.h"
+#include "../../object/Object.h"
 #include "../../object/ObjectEntryManager.h"
 #include "../../object/ObjectManager.h"
 #include "../../object/WallSceneryEntry.h"
@@ -47,6 +48,7 @@
 #include "../MinimalPark.h"
 #include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
+#include "../actions/AnimalSellAction.h"
 #include "../entity/Animal.h"
 #include "../entity/Dung.h"
 #include "../research/AnimalResearch.h"
@@ -564,6 +566,40 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::unloadSpecies(std::span<const std::string_view> species)
+    {
+        if (!canContinue() || species.empty())
+            return *this;
+        if (_mode == Mode::attach)
+        {
+            fail("unloadSpecies() would change the attached park's objects");
+            return *this;
+        }
+        auto& objectManager = _context.GetObjectManager();
+        std::vector<ObjectEntryDescriptor> unloaded;
+        for (auto id : species)
+        {
+            const auto index = objectManager.GetLoadedObjectEntryIndex(id);
+            if (index == kObjectEntryIndexNull)
+                continue;
+            for (const auto* animal : EntityList<Animal>())
+            {
+                if (animal->speciesIndex == index)
+                {
+                    fail("cannot unload a species with animals in the park: " + std::string(id));
+                    return *this;
+                }
+            }
+            const auto item = AnimalResearchItem(index);
+            std::erase(_gameState.researchItemsInvented, item);
+            std::erase(_gameState.researchItemsUninvented, item);
+            unloaded.emplace_back(id);
+        }
+        objectManager.UnloadObjects(unloaded);
+        ResearchUpdateUncompletedTypes();
+        return *this;
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::researchFunding(uint8_t level)
     {
         if (canContinue())
@@ -643,6 +679,13 @@ namespace OpenRCT2::Zoo
             animal->social = needs.social;
             animal->welfare = welfare;
         }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::sellAnimal(EntityId animal)
+    {
+        if (canContinue())
+            execute(AnimalSellAction(animal), "sell an animal");
         return *this;
     }
 
