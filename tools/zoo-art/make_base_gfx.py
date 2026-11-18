@@ -31,6 +31,10 @@ GUEST_HANGING = (6813, 6824)             # direction independent (Paint.Peep.cpp
 HANDYMAN_FIRST, HANDYMAN_LAST = 11261, 11440
 HANDYMAN_WALKING = 11261
 HANDYMAN_HANGING = (11289, 11300)
+# Mechanic and security guard (rct2.peep_animations.mechanic / .security image lists): the core staff tabs stay in
+# zoo parks (D-2115), so they draw the shared staff figure; the uniform colour is a runtime remap (D-2514).
+MECHANIC_FIRST, MECHANIC_LAST, MECHANIC_WALKING, MECHANIC_HANGING = 11441, 11880, (11441,), (11469, 11480)
+SECURITY_FIRST, SECURITY_LAST, SECURITY_WALKING, SECURITY_HANGING = 11881, 11972, (11881, 11949), (11909, 11920)
 TARMAC_IMAGES = 51                       # $RCT2:OBJDATA/TARMAC.DAT[0..50]
 RAILINGS_FIRST, RAILING_IMAGES = 73, 14  # rct2.footpath_railings.wood railingsImage + 0..13
 BRIDGE_FIRST, BRIDGE_IMAGES = 109, 59    # bridgeImage + 0..58
@@ -188,6 +192,9 @@ def main():
                "sprites": peep_sequence("guest", GUEST_FIRST, GUEST_LAST, GUEST_WALKING, GUEST_HANGING)})
     g1.append({"start": HANDYMAN_FIRST,
                "sprites": peep_sequence("staff", HANDYMAN_FIRST, HANDYMAN_LAST, (HANDYMAN_WALKING,), HANDYMAN_HANGING)})
+    for first, last, walking, hanging in ((MECHANIC_FIRST, MECHANIC_LAST, MECHANIC_WALKING, MECHANIC_HANGING),
+                                          (SECURITY_FIRST, SECURITY_LAST, SECURITY_WALKING, SECURITY_HANGING)):
+        g1.append({"start": first, "sprites": peep_sequence("staff", first, last, walking, hanging)})
     g1.extend(ui_ranges)
     objdata = {"TARMAC.DAT": tarmac_ranges()}
 

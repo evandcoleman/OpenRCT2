@@ -2201,3 +2201,11 @@ recommended choice; D-2506 onward are the implementer's.
     (2 z short) and of a raised foot fail them.
   - The queue railings and banners (+ 14..35, TARMAC.DAT[87..108]) are out of scope per D-2505: only queue paths
     draw them, and no zoo walk loads a queue surface. `m15-out-of-scope.json` now takes an objdata index `range`.
+- **D-2514 (2026-11-18): Mechanic and security guard draw the shared staff figure.** The core staff tabs stay in
+  zoo parks (D-2115), so `rct2.peep_animations.mechanic` (g1 11441-11880) and `.security` (11881-11972) load and
+  their staff can walk the park. Every image of every animation block takes the open staff figure (the handyman's):
+  walking blocks take its walk cycle, the hanging block its standing frame, and every other block the standing
+  figure for its direction. The uniform colour is the runtime remap, so the three staff still read apart.
+  `test_peep_gfx.py` (failed first) checks each slot against the objects' image lists: covered, a staff frame,
+  facing `(index - block start) % 4`. Dedicated work animations (fixing, answering calls) are deferred to the
+  staff art pass; they show the standing figure.
