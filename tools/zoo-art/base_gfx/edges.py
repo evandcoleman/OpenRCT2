@@ -83,14 +83,19 @@ def _quad(line, b1, b2, t1, t2):
             raster.project(x1, y1, t1)]
 
 
-def _finish(sprite):
-    return raster.align_x(sprite.crop(), 0)
+# face line -> screen x of its paint origin within the tile ((30,0), (0,30) or (0,0)); faces also painted from
+# (-2,0) / (0,-2) land on the same residue modulo 8, so one alignment serves both (D-1817).
+ANCHOR_X = {"x2": -30, "y2": 30, "x0": 0, "y0": 0}
+
+
+def _finish(sprite, line=None):
+    return raster.align_x(sprite.crop(), ANCHOR_X.get(line, 0))
 
 
 def render_face(line, kind, look):
     sprite = raster.Sprite()
     sprite.fill_quad(_quad(line, *KINDS[kind]), _rock(line, look))
-    return _finish(sprite)
+    return _finish(sprite, line)
 
 
 def render_group(base, i):
@@ -149,7 +154,7 @@ def render_tunnel(image_offset, side, front):
 
     sprite = raster.Sprite()
     sprite.fill_quad(_quad(line, 0, 0, height, height), colour)
-    return _finish(sprite)
+    return _finish(sprite, line)
 
 
 def rock_images():
