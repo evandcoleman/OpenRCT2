@@ -47,9 +47,8 @@ namespace OpenRCT2::Ui
         STR_ZOO_ANIMAL_STATE_UNHOUSED = 7537,
         STR_ZOO_SHOW_ENCLOSURE_TIP = 7538,
         STR_ZOO_REMOVE_ANIMAL_TIP = 7539,
-        STR_ZOO_ZOOKEEPER_PLURAL = 7540,
-        STR_ZOO_ZOOKEEPER_SINGULAR = 7541,
-        STR_ZOO_HIRE_ZOOKEEPER = 7542,
+        // 7540-7542 (the zookeeper's plural, singular and hire strings) moved to core StringIds.h for the staff
+        // registry row (M11, D-2110).
         STR_ZOO_STAFF_STAT_FEEDS = 7543,
         STR_ZOO_NO_SPECIES = 7544,
         STR_ZOO_NEEDS_HEADING = 7545,
@@ -87,5 +86,6 @@ namespace OpenRCT2::Ui
         STR_ZOO_ENCLOSURE_ANIMALS_CAPACITY = 7576,
         STR_ZOO_ENCLOSURE_BREEDING = 7577,
         STR_ZOO_ENCLOSURE_BREEDING_TIP = 7578,
+        STR_ZOO_STAFF_STAT_TREATMENTS = 7579,
     };
 } // namespace OpenRCT2::Ui

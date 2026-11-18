@@ -18,6 +18,7 @@
 #include "../ZooState.h"
 #include "../entity/Animal.h"
 #include "../lifecycle/AnimalLifecycle.h"
+#include "../staff/PenVisit.h"
 #include "../welfare/DungLevel.h"
 
 #include <vector>
@@ -31,7 +32,10 @@ namespace OpenRCT2::Zoo
             if (carer.IsNull())
                 return false;
             const auto* staff = gameState.entities.getEntity<Staff>(carer);
-            return staff != nullptr && staff->state == PeepState::tendingEnclosure;
+            if (staff == nullptr || staff->state != PeepState::tendingEnclosure)
+                return false;
+            const auto kind = PenVisit::KindOf(*staff);
+            return kind == PenVisit::TaskKind::treat || kind == PenVisit::TaskKind::recapture;
         }
 
         const CareParams* CareOf(const SpeciesLookup& speciesLookup, ObjectEntryIndex index)
@@ -63,7 +67,7 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    void SanitiseCareOnLoad(GameState_t& gameState)
+    void ReleaseAbandonedCare(GameState_t& gameState)
     {
         for (auto* animal : EntityList<Animal>())
         {

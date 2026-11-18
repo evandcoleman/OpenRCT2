@@ -54,6 +54,8 @@ namespace OpenRCT2::Zoo
                     return "entertainer";
                 case StaffType::zookeeper:
                     return "zookeeper";
+                case StaffType::vet:
+                    return "vet";
                 case StaffType::count:
                     break;
             }

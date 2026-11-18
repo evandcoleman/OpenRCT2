@@ -889,7 +889,8 @@ namespace OpenRCT2::Ui::Windows
                     // Security guards don't have an options screen.
                     break;
                 case StaffType::zookeeper:
-                    // Zoo fork: zookeepers have no orders (the options tab is disabled).
+                case StaffType::vet:
+                    // Zoo fork: zookeepers and vets have no orders (the options tab is disabled).
                     break;
                 case StaffType::count:
                     break;
@@ -1000,6 +1001,12 @@ namespace OpenRCT2::Ui::Windows
                     ft.Add<uint32_t>(staff->staffAnimalsFed);
                     drawText(rt, screenCoords, STR_ZOO_STAFF_STAT_FEEDS, ft);
                     break;
+                case StaffType::vet:
+                    // The vet's first statistic counts treatments (D-2110).
+                    ft = Formatter();
+                    ft.Add<uint32_t>(staff->staffAnimalsFed);
+                    drawText(rt, screenCoords, STR_ZOO_STAFF_STAT_TREATMENTS, ft);
+                    break;
                 case StaffType::count:
                     break;
             }
@@ -1041,8 +1048,9 @@ namespace OpenRCT2::Ui::Windows
                 setWidgetDisabled(widgetIndex, false);
             }
 
-            // Security guards and (zoo fork) zookeepers have no orders to set.
-            if (staff->assignedStaffType == StaffType::security || staff->assignedStaffType == StaffType::zookeeper)
+            // Security guards and (zoo fork) zookeepers and vets have no orders to set.
+            if (staff->assignedStaffType == StaffType::security || staff->assignedStaffType == StaffType::zookeeper
+                || staff->assignedStaffType == StaffType::vet)
             {
                 setWidgetDisabled(WIDX_TAB_2, true);
             }

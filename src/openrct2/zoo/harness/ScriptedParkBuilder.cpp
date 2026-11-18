@@ -61,11 +61,12 @@ namespace OpenRCT2::Zoo
     {
         constexpr std::string_view kParkEntranceObject = "rct2.park_entrance.pkent1";
         constexpr std::string_view kOpaqueFenceObject = "rct2.scenery_wall.wfw1";
-        constexpr std::array<std::string_view, 4> kBuilderObjects = {
+        constexpr std::array<std::string_view, 5> kBuilderObjects = {
             kParkEntranceObject,
             ScriptedParkBuilder::kDefaultFenceObject,
             kOpaqueFenceObject,
             "zoo.peep_animations.zookeeper",
+            "zoo.peep_animations.vet",
         };
 
         std::string TileName(const TileCoordsXY& tile)
@@ -527,6 +528,13 @@ namespace OpenRCT2::Zoo
         if (canContinue())
             execute(
                 GameActions::StaffHireNewAction(true, StaffType::zookeeper, kObjectEntryIndexNull, 0), "hire zookeeper");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::vet()
+    {
+        if (canContinue())
+            execute(GameActions::StaffHireNewAction(true, StaffType::vet, kObjectEntryIndexNull, 0), "hire vet");
         return *this;
     }
 

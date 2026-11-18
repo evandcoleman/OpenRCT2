@@ -86,6 +86,11 @@ namespace OpenRCT2::Zoo
 
         // Into PeepState::tendingEnclosure at the gate's path tile, about to step through it.
         void Start(Staff& staff, const ViewEdge& gate, TaskKind kind);
+        // Staff::doPathFinding helpers for any staff type that visits pens (false: a new destination was set).
+        // One footpath step from `here` toward `goal`; with no route, wanders.
+        bool HeadToward(Staff& staff, const TileCoordsXYZ& here, const TileCoordsXYZ& goal);
+        // To the gate's path tile, then in for `kind`.
+        bool GoInBy(Staff& staff, const TileCoordsXYZ& here, const ViewEdge& gate, TaskKind kind);
         // One tick of the visit's own steps (0-4).
         void Update(Staff& staff, const Task& task);
 

@@ -13,6 +13,7 @@
 #include "../core/EnumUtils.hpp"
 #include "../core/Money.hpp"
 #include "../drawing/Colour.h"
+#include "../localisation/StringIdType.h"
 #include "../peep/PeepAnimations.h"
 #include "Staff.h"
 
@@ -46,6 +47,12 @@ namespace OpenRCT2
         Drawing::Colour (*colour)(const GameState_t& gameState){};
         // Optional: updates a peep state only this type enters. Returns false if it is not one.
         bool (*updateState)(Staff& staff){};
+        // A module row's strings (the core rows keep their own tables): the default name, formatted with the staff
+        // number ("Vet {INT32}"), the staff list's plural and singular, and the hire button's text (M11, D-2110).
+        StringId nameStringId{ kStringIdNone };
+        StringId pluralStringId{ kStringIdNone };
+        StringId singularStringId{ kStringIdNone };
+        StringId hireStringId{ kStringIdNone };
     };
 
     class StaffTypeRegistry

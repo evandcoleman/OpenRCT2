@@ -30,6 +30,7 @@
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/staff/PenVisit.h>
 #include <openrct2/zoo/care/WaterSupply.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/entity/Animal.h>
@@ -1042,6 +1043,9 @@ TEST_F(ZooParkFile, Schema8RoundTripsCare)
     auto* carer = keeper();
     ASSERT_NE(carer, nullptr);
     carer->setState(PeepState::tendingEnclosure);
+    // A carer is kept only while on a treat or recapture visit (D-2110); the task sits in subState bits 5-7.
+    carer->subState = static_cast<uint8_t>(EnumValue(PenVisit::TaskKind::recapture) << 5);
+    ASSERT_EQ(PenVisit::KindOf(*carer), PenVisit::TaskKind::recapture);
     auto& zoo = GetZooState(gameState());
     zoo.careTotals = { 6, 5, 4, 3, 2, 1 };
     zoo.troughLevels = { troughAt(kTroughTile, 3), troughAt(kSecondTroughTile, 0) };

@@ -120,6 +120,8 @@ namespace OpenRCT2::Zoo
         // Hires a zookeeper (StaffHireNewAction, auto-positioned): the hire action drops it on a
         // random park footpath using ScenarioRand, so seed before building for a repeatable park.
         ScriptedParkBuilder& zookeeper();
+        // Hires a vet the same way (M11, D-2110).
+        ScriptedParkBuilder& vet();
 
         /**
          * Puts each species in the research lists as an animal item (D-1704): `invented` ones are

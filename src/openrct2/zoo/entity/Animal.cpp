@@ -265,6 +265,15 @@ namespace OpenRCT2::Zoo
         }
     }
 
+    void Animal::holdForTreatment(Direction facing)
+    {
+        setState(AnimalState::beingTreated, 0);
+        setAnimation(AnimalAnimation::idle);
+        routeFrom = kNoRoute;
+        orientation = (facing & 3) << 3;
+        invalidate();
+    }
+
     LifeStage Animal::lifeStage(const AnimalObject* species) const
     {
         if (species == nullptr || !species->getSpecies().lifecycle.has_value() || lifespanDays == 0)
@@ -684,7 +693,7 @@ namespace OpenRCT2::Zoo
             case AnimalState::sedated:
             case AnimalState::led:
             case AnimalState::beingTreated:
-                // Its carer moves it (M11); without one it is let go on load (SanitiseCareOnLoad).
+                // Its carer moves it (M11); without one it is let go (ReleaseAbandonedCare).
                 break;
             case AnimalState::count:
                 startIdle();

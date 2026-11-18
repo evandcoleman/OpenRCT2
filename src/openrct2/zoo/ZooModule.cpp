@@ -37,6 +37,7 @@
 #include "park/ZooParkChunk.h"
 #include "scenario/ZooObjectives.h"
 #include "scripting/ScAnimal.hpp"
+#include "staff/VetStaffType.h"
 #include "staff/ZookeeperStaffType.h"
 #include "welfare/DungLevel.h"
 #include "welfare/Habitat.h"
@@ -186,6 +187,8 @@ namespace OpenRCT2::Zoo
             zoo.viewHistory.pruneDeparted(gameState);
             zoo.attractionGoals.pruneDeparted(gameState);
         }
+        // A carer fired or gone since the last tick lets its animal go before the animals move (D-2110).
+        ReleaseAbandonedCare(gameState);
         updateAnimals(gameState);
         // The lifecycle's daily pass (D-1901) runs after the animals moved, so a newborn appears exactly where its
         // mother stands this tick. Pens and welfare targets follow the new population at once: an emptied pen
@@ -245,6 +248,7 @@ namespace OpenRCT2::Zoo
     void ZooModule::registerStaffTypes(StaffTypeRegistry& staffTypes)
     {
         staffTypes.add(GetZookeeperStaffTypeDescriptor());
+        staffTypes.add(GetVetStaffTypeDescriptor());
     }
 
     void ZooModule::registerActions(GameActions::ModuleActionRegistry& actions)
@@ -330,6 +334,6 @@ namespace OpenRCT2::Zoo
         auto& zoo = GetZooState(gameState);
         SanitiseLifecycleOnLoad(gameState, _speciesLookup, zoo.lifecycleFromLegacyPark);
         zoo.lifecycleFromLegacyPark = false;
-        SanitiseCareOnLoad(gameState);
+        ReleaseAbandonedCare(gameState);
     }
 } // namespace OpenRCT2::Zoo

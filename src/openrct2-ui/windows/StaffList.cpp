@@ -757,13 +757,15 @@ namespace OpenRCT2::Ui::Windows
                     return { STR_ENTERTAINER_PLURAL, STR_ENTERTAINER_SINGULAR, STR_HIRE_ENTERTAINER };
                 case StaffType::zookeeper:
                     return { STR_ZOO_ZOOKEEPER_PLURAL, STR_ZOO_ZOOKEEPER_SINGULAR, STR_ZOO_HIRE_ZOOKEEPER };
+                case StaffType::vet:
+                    return { STR_ZOO_VET_PLURAL, STR_ZOO_VET_SINGULAR, STR_ZOO_HIRE_VET };
             }
         }
 
-        // Entertainers wear costumes; zookeepers have a fixed uniform until the park saves a colour for them.
+        // Entertainers wear costumes; zookeepers and vets have a fixed uniform until the park saves a colour for them.
         static constexpr bool HasUniformColourChoice(StaffType type)
         {
-            return type != StaffType::entertainer && type != StaffType::zookeeper;
+            return type != StaffType::entertainer && type != StaffType::zookeeper && type != StaffType::vet;
         }
 
         static uint32_t GetStaffOrderBaseSprite(StaffType type)

@@ -145,8 +145,10 @@ TEST(ZooFormatPinIds, StaffAndRelatedIdsAreFixed)
     EXPECT_EQ(EnumValue(StaffType::security), 2);
     EXPECT_EQ(EnumValue(StaffType::entertainer), 3);
     EXPECT_EQ(EnumValue(StaffType::zookeeper), 4);
-    EXPECT_EQ(EnumValue(StaffType::count), 5);
+    EXPECT_EQ(EnumValue(StaffType::vet), 5); // M11, D-2110
+    EXPECT_EQ(EnumValue(StaffType::count), 6);
     EXPECT_EQ(EnumValue(AnimationPeepType::zookeeper), 5);
+    EXPECT_EQ(EnumValue(AnimationPeepType::vet), 6);
     EXPECT_EQ(EnumValue(PeepState::feedingAnimals), 24);
     EXPECT_EQ(EnumValue(ObjectType::animal), EnumValue(ObjectType::climate) + 1);
 }

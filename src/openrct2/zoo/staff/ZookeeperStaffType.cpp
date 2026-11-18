@@ -10,6 +10,7 @@
 #include "ZookeeperStaffType.h"
 
 #include "../../entity/StaffTypeRegistry.h"
+#include "../../localisation/StringIds.h"
 #include "ZookeeperBehaviour.h"
 
 namespace OpenRCT2::Zoo
@@ -53,6 +54,10 @@ namespace OpenRCT2::Zoo
             // Fixed until the park gains a saved zookeeper colour.
             .colour = [](const GameState_t&) { return kZookeeperColour; },
             .updateState = UpdateZookeeperState,
+            .nameStringId = STR_ZOO_ZOOKEEPER_X,
+            .pluralStringId = STR_ZOO_ZOOKEEPER_PLURAL,
+            .singularStringId = STR_ZOO_ZOOKEEPER_SINGULAR,
+            .hireStringId = STR_ZOO_HIRE_ZOOKEEPER,
         };
     } // namespace
 

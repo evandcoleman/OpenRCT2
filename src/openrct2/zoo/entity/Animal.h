@@ -151,6 +151,8 @@ namespace OpenRCT2::Zoo
         void clearCare();
         // Its carer is gone: a sedated or led animal is loose again where it stands, one being treated goes idle.
         void releaseFromCarer();
+        // Held still where it stands, facing `facing` (toward its vet), until releaseFromCarer (M11, D-2110).
+        void holdForTreatment(Direction facing);
 
         // The seven needs, 255 = fully met (read by the animal window and the stats).
         [[nodiscard]] AnimalNeeds needs() const

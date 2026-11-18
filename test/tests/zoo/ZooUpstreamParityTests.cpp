@@ -15,13 +15,16 @@
 
 #include <openrct2/Context.h>
 #include <openrct2/Date.h>
+#include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/PlatformEnvironment.h>
 #include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/peep/StaffHireNewAction.h>
 #include <openrct2/actions/ride/RideCreateAction.h>
 #include <openrct2/audio/AudioContext.h>
 #include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/entity/EntityRegistry.h>
+#include <openrct2/entity/Staff.h>
 #include <openrct2/management/Award.h>
 #include <openrct2/management/Research.h>
 #include <openrct2/object/ObjectLimits.h>
@@ -312,6 +315,22 @@ TEST_F(ZooUpstreamParity, FinanceUnchangedWithoutModule)
             anyMoney |= upstream->table[i] != 0;
     }
     EXPECT_TRUE(anyMoney) << "the fixture should move money, or the comparison proves little";
+}
+
+// M11: without the zoo module (and its objects) neither of its staff types can be hired.
+TEST_F(ZooUpstreamParity, StaffWithoutModule)
+{
+    useNoModules();
+    gameStateInitAll(getGameState(), { 32, 32 });
+    for (const auto type : { StaffType::zookeeper, StaffType::vet })
+    {
+        GameActions::StaffHireNewAction hire(false, type, kObjectEntryIndexNull, 0);
+        gInUpdateCode = true;
+        const auto result = GameActions::Execute(&hire, getGameState());
+        gInUpdateCode = false;
+        EXPECT_NE(result.error, GameActions::Status::ok) << EnumValue(type);
+    }
+    EXPECT_EQ(getGameState().entities.getEntityListCount(EntityType::staff), 0u);
 }
 
 // D-1801/D-1803: an upstream park loads no species, so no ride gate applies, with or without the zoo module.

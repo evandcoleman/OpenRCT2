@@ -98,8 +98,5 @@ namespace OpenRCT2::Zoo
     private:
         static void startFeeding(Staff& keeper, Direction edge);
         static void deliverFood(Staff& keeper);
-        static bool headToward(Staff& keeper, const TileCoordsXYZ& here, const TileCoordsXYZ& goal);
-        // To the gate's path tile, then in for `kind` (PenVisit).
-        static bool goInBy(Staff& keeper, const TileCoordsXYZ& here, const ViewEdge& gate, PenVisit::TaskKind kind);
     };
 } // namespace OpenRCT2::Zoo

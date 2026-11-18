@@ -109,7 +109,8 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalLifeSummaryTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/CareRulesTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/WaterSupplyTests.cpp"
-   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalCareTests.cpp")
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalCareTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/VetTests.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})
 add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)

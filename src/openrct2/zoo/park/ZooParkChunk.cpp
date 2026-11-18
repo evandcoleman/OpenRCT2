@@ -271,7 +271,7 @@ namespace OpenRCT2::Zoo
 
         // File data is untrusted: the records must be sorted by id with no repeats and a known condition. Records for ids
         // that aren't animals are skipped. Older files: healthy, no carer, home where a housed animal stands. Carers are
-        // checked on post-load (SanitiseCareOnLoad), once every entity is known.
+        // checked on post-load (ReleaseAbandonedCare), once every entity is known.
         void ApplyAnimalCare(GameState_t& gameState, const std::vector<AnimalCareRecord>& records, uint32_t schemaVersion)
         {
             if (schemaVersion < kZooSchemaCare)

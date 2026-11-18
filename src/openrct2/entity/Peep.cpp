@@ -58,6 +58,7 @@
 #include "../world/tile_element/TrackElement.h"
 #include "PatrolArea.h"
 #include "Staff.h"
+#include "StaffTypeRegistry.h"
 
 #include <cassert>
 #include <iterator>
@@ -1392,6 +1393,15 @@ namespace OpenRCT2
         STR_ZOO_ZOOKEEPER_X,
     };
 
+    // A module row names its own staff ("Vet 3", D-2110); the core rows use the table.
+    static StringId StaffNameString(StaffType type)
+    {
+        if (const auto* row = FindStaffTypeDescriptor(type); row != nullptr && row->nameStringId != kStringIdNone)
+            return row->nameStringId;
+        const auto index = static_cast<size_t>(type);
+        return index < std::size(kStaffNames) ? kStaffNames[index] : kStaffNames[0];
+    }
+
     void Peep::formatNameTo(Formatter& ft) const
     {
         if (name == nullptr)
@@ -1417,13 +1427,7 @@ namespace OpenRCT2
             }
             else if (isStaff)
             {
-                auto staffNameIndex = static_cast<uint8_t>(staff->assignedStaffType);
-                if (staffNameIndex >= std::size(kStaffNames))
-                {
-                    staffNameIndex = 0;
-                }
-
-                ft.Add<StringId>(kStaffNames[staffNameIndex]);
+                ft.Add<StringId>(StaffNameString(staff->assignedStaffType));
                 ft.Add<uint32_t>(peepId);
             }
             else

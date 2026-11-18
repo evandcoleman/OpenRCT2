@@ -23,11 +23,12 @@ namespace OpenRCT2::Zoo
     /**
      * The game side of the care rules (D-2101): reads and writes Animal entities, in entity list order.
      *
-     * After a load (D-2104): a carer must be a staff member at work off the path (PeepState::tendingEnclosure);
-     * otherwise, or when an animal in care has no carer at all, the animal is let go where it stands
-     * (Animal::releaseFromCarer). Draws no randomness and moves nothing.
+     * Each tick and after a load (D-2104, D-2110): a carer must be a staff member on a treatment or recapture visit
+     * (PeepState::tendingEnclosure); otherwise (gone, fired, or out of its visit), or when an animal in care has no
+     * carer at all, the animal is let go where it stands (Animal::releaseFromCarer). Draws no randomness and moves
+     * nothing.
      */
-    void SanitiseCareOnLoad(GameState_t& gameState);
+    void ReleaseAbandonedCare(GameState_t& gameState);
 
     struct CareDayResult
     {

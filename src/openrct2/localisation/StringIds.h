@@ -1884,6 +1884,14 @@ enum : StringId
     STR_ZOO_ANIMAL_THOUGHT_ILL = 7660,
     STR_ZOO_ANIMAL_THOUGHT_INJURED = 7661,
     STR_ZOO_NEWS_ANIMAL_DIED_OF_ILLNESS = 7662,
+    // Staff registry row strings (M11, D-2110). 7540-7542 were UI ids until the zookeeper row needed them.
+    STR_ZOO_ZOOKEEPER_PLURAL = 7540,
+    STR_ZOO_ZOOKEEPER_SINGULAR = 7541,
+    STR_ZOO_HIRE_ZOOKEEPER = 7542,
+    STR_ZOO_VET_X = 7663,
+    STR_ZOO_VET_PLURAL = 7664,
+    STR_ZOO_VET_SINGULAR = 7665,
+    STR_ZOO_HIRE_VET = 7666,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

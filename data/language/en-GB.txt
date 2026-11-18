@@ -3954,6 +3954,7 @@ STR_7575    :Sell this animal
 STR_7576    :{WINDOW_COLOUR_2}Animals: {BLACK}{COMMA16} of {COMMA16} ({COMMA16} young)
 STR_7577    :Allow breeding
 STR_7578    :Let the animals in this enclosure breed
+STR_7579    :{BLACK}Animals treated: {COMMA32}
 STR_7600    :Animal feed
 STR_7601    :The animals here look happy
 STR_7602    :The animals here look miserable
@@ -4017,3 +4018,7 @@ STR_7659    :Being treated
 STR_7660    :I feel ill
 STR_7661    :I’m hurt
 STR_7662    :Your {STRINGID} has died of illness
+STR_7663    :Vet {INT32}
+STR_7664    :Vets
+STR_7665    :Vet
+STR_7666    :Hire new vet

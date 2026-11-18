@@ -40,7 +40,6 @@ namespace OpenRCT2::Zoo
             { 16, 3 },
         };
         constexpr int32_t kFeedSpotTolerance = 3;
-        constexpr int32_t kStepTolerance = 2;
 
         uint16_t AnimalsIn(std::span<const EnclosureHeadcount> headcounts, EnclosureId id)
         {
@@ -126,12 +125,12 @@ namespace OpenRCT2::Zoo
                 return keeper.isLocationInPatrol(tile.toCoordsXY());
             };
             if (const auto refill = FindGateToRefill(zoo.enclosures, zoo.troughLevels, { here.x, here.y }, inPatrol))
-                return goInBy(keeper, here, *refill, PenVisit::TaskKind::refill);
+                return PenVisit::GoInBy(keeper, here, *refill, PenVisit::TaskKind::refill);
             const auto dung = CountDungByEnclosure(zoo.enclosures);
             const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol);
             if (!gate.has_value())
                 return keeper.doMiscPathFinding();
-            return goInBy(keeper, here, *gate, PenVisit::TaskKind::clean);
+            return PenVisit::GoInBy(keeper, here, *gate, PenVisit::TaskKind::clean);
         }
 
         const auto& feedPoint = *zoo.enclosures.get(*target)->feedPoint;
@@ -140,30 +139,7 @@ namespace OpenRCT2::Zoo
             startFeeding(keeper, feedPoint.edge);
             return false;
         }
-        return headToward(keeper, here, feedPoint.pathTile);
-    }
-
-    bool ZookeeperBehaviour::goInBy(Staff& keeper, const TileCoordsXYZ& here, const ViewEdge& gate, PenVisit::TaskKind kind)
-    {
-        if (gate.pathTile != here)
-            return headToward(keeper, here, gate.pathTile);
-        PenVisit::Start(keeper, gate, kind);
-        return false;
-    }
-
-    bool ZookeeperBehaviour::headToward(Staff& keeper, const TileCoordsXYZ& here, const TileCoordsXYZ& goal)
-    {
-        const auto direction = PathFinding::ChooseDirection(here, goal, keeper, false, RideId::GetNull());
-        if (direction == kInvalidDirection)
-        {
-            // No route (path edited, or the goal is on another level): wander and retry from the next tile.
-            keeper.resetPathfindGoal();
-            return keeper.doMiscPathFinding();
-        }
-        keeper.peepDirection = direction;
-        const auto nextTileCentre = CoordsXY{ keeper.nextLoc } + CoordsDirectionDelta[direction] + CoordsXY{ 16, 16 };
-        keeper.setDestination(nextTileCentre, kStepTolerance);
-        return false;
+        return PenVisit::HeadToward(keeper, here, feedPoint.pathTile);
     }
 
     void ZookeeperBehaviour::startFeeding(Staff& keeper, Direction edge)

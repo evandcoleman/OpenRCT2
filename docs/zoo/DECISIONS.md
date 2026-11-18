@@ -743,6 +743,7 @@ Append-only. Each entry: what was decided, alternatives considered, why.
   criterion, and they belong to the core.
 - **D-1307 (2026-11-17): What still names the zoo in core code after M3 (no zoo includes).** Enum slots whose values
   are saved or sent over the network: `EntityType::animal`, `StaffType::zookeeper`, `AnimationPeepType::zookeeper`,
+  `StaffType::vet`, `AnimationPeepType::vet` (M11, D-2110),
   `ObjectType::animal`, `GameCommand::placeAnimal/removeAnimal`, `PeepState::feedingAnimals`, the three animal
   `PeepThoughtType`s, `ExpenditureType::animalFeed`, and `kAnimalEntitiesVersion`. Also the network permission list
   (`NetworkAction.cpp`), the CLI root table (D-1305), guest-thought strings in `ScGuest`, and the zoo window classes
@@ -1558,3 +1559,24 @@ record what implementation found.
   alternatives: change the M1-M10 assertions to allow deaths (weakens what they check); give those pens a vet (a
   vet's walks would move them too, and needs step 6). — why: each milestone's acceptance stays about its own
   mechanics.
+- **D-2110 (2026-11-17): The vet is a second module staff row; it claims one patient and treats it through a gate.**
+  - Core: `StaffType::vet` and `AnimationPeepType::vet` appended (the +1 rule holds; D-1307's list gains both).
+    `StaffTypeDescriptor` gains `nameStringId` ("Vet {INT32}"), `pluralStringId`, `singularStringId` and
+    `hireStringId`; the zookeeper row fills them too, so `Peep::formatNameTo` names module staff from the registry.
+    The zookeeper's plural, singular and hire ids (7540-7542) moved from the UI header to core `StringIds.h` so the
+    row can name them; new strings 7663-7666 (core) and 7579 (UI, "Animals treated").
+  - Zoo: wage £60, light blue, script name `vet`, animation object `zoo.peep_animations.vet` (until step 8 a copy of
+    the keeper's frames, renamed). The builder loads it with the other builder objects and gains `vet()`.
+  - Choice: the nearest gate (path side in the vet's patrol) of a pen holding a housed animal with a condition and
+    no carer; ties keep entity order. At the gate the vet re-checks, claims the animal (`carerId`) and goes in
+    (`PenVisit`, `TaskKind::treat`), so a second vet finds it taken. The goal is the patient's tile each step; on
+    its tile or the next one over the animal is held (`beingTreated`, facing the vet, no route) and the vet plays
+    `staffWatering` ×3. That clears the condition, counts a treatment (`careTotals.treatments` and the vet's first
+    statistic, the keeper's `staffAnimalsFed` slot) and lets the animal go. No per-visit cost.
+  - A patient that dies, is sold or gets out ends the task: the goal goes empty and the vet leaves by the gate.
+    `ReleaseAbandonedCare` (was `SanitiseCareOnLoad`) runs every tick as well as on load and lets go of any animal
+    whose carer is no longer on a treat or recapture visit (fired, removed, or out), so no animal is held forever.
+  - `PenVisit::HeadToward` / `GoInBy` moved out of the keeper's class so both staff types walk to a gate the same way.
+  - alternatives: hold the animal from the claim at the gate (it would freeze while the vet crosses the pen); a vet
+    task that charges per treatment (D-2110 in the plan: none). — why: the claim gives one carer per animal without
+    a reservation table, and holding only once the vet is beside it keeps the pen alive and avoids any jump.

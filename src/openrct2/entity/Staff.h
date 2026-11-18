@@ -35,6 +35,7 @@ namespace OpenRCT2
         security,
         entertainer,
         zookeeper, // Zoo fork: id reserved for the zoo module's row in StaffTypeRegistry (D-1301).
+        vet,       // Zoo fork: the zoo module's vet (M11, D-2110).
 
         count
     };

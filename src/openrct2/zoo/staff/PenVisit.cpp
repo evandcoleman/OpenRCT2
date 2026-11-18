@@ -13,6 +13,8 @@
 
 #include "../../GameState.h"
 #include "../../entity/Staff.h"
+#include "../../peep/GuestPathfinding.h"
+#include "../../ride/RideTypes.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../enclosure/EnclosureDetector.h"
@@ -36,6 +38,8 @@ namespace OpenRCT2::Zoo::PenVisit
         constexpr uint8_t kKindMask = 0xE0;
         constexpr uint8_t kEdgeMask = 0x03;
         constexpr uint8_t kCounterShift = 2;
+
+        constexpr int32_t kPathStepTolerance = 2;
 
         constexpr TileCoordsXY kStep[kNumOrthogonalDirections] = { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
 
@@ -314,6 +318,29 @@ namespace OpenRCT2::Zoo::PenVisit
     {
         staff.resetPathfindGoal();
         staff.stateReset();
+    }
+
+    bool HeadToward(Staff& staff, const TileCoordsXYZ& here, const TileCoordsXYZ& goal)
+    {
+        const auto direction = PathFinding::ChooseDirection(here, goal, staff, false, RideId::GetNull());
+        if (direction == kInvalidDirection)
+        {
+            // No route (path edited, or the goal is on another level): wander and retry from the next tile.
+            staff.resetPathfindGoal();
+            return staff.doMiscPathFinding();
+        }
+        staff.peepDirection = direction;
+        const auto nextTileCentre = CoordsXY{ staff.nextLoc } + CoordsDirectionDelta[direction] + CoordsXY{ 16, 16 };
+        staff.setDestination(nextTileCentre, kPathStepTolerance);
+        return false;
+    }
+
+    bool GoInBy(Staff& staff, const TileCoordsXYZ& here, const ViewEdge& gate, TaskKind kind)
+    {
+        if (gate.pathTile != here)
+            return HeadToward(staff, here, gate.pathTile);
+        Start(staff, gate, kind);
+        return false;
     }
 
     void Start(Staff& staff, const ViewEdge& gate, TaskKind kind)

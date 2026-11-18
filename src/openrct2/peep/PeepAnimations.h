@@ -33,6 +33,7 @@ namespace OpenRCT2
         security,
         entertainer,
         zookeeper, // zoo fork; must stay StaffType + 1 (StaffHireNewAction relies on it)
+        vet,       // zoo fork (M11); StaffType::vet + 1
     };
 
     const EnumMap<PeepAnimationType>& getAnimationsByPeepType(AnimationPeepType peepType);
