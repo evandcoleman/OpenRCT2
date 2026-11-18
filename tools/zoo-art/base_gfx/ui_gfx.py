@@ -27,6 +27,26 @@ FLAT = {
     5193: icons.guests, 5194: icons.award, 5195: icons.graph, 5196: icons.wrench, 5197: icons.park_gate,
 }
 
+# The title menu's 82 x 82 buttons (TitleMenu.cpp; the multiplayer one is G2 and already open): new game, load
+# game, and the toolbox. M13 (D-2307).
+MENU_W = MENU_H = 82
+MENU_SCALE = 3
+MENU = {23207: icons.park_gate, 23208: icons.floppy, 23211: icons.hammer}
+# The title screen's exit button (TitleExit.cpp, a 40 x 64 window): its glyph enlarged twice.
+EXIT_W, EXIT_H, EXIT_SCALE = 40, 64, 2
+EXIT = {23210: icons.exit_door}
+
+# Small art that panels and strings draw at their own origin (M13 step 7): index -> (glyph, width, height).
+# 5130/5131 are the guest count's trend arrows (an inline sprite in "N guests"; 5130 up, 5131 down), 23189 the arrow
+# between the current and next weather, 23190/23191 the weather, 23197/23198 the park rating's two ends.
+SMALL = {
+    5130: (icons.arrow_up, 10, 12), 5131: (icons.arrow_down, 10, 12), 23189: (icons.arrow_right, 11, 11),
+    23190: (icons.sun, 26, 26), 23191: (icons.sun_cloud, 26, 26), 23197: (icons.frown, 13, 13),
+    23198: (icons.smile, 13, 13),
+}
+PALETTE_BTN, PALETTE_BTN_SIZE = 5059, 12
+NEW_RIDE_MASK, NEW_RIDE_MASK_SIZE = 29013, 112
+
 # (first g1 index, frames, glyph): window tab icons. The frames of an animation repeat one drawing.
 TABS = (
     (5200, 1, icons.park_gate), (5201, 4, icons.gears), (5205, 16, icons.wrench), (5221, 8, icons.paint_can),
@@ -69,6 +89,23 @@ def build():
         n = f"btn.{start}"
         named[n] = icons.place(draw, FLAT_W, FLAT_H)
         ranges.append({"start": start, "sprites": [n]})
+
+    for start, draw in MENU.items():
+        n = f"menu.{start}"
+        named[n] = icons.place_scaled(draw, MENU_W, MENU_H, MENU_SCALE)
+        ranges.append({"start": start, "sprites": [n]})
+
+    for start, draw in EXIT.items():
+        named[f"exit.{start}"] = icons.place_scaled(draw, EXIT_W, EXIT_H, EXIT_SCALE)
+        ranges.append({"start": start, "sprites": [f"exit.{start}"]})
+
+    for start, (draw, w, h) in SMALL.items():
+        named[f"small.{start}"] = icons.small(draw, w, h)
+        ranges.append({"start": start, "sprites": [f"small.{start}"]})
+    named["palette.btn"] = icons.palette_swatch(PALETTE_BTN_SIZE, PALETTE_BTN_SIZE)
+    ranges.append({"start": PALETTE_BTN, "sprites": ["palette.btn"]})
+    named["ride.mask"] = icons.ride_mask(NEW_RIDE_MASK_SIZE)
+    ranges.append({"start": NEW_RIDE_MASK, "sprites": ["ride.mask"]})
 
     named["tab.frame"], named["tab.active"] = icons.tab_frame(False), icons.tab_frame(True)
     ranges.append({"start": 5198, "sprites": ["tab.frame", "tab.active"]})

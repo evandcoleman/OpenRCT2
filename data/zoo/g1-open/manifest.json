@@ -443,6 +443,15 @@
    "x": -30,
    "y": -15
   },
+  "exit.23210": {
+   "sheet": "sheets/ui.png",
+   "srcX": 190,
+   "srcY": 218,
+   "srcWidth": 36,
+   "srcHeight": 36,
+   "x": 1,
+   "y": 13
+  },
   "guest.stand.0": {
    "sheet": "sheets/peeps.png",
    "srcX": 0,
@@ -694,6 +703,42 @@
    "srcHeight": 17,
    "x": -4,
    "y": -17
+  },
+  "menu.23207": {
+   "sheet": "sheets/ui.png",
+   "srcX": 40,
+   "srcY": 218,
+   "srcWidth": 56,
+   "srcHeight": 47,
+   "x": 13,
+   "y": 19
+  },
+  "menu.23208": {
+   "sheet": "sheets/ui.png",
+   "srcX": 97,
+   "srcY": 218,
+   "srcWidth": 44,
+   "srcHeight": 44,
+   "x": 19,
+   "y": 19
+  },
+  "menu.23211": {
+   "sheet": "sheets/ui.png",
+   "srcX": 142,
+   "srcY": 218,
+   "srcWidth": 47,
+   "srcHeight": 44,
+   "x": 22,
+   "y": 16
+  },
+  "palette.btn": {
+   "sheet": "sheets/ui.png",
+   "srcX": 340,
+   "srcY": 218,
+   "srcWidth": 12,
+   "srcHeight": 12,
+   "x": 0,
+   "y": 0
   },
   "path.tarmac.0": {
    "sheet": "sheets/path.png",
@@ -1156,10 +1201,19 @@
   },
   "resize": {
    "sheet": "sheets/ui.png",
-   "srcX": 772,
-   "srcY": 218,
+   "srcX": 191,
+   "srcY": 331,
    "srcWidth": 16,
    "srcHeight": 16,
+   "x": 0,
+   "y": 0
+  },
+  "ride.mask": {
+   "sheet": "sheets/ui.png",
+   "srcX": 353,
+   "srcY": 218,
+   "srcWidth": 112,
+   "srcHeight": 112,
    "x": 0,
    "y": 0
   },
@@ -1676,6 +1730,69 @@
    "x": -32,
    "y": -16
   },
+  "small.23189": {
+   "sheet": "sheets/ui.png",
+   "srcX": 247,
+   "srcY": 218,
+   "srcWidth": 11,
+   "srcHeight": 11,
+   "x": 0,
+   "y": 0
+  },
+  "small.23190": {
+   "sheet": "sheets/ui.png",
+   "srcX": 259,
+   "srcY": 218,
+   "srcWidth": 26,
+   "srcHeight": 26,
+   "x": 0,
+   "y": 0
+  },
+  "small.23191": {
+   "sheet": "sheets/ui.png",
+   "srcX": 286,
+   "srcY": 218,
+   "srcWidth": 25,
+   "srcHeight": 23,
+   "x": 0,
+   "y": 0
+  },
+  "small.23197": {
+   "sheet": "sheets/ui.png",
+   "srcX": 312,
+   "srcY": 218,
+   "srcWidth": 13,
+   "srcHeight": 13,
+   "x": 0,
+   "y": 0
+  },
+  "small.23198": {
+   "sheet": "sheets/ui.png",
+   "srcX": 326,
+   "srcY": 218,
+   "srcWidth": 13,
+   "srcHeight": 13,
+   "x": 0,
+   "y": 0
+  },
+  "small.5130": {
+   "sheet": "sheets/ui.png",
+   "srcX": 227,
+   "srcY": 218,
+   "srcWidth": 8,
+   "srcHeight": 11,
+   "x": 1,
+   "y": 1
+  },
+  "small.5131": {
+   "sheet": "sheets/ui.png",
+   "srcX": 236,
+   "srcY": 218,
+   "srcWidth": 10,
+   "srcHeight": 11,
+   "x": 0,
+   "y": 0
+  },
   "staff.stand.0": {
    "sheet": "sheets/peeps.png",
    "srcX": 252,
@@ -1930,7 +2047,7 @@
   },
   "tab.5200": {
    "sheet": "sheets/ui.png",
-   "srcX": 104,
+   "srcX": 530,
    "srcY": 218,
    "srcWidth": 20,
    "srcHeight": 17,
@@ -1939,7 +2056,7 @@
   },
   "tab.5201": {
    "sheet": "sheets/ui.png",
-   "srcX": 125,
+   "srcX": 551,
    "srcY": 218,
    "srcWidth": 20,
    "srcHeight": 19,
@@ -1948,7 +2065,7 @@
   },
   "tab.5205": {
    "sheet": "sheets/ui.png",
-   "srcX": 146,
+   "srcX": 572,
    "srcY": 218,
    "srcWidth": 18,
    "srcHeight": 18,
@@ -1957,7 +2074,7 @@
   },
   "tab.5221": {
    "sheet": "sheets/ui.png",
-   "srcX": 165,
+   "srcX": 591,
    "srcY": 218,
    "srcWidth": 14,
    "srcHeight": 18,
@@ -1966,7 +2083,7 @@
   },
   "tab.5229": {
    "sheet": "sheets/ui.png",
-   "srcX": 180,
+   "srcX": 606,
    "srcY": 218,
    "srcWidth": 16,
    "srcHeight": 18,
@@ -1975,7 +2092,7 @@
   },
   "tab.5237": {
    "sheet": "sheets/ui.png",
-   "srcX": 197,
+   "srcX": 623,
    "srcY": 218,
    "srcWidth": 19,
    "srcHeight": 18,
@@ -1984,7 +2101,7 @@
   },
   "tab.5245": {
    "sheet": "sheets/ui.png",
-   "srcX": 217,
+   "srcX": 643,
    "srcY": 218,
    "srcWidth": 18,
    "srcHeight": 18,
@@ -1993,7 +2110,7 @@
   },
   "tab.5253": {
    "sheet": "sheets/ui.png",
-   "srcX": 236,
+   "srcX": 662,
    "srcY": 218,
    "srcWidth": 18,
    "srcHeight": 12,
@@ -2002,7 +2119,7 @@
   },
   "tab.5261": {
    "sheet": "sheets/ui.png",
-   "srcX": 255,
+   "srcX": 681,
    "srcY": 218,
    "srcWidth": 16,
    "srcHeight": 16,
@@ -2011,7 +2128,7 @@
   },
   "tab.5269": {
    "sheet": "sheets/ui.png",
-   "srcX": 272,
+   "srcX": 698,
    "srcY": 218,
    "srcWidth": 17,
    "srcHeight": 19,
@@ -2020,7 +2137,7 @@
   },
   "tab.5277": {
    "sheet": "sheets/ui.png",
-   "srcX": 290,
+   "srcX": 716,
    "srcY": 218,
    "srcWidth": 18,
    "srcHeight": 18,
@@ -2029,7 +2146,7 @@
   },
   "tab.5319": {
    "sheet": "sheets/ui.png",
-   "srcX": 309,
+   "srcX": 735,
    "srcY": 218,
    "srcWidth": 12,
    "srcHeight": 21,
@@ -2038,7 +2155,7 @@
   },
   "tab.5326": {
    "sheet": "sheets/ui.png",
-   "srcX": 322,
+   "srcX": 748,
    "srcY": 218,
    "srcWidth": 17,
    "srcHeight": 19,
@@ -2047,7 +2164,7 @@
   },
   "tab.5327": {
    "sheet": "sheets/ui.png",
-   "srcX": 340,
+   "srcX": 766,
    "srcY": 218,
    "srcWidth": 18,
    "srcHeight": 18,
@@ -2056,7 +2173,7 @@
   },
   "tab.5335": {
    "sheet": "sheets/ui.png",
-   "srcX": 359,
+   "srcX": 785,
    "srcY": 218,
    "srcWidth": 17,
    "srcHeight": 19,
@@ -2065,7 +2182,7 @@
   },
   "tab.5351": {
    "sheet": "sheets/ui.png",
-   "srcX": 377,
+   "srcX": 803,
    "srcY": 218,
    "srcWidth": 20,
    "srcHeight": 19,
@@ -2074,7 +2191,7 @@
   },
   "tab.5367": {
    "sheet": "sheets/ui.png",
-   "srcX": 398,
+   "srcX": 824,
    "srcY": 218,
    "srcWidth": 16,
    "srcHeight": 16,
@@ -2083,7 +2200,7 @@
   },
   "tab.5375": {
    "sheet": "sheets/ui.png",
-   "srcX": 415,
+   "srcX": 841,
    "srcY": 218,
    "srcWidth": 19,
    "srcHeight": 18,
@@ -2092,7 +2209,7 @@
   },
   "tab.5391": {
    "sheet": "sheets/ui.png",
-   "srcX": 435,
+   "srcX": 861,
    "srcY": 218,
    "srcWidth": 19,
    "srcHeight": 18,
@@ -2101,7 +2218,7 @@
   },
   "tab.5407": {
    "sheet": "sheets/ui.png",
-   "srcX": 455,
+   "srcX": 881,
    "srcY": 218,
    "srcWidth": 19,
    "srcHeight": 18,
@@ -2110,7 +2227,7 @@
   },
   "tab.5423": {
    "sheet": "sheets/ui.png",
-   "srcX": 475,
+   "srcX": 901,
    "srcY": 218,
    "srcWidth": 14,
    "srcHeight": 18,
@@ -2119,7 +2236,7 @@
   },
   "tab.5442": {
    "sheet": "sheets/ui.png",
-   "srcX": 490,
+   "srcX": 916,
    "srcY": 218,
    "srcWidth": 20,
    "srcHeight": 19,
@@ -2128,7 +2245,7 @@
   },
   "tab.5459": {
    "sheet": "sheets/ui.png",
-   "srcX": 511,
+   "srcX": 937,
    "srcY": 218,
    "srcWidth": 14,
    "srcHeight": 18,
@@ -2137,7 +2254,7 @@
   },
   "tab.5460": {
    "sheet": "sheets/ui.png",
-   "srcX": 526,
+   "srcX": 952,
    "srcY": 218,
    "srcWidth": 18,
    "srcHeight": 16,
@@ -2146,7 +2263,7 @@
   },
   "tab.5461": {
    "sheet": "sheets/ui.png",
-   "srcX": 545,
+   "srcX": 971,
    "srcY": 218,
    "srcWidth": 20,
    "srcHeight": 15,
@@ -2155,7 +2272,7 @@
   },
   "tab.5462": {
    "sheet": "sheets/ui.png",
-   "srcX": 566,
+   "srcX": 992,
    "srcY": 218,
    "srcWidth": 14,
    "srcHeight": 18,
@@ -2164,8 +2281,8 @@
   },
   "tab.5463": {
    "sheet": "sheets/ui.png",
-   "srcX": 581,
-   "srcY": 218,
+   "srcX": 0,
+   "srcY": 331,
    "srcWidth": 18,
    "srcHeight": 14,
    "x": 6,
@@ -2173,8 +2290,8 @@
   },
   "tab.5464": {
    "sheet": "sheets/ui.png",
-   "srcX": 600,
-   "srcY": 218,
+   "srcX": 19,
+   "srcY": 331,
    "srcWidth": 16,
    "srcHeight": 17,
    "x": 7,
@@ -2182,8 +2299,8 @@
   },
   "tab.5465": {
    "sheet": "sheets/ui.png",
-   "srcX": 617,
-   "srcY": 218,
+   "srcX": 36,
+   "srcY": 331,
    "srcWidth": 12,
    "srcHeight": 18,
    "x": 9,
@@ -2191,8 +2308,8 @@
   },
   "tab.5466": {
    "sheet": "sheets/ui.png",
-   "srcX": 630,
-   "srcY": 218,
+   "srcX": 49,
+   "srcY": 331,
    "srcWidth": 20,
    "srcHeight": 17,
    "x": 5,
@@ -2200,8 +2317,8 @@
   },
   "tab.5467": {
    "sheet": "sheets/ui.png",
-   "srcX": 651,
-   "srcY": 218,
+   "srcX": 70,
+   "srcY": 331,
    "srcWidth": 14,
    "srcHeight": 17,
    "x": 8,
@@ -2209,8 +2326,8 @@
   },
   "tab.5468": {
    "sheet": "sheets/ui.png",
-   "srcX": 666,
-   "srcY": 218,
+   "srcX": 85,
+   "srcY": 331,
    "srcWidth": 18,
    "srcHeight": 18,
    "x": 6,
@@ -2218,8 +2335,8 @@
   },
   "tab.5511": {
    "sheet": "sheets/ui.png",
-   "srcX": 685,
-   "srcY": 218,
+   "srcX": 104,
+   "srcY": 331,
    "srcWidth": 14,
    "srcHeight": 18,
    "x": 8,
@@ -2227,8 +2344,8 @@
   },
   "tab.5527": {
    "sheet": "sheets/ui.png",
-   "srcX": 700,
-   "srcY": 218,
+   "srcX": 119,
+   "srcY": 331,
    "srcWidth": 18,
    "srcHeight": 16,
    "x": 6,
@@ -2236,8 +2353,8 @@
   },
   "tab.5528": {
    "sheet": "sheets/ui.png",
-   "srcX": 719,
-   "srcY": 218,
+   "srcX": 138,
+   "srcY": 331,
    "srcWidth": 18,
    "srcHeight": 18,
    "x": 6,
@@ -2245,8 +2362,8 @@
   },
   "tab.5530": {
    "sheet": "sheets/ui.png",
-   "srcX": 738,
-   "srcY": 218,
+   "srcX": 157,
+   "srcY": 331,
    "srcWidth": 20,
    "srcHeight": 19,
    "x": 5,
@@ -2254,8 +2371,8 @@
   },
   "tab.5568": {
    "sheet": "sheets/ui.png",
-   "srcX": 759,
-   "srcY": 218,
+   "srcX": 178,
+   "srcY": 331,
    "srcWidth": 12,
    "srcHeight": 18,
    "x": 9,
@@ -2263,7 +2380,7 @@
   },
   "tab.active": {
    "sheet": "sheets/ui.png",
-   "srcX": 72,
+   "srcX": 498,
    "srcY": 218,
    "srcWidth": 31,
    "srcHeight": 27,
@@ -2272,7 +2389,7 @@
   },
   "tab.frame": {
    "sheet": "sheets/ui.png",
-   "srcX": 40,
+   "srcX": 466,
    "srcY": 218,
    "srcWidth": 31,
    "srcHeight": 27,
@@ -12269,6 +12386,84 @@
    "start": 5197,
    "sprites": [
     "btn.5197"
+   ]
+  },
+  {
+   "start": 23207,
+   "sprites": [
+    "menu.23207"
+   ]
+  },
+  {
+   "start": 23208,
+   "sprites": [
+    "menu.23208"
+   ]
+  },
+  {
+   "start": 23211,
+   "sprites": [
+    "menu.23211"
+   ]
+  },
+  {
+   "start": 23210,
+   "sprites": [
+    "exit.23210"
+   ]
+  },
+  {
+   "start": 5130,
+   "sprites": [
+    "small.5130"
+   ]
+  },
+  {
+   "start": 5131,
+   "sprites": [
+    "small.5131"
+   ]
+  },
+  {
+   "start": 23189,
+   "sprites": [
+    "small.23189"
+   ]
+  },
+  {
+   "start": 23190,
+   "sprites": [
+    "small.23190"
+   ]
+  },
+  {
+   "start": 23191,
+   "sprites": [
+    "small.23191"
+   ]
+  },
+  {
+   "start": 23197,
+   "sprites": [
+    "small.23197"
+   ]
+  },
+  {
+   "start": 23198,
+   "sprites": [
+    "small.23198"
+   ]
+  },
+  {
+   "start": 5059,
+   "sprites": [
+    "palette.btn"
+   ]
+  },
+  {
+   "start": 29013,
+   "sprites": [
+    "ride.mask"
    ]
   },
   {

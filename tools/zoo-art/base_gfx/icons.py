@@ -114,6 +114,33 @@ def place(draw, width, height, shift=0, disabled=False):
     return crop(canvas)
 
 
+def place_scaled(draw, width, height, scale):
+    """Like place(), for a large widget (the title menu's 82 x 82 buttons): the glyph enlarged `scale` times with
+    nearest-neighbour pixels, then outlined by one pixel."""
+    g = Canvas(GLYPH_SIZE, GLYPH_SIZE)
+    draw(g)
+    big = Canvas(g.w * scale, g.h * scale)
+    for y in range(big.h):
+        for x in range(big.w):
+            big.px[y][x] = g.px[y // scale][x // scale]
+    o = _outlined(big)
+    ox, oy = (width - o.w) // 2, (height - o.h) // 2
+    canvas = Canvas(width, height)
+    for y in range(o.h):
+        for x in range(o.w):
+            if o.px[y][x] is not None:
+                canvas.set(ox + x, oy + y, o.px[y][x])
+    return crop(canvas)
+
+
+def small(draw, width, height):
+    """A sprite exactly width x height for text and panel art: `draw(canvas)` fills the inside, the outline is the
+    outer pixel ring. Its offsets are 0, so it sits at the draw position (an inline string sprite, a panel icon)."""
+    inner = Canvas(width - 2, height - 2)
+    draw(inner)
+    return crop(_outlined(inner))
+
+
 def crop(canvas):
     ys = [y for y in range(canvas.h) if any(v is not None for v in canvas.px[y])]
     if not ys:
@@ -401,4 +428,89 @@ def tab_frame(active):
             cv.px[h - 1][x] = C["line"]
     for y in range(1, h - (0 if active else 1)):
         cv.px[y][0] = C["line"]; cv.px[y][w - 1] = C["line"]
+    return crop(cv)
+
+
+# ---- small art (M13 step 7): drawn straight on the canvas that `small()` outlines ---------------------------
+def arrow_up(c):
+    c.poly([(c.w / 2, 0), (c.w, c.h * 0.55), (c.w * 0.7, c.h * 0.55), (c.w * 0.7, c.h), (c.w * 0.3, c.h),
+            (c.w * 0.3, c.h * 0.55), (0, c.h * 0.55)], C["green"])
+
+
+def arrow_down(c):
+    c.poly([(c.w / 2, c.h), (c.w, c.h * 0.45), (c.w * 0.7, c.h * 0.45), (c.w * 0.7, 0), (c.w * 0.3, 0),
+            (c.w * 0.3, c.h * 0.45), (0, c.h * 0.45)], C["red"])
+
+
+def arrow_right(c):
+    c.poly([(c.w, c.h / 2), (c.w * 0.45, 0), (c.w * 0.45, c.h * 0.3), (0, c.h * 0.3), (0, c.h * 0.7),
+            (c.w * 0.45, c.h * 0.7), (c.w * 0.45, c.h)], C["dgrey"])
+
+
+def _face(c, colour, smile):
+    """An 11 x 11 face: two eyes and a one-pixel mouth, drawn pixel by pixel to stay crisp."""
+    c.disc(c.w / 2, c.h / 2, c.w / 2, C[colour])
+    for x, y in ((3, 3), (3, 4), (7, 3), (7, 4)):
+        c.set(x, y, C["line"])
+    mouth = ((2, 6), (3, 7), (4, 7), (5, 7), (6, 7), (7, 7), (8, 6)) if smile else (
+        (2, 8), (3, 7), (4, 7), (5, 7), (6, 7), (7, 7), (8, 8))
+    for x, y in mouth:
+        c.set(x, y, C["line"])
+
+
+def smile(c):
+    _face(c, "green", True)
+
+
+def frown(c):
+    _face(c, "red", False)
+
+
+def sun(c, scale=1.0):
+    cx, cy = c.w * (0.5 if scale == 1.0 else 0.36), c.h * (0.5 if scale == 1.0 else 0.38)
+    core = c.w * 0.2 * scale
+    for i in range(8):
+        a = i * math.pi / 4
+        c.line(cx + math.cos(a) * core * 1.5, cy + math.sin(a) * core * 1.5,
+               cx + math.cos(a) * core * 2.3, cy + math.sin(a) * core * 2.3, C["orange"], 1.8)
+    c.disc(cx, cy, core * 1.2, C["yellow"])
+
+
+def sun_cloud(c):
+    sun(c, 0.75)
+    c.disc(c.w * 0.45, c.h * 0.72, c.h * 0.17, C["white"])
+    c.disc(c.w * 0.64, c.h * 0.66, c.h * 0.22, C["white"])
+    c.disc(c.w * 0.82, c.h * 0.74, c.h * 0.15, C["white"])
+    c.rect(c.w * 0.45, c.h * 0.74, c.w * 0.85, c.h * 0.9, C["white"])
+
+
+def exit_door(c):
+    """The title screen's exit button: a doorway and an arrow out of it, on a 18 x 18 grid for place_scaled."""
+    c.rect(1, 1, 11, 18, C["brown"]); c.rect(3, 3, 9, 18, C["dblue"])
+    c.disc(8, 11, 0.9, C["yellow"])
+    c.poly([(18, 9.5), (13, 5), (13, 8), (9, 8), (9, 11), (13, 11), (13, 14)], C["red"])
+
+
+def palette_swatch(width, height):
+    """A colour button, in the primary remap range so the engine paints it in the colour it is drawn with."""
+    cv = Canvas(width, height)
+    cv.rect(0, 0, width, height, palette.PRIMARY_REMAP["mid"])
+    cv.rect(1, 1, width - 1, 2, palette.PRIMARY_REMAP["light"]); cv.rect(1, 1, 2, height - 1, palette.PRIMARY_REMAP["light"])
+    cv.rect(1, height - 2, width - 1, height - 1, palette.PRIMARY_REMAP["dark"])
+    cv.rect(width - 2, 1, width - 1, height - 1, palette.PRIMARY_REMAP["dark"])
+    for x in range(width):
+        cv.set(x, 0, C["line"]); cv.set(x, height - 1, C["line"])
+    for y in range(height):
+        cv.set(0, y, C["line"]); cv.set(width - 1, y, C["line"])
+    return crop(cv)
+
+
+def ride_mask(size, corner=3):
+    """The new-ride list's picture mask: every pixel but the rounded corners lets the ride's image through."""
+    cv = Canvas(size, size)
+    cv.rect(0, 0, size, size, C["white"])
+    for i in range(corner):
+        for j in range(corner - i):
+            for x, y in ((i, j), (size - 1 - i, j), (i, size - 1 - j), (size - 1 - i, size - 1 - j)):
+                cv.px[y][x] = None
     return crop(cv)

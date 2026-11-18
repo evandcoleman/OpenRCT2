@@ -13,6 +13,7 @@
 #include <openrct2/Context.h>
 #include <openrct2/OpenRCT2.h>
 #include <openrct2/PlatformEnvironment.h>
+#include <openrct2/core/Json.hpp>
 #include <openrct2/SpriteIds.h>
 #include <openrct2/drawing/Drawing.Sprite.h>
 #include <openrct2/drawing/PaletteIndex.h>
@@ -262,6 +263,29 @@ TEST_F(ZooBaseGraphics, NoRct2ModeFillsEveryG1EntryAMinimalParkDraws)
         expectFilled(i, "guest animation");
     for (uint32_t i = kHandymanFirst; i <= kHandymanLast; i++)
         expectFilled(i, "handyman animation");
+}
+
+// M13 (D-2304): every UI sprite the walks drew with no open replacement (docs/zoo/audit/m13-baseline.json, from
+// tools/zoo-art/sprite_audit.py over the m2..m12 tours) is filled now, or listed as deliberately blank.
+TEST_F(ZooBaseGraphics, OpenSetCoversAuditWidgetMisses)
+{
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    ASSERT_TRUE(GfxLoadG1(context->GetPlatformEnvironment()));
+
+    const auto baseline = Json::ReadFromFile(std::string(ZOO_SOURCE_DATA_DIR) + "/../../docs/zoo/audit/m13-baseline.json");
+    ASSERT_TRUE(baseline.contains("missing"));
+    size_t widgets = 0;
+    for (const auto& entry : baseline.at("missing"))
+    {
+        if (entry.at("kind") != "g1" || entry.at("surface") != "widget")
+            continue;
+        widgets++;
+        const auto index = entry.at("index").get<uint32_t>();
+        EXPECT_TRUE(IsOpenG1(index) || IsIntentionallyBlank(index))
+            << "g1[" << index << "] " << entry.value("symbol", std::string("?")) << " is still blank in " << entry.at("contexts").dump();
+    }
+    EXPECT_GT(widgets, 0u) << "the baseline lists no widget misses: it was taken after the fix, or is empty";
 }
 
 TEST_F(ZooBaseGraphics, NoRct2ModeServesTarmacSurfaceForObjDataRefs)
