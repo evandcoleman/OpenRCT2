@@ -2403,7 +2403,8 @@ recommended choice; D-2506 onward are the implementer's.
   there are more records than animals or they are unsorted. The park file version stays 66, so upstream's entity
   layout and `kChecksumAtLoad` are untouched; a schema-8 park loads with both at zero. Both also stay out of the
   animal's desync snapshot (`Animal::serialise`), which feeds the checksum: in it, two zeros moved every park's
-  checksum at load, and any divergence in them reaches the snapshotted position within a tick. — alternative (the plan):
+  checksum at load, and any divergence in them reaches the snapshotted position once the remainder carries a whole
+  unit, within about 25 ticks at the slowest gait (the giant tortoise's amble). — alternative (the plan):
   bump the park version to 67 and append to the animal entity (moves the format pins for two integers).
 - **D-2707 (2026-11-18): The species thought goes through the attraction seam.** The item slot is free on
   `animalsHappy` and `animalsUnhappy`, so the provider stores the leading species' object index there and
@@ -2472,3 +2473,17 @@ recommended choice; D-2506 onward are the implementer's.
   M18 brings zoo rides back, so the rows will mean what they say, and swapping their string ids would fork an
   upstream window for one milestone. — alternatives: zoo wording such as "Enclosure construction" (wrong once
   rides return); hide the ride rows in zoo parks (empties a table the M18 rides fill).
+- **D-2716 (2026-11-18): M17 review follow-ups: the tortoise's hop, a clip check, two accepted risks.**
+  - A hop reaches at least the next tile. The giant tortoise's amble covers under half a tile in a hop's 320 ticks,
+    so its range rounded to 0 and it never left its tile. An amble that slow now also stops after 320 ticks, so the
+    tortoise shuffles from tile to tile over several hops and its moving share stays under half. Faster species
+    keep D-2703's hops unchanged.
+  - Not a bug: the review suspected a magnified scenery preview cut at the top of the list would draw shifted by
+    the clipped amount. The m17 tour scrolls the plants tab by 32 and 33 px, and the visible pixels match the
+    unscrolled frame shifted by exactly that amount. The zoomed copy keeps the cell's screen offset, and the
+    renderer maps it through the zoom, so nothing changed.
+  - Accepted risk: a third-party animal object that gives only `walkSpeed` and no gaits now fails to load
+    (D-2701). The zoo ships all its animals with gaits, and none from third parties exist yet.
+  - Accepted risk: a guest list filtered by "watching" looks up each guest's viewing label through the attraction
+    seam on every refresh (D-2704). That is a per-guest pen lookup, cheap at zoo guest counts and paid only while
+    that filter is open.

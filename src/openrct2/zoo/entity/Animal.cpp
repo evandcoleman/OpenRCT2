@@ -234,7 +234,8 @@ namespace OpenRCT2::Zoo
 
     // The desync snapshot, and with it the game-state checksum. The walk's sub-unit remainder and stride progress
     // (M17) stay out, so a park's checksum at load is unchanged (ZooFormatPin); any divergence in them reaches the
-    // position, which is in, within a tick. Both are saved in the zoo chunk.
+    // position, which is in, once the remainder carries a whole unit: within about 25 ticks at the slowest gait (the
+    // giant tortoise's amble). Both are saved in the zoo chunk.
     void Animal::serialise(DataSerialiser& stream)
     {
         EntityBase::serialise(stream);
