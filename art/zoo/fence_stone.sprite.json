@@ -3,7 +3,8 @@
   "kind": "wall",
   "renderSize": [128, 128],
   "footprintTiles": [1, 1],
-  "exposure": 0.5,
+  "exposure": 0.75,
+  "rampAllowlist": [17],
   "modelScale": [1, 1, 0.6],
   "variants": [
     { "name": "panel_x", "anchorTile": [2, 1] },

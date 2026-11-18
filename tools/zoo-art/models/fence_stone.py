@@ -1,12 +1,14 @@
 """Dry-stone wall (M10, D-2009): three courses of offset blocks in two baked greys under a darker capstone course,
 the full tile edge long. No recolour mask: stone keeps its colour. Authored 24 units tall and scaled to 0.6 in z by
-its spec, like fence_wood. Same two variants and anchors as fence_wood."""
+its spec, like fence_wood. Same two variants and anchors as fence_wood. M14 (D-2413): quantised to the warm grey ramp
+only (`rampAllowlist`), with a darker cap and dark block and more exposure, so the shaded face keeps its courses in
+warm stone instead of snapping to the palette's olive greens."""
 from models.blender_helpers import material, model_root
 from models.wall_helpers import edge_box, panel, pose  # noqa: F401  (pose is the model's entry point)
 
 STONE_LIGHT = (0.84, 0.72, 0.52)
-STONE_DARK = (0.64, 0.52, 0.36)
-CAP = (0.5, 0.42, 0.32)
+STONE_DARK = (0.6, 0.48, 0.33)
+CAP = (0.42, 0.35, 0.26)
 DEPTH, CAP_DEPTH = 2.0, 2.4
 # (z bottom, z top, block lengths along the edge): each course offset by half a block from the one below
 COURSES = ((0.0, 7.0, (8.0, 8.0, 8.0, 8.0)),

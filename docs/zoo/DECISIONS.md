@@ -2034,3 +2034,12 @@ choice by the orchestrator (2026-11-18).
   packager and `verify_sprites`' readability and staff-distinctness checks all quantise with
   `zoo_palette.allowed_entries(ramps)`. Remap-masked pixels are unaffected. A ramp must be a normal 12-shade ramp
   (0..17, not the remap ramps 3 or 16). `RampAllowlistTests` checks every packaged pixel of an allowlisted asset.
+- **D-2413 (2026-11-18): The stone wall's green was the olive ramp, not the teal grey ramp.** Measured on the packaged
+  M13 art: 69% of `panel_x` (the shaded face) was ramp 6, olive green (75, 99, 55) and (91, 111, 67), and 9% was
+  index 226 (55, 75, 75). The render itself is warm (the shaded face is (83, 74, 62)). The palette has no warm grey
+  at that brightness, so the RGB-nearest match was green. The plan had guessed at the teal grey ramp. The fix is
+  `rampAllowlist: [17]` (the warm grey-beige ramp, D-2403). Limited to ramp 17 at the old exposure, both shaded block
+  tones snapped to index 218 and the courses vanished, so exposure goes 0.5 → 0.75, the dark block to
+  (0.6, 0.48, 0.33) and the cap to (0.42, 0.35, 0.26). Now the shaded face keeps light and dark courses (219/218)
+  under a darker cap (217), and the lit face uses 220–223. The guard is `RampAllowlistTests`, which failed on M13's
+  stone with 69% of a face off-ramp.
