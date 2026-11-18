@@ -2209,3 +2209,21 @@ recommended choice; D-2506 onward are the implementer's.
   `test_peep_gfx.py` (failed first) checks each slot against the objects' image lists: covered, a staff frame,
   facing `(index - block start) % 4`. Dedicated work animations (fixing, answering calls) are deferred to the
   staff art pass; they show the standing figure.
+- **D-2515 (2026-11-18): Open walls, park boundary fence, park entrance and burger bar.** These close the D-2301
+  note.
+  - `rct2.scenery_wall.wfw1` is a board fence in the player's colour (primary remap); `.wpf` is post and wire.
+  - The boundary fence (g1 22872-22877) is a low split rail.
+  - `rct2.park_entrance.pkent1` is two thatched timber gatehouses filling the side tiles, with a lintel and a name
+    board over the path.
+  - `rct2.ride.burgb` is a timber kiosk with a striped awning and a burger on the roof. Its three preview slots
+    hold one 112x112 picture.
+  - Wood and thatch reuse ramps 17 and 2 (the M10 fences and sand).
+  - The guards (`test_scenery_gfx.py`, failed first) check every wall and fence image against its paint line and
+    slope from `PaintWallWall` / `_tileSurfaceBoundaries` (the two paint offsets per run differ by one unit; the run
+    spans half a unit past each, so both meet the tile edge within 1 px). They also check that the gatehouses fill
+    and stand on their tiles, that the centre piece spans gatehouse face to gatehouse face above z 32 (guest
+    headroom), and that the stall fills and stands on its tile.
+  - Posts follow a sloped run (a flat foot dipped under it) and wires are 1 z thick (a thinner wire broke on
+    slopes); both were found by the guards.
+  - The name board stays blank in open mode until the open font (step 11): scrolling text is built from font
+    glyphs.

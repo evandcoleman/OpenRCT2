@@ -77,14 +77,17 @@ def slope_z(axis, high, u):
     return Z_STEP * (1 - abs(u - high) / 32.0)
 
 
-def rail_envelope(axis, a, b, base):
+def rail_envelope(axis, a, b, base, top=RAIL_TOP):
+    """The sheared box around the line a..b (THICK either side, `top` high): its base continues the run's slope."""
+    def line_z(u):
+        return base(a) + (base(b) - base(a)) * (u - a) / (b - a)
     pts = []
     for u in (a - THICK, b + THICK):
         for v in (-THICK, THICK):
-            for dz in (0, RAIL_TOP):
+            for dz in (0, top):
                 x, y, _ = rail_line(axis, u)
                 x, y = (x + v, y) if axis == "y" else (x, y + v)
-                pts.append((x, y, base(min(max(u, a), b)) + dz))
+                pts.append((x, y, line_z(u) + dz))
     return solid_pixels(pts)
 
 
@@ -132,23 +135,27 @@ def slope_pieces():
     return out
 
 
+def check_line(test, px, label, axis, a, b, base, top=RAIL_TOP):
+    """A fence-like sprite on a line: inside its envelope, reaching both ends, no gaps, standing on `base`."""
+    test.assertTrue(px, label)
+    outside = px - rail_envelope(axis, a, b, base, top)
+    test.assertEqual(sorted(outside)[:4], [], label + " leaves its line")
+    cols = columns(px)
+    lo, hi = sorted(project(*rail_line(axis, u))[0] for u in (a, b))
+    # it reaches each end of its line to 1 px; a post's own thickness may overhang the end by 1 px more
+    test.assertTrue(lo - TOL - 1 <= min(cols) <= lo + TOL, "%s start: column %d for %.1f" % (label, min(cols), lo))
+    test.assertTrue(hi - TOL <= max(cols) + 1 <= hi + TOL + 1, "%s end: column %d for %.1f" % (label, max(cols), hi))
+    test.assertEqual(set(range(min(cols), max(cols) + 1)) - set(cols), set(), label + " has a gap")
+    for c in (min(cols) + 1, max(cols) - 1):       # the feet: it stands on its base at both ends
+        u = c + 0.5 if axis == "y" else -(c + 0.5)
+        u = min(max(u, a), b)
+        foot = project(*rail_line(axis, u, base(u)))[1]
+        test.assertLessEqual(abs(cols[c][1] + 1 - foot), TOL + 0.5, "%s foot at column %d" % (label, c))
+
+
 class RailTests(unittest.TestCase):
     def check_rail(self, index, axis, a, b, base):
-        px = set(pixels(RAILINGS + index))
-        label = "rail image %d" % index
-        self.assertTrue(px, label)
-        outside = px - rail_envelope(axis, a, b, base)
-        self.assertEqual(sorted(outside)[:4], [], label + " leaves its line")
-        cols = columns(px)
-        lo, hi = sorted(project(*rail_line(axis, u))[0] for u in (a, b))
-        self.assertLessEqual(abs(min(cols) - lo), TOL, label + " start")
-        self.assertLessEqual(abs(max(cols) + 1 - hi), TOL, label + " end")
-        self.assertEqual(set(range(min(cols), max(cols) + 1)) - set(cols), set(), label + " has a gap")
-        for c in (min(cols) + 1, max(cols) - 1):       # the feet: the rail stands on the path at both ends
-            u = c + 0.5 if axis == "y" else -(c + 0.5)
-            u = min(max(u, a), b)
-            foot = project(*rail_line(axis, u, base(u)))[1]
-            self.assertLessEqual(abs(cols[c][1] + 1 - foot), TOL + 0.5, "%s foot at column %d" % (label, c))
+        check_line(self, set(pixels(RAILINGS + index)), "rail image %d" % index, axis, a, b, base)
 
     def test_flat_rails_run_their_line_and_stand_on_the_path(self):
         for index, (axis, a, b) in RAILS.items():

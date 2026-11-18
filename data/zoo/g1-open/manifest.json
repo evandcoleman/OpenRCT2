@@ -1595,6 +1595,114 @@
    "x": 1,
    "y": 1
   },
+  "entrance.pkent1.0": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 621,
+   "srcY": 0,
+   "srcWidth": 44,
+   "srcHeight": 56,
+   "x": -22,
+   "y": -91
+  },
+  "entrance.pkent1.1": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 666,
+   "srcY": 0,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.10": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 98,
+   "srcY": 113,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.11": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 151,
+   "srcY": 113,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.2": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 719,
+   "srcY": 0,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.3": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 772,
+   "srcY": 0,
+   "srcWidth": 44,
+   "srcHeight": 56,
+   "x": -22,
+   "y": -91
+  },
+  "entrance.pkent1.4": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 817,
+   "srcY": 0,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.5": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 870,
+   "srcY": 0,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.6": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 923,
+   "srcY": 0,
+   "srcWidth": 44,
+   "srcHeight": 56,
+   "x": -22,
+   "y": -91
+  },
+  "entrance.pkent1.7": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 968,
+   "srcY": 0,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.8": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 0,
+   "srcY": 113,
+   "srcWidth": 52,
+   "srcHeight": 112,
+   "x": -26,
+   "y": -83
+  },
+  "entrance.pkent1.9": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 53,
+   "srcY": 113,
+   "srcWidth": 44,
+   "srcHeight": 56,
+   "x": -22,
+   "y": -91
+  },
   "exit.23210": {
    "sheet": "sheets/ui.png",
    "srcX": 48,
@@ -1603,6 +1711,60 @@
    "srcHeight": 36,
    "x": 1,
    "y": 13
+  },
+  "fence.boundary.0": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 414,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 26,
+   "x": -32,
+   "y": -10
+  },
+  "fence.boundary.1": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 449,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 26,
+   "x": -1,
+   "y": -10
+  },
+  "fence.boundary.2": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 483,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 42,
+   "x": -32,
+   "y": -26
+  },
+  "fence.boundary.3": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 518,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 42,
+   "x": -1,
+   "y": -26
+  },
+  "fence.boundary.4": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 552,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 10,
+   "x": -32,
+   "y": -10
+  },
+  "fence.boundary.5": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 587,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 10,
+   "x": -1,
+   "y": -10
   },
   "guest.stand.0": {
    "sheet": "sheets/peeps.png",
@@ -3865,6 +4027,69 @@
    "srcHeight": 48,
    "x": -31,
    "y": -16
+  },
+  "shop.burgb.0": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 204,
+   "srcY": 113,
+   "srcWidth": 112,
+   "srcHeight": 112,
+   "x": 0,
+   "y": 0
+  },
+  "shop.burgb.1": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 317,
+   "srcY": 113,
+   "srcWidth": 112,
+   "srcHeight": 112,
+   "x": 0,
+   "y": 0
+  },
+  "shop.burgb.2": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 430,
+   "srcY": 113,
+   "srcWidth": 112,
+   "srcHeight": 112,
+   "x": 0,
+   "y": 0
+  },
+  "shop.burgb.3": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 543,
+   "srcY": 113,
+   "srcWidth": 56,
+   "srcHeight": 63,
+   "x": -28,
+   "y": -33
+  },
+  "shop.burgb.4": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 600,
+   "srcY": 113,
+   "srcWidth": 56,
+   "srcHeight": 63,
+   "x": -28,
+   "y": -33
+  },
+  "shop.burgb.5": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 657,
+   "srcY": 113,
+   "srcWidth": 56,
+   "srcHeight": 63,
+   "x": -28,
+   "y": -33
+  },
+  "shop.burgb.6": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 714,
+   "srcY": 113,
+   "srcWidth": 56,
+   "srcHeight": 63,
+   "x": -28,
+   "y": -33
   },
   "small.23189": {
    "sheet": "sheets/ui.png",
@@ -9085,6 +9310,114 @@
    "srcHeight": 48,
    "x": -32,
    "y": -16
+  },
+  "wall.wfw1.0": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 0,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 31,
+   "x": -31,
+   "y": -16
+  },
+  "wall.wfw1.1": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 34,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 31,
+   "x": -1,
+   "y": -15
+  },
+  "wall.wfw1.2": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 69,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 47,
+   "x": -31,
+   "y": -32
+  },
+  "wall.wfw1.3": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 103,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 47,
+   "x": -1,
+   "y": -31
+  },
+  "wall.wfw1.4": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 138,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 17,
+   "x": -31,
+   "y": -17
+  },
+  "wall.wfw1.5": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 172,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 16,
+   "x": -1,
+   "y": -16
+  },
+  "wall.wpf.0": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 207,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 31,
+   "x": -31,
+   "y": -16
+  },
+  "wall.wpf.1": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 241,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 31,
+   "x": -1,
+   "y": -15
+  },
+  "wall.wpf.2": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 276,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 47,
+   "x": -31,
+   "y": -32
+  },
+  "wall.wpf.3": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 310,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 47,
+   "x": -1,
+   "y": -31
+  },
+  "wall.wpf.4": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 345,
+   "srcY": 0,
+   "srcWidth": 33,
+   "srcHeight": 16,
+   "x": -31,
+   "y": -16
+  },
+  "wall.wpf.5": {
+   "sheet": "sheets/scenery.png",
+   "srcX": 379,
+   "srcY": 0,
+   "srcWidth": 34,
+   "srcHeight": 15,
+   "x": -1,
+   "y": -15
   },
   "water.mask.0": {
    "sheet": "sheets/terrain.png",
@@ -16507,6 +16840,17 @@
    "sprites": [
     "resize"
    ]
+  },
+  {
+   "start": 22872,
+   "sprites": [
+    "fence.boundary.0",
+    "fence.boundary.1",
+    "fence.boundary.2",
+    "fence.boundary.3",
+    "fence.boundary.4",
+    "fence.boundary.5"
+   ]
   }
  ],
  "objdata": {
@@ -16648,6 +16992,65 @@
      "bridge.wood.56",
      "bridge.wood.57",
      "bridge.wood.58"
+    ]
+   }
+  ],
+  "WFW1.DAT": [
+   {
+    "start": 0,
+    "sprites": [
+     "wall.wfw1.0",
+     "wall.wfw1.1",
+     "wall.wfw1.2",
+     "wall.wfw1.3",
+     "wall.wfw1.4",
+     "wall.wfw1.5"
+    ]
+   }
+  ],
+  "WPF.DAT": [
+   {
+    "start": 0,
+    "sprites": [
+     "wall.wpf.0",
+     "wall.wpf.1",
+     "wall.wpf.2",
+     "wall.wpf.3",
+     "wall.wpf.4",
+     "wall.wpf.5"
+    ]
+   }
+  ],
+  "PKENT1.DAT": [
+   {
+    "start": 0,
+    "sprites": [
+     "entrance.pkent1.0",
+     "entrance.pkent1.1",
+     "entrance.pkent1.2",
+     "entrance.pkent1.3",
+     "entrance.pkent1.4",
+     "entrance.pkent1.5",
+     "entrance.pkent1.6",
+     "entrance.pkent1.7",
+     "entrance.pkent1.8",
+     "entrance.pkent1.9",
+     "entrance.pkent1.10",
+     "entrance.pkent1.11"
+    ]
+   }
+  ],
+  "BURGB.DAT": [
+   {
+    "start": 0,
+    "sprites": [
+     "shop.burgb.0",
+     "shop.burgb.1",
+     "shop.burgb.2",
+     "shop.burgb.3",
+     "shop.burgb.4",
+     "shop.burgb.5",
+     "shop.burgb.6"
     ]
    }
   ]

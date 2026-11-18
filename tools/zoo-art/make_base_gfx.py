@@ -14,7 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import bridge, edges, path, peeps, railings, sheets, terrain, ui_gfx, water  # noqa: E402
+from base_gfx import bridge, edges, path, peeps, railings, scenery, sheets, terrain, ui_gfx, water  # noqa: E402
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
 # (first entry, end, g1 index of the first entry) per run of entries.
@@ -137,6 +137,29 @@ def build_path():
     return named
 
 
+BOUNDARY_FENCES = 22872                  # SPR_TERRAIN_BOUNDARY_FENCES_1..6 (Paint.Surface.h)
+SCENERY_FILES = {"WFW1.DAT": "wall.wfw1", "WPF.DAT": "wall.wpf", "PKENT1.DAT": "entrance.pkent1",
+                 "BURGB.DAT": "shop.burgb"}
+
+
+def build_scenery():
+    """Walls, the boundary fence, the park entrance and the burger bar (D-2515)."""
+    named = {f"wall.wfw1.{i}": s for i, s in scenery.walls("wfw1").items()}
+    named.update({f"wall.wpf.{i}": s for i, s in scenery.walls("wpf").items()})
+    named.update({f"fence.boundary.{i}": s for i, s in scenery.boundary_fences().items()})
+    named.update({f"entrance.pkent1.{i}": s for i, s in scenery.entrance_images().items()})
+    named.update({f"shop.burgb.{i}": s for i, s in scenery.shop_images().items()})
+    return named
+
+
+def scenery_objdata(named):
+    out = {}
+    for file, prefix in SCENERY_FILES.items():
+        count = len([n for n in named if n.startswith(prefix + ".")])
+        out[file] = [{"start": 0, "sprites": [f"{prefix}.{i}" for i in range(count)]}]
+    return out
+
+
 def tarmac_ranges():
     """TARMAC.DAT: the surface (0..50), the wood railings (73..86) and the box supports and decks (109..167).
     The queue railings and banners (87..108) are out of scope (D-2505)."""
@@ -179,9 +202,11 @@ def main():
     terrain_named.update(build_surface_icons())
     terrain_named.update(build_water())
     ui_named, ui_ranges = ui_gfx.build()
+    scenery_named = build_scenery()
     records = {}
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
                             ("path.png", build_path()), ("peeps.png", build_peeps()),
+                            ("scenery.png", scenery_named),
                             ("ui.png", ui_named)):
         records.update(sheets.pack(named, out, filename))
     records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))
@@ -196,7 +221,8 @@ def main():
                                           (SECURITY_FIRST, SECURITY_LAST, SECURITY_WALKING, SECURITY_HANGING)):
         g1.append({"start": first, "sprites": peep_sequence("staff", first, last, walking, hanging)})
     g1.extend(ui_ranges)
-    objdata = {"TARMAC.DAT": tarmac_ranges()}
+    objdata = {"TARMAC.DAT": tarmac_ranges(), **scenery_objdata(scenery_named)}
+    g1.append({"start": BOUNDARY_FENCES, "sprites": [f"fence.boundary.{i}" for i in range(6)]})
 
     # Sprites with no pixels (a surface seen edge-on) have no record: leave those slots null (blank).
     def blank_missing(ranges):
