@@ -13,7 +13,8 @@
  *  - m17-new-ride.png: the build window, whose ride tabs a zoo hides (part F);
  *  - m17-finances.png: the finances summary with the zoo's expenditure rows (part G);
  *  - m17-staff-<n>.png: each staff tab the window shows (part D);
- *  - m17-scenery-<group>.png: each zoo scenery group's tab (part E);
+ *  - m17-scenery-<group>.png: each zoo scenery group's tab (part E), and m17-scenery-plants-scroll<n>.png, the plants
+ *    tab scrolled by n px, so magnified previews cut at the top can be compared with the unscrolled ones;
  *  - m17-guest-watching.png: a guest's window while it watches a pen (part B);
  *  - zebra/m17-zebra-f<n>.png: kZebraFrames frames kZebraEveryTicks apart at zoom 0 on the first zebra, logging its
  *    screen position in each, so its gait can be watched at native pixels (part A).
@@ -56,6 +57,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kZebraEveryTicks = 4;
         constexpr uint32_t kViewSettleTicks = 40;
         constexpr std::string_view kZebraObject = "zoo.animal.zebra";
+        constexpr std::array<int32_t, 3> kSceneryScrollOffsets = { 0, 32, 33 };
         // A tab drawn narrower than this is a squashed one (a full tab is 31 wide).
         constexpr int32_t kMinTabWidth = 20;
 
@@ -219,7 +221,38 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     _steps.push_back(
                         [this, group] { capture(WindowClass::scenery, "m17-scenery-" + std::string(group.name) + ".png"); });
                 }
+                // The plants tab (every preview magnified) scrolled so its row is cut at the top, by an even and an
+                // odd amount, for the magnified previews' clip (M17 review): compare each with the unscrolled frame.
+                const auto plants = objects.GetLoadedObjectEntryIndex(kZooGroups.front().objectId);
+                _steps.push_back([this, plants] {
+                    WindowScenerySetSelectedTab(plants);
+                    settle();
+                });
+                for (const int32_t offset : kSceneryScrollOffsets)
+                {
+                    _steps.push_back([this, offset] { scrollScenery(offset); });
+                    _steps.push_back(
+                        [this, offset] { capture(WindowClass::scenery, "m17-scenery-plants-scroll" + std::to_string(offset) + ".png"); });
+                }
                 _steps.push_back([this] { findWatchingGuest(); });
+                settle();
+            }
+
+            void scrollScenery(int32_t offset)
+            {
+                auto* w = GetWindowManager()->FindByClass(WindowClass::scenery);
+                if (w == nullptr)
+                    Violation("the scenery window closed");
+                w->scrolls[0].contentOffsetY = offset;
+                for (const auto& widget : w->widgets)
+                {
+                    if (widget.type != WidgetType::scroll)
+                        continue;
+                    Log("scenery list at " + std::to_string(w->windowPos.x + widget.left) + ","
+                        + std::to_string(w->windowPos.y + widget.top) + " scrolled " + std::to_string(offset));
+                    break;
+                }
+                w->invalidate();
                 settle();
             }
 
