@@ -488,6 +488,21 @@ committed result is `docs/zoo/audit/m13-final.json` (0 widget misses over the m2
 `docs/zoo/audit/m15-backlog.json`. Load rows (the object loader copying images) are only counted. Run
 `openrct2 scan-objects` before any walk after a rebuild of the art.
 
+M15 gate (D-2506): play every tour, then check the world as well as the widgets.
+
+```sh
+heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/gate"            # open mode, all tours incl. the m15 water frames
+python3 -I tools/zoo-art/sprite_audit.py --widget-strict --world-strict \
+  --out-of-scope docs/zoo/audit/m15-out-of-scope.json --g1-open data/zoo/g1-open \
+  --world-out m15-final.json "$SCRATCH"/gate/audit/audit-*.json
+# RCT2 reference run and side-by-side sheets, for review only (local, gitignored: D-2308)
+ZOO_TOUR_RCT2="/path/to/RCT2 install" heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/rct2"
+python3 -I tools/zoo-art/compare_sheet.py "$SCRATCH/gate" "$SCRATCH/rct2" "$SCRATCH/compare"
+```
+
+The committed result is `docs/zoo/audit/m15-final.json` (0 missing, 0 blank) and the review
+`docs/zoo/audit/m15-review.md`.
+
 ## 9. Tests
 
 ```sh

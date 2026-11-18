@@ -583,6 +583,9 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - A native-pixel review of the crops passes.
 
 ### M15 — Open base graphics
+- **Status:** done (2026-11-18). Decisions D-2501..D-2519; plan `docs/plans/2026-11-18-zoo-m15.md`; gate
+  `docs/zoo/audit/m15-final.json` (0 missing, 0 blank; baseline 808 missing); review `docs/zoo/audit/m15-review.md`;
+  screenshots `docs/zoo/screenshots/m15-*.png`. Queues are not built: the zoo path tool does not offer them.
 - **Scope:** complete, coherent open replacements for every RCT2 base sprite the zoo game uses: terrain and edges, paths and queues, water, UI frames and icons, cursors, and fonts. The style matches the M10 art.
 - **Acceptance:**
   - A coverage audit of every g1 index reached by a UI walk and the scenarios finds no missing or blank sprite in open mode.
