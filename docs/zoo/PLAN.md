@@ -526,6 +526,63 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 - **Acceptance:** pipeline verification is green for every asset, plus a native-pixel review of
   in-game screenshots.
 
+### M11 — Animal care
+- **Scope:**
+  - Escaped animals can be recaptured: a keeper task tranquilises the animal and walks it back to its pen, which needs a valid, enclosed home pen.
+  - A vet staff type and animal health: illness and injury lower welfare, a vet treats them, and untreated illness can kill (the first death cause besides old age).
+  - Water is finite: troughs drain and keepers refill them.
+- **Acceptance:** harness invariants show the following, all deterministic across seeds and save round-trips.
+  - Every escapee is recaptured or removed within a bounded number of days.
+  - Sick animals are treated when a vet is present and decline when none is.
+  - Pens without upkeep run out of water.
+
+### M12 — Scenario balance
+- **Scope:**
+  - Starter pens can breed (adult pairs of both sexes).
+  - Animals can be bought throughout the game, so players can restock.
+  - Objectives are retuned so each starter scenario takes real play; placeholder names get proper ones.
+  - Add two advanced scenarios that use M9 and M11 (breeding and care).
+- **Acceptance:**
+  - A do-nothing strategy loses every scenario.
+  - A scripted competent strategy wins each scenario between day 300 and the deadline.
+  - No scenario still ends with an empty zoo by year 3.
+
+### M13 — UI loose ends
+- **Scope:**
+  - The park gate animates.
+  - The staff window shows zoo task names (feeding, cleaning, recapturing, treating) instead of "Walking".
+  - The title menu buttons get icons in open-graphics mode.
+  - Any other blank widget found by a UI walk in open-graphics mode is fixed.
+- **Acceptance:** a screenshot walk of every zoo window in both graphics modes shows no blank widget and no wrong status text.
+
+### M14 — Art polish
+- **Scope:**
+  - Juveniles are distinct per species: the juvenile meerkat and tortoise can't be confused.
+  - Bold zebra stripes.
+  - A capybara silhouette that reads as a capybara.
+  - Stone wall colours fixed.
+  - Final models for the zoo scenery deferred from M10.
+- **Acceptance:**
+  - A pairwise distinctness check across all sprites at zoom 0 (juveniles included) is green.
+  - The readability check is green.
+  - A native-pixel review of the crops passes.
+
+### M15 — Open base graphics
+- **Scope:** complete, coherent open replacements for every RCT2 base sprite the zoo game uses: terrain and edges, paths and queues, water, UI frames and icons, cursors, and fonts. The style matches the M10 art.
+- **Acceptance:**
+  - A coverage audit of every g1 index reached by a UI walk and the scenarios finds no missing or blank sprite in open mode.
+  - A native-pixel review compares open mode with RCT2 mode, screen by screen.
+
+### M16 — Platform and cleanup
+- **Scope:**
+  - The Windows MSBuild projects include every zoo file.
+  - The macOS app is packaged as a universal binary.
+  - Removals proposed in §3 stay proposals: the brief forbids deleting large subsystems. Refresh the list instead.
+  - Docs pass: BUILD, REPORT and README.
+- **Acceptance:**
+  - The MSBuild project lists match CMake (scripted check).
+  - The packaged app launches clean on both architectures.
+
 ---
 
 ## 7. M1 implementation steps (hand to implementers in order)
