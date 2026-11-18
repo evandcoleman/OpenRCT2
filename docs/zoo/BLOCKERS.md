@@ -102,3 +102,9 @@ Measured on `docs/zoo/screenshots/rct2-m5-*.png` and `rct2-overview.png` (native
 
 - ~~**Viewport sprites are not covered in open mode (B-001, M15).**~~ Closed by M15 (0 zoo-reached misses). 2,082 g1 sprites the world paints are blank without RCT2 data; they are listed with counts and contexts in `docs/zoo/audit/m15-backlog.json`. The M13 acceptance covers widgets only, as PLAN §6 M13 words it.
 - **The installed language file goes stale.** `build/data` points at `build/install/share/openrct2`, a copy made by `ninja install`. A change to `data/language/*.txt` is invisible to the binary until that copy is refreshed (BUILD.md §4). It showed as "(undefined string)" in the M13 staff stills.
+
+## M16 (2026-11-18): the x86_64 half of the universal app was not launched
+
+- **Open: `arch -x86_64` fails here ("Bad CPU type in executable").** This Apple Silicon host has no Rosetta (`/Library/Apple/usr/share/rosetta` is absent) and installing it needs root (`sudo -n` asks for a password), so the x86_64 slice of `OpenRCT2.app` has never been run, natively or translated. Tried: `arch -x86_64 /usr/bin/true`, `sudo -n true`, looking for an installed runtime. Not tried: `softwareupdate --install-rosetta --agree-to-license`, because it is a system-wide change that needs a password.
+- What was checked instead (static, not a launch): `lipo -archs` shows `x86_64 arm64` for the executable and all 18 bundled dylibs; the x86_64 slice's `minos` is 11.0; its 13 non-system dependencies are `@executable_path/../Frameworks/...` with no rpath, and every one of those files exists, in every dylib too; `codesign --verify --deep --strict` passes (ad hoc). The arm64 half passes `tools/zoo/smoke_mac_app.sh` (`--version`, one-day `zoo-sim`, 8 s title-screen launch, no dyld error).
+- To close it: on a Mac with Rosetta (or after `softwareupdate --install-rosetta --agree-to-license`), run `tools/zoo/smoke_mac_app.sh dist/OpenRCT2.app x86_64`.

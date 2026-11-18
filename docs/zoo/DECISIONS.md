@@ -2320,3 +2320,31 @@ recommended choice; D-2506 onward are the implementer's.
   them); stale entries are printed as notes. Run it with `python3 tools/zoo/check_msbuild_sync.py`. — alternatives:
   hand-editing without a check (the drift this milestone fixes); a CI workflow (the brief forbids new ones); generating
   the projects from CMake (a different build system for Windows than upstream's).
+
+- **D-2602 (2026-11-18): The universal app is two builds merged with lipo, the way upstream does it.** M16 step 2.
+  Upstream's CI builds x64 and arm64 on separate runners (`-DARCH=<arch>`) and `scripts/create-macos-universal` lipos
+  the two executables, copies the Frameworks (already universal) and adds `LSMinimumSystemVersionByArchitecture`.
+  `tools/zoo-package-mac.sh` does the same on one machine: the host architecture's build (`build-app/`) makes the
+  bundle and `fixup_bundle` rewrites its executable; the other (`build-app-x86_64/`) is configured with
+  `-DCMAKE_SYSTEM_NAME=Darwin` so upstream's CMake skips graphics generation (the foreign `openrct2-cli` cannot run
+  here), and only its executable is used. Four things differ from upstream's recipe. (1) The deployment target is 11.0
+  for both (`DEPLOYMENT_TARGET`): upstream's 10.14 for x86_64 fails because Xcode 27's libc++ warns "no longer
+  supported" below 11.0 and the build uses `-Werror`. (2) `fixup_bundle` only rewrote the host executable, so the
+  x86_64 slice still loaded `@rpath` dylibs through an rpath into `lib/macos`, which works on this machine and nowhere
+  else; the script now rewrites each foreign executable's `@rpath/X` to `@executable_path/../Frameworks/X` and deletes
+  its rpaths before the merge, and the verify step fails on any `/Users`, `/usr/local` or `/opt/homebrew` link or
+  rpath in any slice. (3) The ICU data is read from one slice (`lipo -thin`) and the slim dylib is relinked with both
+  `-arch` flags. (4) The zip cap is 64 MB (`MAX_ZIP_MB`) instead of 50: the universal app's executable and dylibs are
+  twice as large and the zip is 52 MiB (54.7 MB); the arm64-only zip was 39 MB. `ARCHS=arm64` still makes that.
+  Dependency bundle (library code, not art; already downloaded by the earlier milestone, nothing new fetched):
+  `https://github.com/OpenRCT2/Dependencies/releases/download/v41/openrct2-libs-v41-universal-macos-dylibs.zip`,
+  SHA-256 `7a11cf259369d87edc5140a94809f0c937db010eac03f002ad20927f1122db21`, pinned in `CMakeLists.txt` and checked by
+  `download_openrct2_zip`; it unpacks into the gitignored `lib/macos`. Nothing was written to `~/Library`: every launch
+  uses a scratch `--user-data-path` or `ZOO_USER_DATA_PATH` (`tools/zoo/smoke_mac_app.sh`). Result: `lipo -archs` reads
+  `x86_64 arm64` for the executable and all 18 dylibs; arm64 launches clean (`--version`, a one-day `zoo-sim`, and an
+  8 s title-screen run with no dyld error). The x86_64 launch could not be run: no Rosetta on this host and no root to
+  install it (BLOCKERS, M16); it is covered by static checks and `tools/zoo/smoke_mac_app.sh ... x86_64` on a Mac with
+  Rosetta. — alternatives: one `CMAKE_OSX_ARCHITECTURES="arm64;x86_64"` build (upstream's CMake treats the value as an
+  unknown architecture, applies one deployment target and SIMD choice to both slices, and runs `openrct2-cli` for the
+  data files); `lipo`-ing two full app bundles like upstream's script (needs both bundles built on both machines);
+  keeping the 50 MB cap by dropping x86_64 (the brief asked for universal).
