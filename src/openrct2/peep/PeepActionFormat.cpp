@@ -10,6 +10,8 @@
 #include "PeepActionFormat.h"
 
 #include "../entity/Peep.h"
+#include "../entity/Staff.h"
+#include "../entity/StaffTypeRegistry.h"
 #include "../localisation/StringIds.h"
 #include "../ride/Ride.h"
 
@@ -51,6 +53,20 @@ namespace OpenRCT2
 
     void formatPeepActionTo(const Peep& peep, Formatter& ft, bool asGroup)
     {
+        // A module's staff type words its own tasks (M13, D-2305).
+        if (const auto* staff = peep.as<Staff>(); staff != nullptr)
+        {
+            const auto* row = FindStaffTypeDescriptor(staff->assignedStaffType);
+            if (row != nullptr && row->describeAction != nullptr)
+            {
+                if (const auto text = row->describeAction(*staff); text.has_value())
+                {
+                    ft.Add<StringId>(*text);
+                    return;
+                }
+            }
+        }
+
         auto description = peep.getActionDescription();
         auto stringIds = kPeepActionToStringMapping[EnumValue(description.type)];
         ft.Add<StringId>(asGroup ? stringIds.group : stringIds.singular);

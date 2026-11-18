@@ -18,6 +18,7 @@
 #include "Staff.h"
 
 #include <array>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -47,6 +48,9 @@ namespace OpenRCT2
         Drawing::Colour (*colour)(const GameState_t& gameState){};
         // Optional: updates a peep state only this type enters. Returns false if it is not one.
         bool (*updateState)(Staff& staff){};
+        // Optional: the staff list's and staff window's action text for a state only this type enters (M13, D-2305).
+        // nullopt keeps the core's wording ("Walking").
+        std::optional<StringId> (*describeAction)(const Staff& staff){};
         // A module row's strings (the core rows keep their own tables): the default name, formatted with the staff
         // number ("Vet {INT32}"), the staff list's plural and singular, and the hire button's text (M11, D-2110).
         StringId nameStringId{ kStringIdNone };

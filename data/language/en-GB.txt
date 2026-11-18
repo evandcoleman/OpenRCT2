@@ -4039,3 +4039,8 @@ STR_7672    :{WINDOW_COLOUR_2}Home: {BLACK}Enclosure {COMMA16} - being taken bac
 STR_7673    :{WINDOW_COLOUR_2}Home: {BLACK}being taken back
 STR_7674    :Zzz...
 STR_7675    :Going home
+STR_7676    :Feeding animals
+STR_7677    :Cleaning enclosure
+STR_7678    :Refilling trough
+STR_7679    :Recapturing animal
+STR_7680    :Treating animal

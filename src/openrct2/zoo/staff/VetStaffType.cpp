@@ -11,6 +11,7 @@
 
 #include "../../entity/StaffTypeRegistry.h"
 #include "../../localisation/StringIds.h"
+#include "StaffTaskText.h"
 #include "VetBehaviour.h"
 
 namespace OpenRCT2::Zoo
@@ -46,6 +47,7 @@ namespace OpenRCT2::Zoo
             // Fixed, like the keeper's, until the park saves module staff colours.
             .colour = [](const GameState_t&) { return kVetColour; },
             .updateState = UpdateVetState,
+            .describeAction = StaffTaskText,
             .nameStringId = STR_ZOO_VET_X,
             .pluralStringId = STR_ZOO_VET_PLURAL,
             .singularStringId = STR_ZOO_VET_SINGULAR,
