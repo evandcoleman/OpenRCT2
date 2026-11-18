@@ -1,0 +1,229 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// M18 step 8 (D-2804): animals walk around the supports of track over their pen and never stand under track too low
+// to clear them, housed or loose. The pen stays one pen: food and water are reachable from both sides of the line.
+//
+// The scenario is scripted, not ambient: zebras roam a pen a monorail crosses, one is sent to a trough on the far side
+// of the line, and an escapee is driven straight at a pylon outside the pen. Every tick is traced and checked against
+// the map and the recorded support paint calls (AnimalTrackInvariant.h). ZOO_MOTION_TRACE_DIR keeps the traces.
+
+#include "AnimalTrackInvariant.h"
+#include "ZooTestFixture.h"
+
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/object/ObjectRepository.h>
+#include <openrct2/ride/ted/TrackElemType.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
+#include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/entity/AnimalRoute.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+
+#include <cstdlib>
+#include <map>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    constexpr std::string_view kMonorail = "rct2.ride.mono1";
+    constexpr std::string_view kZebra = "zoo.animal.zebra";
+    constexpr std::string_view kSteelFence = "zoo.wall.fence_steel";
+    constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";
+    constexpr uint8_t kLandHeight = 14;
+    constexpr int32_t kGroundZ = kLandHeight * kCoordsZStep;
+    constexpr int32_t kTrackZ = kGroundZ + 48; // clears a steel fence and a zebra (D-2805)
+    // An 8x8 pen (x, y 8..15) with a path along its north fence for the feed point. The monorail crosses it along
+    // y = 11 from x 5 to x 18, so the pen's footings are x 11 and 15, and outside it upstream's supports on x 5, 7, 17.
+    constexpr TileCoordsXY kPenFrom{ 8, 8 };
+    constexpr TileCoordsXY kPenTo{ 15, 15 };
+    constexpr int32_t kTrackY = 11;
+    constexpr int32_t kRunFrom = 5;
+    constexpr int32_t kRunTo = 18;
+    constexpr TileCoordsXY kTrough{ 13, 9 };
+    constexpr std::array<TileCoordsXY, 4> kZebras = { TileCoordsXY{ 9, 9 }, { 13, 13 }, { 9, 14 }, { 14, 9 } };
+    constexpr TileCoordsXY kEscapeFrom{ 7, 13 };
+    constexpr TileCoordsXY kEscapeTo{ 7, 9 };
+    constexpr uint32_t kRoamTicks = 4800;
+    constexpr uint32_t kMaxTicksToWater = 6000;
+    constexpr uint32_t kEscapeTicks = 600;
+    // The trace area: the pen and the run with a tile to spare.
+    constexpr TileCoordsXY kAreaFrom{ 4, 6 };
+    constexpr TileCoordsXY kAreaTo{ 19, 16 };
+} // namespace
+
+class ZooAnimalTrack : public ZooTestFixture
+{
+protected:
+    void SetUp() override
+    {
+        ZooTestFixture::SetUp();
+        if (context->GetObjectRepository().FindObject(kMonorail) == nullptr)
+            GTEST_SKIP() << "OpenRCT2's objects package (rct2.ride.*) is not installed in build/data/object";
+        seed();
+    }
+
+    void build()
+    {
+        ScriptedParkBuilder builder(gameState(), *context);
+        builder.map(24, 24)
+            .flatLand(kLandHeight)
+            .ownAll()
+            .fenceRect(kPenFrom, kPenTo, kSteelFence)
+            .pathLine({ kPenFrom.x, kPenFrom.y - 1 }, { kPenTo.x, kPenFrom.y - 1 })
+            .ride(kMonorail);
+        for (int32_t x = kRunFrom; x <= kRunTo; x++)
+            builder.track(TrackElemType::flat, { x, kTrackY }, 2, kTrackZ);
+        builder.scenery(kTrough, kTroughObject);
+        for (const auto& tile : kZebras)
+            builder.animal(tile, kZebra);
+        auto result = builder.finish();
+        ASSERT_TRUE(result.success) << result.error;
+        tick(1);
+        trackTiles = CaptureTrackTiles(kAreaFrom, kAreaTo);
+        ASSERT_FALSE(trackTiles.pylons.empty()) << "the supports were painted";
+    }
+
+    std::vector<Animal*> zebras()
+    {
+        std::vector<Animal*> all;
+        for (auto* animal : EntityList<Animal>())
+            all.push_back(animal);
+        return all;
+    }
+
+    // One trace per animal, `ticks` long or until `done`; `beforeTick` runs before every tick.
+    std::map<EntityId, AnimalMotionTrace> record(
+        uint32_t ticks, const std::function<bool()>& done, const std::function<void()>& beforeTick)
+    {
+        std::map<EntityId, AnimalMotionTrace> traces;
+        for (auto* animal : zebras())
+            traces[animal->id].push_back(SampleOf(0, *animal));
+        for (uint32_t i = 1; i <= ticks && !done(); i++)
+        {
+            beforeTick();
+            tick(1);
+            for (auto* animal : zebras())
+                traces[animal->id].push_back(SampleOf(i, *animal));
+        }
+        return traces;
+    }
+
+    std::string violationsOf(const std::map<EntityId, AnimalMotionTrace>& traces, std::string_view scenario)
+    {
+        std::string report;
+        for (const auto& [id, trace] : traces)
+        {
+            if (const char* dir = std::getenv("ZOO_MOTION_TRACE_DIR"); dir != nullptr)
+                WriteTraceCsv(
+                    trace,
+                    std::string(dir) + "/m18-" + std::string(scenario) + "-" + std::to_string(id.ToUnderlying()) + ".csv");
+            const auto violations = TrackTileViolations(trace, trackTiles);
+            if (!violations.empty())
+                report += "animal " + std::to_string(id.ToUnderlying()) + ": " + std::to_string(violations.size())
+                    + " samples, first " + violations.front() + "\n";
+        }
+        return report;
+    }
+
+    TrackTileMap trackTiles;
+};
+
+// The pen keeps its pylons on x 11 and 15 only; between them the zebras walk under the track.
+TEST_F(ZooAnimalTrack, RoamingZebrasNeverStandOnAPylon)
+{
+    build();
+    const auto traces = record(kRoamTicks, [] { return false; }, [this] {
+        for (auto* animal : zebras())
+        {
+            animal->fullness = Animal::kMaxNeed;
+            animal->thirst = Animal::kMaxNeed;
+        }
+    });
+    EXPECT_EQ(violationsOf(traces, "roam"), "");
+}
+
+// A zebra south of the line walks round the pylons to the trough on the north side and drinks.
+TEST_F(ZooAnimalTrack, ZebraCrossesTheLineToWaterBetweenPylons)
+{
+    build();
+    auto* thirsty = zebras()[2];
+    const auto id = thirsty->id;
+    ASSERT_EQ(TileCoordsXY(CoordsXY{ thirsty->x, thirsty->y }), kZebras[2]);
+    const auto traces = record(
+        kMaxTicksToWater, [this, id] { return gameState().entities.getEntity<Animal>(id)->state == AnimalState::drinking; },
+        [this, id] {
+            for (auto* animal : zebras())
+            {
+                animal->fullness = Animal::kMaxNeed;
+                animal->thirst = animal->id == id ? 0 : Animal::kMaxNeed;
+            }
+        });
+    EXPECT_EQ(gameState().entities.getEntity<Animal>(id)->state, AnimalState::drinking) << "reached the trough";
+    EXPECT_EQ(violationsOf(traces, "water"), "");
+}
+
+// An escaped zebra driven north along x 7 stops at the pylon on (7, 11) instead of walking through it.
+TEST_F(ZooAnimalTrack, EscapeeDoesNotWalkThroughAPylon)
+{
+    build();
+    auto result = ScriptedParkBuilder(gameState(), *context).escapee(kZebra, kEscapeFrom).finish();
+    ASSERT_TRUE(result.success) << result.error;
+    ASSERT_TRUE(trackTiles.pylons.contains({ kEscapeFrom.x, kTrackY })) << "upstream paints a support on (7, 11)";
+    Animal* loose = nullptr;
+    for (auto* animal : zebras())
+        if (animal->state == AnimalState::unhoused || TileCoordsXY(CoordsXY{ animal->x, animal->y }) == kEscapeFrom)
+            loose = animal;
+    ASSERT_NE(loose, nullptr);
+    const auto id = loose->id;
+    const auto traces = record(kEscapeTicks, [] { return false; }, [this, id] {
+        auto* animal = gameState().entities.getEntity<Animal>(id);
+        animal->fullness = Animal::kMaxNeed;
+        animal->thirst = Animal::kMaxNeed;
+        animal->subState = 1;
+        animal->destination = kEscapeTo.toCoordsXY().toTileCentre();
+    });
+    EXPECT_EQ(violationsOf({ { id, traces.at(id) } }, "escape"), "");
+}
+
+// The line does not cut the pen in two: from either side the route reaches the feed point and the trough.
+TEST_F(ZooAnimalTrack, FoodAndWaterReachableFromBothSides)
+{
+    build();
+    const auto& zoo = GetZooState(gameState());
+    const auto* home = zoo.enclosures.get(zebras()[0]->enclosure);
+    ASSERT_NE(home, nullptr);
+    ASSERT_TRUE(home->feedPoint.has_value());
+    const auto feedTile = TileCoordsXY(home->feedPoint->pathTile) + TileCoordsXY{ CoordsDirectionDelta[home->feedPoint->edge] };
+    const EnclosureMapView map;
+    for (const TileCoordsXY from : { TileCoordsXY{ 10, 9 }, TileCoordsXY{ 10, 14 } })
+    {
+        for (const auto& goal : { feedTile, kTrough })
+        {
+            // Walk the route to the end: every step is one the routing allows, and it arrives.
+            auto here = from;
+            for (int32_t steps = 0; here != goal && steps < 64; steps++)
+            {
+                const auto step = NextStepToward(*home, map, here, goal);
+                ASSERT_TRUE(step.has_value()) << "from " << from.x << "," << from.y << " stuck at " << here.x << ","
+                                              << here.y << " for " << goal.x << "," << goal.y;
+                here += TileCoordsXY{ CoordsDirectionDelta[*step] };
+                if (here != goal)
+                    EXPECT_FALSE(trackTiles.pylons.contains({ here.x, here.y }))
+                        << "the route crosses the pylon on " << here.x << "," << here.y;
+            }
+            EXPECT_EQ(here, goal);
+        }
+    }
+}

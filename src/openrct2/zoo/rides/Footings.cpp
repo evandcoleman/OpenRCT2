@@ -10,6 +10,7 @@
 #include "Footings.h"
 
 #include "../../ride/TrackData.h"
+#include "../enclosure/EnclosureRegistry.h"
 #include "../../ride/ted/TrackElementDescriptor.h"
 #include "../../world/tile_element/TrackElement.h"
 
@@ -36,5 +37,11 @@ namespace OpenRCT2::Zoo
             return true;
         const int32_t phase = (tile.x - tile.y) % kPylonSpacing;
         return phase == 0;
+    }
+
+    bool TrackSupportStands(const TrackElement& track, const TileCoordsXY& tile, const EnclosureRegistry* pens)
+    {
+        // Only a pen with animals in it is an enclosure (D-102); outside one, every support paints.
+        return IsFootingTile(track, tile) || pens == nullptr || !pens->findByTile(tile).has_value();
     }
 } // namespace OpenRCT2::Zoo

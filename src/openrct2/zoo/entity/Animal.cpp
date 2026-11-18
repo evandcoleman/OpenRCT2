@@ -468,7 +468,7 @@ namespace OpenRCT2::Zoo
         std::vector<TileCoordsXY> near;
         if (home != nullptr)
             std::copy_if(home->tiles.begin(), home->tiles.end(), std::back_inserter(near), [&](const TileCoordsXY& t) {
-                return TileDistance(t, here) <= hopTiles;
+                return TileDistance(t, here) <= hopTiles && !TrackBlocksAnimals(env.map.contents(t));
             });
         if (near.empty())
         {
@@ -492,7 +492,12 @@ namespace OpenRCT2::Zoo
         if (!isHoused())
             return canStepFree(env, fromTile, toTile, direction);
         const auto* home = env.enclosures.get(enclosure);
-        return home != nullptr && TileInEnclosure(*home, toTile) && !IsEdgeBlocked(env.map, fromTile, direction);
+        if (home == nullptr || !TileInEnclosure(*home, toTile) || IsEdgeBlocked(env.map, fromTile, direction))
+            return false;
+        // Round a track support (D-2804). A trip may end on one's tile: feed and drink spots sit off its centre.
+        const bool isTripGoal = (state == AnimalState::goingToFood || state == AnimalState::goingToWater)
+            && toTile == TileCoordsXY{ destination };
+        return isTripGoal || !TrackBlocksAnimals(env.map.contents(toTile));
     }
 
     bool Animal::canStepFree(

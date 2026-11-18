@@ -39,6 +39,12 @@ namespace OpenRCT2::Zoo
         int32_t waterDepth{}; // world z of water above the surface; 0 when dry
     };
 
+    // Whether ride track keeps animals off a tile: track too low to pass under, or a support standing on it (M18).
+    [[nodiscard]] constexpr bool TrackBlocksAnimals(const TileContents& contents)
+    {
+        return contents.hasTrack || contents.hasFooting;
+    }
+
     /**
      * Read-only view of the map for the enclosure detector. The detector is a pure
      * function of this view, so tests drive it with a fake grid and the game drives it

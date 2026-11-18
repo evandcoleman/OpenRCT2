@@ -26,8 +26,12 @@ namespace OpenRCT2::Zoo
     // The wall object's barrierStrength. A wall whose object is missing counts as 1 (M1: any non-door wall).
     uint8_t WallBarrierStrength(const WallElement& wall);
 
+    class EnclosureRegistry;
+
     // The tallest standing height among the loaded species; the default when none is loaded (D-2805).
     int32_t TallestLoadedStandingHeight();
+    // The current park's enclosures; null in a park with no zoo state.
+    const EnclosureRegistry* CurrentPens();
 
     // The height animals and keepers walk at: the land, or the water's surface on a flooded tile, so they wade
     // across a pond rather than drop to its bed (M17: ponds are dug in, their surface level with the land around).
@@ -41,8 +45,10 @@ namespace OpenRCT2::Zoo
     {
     public:
         // `tallestStanding` is the standing height ride track must clear (D-2805): by default, the tallest loaded species'.
+        // `pens` decides where overhead track keeps every support (D-2804): by default, the current park's enclosures.
         explicit EnclosureMapView(
-            BarrierStrengthOf strengthOf = WallBarrierStrength, int32_t tallestStanding = TallestLoadedStandingHeight());
+            BarrierStrengthOf strengthOf = WallBarrierStrength, int32_t tallestStanding = TallestLoadedStandingHeight(),
+            const EnclosureRegistry* pens = CurrentPens());
 
         [[nodiscard]] bool isValid(const TileCoordsXY& tile) const override;
         [[nodiscard]] bool isInPark(const TileCoordsXY& tile) const override;
@@ -56,5 +62,6 @@ namespace OpenRCT2::Zoo
 
         BarrierStrengthOf _strengthOf;
         int32_t _tallestStanding;
+        const EnclosureRegistry* _pens;
     };
 } // namespace OpenRCT2::Zoo

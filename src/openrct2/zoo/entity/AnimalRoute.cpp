@@ -55,6 +55,10 @@ namespace OpenRCT2::Zoo
                 const auto next = IndexOf(enclosure, tile + TileCoordsXY{ CoordsDirectionDelta[d] });
                 if (next == kUnvisited || firstStep[next] != kUnvisited || IsEdgeBlocked(map, tile, d))
                     continue;
+                // Round a track support (D-2804), unless the goal is on its tile: feed and drink spots sit off its
+                // centre, clear of the pylon.
+                if (next != target && TrackBlocksAnimals(map.contents(enclosure.tiles[next])))
+                    continue;
                 firstStep[next] = current == start ? d : firstStep[current];
                 if (next == target)
                     return static_cast<Direction>(firstStep[next]);

@@ -22,8 +22,8 @@ namespace OpenRCT2::Zoo
     /**
      * Whether an escaped animal may step from `from` onto its neighbour `to` (D-1006, D-1012): the tile
      * is in the park, no barrier blocks the edge, the ground is within the climb limit, the water is
-     * no deeper than it, and nothing built stands there (ride track, stations and stalls, entrances,
-     * large scenery). Ground-level footpaths stay walkable. Walls weaker than `barrierStrength` (the
+     * no deeper than it, and nothing built stands there (ride track, stations and stalls, track
+     * supports (M18), entrances, large scenery). Ground-level footpaths stay walkable. Walls weaker than `barrierStrength` (the
      * species' requirement) do not stop it (D-1406).
      */
     [[nodiscard]] bool CanEscapeeStep(

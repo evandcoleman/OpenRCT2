@@ -24,7 +24,7 @@ namespace OpenRCT2::Zoo
         if (std::abs(map.surfaceZ(to) - map.surfaceZ(from)) > kEscapeMaxClimb)
             return false;
         const auto contents = map.contents(to);
-        return !contents.hasTrack && !contents.hasEntrance && !contents.hasLargeScenery
+        return !TrackBlocksAnimals(contents) && !contents.hasEntrance && !contents.hasLargeScenery
             && contents.waterDepth <= kEscapeMaxClimb;
     }
 } // namespace OpenRCT2::Zoo

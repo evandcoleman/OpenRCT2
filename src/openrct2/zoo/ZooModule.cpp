@@ -332,11 +332,9 @@ namespace OpenRCT2::Zoo
 
     bool ZooModule::paintsTrackSupports(const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const
     {
-        if (IsFootingTile(track, tile))
-            return true;
-        // Only a pen with animals in it is an enclosure (D-102); an upstream park has none, so nothing changes there.
+        // An upstream park has no enclosures, so nothing changes there.
         const auto* zoo = gameState.modules.find<ZooState>();
-        return zoo == nullptr || !zoo->enclosures.findByTile(tile).has_value();
+        return TrackSupportStands(track, tile, zoo == nullptr ? nullptr : &zoo->enclosures);
     }
 
     StringId ZooModule::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const

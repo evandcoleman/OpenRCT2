@@ -18,21 +18,18 @@
 // a support counts as painted when an image is emitted from support painting on that tile, and it must reach down
 // to the ground under the track.
 
+#include "SupportPaintCapture.h"
 #include "ZooTestFixture.h"
 
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/object/ObjectRepository.h>
-#include <openrct2/paint/Paint.h>
-#include <openrct2/paint/PaintCallRecorder.h>
-#include <openrct2/paint/tile_element/Paint.TileElement.h>
 #include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 
 #include <map>
-#include <memory>
 #include <set>
 
 using namespace OpenRCT2;
@@ -53,8 +50,8 @@ namespace
     constexpr int32_t kRunTo = 15;
     constexpr TileCoordsXY kInside{ 10, 12 };
 
-    // The lowest z of a support image painted on each tile of the run; tiles with none are absent.
-    using SupportBases = std::map<int32_t, int32_t>;
+    // Tile x on the run to the lowest z of a support image painted there; tiles with none are absent.
+    using RunSupports = std::map<int32_t, int32_t>;
 } // namespace
 
 class ZooFootings : public ZooTestFixture
@@ -87,31 +84,15 @@ protected:
     }
 
     // Paints each tile of the run in a session that records its paint calls; returns where supports were painted.
-    SupportBases paintRun()
+    RunSupports paintRun()
     {
-        auto session = std::make_unique<PaintSession>();
-        session->rt.y = -100000;
-        session->rt.height = 200000;
-        session->rt.width = 200000;
-        session->QuadrantBackIndex = std::numeric_limits<uint32_t>::max();
-        PaintCallRecorder recorder;
-        session->Recorder = &recorder;
-        for (int32_t x = kRunFrom; x <= kRunTo; x++)
-            TileElementPaintSetup(*session, TileCoordsXY{ x, kTrackY }.toCoordsXY());
-
-        SupportBases bases;
-        for (const auto& call : recorder.calls())
-        {
-            if (call.source != PaintCallSource::supports)
-                continue;
-            const auto tileX = call.tile.x / kCoordsXYStep;
-            const auto it = bases.find(tileX);
-            bases[tileX] = it == bases.end() ? call.z : std::min(it->second, call.z);
-        }
+        RunSupports bases;
+        for (const auto& [tile, z] : CaptureSupportBases({ kRunFrom, kTrackY }, { kRunTo, kTrackY }))
+            bases[tile.first] = z;
         return bases;
     }
 
-    static std::set<int32_t> tilesOf(const SupportBases& bases)
+    static std::set<int32_t> tilesOf(const RunSupports& bases)
     {
         std::set<int32_t> tiles;
         for (const auto& [x, z] : bases)

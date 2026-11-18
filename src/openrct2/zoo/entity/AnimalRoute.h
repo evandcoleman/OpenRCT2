@@ -20,8 +20,9 @@ namespace OpenRCT2::Zoo
 
     /**
      * Direction of the first tile step on a shortest route from `from` to `goal` that stays
-     * on the enclosure's tiles and crosses only unblocked edges (breadth-first, neighbours
-     * in direction order, so the result is deterministic). nullopt when `from == goal` or
+     * on the enclosure's tiles, crosses only unblocked edges and goes round ride track supports
+     * (M18, D-2804; the goal's own tile excepted) (breadth-first, neighbours in direction
+     * order, so the result is deterministic). nullopt when `from == goal` or
      * the goal cannot be reached. Cost is bounded by the enclosure's tile count.
      */
     std::optional<Direction> NextStepToward(

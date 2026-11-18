@@ -10,6 +10,7 @@
 #include "EnclosureMapView.h"
 
 #include "../../Context.h"
+#include "../../GameState.h"
 #include "../../object/ObjectLimits.h"
 #include "../../object/ObjectManager.h"
 #include "../../object/WallSceneryEntry.h"
@@ -20,6 +21,7 @@
 #include "../../world/tile_element/TileElement.h"
 #include "../../world/tile_element/WallElement.h"
 
+#include "../ZooState.h"
 #include "../object/AnimalObject.h"
 #include "TrackClearance.h"
 #include "../rides/Footings.h"
@@ -60,9 +62,16 @@ namespace OpenRCT2::Zoo
         return tallest.value_or(kDefaultStandingHeight);
     }
 
-    EnclosureMapView::EnclosureMapView(BarrierStrengthOf strengthOf, int32_t tallestStanding)
+    const EnclosureRegistry* CurrentPens()
+    {
+        const auto* zoo = getGameState().modules.find<ZooState>();
+        return zoo == nullptr ? nullptr : &zoo->enclosures;
+    }
+
+    EnclosureMapView::EnclosureMapView(BarrierStrengthOf strengthOf, int32_t tallestStanding, const EnclosureRegistry* pens)
         : _strengthOf(std::move(strengthOf))
         , _tallestStanding(tallestStanding)
+        , _pens(pens)
     {
     }
 
@@ -128,12 +137,12 @@ namespace OpenRCT2::Zoo
                 }
                 case TileElementType::track:
                 {
-                    // Track that clears the fence and the animals passes overhead (D-2805); a support stands on the
-                    // tile only where it is a footing (D-2804), and the animals walk under the rest.
+                    // Track that clears the fence and the animals passes overhead (D-2805). Over a pen a support stands
+                    // only on a footing (D-2804) and the animals walk under the rest; elsewhere every support stands.
                     const auto clearance = PenClearanceZ(surfaceZ(tile), tallestBarrierTopZ(tile), _tallestStanding);
                     if (element->getBaseZ() < clearance)
                         result.hasTrack = true;
-                    else if (IsFootingTile(*element->asTrack(), tile))
+                    else if (TrackSupportStands(*element->asTrack(), tile, _pens))
                         result.hasFooting = true;
                     break;
                 }

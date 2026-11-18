@@ -1,0 +1,32 @@
+# M18 step 8 red run on d6b2f0964c (before animals avoid footings)
+# ./OpenRCT2Tests --gtest_filter='ZooAnimalTrack*'
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooAnimalTrackTests.cpp:154: Failure
+Expected equality of these values:
+  violationsOf(traces, "roam")
+    Which is: "animal 1: 577 samples, first tick 2794 on 11,11: support pylon\nanimal 2: 191 samples, first tick 3514 on 11,11: support pylon\nanimal 3: 371 samples, first tick 1931 on 11,11: support pylon\n"
+  ""
+With diff:
+@@ -1,3 +1,1 @@
+-animal 1: 577 samples, first tick 2794 on 11,11: support pylon
+-animal 2: 191 samples, first tick 3514 on 11,11: support pylon
+-animal 3: 371 samples, first tick 1931 on 11,11: support pylon\n
++""
+
+
+[  FAILED  ] ZooAnimalTrack.RoamingZebrasNeverStandOnAPylon (94 ms)
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooAnimalTrackTests.cpp:197: Failure
+Expected equality of these values:
+  violationsOf({ { id, traces.at(id) } }, "escape")
+    Which is: "animal 3: 57 samples, first tick 89 on 7,11: support pylon\n"
+  ""
+
+[  FAILED  ] ZooAnimalTrack.EscapeeDoesNotWalkThroughAPylon (85 ms)
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooAnimalTrackTests.cpp:223: Failure
+Value of: trackTiles.pylons.contains({ here.x, here.y })
+  Actual: true
+Expected: false
+the route crosses the pylon on 11,11
+
+[  FAILED  ] ZooAnimalTrack.FoodAndWaterReachableFromBothSides (80 ms)
+[==========] 8 tests from 2 test suites ran. (695 ms total)
+[  PASSED  ] 5 tests.
