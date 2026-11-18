@@ -8,6 +8,7 @@
  *****************************************************************************/
 
 #include "Drawing.Sprite.h"
+#include "SpriteAudit.h"
 
 #include "../Context.h"
 #include "../Diagnostic.h"
@@ -30,6 +31,7 @@
 #include "ScrollingText.h"
 
 #include <cassert>
+#include <cstdlib>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -528,12 +530,28 @@ static void GfxLoadStubG1(const IPlatformEnvironment& env)
     }
 }
 
+// Zoo fork: ZOO_SPRITE_AUDIT=<path> turns on the sprite coverage audit (D-2303). With RCT2 data every g1
+// entry is real; in open mode an entry is covered when the open set has it, or lists it as deliberately blank.
+static void StartSpriteAuditFromEnvironment(bool openMode)
+{
+    const char* path = std::getenv(SpriteAudit::kEnvAudit);
+    if (path == nullptr || path[0] == '\0')
+        return;
+    SpriteAudit::Start(path, openMode ? "open" : "rct2", [openMode](uint32_t index) {
+        if (!openMode || OpenData::IsOpenG1(index))
+            return SpriteAudit::Coverage::covered;
+        return OpenData::IsIntentionallyBlank(index) ? SpriteAudit::Coverage::intentionallyBlank
+                                                     : SpriteAudit::Coverage::missing;
+    });
+}
+
 bool GfxLoadG1(const IPlatformEnvironment& env)
 {
     LOG_VERBOSE("GfxLoadG1(...)");
     if (OpenData::IsNoRCT2Mode())
     {
         GfxLoadStubG1(env);
+        StartSpriteAuditFromEnvironment(true);
         return true;
     }
     try
@@ -570,6 +588,7 @@ bool GfxLoadG1(const IPlatformEnvironment& env)
             }
             OverrideElementOffsets(i, _g1.elements[i]);
         }
+        StartSpriteAuditFromEnvironment(false);
         return true;
     }
     catch (const std::exception&)
@@ -589,6 +608,8 @@ bool GfxLoadG1(const IPlatformEnvironment& env)
 
 void GfxUnloadG1()
 {
+    SpriteAudit::Flush();
+    SpriteAudit::Stop();
     OpenData::ClearOpenBaseGraphics();
     _g1.data.reset();
     _g1.elements.clear();
@@ -1129,6 +1150,7 @@ const G1Element* GfxGetG1Element(ImageIndex image_id)
 
     if (offset < SPR_RCTC_G1_END)
     {
+        SpriteAudit::RecordG1(static_cast<uint32_t>(offset));
         if (offset < _g1.elements.size())
         {
             return &_g1.elements[offset];

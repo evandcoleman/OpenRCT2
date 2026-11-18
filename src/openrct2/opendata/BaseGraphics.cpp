@@ -103,9 +103,9 @@ namespace OpenRCT2::OpenData
             std::vector<uint8_t> _pool;
         };
 
-        // Calls fn(index, spriteId) for every non-null slot of a `[{"start": n, "sprites": [...]}]` list.
-        template<typename Fn>
-        void ForEachSlot(const json_t& ranges, Fn&& fn)
+        // Calls fn(index, spriteId) for every non-null slot and onBlank(index) for every null one of a `[{"start": n, "sprites": [...]}]` list.
+        template<typename Fn, typename BlankFn>
+        void ForEachSlot(const json_t& ranges, Fn&& fn, BlankFn&& onBlank)
         {
             if (!ranges.is_array())
                 throw std::runtime_error("expected an array of {start, sprites} ranges");
@@ -122,6 +122,8 @@ namespace OpenRCT2::OpenData
                 {
                     if (id.is_string())
                         fn(index, id.get<std::string>());
+                    else
+                        onBlank(index);
                     index++;
                 }
             }
@@ -148,17 +150,22 @@ namespace OpenRCT2::OpenData
         std::vector<std::pair<uint32_t, ImportedSprite>> g1;
         if (!manifest.contains("g1"))
             throw std::runtime_error("manifest.json has no g1 ranges");
-        ForEachSlot(manifest.at("g1"), [&](int32_t index, const std::string& id) {
-            g1.emplace_back(static_cast<uint32_t>(index), spriteFor(id));
-        });
+        std::vector<uint32_t> blankG1;
+        ForEachSlot(
+            manifest.at("g1"),
+            [&](int32_t index, const std::string& id) { g1.emplace_back(static_cast<uint32_t>(index), spriteFor(id)); },
+            [&](int32_t index) { blankG1.push_back(static_cast<uint32_t>(index)); });
         std::vector<std::pair<std::pair<std::string, int32_t>, ImportedSprite>> objData;
         if (manifest.contains("objdata") && manifest["objdata"].is_object())
         {
             for (auto& [file, ranges] : manifest["objdata"].items())
             {
-                ForEachSlot(ranges, [&](int32_t index, const std::string& id) {
-                    objData.emplace_back(std::make_pair(file, index), spriteFor(id));
-                });
+                ForEachSlot(
+                    ranges,
+                    [&](int32_t index, const std::string& id) {
+                        objData.emplace_back(std::make_pair(file, index), spriteFor(id));
+                    },
+                    [](int32_t) {});
             }
         }
 
@@ -171,6 +178,12 @@ namespace OpenRCT2::OpenData
         };
         for (const auto& [index, sprite] : g1)
             result.g1[index] = place(sprite);
+        // A slot a later range fills is not blank, whatever an earlier one said.
+        for (const auto index : blankG1)
+        {
+            if (result.g1.count(index) == 0)
+                result.blankG1.insert(index);
+        }
         for (const auto& [key, sprite] : objData)
             result.objData[key] = place(sprite);
         return result;
@@ -191,6 +204,16 @@ namespace OpenRCT2::OpenData
     void ClearOpenBaseGraphics()
     {
         _installed.reset();
+    }
+
+    bool IsOpenG1(uint32_t index)
+    {
+        return _installed != nullptr && _installed->g1.count(index) != 0;
+    }
+
+    bool IsIntentionallyBlank(uint32_t index)
+    {
+        return _installed != nullptr && _installed->blankG1.count(index) != 0;
     }
 
     const G1Element* FindObjDataImage(std::string_view file, int32_t index)

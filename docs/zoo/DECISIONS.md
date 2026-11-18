@@ -1931,3 +1931,17 @@ implementation departed from the plan the entry says so and why.
   from another scenario. The committed scenario parks are unchanged: the generator never calls `ScenarioReset`, and
   each starts with zero totals anyway. Tests: `ZooObjective.ConvertingAPlayedSaveStartsTheTotalsAtZero`,
   `APlayedSaveLoadedAsAScenarioStartsTheTotalsAtZero`, `AMidGameSaveKeepsItsTotals`.
+
+## M13: UI loose ends (2026-11-18)
+
+Plan: `docs/plans/2026-11-18-zoo-m13.md`. D-2301 to D-2308 were settled in the plan; D-2309 onward are the implementer's.
+
+- **D-2301 (2026-11-18): "The park gate" is the pen gate door** (`zoo.wall.fence_gate`), the animation D-1409 deferred. The park entrance has no open graphic: it is a world sprite, so the audit lists it in `docs/zoo/audit/m15-backlog.json` and M15 fixes it.
+- **D-2302 (2026-11-18): The gate door is stateless and presentation only.** Its frame is a function of how near the nearest crossing actor is, read through a paint seam (`SetWallDoorFrameProvider`, Paint.Wall.h). The vanilla door path is not used, because it mutates tile elements and `MapAnimation`, which would change saves and could change the goldens.
+- **D-2303 (2026-11-18): The audit is runtime and opt-in** (`ZOO_SPRITE_AUDIT=<path>`), in every build type, so the GUI walk can use it. The report is versioned JSON v1 with a `widget`/`viewport` split and index ranges for `drawn`, so M15 reuses it as its coverage gate. Format and tool: `src/openrct2/drawing/SpriteAudit.h`, `tools/zoo-art/sprite_audit.py`.
+- **D-2304 (2026-11-18): M13 fixes only `widget` misses the walk reaches.** `viewport` misses (terrain, sand, water, paths, the entrance) are M15. Fonts stay TrueType (D-903). Cursors are not g1 sprites.
+- **D-2305 (2026-11-18): Staff action text goes through a descriptor callback, not new `PeepActionDescriptionType` values.** `StaffTypeDescriptor::describeAction` is optional; the zookeeper and vet rows set it. The task name shows from the moment the staff member is in the task's state.
+- **D-2306 (2026-11-18): The led or sedated escapee's text.** Home: "Enclosure N - being taken back". Thought: "Going home" while led, "Zzz..." while sedated. A loose escapee is unchanged.
+- **D-2307 (2026-11-18): The title icons are new procedural icons** in `base_gfx/icons.py`, in the M10 palette. Only the buttons that are visible get them. G2's multiplayer icon is already open.
+- **D-2308 (2026-11-18): RCT2-mode runs are local and gitignored, as before.** Their acceptance is the status-text checks. The blank-widget check applies to open mode, where blanks come from.
+- **D-2309 (2026-11-18): The audit records at the g1 resolver and classifies against the installed open set.** `GfxGetG1Element` reports each g1-range index (not G2, CSG, fonts or temp slots). In open mode an index is `covered` when the open set has it, `intentionallyBlank` when the manifest lists a null slot (edge-on surfaces), else `missing`. `ViewportRender` wraps the world paint in a `SurfaceScope(viewport)`; everything else is a widget. ObjData images with no open replacement are reported at object load, as surface `load` (they are not drawn at that point). The audit starts in `GfxLoadG1` and flushes in `GfxUnloadG1`. RCT2-mode reports record `drawn` only.

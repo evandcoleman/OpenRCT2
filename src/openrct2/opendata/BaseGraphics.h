@@ -18,6 +18,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace OpenRCT2
@@ -38,6 +39,8 @@ namespace OpenRCT2::OpenData
     {
         std::unique_ptr<uint8_t[]> pixels;
         std::unordered_map<uint32_t, G1Element> g1;
+        // g1 slots the manifest lists as null: nothing to draw there on purpose (edge-on surfaces).
+        std::unordered_set<uint32_t> blankG1;
         std::map<std::pair<std::string, int32_t>, G1Element> objData;
     };
 
@@ -53,6 +56,11 @@ namespace OpenRCT2::OpenData
     /** Makes `graphics` the process-wide set that FindObjDataImage serves; replaces any previous set. */
     void InstallOpenBaseGraphics(std::shared_ptr<const OpenBaseGraphics> graphics);
     void ClearOpenBaseGraphics();
+
+    /** The installed set has a sprite for g1[index]. False when no set is installed. */
+    bool IsOpenG1(uint32_t index);
+    /** The installed set lists g1[index] as deliberately empty. */
+    bool IsIntentionallyBlank(uint32_t index);
 
     /** The open replacement for `$RCT2:OBJDATA/<file>[index]`, or nullptr when there is none. */
     const G1Element* FindObjDataImage(std::string_view file, int32_t index);

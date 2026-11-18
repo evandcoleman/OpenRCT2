@@ -21,6 +21,7 @@
 #include "../core/String.hpp"
 #include "../drawing/Drawing.Sprite.h"
 #include "../drawing/ImageImporter.h"
+#include "../drawing/SpriteAudit.h"
 #include "../opendata/BaseGraphics.h"
 #include "../opendata/OpenDataRuntime.h"
 #include "Object.h"
@@ -304,6 +305,8 @@ namespace OpenRCT2
             for (auto index : range)
             {
                 const auto* open = OpenData::FindObjDataImage(name, index);
+                if (open == nullptr)
+                    SpriteAudit::RecordObjData(name, index);
                 result.push_back(open != nullptr ? std::make_unique<RequiredImage>(*open) : std::make_unique<RequiredImage>());
             }
             return result;

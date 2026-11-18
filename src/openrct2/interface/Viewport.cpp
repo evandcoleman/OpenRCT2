@@ -23,6 +23,7 @@
 #include "../drawing/IDrawingEngine.h"
 #include "../drawing/NewDrawing.h"
 #include "../drawing/Rectangle.h"
+#include "../drawing/SpriteAudit.h"
 #include "../entity/Guest.h"
 #include "../entity/Staff.h"
 #include "../interface/Cursors.h"
@@ -832,6 +833,8 @@ namespace OpenRCT2
         if (rt.y >= viewport->pos.y + viewport->height)
             return;
 
+        // Zoo fork: sprites resolved while the world paints are viewport art for the sprite audit (D-2303).
+        const SpriteAudit::SurfaceScope auditSurface(SpriteAudit::Surface::viewport);
         ViewportPaint(viewport, rt);
     }
 
