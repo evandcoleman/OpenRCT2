@@ -567,7 +567,8 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - Any other blank widget found by a UI walk in open-graphics mode is fixed.
 - **Acceptance:** a screenshot walk of every zoo window in both graphics modes shows no blank widget and no wrong status text.
 
-### M14 — Art polish
+### M14 — Art polish (in progress)
+- **Status:** in progress (2026-11-18). Plan `docs/plans/2026-11-18-zoo-m14.md`; decisions from D-2401.
 - **Scope:**
   - Juveniles are distinct per species: the juvenile meerkat and tortoise can't be confused.
   - Bold zebra stripes.
