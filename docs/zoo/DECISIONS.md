@@ -1617,3 +1617,15 @@ record what implementation found.
   days, so it turns the pass off too. — alternatives: change the assertions (A5's award would need a different
   zoo); rebalance Old Quarry now (M12's job, D-2114). — why: D-2119's rule, each milestone's acceptance stays about
   its own mechanics.
+- **D-2113 (2026-11-17): The vet's sprite comes from the pipeline; it is told apart from the keeper by shape and
+  tone, not only colour.** `tools/zoo-art/models/vet.py`: the keeper's build with a coat to the knee in the staff
+  colour (one primary mask, light blue by default), a round navy scrub cap, navy scrub trousers, white shoes and a
+  brown bag in the left hand; `staffWatering` is the treatment (lean in, examine). The cap is navy rather than the
+  staff colour because at zoom 2 an all-coat figure fails D-2008's two-tone-group rule. `verify_sprites.py` gains a
+  pairwise check: on the readability frame, as rendered (masks grey, so staff colours do not count), at least 25 %
+  of the vet's and keeper's pixels sit in different tone groups (0.34 measured). `ZooSpriteRemap.VetUniformRecolours`
+  requires the mask to reach below 0.35 of the silhouette in most zoom-0 images (the keeper's shirt stops at 0.4).
+  The vet has no sprite-truth file: the anchor tests (`ZooSpriteAnchor`) cover animal entities, and peeps are
+  checked by `verify_sprites.py`'s anchors, as the keeper is. Trough fill levels show only in the window. —
+  alternatives: the cap in the staff colour too (fails readability at zoom 2); a white coat (the staff colour would
+  not show). — why: the player tells staff apart at a glance, and the uniform still takes the staff colour.
