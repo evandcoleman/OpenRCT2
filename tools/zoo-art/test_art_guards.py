@@ -66,6 +66,24 @@ class StripeTests(unittest.TestCase):
                         self.assertGreaterEqual(bands, min_bands)
 
 
+class SilhouetteTests(unittest.TestCase):
+    def test_bulky_animals_fill_their_box_in_every_view(self):
+        """D-2412: walk frame 0 of each adult view is at least `minAspect` tall for its width and fills at least
+        `minFill` of its bbox; the idle (readability) frame stands `idleHeight` px. Juveniles share the model, and
+        their 5-8 px sprites do not separate a loaf from a lizard (the M13 pup filled 0.65 in d1)."""
+        self.assertIn("capybara", assets_with("silhouette"))
+        for asset in assets_with("silhouette"):
+            rule = ag.sprite_spec(asset)["silhouette"]
+            for direction in ag.DIRECTIONS:
+                sprite = ag.load_sprite(ag.zc.ASSET_IDS[asset], ag.image_path(asset, "walk", 0, direction))
+                aspect, fill = ag.silhouette_shape(sprite)
+                with self.subTest(asset=asset, direction=direction, aspect=aspect, fill=fill):
+                    self.assertGreaterEqual(aspect, rule["minAspect"])
+                    self.assertGreaterEqual(fill, rule["minFill"])
+            with self.subTest(asset=asset, idle=True):
+                self.assertEqual(ag.sprite_height(ag.readability_sprite(asset)), rule["idleHeight"])
+
+
 class RampAllowlistTests(unittest.TestCase):
     def test_every_unmasked_pixel_of_an_allowlisted_asset_is_in_its_ramps(self):
         """D-2403: the quantiser honoured the asset's `rampAllowlist` in every packaged image, zoom images included."""

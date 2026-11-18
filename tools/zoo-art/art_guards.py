@@ -317,3 +317,13 @@ def stripe_stats(rows: list, pattern: dict) -> tuple:
     light = sum(v >= pattern["lightMinLuma"] for v in opaque) / len(opaque)
     bands = max(dark_bands(row, pattern["darkMaxLuma"], pattern["lightMinLuma"]) for row in lumas)
     return round(dark, 2), round(light, 2), bands
+
+
+# ---- silhouette (M14, D-2412) ---------------------------------------------------------------------------------------
+
+def silhouette_shape(sprite: Sprite) -> tuple:
+    """(bbox height / width, opaque share of the bbox): a bulky body fills its box; a long tapered one does not."""
+    x0, y0, x1, y1 = bbox(sprite)
+    width, height = x1 - x0 + 1, y1 - y0 + 1
+    return round(height / width, 2), round(len(sprite.pixels) / (width * height), 2)
+

@@ -2043,3 +2043,14 @@ choice by the orchestrator (2026-11-18).
   (0.6, 0.48, 0.33) and the cap to (0.42, 0.35, 0.26). Now the shaded face keeps light and dark courses (219/218)
   under a darker cap (217), and the lit face uses 220–223. The guard is `RampAllowlistTests`, which failed on M13's
   stone with 69% of a face off-ramp.
+- **D-2412 (2026-11-18): The capybara is a loaf, and the guard measures fill.** Remodelled as a short, high barrel
+  (radii 9.5 × 6.0 × 6.6, was 11 × 5.2 × 5.2) with a big blocky head held level (7.6-unit head block, flat
+  3.2 × 5.0 × 4.6 muzzle) on no visible neck, small round ears and short legs mostly under the body. The idle frame
+  stands 10 px, D-2001's target (M13: 9). Colour is a saturated reddish coat with a dark saddle. The legs, ears and nose
+  are near black, the belly is only a shade lighter (M10's pale belly streaked the flank like scales), exposure is
+  1.0 and `rampAllowlist` is `[8, 17]` (reddish brown plus a true dark brown). With ramp 8 alone, zoom 1 and 2 fell
+  to one tone group, because the ramp's darkest shade (luma 52) lifted the legs. At exposure 1.4 the lit flank went
+  peach. Guard (`SilhouetteTests`, `silhouette` in `capybara.sprite.json`): walk frame 0 of every adult view has
+  bbox height/width ≥ 0.80 and fills ≥ 0.60 of the bbox, and the idle frame stands 10 px. M13 per view was aspect
+  0.75/0.67/0.67/0.75 and fill 0.51/0.57/0.57/0.51, which fails. M14 is aspect 0.82–0.91 and fill 0.60–0.64. Juveniles
+  are not held to it: at 5–8 px a loaf and a lizard don't separate (the M13 pup filled 0.65 in d1).
