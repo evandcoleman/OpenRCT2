@@ -9,12 +9,16 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <openrct2/interface/ScreenCoords.hpp>
 #include <openrct2/world/Location.hpp>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace OpenRCT2::Ui::Windows::Showcase
 {
@@ -26,6 +30,45 @@ namespace OpenRCT2::Ui::Windows::Showcase
         virtual ~ITour() = default;
         virtual void tick() = 0;
     };
+
+    // A tile for an escaped animal east of `pen`: the nearest one at least kLooseClearance tiles from every enclosure
+    // in `enclosures` (the pen's own included), so the sim does not take it for a resident of a neighbouring pen.
+    // Searches east of the pen's last column, row by row around its second-to-last row; nullopt if none is free.
+    inline std::optional<TileCoordsXY> FindLooseTileEast(
+        const std::vector<TileCoordsXY>& pen, const std::vector<std::vector<TileCoordsXY>>& enclosures,
+        const std::function<bool(const TileCoordsXY&)>& isUsable)
+    {
+        constexpr int32_t kLooseClearance = 2;
+        constexpr int32_t kSearchColumns = 24;
+        constexpr int32_t kSearchRowSpread = 3;
+        if (pen.empty())
+            return std::nullopt;
+        const auto maxX = std::max_element(pen.begin(), pen.end(), [](const auto& a, const auto& b) { return a.x < b.x; })->x;
+        const auto maxY = std::max_element(pen.begin(), pen.end(), [](const auto& a, const auto& b) { return a.y < b.y; })->y;
+        const auto isClear = [&](const TileCoordsXY& tile) {
+            for (const auto& tiles : enclosures)
+            {
+                for (const auto& other : tiles)
+                {
+                    if (std::abs(other.x - tile.x) < kLooseClearance && std::abs(other.y - tile.y) < kLooseClearance)
+                        return false;
+                }
+            }
+            return isUsable(tile);
+        };
+        for (int32_t dx = 1; dx <= kSearchColumns; dx++)
+        {
+            for (int32_t dy = 0; dy <= 2 * kSearchRowSpread; dy++)
+            {
+                // Rows in the order 0, +1, -1, +2, -2 ... around maxY - 1.
+                const auto offset = (dy % 2 == 1) ? (dy + 1) / 2 : -(dy / 2);
+                const TileCoordsXY tile{ maxX + dx, maxY - 1 + offset };
+                if (isClear(tile))
+                    return tile;
+            }
+        }
+        return std::nullopt;
+    }
 
     void Log(const std::string& message);
     // Where a world position appears on the screen through the main view; nullopt without one.

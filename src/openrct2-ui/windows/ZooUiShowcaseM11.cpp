@@ -77,8 +77,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
         // An open window redraws every 16 ticks on its own, so a still taken on a state change waits for the redraw
         // the tour forces.
         constexpr uint32_t kShotDelayTicks = 2;
-        // The escapee is let out this far east of the pen, a row in from its gate side.
-        constexpr int32_t kLooseTilesEast = 3;
         // Windows stand at the right edge, clear of the scene.
         constexpr int32_t kWindowMargin = 8;
         constexpr int32_t kWindowTop = 40;
@@ -589,12 +587,19 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     violation("animal-escaped", "the escapee is gone");
                     return;
                 }
-                const auto maxIt = std::max_element(
-                    _penTiles.begin(), _penTiles.end(), [](const auto& a, const auto& b) { return a.x < b.x; });
-                const auto maxY = std::max_element(_penTiles.begin(), _penTiles.end(), [](const auto& a, const auto& b) {
-                                      return a.y < b.y;
-                                  })->y;
-                _loose = { maxIt->x + kLooseTilesEast, maxY - 1 };
+                std::vector<std::vector<TileCoordsXY>> allPens;
+                for (const auto& e : ZooStateNow().enclosures.all())
+                    allPens.push_back(e.tiles);
+                const auto looseTile = FindLooseTileEast(_penTiles, allPens, [](const TileCoordsXY& tile) {
+                    return MapIsLocationValid(tile.toCoordsXY().toTileCentre())
+                        && MapGetSurfaceElementAt(tile.toCoordsXY().toTileCentre()) != nullptr;
+                });
+                if (!looseTile.has_value())
+                {
+                    violation("animal-escaped", "no free tile east of the pen to let the animal out on");
+                    return;
+                }
+                _loose = *looseTile;
                 const auto centre = _loose.toCoordsXY().toTileCentre();
                 animal->moveTo({ centre, TileElementHeight(centre) });
                 animal->enclosure = Zoo::EnclosureId::GetNull();

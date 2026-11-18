@@ -84,7 +84,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kMaxGateFrames = 40;
         constexpr uint32_t kMaxGateTicks = 4000;
         constexpr uint32_t kMaxEscapeTicks = 16000;
-        constexpr int32_t kLooseTilesEast = 3;
         constexpr uint32_t kSceneTicks = 150;
         constexpr int32_t kWindowMargin = 8;
         constexpr int32_t kWindowTop = 40;
@@ -460,13 +459,20 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     finish();
                     return;
                 }
-                const auto maxX = std::max_element(_penTiles.begin(), _penTiles.end(), [](const auto& a, const auto& b) {
-                                      return a.x < b.x;
-                                  })->x;
-                const auto maxY = std::max_element(_penTiles.begin(), _penTiles.end(), [](const auto& a, const auto& b) {
-                                      return a.y < b.y;
-                                  })->y;
-                const TileCoordsXY loose{ maxX + kLooseTilesEast, maxY - 1 };
+                std::vector<std::vector<TileCoordsXY>> allPens;
+                for (const auto& e : ZooStateNow().enclosures.all())
+                    allPens.push_back(e.tiles);
+                const auto looseTile = FindLooseTileEast(_penTiles, allPens, [](const TileCoordsXY& tile) {
+                    return MapIsLocationValid(tile.toCoordsXY().toTileCentre())
+                        && MapGetSurfaceElementAt(tile.toCoordsXY().toTileCentre()) != nullptr;
+                });
+                if (!looseTile.has_value())
+                {
+                    violation("animal-escaped", "no free tile east of the pen to let the animal out on");
+                    finish();
+                    return;
+                }
+                const auto loose = *looseTile;
                 const auto centre = loose.toCoordsXY().toTileCentre();
                 animal->moveTo({ centre, TileElementHeight(centre) });
                 animal->enclosure = Zoo::EnclosureId::GetNull();
@@ -493,7 +499,14 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     {
                         if (!opened && ++_waitedTicks > kMaxEscapeTicks)
                         {
-                            violation(step, "the animal never reached this state");
+                            const auto tile = TileCoordsXY{ CoordsXY{ animal->x, animal->y } };
+                            violation(
+                                step,
+                                "the animal never reached this state: it is " + std::to_string(static_cast<int>(animal->state))
+                                    + " sub " + std::to_string(static_cast<int>(animal->subState)) + " at "
+                                    + std::to_string(tile.x) + "," + std::to_string(tile.y) + " home "
+                                    + std::to_string(animal->homeTile.x) + "," + std::to_string(animal->homeTile.y)
+                                    + " enclosure " + std::to_string(animal->enclosure.ToUnderlying()));
                             return true;
                         }
                         if (opened)
