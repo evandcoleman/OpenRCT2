@@ -10,10 +10,12 @@
 #include "CursorRepository.h"
 
 #include "CursorData.h"
+#include "ZooCursorData.h"
 
 #include <cmath>
 #include <openrct2/config/Config.h>
 #include <openrct2/interface/Cursors.h>
+#include <openrct2/opendata/OpenDataRuntime.h>
 #include <vector>
 
 using namespace OpenRCT2::Ui;
@@ -127,7 +129,7 @@ void CursorRepository::GenerateScaledCursorSetHolder(uint8_t scale)
                 case CursorID::handPoint:
                     return SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND);
                 default:
-                    return this->Create(getCursorData(cursorId), scale);
+                    return this->Create(selectCursorData(cursorId, OpenRCT2::OpenData::IsNoRCT2Mode()), scale);
             }
         };
         _scaledCursors.emplace(scale, cursorGenerator);

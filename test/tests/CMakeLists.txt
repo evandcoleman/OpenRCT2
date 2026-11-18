@@ -117,7 +117,11 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalCareTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/VetTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/RecaptureTests.cpp"
-   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooCareHarnessTests.cpp")
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooCareHarnessTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooCursorTests.cpp"
+   # The cursor tables are plain data with no SDL dependency (M15, D-2517).
+   "${CMAKE_CURRENT_SOURCE_DIR}/../../src/openrct2-ui/CursorData.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/../../src/openrct2-ui/ZooCursorData.cpp")
 
 add_executable(OpenRCT2Tests ${test_files})
 add_executable(OpenRCT2::OpenRCT2Tests ALIAS OpenRCT2Tests)

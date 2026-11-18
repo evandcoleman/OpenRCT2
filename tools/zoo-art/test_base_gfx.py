@@ -23,15 +23,24 @@ sys.path.insert(0, HERE)
 # OpenRCT2's own resources. Everything else (an RCT2 install, g1.dat, csg, OBJDATA, the cursor bitmaps) is refused.
 ALLOWED_READ_ROOTS = tuple(os.path.join(ROOT, p) for p in (
     "tools/zoo-art", "src/openrct2/SpriteIds.h", "src/openrct2/drawing/ImageImporter.h", "resources/palettes"))
-FORBIDDEN_TEXT = re.compile(r"(?i)g1\.dat|g2\.dat|csg1|cursordata|game_path|rct2_path|\bopen\([^)]*objdata")
-GENERATOR_SOURCES = [os.path.join(HERE, "make_base_gfx.py")] + sorted(glob.glob(os.path.join(HERE, "base_gfx", "*.py")))
+# CursorData.cpp holds the RCT2 cursor bitmaps; CursorData.h (the 32 x 32 layout the open cursors are written in) is
+# fine to name (D-2517).
+FORBIDDEN_TEXT = re.compile(r"(?i)g1\.dat|g2\.dat|csg1|\bcursordata\.cpp|game_path|rct2_path|\bopen\([^)]*objdata")
+GENERATOR_SOURCES = [os.path.join(HERE, n) for n in ("make_base_gfx.py", "make_cursors.py")] + sorted(
+    glob.glob(os.path.join(HERE, "base_gfx", "*.py")))
 
 
 def run_generator(out):
     """Imports make_base_gfx afresh and runs its main() into `out`; returns every path it opened for reading.
 
     Fresh imports: the palette and sprite tables are read at import time."""
-    for name in [n for n in sys.modules if n in ("make_base_gfx", "zoo_palette", "zoo_common") or n.startswith("base_gfx")]:
+    return record_reads(lambda: importlib.import_module("make_base_gfx").main(), ["make_base_gfx.py", "--out", out])
+
+
+def record_reads(run, argv):
+    """Runs `run()` with the generator modules imported afresh; returns every path opened for reading."""
+    for name in [n for n in sys.modules
+                 if n in ("make_base_gfx", "make_cursors", "zoo_palette", "zoo_common") or n.startswith("base_gfx")]:
         del sys.modules[name]
     reads = []
     real_open = builtins.open
@@ -42,9 +51,8 @@ def run_generator(out):
         return real_open(path, mode, *args, **kwargs)
 
     with mock.patch.object(builtins, "open", recording_open), mock.patch.object(io, "open", recording_open), \
-            mock.patch.object(sys, "argv", ["make_base_gfx.py", "--out", out]), \
-            mock.patch("sys.stdout", new_callable=io.StringIO):
-        importlib.import_module("make_base_gfx").main()
+            mock.patch.object(sys, "argv", argv), mock.patch("sys.stdout", new_callable=io.StringIO):
+        run()
     return reads
 
 

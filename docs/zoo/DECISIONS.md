@@ -2235,3 +2235,13 @@ recommended choice; D-2506 onward are the implementer's.
   inside 8 px and 9 rows, inline sprites under the 32 x 32 text limit. It also checks that every face and order
   icon is distinct. SPR_SCROLLING_TEXT_DEFAULT (1574), the zoomed-out stand-in for banner text, is intentionally
   blank.
+- **D-2517 (2026-11-18): Open cursors as generated C++.** The 28 CursorIDs are drawn procedurally
+  (`tools/zoo-art/base_gfx/cursors.py`: black silhouettes, white details, a 1 px white outline) and written by
+  `make_cursors.py` to `src/openrct2-ui/ZooCursorData.cpp` in the upstream 32 x 32 `CursorData` layout.
+  `CursorRepository` asks `selectCursorData(id, OpenData::IsNoRCT2Mode())`, so open mode never builds an RCT2 bitmap;
+  arrow and handPoint stay SDL system cursors in both modes, as upstream. Tool cursors share one pointer whose tip is
+  the hotspot. `test_cursors.py` (failed first) checks enum order, ink inside the mask, the hotspot on the mask, no
+  ink on the border, distinct drawings, reads limited to the generator's own sources, and that the C++ is current;
+  `ZooCursorTests` checks the selector in both modes and that no open cursor equals an upstream one. The provenance
+  pattern now forbids `CursorData.cpp` (the bitmaps) rather than any mention of `CursorData`, so the generator can
+  name the layout header; `make_cursors.py` joined the scanned sources.
