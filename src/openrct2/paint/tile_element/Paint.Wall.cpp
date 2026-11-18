@@ -62,6 +62,13 @@ static void PaintWallDoor(
     }
 }
 
+static OpenRCT2::WallDoorFrameProvider _doorFrameProvider = nullptr;
+
+void OpenRCT2::SetWallDoorFrameProvider(WallDoorFrameProvider provider)
+{
+    _doorFrameProvider = provider;
+}
+
 static void PaintWallDoor(
     PaintSession& session, const WallSceneryEntry& wallEntry, const WallElement& wallElement, ImageId imageTemplate,
     Direction direction, int32_t height)
@@ -74,6 +81,13 @@ static void PaintWallDoor(
     // Add the direction as well
     if (wallElement.animationIsBackwards())
         animationFrame |= (1 << 4);
+
+    // Zoo fork: a module's door swing replaces the saved frame (always a forward frame, below bit 4).
+    if (_doorFrameProvider != nullptr)
+    {
+        if (const auto frame = _doorFrameProvider(session.MapPosition, static_cast<uint8_t>(direction & 3)); frame.has_value())
+            animationFrame = *frame;
+    }
 
     auto imageId = wallEntry.image + DirectionToDoorImageOffset[direction & 3][animationFrame];
     switch (direction)

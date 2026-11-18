@@ -17,6 +17,7 @@
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectFactory.h"
 #include "../object/ObjectManager.h"
+#include "../paint/tile_element/Paint.Wall.h"
 #include "../scenario/Scenario.h"
 #include "../scripting/ScriptEntityBindings.h"
 #include "ZooPark.h"
@@ -32,6 +33,7 @@
 #include "entity/AnimalEntityType.h"
 #include "entity/Dung.h"
 #include "object/AnimalObject.h"
+#include "presentation/GateDoor.h"
 #include "guest/GuestFear.h"
 #include "lifecycle/AnimalLifecycle.h"
 #include "park/ZooParkChunk.h"
@@ -172,6 +174,9 @@ namespace OpenRCT2::Zoo
             GetZooState(gameState).enclosuresDirty = true;
         })
     {
+        // The pen gate's door swing is painted from the live positions of whoever crosses it (M13, D-2302). The seam
+        // is process-wide, like the staff-type table, and this is the only module that sets it.
+        SetWallDoorFrameProvider(GateDoor::PaintFrame);
     }
 
     void ZooModule::onTick(GameState_t& gameState)
