@@ -613,8 +613,11 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - The MSBuild project lists match CMake (scripted check).
   - The packaged app launches clean on both architectures.
 
-### M17 — Playtest fixes (in progress, 2026-11-18)
-- **Status:** in progress. Decisions from D-2701; plan `docs/plans/2026-11-18-zoo-m17.md`.
+### M17 — Playtest fixes (implemented, 2026-11-18; awaiting review)
+- **Status:** implemented, awaiting code review. Decisions D-2701..D-2714; plan `docs/plans/2026-11-18-zoo-m17.md`.
+  Gate: `Zoo*`, `*Zoo*` and `ReplayTests*` green (709), the `*Long.*` balance gate green, check_import and the
+  MSBuild sync clean. `kChecksumAtLoad` unchanged; the 500-tick pin, the m1 golden, the starter parks and the title
+  sequence re-recorded in step 9. Captures come from `ZOO_UI_SHOWCASE_TOUR=m17` in both graphics modes.
 - **Scope:**
   - Animal motion: a gait per behaviour state (amble, walk, run), a walk cycle driven by distance so feet don't
     slide, and calmer wandering with short hops, pauses and grazing.
