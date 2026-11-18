@@ -7,6 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include <algorithm>
 #include <cassert>
 #include <iterator>
 #include <limits>
@@ -28,6 +29,7 @@
 #include <openrct2/drawing/Text.h>
 #include <openrct2/localisation/Formatter.h>
 #include <openrct2/localisation/LocalisationService.h>
+#include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/management/Research.h>
 #include <openrct2/object/ObjectLimits.h>
 #include <openrct2/object/ObjectManager.h>
@@ -304,12 +306,72 @@ namespace OpenRCT2::Ui::Windows
             _currentTab = tab;
         }
 
-        // A park that hides rides offers only the shop and research tabs (D-1803).
+        // The tab a ride type is listed under: its own category, or the one a module files it as (the zoo lists its
+        // junior coaster and boat hire under Family rides, D-2802).
+        static int32_t TabOf(ride_type_t rideType)
+        {
+            const auto& descriptor = GetRideTypeDescriptor(rideType);
+            if (descriptor.Category == RideCategory::none)
+                return -1;
+            const auto category = descriptor.GetResearchCategory();
+            const auto item = ResearchItem(Research::EntryType::ride, kObjectEntryIndexNull, rideType, category, 0);
+            return EnumValue(Sim::EffectiveResearchCategory(getGameState(), item));
+        }
+
+        // Whether the build menu offers this ride object: invented (or research ignored) and allowed in this park.
+        static bool IsRideEntryOffered(ride_type_t rideType, ObjectEntryIndex rideEntryIndex)
+        {
+            const auto& gameState = getGameState();
+            return (RideEntryIsInvented(rideEntryIndex) || gameState.cheats.ignoreResearchStatus)
+                && Sim::IsRideTypeAllowed(gameState, rideType, rideEntryIndex);
+        }
+
+        static bool TabHasRides(NewRideTabId tab)
+        {
+            auto& objManager = GetContext()->GetObjectManager();
+            return std::any_of(std::begin(RideTypeViewOrder), std::end(RideTypeViewOrder), [&](ride_type_t rideType) {
+                if (rideType == kRideTypeNull || TabOf(rideType) != tab)
+                    return false;
+                const auto& entries = objManager.GetAllRideEntries(rideType);
+                return std::any_of(entries.begin(), entries.end(), [rideType](ObjectEntryIndex entry) {
+                    return IsRideEntryOffered(rideType, entry);
+                });
+            });
+        }
+
+        // A park that hides rides folds its coaster, thrill and water tabs away and hides any tab with nothing to
+        // build (D-1803, D-2801); the research tab always shows.
         static bool IsTabShown(NewRideTabId tab)
         {
             static_assert(static_cast<int32_t>(SHOP_TAB) == static_cast<int32_t>(ResearchCategory::shop));
-            return tab >= RESEARCH_TAB
-                || Sim::IsResearchCategoryShown(static_cast<ResearchCategory>(tab), Sim::RidesHidden(getGameState()));
+            if (tab >= RESEARCH_TAB)
+                return true;
+            const bool ridesHidden = Sim::RidesHidden(getGameState());
+            if (!ridesHidden)
+                return true;
+            return Sim::IsResearchCategoryShown(static_cast<ResearchCategory>(tab), ridesHidden) && TabHasRides(tab);
+        }
+
+        static NewRideTabId FirstShownTab()
+        {
+            for (auto tab = TRANSPORT_TAB; tab < RESEARCH_TAB; tab = static_cast<NewRideTabId>(tab + 1))
+            {
+                if (IsTabShown(tab))
+                    return tab;
+            }
+            return RESEARCH_TAB;
+        }
+
+        // The window title: the zoo's label for its tabs (D-2802), else upstream's.
+        static StringId TabTitle(NewRideTabId tab)
+        {
+            if (tab < RESEARCH_TAB)
+            {
+                const auto label = Sim::ModuleResearchCategoryLabel(getGameState(), static_cast<ResearchCategory>(tab));
+                if (label != kStringIdNone)
+                    return label;
+            }
+            return RideTitles[tab];
         }
 
         static void ResetTabScrolls()
@@ -333,7 +395,7 @@ namespace OpenRCT2::Ui::Windows
             RefreshWidgetSizing();
 
             if (!IsTabShown(_currentTab))
-                _currentTab = SHOP_TAB;
+                _currentTab = IsTabShown(SHOP_TAB) ? SHOP_TAB : FirstShownTab();
             if (_currentTab < RESEARCH_TAB)
             {
                 setPage(_currentTab);
@@ -419,7 +481,7 @@ namespace OpenRCT2::Ui::Windows
 
             setWidgetPressed(WIDX_GROUP_BY_TRACK_TYPE, !Config::Get().interface.listRideVehiclesSeparately);
 
-            widgets[WIDX_TITLE].text = RideTitles[_currentTab];
+            widgets[WIDX_TITLE].text = TabTitle(_currentTab);
             widgets[WIDX_FILTER_TEXT_BOX].string = _filter.data();
 
             widgets[WIDX_TAB_7].setHidden(gLegacyScene == LegacyScene::trackDesigner);
@@ -708,7 +770,7 @@ namespace OpenRCT2::Ui::Windows
                 if (rideType == kRideTypeNull)
                     continue;
 
-                if (EnumValue(GetRideTypeDescriptor(rideType).Category) != currentCategory)
+                if (TabOf(rideType) != currentCategory)
                     continue;
 
                 nextListItem = IterateOverRideType(rideType, nextListItem, listEnd);
@@ -730,8 +792,8 @@ namespace OpenRCT2::Ui::Windows
             auto& rideEntries = objManager.GetAllRideEntries(rideType);
             for (auto rideEntryIndex : rideEntries)
             {
-                // Skip if vehicle type is not invented yet
-                if (!RideEntryIsInvented(rideEntryIndex) && !getGameState().cheats.ignoreResearchStatus)
+                // Skip if vehicle type is not invented yet, or the park may not build it (D-2801)
+                if (!IsRideEntryOffered(rideType, rideEntryIndex))
                     continue;
 
                 // Ride entries
