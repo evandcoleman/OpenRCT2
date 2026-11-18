@@ -2305,3 +2305,18 @@ recommended choice; D-2506 onward are the implementer's.
   (1) the m8 audit's load rows carry no context (the object loader copies images before any screenshot), so they are
   counted but never attributed to a zoo walk; (2) `ALLOWED_READ_ROOTS` in test_base_gfx.py admits whole engine source
   folders, broader than the few headers the generator reads; a stray read inside them would pass the provenance test.
+
+- **D-2601 (2026-11-18): The MSBuild projects are gated by a script, not a build.** M16 step 1. MSBuild cannot run here,
+  so `tools/zoo/check_msbuild_sync.py` (unit tests `tools/zoo/test_check_msbuild_sync.py`, which also run it on the real
+  tree) is the acceptance gate. It compares what CMake builds against what each `.vcxproj` lists: the three
+  `GLOB_RECURSE` targets (libopenrct2, openrct2-ui, openrct2-cli: every `.cpp`/`.h`/`.hpp` under the folder) and the
+  explicit `test_files` list of `test/tests/CMakeLists.txt` (which reaches into `src/openrct2-ui` for the cursor data).
+  It also requires `tests.vcxproj` to define every `ZOO_*=` macro the CMake tests set. On HEAD it failed with 166 files
+  missing from `libopenrct2.vcxproj` (131 under `zoo/`, 4 `opendata/`, the rest fork files elsewhere), 17 from
+  `libopenrct2ui.vcxproj`, 84 from `tests.vcxproj`, and both test macros; all 267 entries and the two macros
+  (`ZOO_SOURCE_DATA_DIR`, `ZOO_TEST_DATA_DIR`, forward-slash paths from `$(SolutionDir)`) are now in. Upstream keeps
+  no `.filters` files, so there are none to update. Upstream's own gaps are named in the script, not fixed: 17 headers
+  `libopenrct2.vcxproj` never listed, plus `Http.Android.cpp` and `Platform.Emscripten.cpp` (no Windows build compiles
+  them); stale entries are printed as notes. Run it with `python3 tools/zoo/check_msbuild_sync.py`. — alternatives:
+  hand-editing without a check (the drift this milestone fixes); a CI workflow (the brief forbids new ones); generating
+  the projects from CMake (a different build system for Windows than upstream's).

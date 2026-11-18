@@ -106,6 +106,10 @@
     <ClInclude Include="UiStringIds.h" />
     <ClInclude Include="WindowManager.h" />
     <ClInclude Include="windows\Windows.h" />
+    <ClInclude Include="windows\ZooUiShowcaseTour.h" />
+    <ClInclude Include="windows\ZooWindows.h" />
+    <ClInclude Include="zoo\ZooUiStringIds.h" />
+    <ClInclude Include="ZooCursorData.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="audio\AudioChannel.cpp" />
@@ -248,6 +252,19 @@
     <ClCompile Include="windows\ViewClipping.cpp" />
     <ClCompile Include="windows\Viewport.cpp" />
     <ClCompile Include="windows\Water.cpp" />
+    <ClCompile Include="windows\ZooAnimal.cpp" />
+    <ClCompile Include="windows\ZooAnimalPlace.cpp" />
+    <ClCompile Include="windows\ZooEnclosure.cpp" />
+    <ClCompile Include="windows\ZooUiShowcase.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM10.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM11.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM12.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM13.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM14.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM15.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM8.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM9.cpp" />
+    <ClCompile Include="ZooCursorData.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\openrct2-deps\openrct2-deps.vcxproj">

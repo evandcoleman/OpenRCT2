@@ -56,9 +56,14 @@
     <LibraryPath Condition="'$(Configuration)'=='Debug'">$(SolutionDir)lib\$(Platform)\debug\lib;$(LibraryPath)</LibraryPath>
     <LibraryPath Condition="'$(Configuration)'!='Debug'">$(SolutionDir)lib\$(Platform)\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- Zoo fork: the zoo tests read committed data straight from the source tree (CMake: ZOO_SOURCE_DATA_DIR, ZOO_TEST_DATA_DIR). Forward slashes keep the C string literals valid. -->
+    <ZooSolutionDirSlashes>$([System.String]::Copy('$(SolutionDir)').Replace('\','/'))</ZooSolutionDirSlashes>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <PreprocessorDefinitions>GTEST_LANG_CXX11;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>ZOO_SOURCE_DATA_DIR="$(ZooSolutionDirSlashes)data/zoo";ZOO_TEST_DATA_DIR="$(ZooSolutionDirSlashes)test/tests/testdata/zoo";%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeader Condition="'$(UsePCH)'=='true'">Use</PrecompiledHeader>
       <PrecompiledHeaderFile Condition="'$(UsePCH)'=='true'">tests_pch.h</PrecompiledHeaderFile>
       <ForcedIncludeFiles Condition="'$(UsePCH)'=='true'">tests_pch.h</ForcedIncludeFiles>
@@ -80,8 +85,14 @@
     <ClInclude Include="helpers\StringHelpers.hpp" />
     <ClInclude Include="TestData.h" />
     <ClInclude Include="tests_pch.h" />
+    <ClInclude Include="zoo\FakeEnclosureMapView.h" />
+    <ClInclude Include="zoo\ZooAnimalFixture.h" />
+    <ClInclude Include="zoo\ZooTestData.h" />
+    <ClInclude Include="zoo\ZooTestFixture.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\src\openrct2-ui\CursorData.cpp" />
+    <ClCompile Include="..\..\src\openrct2-ui\ZooCursorData.cpp" />
     <ClCompile Include="BitSetTests.cpp" />
     <ClCompile Include="CircularBuffer.cpp" />
     <ClCompile Include="CLITests.cpp" />
@@ -101,6 +112,7 @@
     <ClCompile Include="Pathfinding.cpp" />
     <ClCompile Include="RideRatings.cpp" />
     <ClCompile Include="EntityImportTests.cpp" />
+    <ClCompile Include="Platform.cpp" />
     <ClCompile Include="S6ImportExportTests.cpp" />
     <ClCompile Include="SawyerCodingTest.cpp" />
     <ClCompile Include="ScenarioPatcherTests.cpp" />
@@ -114,6 +126,83 @@
     <ClCompile Include="TileElements.cpp" />
     <ClCompile Include="TileElementsView.cpp" />
     <ClCompile Include="WidgetStateTests.cpp" />
+    <ClCompile Include="zoo\AnimalCareTests.cpp" />
+    <ClCompile Include="zoo\AnimalFoodTests.cpp" />
+    <ClCompile Include="zoo\AnimalLifeSummaryTests.cpp" />
+    <ClCompile Include="zoo\AnimalNeedsTests.cpp" />
+    <ClCompile Include="zoo\AnimalObjectTests.cpp" />
+    <ClCompile Include="zoo\AnimalPlaceActionTests.cpp" />
+    <ClCompile Include="zoo\AnimalResearchTests.cpp" />
+    <ClCompile Include="zoo\AnimalRouteTests.cpp" />
+    <ClCompile Include="zoo\AnimalTests.cpp" />
+    <ClCompile Include="zoo\AnimalWindowLinesTests.cpp" />
+    <ClCompile Include="zoo\AwardSeamTests.cpp" />
+    <ClCompile Include="zoo\BarrierStrengthTests.cpp" />
+    <ClCompile Include="zoo\BaseGraphicsTests.cpp" />
+    <ClCompile Include="zoo\BreedingTests.cpp" />
+    <ClCompile Include="zoo\CareRulesTests.cpp" />
+    <ClCompile Include="zoo\CoreSeamTests.cpp" />
+    <ClCompile Include="zoo\DonationTests.cpp" />
+    <ClCompile Include="zoo\DungTests.cpp" />
+    <ClCompile Include="zoo\EnclosureChoiceTests.cpp" />
+    <ClCompile Include="zoo\EnclosureDetectorTests.cpp" />
+    <ClCompile Include="zoo\EnclosureRegistryTests.cpp" />
+    <ClCompile Include="zoo\EnclosureSummaryTests.cpp" />
+    <ClCompile Include="zoo\EscapeTerrainTests.cpp" />
+    <ClCompile Include="zoo\GateDoorTests.cpp" />
+    <ClCompile Include="zoo\GateTests.cpp" />
+    <ClCompile Include="zoo\GuestViewingTests.cpp" />
+    <ClCompile Include="zoo\HabitatScoreTests.cpp" />
+    <ClCompile Include="zoo\KeeperRefillTests.cpp" />
+    <ClCompile Include="zoo\KeeperTendingTests.cpp" />
+    <ClCompile Include="zoo\LifecycleRulesTests.cpp" />
+    <ClCompile Include="zoo\LifecycleTests.cpp" />
+    <ClCompile Include="zoo\ObjectiveSeamTests.cpp" />
+    <ClCompile Include="zoo\PlacementCheckTests.cpp" />
+    <ClCompile Include="zoo\RecaptureTests.cpp" />
+    <ClCompile Include="zoo\ResearchSeamTests.cpp" />
+    <ClCompile Include="zoo\RideChoiceTests.cpp" />
+    <ClCompile Include="zoo\ScriptedParkBuilderTests.cpp" />
+    <ClCompile Include="zoo\SimModuleTests.cpp" />
+    <ClCompile Include="zoo\SlopedFenceTests.cpp" />
+    <ClCompile Include="zoo\SpeciesCompatibilityTests.cpp" />
+    <ClCompile Include="zoo\SpriteAuditTests.cpp" />
+    <ClCompile Include="zoo\StaffTaskTextTests.cpp" />
+    <ClCompile Include="zoo\TradeTests.cpp" />
+    <ClCompile Include="zoo\VetTests.cpp" />
+    <ClCompile Include="zoo\WaterSupplyTests.cpp" />
+    <ClCompile Include="zoo\WelfareTests.cpp" />
+    <ClCompile Include="zoo\ZooAnimalFixture.cpp" />
+    <ClCompile Include="zoo\ZooAttractionRatingTests.cpp" />
+    <ClCompile Include="zoo\ZooAwardTests.cpp" />
+    <ClCompile Include="zoo\ZooCareHarnessTests.cpp" />
+    <ClCompile Include="zoo\ZooChoiceHarnessTests.cpp" />
+    <ClCompile Include="zoo\ZooCursorTests.cpp" />
+    <ClCompile Include="zoo\ZooEditorObjectiveTests.cpp" />
+    <ClCompile Include="zoo\ZooEditorResearchTests.cpp" />
+    <ClCompile Include="zoo\ZooFenceLookTests.cpp" />
+    <ClCompile Include="zoo\ZooFontTests.cpp" />
+    <ClCompile Include="zoo\ZooFormatPinTests.cpp" />
+    <ClCompile Include="zoo\ZookeeperTests.cpp" />
+    <ClCompile Include="zoo\ZooLegacyImportTests.cpp" />
+    <ClCompile Include="zoo\ZooLifecycleHarnessTests.cpp" />
+    <ClCompile Include="zoo\ZooMultiplayerTests.cpp" />
+    <ClCompile Include="zoo\ZooObjectiveTests.cpp" />
+    <ClCompile Include="zoo\ZooParkChunks.cpp" />
+    <ClCompile Include="zoo\ZooParkFileTests.cpp" />
+    <ClCompile Include="zoo\ZooRideGateTests.cpp" />
+    <ClCompile Include="zoo\ZooRidesOffTests.cpp" />
+    <ClCompile Include="zoo\ZooScenarioBalanceTests.cpp" />
+    <ClCompile Include="zoo\ZooSimPlayerTests.cpp" />
+    <ClCompile Include="zoo\ZooSimTests.cpp" />
+    <ClCompile Include="zoo\ZooSpeciesScenarioTests.cpp" />
+    <ClCompile Include="zoo\ZooSpriteAnchorTests.cpp" />
+    <ClCompile Include="zoo\ZooSpriteRemapTests.cpp" />
+    <ClCompile Include="zoo\ZooStarterScenarioTests.cpp" />
+    <ClCompile Include="zoo\ZooTestFixture.cpp" />
+    <ClCompile Include="zoo\ZooTitleTests.cpp" />
+    <ClCompile Include="zoo\ZooUpstreamParityTests.cpp" />
+    <ClCompile Include="ZooHeadlessTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="testdata\sprites\badManifest.json" />
