@@ -234,14 +234,27 @@ namespace OpenRCT2::Zoo
             return std::clamp(points, -Sim::kMaxModuleRatingPoints, Sim::kMaxModuleRatingPoints);
         }
 
+        // Per mille towards the scenario's zoo objective from the animals now; nullopt for any other objective.
+        std::optional<uint32_t> ObjectiveProgressNow(const GameState_t& gameState)
+        {
+            const auto spec = ZooObjectiveFromObjective(gameState.scenarioOptions.objective);
+            if (!spec)
+                return std::nullopt;
+            return ZooObjectiveProgress(*spec, CollectZooObjectiveFacts(gameState));
+        }
+
         ZooSimObjective CaptureObjective(const GameState_t& gameState)
         {
+            constexpr uint32_t kMet = 1000;
             const auto& objective = gameState.scenarioOptions.objective;
             ZooSimObjective out;
             out.type = static_cast<uint8_t>(objective.Type);
             if (const auto spec = ZooObjectiveFromObjective(objective))
                 out.kind = std::string(ZooObjectiveKindName(spec->kind));
             out.status = std::string(ZooSimObjectiveStatus(gameState));
+            out.progress = ObjectiveProgressNow(gameState);
+            if (out.progress && out.status == "success")
+                out.progress = kMet;
             return out;
         }
 
@@ -387,6 +400,7 @@ namespace OpenRCT2::Zoo
                                 totals.deaths,
                                 ill,
                                 injured,
-                                CountEmptyTroughs(GetZooState(gameState).troughLevels) };
+                                CountEmptyTroughs(GetZooState(gameState).troughLevels),
+                                ObjectiveProgressNow(gameState) };
     }
 } // namespace OpenRCT2::Zoo

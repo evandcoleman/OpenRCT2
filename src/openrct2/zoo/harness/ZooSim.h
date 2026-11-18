@@ -35,7 +35,9 @@ namespace OpenRCT2::Zoo
     /**
      * One move of a scripted player (D-1711). Steps run in order at day boundaries (the start of the
      * run included), each once; a step waits until `ready` holds, and later steps wait for it. `act`
-     * plays through a builder attached to the running park (game actions, as a player would).
+     * plays through a builder attached to the running park (game actions, as a player would). A step
+     * that `repeats` (M12) plays on every day it is ready, at most once a day, and holds the steps after
+     * it back for good.
      */
     struct PlayerStep
     {
@@ -43,10 +45,20 @@ namespace OpenRCT2::Zoo
         // Null means ready at once.
         std::function<bool(const GameState_t&)> ready;
         std::function<void(ScriptedParkBuilder&)> act;
+        bool repeats{};
     };
     using ScenarioPlayer = std::vector<PlayerStep>;
-    // The player for the park just loaded or built (`--set player=1`); nullopt when it has none.
-    using PlayerLookup = std::function<std::optional<ScenarioPlayer>(const GameState_t&)>;
+
+    // M12 (D-2202): who plays a scenario (`--set player=0|1|2`). Do-nothing plays no step at all; competent is the
+    // scenario's own player (player=1, as in M7); medium is the generic restock-and-vet player.
+    enum class PlayerStrategy : uint8_t
+    {
+        doNothing = 0,
+        competent = 1,
+        medium = 2,
+    };
+    // The player for the park just loaded or built; nullopt when it has none for that strategy.
+    using PlayerLookup = std::function<std::optional<ScenarioPlayer>(const GameState_t&, PlayerStrategy)>;
 
     // A player step that ran, and the run day it ran on (0: before the first day).
     struct ZooSimPlayerStepRun
@@ -65,7 +77,7 @@ namespace OpenRCT2::Zoo
         std::string source;
         // Load the .park as a scenario (ScenarioBegin runs: objective, cash and research start afresh).
         bool asScenario{};
-        // Steps to play; when empty, `player=1` asks playerLookup for the park's own player.
+        // Steps to play; when empty, `player=1` or `player=2` asks playerLookup for the park's own player.
         ScenarioPlayer player;
         PlayerLookup playerLookup;
         uint32_t days{ 30 };

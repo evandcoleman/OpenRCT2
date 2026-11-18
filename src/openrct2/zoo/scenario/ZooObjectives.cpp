@@ -25,6 +25,15 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kMaxKind = static_cast<uint8_t>(ZooObjectiveKind::avgWelfareBy);
         constexpr uint32_t kMaxWelfare = 255;
         constexpr uint32_t kPercent = 100;
+        constexpr uint64_t kPerMille = 1000;
+
+        // value / target per mille, capped; a target of 0 is met at once.
+        uint32_t PerMille(uint64_t value, uint64_t target)
+        {
+            if (target == 0)
+                return static_cast<uint32_t>(kPerMille);
+            return static_cast<uint32_t>(std::min(kPerMille, value * kPerMille / target));
+        }
     } // namespace
 
     std::string_view ZooObjectiveKindName(ZooObjectiveKind kind)
@@ -97,6 +106,28 @@ namespace OpenRCT2::Zoo
             case ZooObjectiveKind::none:
             default:
                 return false;
+        }
+    }
+
+    uint32_t ZooObjectiveProgress(const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts)
+    {
+        switch (spec.kind)
+        {
+            case ZooObjectiveKind::animalsBy:
+                return PerMille(facts.housedAnimals, spec.target);
+            case ZooObjectiveKind::speciesCount:
+                return PerMille(facts.speciesHoused, spec.target);
+            case ZooObjectiveKind::avgWelfareBy:
+            {
+                if (facts.animals == 0)
+                    return 0;
+                // mean / welfare = welfareSum / (welfare * animals)
+                const auto welfare = PerMille(facts.welfareSum, uint64_t{ spec.welfare } * facts.animals);
+                return std::min(PerMille(facts.housedAnimals, spec.target), welfare);
+            }
+            case ZooObjectiveKind::none:
+            default:
+                return 0;
         }
     }
 

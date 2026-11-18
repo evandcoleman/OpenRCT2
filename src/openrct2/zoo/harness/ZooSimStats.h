@@ -114,6 +114,8 @@ namespace OpenRCT2::Zoo
         std::optional<std::string> kind;      // zoo objectives only (ZooObjectiveKindName)
         std::string status{ "undecided" };    // undecided, success or failure
         std::optional<uint32_t> completedDay; // run day on which it was decided; set by RunZooSim
+        // M12 (D-2202): per mille towards a zoo objective (1000 once it succeeded); nullopt for any other objective.
+        std::optional<uint32_t> progress;
     };
 
     struct ZooSimAwardRow
@@ -190,6 +192,8 @@ namespace OpenRCT2::Zoo
         uint32_t ill{};
         uint32_t injured{};
         uint32_t emptyTroughs{};
+        // M12 (D-2202): per mille towards a zoo objective from today's animals; nullopt for any other objective.
+        std::optional<uint32_t> objectiveProgress;
     };
 
     // Rounds to 2 decimal places, the precision the stats JSON promises.

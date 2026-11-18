@@ -46,6 +46,7 @@ namespace OpenRCT2::Zoo
         uint8_t researchFunding; // RESEARCH_FUNDING_*
         // The scenario's own pens, staff and animals' condition, on the shared spine park.
         void (*build)(ScriptedParkBuilder& builder);
+        // The competent player (`player=1`); the medium one is MediumPlayer for every scenario.
         ScenarioPlayer (*player)();
     };
 
@@ -54,8 +55,8 @@ namespace OpenRCT2::Zoo
     const StarterScenario* FindStarterScenario(std::string_view id);
     // The starter scenario a loaded park was made from, by its scenario name; nullptr for any other park.
     const StarterScenario* FindStarterScenarioFor(const GameState_t& gameState);
-    // A PlayerLookup (zoo-sim `player=1`).
-    std::optional<ScenarioPlayer> FindStarterScenarioPlayer(const GameState_t& gameState);
+    // A PlayerLookup (zoo-sim `player=1|2`): the scenario's own competent player, or the generic medium one (D-2202).
+    std::optional<ScenarioPlayer> FindStarterScenarioPlayer(const GameState_t& gameState, PlayerStrategy strategy);
 
     // Builds the scenario into the game state, seeded so the result is always the same.
     ScriptedParkResult BuildStarterScenario(GameState_t& gameState, IContext& context, const StarterScenario& scenario);

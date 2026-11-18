@@ -76,6 +76,10 @@ namespace OpenRCT2::Zoo
 
     [[nodiscard]] bool IsZooObjectiveMet(const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts);
 
+    // M12 (D-2202): how far `facts` are towards the objective, per mille, capped at 1000; 0 for none. Kinds with two
+    // conditions take the lower part (avgWelfareBy: housed animals against the target, mean welfare against the bar).
+    [[nodiscard]] uint32_t ZooObjectiveProgress(const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts);
+
     // Pure: no state, no RNG.
     [[nodiscard]] Scenario::ObjectiveStatus EvaluateZooObjective(
         const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts, uint32_t monthsElapsed, bool allowEarlyCompletion);

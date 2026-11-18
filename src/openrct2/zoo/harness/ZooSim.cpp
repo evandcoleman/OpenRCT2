@@ -44,7 +44,7 @@ namespace OpenRCT2::Zoo
             ScenarioOptions scenario;
             std::optional<uint32_t> viewAttemptChance;
             std::optional<bool> viewGoals;
-            bool player{};
+            PlayerStrategy player{ PlayerStrategy::doNothing };
             std::optional<bool> earlyCompletion;
             bool breeding{ true }; // false holds every pen's breeding switch off for the whole run
             std::optional<bool> care; // M11: false skips the daily care pass for the run (D-2119)
@@ -183,14 +183,17 @@ namespace OpenRCT2::Zoo
                 out.viewGoals = n.value_or(1) == 1;
                 return n ? "" : "goals must be 0 or 1";
             }
-            if (key == "player" || key == "earlyCompletion")
+            if (key == "player")
+            {
+                const auto n = ParseNumber<uint8_t>(value, static_cast<uint8_t>(PlayerStrategy::medium));
+                out.player = static_cast<PlayerStrategy>(n.value_or(0));
+                return n ? "" : "player must be 0 (do nothing), 1 (competent) or 2 (medium)";
+            }
+            if (key == "earlyCompletion")
             {
                 const auto n = ParseNumber<uint32_t>(value, 1);
-                if (key == "player")
-                    out.player = n.value_or(0) == 1;
-                else
-                    out.earlyCompletion = n.value_or(0) == 1;
-                return n ? "" : std::string(key) + " must be 0 or 1";
+                out.earlyCompletion = n.value_or(0) == 1;
+                return n ? "" : "earlyCompletion must be 0 or 1";
             }
             if (key == "viewAttemptChance")
             {
@@ -351,17 +354,17 @@ namespace OpenRCT2::Zoo
             bool _previous;
         };
 
-        // The steps to play: the config's own, else the park's player when `player=1` asks for it.
+        // The steps to play: the config's own, else the park's player for the strategy `player=1|2` asks for.
         std::optional<ScenarioPlayer> ResolvePlayer(
-            const ZooSimConfig& config, bool wanted, const GameState_t& gameState, std::string& error)
+            const ZooSimConfig& config, PlayerStrategy strategy, const GameState_t& gameState, std::string& error)
         {
             if (!config.player.empty())
                 return config.player;
-            if (!wanted)
+            if (strategy == PlayerStrategy::doNothing)
                 return ScenarioPlayer{};
-            auto found = config.playerLookup ? config.playerLookup(gameState) : std::nullopt;
+            auto found = config.playerLookup ? config.playerLookup(gameState, strategy) : std::nullopt;
             if (!found)
-                error = "player=1: no scripted player for " + config.source;
+                error = "player=" + std::to_string(static_cast<int>(strategy)) + ": no scripted player for " + config.source;
             return found;
         }
 
@@ -381,6 +384,8 @@ namespace OpenRCT2::Zoo
                 if (const auto played = builder.finish(); !played.success)
                     return "player step '" + step.name + "' failed on day " + std::to_string(day) + ": " + played.error;
                 runs.push_back({ step.name, day });
+                if (step.repeats)
+                    break; // again on a later day; the steps after it never play
             }
             return {};
         }
@@ -449,7 +454,7 @@ namespace OpenRCT2::Zoo
             { "care", "0 skips the daily care pass (no illness or injury) for the whole run (default 1)" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
             { "goals", "0: guests never choose a pen to visit and see pens only by chance (default 1)" },
-            { "player", "1 plays the park's scripted player (starter scenarios)" },
+            { "player", "starter scenarios: 0 does nothing (default), 1 plays the competent player, 2 the medium one" },
             { "earlyCompletion", "1 decides the objective as soon as it is met (the game option)" },
         };
         return keys;
@@ -676,7 +681,8 @@ namespace OpenRCT2::Zoo
                               { "deaths", d.deaths },
                               { "ill", d.ill },
                               { "injured", d.injured },
-                              { "emptyTroughs", d.emptyTroughs } });
+                              { "emptyTroughs", d.emptyTroughs },
+                              { "objectiveProgress", OptionalToJson(d.objectiveProgress) } });
         }
         const auto& m = result.meta;
         return json_t{
@@ -700,7 +706,8 @@ namespace OpenRCT2::Zoo
                   { { "type", f.objective.type },
                     { "kind", OptionalToJson(f.objective.kind) },
                     { "status", f.objective.status },
-                    { "completedDay", OptionalToJson(f.objective.completedDay) } } },
+                    { "completedDay", OptionalToJson(f.objective.completedDay) },
+                    { "progress", OptionalToJson(f.objective.progress) } } },
                 { "awards", std::move(awards) },
                 { "research",
                   { { "inventedAnimals", f.research.inventedAnimals },

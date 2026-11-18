@@ -92,6 +92,26 @@ TEST(ZooObjectiveRules, AverageWelfareCountsEscapedAnimalsAsZero)
         << "an empty zoo has no average";
 }
 
+// M12 (D-2202): how far a run got towards its objective, per mille, capped at 1000; for the difficulty curve (B4).
+TEST(ZooSimStats, ObjectiveProgressPerKind)
+{
+    const ZooObjectiveSpec animals{ ZooObjectiveKind::animalsBy, kYear, 10, 0 };
+    EXPECT_EQ(ZooObjectiveProgress(animals, facts(5, 4, 1, 0)), 400u) << "housed animals only";
+    EXPECT_EQ(ZooObjectiveProgress(animals, facts(12, 12, 1, 0)), 1000u) << "capped";
+
+    const ZooObjectiveSpec species{ ZooObjectiveKind::speciesCount, kYear, 4, 0 };
+    EXPECT_EQ(ZooObjectiveProgress(species, facts(9, 9, 3, 0)), 750u);
+
+    // The lower of the two parts: housed animals against the target, mean welfare against the bar.
+    const ZooObjectiveSpec welfare{ ZooObjectiveKind::avgWelfareBy, kYear, 10, 200 };
+    EXPECT_EQ(ZooObjectiveProgress(welfare, facts(10, 10, 1, 1000)), 500u) << "mean 100 of 200";
+    EXPECT_EQ(ZooObjectiveProgress(welfare, facts(5, 5, 1, 1000)), 500u) << "5 of 10 animals";
+    EXPECT_EQ(ZooObjectiveProgress(welfare, facts(10, 10, 1, 2550)), 1000u);
+    EXPECT_EQ(ZooObjectiveProgress(welfare, facts(0, 0, 0, 0)), 0u) << "an empty zoo";
+
+    EXPECT_EQ(ZooObjectiveProgress(ZooObjectiveSpec{}, facts(5, 5, 1, 0)), 0u) << "none";
+}
+
 TEST(ZooObjectiveTiming, DecidedAtTheDeadlineLikeGuestsBy)
 {
     const ZooObjectiveSpec spec{ ZooObjectiveKind::animalsBy, kYear, 3, 0 };

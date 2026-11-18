@@ -21,6 +21,7 @@
 #include "../harness/Scenarios.h"
 #include "../research/AnimalResearch.h"
 #include "../welfare/Welfare.h"
+#include "ScenarioPlayers.h"
 
 #include <algorithm>
 #include <array>
@@ -113,17 +114,6 @@ namespace OpenRCT2::Zoo
         {
             const auto index = SpeciesIndex(species);
             return index != kObjectEntryIndexNull && IsSpeciesResearched(gameState, index);
-        }
-
-        PlayerStep Step(std::string name, std::function<void(ScriptedParkBuilder&)> act)
-        {
-            return PlayerStep{ std::move(name), nullptr, std::move(act) };
-        }
-
-        PlayerStep StepWhen(
-            std::string name, std::function<bool(const GameState_t&)> ready, std::function<void(ScriptedParkBuilder&)> act)
-        {
-            return PlayerStep{ std::move(name), std::move(ready), std::move(act) };
         }
 
         // ---- S1 Willow Meadow (beginner) ----
@@ -282,12 +272,21 @@ namespace OpenRCT2::Zoo
         return it == kStarterScenarios.end() ? nullptr : &*it;
     }
 
-    std::optional<ScenarioPlayer> FindStarterScenarioPlayer(const GameState_t& gameState)
+    std::optional<ScenarioPlayer> FindStarterScenarioPlayer(const GameState_t& gameState, PlayerStrategy strategy)
     {
         const auto* scenario = FindStarterScenarioFor(gameState);
         if (scenario == nullptr)
             return std::nullopt;
-        return scenario->player();
+        switch (strategy)
+        {
+            case PlayerStrategy::competent:
+                return scenario->player();
+            case PlayerStrategy::medium:
+                return MediumPlayer();
+            case PlayerStrategy::doNothing:
+            default:
+                return ScenarioPlayer{};
+        }
     }
 
     ScriptedParkResult BuildStarterScenario(GameState_t& gameState, IContext& context, const StarterScenario& scenario)

@@ -9,8 +9,10 @@
 
 // The harness's scripted player and scenario options (D-1711).
 
+#include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/OpenRCT2.h>
@@ -19,6 +21,7 @@
 #include <openrct2/entity/Staff.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/ZooSim.h>
+#include <openrct2/zoo/scenario/StarterScenarios.h>
 #include <string>
 #include <vector>
 
@@ -31,6 +34,7 @@ namespace
     constexpr std::string_view kSource = "scripted:m1-capybara";
     constexpr uint32_t kDays = 4;
     constexpr int32_t kLateDay = 2; // Date::GetDay counts from 0
+    constexpr uint32_t kStarterDays = 30;
 
     bool fromDay(const GameState_t& gameState, int32_t day)
     {
@@ -65,6 +69,19 @@ protected:
         config.overrides = std::move(overrides);
         return RunZooSim(*context, config);
     }
+
+    // A committed starter scenario, loaded as a scenario, with the starter players on offer.
+    ZooSimResult runStarter(const StarterScenario& scenario, std::vector<std::pair<std::string, std::string>> overrides)
+    {
+        ZooSimConfig config;
+        config.source = std::string(ZOO_SOURCE_DATA_DIR) + "/scenarios/" + std::string(scenario.id) + ".park";
+        config.asScenario = true;
+        config.days = kStarterDays;
+        config.seed = 1;
+        config.playerLookup = FindStarterScenarioPlayer;
+        config.overrides = std::move(overrides);
+        return RunZooSim(*context, config);
+    }
 };
 
 TEST_F(ZooSimPlayer, StepsPlayOnceAndInOrder)
@@ -84,6 +101,19 @@ TEST_F(ZooSimPlayer, AStepWaitsForReadyAndHoldsBackLaterSteps)
     ASSERT_TRUE(result.success) << result.error;
     EXPECT_TRUE(played.empty());
     EXPECT_TRUE(result.playerSteps.empty());
+}
+
+// M12: a repeating step plays on every day it is ready and holds the steps after it back for good.
+TEST_F(ZooSimPlayer, ARepeatingStepPlaysEveryReadyDay)
+{
+    auto repeating = step("again");
+    repeating.repeats = true;
+    const auto result = run({ step("first"), repeating, step("never") });
+    ASSERT_TRUE(result.success) << result.error;
+    std::vector<std::string> expected{ "first" };
+    expected.insert(expected.end(), kDays, "again");
+    EXPECT_EQ(played, expected);
+    EXPECT_EQ(result.playerSteps.size(), 1u + kDays);
 }
 
 TEST_F(ZooSimPlayer, AFailedActionEndsTheRunNamingItsStep)
@@ -136,7 +166,7 @@ TEST_F(ZooSimPlayer, PlayerOptionAsksTheParkForItsPlayer)
     EXPECT_FALSE(missing.success);
     EXPECT_NE(missing.error.find("no scripted player"), std::string::npos) << missing.error;
 
-    config.playerLookup = [this](const GameState_t&) { return std::optional(ScenarioPlayer{ step("found") }); };
+    config.playerLookup = [this](const GameState_t&, PlayerStrategy) { return std::optional(ScenarioPlayer{ step("found") }); };
     const auto found = RunZooSim(*context, config);
     ASSERT_TRUE(found.success) << found.error;
     EXPECT_EQ(played, std::vector<std::string>{ "found" });
@@ -166,6 +196,50 @@ TEST_F(ZooSimPlayer, ScenarioLoadingIsForParkFiles)
     const auto result = RunZooSim(*context, config);
     EXPECT_FALSE(result.success);
     EXPECT_NE(result.error.find("--scenario"), std::string::npos) << result.error;
+}
+
+// M12 (D-2202): `player=0` is the do-nothing strategy: no steps, the same run as asking for no player.
+TEST_F(ZooSimPlayer, DoNothingIssuesNoActions)
+{
+    const auto& scenario = StarterScenarios().front();
+    const auto doNothing = runStarter(scenario, { { "player", "0" } });
+    ASSERT_TRUE(doNothing.success) << doNothing.error;
+    EXPECT_TRUE(doNothing.playerSteps.empty());
+    const auto noPlayer = runStarter(scenario, {});
+    ASSERT_TRUE(noPlayer.success) << noPlayer.error;
+    EXPECT_EQ(ZooSimStatsToString(doNothing), ZooSimStatsToString(noPlayer));
+    ASSERT_TRUE(doNothing.final.objective.progress.has_value());
+    ASSERT_FALSE(doNothing.daily.empty());
+    EXPECT_EQ(doNothing.daily.back().objectiveProgress, doNothing.final.objective.progress) << "undecided: the same facts";
+}
+
+// M12 (D-2202): the medium strategy hires a vet and keeps the pens it starts with full, and does nothing else: no new
+// pen, no research change.
+TEST_F(ZooSimPlayer, MediumRestocksExistingPensOnly)
+{
+    const auto& scenario = StarterScenarios().front();
+    const auto doNothing = runStarter(scenario, {});
+    ASSERT_TRUE(doNothing.success) << doNothing.error;
+    const auto medium = runStarter(scenario, { { "player", "2" } });
+    ASSERT_TRUE(medium.success) << medium.error;
+
+    ASSERT_FALSE(medium.playerSteps.empty());
+    EXPECT_EQ(medium.playerSteps.front().name, "hire a vet");
+    const auto vets = std::count_if(
+        medium.final.staff.begin(), medium.final.staff.end(), [](const ZooSimStaffRow& s) { return s.type == "vet"; });
+    EXPECT_EQ(vets, 1);
+    EXPECT_EQ(medium.final.staff.size(), doNothing.final.staff.size() + 1) << "a vet and nothing else";
+    ASSERT_EQ(medium.final.enclosures.size(), doNothing.final.enclosures.size()) << "no new pen";
+    bool restocked = false;
+    for (size_t i = 0; i < medium.final.enclosures.size(); i++)
+    {
+        const auto& pen = medium.final.enclosures[i];
+        EXPECT_EQ(pen.animals, pen.capacity) << "pen " << pen.id;
+        restocked = restocked || pen.animals > doNothing.final.enclosures[i].animals;
+    }
+    EXPECT_TRUE(restocked);
+    EXPECT_EQ(gameState().researchFundingLevel, scenario.researchFunding);
+    EXPECT_EQ(medium.final.research.inventedAnimals, doNothing.final.research.inventedAnimals);
 }
 
 TEST_F(ZooSimPlayer, StatsReportObjectiveAwardsAndResearch)
