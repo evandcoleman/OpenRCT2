@@ -18,6 +18,9 @@
 #include "../Boundbox.h"
 #include "../Paint.SessionFlags.h"
 #include "../Paint.h"
+#include "../PaintCallRecorder.h"
+#include "../../GameState.h"
+#include "../../sim/RideGate.h"
 
 #include <cassert>
 
@@ -428,6 +431,12 @@ static inline bool WoodenSupportsPaintSetupCommon(
     {
         return false;
     }
+    // A sim module may drop a track element's supports on this tile (M18, D-2804); upstream parks always paint them.
+    if (!OpenRCT2::Sim::IsTrackSupportPainted(getGameState(), session.CurrentlyDrawnTileElement, session.MapPosition))
+    {
+        return false;
+    }
+    const ScopedPaintCallSource recordAs(session.Recorder, PaintCallSource::supports);
 
     if (session.ViewFlags.has(ViewportFlag::hideSupports))
     {
@@ -537,6 +546,7 @@ inline bool WoodenABSupportsPaintSetupCommon(
     WoodenSupportTransitionType transitionType, Direction direction)
 {
     assert(subType != WoodenSupportSubType::null);
+    const ScopedPaintCallSource recordAs(session.Recorder, PaintCallSource::supports);
 
     uint16_t baseHeight = 0;
     bool hasSupports = false;

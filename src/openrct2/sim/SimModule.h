@@ -14,6 +14,7 @@
 #include "ObjectiveOption.h"
 #include "ResearchProvider.h"
 #include "../ride/RideTypes.h"
+#include "../world/Location.hpp"
 
 #include <memory>
 #include <optional>
@@ -43,6 +44,7 @@ namespace OpenRCT2
         class ScriptEntityBindingRegistry;
     }
     struct GameState_t;
+    struct TrackElement;
     namespace Park
     {
         struct ParkData;
@@ -236,6 +238,13 @@ namespace OpenRCT2::Sim
             return kStringIdNone;
         }
 
+        // Whether the supports of this track element paint on `tile` (M18, D-2804). Called from support painting, on
+        // the paint threads, so it only reads. True keeps upstream's supports.
+        [[nodiscard]] virtual bool paintsTrackSupports(const GameState_t&, const TrackElement&, const TileCoordsXY&) const
+        {
+            return true;
+        }
+
         // The module's objectives the scenario editor offers for this park, after upstream's (D-1809). Empty in a
         // park the module does not own.
         [[nodiscard]] virtual std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t&) const
@@ -276,6 +285,9 @@ namespace OpenRCT2::Sim
         // Upstream's answer (true) unless rides are hidden; then true when a module hiding them still allows the type.
         [[nodiscard]] bool rideTypeAllowed(
             const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const;
+        // True unless a module drops this element's supports on this tile.
+        [[nodiscard]] bool trackSupportsPainted(
+            const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const;
         // Every module's options, in registration order.
         [[nodiscard]] std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const;
 

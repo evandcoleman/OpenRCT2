@@ -22,6 +22,7 @@
 
 #include "../object/AnimalObject.h"
 #include "TrackClearance.h"
+#include "../rides/Footings.h"
 
 #include <algorithm>
 #include <optional>
@@ -127,13 +128,13 @@ namespace OpenRCT2::Zoo
                 }
                 case TileElementType::track:
                 {
-                    // Track that clears the fence and the animals passes overhead; its supports stand on the tile
-                    // (D-2804, D-2805).
+                    // Track that clears the fence and the animals passes overhead (D-2805); a support stands on the
+                    // tile only where it is a footing (D-2804), and the animals walk under the rest.
                     const auto clearance = PenClearanceZ(surfaceZ(tile), tallestBarrierTopZ(tile), _tallestStanding);
-                    if (element->getBaseZ() >= clearance)
-                        result.hasFooting = true;
-                    else
+                    if (element->getBaseZ() < clearance)
                         result.hasTrack = true;
+                    else if (IsFootingTile(*element->asTrack(), tile))
+                        result.hasFooting = true;
                     break;
                 }
                 case TileElementType::entrance:

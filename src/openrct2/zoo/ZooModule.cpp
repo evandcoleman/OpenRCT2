@@ -46,6 +46,7 @@
 #include "welfare/Habitat.h"
 #include "welfare/WelfareTargets.h"
 #include "../management/Research.h"
+#include "rides/Footings.h"
 #include "rides/ZooRideSet.h"
 
 #include <algorithm>
@@ -327,6 +328,15 @@ namespace OpenRCT2::Zoo
         if (item.type != Research::EntryType::ride || !RidesHidden(gameState, _speciesLookup))
             return std::nullopt;
         return ZooResearchCategory(item.baseRideType);
+    }
+
+    bool ZooModule::paintsTrackSupports(const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const
+    {
+        if (IsFootingTile(track, tile))
+            return true;
+        // Only a pen with animals in it is an enclosure (D-102); an upstream park has none, so nothing changes there.
+        const auto* zoo = gameState.modules.find<ZooState>();
+        return zoo == nullptr || !zoo->enclosures.findByTile(tile).has_value();
     }
 
     StringId ZooModule::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const

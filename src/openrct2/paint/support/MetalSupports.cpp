@@ -15,6 +15,9 @@
 #include "../../world/tile_element/Slope.h"
 #include "../Paint.SessionFlags.h"
 #include "../Paint.h"
+#include "../PaintCallRecorder.h"
+#include "../../GameState.h"
+#include "../../sim/RideGate.h"
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Drawing;
@@ -367,6 +370,12 @@ static bool MetalSupportsPaintSetupCommon(
     {
         return false;
     }
+    // A sim module may drop a track element's supports on this tile (M18, D-2804); upstream parks always paint them.
+    if (!OpenRCT2::Sim::IsTrackSupportPainted(getGameState(), session.CurrentlyDrawnTileElement, session.MapPosition))
+    {
+        return false;
+    }
+    const ScopedPaintCallSource recordAs(session.Recorder, PaintCallSource::supports);
 
     if (session.ViewFlags.has(ViewportFlag::hideSupports))
     {

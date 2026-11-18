@@ -134,6 +134,14 @@ namespace OpenRCT2::Sim
         return kStringIdNone;
     }
 
+    bool SimModuleRegistry::trackSupportsPainted(
+        const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const
+    {
+        return std::all_of(_modules.begin(), _modules.end(), [&](const auto& module) {
+            return module->paintsTrackSupports(gameState, track, tile);
+        });
+    }
+
     bool ISimModule::allowsRideType(const GameState_t&, ride_type_t rideType, const Object*) const
     {
         return rideType < RIDE_TYPE_COUNT && GetRideTypeDescriptor(rideType).flags.has(RtdFlag::isShopOrFacility);

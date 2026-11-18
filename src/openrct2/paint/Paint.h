@@ -131,6 +131,8 @@ struct SupportHeight
 // the quadrant index is based on the x and y components combined.
 static constexpr int32_t MaxPaintQuadrants = kMaximumMapSizeTechnical * 2;
 
+class PaintCallRecorder;
+
 struct PaintSessionCore
 {
     PaintStruct* PaintHead;
@@ -162,6 +164,8 @@ struct PaintSessionCore
     uint8_t CurrentRotation;
     uint8_t Flags;
     ViewportInteractionItem InteractionType;
+    // Test seam (M18): null except in tests that record what was painted.
+    PaintCallRecorder* Recorder{};
 };
 
 struct PaintNodeStorage

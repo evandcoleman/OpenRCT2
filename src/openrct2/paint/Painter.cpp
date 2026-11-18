@@ -181,6 +181,7 @@ PaintSession* Painter::CreateSession(RenderTarget& rt, ViewportFlags viewFlags, 
     session->QuadrantFrontIndex = 0;
     session->Flags = 0;
     session->CurrentRotation = rotation;
+    session->Recorder = nullptr;
 
     std::fill(std::begin(session->Quadrants), std::end(session->Quadrants), nullptr);
     session->PaintHead = nullptr;

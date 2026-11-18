@@ -20,6 +20,8 @@
 #include "../ride/RideData.h"
 #include "../ride/RideManager.hpp"
 #include "../scenario/ScenarioObjective.h"
+#include "../world/tile_element/TileElement.h"
+#include "../world/tile_element/TrackElement.h"
 #include "SimModule.h"
 
 #include <algorithm>
@@ -62,6 +64,15 @@ namespace OpenRCT2::Sim
     bool IsResearchItemOffered(const GameState_t& gameState, const ResearchItem& item)
     {
         return item.type != Research::EntryType::ride || IsRideTypeAllowed(gameState, item.baseRideType, item.entryIndex);
+    }
+
+    bool IsTrackSupportPainted(const GameState_t& gameState, const TileElement* element, const CoordsXY& position)
+    {
+        if (element == nullptr || element->getType() != TileElementType::track)
+            return true;
+        auto* context = GetContext();
+        return context == nullptr
+            || context->GetSimModules().trackSupportsPainted(gameState, *element->asTrack(), TileCoordsXY(position));
     }
 
     ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item)

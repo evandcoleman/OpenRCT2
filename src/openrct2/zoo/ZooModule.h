@@ -82,6 +82,9 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] std::optional<ResearchCategory> researchCategory(
             const GameState_t& gameState, const ResearchItem& item) const override;
         [[nodiscard]] StringId researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const override;
+        // Over a pen, track keeps its supports on footing tiles only (D-2804).
+        [[nodiscard]] bool paintsTrackSupports(
+            const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const override;
         // The zoo objectives, in a zoo park only.
         [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const override;
 

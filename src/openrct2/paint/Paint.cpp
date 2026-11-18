@@ -9,6 +9,8 @@
 
 #include "Paint.h"
 
+#include "PaintCallRecorder.h"
+
 #include "../Context.h"
 #include "../config/Config.h"
 #include "../core/Money.hpp"
@@ -176,6 +178,11 @@ static constexpr CoordsXYZ RotateBoundBoxSize(const CoordsXYZ& bbSize, const uin
 static PaintStruct* CreateNormalPaintStruct(
     PaintSession& session, ImageId image_id, const CoordsXYZ& offset, const BoundBoxXYZ& boundBox)
 {
+    if (session.Recorder != nullptr)
+    {
+        session.Recorder->record(session.MapPosition, image_id.GetIndex(), offset.z);
+        return nullptr;
+    }
     auto* const g1 = GfxGetG1Element(image_id);
     if (g1 == nullptr)
     {
@@ -224,6 +231,11 @@ static PaintStruct* CreateNormalPaintStruct(
 static PaintStruct* CreateNormalPaintStructHeight(
     PaintSession& session, const ImageId imageId, const int32_t height, const CoordsXYZ& offset, const BoundBoxXYZ& boundBox)
 {
+    if (session.Recorder != nullptr)
+    {
+        session.Recorder->record(session.MapPosition, imageId.GetIndex(), offset.z + height);
+        return nullptr;
+    }
     auto* const g1 = GfxGetG1Element(imageId);
     if (g1 == nullptr)
     {
