@@ -167,3 +167,57 @@ TEST_F(ZooGateDoorVisit, LedAnimalOpensGate)
     animal->x = centre.x - 20;
     EXPECT_EQ(Level(), kShut);
 }
+
+// M13 review P1 (D-2321): the paint seam answers only for a pen gate the zoo knows about, and only while someone is
+// crossing it. Every other door wall keeps the frame and backwards bit saved on its element.
+class ZooGateDoorPaintSeam : public ZooGateDoorVisit
+{
+protected:
+    // The path tile outside the gate, and the edge of it that faces the pen (the same physical edge as the wall's).
+    static constexpr CoordsXY kPathTile{ 16 * 32, 16 * 32 };
+    static constexpr uint8_t kPathEdge = 0;
+
+    static Animal* LeadAnimalTo(const CoordsXY& position)
+    {
+        Animal* animal = nullptr;
+        for (auto* candidate : EntityList<Animal>())
+            animal = candidate;
+        if (animal != nullptr)
+        {
+            animal->x = position.x;
+            animal->y = position.y;
+            animal->state = AnimalState::led;
+        }
+        return animal;
+    }
+};
+
+TEST_F(ZooGateDoorPaintSeam, ShutPenGateKeepsItsSavedFrame)
+{
+    ASSERT_TRUE(CrossingActors().empty());
+    EXPECT_FALSE(PaintFrame(kGateTile, kGateDirection).has_value());
+    EXPECT_FALSE(PaintFrame(kPathTile, kPathEdge).has_value());
+}
+
+TEST_F(ZooGateDoorPaintSeam, NonGateDoorKeepsItsSavedFrame)
+{
+    // A door wall nowhere near a gate, with no actor about, and with a led animal standing in its doorway.
+    const CoordsXY tile{ 12 * 32, 14 * 32 };
+    EXPECT_FALSE(PaintFrame(tile, 3).has_value());
+    ASSERT_NE(LeadAnimalTo(EdgeCentre(tile, 3)), nullptr);
+    EXPECT_FALSE(PaintFrame(tile, 3).has_value()) << "a vehicle-style door (frames 1-6) is never repainted";
+}
+
+TEST_F(ZooGateDoorPaintSeam, NeighbouringEdgeOfTheGateTileIsNotTheGate)
+{
+    ASSERT_NE(LeadAnimalTo(EdgeCentre(kGateTile, kGateDirection)), nullptr);
+    EXPECT_TRUE(PaintFrame(kGateTile, kGateDirection).has_value());
+    EXPECT_FALSE(PaintFrame(kGateTile, 1).has_value()) << "another wall on the same tile, a different edge";
+}
+
+TEST_F(ZooGateDoorPaintSeam, PenGateSwingsForACrossingActor)
+{
+    ASSERT_NE(LeadAnimalTo(EdgeCentre(kGateTile, kGateDirection)), nullptr);
+    EXPECT_EQ(PaintFrame(kGateTile, kGateDirection), AnimationFrame(kOpen));
+    EXPECT_EQ(PaintFrame(kPathTile, kPathEdge), AnimationFrame(kOpen)) << "the wall on the path tile's side of the edge";
+}

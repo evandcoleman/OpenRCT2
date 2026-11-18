@@ -46,6 +46,10 @@ namespace OpenRCT2::Zoo::GateDoor
     [[nodiscard]] uint8_t LevelFor(const CoordsXY& tile, uint8_t direction, std::span<const CoordsXY> actors);
     // Committed positions of everything that can open a gate, in the current game state.
     [[nodiscard]] std::vector<CoordsXY> CrossingActors();
-    // The paint seam (Paint.Wall.h): the frame a door is painted with, from the live game state.
+    // Whether the wall on `tile` (world units, tile origin) facing `direction` stands on an edge the zoo knows as a pen
+    // gate (an enclosure's gate), whichever side of the edge the wall is on.
+    [[nodiscard]] bool IsPenGate(const CoordsXY& tile, uint8_t direction);
+    // The paint seam (Paint.Wall.h): the frame a pen gate's door is painted with, from the live game state. nullopt for
+    // every other door and for a gate nobody is crossing, so those keep the frame saved on the element (D-2321).
     [[nodiscard]] std::optional<uint8_t> PaintFrame(const CoordsXY& tile, uint8_t direction);
 } // namespace OpenRCT2::Zoo::GateDoor
