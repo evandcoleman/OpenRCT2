@@ -206,3 +206,59 @@ def bbox(sprite: Sprite) -> tuple:
     ys = [y for _, y in sprite.pixels]
     return (min(xs), min(ys), max(xs), max(ys))
 
+
+# ---- pairwise distinctness at zoom 0 (M14, D-2401, D-2407) -----------------------------------------------------------
+#
+# Two sprites can be told apart at 1x when their colour differs or, if both are big enough for a shape to read, their
+# silhouettes differ. Calibrated on the M13 art (D-2407): the juvenile meerkat (9 px) against the juvenile tortoise
+# scored dE 5.9-9.0 and is the pair the native-pixel review could not tell apart; the vet and keeper (silhouettes
+# 0.06 apart) pass on colour at dE 10.5.
+DISTINCT_MIN_COLOUR_DE = 10.0  # CIE76 distance between the mean CIELAB colours of the two sprites
+DISTINCT_SHAPE_MIN_AREA = 20  # px; below this a sprite is a speck and only its colour reads
+DISTINCT_MIN_SILHOUETTE = 0.30  # 1 - IoU of the anchor-aligned masks
+
+
+def srgb_to_lab(rgb: tuple) -> tuple:
+    def linear(c: float) -> float:
+        c /= 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (linear(c) for c in rgb)
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+
+    def f(t: float) -> float:
+        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+
+    return (116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)))
+
+
+def mean_lab(sprite: Sprite) -> tuple:
+    palette = zp.standard_palette()
+    labs = [srgb_to_lab(palette[i]) for i in sprite.pixels.values()]
+    return tuple(sum(lab[k] for lab in labs) / len(labs) for k in range(3))
+
+
+def colour_difference(a: Sprite, b: Sprite) -> float:
+    return sum((p - q) ** 2 for p, q in zip(mean_lab(a), mean_lab(b))) ** 0.5
+
+
+def frames_distinct(a: Sprite, b: Sprite) -> bool:
+    if colour_difference(a, b) >= DISTINCT_MIN_COLOUR_DE:
+        return True
+    big_enough = min(len(a.pixels), len(b.pixels)) >= DISTINCT_SHAPE_MIN_AREA
+    return big_enough and silhouette_difference(a, b) >= DISTINCT_MIN_SILHOUETTE
+
+
+def compared_frames(a: SpriteSet, b: SpriteSet) -> list:
+    """The frame pairs a player sees side by side: each view against the same view, and the readability frames."""
+    return list(zip(a.views, b.views)) + [(a.readability, b.readability)]
+
+
+def confusable_frames(a: SpriteSet, b: SpriteSet) -> list:
+    """[(frame a, frame b, dE, 1 - IoU, smaller area)] for every compared frame pair that is not distinct."""
+    return [(x.path, y.path, round(colour_difference(x, y), 1), round(silhouette_difference(x, y), 2),
+             min(len(x.pixels), len(y.pixels)))
+            for x, y in compared_frames(a, b) if not frames_distinct(x, y)]
+

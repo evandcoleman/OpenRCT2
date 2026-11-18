@@ -1969,3 +1969,46 @@ Plan: `docs/plans/2026-11-18-zoo-m13.md`. D-2301 to D-2308 were settled in the p
   - The tests for steps 3–5 were never seen failing (they were built in one batch).
 
   A native-pixel check (`screenshots/m13-gate-zoom.png`) shows the swing logic drives frames 0→3→4→5→4→3→0 for the crossing keeper. The door poses from step 6 barely differ from the closed fence (under 350 px change, and they read as fence panels), so the swing is not visible to a player. The seam and the frame logic are done. The art is moved to M14 with a staged-capture acceptance check (PLAN §6 M14). Alternative considered: reopen M13. Rejected because the remaining work is art, which is M14's scope.
+
+## M14: art polish (2026-11-18)
+
+Plan `docs/plans/2026-11-18-zoo-m14.md`. D-2401..D-2406 are the plan's open decisions, approved with the recommended
+choice by the orchestrator (2026-11-18).
+
+- **D-2401 (2026-11-18): Distinctness scope.** One readability frame and walk frame 0 in each of the four views per
+  (asset, age), across every animal (adult and juvenile), both staff and the six scenery objects. An adult and its own
+  juvenile are not compared. Fences are left out: walls are compared as fence rows in the walk. The metric the plan
+  proposed (tone share or 1 − IoU) was replaced after calibration (D-2407).
+- **D-2402 (2026-11-18): The guards run on the committed packaged images** (`tools/zoo-art/art_guards.py`,
+  `test_art_guards.py`, `python3 -I -m unittest discover -s tools/zoo-art -p 'test_*.py'`), not inside
+  `verify_sprites` on `build/zoo-art`, so they need no Blender. `verify_sprites` keeps its checks and stays the
+  readability authority for animals and staff: it judges the tallest view by render geometry, which the packaged
+  images do not carry, and a port picked other views (capybara d0 instead of d3, the vet d1 instead of d2).
+  `check_import.py` proves the install tree holds the committed objects byte for byte and, with `--index`, that the
+  object index is newer than every installed `object.json`. `make_all.sh` takes optional asset names.
+- **D-2403 (2026-11-18): The stone fix is a per-asset ramp allowlist in the quantiser,** not material re-tuning alone.
+- **D-2404 (2026-11-18): The gate poses are staged by a tour-only frame override,** plus a real keeper crossing for the
+  motion trace.
+- **D-2405 (2026-11-18): Scenery scope is the six `scenery_small` placeholders** (water trough, enrichment log, bush,
+  tall grass, rock, tree). The fences are M10 finals; only stone's colour is in M14.
+- **D-2406 (2026-11-18): The art walk reuses the m10 tour with an `m14-` prefix.** A new m14 tour is added only for the
+  gate stage, so no new scripted scenario enters the sim registry.
+- **D-2407 (2026-11-18): The distinctness metric is colour, or shape when both sprites are big enough.** Two frames are
+  distinct when the CIE76 distance between their mean CIELAB colours is at least 10, or when both cover at least
+  20 px and their anchor-aligned masks have 1 − IoU ≥ 0.30. The plan's `max(tone-share difference, 1 − IoU)` could
+  not be calibrated: on the M13 art it scored the juvenile meerkat against the juvenile tortoise at 0.625 (a 9 px
+  speck overlaps almost nothing, so 1 − IoU is high for any pair) while the vet against the keeper scored 0.313.
+  Calibration on the M13 art: the pairs the guard failed were the meerkat pup (9 px) against the juvenile tortoise
+  (dE 5.9–9.0), the adult tortoise (dE 3.9–7.4) and the juvenile capybara (dE 8.4–9.7); every other pair passed. The
+  vet and keeper pass on colour at dE 10.5 (their masks are 0.06 apart). Below 20 px only colour counts, because a
+  speck has no shape a player can read.
+- **D-2408 (2026-11-18): The meerkat pup is pale cream and the tortoise hatchling dark olive.** In each `juvenile()`
+  hook (render time only, so neither `.blend` changes): the pup's coat goes pale cream (0.99, 0.9, 0.7) with pale sand
+  bands and tail tip, a thicker tail (at pup size the 1.2-unit tail thinned below a pixel and left its tip floating),
+  and juvenile `modelScale` 0.21 → 0.27 (9 → 14 px a view, 0.72 of the adult's linear size, as the zebra foal is
+  0.67). The hatchling's shell goes dark olive (0.12, 0.13, 0.03) with olive scute rims (0.42, 0.44, 0.12). Meerkat
+  sprite-truth moves for the new juvenile scale; the tortoise's does not.
+- **D-2409 (2026-11-18): The art templates carry the shipped gameplay values.** `package_parkobj.py` copies
+  `art/zoo/<asset>.object.json` over the shipped object, and M12's illness retune (28e5d015f6, `illnessChance` 364 →
+  30) edited only `data/zoo/objects`, so the first M14 repackage put 364 back. The five animal templates now say 30,
+  and `TemplateTests` fails when a template and its shipped object disagree on any field the packager does not write.

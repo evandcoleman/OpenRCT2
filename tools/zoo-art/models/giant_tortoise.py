@@ -41,9 +41,19 @@ def build():
     box("tail_mesh", (3.0, 1.6, 1.6), (1.5, 0, 0), skin, tail)
 
 
+HATCHLING_SHELL = (0.12, 0.13, 0.03)  # dark olive (M14, D-2408)
+HATCHLING_RIM = (0.42, 0.44, 0.12)
+
+
 def juvenile(objs):
-    """Hatchling proportions (D-2007): a bigger head on the same legs; feet stay on the ground."""
+    """Hatchling (D-2007, M14 D-2408): a bigger head on the same legs; feet stay on the ground. The shell goes dark
+    olive with olive scute rims, so a hatchling is a dark green-brown dome, never a tan speck beside a meerkat pup."""
     objs["head"].scale = (1.2, 1.2, 1.2)
+    shell, rim = material("tt_hatch_shell", HATCHLING_SHELL), material("tt_hatch_rim", HATCHLING_RIM)
+    objs["shell"].data.materials[0] = shell
+    for name, obj in objs.items():
+        if name.startswith("scute_"):
+            obj.data.materials[0] = rim
 
 
 def pose(objs, animation, frame, frames):

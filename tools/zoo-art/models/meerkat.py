@@ -42,9 +42,26 @@ def build():
     box("tail_tip", (3.6, 2.0, 2.0), (8.4, 0, -2.5), dark, tail)
 
 
+PUP_FUR = (0.99, 0.9, 0.7)  # pale cream (M14, D-2408): a pup is lighter than any other young animal
+PUP_BAND = (0.97, 0.8, 0.52)
+
+
 def juvenile(objs):
-    """Pup proportions (D-2007): a bigger head on the same legs; feet stay on the ground."""
+    """Pup (D-2007, M14 D-2408): a bigger head on the same legs; feet stay on the ground. The coat goes pale cream
+    with sand back bands, a sand tail tip and a thicker tail, so the dark eye patches are the only dark pixels and the pup reads as
+    a light upright figure, never as a tan speck beside a hatchling tortoise."""
     objs["head"].scale = (1.2, 1.2, 1.2)
+    fur, band = material("mk_pup_fur", PUP_FUR), material("mk_pup_band", PUP_BAND)
+    for name, obj in objs.items():
+        if obj.type != "MESH" or not obj.data.materials:
+            continue
+        current = obj.data.materials[0].name
+        if current == "mk_fur":
+            obj.data.materials[0] = fur
+        elif current == "mk_band" or name == "tail_tip":
+            obj.data.materials[0] = band
+    # at pup size the 1.2-unit tail thins below a pixel and leaves its tip floating; a thicker tail stays joined
+    objs["tail_mesh"].scale = (8.0, 2.4, 2.4)
 
 
 def pose(objs, animation, frame, frames):
