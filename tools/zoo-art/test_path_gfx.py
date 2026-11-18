@@ -181,34 +181,38 @@ LEGS = {"neSw": ((16, 6), (16, 26)), "nwSe": ((6, 16), (26, 16))}   # a bent acr
 LEG_HALF = 1.0       # world units: a leg is 2 x 2
 
 
+def check_support(test, px, label, ground, hi, orientations):
+    """A support piece fills its tile column from the ground (never below its anchor plane where the ground is lower:
+    the piece under it fills that) up to `hi`; each leg of its bent meets both planes. `px`: its screen pixels."""
+    px = set(px)
+    test.assertTrue(px, label)
+    floor = min(0.0, min(ground(x, y) for x, y in CORNER_XY))
+    box = [(x, y, z) for x, y in CORNER_XY for z in (max(floor, min(ground(x, y), hi)), hi)]
+    test.assertEqual(sorted(px - solid_pixels(box))[:4], [], label + " leaves its tile column")
+    cols = columns(px)
+    flat = all(ground(x, y) == 0 for x, y in CORNER_XY)
+    for name in orientations:
+        for x, y in LEGS[name]:
+            foot_z = max(0.0, ground(x, y))
+            if foot_z >= hi - 2:
+                continue
+            column = int(project(x, y, 0)[0] // 1)
+            test.assertIn(column, cols, "%s: no leg at %r" % (label, (x, y)))
+            # the leg's own rows in its centre column: its top edge is the back corner of a leg LEG_HALF wide at
+            # `hi`, its foot the front corner on the ground
+            want_top = project(x, y, hi)[1] - LEG_HALF
+            want_foot = project(x, y, foot_z)[1] + LEG_HALF
+            rows = sorted(r for c, r in px if c == column and want_top - 3 <= r <= want_foot + 3)
+            test.assertTrue(rows, "%s: no leg at %r" % (label, (x, y)))
+            test.assertLessEqual(abs(rows[0] - want_top), TOL, "%s: leg %r top" % (label, (x, y)))
+            test.assertLessEqual(abs(rows[-1] + 1 - want_foot), TOL if flat else TOL + 1,
+                                 "%s: leg %r foot" % (label, (x, y)))
+            test.assertEqual(len(rows), rows[-1] - rows[0] + 1, "%s: leg %r has a gap" % (label, (x, y)))
+
+
 class SupportTests(unittest.TestCase):
     def check_support(self, offset, label, ground, hi, orientations):
-        """A support piece fills its tile column from the ground (never below its anchor plane where the ground is
-        lower: the piece under it fills that) up to `hi`; each leg of its bent meets both planes."""
-        px = set(pixels(BRIDGE + offset))
-        self.assertTrue(px, label)
-        floor = min(0.0, min(ground(x, y) for x, y in CORNER_XY))
-        box = [(x, y, z) for x, y in CORNER_XY for z in (max(floor, min(ground(x, y), hi)), hi)]
-        self.assertEqual(sorted(px - solid_pixels(box))[:4], [], label + " leaves its tile column")
-        cols = columns(px)
-        flat = all(ground(x, y) == 0 for x, y in CORNER_XY)
-        for name in orientations:
-            for x, y in LEGS[name]:
-                foot_z = max(0.0, ground(x, y))
-                if foot_z >= hi - 2:
-                    continue
-                column = int(project(x, y, 0)[0] // 1)
-                self.assertIn(column, cols, "%s: no leg at %r" % (label, (x, y)))
-                # the leg's own rows in its centre column: its top edge is the back corner of a leg LEG_HALF wide
-                # at `hi`, its foot the front corner on the ground
-                want_top = project(x, y, hi)[1] - LEG_HALF
-                want_foot = project(x, y, foot_z)[1] + LEG_HALF
-                rows = sorted(r for c, r in px if c == column and want_top - 3 <= r <= want_foot + 3)
-                self.assertTrue(rows, "%s: no leg at %r" % (label, (x, y)))
-                self.assertLessEqual(abs(rows[0] - want_top), TOL, "%s: leg %r top" % (label, (x, y)))
-                self.assertLessEqual(abs(rows[-1] + 1 - want_foot), TOL if flat else TOL + 1,
-                                     "%s: leg %r foot" % (label, (x, y)))
-                self.assertEqual(len(rows), rows[-1] - rows[0] + 1, "%s: leg %r has a gap" % (label, (x, y)))
+        check_support(self, pixels(BRIDGE + offset), label, ground, hi, orientations)
 
     def test_full_and_half_supports_stack_from_their_base_to_their_top(self):
         for name, base in ORIENTATION.items():

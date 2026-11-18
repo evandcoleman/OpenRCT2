@@ -14,7 +14,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import bridge, edges, font, path, peeps, railings, scenery, sheets, terrain, ui_gfx, water  # noqa: E402
+from base_gfx import (bridge, edges, font, path, peeps, railings, scenery, sheets, shop_supports, terrain,  # noqa: E402
+                      ui_gfx, water)
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
 # (first entry, end, g1 index of the first entry) per run of entries.
@@ -134,6 +135,7 @@ def build_path():
     named = {f"path.tarmac.{i}": path.render(i) for i in range(TARMAC_IMAGES)}
     named.update({f"railing.wood.{i}": sprite for i, sprite in railings.images().items()})
     named.update({f"bridge.wood.{i}": sprite for i, sprite in bridge.images().items()})
+    named.update(shop_supports.images())   # stall floors; the stall supports reuse the bridge sprites (D-2520)
     return named
 
 
@@ -225,6 +227,7 @@ def main():
     g1.extend(ui_ranges)
     objdata = {"TARMAC.DAT": tarmac_ranges(), **scenery_objdata(scenery_named)}
     g1.append({"start": BOUNDARY_FENCES, "sprites": [f"fence.boundary.{i}" for i in range(6)]})
+    g1.extend(shop_supports.g1_ranges())
 
     # Sprites with no pixels (a surface seen edge-on) have no record: leave those slots null (blank).
     def blank_missing(ranges):

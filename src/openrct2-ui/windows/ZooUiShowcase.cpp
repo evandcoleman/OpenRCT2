@@ -332,6 +332,12 @@ namespace OpenRCT2::Ui::Windows
             return vp.pos + relative;
         }
 
+        std::optional<ScreenCoordsXY> MainViewPosition()
+        {
+            const auto* main = WindowGetMain();
+            return main != nullptr && main->viewport != nullptr ? std::optional(main->viewport->viewPos) : std::nullopt;
+        }
+
         void Log(const std::string& message)
         {
             std::fprintf(stdout, "[zoo-ui-showcase] %s\n", message.c_str());

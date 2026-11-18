@@ -1766,6 +1766,24 @@
    "x": -1,
    "y": -10
   },
+  "floor.planks.x": {
+   "sheet": "sheets/path.png",
+   "srcX": 356,
+   "srcY": 220,
+   "srcWidth": 64,
+   "srcHeight": 34,
+   "x": -32,
+   "y": 0
+  },
+  "floor.planks.y": {
+   "sheet": "sheets/path.png",
+   "srcX": 421,
+   "srcY": 220,
+   "srcWidth": 64,
+   "srcHeight": 34,
+   "x": -32,
+   "y": 0
+  },
   "font.medium.0": {
    "sheet": "sheets/font.png",
    "srcX": 824,
@@ -23993,6 +24011,67 @@
     "fence.boundary.3",
     "fence.boundary.4",
     "fence.boundary.5"
+   ]
+  },
+  {
+   "start": 3390,
+   "sprites": [
+    "bridge.wood.46",
+    "bridge.wood.47",
+    "bridge.wood.22",
+    "bridge.wood.23",
+    "bridge.wood.48",
+    "floor.planks.x",
+    "floor.planks.y"
+   ]
+  },
+  {
+   "start": 3514,
+   "sprites": [
+    "bridge.wood.24",
+    "bridge.wood.25",
+    "bridge.wood.26",
+    "bridge.wood.27",
+    "bridge.wood.28",
+    "bridge.wood.29",
+    "bridge.wood.30",
+    "bridge.wood.31",
+    "bridge.wood.32",
+    "bridge.wood.33",
+    "bridge.wood.34",
+    "bridge.wood.35",
+    "bridge.wood.36",
+    "bridge.wood.37",
+    "bridge.wood.38",
+    "bridge.wood.39",
+    "bridge.wood.40",
+    "bridge.wood.41",
+    "bridge.wood.42",
+    "bridge.wood.43",
+    "bridge.wood.44",
+    "bridge.wood.45",
+    "bridge.wood.0",
+    "bridge.wood.1",
+    "bridge.wood.2",
+    "bridge.wood.3",
+    "bridge.wood.4",
+    "bridge.wood.5",
+    "bridge.wood.6",
+    "bridge.wood.7",
+    "bridge.wood.8",
+    "bridge.wood.9",
+    "bridge.wood.10",
+    "bridge.wood.11",
+    "bridge.wood.12",
+    "bridge.wood.13",
+    "bridge.wood.14",
+    "bridge.wood.15",
+    "bridge.wood.16",
+    "bridge.wood.17",
+    "bridge.wood.18",
+    "bridge.wood.19",
+    "bridge.wood.20",
+    "bridge.wood.21"
    ]
   }
  ],

@@ -10,6 +10,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
@@ -71,6 +72,35 @@ namespace OpenRCT2::Ui::Windows::Showcase
     }
 
     void Log(const std::string& message);
+    // Where the main view is scrolled to (its viewPos); nullopt without one.
+    std::optional<ScreenCoordsXY> MainViewPosition();
+
+    // Scrolling and zooming ease in over several frames: call tick() once per game tick after moving the view, and
+    // capture only once it returns true, when the view has stood still for kTicks.
+    class StillView
+    {
+    public:
+        static constexpr uint32_t kTicks = 10;
+
+        void reset()
+        {
+            _ticks = 0;
+            _last.reset();
+        }
+
+        bool tick()
+        {
+            const auto now = MainViewPosition();
+            _ticks = now.has_value() && now == _last ? _ticks + 1 : 0;
+            _last = now;
+            return _ticks >= kTicks;
+        }
+
+    private:
+        uint32_t _ticks{};
+        std::optional<ScreenCoordsXY> _last;
+    };
+
     // Where a world position appears on the screen through the main view; nullopt without one.
     std::optional<ScreenCoordsXY> WorldToScreen(const CoordsXYZ& world);
     // Saves the current frame as `outDir/name`; logs the result.
@@ -91,6 +121,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM13Tour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=m14 (M14 step 9): the pen gate staged shut, half open and open, and a keeper crossing.
     std::unique_ptr<ITour> CreateM14Tour(std::filesystem::path outDir);
-    // ZOO_UI_SHOWCASE_TOUR=m15 (M15 step 14): consecutive frames of a pond and its paths, to watch them move.
+    // ZOO_UI_SHOWCASE_TOUR=m15 (M15 step 14): a gallery of stalls on every slope and on raised ground, then consecutive
+    // frames of a pond and its paths, to watch them move.
     std::unique_ptr<ITour> CreateM15Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase
