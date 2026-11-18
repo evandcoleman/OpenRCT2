@@ -574,7 +574,9 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - A capybara silhouette that reads as a capybara.
   - Stone wall colours fixed.
   - Final models for the zoo scenery deferred from M10.
+  - A pen gate swing that reads at 1×. The M13 door poses are indistinguishable from the fence panels (D-2322, `screenshots/m13-gate-zoom.png`).
 - **Acceptance:**
+  - A staged gate capture (no guests in front) shows the shut, half-open and open poses as clearly different shapes at zoom 0, and a native-pixel review agrees.
   - A pairwise distinctness check across all sprites at zoom 0 (juveniles included) is green.
   - The readability check is green.
   - A native-pixel review of the crops passes.
