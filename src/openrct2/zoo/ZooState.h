@@ -96,6 +96,8 @@ namespace OpenRCT2::Zoo
         // Set when an executed action may have changed fences or land; the next zoo tick
         // recomputes enclosures and clears it.
         bool enclosuresDirty{};
+        // Set when a trough ran dry or was refilled from dry (D-2105); the next zoo tick rescans the habitats.
+        bool habitatsDirty{};
     };
 
     ZooState& GetZooState(GameState_t& gameState);

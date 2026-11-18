@@ -245,7 +245,7 @@ Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after
   trough-levels:            trough[]            Schema 8+. Strictly sorted by (x, y, base-z), at most 1000.
     tile:                   tile-xy             The trough's tile.
     base-z:                 int32               Base z of its scenery element (world units).
-    level:                  uint16              Drinks left; clamped to a full trough (8) on load. A trough with
+    level:                  uint16              Drinks left; clamped to a full trough (4) on load. A trough with
                                                 no record starts full.
   care-totals:                                  Schema 8+. Over the whole game.
     illnesses:              uint32

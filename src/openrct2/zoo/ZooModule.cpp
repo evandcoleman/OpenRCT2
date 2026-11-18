@@ -49,6 +49,25 @@ namespace OpenRCT2::Zoo
 {
     namespace
     {
+        // Water, enrichment and the welfare targets follow the map (D-1003) and, since M11, the troughs' water
+        // (D-2105). Trough levels follow the troughs now in pens: kept, new ones full, gone ones dropped.
+        void RefreshHabitats(ZooState& zoo, const SpeciesLookup& speciesLookup)
+        {
+            zoo.habitatsDirty = false;
+            const EnclosureMapView map;
+            zoo.habitats.clear();
+            std::vector<TroughLevel> troughs;
+            for (const auto& enclosure : zoo.enclosures.all())
+            {
+                zoo.habitats.push_back(ScanHabitat(enclosure, map, LoadedSceneryHasTag, zoo.troughLevels));
+                const auto& found = zoo.habitats.back().troughLevels;
+                troughs.insert(troughs.end(), found.begin(), found.end());
+            }
+            zoo.troughLevels = ReconcileTroughLevels(zoo.troughLevels, troughs);
+            // Who lives where only changes through actions too (placing, removing, a pen opening).
+            zoo.welfareTargets = ComputeWelfareTargets(zoo.habitats, CountAnimalsBySpecies(), speciesLookup, LoadedSurfaceIndex);
+        }
+
         // Animals, in entity list (id) order, are the occupants that keep enclosures alive (D-102, D-104).
         void RecomputeEnclosures(GameState_t& gameState, const SpeciesLookup& speciesLookup)
         {
@@ -78,6 +97,8 @@ namespace OpenRCT2::Zoo
                 zoo.attractionGoals = {};
                 zoo.habitats.clear();
                 zoo.welfareTargets.clear();
+                zoo.troughLevels.clear();
+                zoo.habitatsDirty = false;
                 return;
             }
 
@@ -92,12 +113,7 @@ namespace OpenRCT2::Zoo
             for (size_t i = 0; i < animals.size(); i++)
                 animals[i]->enclosure = assignment[i];
 
-            // Water and enrichment follow the map, which only changes through actions (D-1003).
-            zoo.habitats.clear();
-            for (const auto& enclosure : zoo.enclosures.all())
-                zoo.habitats.push_back(ScanHabitat(enclosure, map, LoadedSceneryHasTag));
-            // Who lives where only changes through actions too (placing, removing, a pen opening).
-            zoo.welfareTargets = ComputeWelfareTargets(zoo.habitats, CountAnimalsBySpecies(), speciesLookup, LoadedSurfaceIndex);
+            RefreshHabitats(zoo, speciesLookup);
         }
 
         uint16_t HousematesOf(const std::vector<EnclosureHeadcount>& headcounts, EnclosureId enclosure)
@@ -162,6 +178,8 @@ namespace OpenRCT2::Zoo
         auto& zoo = GetZooState(gameState);
         if (zoo.enclosuresDirty)
             RecomputeEnclosures(gameState, _speciesLookup);
+        else if (zoo.habitatsDirty)
+            RefreshHabitats(zoo, _speciesLookup);
         // Guests who left the park take their history and goal with them (D-1505).
         if (gameState.date.IsDayStart())
         {
@@ -188,6 +206,7 @@ namespace OpenRCT2::Zoo
         const auto headcounts = CountAnimalsByEnclosure();
         auto dung = CountDungByEnclosure(zoo.enclosures);
         auto totalDung = CountAllDung();
+        TroughWater water(zoo.troughLevels);
         for (auto* animal : EntityList<Animal>())
         {
             const auto* home = zoo.enclosures.get(animal->enclosure);
@@ -198,6 +217,7 @@ namespace OpenRCT2::Zoo
                                    gameState.currentTicks,
                                    zoo.findHabitat(animal->enclosure),
                                    HousematesOf(headcounts, animal->enclosure) };
+            env.water = &water;
             if (const auto* targets = zoo.findWelfareTargets(animal->enclosure, animal->speciesIndex))
             {
                 // Dung fouls the habitat (D-1408).
@@ -209,6 +229,8 @@ namespace OpenRCT2::Zoo
             if (home != nullptr && animal->isHoused() && IsDungTick(gameState.currentTicks, animal->id))
                 DropDung(gameState, *animal, *home, dung, totalDung);
         }
+        // A trough ran dry: its pen offers less water from the next tick (D-2105).
+        zoo.habitatsDirty = zoo.habitatsDirty || water.wetnessChanged();
     }
 
     void ZooModule::registerEntityTypes(EntityTypeRegistry& entityTypes)

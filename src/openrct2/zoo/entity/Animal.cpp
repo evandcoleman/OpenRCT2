@@ -573,7 +573,10 @@ namespace OpenRCT2::Zoo
             stateTimer--;
             return;
         }
-        thirst = SaturatingAdd(thirst, env.species->getSpecies().drinkSize);
+        // The drink is taken when it ends; a trough that ran dry meanwhile (or went) gives nothing (D-2105).
+        const auto* point = DrinkPointAt(env.habitat, destination);
+        if (point != nullptr && (env.water == nullptr || env.water->drink(*point)))
+            thirst = SaturatingAdd(thirst, env.species->getSpecies().drinkSize);
         startIdle();
     }
 

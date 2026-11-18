@@ -51,7 +51,8 @@ namespace OpenRCT2::Zoo
         }
 
         // First neighbour (direction order) inside the enclosure and reachable across an open edge.
-        DrinkPoint TroughDrinkPoint(const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough)
+        DrinkPoint TroughDrinkPoint(
+            const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough, int32_t baseZ)
         {
             for (Direction d = 0; d < kNumOrthogonalDirections; d++)
             {
@@ -60,10 +61,10 @@ namespace OpenRCT2::Zoo
                     continue;
                 const auto towardTrough = DirectionReverse(d);
                 const auto spot = neighbour.toCoordsXY().toTileCentre() + CoordsDirectionDelta[towardTrough] / kDrinkSpotInset;
-                return { trough, spot, towardTrough };
+                return { trough, spot, towardTrough, true, baseZ };
             }
             // Walled in on all sides: drink standing at the trough.
-            return { trough, trough.toCoordsXY().toTileCentre(), 0 };
+            return { trough, trough.toCoordsXY().toTileCentre(), 0, true, baseZ };
         }
     } // namespace
 
@@ -73,7 +74,9 @@ namespace OpenRCT2::Zoo
         return object != nullptr && object->HasTag(tag);
     }
 
-    EnclosureHabitat ScanHabitat(const Enclosure& enclosure, const IEnclosureMapView& map, const SceneryTagLookup& hasTag)
+    EnclosureHabitat ScanHabitat(
+        const Enclosure& enclosure, const IEnclosureMapView& map, const SceneryTagLookup& hasTag,
+        std::span<const TroughLevel> troughLevels)
     {
         EnclosureHabitat habitat;
         habitat.id = enclosure.id;
@@ -96,8 +99,16 @@ namespace OpenRCT2::Zoo
                 hasFoliage = hasFoliage || hasTag(entry, kFoliageTag);
                 if (hasTag(entry, kWaterTag))
                 {
+                    const auto baseZ = scenery->getBaseZ();
+                    const auto level = TroughLevelAt(troughLevels, tile, baseZ);
+                    habitat.troughLevels.push_back({ tile, baseZ, level });
+                    if (level == 0)
+                    {
+                        habitat.emptyTroughs++;
+                        continue;
+                    }
                     habitat.troughs++;
-                    habitat.drinkPoints.push_back(TroughDrinkPoint(enclosure, map, tile));
+                    habitat.drinkPoints.push_back(TroughDrinkPoint(enclosure, map, tile, baseZ));
                 }
                 if (hasTag(entry, kEnrichmentTag))
                     habitat.enrichmentItems++;

@@ -12,9 +12,11 @@
 #include "../../object/ObjectTypes.h"
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
+#include "../care/WaterSupply.h"
 
 #include <cstdint>
 #include <functional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -34,6 +36,8 @@ namespace OpenRCT2::Zoo
         TileCoordsXY source; // the water tile or the trough's tile
         CoordsXY spot;
         Direction facing{};
+        bool isTrough{};  // M11: a trough runs dry (D-2105); a flooded tile never does
+        int32_t baseZ{};  // the trough element's base z, which with `source` keys its level
 
         bool operator==(const DrinkPoint&) const = default;
     };
@@ -60,9 +64,11 @@ namespace OpenRCT2::Zoo
         uint16_t foliageTiles{};               // tiles with at least one foliage item
         std::vector<SurfaceTileCount> surfaces; // sorted by surface index
         uint16_t waterTiles{};
-        uint16_t troughs{};
+        uint16_t troughs{};      // troughs holding water (M11: an empty one gives no water, D-2105)
+        uint16_t emptyTroughs{}; // troughs that have run dry
         uint16_t enrichmentItems{};
-        std::vector<DrinkPoint> drinkPoints; // enclosure tile order, water tiles before scenery on a tile
+        std::vector<DrinkPoint> drinkPoints; // enclosure tile order, water tiles before scenery on a tile; no dry troughs
+        std::vector<TroughLevel> troughLevels; // every trough in the pen, enclosure tile order, level as scanned
 
         [[nodiscard]] bool hasWater() const
         {
@@ -77,7 +83,9 @@ namespace OpenRCT2::Zoo
     // Looks the tag up in the context's object manager.
     bool LoadedSceneryHasTag(ObjectEntryIndex entryIndex, std::string_view tag);
 
-    // Scans the live map tiles of `enclosure`. Ghost elements are ignored.
+    // Scans the live map tiles of `enclosure`. Ghost elements are ignored. `troughLevels` (sorted) gives each
+    // trough's water: a dry one is no drink point and no water source; a trough with no record is full.
     [[nodiscard]] EnclosureHabitat ScanHabitat(
-        const Enclosure& enclosure, const IEnclosureMapView& map, const SceneryTagLookup& hasTag);
+        const Enclosure& enclosure, const IEnclosureMapView& map, const SceneryTagLookup& hasTag,
+        std::span<const TroughLevel> troughLevels = {});
 } // namespace OpenRCT2::Zoo

@@ -32,6 +32,7 @@ namespace OpenRCT2::Zoo
     class EnclosureRegistry;
     class IEnclosureMapView;
     struct EnclosureHabitat;
+    class TroughWater;
     struct Enclosure;
 
     enum class AnimalState : uint8_t
@@ -67,6 +68,8 @@ namespace OpenRCT2::Zoo
         // M5: what its enclosure offers its species (ZooState::welfareTargets); 255 when unknown.
         uint8_t habitatTarget{ 255 };
         uint8_t socialTarget{ 255 };
+        // M11: the troughs' water (D-2105); null means unlimited water (tests that build an environment by hand).
+        TroughWater* water{};
     };
 
     enum class WalkResult : uint8_t

@@ -1480,3 +1480,25 @@ record what implementation found.
   nothing moves on load. Schema 7 and older load every animal healthy with no carer and its home where it stands if
   housed; troughs without a record start full. Schema 9 throws. `docs/save-format.md` documents schema 8. The
   starter scenarios and the title sequence were re-saved: their bytes change with the schema, not their content.
+- **D-2105 (2026-11-17): Finite water, keyed by the trough.** Each trough's level lives in `ZooState::troughLevels`,
+  keyed by its tile and the base z of its scenery element (`DrinkPoint` now carries `isTrough` and `baseZ`), sorted by
+  (x, y, z). Every drink takes one unit when it ends (`TroughWater::drink`); a trough that ran dry or went in the
+  meantime gives nothing, like the last ration in M4. `ScanHabitat` leaves a dry trough out of the drink points and out
+  of the habitat water score (`troughs` counts troughs with water; `emptyTroughs` the dry ones; `troughLevels` lists
+  every trough in the pen). Flooded tiles never run dry and have no record. Each enclosure recompute keeps the levels
+  of troughs still in a pen, drops the rest and starts new ones full (`ReconcileTroughLevels`). When a trough runs dry
+  or is refilled from dry, `habitatsDirty` makes the next zoo tick rescan the habitats and welfare targets without a
+  full enclosure recompute. An animal heading for a trough that dries on the way gives up when the drink point
+  disappears and picks another source, as a removed trough already made it do. The capacity is the module constant
+  `kTroughCapacityDrinks`, not an object property, so other park types need not carry it. — alternatives: a property
+  on the trough object (a core change other park types would have to carry); evaporation (empties troughs no animal
+  drinks from). — why: water is a zoo rule, and keying by tile and z survives saves without an element id.
+- **D-2116 (2026-11-17): A trough holds 4 drinks, and an unkept pen runs dry by day 40, not day 30.** Measured on
+  `m1-capybara` with `keepers=0`: its three capybaras drink three times by day 30 and the fourth time on day 32 (seed
+  1) or by day 36 (seeds 2-3). The plan asked for a capacity that runs the pen dry by day 30 and for the 30-day golden
+  not to move at step 3, which cannot both hold: a trough empty inside the golden's 30 days changes its habitat water
+  score. The golden takes precedence (the brief lets it move only at steps 4 and 5), so the capacity is 4, the golden
+  run ends with one drink left, and C5's dry check becomes "every trough is empty by day 40 and stays empty". A refill
+  below half means a keeper refills at one drink left. — alternatives: capacity 3 (dry on day 17, golden moves at step
+  3); keep 8 (dry around day 55, refills rare). — why: it keeps step 3 golden-neutral and still shows a dry pen early in
+  a run.
