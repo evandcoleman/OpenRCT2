@@ -2,11 +2,14 @@
 
 Projection (Viewport.cpp Translate3DTo2DWithZ): screen = (y - x, (x + y) / 2 - z). A Sprite is drawn
 around an anchor: pixel (px, py) covers the screen square [px - ox, px - ox + 1) x [py - oy, ...). Pixels
-are filled by their centre (half-integer sample), so adjacent diamonds tile exactly.
+are filled by their centre (half-integer sample), so adjacent diamonds tile exactly. A centre that lies exactly on
+an edge (tile edges of slope +-1 do pass through pixel centres) is decided by sampling a hair right of and below it
+(SAMPLE_NUDGE): every polygon makes the same call, so two tiles sharing that edge never both draw the pixel (M15).
 """
 import math
 
 CANVAS = 192  # big enough for every sprite; cropped on export
+SAMPLE_NUDGE = (1.0e-6, 2.3e-6)  # see the module docstring: a consistent tie rule for centres on an edge
 
 
 def project(x, y, z=0.0):
@@ -36,7 +39,7 @@ class Sprite:
         y0, y1 = int(math.floor(min(ay, by, cy))), int(math.ceil(max(ay, by, cy)))
         for py in range(max(y0, 0), min(y1, self.h - 1) + 1):
             for px in range(max(x0, 0), min(x1, self.w - 1) + 1):
-                sx, sy = px + 0.5, py + 0.5
+                sx, sy = px + 0.5 + SAMPLE_NUDGE[0], py + 0.5 + SAMPLE_NUDGE[1]
                 l1 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / det
                 l2 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / det
                 l3 = 1.0 - l1 - l2

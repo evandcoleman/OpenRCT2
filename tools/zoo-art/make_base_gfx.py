@@ -16,8 +16,12 @@ sys.path.insert(0, HERE)
 
 from base_gfx import edges, path, peeps, sheets, terrain, ui_gfx  # noqa: E402
 
-TERRAIN_ICON = 5579                      # rct2.terrain_surface.grass image 0 (UI icon)
-TERRAIN_ENTRY_RANGES = ((0, 3, 1915), (3, 23, 2663))  # (first entry, end, g1 index of first entry)
+# Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
+# (first entry, end, g1 index of the first entry) per run of entries.
+SURFACES = {
+    "grass": {"icon": 5579, "patterns": 28959, "ranges": ((0, 3, 1915), (3, 23, 2663))},
+    "sand": {"icon": 5580, "patterns": 28983, "ranges": ((0, 3, 2086),)},
+}
 EDGE_ROCK_BASE = 1579                    # rct2.terrain_edge.rock: g1 1579.. = edge image offsets 0..43
 GUEST_FIRST, GUEST_LAST = 6409, 11228    # rct2.peep_animations.guest animation images
 GUEST_WALKING = (6409, 6433, 6457, 6481, 6505, 6537)  # 24-image walking blocks (6 frames x 4 facings)
@@ -30,14 +34,42 @@ BLANK_TILE = 3123                        # SPR_BLANK_TILE: BlankTilesPaint, ever
 BLANK_TILE_COLOUR = 10                   # black: the darkest palette entry an image can use (0..9 are reserved)
 
 
+def surface_tones():
+    return {"grass": terrain.tones(), "sand": terrain.sand_tones()}
+
+
+def surface_prefix(surface):
+    return "terrain" if surface == "grass" else f"terrain.{surface}"   # grass keeps its M5 sprite ids
+
+
 def build_terrain():
+    """Slope images of every surface: {name: sprite}, {surface: {entry: [names]}}."""
     named, entry_sprites = {}, {}
-    for entry, tone in terrain.tones().items():
-        for offset in range(terrain.IMAGES_PER_ENTRY):
-            name = f"terrain.e{entry}.s{offset}"
-            named[name] = terrain.render(offset, tone)
-            entry_sprites.setdefault(entry, []).append(name)
+    for surface, tones in surface_tones().items():
+        for entry, tone in tones.items():
+            for offset in range(terrain.IMAGES_PER_ENTRY):
+                name = f"{surface_prefix(surface)}.e{entry}.s{offset}"
+                named[name] = terrain.render(offset, tone)
+                entry_sprites.setdefault(surface, {}).setdefault(entry, []).append(name)
     return named, entry_sprites
+
+
+def build_patterns():
+    """Six smoothing patterns per surface, from its normal entry's texture (raw: they are drawn through a mask)."""
+    return {f"pattern.{surface}.{level}": terrain.render_pattern(level, tones[0])
+            for surface, tones in surface_tones().items() for level in range(terrain.PATTERN_COUNT)}
+
+
+def surface_ranges(entry_sprites):
+    out = []
+    for surface, spec in SURFACES.items():
+        out.append({"start": spec["icon"], "sprites": [f"{surface_prefix(surface)}.e0.s0"]})
+        out.append({"start": spec["patterns"],
+                    "sprites": [f"pattern.{surface}.{level}" for level in range(terrain.PATTERN_COUNT)]})
+        for first, end, g1_start in spec["ranges"]:
+            out.append({"start": g1_start,
+                        "sprites": [n for e in range(first, end) for n in entry_sprites[surface][e]]})
+    return out
 
 
 def build_blank_tile():
@@ -96,11 +128,9 @@ def main():
                             ("path.png", build_path()), ("peeps.png", build_peeps()),
                             ("ui.png", ui_named)):
         records.update(sheets.pack(named, out, filename))
+    records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))
 
-    g1 = [{"start": TERRAIN_ICON, "sprites": ["terrain.e0.s0"]}]
-    for first, end, g1_start in TERRAIN_ENTRY_RANGES:
-        g1.append({"start": g1_start,
-                   "sprites": [n for e in range(first, end) for n in entry_sprites[e]]})
+    g1 = surface_ranges(entry_sprites)
     g1.append({"start": BLANK_TILE, "sprites": ["blank.tile"]})
     g1.append({"start": EDGE_ROCK_BASE, "sprites": [f"edge.rock.{i}" for i in range(10)]})
     g1.append({"start": GUEST_FIRST,

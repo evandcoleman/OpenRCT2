@@ -2149,3 +2149,15 @@ recommended choice; D-2506 onward are the implementer's.
   all staff frames, so a step is added after step 6: **6b, mechanic and security staff frames**, which reuse the
   placeholder staff figure (cheap, no new art style). Families are filled whole (all 76 edge masks, all water
   offsets), not only the slots a walk drew.
+- **D-2509 (2026-11-18): One tie rule for pixel centres on an edge.** Tile edges of slope +-1 pass through pixel
+  centres, and the rasteriser filled such pixels for both tiles that share the edge (a 1 px double draw on 10 of
+  the 19 grass slope images, found by the new footprint guard). `raster.fill_tri` and the guard's ground truth now
+  both sample a hair right of and below the centre (`SAMPLE_NUDGE`), so tiles sharing an edge partition its
+  pixels. Every sheet that uses the rasteriser (terrain, edges, path, highlight) was regenerated.
+- **D-2510 (2026-11-18): Terrain fold and shading come from the engine's smoothing tables.** Each tile is two
+  triangles; Paint.Surface.cpp's Byte97B524/537/54A/55D give the brightness level (0 brightest, 2 flat, 5 darkest)
+  of the face along each tile edge. The generator now folds each tile along the diagonal those levels imply (the old
+  height-sum rule folded three-corner slopes the wrong way) and shades each face by its level, so the six smoothing
+  patterns per surface (level 0..5, raw images: masked draws need raw, `sheets.pack(raw=True)`) match the faces
+  they blend into. Sand (`rct2.terrain_surface.sand`, g1 5580, 28983-28988, 2086-2142) uses palette ramp 2
+  (34-45); its underground entry uses the darker end. Grass gains its six patterns (28959-28964).

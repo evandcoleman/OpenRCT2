@@ -112,7 +112,7 @@ def write_manifest(tmp, sprites, g1, objdata=None, sheet_rows=None):
 
 
 class WorldTests(unittest.TestCase):
-    """--world-strict (M15, D-2501): every viewport or load miss a zoo walk reaches."""
+    """--world-strict (M15, D-2506): every viewport or load miss a zoo walk reaches."""
 
     def test_load_rows_without_contexts_take_the_contexts_of_an_all_zoo_report(self):
         merged = sprite_audit.merge_reports([report([miss(2086, "load", contexts=())], contexts=ZOO)])

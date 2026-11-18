@@ -8,10 +8,11 @@ SHEET_WIDTH = 1024
 GUTTER = 1
 
 
-def pack(named, directory, filename):
+def pack(named, directory, filename, raw=False):
     """named: ordered {id: (rows, w, h, xo, yo)}. Writes directory/filename; returns {id: record}.
 
-    Empty sprites (w == 0) get a None record: the engine keeps its blank element.
+    Empty sprites (w == 0) get a None record: the engine keeps its blank element. `raw` imports the sheet's sprites
+    without RLE: masked draws (terrain edge smoothing) only work on raw images (Drawing.Sprite.cpp).
     """
     placed, x, y, row_h = {}, 0, 0, 0
     for name, (rows, w, h, xo, yo) in named.items():
@@ -38,6 +39,8 @@ def pack(named, directory, filename):
                     line[(sx + rx) * 4:(sx + rx) * 4 + 4] = bytes((r, g, b, 255))
         records[name] = {"sheet": f"sheets/{filename}", "srcX": sx, "srcY": sy, "srcWidth": w, "srcHeight": h,
                          "x": xo, "y": yo}
+        if raw:
+            records[name]["format"] = "raw"
     os.makedirs(os.path.join(directory, "sheets"), exist_ok=True)
     zoo_common.write_png(os.path.join(directory, "sheets", filename), SHEET_WIDTH, max(height, 1), canvas)
     return records
