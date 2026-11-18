@@ -10,6 +10,8 @@
 #pragma once
 
 #include "../sim/SimModule.h"
+#include "care/Care.h"
+#include "care/WaterSupply.h"
 #include "enclosure/EnclosureRegistry.h"
 #include "guest/AttractionGoals.h"
 #include "guest/GuestViewHistory.h"
@@ -81,6 +83,10 @@ namespace OpenRCT2::Zoo
         // Set while loading a park whose zoo chunk predates schema 7: post-load gives its animals young-adult
         // lifecycles (D-1903). Never saved.
         bool lifecycleFromLegacyPark{};
+        // Each trough's water, sorted by (x, y, z) (D-2105). Saved (schema 8).
+        std::vector<TroughLevel> troughLevels;
+        // Illnesses, injuries, treatments, illness deaths, recaptures and escapees removed (D-2104). Saved (schema 8).
+        CareTotals careTotals;
 
         // Null when the enclosure is unknown or has not been scanned yet.
         [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;

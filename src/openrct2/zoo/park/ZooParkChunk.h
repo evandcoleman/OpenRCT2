@@ -33,13 +33,18 @@ namespace OpenRCT2::Zoo
     // 6: then the park's feature flags (rides-enabled, uint8 0 or 1), D-1802.
     // 7: each enclosure ends with its breeding flag (uint8 0 or 1); then per-animal lifecycle records (entity id, sex,
     //    age, lifespan, pregnancy, litter, cooldown; sorted by id) and the births, deaths and sales totals, D-1903.
-    constexpr uint32_t kZooSchemaVersion = 7;
+    // 8: then per-animal care records (entity id, condition, condition days, carer, home x, home y, escaped days; sorted
+    //    by id), trough levels (x, y, base z, level; sorted by tile and z) and the care totals, D-2104.
+    constexpr uint32_t kZooSchemaVersion = 8;
     constexpr uint32_t kZooSchemaViewCooldowns = 2;
     constexpr uint32_t kZooSchemaAnimalWelfare = 3;
     constexpr uint32_t kZooSchemaHabitatNeeds = 4;
     constexpr uint32_t kZooSchemaGuestChoice = 5;
     constexpr uint32_t kZooSchemaFeatureFlags = 6;
     constexpr uint32_t kZooSchemaLifecycle = 7;
+    constexpr uint32_t kZooSchemaCare = 8;
+    // More trough records than this refuses the file.
+    constexpr size_t kMaxTroughRecords = 1000;
 
     // Thrown while loading a park saved by a newer build whose zoo chunk this build cannot read.
     class UnsupportedZooSchemaException final : public std::runtime_error
@@ -56,7 +61,8 @@ namespace OpenRCT2::Zoo
      * health to the animals the entities chunk already loaded (schema 2 and older: animals keep the
      * full health Animal::sanitiseLoaded gave them; schema 3 and older leave habitat and social full; schema
      * 4 and older have no guest histories or goals; schema 5 and older load with rides off; schema 6 and older
-     * leave every animal's lifecycle unset, for ZooModule::onPostLoad to fill in, and breeding on). Guest records whose guest has left are dropped, and
+     * leave every animal's lifecycle unset, for ZooModule::onPostLoad to fill in, and breeding on; schema 7 and older
+     * load every animal healthy with no carer, its home where it stands if housed, and every trough full). Guest records whose guest has left are dropped, and
      * so are goals that no longer point at a pen view edge on the map. A pre-v64 park without the chunk (upstream or
      * pre-zoo) leaves the fresh state the tiles chunk's gameStateInitAll created; a v64+ park
      * without it is rejected.

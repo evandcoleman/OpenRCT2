@@ -25,6 +25,7 @@
 #include "actions/AnimalRemoveAction.h"
 #include "actions/AnimalSellAction.h"
 #include "actions/EnclosureSetBreedingAction.h"
+#include "care/AnimalCare.h"
 #include "enclosure/BarrierSecurity.h"
 #include "enclosure/EnclosureMapView.h"
 #include "entity/Animal.h"
@@ -304,5 +305,6 @@ namespace OpenRCT2::Zoo
         auto& zoo = GetZooState(gameState);
         SanitiseLifecycleOnLoad(gameState, _speciesLookup, zoo.lifecycleFromLegacyPark);
         zoo.lifecycleFromLegacyPark = false;
+        SanitiseCareOnLoad(gameState);
     }
 } // namespace OpenRCT2::Zoo

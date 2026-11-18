@@ -4011,3 +4011,6 @@ STR_7653    :Can’t change breeding…
 STR_7654    :Enclosure not found
 STR_7655    :Animal trade
 STR_7656    :Can’t sell animal…
+STR_7657    :Sedated
+STR_7658    :Being led home
+STR_7659    :Being treated

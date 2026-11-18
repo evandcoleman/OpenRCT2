@@ -127,6 +127,12 @@ namespace OpenRCT2::Ui::Windows
                 return STR_ZOO_ANIMAL_STATE_GOING_TO_WATER;
             case AnimalState::drinking:
                 return STR_ZOO_ANIMAL_STATE_DRINKING;
+            case AnimalState::sedated:
+                return STR_ZOO_ANIMAL_STATE_SEDATED;
+            case AnimalState::led:
+                return STR_ZOO_ANIMAL_STATE_LED;
+            case AnimalState::beingTreated:
+                return STR_ZOO_ANIMAL_STATE_BEING_TREATED;
             case AnimalState::count:
                 break;
         }

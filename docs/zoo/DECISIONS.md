@@ -1464,3 +1464,19 @@ record what implementation found.
   364 (about 1 in 180 a day), injury 64, loss 3 per update (death 85 updates, about 21 days, after an illness starts
   at full health), cap 128. All five species carry the default block in `data/zoo/objects` and in their
   `art/zoo/<asset>.object.json` templates (D-2011), to be retuned at step 10.
+- **D-2104 (2026-11-17): Zoo chunk schema 8; `kStreamVersion` 6 → 7.** The animal gains `condition`,
+  `conditionDays`, `carerId` (an entity id, null when none), `homeTile` (`kUnknownHomeTile` = -1, -1 when never
+  housed) and `escapedDays`, all in its desync serialisation but saved in the zoo chunk as per-animal care records,
+  as D-1005 and D-1903 did, so park version 66 and the entities chunk do not change
+  (`ZooFormatPin.SaveRoundTripKeepsTheEntitiesChunk` keeps its hash; the two desync checksums were re-recorded).
+  `AnimalState` gains `sedated`, `led` and `beingTreated` before `count` (state bytes 7-9, which an older build reads
+  as idle); sedated and led animals are not housed, and an animal in any of the three holds still until its carer
+  moves it. After the lifecycle totals come the care records (id, condition, days, carer, home x, home y, escaped
+  days), the trough levels (tile, base z, level) and the care totals (illnesses, injuries, treatments, illness deaths,
+  recaptures, escapees removed). Refused: care records not strictly sorted by id, more than 1000 of them, or a
+  condition above 2; trough records not strictly sorted by (x, y, z) or more than 1000. A level above a full trough is
+  clamped. Post-load (`SanitiseCareOnLoad`) clears a carer that is not a staff member in `tendingEnclosure`, and an
+  animal in care without a working carer is let go where it stands (sedated or led: loose; being treated: idle), so
+  nothing moves on load. Schema 7 and older load every animal healthy with no carer and its home where it stands if
+  housed; troughs without a record start full. Schema 9 throws. `docs/save-format.md` documents schema 8. The
+  starter scenarios and the title sequence were re-saved: their bytes change with the schema, not their content.

@@ -163,7 +163,7 @@ Derived:
   park-value:               money32
 
 Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after every core chunk):
-  zoo-schema-version:       uint32              7 (M9). A newer value makes the load fail
+  zoo-schema-version:       uint32              8 (M11). A newer value makes the load fail
                                                 (UnsupportedZooSchemaException). Fields marked "Schema N+" are
                                                 only present from that schema on; older files load with the
                                                 defaults given.
@@ -229,6 +229,33 @@ Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after
   Schema 6 and older have no lifecycle: on load every animal of a species with one becomes a young adult
   (age = maturity, lifespan from its entity id), and sexes alternate in list order within each pen and
   species, female first; no randomness is drawn.
+  animal-care:              care[]              Schema 8+ (M11, D-2104). Strictly sorted by entity id (unsorted
+                                                or repeated ids refuse the file), at most 1000 records; ids
+                                                that are not animals are skipped.
+    animal:                 uint16              Entity id.
+    condition:              uint8               0 none, 1 ill, 2 injured; any other value refuses the file.
+    condition-days:         uint16              Days since the condition began; read as 0 with no condition.
+    carer:                  uint16              Entity id of the keeper or vet working on it, or null. Cleared on
+                                                load unless it is a staff member at work off the path
+                                                (tending); a sedated or led animal then is loose where it
+                                                stands and one being treated goes idle.
+    home-x:                 int32               Tile where it was last housed; -1, -1 when never.
+    home-y:                 int32
+    escaped-days:           uint16              Days loose; 0 while housed.
+  trough-levels:            trough[]            Schema 8+. Strictly sorted by (x, y, base-z), at most 1000.
+    tile:                   tile-xy             The trough's tile.
+    base-z:                 int32               Base z of its scenery element (world units).
+    level:                  uint16              Drinks left; clamped to a full trough (8) on load. A trough with
+                                                no record starts full.
+  care-totals:                                  Schema 8+. Over the whole game.
+    illnesses:              uint32
+    injuries:               uint32
+    treatments:             uint32
+    illness-deaths:         uint32
+    recaptures:             uint32
+    escapees-removed:       uint32
+  Schema 7 and older have no care: on load every animal is healthy with no carer, a housed animal's home
+  is the tile it stands on (others have none), and every trough is full.
 
   Animals (`EntityType::animal`) are not in this chunk: they follow Duck in the entities
   chunk (version 64+) with the common entity fields and then species, enclosure, state,
@@ -264,6 +291,12 @@ Zoo fork, M9 (park version stays 66; zoo chunk schema 7, D-1903). The entities c
 gains its breeding flag, and the animal lifecycle records and lifecycle totals follow rides-enabled (above).
 The animal's network/desync serialisation gains sex, litter, age, lifespan, pregnancy and cooldown.
   The network stream version is 6.
+
+Zoo fork, M11 (park version stays 66; zoo chunk schema 8, D-2104). The entities chunk is unchanged; the animal
+state byte gains values 7 sedated, 8 led and 9 being treated (older builds read them as idle). The animal care
+records, trough levels and care totals follow the lifecycle totals (above). The animal's network/desync
+serialisation gains condition, condition days, carer, home tile and escaped days.
+  The network stream version is 7.
 
 
 ## Tile Element

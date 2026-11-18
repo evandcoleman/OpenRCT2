@@ -53,6 +53,12 @@ namespace OpenRCT2::Zoo
                 return "goingToWater";
             case AnimalState::drinking:
                 return "drinking";
+            case AnimalState::sedated:
+                return "sedated";
+            case AnimalState::led:
+                return "led";
+            case AnimalState::beingTreated:
+                return "beingTreated";
             case AnimalState::count:
                 break;
         }
@@ -201,6 +207,7 @@ namespace OpenRCT2::Zoo
         animal->habitat = kMaxNeed;
         animal->social = kMaxNeed;
         animal->clearLifecycle();
+        animal->clearCare();
         animal->state = AnimalState::idle;
         animal->stateTimer = 0;
         animal->moveTo(position);
@@ -219,7 +226,8 @@ namespace OpenRCT2::Zoo
         stream << speciesIndex << enclosure << state << subState << anim << frame << frameTimer << destination << stateTimer
                << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex << routeFrom
                << routeDirection << feedRetryTimer << health << habitat << social << sex << litter << ageDays
-               << lifespanDays << pregnancyDays << breedCooldownDays;
+               << lifespanDays << pregnancyDays << breedCooldownDays << condition << conditionDays << carerId << homeTile
+               << escapedDays;
     }
 
     void Animal::clearLifecycle()
@@ -230,6 +238,31 @@ namespace OpenRCT2::Zoo
         lifespanDays = 0;
         pregnancyDays = 0;
         breedCooldownDays = 0;
+    }
+
+    void Animal::clearCare()
+    {
+        condition = AnimalCondition::none;
+        conditionDays = 0;
+        carerId = EntityId::GetNull();
+        homeTile = kUnknownHomeTile;
+        escapedDays = 0;
+    }
+
+    void Animal::releaseFromCarer()
+    {
+        carerId = EntityId::GetNull();
+        if (state == AnimalState::sedated || state == AnimalState::led)
+        {
+            setState(AnimalState::unhoused, 0);
+            setAnimation(AnimalAnimation::idle);
+            routeFrom = kNoRoute;
+        }
+        else if (state == AnimalState::beingTreated)
+        {
+            setState(AnimalState::idle, kMinIdleTicks);
+            setAnimation(AnimalAnimation::idle);
+        }
     }
 
     LifeStage Animal::lifeStage(const AnimalObject* species) const
@@ -247,6 +280,8 @@ namespace OpenRCT2::Zoo
         social = kMaxNeed;
         // Unset until the zoo chunk (schema 7) restores it; older parks get young adults on post-load (D-1903).
         clearLifecycle();
+        // Restored by the zoo chunk (schema 8); older parks load healthy (D-2104).
+        clearCare();
         if (state >= AnimalState::count || anim >= AnimalAnimation::count)
         {
             setState(AnimalState::idle, kMinIdleTicks);
@@ -588,7 +623,9 @@ namespace OpenRCT2::Zoo
         if (env.species == nullptr)
             return;
 
-        if (enclosure.IsNull() || env.enclosures.get(enclosure) == nullptr)
+        // A sedated or led animal is loose already, and its keeper decides where it goes (M11).
+        if ((enclosure.IsNull() || env.enclosures.get(enclosure) == nullptr) && state != AnimalState::sedated
+            && state != AnimalState::led)
         {
             if (state != AnimalState::unhoused)
             {
@@ -635,6 +672,11 @@ namespace OpenRCT2::Zoo
                     startIdle();
                 else
                     updateEscaped(env);
+                break;
+            case AnimalState::sedated:
+            case AnimalState::led:
+            case AnimalState::beingTreated:
+                // Its carer moves it (M11); without one it is let go on load (SanitiseCareOnLoad).
                 break;
             case AnimalState::count:
                 startIdle();

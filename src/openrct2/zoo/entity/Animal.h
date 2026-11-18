@@ -13,6 +13,7 @@
 #include "../../object/ObjectTypes.h"
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
+#include "../care/Care.h"
 #include "../object/AnimalObject.h"
 #include "../welfare/Welfare.h"
 
@@ -42,8 +43,14 @@ namespace OpenRCT2::Zoo
         unhoused,     // its region is no longer enclosed: it has escaped and wanders (subState 1 = walking)
         goingToWater, // walking to a drink point (M4)
         drinking,
+        sedated,      // M11: an escapee a keeper has darted; lies still where it was hit (D-2112)
+        led,          // M11: an escapee walked home beside its keeper
+        beingTreated, // M11: holds still while a vet treats it
         count,
     };
+
+    // An animal's home tile before it has ever been housed, or in a park saved before M11 while it was loose.
+    constexpr TileCoordsXY kUnknownHomeTile{ -1, -1 };
 
     // Stable name of a state, as the stats JSON and the plugin API report it.
     std::string_view AnimalStateName(AnimalState state);
@@ -114,6 +121,12 @@ namespace OpenRCT2::Zoo
         uint16_t lifespanDays; // 0 until set: a species without a lifecycle, or a park saved before M9
         uint16_t pregnancyDays;
         uint16_t breedCooldownDays;
+        // M11 care (D-2104). Like health, saved by the zoo chunk (schema 8), not the entities chunk.
+        AnimalCondition condition;
+        uint16_t conditionDays; // days since the condition began: 0 on its first day
+        EntityId carerId;       // the keeper or vet working on it; null when none
+        TileCoordsXY homeTile;  // where it was last housed (D-2111); kUnknownHomeTile when never
+        uint16_t escapedDays;   // days loose: 0 while housed
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -131,6 +144,10 @@ namespace OpenRCT2::Zoo
         void sanitiseLoaded();
         // Lifecycle unset (lifespan 0): ZooModule gives it one on placement, birth or post-load.
         void clearLifecycle();
+        // Healthy, uncared for, with no known home and no days loose.
+        void clearCare();
+        // Its carer is gone: a sedated or led animal is loose again where it stands, one being treated goes idle.
+        void releaseFromCarer();
 
         // The seven needs, 255 = fully met (read by the animal window and the stats).
         [[nodiscard]] AnimalNeeds needs() const
@@ -141,9 +158,15 @@ namespace OpenRCT2::Zoo
         {
             return ComputeWelfare(needs());
         }
+        // Sedated and led animals are still escapees: they are loose until a keeper lets them go in their pen.
         [[nodiscard]] bool isHoused() const
         {
-            return state != AnimalState::unhoused;
+            return state != AnimalState::unhoused && state != AnimalState::sedated && state != AnimalState::led;
+        }
+        // A keeper or vet is moving it, or it is held still for one (M11).
+        [[nodiscard]] bool isInCare() const
+        {
+            return state == AnimalState::sedated || state == AnimalState::led || state == AnimalState::beingTreated;
         }
         [[nodiscard]] bool isPregnant() const
         {

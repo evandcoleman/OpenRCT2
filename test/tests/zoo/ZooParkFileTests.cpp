@@ -26,7 +26,11 @@
 #include <openrct2/entity/Staff.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/park/ParkFile.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/care/WaterSupply.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
@@ -42,6 +46,10 @@ using namespace OpenRCT2::ZooTest;
 namespace
 {
     constexpr uint32_t kAnimals = 3;
+    // buildZooPark(true) puts a water trough on each of these pen tiles.
+    constexpr TileCoordsXY kTroughTile{ 12, 14 };
+    constexpr TileCoordsXY kSecondTroughTile{ 14, 18 };
+    constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";
 
     // Every saved field of an animal, as the desync snapshot serialises it.
     std::vector<uint8_t> SerialiseAnimal(Animal& animal)
@@ -183,7 +191,7 @@ class ZooParkFile : public ZooTestFixture
 {
 protected:
     // The 32x32 loop park: a 7x7 pen inside a 9x9 path loop, three capybaras, one keeper, free entry.
-    void buildZooPark()
+    void buildZooPark(bool withTroughs = false)
     {
         seed();
         auto builder = ScriptedParkBuilder(gameState(), *context);
@@ -200,6 +208,10 @@ protected:
             .pathLine({ 16, 20 }, { 8, 20 })
             .pathLine({ 8, 20 }, { 8, 12 })
             .fenceRect({ 9, 13 }, { 15, 19 });
+        if (withTroughs)
+        {
+            builder.scenery(kTroughTile, kTroughObject).scenery(kSecondTroughTile, kTroughObject);
+        }
         for (uint32_t i = 0; i < kAnimals; i++)
             builder.animal({ 11 + static_cast<int32_t>(i), 16 });
         auto result = builder.zookeeper().entranceFee(0).openPark().finish();
@@ -238,6 +250,25 @@ protected:
         for (auto* animal : EntityList<Animal>())
             list.push_back(animal);
         return list;
+    }
+
+    Staff* keeper()
+    {
+        for (auto* staff : EntityList<Staff>())
+        {
+            if (staff->assignedStaffType == StaffType::zookeeper)
+                return staff;
+        }
+        return nullptr;
+    }
+
+    // The trough standing on `tile`, at `level` drinks.
+    TroughLevel troughAt(const TileCoordsXY& tile, uint16_t level)
+    {
+        for (const auto* scenery : TileElementsView<SmallSceneryElement>(tile))
+            return { tile, scenery->getBaseZ(), level };
+        ADD_FAILURE() << "no trough at " << tile.x << "," << tile.y;
+        return {};
     }
 
     const LifecycleParams& lifecycleOf(const Animal& animal)
@@ -1001,4 +1032,206 @@ TEST_F(ZooParkFileGuests, PruneDropsDepartedAndReusedIds)
     zoo().attractionGoals.pruneDeparted(gameState());
     EXPECT_TRUE(zoo().viewHistory.records().empty());
     EXPECT_TRUE(zoo().attractionGoals.entries().empty());
+}
+
+// Schema 8 (M11, D-2104): conditions, carers, home tiles, escape days, trough levels and the care totals.
+TEST_F(ZooParkFile, Schema8RoundTripsCare)
+{
+    buildZooPark(true);
+    tick(1);
+    auto* carer = keeper();
+    ASSERT_NE(carer, nullptr);
+    carer->setState(PeepState::tendingEnclosure);
+    auto& zoo = GetZooState(gameState());
+    zoo.careTotals = { 6, 5, 4, 3, 2, 1 };
+    zoo.troughLevels = { troughAt(kTroughTile, 3), troughAt(kSecondTroughTile, 0) };
+    const auto troughs = zoo.troughLevels;
+    using Fields = std::tuple<EntityId, AnimalCondition, uint16_t, EntityId, int32_t, int32_t, uint16_t>;
+    std::vector<Fields> expected;
+    uint16_t n = 0;
+    for (auto* animal : animals())
+    {
+        animal->condition = n == 0 ? AnimalCondition::ill : (n == 1 ? AnimalCondition::injured : AnimalCondition::none);
+        animal->conditionDays = n == 2 ? 0 : static_cast<uint16_t>(3 - n);
+        animal->carerId = n == 0 ? carer->id : EntityId::GetNull();
+        animal->homeTile = { 10 + n, 15 };
+        animal->escapedDays = n;
+        expected.emplace_back(
+            animal->id, animal->condition, animal->conditionDays, animal->carerId, animal->homeTile.x, animal->homeTile.y,
+            animal->escapedDays);
+        n++;
+    }
+    auto ms = save();
+    for (auto* animal : animals())
+    {
+        animal->condition = AnimalCondition::none;
+        animal->conditionDays = 9;
+        animal->carerId = EntityId::GetNull();
+        animal->homeTile = kUnknownHomeTile;
+        animal->escapedDays = 9;
+    }
+    zoo.careTotals = {};
+    zoo.troughLevels.clear();
+
+    ASSERT_TRUE(load(ms));
+
+    std::vector<Fields> loaded;
+    for (const auto* animal : animals())
+    {
+        loaded.emplace_back(
+            animal->id, animal->condition, animal->conditionDays, animal->carerId, animal->homeTile.x, animal->homeTile.y,
+            animal->escapedDays);
+    }
+    EXPECT_EQ(loaded, expected);
+    const auto& reloaded = GetZooState(gameState());
+    EXPECT_EQ(reloaded.careTotals, (CareTotals{ 6, 5, 4, 3, 2, 1 }));
+    EXPECT_EQ(reloaded.troughLevels, troughs);
+}
+
+// Older parks: healthy animals with no carer, a home where they stand when housed, troughs full, no totals.
+TEST_F(ZooParkFile, Schema7LoadsHealthyWithHomeTile)
+{
+    buildZooPark(true);
+    tick(1);
+    auto& zoo = GetZooState(gameState());
+    zoo.careTotals = { 9, 9, 9, 9, 9, 9 };
+    zoo.troughLevels = { troughAt(kTroughTile, 1), troughAt(kSecondTroughTile, 2) };
+    const auto list = animals();
+    ASSERT_EQ(list.size(), kAnimals);
+    for (auto* animal : list)
+    {
+        animal->condition = AnimalCondition::ill;
+        animal->conditionDays = 4;
+        animal->escapedDays = 2;
+        animal->homeTile = { 1, 1 };
+    }
+    list.back()->state = AnimalState::unhoused;
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u);
+    WriteWord(ms, chunk, 7);
+    ResealParkFile(ms);
+
+    ASSERT_TRUE(load(ms));
+
+    const auto reloaded = animals();
+    ASSERT_EQ(reloaded.size(), kAnimals);
+    for (const auto* animal : reloaded)
+    {
+        EXPECT_EQ(animal->condition, AnimalCondition::none);
+        EXPECT_EQ(animal->conditionDays, 0);
+        EXPECT_TRUE(animal->carerId.IsNull());
+        EXPECT_EQ(animal->escapedDays, 0);
+        const TileCoordsXY here{ CoordsXY{ animal->x, animal->y } };
+        if (animal == reloaded.back())
+            EXPECT_EQ(animal->homeTile, kUnknownHomeTile);
+        else
+            EXPECT_EQ(animal->homeTile, here);
+    }
+    const auto& state = GetZooState(gameState());
+    EXPECT_EQ(state.careTotals, CareTotals{});
+    for (const auto& trough : state.troughLevels)
+        EXPECT_EQ(trough.level, kTroughCapacityDrinks);
+}
+
+TEST_F(ZooParkFile, UnsortedCareRecordsRefused)
+{
+    buildZooPark();
+    tick(1);
+    const auto list = animals();
+    ASSERT_GE(list.size(), 2u);
+    // A care record is (id, condition, ...): its id is the field before its condition.
+    const auto flipCondition = [](Animal* animal) {
+        return [animal](bool on) { animal->condition = on ? AnimalCondition::ill : AnimalCondition::none; };
+    };
+    auto [base, condition0] = locateField(flipCondition(list[0]));
+    const auto condition1 = locateField(flipCondition(list[1])).second;
+    const auto id0 = condition0 - sizeof(uint32_t);
+    const auto id1 = condition1 - sizeof(uint32_t);
+    ASSERT_EQ(ReadWord(base, id0), list[0]->id.ToUnderlying());
+    ASSERT_EQ(ReadWord(base, id1), list[1]->id.ToUnderlying());
+
+    for (const bool duplicate : { false, true })
+    {
+        MemoryStream ms(base);
+        const auto first = ReadWord(ms, id0);
+        const auto second = ReadWord(ms, id1);
+        WriteWord(ms, id0, duplicate ? first : second);
+        WriteWord(ms, id1, first);
+        expectCorrupt(ms);
+    }
+}
+
+TEST_F(ZooParkFile, CorruptConditionRefused)
+{
+    buildZooPark();
+    tick(1);
+    auto* animal = animals().front();
+    auto [ms, condition] = locateField(
+        [animal](bool on) { animal->condition = on ? AnimalCondition::injured : AnimalCondition::none; });
+    ASSERT_EQ(ReadWord(ms, condition), 0u);
+    WriteWord(ms, condition, static_cast<uint32_t>(AnimalCondition::count));
+    expectCorrupt(ms);
+}
+
+TEST_F(ZooParkFile, UnsortedTroughRecordsRefused)
+{
+    buildZooPark(true);
+    tick(1);
+    auto& zoo = GetZooState(gameState());
+    zoo.troughLevels = { troughAt(kTroughTile, 2), troughAt(kSecondTroughTile, 2) };
+    // A trough record is (x, y, z, level): x is three fields before its level.
+    const auto changeLevel = [&zoo](size_t index) {
+        return [&zoo, index](bool on) { zoo.troughLevels[index].level = on ? 1 : 2; };
+    };
+    auto [base, level0] = locateField(changeLevel(0));
+    const auto level1 = locateField(changeLevel(1)).second;
+    const auto x0 = level0 - 3 * sizeof(uint32_t);
+    const auto x1 = level1 - 3 * sizeof(uint32_t);
+    ASSERT_EQ(ReadWord(base, x0), static_cast<uint32_t>(kTroughTile.x));
+    ASSERT_EQ(ReadWord(base, x1), static_cast<uint32_t>(kSecondTroughTile.x));
+
+    for (const bool duplicate : { false, true })
+    {
+        MemoryStream ms(base);
+        const auto firstX = ReadWord(ms, x0);
+        const auto firstY = ReadWord(ms, x0 + sizeof(uint32_t));
+        const auto secondX = ReadWord(ms, x1);
+        const auto secondY = ReadWord(ms, x1 + sizeof(uint32_t));
+        WriteWord(ms, x0, duplicate ? firstX : secondX);
+        WriteWord(ms, x0 + sizeof(uint32_t), duplicate ? firstY : secondY);
+        WriteWord(ms, x1, firstX);
+        WriteWord(ms, x1 + sizeof(uint32_t), firstY);
+        expectCorrupt(ms);
+    }
+}
+
+// A carer must be a staff member at work off the path; otherwise the animal is let go where it stands.
+TEST_F(ZooParkFile, StaleCarerClearedOnLoad)
+{
+    buildZooPark();
+    tick(1);
+    const auto list = animals();
+    ASSERT_EQ(list.size(), kAnimals);
+    auto* walker = keeper();
+    ASSERT_NE(walker, nullptr);
+    ASSERT_NE(walker->state, PeepState::tendingEnclosure);
+    list[0]->state = AnimalState::sedated;
+    list[0]->carerId = walker->id;   // a keeper, but not at work in a pen
+    list[1]->state = AnimalState::beingTreated;
+    list[1]->carerId = list[2]->id;  // not staff at all
+    const auto where0 = list[0]->getLocation();
+    const auto where1 = list[1]->getLocation();
+    auto ms = save();
+
+    ASSERT_TRUE(load(ms));
+
+    const auto reloaded = animals();
+    ASSERT_EQ(reloaded.size(), kAnimals);
+    EXPECT_TRUE(reloaded[0]->carerId.IsNull());
+    EXPECT_EQ(reloaded[0]->state, AnimalState::unhoused);
+    EXPECT_EQ(reloaded[0]->getLocation(), where0);
+    EXPECT_TRUE(reloaded[1]->carerId.IsNull());
+    EXPECT_EQ(reloaded[1]->state, AnimalState::idle);
+    EXPECT_EQ(reloaded[1]->getLocation(), where1);
 }

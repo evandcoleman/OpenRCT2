@@ -232,6 +232,124 @@ namespace OpenRCT2::Zoo
             return result;
         }
 
+        struct AnimalCareRecord
+        {
+            EntityId animal;
+            uint8_t condition{};
+            uint16_t conditionDays{};
+            EntityId carer;
+            int32_t homeX{};
+            int32_t homeY{};
+            uint16_t escapedDays{};
+        };
+
+        // Schema 8 (D-2104): the care state the entities chunk doesn't hold, in entity list (id) order.
+        std::vector<AnimalCareRecord> ReadWriteAnimalCare(OrcaStream::ChunkStream& cs, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaCare)
+                return {};
+            std::vector<AnimalCareRecord> records;
+            if (cs.getMode() != OrcaStream::Mode::reading)
+            {
+                for (const auto* animal : EntityList<Animal>())
+                {
+                    records.push_back({ animal->id, static_cast<uint8_t>(animal->condition), animal->conditionDays,
+                                        animal->carerId, animal->homeTile.x, animal->homeTile.y, animal->escapedDays });
+                }
+            }
+            cs.readWriteVector(records, [&cs](AnimalCareRecord& r) {
+                cs.readWrite(r.animal);
+                cs.readWrite(r.condition);
+                cs.readWrite(r.conditionDays);
+                cs.readWrite(r.carer);
+                cs.readWrite(r.homeX);
+                cs.readWrite(r.homeY);
+                cs.readWrite(r.escapedDays);
+            });
+            return records;
+        }
+
+        // File data is untrusted: the records must be sorted by id with no repeats and a known condition. Records for ids
+        // that aren't animals are skipped. Older files: healthy, no carer, home where a housed animal stands. Carers are
+        // checked on post-load (SanitiseCareOnLoad), once every entity is known.
+        void ApplyAnimalCare(GameState_t& gameState, const std::vector<AnimalCareRecord>& records, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaCare)
+            {
+                for (auto* animal : EntityList<Animal>())
+                {
+                    animal->clearCare();
+                    if (animal->isHoused())
+                        animal->homeTile = TileCoordsXY{ CoordsXY{ animal->x, animal->y } };
+                }
+                return;
+            }
+            if (records.size() > kMaxAnimalsInPark)
+                throw std::runtime_error("Park file has corrupt zoo data: more care records than animals allowed");
+            for (size_t i = 0; i < records.size(); i++)
+            {
+                if (i > 0 && !(records[i - 1].animal < records[i].animal))
+                    throw std::runtime_error("Park file has corrupt zoo data: care records are not sorted by animal");
+                if (records[i].condition >= static_cast<uint8_t>(AnimalCondition::count))
+                    throw std::runtime_error("Park file has corrupt zoo data: an animal's condition is unknown");
+            }
+            for (const auto& record : records)
+            {
+                auto* animal = gameState.entities.getEntity<Animal>(record.animal);
+                if (animal == nullptr)
+                    continue;
+                animal->condition = static_cast<AnimalCondition>(record.condition);
+                animal->conditionDays = animal->condition == AnimalCondition::none ? uint16_t{ 0 } : record.conditionDays;
+                animal->carerId = record.carer;
+                animal->homeTile = { record.homeX, record.homeY };
+                animal->escapedDays = record.escapedDays;
+            }
+        }
+
+        std::vector<TroughLevel> ReadWriteTroughLevels(
+            OrcaStream::ChunkStream& cs, const std::vector<TroughLevel>& levels, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaCare)
+                return {};
+            auto result = levels;
+            cs.readWriteVector(result, [&cs](TroughLevel& trough) {
+                cs.readWrite(trough.tile);
+                cs.readWrite(trough.baseZ);
+                cs.readWrite(trough.level);
+            });
+            return result;
+        }
+
+        // File data is untrusted: troughs are binary-searched by key, so they must be a sorted set; levels above a full
+        // trough are clamped.
+        std::vector<TroughLevel> SanitiseTroughLevels(std::vector<TroughLevel> levels)
+        {
+            if (levels.size() > kMaxTroughRecords)
+                throw std::runtime_error("Park file has corrupt zoo data: too many trough records");
+            for (size_t i = 1; i < levels.size(); i++)
+            {
+                if (!TroughBefore(levels[i - 1], levels[i]))
+                    throw std::runtime_error("Park file has corrupt zoo data: trough records are not sorted");
+            }
+            for (auto& trough : levels)
+                trough.level = std::min(trough.level, kTroughCapacityDrinks);
+            return levels;
+        }
+
+        CareTotals ReadWriteCareTotals(OrcaStream::ChunkStream& cs, const CareTotals& totals, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaCare)
+                return {};
+            auto result = totals;
+            cs.readWrite(result.illnesses);
+            cs.readWrite(result.injuries);
+            cs.readWrite(result.treatments);
+            cs.readWrite(result.illnessDeaths);
+            cs.readWrite(result.recaptures);
+            cs.readWrite(result.escapeesRemoved);
+            return result;
+        }
+
         struct HistoryRow
         {
             EntityId guest;
@@ -395,6 +513,9 @@ namespace OpenRCT2::Zoo
             const auto features = ReadWriteFeatureFlags(cs, state.features, schemaVersion);
             const auto lifecycle = ReadWriteLifecycle(cs, schemaVersion);
             const auto totals = ReadWriteLifecycleTotals(cs, state.lifecycleTotals, schemaVersion);
+            const auto care = ReadWriteAnimalCare(cs, schemaVersion);
+            auto troughs = ReadWriteTroughLevels(cs, state.troughLevels, schemaVersion);
+            const auto careTotals = ReadWriteCareTotals(cs, state.careTotals, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -411,6 +532,9 @@ namespace OpenRCT2::Zoo
             state.lifecycleFromLegacyPark = schemaVersion < kZooSchemaLifecycle;
             ApplyAnimalWelfare(gameState, welfare);
             ApplyLifecycle(gameState, lifecycle);
+            ApplyAnimalCare(gameState, care, schemaVersion);
+            state.troughLevels = SanitiseTroughLevels(std::move(troughs));
+            state.careTotals = careTotals;
             state.viewHistory = GuestViewHistory(SanitiseViewHistory(std::move(history)));
             state.attractionGoals = AttractionGoals(SanitiseAttractionGoals(goals, state.enclosures, gameState));
             // Guests are already loaded (entities chunk): records of guests who have left go now.
