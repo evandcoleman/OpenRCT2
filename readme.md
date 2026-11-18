@@ -18,7 +18,8 @@ finances and UI framework are OpenRCT2's; the zoo is a module on top of them (`s
 
 ```sh
 brew install cmake ninja
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMACOS_BUNDLE=OFF
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMACOS_BUNDLE=OFF \
+  -DCMAKE_INSTALL_PREFIX="$PWD/build/install"
 ninja -C build openrct2 openrct2-cli && ninja -C build install   # install builds g2.dat etc. and fetches open data
 ```
 
