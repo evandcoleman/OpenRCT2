@@ -26,7 +26,9 @@ namespace OpenRCT2::Zoo
 {
     // Everything a blank park needs beyond kMinimumRequiredObjects. All of these ship in
     // OpenRCT2's open objects package; with no graphics none of their images are read.
-    constexpr std::array<std::string_view, 7> kMinimalParkExtraObjects = {
+    // The entertainer costumes give the staff window's entertainer tab someone to hire (M17, D-2712); without RCT2's
+    // graphics they have no sprites, and the window hides the tab.
+    constexpr std::array<std::string_view, 18> kMinimalParkExtraObjects = {
         kPathSurfaceObject,
         kPathRailingsObject,
         "rct2.peep_names.original",
@@ -34,6 +36,17 @@ namespace OpenRCT2::Zoo
         "rct2.peep_animations.handyman",
         "rct2.peep_animations.mechanic",
         "rct2.peep_animations.security",
+        "rct2.peep_animations.entertainer_panda",
+        "rct2.peep_animations.entertainer_elephant",
+        "rct2.peep_animations.entertainer_tiger",
+        "rct2.peep_animations.entertainer_astronaut",
+        "rct2.peep_animations.entertainer_bandit",
+        "rct2.peep_animations.entertainer_gorilla",
+        "rct2.peep_animations.entertainer_knight",
+        "rct2.peep_animations.entertainer_pirate",
+        "rct2.peep_animations.entertainer_roman",
+        "rct2.peep_animations.entertainer_sheriff",
+        "rct2.peep_animations.entertainer_snowman",
     };
 
     // Construction outside owned land is only free and unrestricted in the editor

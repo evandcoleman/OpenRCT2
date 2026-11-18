@@ -41,7 +41,9 @@
 #include <openrct2/localisation/Formatter.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/PeepAnimationsObject.h>
+#include <openrct2/opendata/OpenDataRuntime.h>
 #include <openrct2/peep/PeepActionFormat.h>
+#include <openrct2/peep/PeepAnimations.h>
 #include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
@@ -263,6 +265,7 @@ namespace OpenRCT2::Ui::Windows
         {
             ApplyModuleTabs();
             ApplyRideGate();
+            ApplyEntertainerGate();
             WindowAlignTabs(this, WIDX_STAFF_LIST_HANDYMEN_TAB, WIDX_STAFF_LIST_MODULE_TAB_LAST);
 
             // Set selected tab
@@ -310,6 +313,24 @@ namespace OpenRCT2::Ui::Windows
             }
             setWidgetDisabled(
                 WIDX_STAFF_LIST_HIRE_BUTTON, !Sim::IsStaffHireable(GetSelectedStaffType(), ridesHidden, gameState));
+        }
+
+        // Zoo fork (M17, D-2712): an entertainer needs a costume, and the costumes need RCT2's graphics. Without
+        // both the tab shows only while entertainers are on staff, and the hire button stays off.
+        void ApplyEntertainerGate()
+        {
+            const bool hireable = !OpenData::IsNoRCT2Mode()
+                && !findAllPeepAnimationsIndexesForType(AnimationPeepType::entertainer).empty();
+            const bool show = hireable || HasStaffOfType(StaffType::entertainer);
+            widgets[WIDX_STAFF_LIST_ENTERTAINERS_TAB].setVisible(show);
+            setWidgetDisabled(WIDX_STAFF_LIST_ENTERTAINERS_TAB, !show);
+            if (!show && GetSelectedStaffType() == StaffType::entertainer)
+            {
+                _selectedTab = WINDOW_STAFF_LIST_TAB_HANDYMEN;
+                RefreshList();
+            }
+            if (!hireable && GetSelectedStaffType() == StaffType::entertainer)
+                setWidgetDisabled(WIDX_STAFF_LIST_HIRE_BUTTON, true);
         }
 
         // Zoo fork (D-2115): module staff get a tab each, from the registry rows past the core four, captioned by

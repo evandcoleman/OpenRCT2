@@ -2428,3 +2428,12 @@ recommended choice; D-2506 onward are the implementer's.
   surface, so they wade across at the old height: no 16-unit drop to the bed (KeeperVisit's rise check and the new
   pond test both caught it), and drinking stays on the flooded tile. — alternatives: route keepers and animals
   around water (dung and drinks happen on it); let them drop to the bed (a z teleport, drawn under the water).
+- **D-2712 (2026-11-18): Zoo parks load RCT2's eleven entertainer costumes; open mode hides the tab.** The staff
+  window's entertainer tab was blank because no costume object was loaded. `kMinimalParkExtraObjects` (which the
+  scripted builder and the editor's blank park share) now lists them in `Legacy.cpp`'s order. Under `ZOO_NO_RCT2`
+  the costumes have no sprites, so the window shows the tab only while entertainers are on staff and keeps the hire
+  button off. That check is UI-only, because the graphics mode differs per client and a game action must not.
+  `StaffHireNewAction` refuses a park with no costume with "No entertainer costumes are loaded in this park"
+  (was "value out of range"). The brief's "D-601 exemption" does not exist (D-601 is the zookeeper decision), and
+  `DefaultObjects` lists no entertainers upstream either, so it is unchanged. — alternative: refuse in the action
+  by graphics mode (desyncs mixed-mode multiplayer).

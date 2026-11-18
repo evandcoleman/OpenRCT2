@@ -172,6 +172,7 @@
     <ClCompile Include="zoo\StaffTaskTextTests.cpp" />
     <ClCompile Include="zoo\TradeTests.cpp" />
     <ClCompile Include="zoo\VetTests.cpp" />
+    <ClCompile Include="zoo\ZooEntertainerTests.cpp" />
     <ClCompile Include="zoo\WaterSupplyTests.cpp" />
     <ClCompile Include="zoo\WelfareTests.cpp" />
     <ClCompile Include="zoo\ZooAnimalFixture.cpp" />

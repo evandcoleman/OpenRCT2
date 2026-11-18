@@ -97,6 +97,9 @@ namespace OpenRCT2::GameActions
         if (_staffType == static_cast<uint8_t>(StaffType::entertainer))
         {
             auto costumes = findAllPeepAnimationsIndexesForType(AnimationPeepType::entertainer);
+            // Zoo fork (D-2712): say why when the park has no costume at all.
+            if (costumes.empty())
+                return Result(Status::invalidParameters, STR_CANT_HIRE_NEW_STAFF, STR_ZOO_NO_ENTERTAINER_COSTUMES);
             if (std::find(costumes.begin(), costumes.end(), _costumeIndex) == costumes.end())
             {
                 LOG_ERROR("Unavailable entertainer costume %u", static_cast<uint32_t>(_costumeIndex));

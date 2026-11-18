@@ -4049,3 +4049,4 @@ STR_7682    :Guests watching the {STRINGID}
 STR_7683    :Watching the animals
 STR_7684    :Guests watching the animals
 STR_7685    :animals
+STR_7686    :No entertainer costumes are loaded in this park
