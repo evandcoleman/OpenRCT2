@@ -21,6 +21,7 @@
 #include "../core/MemoryStream.h"
 #include "../core/Path.hpp"
 #include "../interface/Fonts.h"
+#include "Font.h"
 #include "../interface/ZoomLevel.h"
 #include "../platform/Platform.h"
 #include "../rct1/Csg.h"
@@ -712,8 +713,9 @@ static bool GfxLoadOpenRCT2Gx(std::string filename, Gx& target, size_t expectedN
 }
 
 // Zoo fork (D-2518): in ZOO_NO_RCT2 mode the sprite font is the open set's own, never fonts.dat, whose Latin glyphs
-// carry the RCT2 font. A slot the set does not draw (Cyrillic, whose languages use TrueType) is an empty glyph that
-// advances nothing.
+// carry the RCT2 font. A slot the set does not draw (Cyrillic, whose languages use TrueType) shows the open '?' of its
+// style, as upstream shows a character the sprite font has no slot for (M15 review, D-2520); a style without an open
+// '?' leaves the slot an empty glyph that advances nothing.
 static void GfxLoadOpenFont()
 {
     static uint8_t blankPixel = 0;
@@ -727,10 +729,14 @@ static void GfxLoadOpenFont()
     _fonts.header = {};
     _fonts.header.numEntries = kFontsDatSpriteCount;
     _fonts.elements.assign(kFontsDatSpriteCount, blank);
+    const auto questionOffset = static_cast<uint32_t>(FontSpriteGetCodepointOffset('?'));
     for (uint32_t offset = 0; offset < kFontsDatSpriteCount; offset++)
     {
+        const auto styleBase = offset - offset % SPR_FONTS_GLYPH_COUNT;
         if (const auto* glyph = OpenData::FindOpenFontGlyph(offset))
             _fonts.elements[offset] = *glyph;
+        else if (const auto* question = OpenData::FindOpenFontGlyph(styleBase + questionOffset))
+            _fonts.elements[offset] = *question;
     }
 }
 

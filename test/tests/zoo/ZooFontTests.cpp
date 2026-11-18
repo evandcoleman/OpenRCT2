@@ -151,11 +151,37 @@ TEST_F(ZooFont, OpenModeTakesEveryGlyphFromTheOpenSet)
         }
         else
         {
-            // Not in the set (Cyrillic): drawn as nothing, advancing nothing, never as a fonts.dat glyph.
-            EXPECT_EQ(drawn->width + 2 * drawn->xOffset - 1, 0) << offset;
+            // Not in the set (Cyrillic): drawn as the open '?' of its style, never as a fonts.dat glyph.
+            const auto style = offset / SPR_FONTS_GLYPH_COUNT;
+            const G1Element* question = FindOpenFontGlyph(style * SPR_FONTS_GLYPH_COUNT + FontSpriteGetCodepointOffset('?'));
+            ASSERT_NE(question, nullptr) << offset;
+            EXPECT_EQ(drawn->offset, question->offset) << offset;
         }
     }
     EXPECT_GT(open_glyphs, 3u * 200u);
+}
+
+// M15 review (a): a character the sprite font has a slot for but the open set does not draw (a Cyrillic park name
+// typed in an open-font language) shows upstream's '?' in every style, with its width, not an invisible glyph.
+TEST_F(ZooFont, AnUndrawnCharacterShowsAsAQuestionMark)
+{
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    LoadOpenMode();
+    constexpr char32_t kZhe = 0x0416; // Cyrillic capital Zhe
+    const auto zheOffset = FontSpriteGetCodepointOffset(kZhe);
+    ASSERT_NE(zheOffset, FontSpriteGetCodepointOffset('?')) << "the sprite font has a slot for it";
+    for (const auto style : kFontStyles)
+    {
+        const auto base = EnumValue(style) * SPR_FONTS_GLYPH_COUNT;
+        ASSERT_EQ(FindOpenFontGlyph(base + zheOffset), nullptr) << "the open set draws no Cyrillic";
+        const G1Element* zhe = GfxGetG1Element(FontSpriteGetCodepointSprite(style, kZhe));
+        const G1Element* question = GfxGetG1Element(FontSpriteGetCodepointSprite(style, '?'));
+        ASSERT_NE(zhe, nullptr);
+        ASSERT_NE(question, nullptr);
+        EXPECT_EQ(zhe->offset, question->offset) << EnumValue(style);
+        EXPECT_EQ(FontSpriteGetCodepointWidth(style, kZhe), FontSpriteGetCodepointWidth(style, '?')) << EnumValue(style);
+    }
 }
 
 TEST_F(ZooFont, ListedLanguagesDrawEveryCharacterWithOpenGlyphs)
