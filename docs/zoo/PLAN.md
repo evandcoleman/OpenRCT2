@@ -235,20 +235,28 @@ exceptions, removed in M3: the switch-site cases that name `Animal`/zookeeper no
 
 ## 3. Proposed removals / disablements (nothing deleted now)
 
-| Item | How (when) | Why keep the code |
+Refreshed in M16 (2026-11-18) against the tree at HEAD. Nothing here is deleted; the brief forbids removing large
+subsystems. "Bypassed" says what the zoo does today and where it is decided; "Removable later" is the part that
+could go once the fork stops loading old saves and RCT2 data. Sizes are lines of `.cpp`/`.h`/`.hpp` at HEAD.
+
+| Item | Bypassed today (evidence) | Removable later |
 |---|---|---|
-| Ride construction UI (track builder, ride/shop picker) | Hide toolbar entries behind `ZooFeatureFlags::ridesEnabled` (M8) | Shops/stalls are reused, so only "thrill/gentle/coaster/water/transport" categories get hidden. |
-| Ride research categories | Filter out of the research list (M8) | Same flag. |
-| Ride-based objectives (`tenRollercoasters`, `finishFiveRollercoasters`, `buildTheBest`, `monthlyRideIncome`, `tenRollercoastersLength`) | Hide in the objective editor (M7/M8) | Old scenarios still evaluate. |
-| Ride-based awards (best coasters, etc.) | Exclude from award rotation (M8, D-1710) | — |
-| Track designs manager / track designer / `track` CLI | Hide from title menu and CLI help (M8) | — |
-| Mechanics | Keep hireable only while rides exist (M8) | They become relevant again if rides return. |
-| Entertainers | Keep (zoo mascots) | — |
-| RCT1/RCT2 importers (S4/S6/TD4/TD6), `set-rct2`, Steam/GOG RCT2 detection | Compile-time `ZOO_LEGACY_IMPORT=OFF` default (M8) | Upstream tests need them; zoo builds don't. |
-| Legacy `.DAT` object loading, `$RCT2`/`$G1`/`$CSG` image refs | Off once open base objects exist (depends on the parallel no-RCT2 task) | — |
-| RCT title sequences, scenario packs, intro | Replace with zoo title/scenarios (M7/M10) | — |
-| Ride music objects, vehicle sounds | Leave, unused | — |
-| Ducks, jumping fountains | Keep (park decor) | — |
+| Ride construction UI, ride/shop picker | Refused in zoo parks: `RideCreateAction` rejects non-shop ride types while `ZooFeatureFlags::ridesEnabled` is off, and the ride window hides construction (D-1802, D-1803, D-1806; `ZooRideGate`, `ZooRidesOff` tests). Shops and facilities reuse the ride entry. | The construction windows (`src/openrct2-ui/windows`, 72.6k lines in all, mostly ride windows) once no park can enable rides. |
+| Ride research, objectives, awards | Filtered by the same flag: research skips ride categories (D-1805), the editor hides ride objectives (D-1809), eight awards are excluded after upstream's draw (D-1804). `ZooUpstreamParity.NotGatedOutsideZoo` keeps upstream behaviour outside zoo parks. | Ride items, objectives and awards, with the saves that need them. |
+| Track designs, track designer/manager, `track` CLI | Hidden when legacy import is off: no designer or manager in the title toolbox, `.td4`/`.td6` skipped by the index, `track` and `set-rct2` refused (D-1811). | `rct2/T6*`, `rct1/T4*`, the track designer and manager windows. |
+| Ride simulation and paint (`ride/` 102k lines, `paint/track/` 299k lines) | Compiled and linked; unused in a zoo park with rides off. Existing rides in loaded saves still run (D-1806). The M15 coverage audit scopes the track, station, ride-fence and support sprite ranges (g1 3124-3704, 14000-28882) out as unreachable in a zoo (`docs/zoo/audit/m15-out-of-scope.json`, ten entries). | The largest saving by far (about 400k lines), and the riskiest: shops, `Ride` as the shop host, and the vehicle code are entangled with `Guest` and `Park`. Needs its own milestone, a save-format decision and a replacement host for shops. |
+| Mechanics | Hireable only while a ride can break down, or while one is on staff (D-1806). | With rides. |
+| RCT1/RCT2 importers (S4/S6/SV4/SV6/TD4/TD6/SC4/SC6), `rct1/` 6.7k, `rct2/` 4.5k, `rct12/` 3.7k lines | `ZOO_LEGACY_IMPORT=OFF` (default) switches off user entry points: file browser, scenario and track indexes, startup files, `convert`. `Context::LoadParkFromFile` and the importers stay ungated because upstream's tests load `.sv6` fixtures (D-1811). | The importers and their fixtures, with the upstream tests that use them (`S6ImportExportTests`, `ReplayTests`, parts of `Pathfinding`, `RideRatings`). Has to go together with the test data; about 15k lines. |
+| `$RCT2`/`$G1`/`$CSG` image refs, legacy `.DAT` objects, g1/g2 loading | Open mode (`ZOO_NO_RCT2`, or the GUI with no `game_path` and legacy import off) draws every sprite the zoo reaches from `data/zoo/g1-open`: 0 missing, 0 blank over the M15 walks (`docs/zoo/audit/m15-final.json`; baseline 808 missing). RCT2-data mode still works when `game_path` is set (BUILD.md). | The RCT2 path search, `GfxLoadG1` stub path and `$RCT2:` loader, once nobody needs RCT2-data mode. Not before: RCT2-data mode is the reference the open art is compared against. |
+| RCT title sequences, scenario packs, intro | The zoo title (`zoo title`, D-1812) and `.park` scenarios (M7, M12) replace them in the UI; the macOS package leaves out the RCT2-park title sequence (D-2016). `openrct2 intro` was not exercised in this pass. | `openrct2.parkseq`, the RCT1/RCT2 scenario lists, the intro command. |
+| Ride music objects, vehicle sounds | Not bypassed, only unused: the macOS package drops every ride music object but the title track and both music packs (D-2016, about 50 MB). | The music objects in `data/` and the audio code for ride channels. |
+| Network (`network/` 9k lines) | Kept deliberately: multiplayer is tested as a feature (D-1810). | Nothing proposed. |
+| Entertainers, ducks, jumping fountains | Kept as zoo mascots and park decor. | Nothing proposed. |
+
+What the zoo bypasses is decided in one place per concern (`ISimModule::hidesRides`, `core/LegacyImport`,
+`OpenDataRuntime`), so each removal above is a flag flip first and a deletion second. The order that costs least:
+RCT music and title sequences, then the legacy importers with their fixtures, then the RCT2 loader, and the ride
+subsystem last.
 
 ---
 
