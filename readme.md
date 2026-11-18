@@ -1,4 +1,44 @@
+# OpenRCT2 Zoo
 
+A hard fork of [OpenRCT2](https://github.com/OpenRCT2/OpenRCT2) that turns it into a zoo management game. You fence
+pens, place animals, hire zookeepers and vets, and guests walk to the pens and watch. The park simulation, guests,
+finances and UI framework are OpenRCT2's; the zoo is a module on top of them (`src/openrct2/zoo/`).
+
+- **No RollerCoaster Tycoon data needed.** The base graphics, objects, scenarios and title sequence are original and
+  ship in `data/zoo`. Nothing from RCT1 or RCT2 is in the repository. If you own RCT2, `game_path` in `config.ini`
+  switches to its graphics (see [BUILD](docs/zoo/BUILD.md)).
+- **Five species** (capybara, flamingo, giant tortoise, meerkat, zebra) with six welfare needs, dung, illness,
+  escapes and recapture, breeding and ageing, selling, and research. Rides are hidden in zoo parks; old saves still load.
+- **Five scenarios** (Duckweed Common, Fernley, Harebell Heights, Marshlight, Slatefall Quarry) in `data/zoo/scenarios`.
+- **Headless and deterministic.** `openrct2-cli zoo-sim` runs a zoo with no window and prints JSON stats; the test
+  suite pins a golden run.
+- Code is GPLv3, as upstream. The park format is v66 (zoo state lives in its own chunk).
+
+### Build (macOS)
+
+```sh
+brew install cmake ninja
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMACOS_BUNDLE=OFF
+ninja -C build openrct2 openrct2-cli && ninja -C build install   # install builds g2.dat etc. and fetches open data
+```
+
+A self-contained universal (arm64 + x86_64) `OpenRCT2.app` comes from `tools/zoo-package-mac.sh`
+(output `dist/OpenRCT2-zoo-macos-universal.zip`). Windows projects are kept in step with CMake by
+`tools/zoo/check_msbuild_sync.py`. Everything else (tests, configuration options, other platforms) is in
+[docs/zoo/BUILD.md](docs/zoo/BUILD.md).
+
+### Play
+
+Start `OpenRCT2.app` (or `build/openrct2`). Pick a scenario from the title menu. Use the zoo button in the toolbar
+to place animals inside a fenced pen, give each species the terrain, water and shelter it needs, hire keepers in the
+staff list, and keep the welfare score up. Notes on mechanics and tuning are in [docs/zoo/PLAN.md](docs/zoo/PLAN.md);
+what was built, and what is deferred, is in [docs/zoo/REPORT.md](docs/zoo/REPORT.md).
+
+A downloaded copy is quarantined by macOS: run `xattr -cr OpenRCT2.app` once (or right-click, Open).
+
+---
+
+# Upstream OpenRCT2
 
 <p align="center">
   <a href="https://openrct2.io">

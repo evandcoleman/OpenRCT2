@@ -1,4 +1,4 @@
-# Building and running the zoo fork (macOS, arm64)
+# Building and running the zoo fork (macOS; Windows project check)
 
 Verified 2026-11-16 on macOS 27 (arm64), Xcode 27 toolchain, CMake from Homebrew.
 A full build of the three targets is about 750 compile units.
@@ -653,15 +653,48 @@ simulates cleanly either way.
 `test/tests/testdata/parks/volcania.sea` is an encrypted RCT Classic scenario. The `.sv6`
 saves there may come from original scenarios. See B-002.
 
-## 9. A self-contained macOS app (D-2016)
+## 10. A self-contained universal macOS app (D-2016, D-2602)
 
 ```sh
 brew install icu4c           # only for the tools that slim libicudata
-tools/zoo-package-mac.sh     # -> dist/OpenRCT2.app and dist/OpenRCT2-zoo-macos-arm64.zip (about 39 MB)
+tools/zoo-package-mac.sh     # -> dist/OpenRCT2.app and dist/OpenRCT2-zoo-macos-universal.zip (about 55 MB)
+ARCHS=arm64 tools/zoo-package-mac.sh   # single-architecture app instead: dist/OpenRCT2-zoo-macos-arm64.zip
+tools/zoo/smoke_mac_app.sh   # --version, a one-day zoo-sim and an 8 s title-screen launch per architecture
 ```
 
-The script builds in `build-app/` (separate from `build/`), bundles the dylibs with upstream's `fixup_bundle`, thins them to
-arm64, slims the ICU data, leaves out the optional ride/cover music and the RCT2-park title sequence, ad-hoc signs, zips and
-checks for `/opt/homebrew`, `/usr/local` or `/Users` references and for a zip over 50 MB. The app runs without RCT2 data;
-set `game_path` in its `config.ini` for RCT2-data mode. Copied to another Mac it is quarantined: run
-`xattr -cr OpenRCT2.app` once (or right-click, Open).
+The script builds each architecture in its own directory (`build-app/` for the host, `build-app-x86_64/` for the
+other) with upstream's `-DARCH=<arch>` and `MACOS_BUNDLE=ON`, merges the executables with `lipo` the way upstream's
+`scripts/create-macos-universal` does, and keeps the dylibs fat: upstream's pinned bundle (`lib/macos`, v41) is
+already universal. The host build supplies the bundle (`cmake --install` runs upstream's `fixup_bundle`), and the other
+architecture is configured as a cross-compile (`-DCMAKE_SYSTEM_NAME=Darwin`) so no foreign `openrct2-cli` has to run.
+The deployment target is 11.0 on both (`DEPLOYMENT_TARGET`): upstream's 10.14 for x86_64 is rejected by the current
+SDK's libc++. The script then slims the ICU data, leaves out the optional ride/cover music and the RCT2-park title
+sequence, ad-hoc signs, zips, and checks that every executable and dylib has every architecture, that none refers to
+`/opt/homebrew`, `/usr/local` or `/Users` (links or rpaths), and that the zip is under 64 MB (`MAX_ZIP_MB`).
+
+The app runs without RCT2 data (section 11). Copied to another Mac it is quarantined: run `xattr -cr OpenRCT2.app`
+once (or right-click, Open). `tools/zoo/smoke_mac_app.sh` runs the x86_64 half under `arch -x86_64`, which needs
+Rosetta (`softwareupdate --install-rosetta`); it reports the architecture as not tested when Rosetta is missing.
+
+## 11. Open mode and RCT2-data mode
+
+- **Open mode** needs nothing from RCT2. It is what the app and the GUI do by default (legacy import off, no
+  `game_path`), and what `ZOO_NO_RCT2=1` forces for headless commands (section 5). Base graphics come from
+  `data/zoo/g1-open` (section 8); objects, scenarios and the title sequence are in `data/zoo`.
+- **RCT2-data mode** draws RCT2's own graphics and objects: set `game_path` in `config.ini` (or pass
+  `--rct2-data-path` to the GUI) and unset `ZOO_NO_RCT2` and `ZOO_G1_OPEN_PATH`. Nothing from the install is copied
+  into the repo or the app. The recipe and what it does and does not change are under "Running with RCT2 data".
+
+## 12. Windows projects (D-2601)
+
+MSBuild cannot run on macOS, so `tools/zoo/check_msbuild_sync.py` compares what CMake builds with what the `.vcxproj`
+files list: every `.cpp`/`.h`/`.hpp` under `src/openrct2`, `src/openrct2-ui` and `src/openrct2-cli`, and the
+`test_files` list of `test/tests/CMakeLists.txt`, plus the `ZOO_*` definitions the CMake tests set.
+
+```sh
+python3 tools/zoo/check_msbuild_sync.py                                   # exit 1 lists each missing file
+python3 -m unittest discover -s tools/zoo -p 'test_check_msbuild_sync.py'  # its tests; one runs it on the tree
+```
+
+Adding a file under those folders (or to the test list) means adding it to the matching `.vcxproj`, or the check
+fails. Upstream's own gaps are named in the script. Upstream keeps no `.filters` files.

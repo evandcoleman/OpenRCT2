@@ -599,7 +599,11 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - A coverage audit of every g1 index reached by a UI walk and the scenarios finds no missing or blank sprite in open mode.
   - A native-pixel review compares open mode with RCT2 mode, screen by screen.
 
-### M16 — Platform and cleanup
+### M16 — Platform and cleanup (done, 2026-11-18)
+- **Status:** done. Decisions D-2601, D-2602. The MSBuild projects pass `tools/zoo/check_msbuild_sync.py` (267 entries
+  added). The macOS app is universal (`lipo -archs`: `x86_64 arm64` for the executable and every dylib, 55 MB zip) and
+  launches clean on arm64; the x86_64 launch is untested because this host has no Rosetta (BLOCKERS, M16). §3 is
+  refreshed; nothing was deleted. BUILD, README and REPORT updated.
 - **Scope:**
   - The Windows MSBuild projects include every zoo file.
   - The macOS app is packaged as a universal binary.
