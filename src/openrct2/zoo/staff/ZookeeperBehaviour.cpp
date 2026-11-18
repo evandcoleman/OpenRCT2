@@ -121,18 +121,17 @@ namespace OpenRCT2::Zoo
             [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); });
         if (!target.has_value())
         {
+            // Priority: feed > refill > clean (M11, D-2102).
+            const auto inPatrol = [&keeper](const TileCoordsXY& tile) {
+                return keeper.isLocationInPatrol(tile.toCoordsXY());
+            };
+            if (const auto refill = FindGateToRefill(zoo.enclosures, zoo.troughLevels, { here.x, here.y }, inPatrol))
+                return goInBy(keeper, here, *refill, PenVisit::TaskKind::refill);
             const auto dung = CountDungByEnclosure(zoo.enclosures);
-            const auto gate = FindGateToClean(
-                zoo.enclosures, dung, { here.x, here.y },
-                [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); });
+            const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol);
             if (!gate.has_value())
                 return keeper.doMiscPathFinding();
-            if (gate->pathTile == here)
-            {
-                startTending(keeper, *gate);
-                return false;
-            }
-            return headToward(keeper, here, gate->pathTile);
+            return goInBy(keeper, here, *gate, PenVisit::TaskKind::clean);
         }
 
         const auto& feedPoint = *zoo.enclosures.get(*target)->feedPoint;
@@ -142,6 +141,14 @@ namespace OpenRCT2::Zoo
             return false;
         }
         return headToward(keeper, here, feedPoint.pathTile);
+    }
+
+    bool ZookeeperBehaviour::goInBy(Staff& keeper, const TileCoordsXYZ& here, const ViewEdge& gate, PenVisit::TaskKind kind)
+    {
+        if (gate.pathTile != here)
+            return headToward(keeper, here, gate.pathTile);
+        PenVisit::Start(keeper, gate, kind);
+        return false;
     }
 
     bool ZookeeperBehaviour::headToward(Staff& keeper, const TileCoordsXYZ& here, const TileCoordsXYZ& goal)

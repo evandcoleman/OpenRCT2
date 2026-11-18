@@ -19,6 +19,7 @@
 #include "../welfare/DungLevel.h"
 #include "PenVisit.h"
 #include "ZookeeperBehaviour.h"
+#include "ZookeeperTasks.h"
 
 #include <cstdlib>
 #include <limits>
@@ -61,7 +62,7 @@ namespace OpenRCT2::Zoo
             return PenVisit::Counter(keeper) >= kMaxPilesPerVisit;
         }
 
-        PenVisit::Task CleanTask()
+        PenVisit::Task MakeCleanTask()
         {
             return PenVisit::Task{
                 .workAction = PeepActionType::staffWatering,
@@ -113,14 +114,16 @@ namespace OpenRCT2::Zoo
         return best;
     }
 
-    void ZookeeperBehaviour::startTending(Staff& keeper, const ViewEdge& gate)
+    const PenVisit::Task& CleanTask()
     {
-        PenVisit::Start(keeper, gate, PenVisit::TaskKind::clean);
+        static const PenVisit::Task kClean = MakeCleanTask();
+        return kClean;
     }
 
     void ZookeeperBehaviour::updateTending(Staff& keeper)
     {
-        static const PenVisit::Task kClean = CleanTask();
-        PenVisit::Update(keeper, kClean);
+        // A kind a keeper never starts (a corrupt save) walks the cleaning task, which only ever leaves the pen.
+        const auto& task = PenVisit::KindOf(keeper) == PenVisit::TaskKind::refill ? RefillTask() : CleanTask();
+        PenVisit::Update(keeper, task);
     }
 } // namespace OpenRCT2::Zoo

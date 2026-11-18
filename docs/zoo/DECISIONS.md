@@ -1457,6 +1457,17 @@ record what implementation found.
   the M9 removal path (step 5). — alternatives: fold care into `AdvanceLifecycleDay` (mixes two systems' tests and
   RNG streams); draw only for healthy animals (every illness would shift later draws for the whole park). — why: the
   same shape as D-1901 keeps both systems testable alone, and a fixed draw per animal keeps the RNG stream stable.
+- **D-2102 (2026-11-17): Every in-pen staff job is a `PenVisit` in `PeepState::tendingEnclosure`.** `PenVisit`
+  (`zoo/staff/PenVisit.{h,cpp}`) owns the walking that M5's cleaning had: entering through the gate with z
+  interpolated across it, tile-to-tile walking inside the pen, a work animation played a set number of times, exiting
+  the way it came, and escaping a pen that dissolves or loses its gate mid-visit (D-1414). A task supplies four
+  callbacks: whether to work on the tile just reached (and the facing), the next goal tile, what giving up an
+  unreachable goal drops, and what finishing the work does. `subState` holds the step (bits 0-2), the loops played
+  (bits 3-4) and the task kind (bits 5-7, clean = 0, so every pre-M11 value means the same); `var37` the gate edge and
+  a per-task counter; `pathfindGoal` the exit gate. Steps 5-7 are free for a task's own off-path steps (the keeper's
+  recapture). The extraction was a refactor commit with the tending traces and the golden byte-identical. — alternatives:
+  a `PeepState` per job (core enum growth for every module job); copying the walk into each task. — why: one tested
+  walk for the keeper's cleaning and refilling and the vet's treatment.
 - **D-2103 (2026-11-17): `properties.care`, optional and sanitised.** Keys `illnessChance` and `injuryChance`
   (0-65535, out of 65536 a day), `illnessHealthLoss` (1-255, per needs update) and `injuryHealthCap` (1-255). Wrong
   types fall back to the defaults and out-of-range values are clamped, with a warning, like D-1902; a block that is not
@@ -1493,6 +1504,21 @@ record what implementation found.
   `kTroughCapacityDrinks`, not an object property, so other park types need not carry it. — alternatives: a property
   on the trough object (a core change other park types would have to carry); evaporation (empties troughs no animal
   drinks from). — why: water is a zoo rule, and keying by tile and z survives saves without an element id.
+- **D-2106 (2026-11-17): Keepers refill troughs below half, free, through a gate.** `FindGateToRefill` picks the
+  nearest in-patrol gate of a pen holding a trough under `kRefillBelowDrinks` (2 of 4); the keeper walks a `PenVisit`
+  to where an animal drinks from each low trough (`TroughDrinkPoint`, now public), faces it, plays `staffWatering`
+  twice and fills it to the brim (`TroughWater::refill`), up to 8 troughs a visit. Priority is feed > refill > clean
+  (recapture joins at step 7, D-2107). Water costs nothing, and a pen with no gate cannot be refilled. — alternatives:
+  a cost per refill (no lever for the player: water is never short); refilling from the path across the fence like
+  feeding (a trough sits anywhere in the pen). — why: the plan's rule, and the visit reuses D-2102's walk.
+- **D-2108 (2026-11-17): m1 golden re-baselined at step 4 for the keeper's refill visits.** The m1 trough reaches one
+  drink by day 17, so the keeper now goes in to refill it before it cleans; dung lies a little longer, which lowers
+  the habitat target (habitat score less the dung penalty, D-1408) from day 17 and so welfare, views and guest arrivals
+  after it. Value changes at day 30: each capybara's habitat need 136 -> 140, the second's welfare 191 -> 192, avg welfare
+  191.67 -> 192.0, avg happiness 145.74 -> 145.38, views 176 -> 170, guests' favourite 5 -> 3, avg view satisfaction
+  12.81 -> 12.76, guests 43 -> 40, park rating 751 -> 755. The regenerated file also records the fields M9 and M10 added
+  to the stats (ages, sexes, stages, births, deaths, capacity, sales), which the old file predates; the comparison
+  ignored them. The title sequence is regenerated.
 - **D-2116 (2026-11-17): A trough holds 4 drinks, and an unkept pen runs dry by day 40, not day 30.** Measured on
   `m1-capybara` with `keepers=0`: its three capybaras drink three times by day 30 and the fourth time on day 32 (seed
   1) or by day 36 (seeds 2-3). The plan asked for a capacity that runs the pen dry by day 30 and for the 30-day golden
@@ -1502,3 +1528,12 @@ record what implementation found.
   below half means a keeper refills at one drink left. — alternatives: capacity 3 (dry on day 17, golden moves at step
   3); keep 8 (dry around day 55, refills rare). — why: it keeps step 3 golden-neutral and still shows a dry pen early in
   a run.
+- **D-2117 (2026-11-17): A5's "upstream awards still come" looks across every shared starter-scenario run.** The
+  refill visits shift the keepers' `ScenarioRand` draws, and Bramble Hill's three 100-day runs no longer win the monthly
+  upstream award lottery (`safest` is the only upstream award a ride-less zoo deserves, drawn about 1 month in 17).
+  The check now also reads the nine shared player runs (three scenarios, seeds 1-3, 60 days), which the suite runs
+  anyway; Willow Meadow and Old Quarry seed 1 earn `safest` on day 31. Run alone the test costs 3.4 s instead of 1.4 s.
+  Also: `ZooWater.EmptyTroughDropsHabitatWater` read a welfare-target pointer across a rescan that replaces the
+  vector; it now copies the value. — alternatives: pin a winning seed (the lottery D-1909 moved away from); call the
+  award check directly (upstream keeps it static). — why: the property is about upstream awards being granted at all,
+  which a wider sample shows without a seed hunt.

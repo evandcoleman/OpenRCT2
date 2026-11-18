@@ -83,6 +83,14 @@ namespace OpenRCT2::Zoo
     // Looks the tag up in the context's object manager.
     bool LoadedSceneryHasTag(ObjectEntryIndex entryIndex, std::string_view tag);
 
+    /**
+     * Where an animal drinks from (and a keeper refills, M11) the trough on `trough` at `baseZ`: the first neighbour,
+     * in direction order, inside the enclosure and reachable across an open edge, facing the trough; walled in on all
+     * sides, the trough's own tile.
+     */
+    [[nodiscard]] DrinkPoint TroughDrinkPoint(
+        const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough, int32_t baseZ);
+
     // Scans the live map tiles of `enclosure`. Ghost elements are ignored. `troughLevels` (sorted) gives each
     // trough's water: a dry one is no drink point and no water source; a trough with no record is full.
     [[nodiscard]] EnclosureHabitat ScanHabitat(

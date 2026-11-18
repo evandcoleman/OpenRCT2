@@ -49,24 +49,23 @@ namespace OpenRCT2::Zoo
             const auto* surface = MapGetSurfaceElementAt(tile);
             return surface != nullptr && surface->getWaterHeight() > surface->getBaseZ();
         }
-
-        // First neighbour (direction order) inside the enclosure and reachable across an open edge.
-        DrinkPoint TroughDrinkPoint(
-            const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough, int32_t baseZ)
-        {
-            for (Direction d = 0; d < kNumOrthogonalDirections; d++)
-            {
-                const auto neighbour = trough + TileDirectionDelta[d];
-                if (!InEnclosure(enclosure, neighbour) || IsEdgeBlocked(map, trough, d))
-                    continue;
-                const auto towardTrough = DirectionReverse(d);
-                const auto spot = neighbour.toCoordsXY().toTileCentre() + CoordsDirectionDelta[towardTrough] / kDrinkSpotInset;
-                return { trough, spot, towardTrough, true, baseZ };
-            }
-            // Walled in on all sides: drink standing at the trough.
-            return { trough, trough.toCoordsXY().toTileCentre(), 0, true, baseZ };
-        }
     } // namespace
+
+    DrinkPoint TroughDrinkPoint(
+        const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough, int32_t baseZ)
+    {
+        for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+        {
+            const auto neighbour = trough + TileDirectionDelta[d];
+            if (!InEnclosure(enclosure, neighbour) || IsEdgeBlocked(map, trough, d))
+                continue;
+            const auto towardTrough = DirectionReverse(d);
+            const auto spot = neighbour.toCoordsXY().toTileCentre() + CoordsDirectionDelta[towardTrough] / kDrinkSpotInset;
+            return { trough, spot, towardTrough, true, baseZ };
+        }
+        // Walled in on all sides: drink standing at the trough.
+        return { trough, trough.toCoordsXY().toTileCentre(), 0, true, baseZ };
+    }
 
     bool LoadedSceneryHasTag(ObjectEntryIndex entryIndex, std::string_view tag)
     {

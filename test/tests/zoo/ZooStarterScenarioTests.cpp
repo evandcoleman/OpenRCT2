@@ -376,8 +376,9 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
 
 // A5: awards follow care. The neglected Old Quarry earns worst animal care at its first month boundary; Bramble
 // Hill's player earns best animal variety before the objective is decided, on every seed; upstream awards still
-// come. Upstream awards are a monthly draw of one random type (Award.cpp), so they are looked for across the seeds
-// rather than pinned to one seed's lottery (M9's conception rolls moved the draws, D-1909).
+// come. Upstream awards are a monthly draw of one random type (Award.cpp), so they are looked for across these runs
+// and every shared player run rather than pinned to one seed's lottery (M9's conception rolls moved the draws,
+// D-1909; M11's trough refills moved them again, D-2117).
 TEST_F(ZooStarterScenarios, AwardsFollowCare)
 {
     const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, {});
@@ -399,6 +400,10 @@ TEST_F(ZooStarterScenarios, AwardsFollowCare)
         }
         EXPECT_TRUE(variety) << seed;
     }
+    for (const auto& s : StarterScenarios())
+        for (const auto seed : kSeeds)
+            for (const auto& sample : playerRun(s, seed).result.daily)
+                upstream = upstream || std::any_of(sample.awards.begin(), sample.awards.end(), isUpstream);
     EXPECT_TRUE(upstream);
 }
 

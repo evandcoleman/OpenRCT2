@@ -14,6 +14,7 @@
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
 #include "../ZooState.h"
+#include "PenVisit.h"
 
 #include <cstdint>
 #include <functional>
@@ -39,6 +40,12 @@ namespace OpenRCT2::Zoo
     constexpr uint8_t kCleanAnimationLoops = 2;
     // Piles a keeper cleans in one visit before walking out again.
     constexpr uint8_t kMaxPilesPerVisit = 8;
+    // A keeper refills a trough holding fewer drinks than this: below half (M11, D-2102).
+    constexpr uint16_t kRefillBelowDrinks = kTroughCapacityDrinks / 2;
+    // The refill animation (the same staffWatering slot) plays this many times per trough.
+    constexpr uint8_t kRefillAnimationLoops = 2;
+    // Troughs a keeper refills in one visit before walking out again.
+    constexpr uint8_t kMaxTroughsPerVisit = 8;
     constexpr money64 kZookeeperWage = 45.00_GBP;
     constexpr Drawing::Colour kZookeeperColour = Drawing::Colour::darkGreen;
 
@@ -61,11 +68,21 @@ namespace OpenRCT2::Zoo
         const std::function<bool(const TileCoordsXY&)>& inPatrol);
 
     /**
+     * The gate a keeper standing on `keeperTile` should go in by to refill: a gate (path side in `inPatrol`) of an
+     * enclosure holding a trough below kRefillBelowDrinks in `troughs` (ZooState::troughLevels), nearest by tile
+     * distance to its path tile, the first in enclosure and gate order on a tie. A pen with no gate cannot be
+     * refilled. nullopt when no reachable pen needs water (M11, D-2102).
+     */
+    std::optional<ViewEdge> FindGateToRefill(
+        const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const TileCoordsXY& keeperTile,
+        const std::function<bool(const TileCoordsXY&)>& inPatrol);
+
+    /**
      * Zookeeper staff behaviour (StaffType::zookeeper, D-111). Keepers patrol footpaths like
      * security guards; when an enclosure in their patrol area runs low on food they walk to
      * its feed point, face the fence, play the feed animation and top up the stock. With no
-     * feeding to do they go into pens with dung through a gate, clean it up and come back out
-     * (PeepState::tendingEnclosure, D-1409). The core reaches it through the
+     * feeding to do they go into pens through a gate to refill troughs below half (M11, D-2102)
+     * or, with none, to clean up dung, and come back out (PeepState::tendingEnclosure, D-1409). The core reaches it through the
      * zookeeper's StaffTypeRegistry row (ZookeeperStaffType.cpp), using Staff's public API.
      */
     class ZookeeperBehaviour
@@ -82,6 +99,7 @@ namespace OpenRCT2::Zoo
         static void startFeeding(Staff& keeper, Direction edge);
         static void deliverFood(Staff& keeper);
         static bool headToward(Staff& keeper, const TileCoordsXYZ& here, const TileCoordsXYZ& goal);
-        static void startTending(Staff& keeper, const ViewEdge& gate);
+        // To the gate's path tile, then in for `kind` (PenVisit).
+        static bool goInBy(Staff& keeper, const TileCoordsXYZ& here, const ViewEdge& gate, PenVisit::TaskKind kind);
     };
 } // namespace OpenRCT2::Zoo

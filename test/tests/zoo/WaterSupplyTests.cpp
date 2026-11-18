@@ -166,6 +166,7 @@ TEST_F(ZooWater, EmptyTroughDropsHabitatWater)
     const auto* full = zoo().findWelfareTargets(home, capybara);
     ASSERT_NE(full, nullptr);
     EXPECT_EQ(full->habitat.water, kTroughOnlyWaterScore); // the capybara wants a pond; a trough is half marks
+    const auto fullOverall = full->habitat.overall; // the rescan replaces the targets
     setLevel(kTrough, 1);
 
     ASSERT_TRUE(drinkOnce());
@@ -173,7 +174,7 @@ TEST_F(ZooWater, EmptyTroughDropsHabitatWater)
     const auto* dry = zoo().findWelfareTargets(home, capybara);
     ASSERT_NE(dry, nullptr);
     EXPECT_EQ(dry->habitat.water, 0);
-    EXPECT_LT(dry->habitat.overall, full->habitat.overall);
+    EXPECT_LT(dry->habitat.overall, fullOverall);
 }
 
 TEST_F(ZooWater, FloodedTileNeverEmpties)
