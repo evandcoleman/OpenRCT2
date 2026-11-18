@@ -232,6 +232,9 @@ namespace OpenRCT2::Zoo
         gameState.entities.entityRemove(this);
     }
 
+    // The desync snapshot, and with it the game-state checksum. The walk's sub-unit remainder and stride progress
+    // (M17) stay out, so a park's checksum at load is unchanged (ZooFormatPin); any divergence in them reaches the
+    // position, which is in, within a tick. Both are saved in the zoo chunk.
     void Animal::serialise(DataSerialiser& stream)
     {
         EntityBase::serialise(stream);
@@ -239,7 +242,7 @@ namespace OpenRCT2::Zoo
                << fullness << thirst << space << enrichment << welfare << flags << birthDate << nameIndex << routeFrom
                << routeDirection << feedRetryTimer << health << habitat << social << sex << litter << ageDays
                << lifespanDays << pregnancyDays << breedCooldownDays << condition << conditionDays << carerId << homeTile
-               << escapedDays << moveRemainder << strideProgress;
+               << escapedDays;
     }
 
     void Animal::clearLifecycle()
