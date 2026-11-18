@@ -89,7 +89,7 @@ def read_png(path):
         data = fh.read()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"{path}: not a PNG")
-    pos, idat, ihdr = 8, b"", None
+    pos, idat, ihdr, palette, alphas = 8, b"", None, None, b""
     while pos < len(data):
         (length,) = struct.unpack(">I", data[pos:pos + 4])
         kind = data[pos + 4:pos + 8]
@@ -99,10 +99,14 @@ def read_png(path):
             ihdr = struct.unpack(">IIBBBBB", body)
         elif kind == b"IDAT":
             idat += body
+        elif kind == b"PLTE":
+            palette = [bytes(body[i:i + 3]) + b"\xff" for i in range(0, len(body), 3)]
+        elif kind == b"tRNS":
+            alphas = body
     w, h, depth, ctype, _, _, interlace = ihdr
-    if depth != 8 or interlace != 0 or ctype not in (2, 6):
+    if depth != 8 or interlace != 0 or ctype not in (2, 3, 6) or (ctype == 3 and palette is None):
         raise ValueError(f"{path}: unsupported PNG (depth={depth} type={ctype} interlace={interlace})")
-    bpp = 4 if ctype == 6 else 3
+    bpp = {6: 4, 2: 3, 3: 1}[ctype]
     raw = zlib.decompress(idat)
     stride = w * bpp
     rows, prev = [], bytearray(stride)
@@ -131,7 +135,10 @@ def read_png(path):
         elif ft != 0:
             raise ValueError(f"{path}: bad filter {ft}")
         prev = line
-        if bpp == 3:
+        if bpp == 1:  # palette (game screenshots): index -> RGBA, alpha from tRNS
+            rows.append(bytearray(b"".join(
+                palette[i][:3] + (bytes((alphas[i],)) if i < len(alphas) else b"\xff") for i in line)))
+        elif bpp == 3:
             rgba = bytearray(w * 4)
             for i in range(w):
                 rgba[i * 4:i * 4 + 3] = line[i * 3:i * 3 + 3]
