@@ -1701,3 +1701,16 @@ record what implementation found.
   state change (treated, sedated, led) forces a redraw and waits two ticks, because an open animal window redraws only
   every 16 ticks. — alternatives: commit every frame (about 5 MB a run); wait for natural events. — why: the sheets
   show each capture whole at native pixels, and the C6 traces in `ZooCareHarness` already check every tick.
+- **D-2125 (2026-11-17): Risks accepted from the M11 review.** A fresh-context review of 5e110fd984..a969cbbbae found
+  no P0/P1 issues. The following below-bar findings are accepted:
+  (1) An animal that is already loose in a pre-M11 save loads with no known home tile. Keepers skip it, but the
+  10-day deadline still applies. Only unreleased dev saves are affected, and the shipped parks have no escapees.
+  The cleaner fix is to adopt the nearest closed pen of the animal's species on migration; this is a follow-up.
+  (2) If the exit gate is replaced by a fence during the keeper's lead-in, the stored gate is not rechecked, so
+  the lead can cross the fenced edge. The window is a few ticks during one crossing.
+  (3) `tryStartRecapture` searches for routes on every keeper path decision without caching. This is fine at
+  starter scale; caching is an M16 or performance follow-up.
+  (4) A led animal uses ground height at a raised or sloped gate. This affects only how it is drawn.
+  (5) Vets pick the nearest gate without checking that it is reachable, the same as keepers' feeding and cleaning.
+  (6) For up to one day after load, a housed animal shows a stale `escapedDays` in the UI and the plugin API.
+  Also queued for M13: an escapee's window still says "Home: none" and "I'm free!" while it is being led home.
