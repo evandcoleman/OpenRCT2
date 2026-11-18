@@ -146,7 +146,7 @@ TEST_F(ZooLegacyImportContext, ScenarioRepositoryListsOnlyParkWhenOff)
     const auto scenarios = user.path / "scenario";
     std::filesystem::create_directories(scenarios);
     std::filesystem::copy_file(kSv6Fixture, scenarios / "legacy.sc6");
-    const auto zooScenario = std::filesystem::path(ZOO_SOURCE_DATA_DIR) / "scenarios" / "willow-meadow.park";
+    const auto zooScenario = std::filesystem::path(ZOO_SOURCE_DATA_DIR) / "scenarios" / "duckweed-common.park";
     std::filesystem::copy_file(zooScenario, scenarios / "mine.park");
 
     auto& contextEnv = context->GetPlatformEnvironment();

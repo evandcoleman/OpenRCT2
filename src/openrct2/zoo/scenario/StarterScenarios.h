@@ -50,6 +50,8 @@ namespace OpenRCT2::Zoo
         ScenarioPlayer (*player)();
         // M12 (D-2209): an advanced scenario starts in trouble on purpose; a starter one's pens can breed (D-2206).
         bool advanced{};
+        // M12 (D-2208): the gate fee, the scenario's main income (the park's own default when 0).
+        money64 entranceFee{};
     };
 
     std::span<const StarterScenario> StarterScenarios();

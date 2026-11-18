@@ -403,15 +403,26 @@ namespace OpenRCT2::Zoo
         std::string_view fence, int32_t depth)
     {
         const auto rows = depth > 0 ? depth : side;
-        const bool isNorth = min.y < spineY;
-        const TileCoordsXY gate{ min.x, isNorth ? min.y + rows - 1 : min.y };
+        const auto pen = LayOutPen(min, side, rows, spec, SpineGate(min, rows, spineY));
+        BuildLaidOutSpinePen(builder, pen, spineY, spec, fence);
+        return pen;
+    }
+
+    TileCoordsXY SpineGate(const TileCoordsXY& min, int32_t depth, int32_t spineY)
+    {
+        return { min.x, min.y < spineY ? min.y + depth - 1 : min.y };
+    }
+
+    void BuildLaidOutSpinePen(
+        ScriptedParkBuilder& builder, const PenLayout& pen, int32_t spineY, const PenSpec& spec, std::string_view fence)
+    {
+        const bool isNorth = pen.min.y < spineY;
+        const auto gate = SpineGate(pen.min, pen.max.y - pen.min.y + 1, spineY);
         const Direction towardsSpine = isNorth ? 1 : 3;
-        const auto pen = LayOutPen(min, side, rows, spec, gate);
         builder.fenceRect(pen.min, pen.max, fence);
         PlaceHabitat(builder, pen, spec.surface);
         PlaceAnimals(builder, pen, 0, spec.animals, spec.species);
         builder.removeFence(gate, towardsSpine).fence(gate, towardsSpine, kGateObject);
-        return pen;
     }
 
     std::span<const ScriptedScenario> ScriptedScenarios()

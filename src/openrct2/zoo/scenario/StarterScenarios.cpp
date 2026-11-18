@@ -27,25 +27,28 @@
 #include <array>
 #include <exception>
 #include <functional>
+#include <iterator>
+#include <memory>
+#include <tuple>
 #include <utility>
 
 namespace OpenRCT2::Zoo
 {
     namespace
     {
-        // ---- Names and descriptions: planner placeholders, kept here and nowhere else. ----
-        constexpr std::string_view kWillowMeadowName = "Willow Meadow";
-        constexpr std::string_view kWillowMeadowDetails
-            = "A small meadow zoo with one capybara pen. Build it up to ten animals in their enclosures by the end of "
-              "October, Year 1.";
-        constexpr std::string_view kBrambleHillName = "Bramble Hill";
-        constexpr std::string_view kBrambleHillDetails
-            = "Capybaras and meerkats already live here. Fund research to bring in new species and house four of them "
-              "by the end of October, Year 2.";
-        constexpr std::string_view kOldQuarryName = "Old Quarry";
-        constexpr std::string_view kOldQuarryDetails
-            = "You have inherited a neglected zoo in an old quarry: dry pens, bare ground, dung and a broken fence. "
-              "Keep twelve animals well enough to average 75% welfare by the end of October, Year 2.";
+        // ---- Names and descriptions (D-2207: original names, web-checked). ----
+        constexpr std::string_view kDuckweedCommonName = "Duckweed Common";
+        constexpr std::string_view kDuckweedCommonDetails
+            = "Two flamingo flocks and a pair of zebras live on the village green, and money is tight. Buy stock as the "
+              "gate takings allow and house 18 animals by the end of October, Year 2.";
+        constexpr std::string_view kHarebellHeightsName = "Harebell Heights";
+        constexpr std::string_view kHarebellHeightsDetails
+            = "Capybaras and meerkats live on the hill. Fund research to bring in zebras and giant tortoises, and house "
+              "five species by the end of October, Year 2.";
+        constexpr std::string_view kSlatefallQuarryName = "Slatefall Quarry";
+        constexpr std::string_view kSlatefallQuarryDetails
+            = "An old quarry zoo, deep in debt, whose pens were laid on the wrong ground and are short of logs. Put them "
+              "right and keep 22 animals at an average welfare of 69% by the end of October, Year 3.";
 
         constexpr std::string_view kCapybara = "zoo.animal.capybara";
         constexpr std::string_view kMeerkat = "zoo.animal.meerkat";
@@ -120,128 +123,215 @@ namespace OpenRCT2::Zoo
             return index != kObjectEntryIndexNull && IsSpeciesResearched(gameState, index);
         }
 
-        // ---- S1 Willow Meadow (beginner) ----
+        // ---- Shared by the scenarios and their players ----
         // Founders are breeding pairs (D-2206): placed one after another they alternate female, male (D-1904).
         constexpr uint32_t kPair = 2;
         constexpr uint32_t kTwoPairs = 4;
-        constexpr uint32_t kS1Capybaras = kPair;
-        constexpr uint32_t kS1Meerkats = 6;
+        constexpr std::string_view kGrassSurfaceObject = "rct2.terrain_surface.grass";
+        // What a player keeps in hand for a new 4x6 pen's fence and habitat before starting one (M12, D-2208).
+        constexpr money64 kPenBudget = 1000.00_GBP;
 
-        constexpr std::array kS1Invented{ kCapybara, kMeerkat };
-        constexpr std::array kS1Uninvented{ kFlamingo, kTortoise, kZebra };
-
-        void BuildWillowMeadow(ScriptedParkBuilder& builder)
+        bool CanAffordPen(const GameState_t& gameState, std::string_view species, uint32_t animals)
         {
-            Pen(builder, 0, FullPen(kCapybara, kS1Capybaras));
-            builder.zookeeper();
+            const auto price = SpeciesPrice(species);
+            return price.has_value() && CanAfford(gameState, kPenBudget + *price * animals);
         }
 
-        // Each player hires a vet first: from M11 animals fall ill and die untreated before the objective's deadline
-        // (D-2114).
-        ScenarioPlayer WillowMeadowPlayer()
+        // Builds a full pen in `slot` with `animals` of `species` once `ready` holds and the park can pay for both.
+        PlayerStep BuildPenWhenAffordable(
+            std::string name, size_t slot, std::string_view species, uint32_t animals,
+            std::function<bool(const GameState_t&)> ready = nullptr)
         {
+            return StepWhen(
+                std::move(name),
+                [species, animals, ready](const GameState_t& gs) {
+                    return (!ready || ready(gs)) && CanAffordPen(gs, species, animals);
+                },
+                [slot, species, animals](ScriptedParkBuilder& b) { Pen(b, slot, FullPen(species, animals)); });
+        }
+
+        // Surveys the pens once and then keeps them stocked, as the medium player does (D-2202).
+        std::vector<PlayerStep> SurveyAndRestock(money64 reserve = 0)
+        {
+            auto pens = std::make_shared<std::vector<StockedPen>>();
             return {
-                Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
-                Step("hire a second keeper", [](ScriptedParkBuilder& b) { b.zookeeper(); }),
-                Step("build a meerkat pen", [](ScriptedParkBuilder& b) { Pen(b, 1, FullPen(kMeerkat, kS1Meerkats)); }),
-                Step("add a capybara",
-                     [](ScriptedParkBuilder& b) { PlaceAnimals(b, SlotLayout(0, FullPen(kCapybara, 0)), kS1Capybaras, 1, kCapybara); }),
+                Step("survey the pens", [pens](ScriptedParkBuilder&) { *pens = SurveyPens(getGameState()); }),
+                RestockStep([pens] { return *pens; }, reserve),
             };
         }
 
-        // ---- S2 Bramble Hill (challenging) ----
+        ScenarioPlayer Concat(ScenarioPlayer first, std::vector<PlayerStep> then)
+        {
+            first.insert(first.end(), std::make_move_iterator(then.begin()), std::make_move_iterator(then.end()));
+            return first;
+        }
+
+        // ---- S1 Duckweed Common (beginner) ----
+        // Slow breeders on little money (D-2208): left alone the flocks grow too slowly to reach the target, and
+        // bought stock waits on the gate takings, so even good play takes most of the two years.
+        constexpr uint32_t kS1Target = 18;
+        constexpr std::array kS1Invented{ kFlamingo, kZebra };
+        constexpr std::array kS1Uninvented{ kCapybara, kMeerkat, kTortoise };
+
+        void BuildDuckweedCommon(ScriptedParkBuilder& builder)
+        {
+            Pen(builder, 0, FullPen(kFlamingo, kPair));
+            Pen(builder, 1, FullPen(kZebra, kPair));
+            Pen(builder, 2, FullPen(kFlamingo, kPair));
+            builder.zookeeper();
+        }
+
+        // Each player hires a vet first: from M11 untreated illness kills (D-2114).
+        ScenarioPlayer DuckweedCommonPlayer()
+        {
+            return Concat({ Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }) }, SurveyAndRestock());
+        }
+
+        // ---- S2 Harebell Heights (challenging) ----
+        // Five species: three to buy now, two to research on a small budget, and a pen for each to pay for.
+        constexpr uint32_t kS2Species = 5;
         constexpr std::array kS2Invented{ kCapybara, kMeerkat, kFlamingo };
         constexpr std::array kS2Uninvented{ kZebra, kTortoise };
 
-        void BuildBrambleHill(ScriptedParkBuilder& builder)
+        void BuildHarebellHeights(ScriptedParkBuilder& builder)
         {
             Pen(builder, 0, FullPen(kCapybara, kPair));
             Pen(builder, 1, FullPen(kMeerkat, kTwoPairs));
             builder.zookeeper().zookeeper();
         }
 
-        ScenarioPlayer BrambleHillPlayer()
+        ScenarioPlayer HarebellHeightsPlayer()
         {
             return {
                 Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
                 Step("fund research", [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_MAXIMUM); }),
-                Step("build a flamingo pen", [](ScriptedParkBuilder& b) { Pen(b, 2, FullPen(kFlamingo, 3)); }),
-                Step("hire a third keeper", [](ScriptedParkBuilder& b) { b.zookeeper(); }),
-                StepWhen(
-                    "build a zebra pen", [](const GameState_t& gs) { return Researched(gs, kZebra); },
-                    [](ScriptedParkBuilder& b) { Pen(b, 3, FullPen(kZebra, 2)); }),
+                BuildPenWhenAffordable("build a flamingo pen", 2, kFlamingo, kPair),
+                BuildPenWhenAffordable(
+                    "build a zebra pen", 3, kZebra, kPair, [](const GameState_t& gs) { return Researched(gs, kZebra); }),
+                BuildPenWhenAffordable(
+                    "build a tortoise pen", 4, kTortoise, kPair, [](const GameState_t& gs) { return Researched(gs, kTortoise); }),
             };
         }
 
-        // ---- S3 Old Quarry (expert) ----
-        // Three bare pens: grass, no water, no foliage or enrichment, and dung lying about. (M12, D-2206: no wood
-        // panel the zebras walk out through while the scenario is built; their pen starts with its pair in it.)
+        // ---- S3 Slatefall Quarry (expert) ----
+        // Each pen falls short of its species' habitat in one way that caps welfare near 69% but leaves it high
+        // enough to breed (160, D-1905): the capybaras' on quarry sand with no pond, the meerkats' a log short, the
+        // zebras' on sand. Dung lies about and the zoo starts deep in debt (D-2208).
         constexpr size_t kS3CapybaraSlot = 0;
         constexpr size_t kS3MeerkatSlot = 1;
         constexpr size_t kS3ZebraSlot = 2;
-        constexpr uint32_t kS3Meerkats = kTwoPairs;
-        constexpr AnimalNeeds kS3Condition{ 90, 70, 255, 60, 180, 50, 255 };
+        constexpr size_t kS3NewPenSlot = 3;
+        constexpr uint32_t kS3Target = 22;
+        constexpr uint8_t kS3Welfare = 176; // 69% of 255
 
         constexpr std::array kS3Invented{ kCapybara, kMeerkat, kZebra };
         constexpr std::array kS3Uninvented{ kFlamingo, kTortoise };
 
-        void BuildOldQuarry(ScriptedParkBuilder& builder)
+        // What a quarry pen lacks against its species' full habitat: the last enrichment items and ponds of the full
+        // layout, and its ground when that is not the species' own.
+        struct Shortfall
         {
-            Pen(builder, kS3CapybaraSlot, PenSpec{ kCapybara, kPair });
-            Pen(builder, kS3MeerkatSlot, PenSpec{ kMeerkat, kS3Meerkats });
-            Pen(builder, kS3ZebraSlot, PenSpec{ kZebra, kPair });
-            const std::array<std::pair<size_t, std::string_view>, 3> pens{ {
-                { kS3CapybaraSlot, kCapybara },
-                { kS3MeerkatSlot, kMeerkat },
-                { kS3ZebraSlot, kZebra },
+            uint32_t enrichment{};
+            uint32_t ponds{};
+            std::string_view surface{};
+        };
+
+        Shortfall S3Shortfall(std::string_view species)
+        {
+            if (species == kCapybara)
+                return { 0, 1, kSandSurfaceObject };
+            if (species == kMeerkat)
+                return { 1, 0, {} };
+            return { 0, 0, kSandSurfaceObject }; // zebra
+        }
+
+        PenLayout S3FullLayout(size_t slot, std::string_view species)
+        {
+            return SlotLayout(slot, FullPen(species, 0));
+        }
+
+        void S3Pen(ScriptedParkBuilder& builder, size_t slot, std::string_view species, uint32_t animals)
+        {
+            const auto shortfall = S3Shortfall(species);
+            auto layout = S3FullLayout(slot, species);
+            layout.enrichment.resize(layout.enrichment.size() - shortfall.enrichment);
+            layout.ponds.resize(layout.ponds.size() - shortfall.ponds);
+            auto spec = FullPen(species, animals);
+            if (!shortfall.surface.empty())
+                spec.surface = shortfall.surface;
+            BuildLaidOutSpinePen(builder, layout, kSpineY, spec, FenceFor(species));
+        }
+
+        void BuildSlatefallQuarry(ScriptedParkBuilder& builder)
+        {
+            const std::array<std::tuple<size_t, std::string_view, uint32_t>, 3> pens{ {
+                { kS3CapybaraSlot, kCapybara, kPair },
+                { kS3MeerkatSlot, kMeerkat, kTwoPairs },
+                { kS3ZebraSlot, kZebra, kPair },
             } };
-            for (const auto& [slot, species] : pens)
+            for (const auto& [slot, species, animals] : pens)
             {
+                S3Pen(builder, slot, species, animals);
                 const auto& min = kPenSlots[slot];
                 builder.dung({ min.x + 1, min.y + 1 }, species).dung({ min.x + 2, min.y + 2 }, species);
             }
-            // Hungry, thirsty, bored and out of place, though healthy enough.
-            builder.animalCondition(kS3Condition).zookeeper();
+            builder.zookeeper().zookeeper();
         }
 
-        // Puts a species' missing habitat into an existing bare pen (the fence and animals stay).
-        void FurnishPen(ScriptedParkBuilder& builder, size_t slot, std::string_view species)
+        // Puts right what S3Pen left out: the missing items at their full-pen places, and the species' own ground.
+        void RepairS3Pen(ScriptedParkBuilder& builder, size_t slot, std::string_view species)
         {
-            PlaceHabitat(builder, SlotLayout(slot, FullPen(species, 0)), FullPen(species, 0).surface);
+            const auto shortfall = S3Shortfall(species);
+            const auto full = S3FullLayout(slot, species);
+            PenLayout missing{ full.min, full.max, {}, {}, {}, {} };
+            missing.enrichment.assign(full.enrichment.end() - shortfall.enrichment, full.enrichment.end());
+            missing.ponds.assign(full.ponds.end() - shortfall.ponds, full.ponds.end());
+            const auto own = FullPen(species, 0).surface;
+            PlaceHabitat(builder, missing, shortfall.surface.empty() ? std::string_view{} : own.empty() ? kGrassSurfaceObject : own);
         }
 
-        ScenarioPlayer OldQuarryPlayer()
+        // Relaying a 4x6 pen's ground costs about £720 (24 tiles); a pond on top.
+        constexpr money64 kRepairBudget = 800.00_GBP;
+
+        bool CanAffordRepair(const GameState_t& gameState)
         {
-            return {
-                Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
-                Step("hire two keepers", [](ScriptedParkBuilder& b) { b.zookeeper().zookeeper(); }),
-                Step("furnish the capybara pen", [](ScriptedParkBuilder& b) { FurnishPen(b, kS3CapybaraSlot, kCapybara); }),
-                Step("furnish the meerkat pen", [](ScriptedParkBuilder& b) { FurnishPen(b, kS3MeerkatSlot, kMeerkat); }),
-                Step("furnish the zebra pen", [](ScriptedParkBuilder& b) { FurnishPen(b, kS3ZebraSlot, kZebra); }),
-                Step("add two meerkats",
-                     [](ScriptedParkBuilder& b) {
-                         PlaceAnimals(b, SlotLayout(kS3MeerkatSlot, FullPen(kMeerkat, 0)), kS3Meerkats, 2, kMeerkat);
-                     }),
-            };
+            return CanAfford(gameState, kRepairBudget);
+        }
+
+        ScenarioPlayer SlatefallQuarryPlayer()
+        {
+            return Concat(
+                {
+                    Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
+                    Step("repair the meerkat pen", [](ScriptedParkBuilder& b) { RepairS3Pen(b, kS3MeerkatSlot, kMeerkat); }),
+                    StepWhen(
+                        "repair the capybara pen", CanAffordRepair,
+                        [](ScriptedParkBuilder& b) { RepairS3Pen(b, kS3CapybaraSlot, kCapybara); }),
+                    StepWhen(
+                        "repair the zebra pen", CanAffordRepair,
+                        [](ScriptedParkBuilder& b) { RepairS3Pen(b, kS3ZebraSlot, kZebra); }),
+                    BuildPenWhenAffordable("build a second meerkat pen", kS3NewPenSlot, kMeerkat, kPair),
+                    // Four pens are more than two keepers can feed well.
+                    Step("hire two more keepers", [](ScriptedParkBuilder& b) { b.zookeeper().zookeeper(); }),
+                },
+                SurveyAndRestock());
         }
 
         // ---- The table ----
-        constexpr uint8_t kS3Welfare = 192; // 75% of 255
-
         const std::array kStarterScenarios{
-            StarterScenario{ "willow-meadow", kWillowMeadowName, kWillowMeadowDetails, Scenario::Category::beginner,
-                             ZooObjectiveSpec{ ZooObjectiveKind::animalsBy, 1, 10, 0 }, 12000.00_GBP, 0.00_GBP,
-                             10000.00_GBP, kS1Invented, kS1Uninvented, RESEARCH_FUNDING_NORMAL, BuildWillowMeadow,
-                             WillowMeadowPlayer },
-            StarterScenario{ "bramble-hill", kBrambleHillName, kBrambleHillDetails, Scenario::Category::challenging,
-                             ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 2, 4, 0 }, 15000.00_GBP, 5000.00_GBP,
-                             15000.00_GBP, kS2Invented, kS2Uninvented, RESEARCH_FUNDING_NORMAL, BuildBrambleHill,
-                             BrambleHillPlayer },
-            // Low cash and most of the loan already taken.
-            StarterScenario{ "old-quarry", kOldQuarryName, kOldQuarryDetails, Scenario::Category::expert,
-                             ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 2, 12, kS3Welfare }, 2500.00_GBP,
-                             8000.00_GBP, 10000.00_GBP, kS3Invented, kS3Uninvented, RESEARCH_FUNDING_MINIMUM,
-                             BuildOldQuarry, OldQuarryPlayer },
+            StarterScenario{ "duckweed-common", kDuckweedCommonName, kDuckweedCommonDetails, Scenario::Category::beginner,
+                             ZooObjectiveSpec{ ZooObjectiveKind::animalsBy, 2, kS1Target, 0 }, 500.00_GBP, 4000.00_GBP,
+                             4000.00_GBP, kS1Invented, kS1Uninvented, RESEARCH_FUNDING_NORMAL, BuildDuckweedCommon,
+                             DuckweedCommonPlayer, false, 2.75_GBP },
+            StarterScenario{ "harebell-heights", kHarebellHeightsName, kHarebellHeightsDetails,
+                             Scenario::Category::challenging, ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 2, kS2Species, 0 },
+                             1500.00_GBP, 5000.00_GBP, 5000.00_GBP, kS2Invented, kS2Uninvented, RESEARCH_FUNDING_MINIMUM,
+                             BuildHarebellHeights, HarebellHeightsPlayer, false, 5.00_GBP },
+            // Little cash and most of the loan already taken.
+            StarterScenario{ "slatefall-quarry", kSlatefallQuarryName, kSlatefallQuarryDetails, Scenario::Category::expert,
+                             ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 3, kS3Target, kS3Welfare }, 1250.00_GBP,
+                             8000.00_GBP, 8000.00_GBP, kS3Invented, kS3Uninvented, RESEARCH_FUNDING_MINIMUM,
+                             BuildSlatefallQuarry, SlatefallQuarryPlayer, false, 3.50_GBP },
         };
     } // namespace
 
@@ -299,6 +389,8 @@ namespace OpenRCT2::Zoo
             .scenarioInfo(scenario.name, scenario.details, scenario.category)
             .objective(MakeZooObjective(scenario.objective));
         scenario.build(builder);
+        if (scenario.entranceFee != 0)
+            builder.entranceFee(scenario.entranceFee);
         return builder.researchAnimals(scenario.invented, scenario.uninvented)
             .researchFunding(scenario.researchFunding)
             .finances(scenario.cash, scenario.loan, scenario.maxLoan)

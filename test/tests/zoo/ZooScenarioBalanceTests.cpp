@@ -14,6 +14,7 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <ctime>
@@ -21,6 +22,7 @@
 #include <memory>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
+#include <openrct2/zoo/awards/ZooAwards.h>
 #include <openrct2/zoo/scenario/ScenarioPlayers.h>
 #include <openrct2/zoo/scenario/StarterScenarios.h>
 #include <set>
@@ -46,6 +48,8 @@ namespace
     constexpr std::array<std::string_view, 2> kAdvancedIds{ "fernley", "marshlight" };
     // B4: the only scenario the medium strategy wins.
     constexpr std::string_view kMediumWins = "duckweed-common";
+    // A5: the scenario whose player keeps four species.
+    constexpr std::string_view kVarietyScenario = "harebell-heights";
     // B5: the reload check's park and day, and how long it compares the two runs.
     constexpr std::string_view kReloadScenario = "fernley";
     constexpr uint32_t kReloadDay = 200;
@@ -303,6 +307,39 @@ TEST_F(ZooScenarioBalanceLong, CompetentWinsInTheWindow)
         EXPECT_EQ(result.violationCount, 0u) << label << ": " << (result.violations.empty() ? "" : result.violations[0]);
         RecordProperty(label + " completedDay", static_cast<int>(*day));
     });
+}
+
+// M11 (D-2114), moved here by M12: the competent player still meets a count objective on the deadline day, as the
+// game judges it without early completion, and loses no animal to illness. A welfare mean drifts a few points from day
+// to day as food, dung and elders come and go, so welfare objectives are judged by B2 alone (D-2211).
+TEST_F(ZooScenarioBalanceLong, CompetentHoldsTheObjectiveAtTheDeadline)
+{
+    forEachRun(PlayerStrategy::competent, [](const StarterScenario& s, const ZooSimResult& result, const std::string& label) {
+        EXPECT_EQ(result.final.care.illnessDeaths, 0u) << label;
+        if (s.objective.kind == ZooObjectiveKind::avgWelfareBy)
+            return;
+        const auto deadline = DeadlineDay(s);
+        const auto it = std::find_if(
+            result.daily.begin(), result.daily.end(), [deadline](const ZooSimDaySample& d) { return d.day == deadline; });
+        ASSERT_NE(it, result.daily.end()) << label;
+        EXPECT_EQ(it->objectiveProgress.value_or(0), kMet) << label;
+    });
+}
+
+// A5 (M7), moved here by M12: Harebell Heights' player earns best animal variety once it keeps four species.
+TEST_F(ZooScenarioBalanceLong, CompetentEarnsAnimalVariety)
+{
+    const auto* harebell = FindStarterScenario(kVarietyScenario);
+    ASSERT_NE(harebell, nullptr);
+    for (const auto seed : kSeeds)
+    {
+        const auto& result = balanceRun(*harebell, seed, PlayerStrategy::competent).result;
+        const bool variety = std::any_of(result.daily.begin(), result.daily.end(), [](const ZooSimDaySample& d) {
+            return std::find(d.awards.begin(), d.awards.end(), static_cast<uint16_t>(ZooAwardId::kBestAnimalVariety))
+                != d.awards.end();
+        });
+        EXPECT_TRUE(variety) << Label(*harebell, seed, PlayerStrategy::competent);
+    }
 }
 
 // B3: no zoo is empty at the end of year 3: played competently or medium anywhere, or left alone in a starter.

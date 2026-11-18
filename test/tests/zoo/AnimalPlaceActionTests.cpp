@@ -224,6 +224,7 @@ TEST_F(ZooAnimalPlace, ResearchedSpeciesBuyableOnAnyDay)
     const auto* species = objects.GetLoadedObject<AnimalObject>(researched);
     ASSERT_NE(species, nullptr);
     const auto price = species->getSpecies().price;
+    gs.park.cash = price * 2; // takings by year 3 (M12 starts its scenarios short of cash, D-2208)
     const auto cashBefore = gs.park.cash;
     const auto tradeBefore = gs.park.expenditureTable[0][EnumValue(ExpenditureType::animalTrade)];
     ASSERT_GE(cashBefore, price);

@@ -52,10 +52,8 @@ using namespace OpenRCT2::ZooTest;
 
 namespace
 {
-    // Long enough for each player to finish with early completion (Bramble Hill waits ~30 days for zebras).
+    // A2's early-win run, kept for A4's and A6's shared player run (M12: no scenario is won this early, D-2211).
     constexpr uint32_t kPlayerDays = 60;
-    // Bramble Hill's third award month (variety is offered in months 3, 8, 13) has passed by then.
-    constexpr uint32_t kVarietyDays = 100;
     constexpr uint32_t kReloadDay = 30;
     constexpr uint32_t kAfterReloadDays = 20;
     // Past a month boundary, so finances shift and research and weather move on.
@@ -190,7 +188,7 @@ protected:
         return run;
     }
 
-    // Shared runs: one per scenario per seed with the player and early completion (A2, A4, A6).
+    // Shared runs: one per scenario per seed with the player and early completion (A6).
     const ScenarioRun& playerRun(const StarterScenario& s, uint64_t seed)
     {
         static std::map<std::pair<std::string, uint64_t>, ScenarioRun> runs;
@@ -237,7 +235,7 @@ TEST_F(ZooStarterScenarios, CommittedParksMatchTheBuilder)
 // months' finances, ride-rating state, weather, research progress) reaches the saved file.
 TEST_F(ZooStarterScenarios, BuildIgnoresThePreviousPark)
 {
-    const auto& s = scenario("willow-meadow");
+    const auto& s = scenario("duckweed-common");
     auto buildChunks = [&] {
         const auto built = BuildStarterScenario(gameState(), *context, s);
         EXPECT_TRUE(built.success) << built.error;
@@ -250,7 +248,7 @@ TEST_F(ZooStarterScenarios, BuildIgnoresThePreviousPark)
     };
     const auto before = buildChunks();
 
-    loadAsScenario(scenario("bramble-hill"));
+    loadAsScenario(scenario("harebell-heights"));
     TickDays(gameState(), kPlayedDays);
     const auto after = buildChunks();
 
@@ -283,7 +281,7 @@ TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
     }
 }
 
-TEST_F(ZooStarterScenarios, ScenarioListShowsAllThree)
+TEST_F(ZooStarterScenarios, ScenarioListShowsEveryScenario)
 {
     auto* repository = GetScenarioRepository();
     ASSERT_NE(repository, nullptr);
@@ -303,26 +301,6 @@ TEST_F(ZooStarterScenarios, ScenarioListShowsAllThree)
     }
 }
 
-// A2: the player completes each scenario before its deadline, with no animal outside its pen.
-TEST_F(ZooStarterScenarios, PlayerCompletesEachScenario)
-{
-    for (const auto& s : StarterScenarios())
-    {
-        for (const auto seed : kSeeds)
-        {
-            const auto& run = playerRun(s, seed);
-            ASSERT_TRUE(run.result.success) << s.id << " seed " << seed << ": " << run.result.error;
-            const auto& objective = run.result.final.objective;
-            EXPECT_EQ(objective.status, "success") << s.id << " seed " << seed;
-            EXPECT_TRUE(objective.completedDay.has_value()) << s.id << " seed " << seed;
-            EXPECT_EQ(run.result.violationCount, 0u) << s.id << " seed " << seed;
-            RecordProperty(std::string(s.id) + "-seed" + std::to_string(seed) + "-completedDay",
-                           static_cast<int>(objective.completedDay.value_or(0)));
-            EXPECT_LE(run.seconds, kMaxRunSeconds) << s.id << " seed " << seed;
-        }
-    }
-}
-
 // A3: none is won by waiting; at its deadline the untouched scenario fails.
 TEST_F(ZooStarterScenarios, NoScenarioIsWonByWaiting)
 {
@@ -332,43 +310,6 @@ TEST_F(ZooStarterScenarios, NoScenarioIsWonByWaiting)
         auto& gs = gameState();
         gs.date = Date{ static_cast<uint32_t>(MONTH_COUNT * s.objective.year), 0 };
         EXPECT_EQ(gs.scenarioOptions.objective.Check(gs.park, gs), Scenario::ObjectiveStatus::failure) << s.id;
-    }
-}
-
-// M11 step 11 (D-2114): played to its deadline without early completion, the player still holds each objective;
-// illness and dry troughs (M11) do not cost it the animals the objective counts.
-TEST_F(ZooStarterScenarios, PlayerHoldsTheObjectiveToItsDeadline)
-{
-    constexpr uint64_t kSeed = 1;
-    for (const auto& s : StarterScenarios())
-    {
-        const auto run = runScenario(s, kSeed, kDaysPerGameYear * s.objective.year, { { "player", "1" } });
-        ASSERT_TRUE(run.result.success) << s.id << ": " << run.result.error;
-        EXPECT_EQ(run.result.final.objective.status, "success") << s.id;
-        EXPECT_EQ(run.result.violationCount, 0u) << s.id;
-        EXPECT_EQ(run.result.final.care.illnessDeaths, 0u) << s.id;
-        EXPECT_LE(run.cpuSeconds, kMaxRunSeconds) << s.id;
-    }
-}
-
-// L7 (M9): no founder dies of old age before its scenario's deadline. The starter pens are too full to breed, so a
-// founder lost before the deadline is lost for good and can fail an animal-count or species objective.
-TEST_F(ZooStarterScenarios, FoundersOutliveTheObjectiveDeadline)
-{
-    for (const auto& s : StarterScenarios())
-    {
-        loadAsScenario(s);
-        const uint32_t deadlineDays = kDaysPerGameYear * s.objective.year;
-        uint32_t founders = 0;
-        for (const auto* animal : EntityList<Animal>())
-        {
-            ASSERT_GT(animal->lifespanDays, 0) << s.id << " animal " << animal->id.ToUnderlying();
-            EXPECT_GT(animal->lifespanDays - animal->ageDays, static_cast<int>(deadlineDays))
-                << s.id << " animal " << animal->id.ToUnderlying() << " lives " << animal->lifespanDays << " days, aged "
-                << animal->ageDays;
-            founders++;
-        }
-        EXPECT_GT(founders, 0u) << s.id;
     }
 }
 
@@ -425,12 +366,12 @@ TEST_F(ZooStarterScenarios, StarterPenBirthWithin120Days)
     EXPECT_LE(run.cpuSeconds, kMaxRunSeconds);
 }
 
-// A4: Bramble Hill refuses zebras until they are researched, and the player places each new species only after
-// it is invented.
+// A4: Harebell Heights refuses zebras until they are researched, and the player places each new species only after
+// it is invented (M12: its player waits for research and cash, so the run goes to the objective's deadline).
 TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
 {
-    const auto& brambleHill = scenario("bramble-hill");
-    loadAsScenario(brambleHill);
+    const auto& harebellHeights = scenario("harebell-heights");
+    loadAsScenario(harebellHeights);
     {
         ScriptedParkBuilder builder(gameState(), *context, ScriptedParkBuilder::Mode::attach);
         BuildSpinePen(builder, { 14, 17 }, 4, 16, PenSpec{ "zoo.animal.zebra", 0 }, kSteelFenceObject);
@@ -443,9 +384,11 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
     EXPECT_EQ(refused.error, GameActions::Status::disallowed);
     EXPECT_EQ(std::get<StringId>(refused.errorMessage), STR_ZOO_SPECIES_NOT_RESEARCHED);
 
-    const auto& run = playerRun(brambleHill, 1);
+    const auto run = runScenario(
+        harebellHeights, 1, kDaysPerGameYear * harebellHeights.objective.year, { { "player", "1" }, { "earlyCompletion", "1" } });
     ASSERT_TRUE(run.result.success) << run.result.error;
-    for (auto id : brambleHill.uninvented)
+    EXPECT_LE(run.cpuSeconds, kMaxRunSeconds);
+    for (auto id : harebellHeights.uninvented)
     {
         const std::string species(id);
         if (!run.placedDay.contains(species))
@@ -456,9 +399,9 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
     EXPECT_TRUE(run.placedDay.contains("zoo.animal.zebra"));
 }
 
-// A5: awards follow care. The neglected Old Quarry earns worst animal care at its first month boundary; Bramble
-// Hill's player earns best animal variety before the objective is decided, on every seed; upstream awards still
-// come. Upstream awards are a monthly draw of one random type (Award.cpp), so a run winning one is a lottery that
+// A5: awards follow care. Slatefall Quarry with a pen opened earns worst animal care at its first month boundary;
+// upstream awards still come to Harebell Heights' player (M12: best animal variety, which needs four species, comes
+// too late in a run for this suite and moved to ZooScenarioBalanceLong.CompetentEarnsAnimalVariety). Upstream awards are a monthly draw of one random type (Award.cpp), so a run winning one is a lottery that
 // every change to the draws moves (M9's conception rolls, D-1909; M11's refills and care rolls, D-2117). Instead,
 // in the zoo the last run leaves, the month's draw is judged under many RNG states: an upstream award the park
 // deserves must still be granted.
@@ -471,24 +414,18 @@ TEST_F(ZooStarterScenarios, AwardsFollowCare)
                                                   const auto& pens = GetZooState(getGameState()).enclosures.all();
                                                   b.removeFence(pens.front().tiles.front(), 0);
                                               } } };
-    const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, { { "care", "0" } }, std::nullopt, openAPen);
-    ASSERT_TRUE(oldQuarry.result.success) << oldQuarry.result.error;
-    EXPECT_TRUE(HasAward(oldQuarry.firstMonthAwards, ZooAwardId::kWorstAnimalCare));
+    const auto quarry = runScenario(scenario("slatefall-quarry"), 1, 32, { { "care", "0" } }, std::nullopt, openAPen);
+    ASSERT_TRUE(quarry.result.success) << quarry.result.error;
+    EXPECT_TRUE(HasAward(quarry.firstMonthAwards, ZooAwardId::kWorstAnimalCare));
 
     const auto isUpstream = [](uint16_t t) { return t < Sim::kFirstModuleAward; };
     bool upstream = false;
     for (const auto seed : kSeeds)
     {
-        const auto brambleHill = runScenario(scenario("bramble-hill"), seed, kVarietyDays, { { "player", "1" } });
-        ASSERT_TRUE(brambleHill.result.success) << brambleHill.result.error;
-        EXPECT_EQ(brambleHill.result.final.objective.status, "undecided") << seed;
-        bool variety = false;
-        for (const auto& sample : brambleHill.result.daily)
-        {
-            variety = variety || HasAward(sample.awards, ZooAwardId::kBestAnimalVariety);
+        const auto harebellHeights = runScenario(scenario("harebell-heights"), seed, kPlayerDays, { { "player", "1" } });
+        ASSERT_TRUE(harebellHeights.result.success) << harebellHeights.result.error;
+        for (const auto& sample : harebellHeights.result.daily)
             upstream = upstream || std::any_of(sample.awards.begin(), sample.awards.end(), isUpstream);
-        }
-        EXPECT_TRUE(variety) << seed;
     }
     auto& park = gameState().park;
     park.flags.set(ParkFlag::parkOpen);
@@ -507,12 +444,12 @@ TEST_F(ZooStarterScenarios, AwardsFollowCare)
 // A6: the player's run is deterministic, and a save and reload mid-run continues identically.
 TEST_F(ZooStarterScenarios, PlayerRunIsDeterministicAndSurvivesReload)
 {
-    const auto& brambleHill = scenario("bramble-hill");
-    const auto again = runScenario(brambleHill, 1, kPlayerDays, { { "player", "1" }, { "earlyCompletion", "1" } });
-    EXPECT_EQ(ZooSimStatsToString(again.result), ZooSimStatsToString(playerRun(brambleHill, 1).result));
+    const auto& harebellHeights = scenario("harebell-heights");
+    const auto again = runScenario(harebellHeights, 1, kPlayerDays, { { "player", "1" }, { "earlyCompletion", "1" } });
+    EXPECT_EQ(ZooSimStatsToString(again.result), ZooSimStatsToString(playerRun(harebellHeights, 1).result));
 
-    const auto savePath = (std::filesystem::temp_directory_path() / "zoo-m7-bramble-hill-day30.park").string();
-    const auto first = runScenario(brambleHill, 1, kReloadDay, { { "player", "1" } }, savePath);
+    const auto savePath = (std::filesystem::temp_directory_path() / "zoo-m12-harebell-heights-day30.park").string();
+    const auto first = runScenario(harebellHeights, 1, kReloadDay, { { "player", "1" } }, savePath);
     ASSERT_TRUE(first.result.success) << first.result.error;
     TickDays(gameState(), kAfterReloadDays);
     const auto continued = StateDump(gameState());

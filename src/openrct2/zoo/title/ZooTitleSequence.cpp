@@ -24,14 +24,14 @@ namespace OpenRCT2::Zoo
 {
     namespace
     {
-        constexpr std::string_view kTitleScenarioId = "willow-meadow";
+        constexpr std::string_view kTitleScenarioId = "duckweed-common";
         constexpr uint16_t kViewMilliseconds = 9000;
         constexpr uint8_t kTitleZoom = 1;
 
-        // Willow Meadow's spine park (StarterScenarios.cpp): the capybara pen in slot 0 north of the spine at y=16,
-        // and the meerkat pen the player builds in slot 1 south of it.
-        constexpr Title::SetLocationCommand kCapybaraView{ .Location = { 10, 14 } };
-        constexpr Title::SetLocationCommand kMeerkatView{ .Location = { 10, 19 } };
+        // Duckweed Common's spine park (StarterScenarios.cpp): a flamingo pen in slot 0 north of the spine at y=16,
+        // and the zebra pen in slot 1 south of it.
+        constexpr Title::SetLocationCommand kFlamingoView{ .Location = { 10, 14 } };
+        constexpr Title::SetLocationCommand kZebraView{ .Location = { 10, 19 } };
         constexpr Title::SetLocationCommand kSpineView{ .Location = { 14, 16 } };
 
         // A scratch file next to `near`, removed when it goes out of scope.
@@ -58,9 +58,9 @@ namespace OpenRCT2::Zoo
         return {
             Title::LoadParkCommand{ .SaveIndex = 0 },
             Title::SetZoomCommand{ .Zoom = kTitleZoom },
-            kCapybaraView,
+            kFlamingoView,
             Title::WaitCommand{ .Milliseconds = kViewMilliseconds },
-            kMeerkatView,
+            kZebraView,
             Title::WaitCommand{ .Milliseconds = kViewMilliseconds },
             Title::RotateViewCommand{ .Rotations = 1 },
             kSpineView,

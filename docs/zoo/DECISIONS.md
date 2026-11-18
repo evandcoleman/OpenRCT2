@@ -1791,3 +1791,64 @@ implementation departed from the plan the entry says so and why.
   pen started empty); A5's worst-care check stages its own escape instead (the first pen's west panel out on day 1,
   care pass off). — alternative: let a partial litter be conceived where the full one would not fit, which changes
   M9's D-1905 and moves L1-L6. — why: room for a litter is the player's lever; the starter pens should model it.
+- **D-2201 (2026-11-18): How the acceptance is read, and where B4 bends.** As planned: "wins between day 300 and the
+  deadline" means the competent player's `completedDay` with early completion on falls in [300, deadline]; every gate
+  run is 735 days on seeds 1-3 with early completion, so B1-B4 read one run per case; "no empty zoo" binds competent
+  and medium everywhere and do-nothing in the three starters. Two departures, both forced by the mechanics:
+  (1) B4's strict do-nothing < medium < competent cannot hold. Medium restocks only the pens it starts with, which
+  do-nothing breeds up to the same capacity (D-1905), so the two tie wherever neither can add a species (Harebell
+  Heights: 2 of 5 for both) and medium can trail do-nothing late on, because pens it keeps full cannot breed while
+  its bought adults age together (Slatefall Quarry seeds 1-2 at day 735). B4 is now: competent ahead of both wherever
+  they fail, do-nothing behind competent, medium wins Duckweed Common and fails the other four.
+  (2) For the same reason, medium can only win Duckweed Common if its starting pens hold the target, so do-nothing
+  loses it on breeding pace, not on capacity: `ZooScenarioBalance.DoNothingCannotReachTarget` exempts the beginner
+  and `MediumCanFillTheBeginnerTarget` checks the pens hold its target; B1 checks the pace in the long suite (8 more
+  seeds, 4-11: do-nothing has at most 16 of 18 animals even at day 735).
+- **D-2207 (2026-11-18): Names.** As planned: Duckweed Common (`duckweed-common`), Harebell Heights
+  (`harebell-heights`), Slatefall Quarry (`slatefall-quarry`), Fernley Breeding Programme (`fernley`), Marshlight
+  Sanctuary (`marshlight`). Web check on 2026-11-18: the RCT1, Added Attractions, Loopy Landscapes and RCT2 scenario
+  names (OpenRCT2's own `ScenarioSources.cpp` table), and full-text searches of the RollerCoaster Tycoon wiki (RCT1-3),
+  the Zoo Tycoon wiki (Zoo Tycoon 1 and 2 with expansions: its 74 scenario pages listed) and the Planet Zoo wiki, for
+  each name and each distinctive word (Duckweed, Harebell, Slatefall, Fernley, Marshlight). No hit anywhere; a general
+  web search finds no game using any of the five. Nearest: RCT's "<word> Heights" pattern (Diamond, Arid,
+  Adrenaline, Rotting, Extreme Heights), shared by no name here, and Zoo Tycoon's "Breeding Giant Pandas"/"Breeding
+  the T. rex", which share only the common word. The wiki searches were made through MediaWiki's search API in a
+  browser (fandom.com refuses scripted fetches); each was checked to find a known page first.
+- **D-2208 (2026-11-18): Objectives, money and the difficulty curve (starters).** Departure from the plan: its bound
+  of ±50 % starting cash could not pace the starters. At the default £10 gate fee a starter zoo takes about £40 a day,
+  so every strategy simply buys its way to the target: in the first probe the competent players won Duckweed Common
+  on days 94-110, Harebell Heights 130-142 and Slatefall Quarry 34-41. Starting cash alone cannot fix that: the
+  income dwarfs it. So each scenario now sets its own gate fee (`StarterScenario::entranceFee`, through
+  `ScriptedParkBuilder::entranceFee`), the loans start at their limits (no borrowing past the start), and cash is cut
+  (Willow Meadow's £12,000 and Bramble Hill's £15,000 belonged to scenarios meant to be won in weeks). Fees were
+  tuned on seeds 1-3 until the competent player lands mid-window. Slatefall's welfare bar moved from 192 (75 %) to 176
+  (69 %, within the ±25 % target bound): with keepers on every pen the care sim keeps a full zoo's mean at about
+  175-185, so 75 % was met on a good day but never held to a deadline a player without early completion is judged
+  on. Its target rose from 18 to 22 (+22 %) so the three starting pens (21 places) cannot meet it without a fourth.
+
+  | Scenario | Objective | Deadline | Cash, loan (= limit) | Gate fee | Competent `completedDay` s1/s2/s3 | Medium | Do-nothing progress at deadline |
+  |---|---|---|---|---|---|---|---|
+  | Duckweed Common (beginner) | `animalsBy` 18 | day 490 | £500, £4,000 | £2.75 | 403 / 408 / 370 | wins, same days | 833 / 666 / 777 |
+  | Harebell Heights (challenging) | `speciesCount` 5 | day 490 | £1,500, £5,000 | £5.00 | 429 / 424 / 414 | fails, 400 | 400 / 400 / 400 |
+  | Slatefall Quarry (expert) | `avgWelfareBy` 22 at 176 | day 735 | £1,250, £8,000 | £3.50 | 448 / 437 / 451 | fails, 545 / 590 / 409 | 636 / 590 / 181 |
+
+  Content: Duckweed Common has two flamingo pairs and a zebra pair (19 places) and only those two species invented;
+  the slow breeders and the gate takings pace it, and its competent player is the medium one plus nothing: restocking
+  is the best play there. Harebell Heights starts with capybara and meerkat pens, flamingos to buy, zebras and
+  tortoises to research on a minimum budget; its player funds research at once and builds each new pen when it can
+  pay for it and its pair. Slatefall Quarry's pens each fall short in one way (capybaras on sand with no pond,
+  meerkats a log short, zebras on sand), which caps welfare near 69 % but leaves it above the breeding floor, with
+  dung about; relaying a pen's ground costs about £720, so its player repairs as cash allows, then builds a fourth pen
+  and hires two more keepers. Every competent player buys only what it can pay for (`CanAfford`, a £1,000 pen budget).
+- **D-2211 (2026-11-18, with step 7): Retired and adapted tests.** Done with the starter rename, not at step 10, so
+  each commit stays green. A2 `PlayerCompletesEachScenario` (an early win within 60 days) is gone: B2 replaces it. L7
+  `FoundersOutliveTheObjectiveDeadline` is gone: `StarterPensCanBreed` and B3 replace it. M11's
+  `PlayerHoldsTheObjectiveToItsDeadline` is `ZooScenarioBalanceLong.CompetentHoldsTheObjectiveAtTheDeadline`, reading
+  the cached runs: count objectives must still be met on the deadline day; welfare objectives are judged by B2
+  alone (a mean drifts a few points day to day: Slatefall's competent player ends at 170-176 against 176). A4 now
+  plays Harebell Heights to its deadline (its player researches and saves before it builds; about 2.5 s CPU). A5's
+  worst-care half runs on Slatefall Quarry; its variety half moved to `ZooScenarioBalanceLong.CompetentEarnsAnimalVariety`
+  (four species come only in year 2); its upstream half reads Harebell Heights' 60-day player runs. A6 runs on
+  Harebell Heights. `ZooSimPlayer.MediumRestocksExistingPensOnly` now checks pens never pass capacity rather than
+  reach it in 30 days (the starters start short of cash), and `ZooAnimalPlace.ResearchedSpeciesBuyableOnAnyDay`
+  hands the year-3 park the price of an animal first.

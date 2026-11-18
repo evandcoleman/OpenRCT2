@@ -27,15 +27,15 @@ namespace OpenRCT2::Zoo
     // and installed to sequence/. It is the default title sequence when legacy import is off.
     constexpr std::string_view kZooTitleSequenceFile = "zoo.parkseq";
     constexpr std::string_view kZooTitleSequenceName = "Zoo";
-    constexpr std::string_view kZooTitleParkName = "willow-meadow.park";
-    // Player days of Willow Meadow before the title park is saved: the player has built the meerkat pen by then.
+    constexpr std::string_view kZooTitleParkName = "duckweed-common.park";
+    // Player days of Duckweed Common before the title park is saved: the player has bought its first stock by then.
     constexpr uint32_t kZooTitleDays = 30;
     constexpr uint64_t kZooTitleSeed = 1;
 
     // Load the park, then three views with waits, one rotation, and a loop back to the start.
     [[nodiscard]] std::vector<Title::TitleCommand> ZooTitleCommands();
 
-    // Plays Willow Meadow as a scenario, with its player, for kZooTitleDays and saves it to `parkPath`. Returns an
+    // Plays Duckweed Common as a scenario, with its player, for kZooTitleDays and saves it to `parkPath`. Returns an
     // error, or empty on success. Replaces the context's current park.
     [[nodiscard]] std::string BuildZooTitlePark(IContext& context, const std::string& parkPath);
 

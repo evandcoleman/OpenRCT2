@@ -138,6 +138,12 @@ namespace OpenRCT2::Zoo
     PenLayout BuildSpinePen(
         ScriptedParkBuilder& builder, const TileCoordsXY& min, int32_t side, int32_t spineY, const PenSpec& spec,
         std::string_view fence, int32_t depth = 0);
+    // M12: the gate tile of a spine pen `depth` rows deep: the west column's row next to the spine.
+    TileCoordsXY SpineGate(const TileCoordsXY& min, int32_t depth, int32_t spineY);
+    // M12: BuildSpinePen for a pen already laid out (perhaps with items left out): fence, habitat on `spec.surface`,
+    // `spec.animals` animals and the gate.
+    void BuildLaidOutSpinePen(
+        ScriptedParkBuilder& builder, const PenLayout& pen, int32_t spineY, const PenSpec& spec, std::string_view fence);
 
     using ScenarioBuildFunc = ScriptedParkResult (*)(GameState_t&, IContext&, const ScenarioOptions&);
 
