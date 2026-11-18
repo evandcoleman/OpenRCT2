@@ -2317,7 +2317,7 @@ recommended choice; D-2506 onward are the implementer's.
   (`ZOO_SOURCE_DATA_DIR`, `ZOO_TEST_DATA_DIR`, forward-slash paths from `$(SolutionDir)`) are now in. Upstream keeps
   no `.filters` files, so there are none to update. Upstream's own gaps are named in the script, not fixed: 17 headers
   `libopenrct2.vcxproj` never listed, plus `Http.Android.cpp` and `Platform.Emscripten.cpp` (no Windows build compiles
-  them); stale entries are printed as notes. Run it with `python3 tools/zoo/check_msbuild_sync.py`. — alternatives:
+  them); a listed path that is not on disk fails (D-2603). Run it with `python3 tools/zoo/check_msbuild_sync.py`. — alternatives:
   hand-editing without a check (the drift this milestone fixes); a CI workflow (the brief forbids new ones); generating
   the projects from CMake (a different build system for Windows than upstream's).
 
@@ -2348,3 +2348,19 @@ recommended choice; D-2506 onward are the implementer's.
   unknown architecture, applies one deployment target and SIMD choice to both slices, and runs `openrct2-cli` for the
   data files); `lipo`-ing two full app bundles like upstream's script (needs both bundles built on both machines);
   keeping the 50 MB cap by dropping x86_64 (the brief asked for universal).
+
+- **D-2603 (2026-11-18): M16 review fixes, and the below-bar items accepted.** (P0) `libopenrct2.vcxproj` lacked
+  `ZOO_LEGACY_IMPORT_DEFAULT`, which `core/LegacyImport.cpp` `#error`s on, so the Windows build could not compile; it
+  now defines `ZOO_LEGACY_IMPORT_DEFAULT=0`, the CMake default (D-1811). It slipped through D-2601 because the check
+  scanned `ZOO_*` definitions for the tests target only. (P1) `check_msbuild_sync.py` now compares each glob target's
+  `ZOO_*=` definitions with its own `CMakeLists.txt` (libopenrct2, openrct2-ui, openrct2-cli), requires `.cpp` items to
+  be `ClCompile` and `.h`/`.hpp` items `ClInclude`, and fails on any listed path missing on disk, wildcards included.
+  The last turned up 12 stale entries (nine headers, `ScWindow.hpp`, two shader wildcards), all pruned; the old
+  check only printed them as notes. The new tests fail on the previous HEAD for the missing define. (P1) The README
+  build recipe sets `CMAKE_INSTALL_PREFIX` to `build/install`, as BUILD.md does, instead of installing under
+  `/usr/local`. Accepted as below the bar: (1) `__FILE__` in the packaged binary carries absolute build-machine
+  paths, as upstream's binaries do; nothing reads them and no secret is in them. (2) The packaging script writes its
+  configure and install logs beside the build directories (`$BUILD_DIR.configure.log`), not inside them; they are
+  gitignored (`*.log`) and a custom `BUILD_DIR` puts them next to it. (3) `tools/zoo/smoke_mac_app.sh` keeps the user
+  directory out of `~/Library` through `ZOO_USER_DATA_PATH` and `--user-data-path`; a future subcommand that ignores
+  both would write there, so the run is only as clean as those two switches.
