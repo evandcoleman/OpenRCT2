@@ -9,7 +9,9 @@
 
 #include "BaseGraphics.h"
 
+#include "../Diagnostic.h"
 #include "../PlatformEnvironment.h"
+#include "../SpriteIds.h"
 #include "../core/Imaging.h"
 #include "../core/Json.hpp"
 #include "../core/Path.hpp"
@@ -205,6 +207,17 @@ namespace OpenRCT2::OpenData
         std::vector<std::string> fontLanguages;
         if (manifest.contains("fonts"))
             ReadFonts(manifest["fonts"], spriteFor, fonts, fontGlyphCount, fontLanguages);
+        if (manifest.contains("fonts") && fontGlyphCount != SPR_FONTS_GLYPH_COUNT)
+        {
+            // Built for another sprite-font layout, every glyph would land in the wrong slot: load the set without its
+            // font, so every language falls back to TrueType (M15 review, D-2520).
+            LOG_WARNING(
+                "open base graphics: font glyphCount %u is not the engine's %u; using TrueType", fontGlyphCount,
+                static_cast<uint32_t>(SPR_FONTS_GLYPH_COUNT));
+            fonts.clear();
+            fontLanguages.clear();
+            fontGlyphCount = 0;
+        }
 
         OpenBaseGraphics result;
         result.pixels = importer.releasePool();

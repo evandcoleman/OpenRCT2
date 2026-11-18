@@ -579,6 +579,32 @@ TEST_F(ZooBaseGraphics, AcceptsAWellFormedHandWrittenManifest)
     EXPECT_EQ(graphics.g1.at(10).height, 17);
 }
 
+// M15 review (b): a fonts section built for another sprite-font layout (glyphCount differs from the engine's
+// SPR_FONTS_GLYPH_COUNT) would put every glyph in the wrong slot. The set still loads, but with no font: every language
+// falls back to TrueType.
+TEST_F(ZooBaseGraphics, AFontSectionForAnotherGlyphCountFallsBackToTrueType)
+{
+    const auto fonts = [](uint32_t glyphCount) {
+        return R"({"sprites":{"s":)" + Sprite(kGoodRect) + R"(},"g1":[{"start":10,"sprites":["s"]}],)"
+            + R"("fonts":{"glyphCount":)" + std::to_string(glyphCount)
+            + R"(,"ranges":[{"start":0,"sprites":["s"]}],"languages":["en-GB"]}})";
+    };
+    {
+        ScratchSet set(fonts(SPR_FONTS_GLYPH_COUNT));
+        const auto graphics = LoadOpenBaseGraphics(set.path());
+        EXPECT_EQ(graphics.fonts.size(), 1u);
+        EXPECT_EQ(graphics.fontLanguages, std::vector<std::string>{ "en-GB" });
+    }
+    for (const uint32_t other : { SPR_FONTS_GLYPH_COUNT - 1u, SPR_FONTS_GLYPH_COUNT + 1u })
+    {
+        ScratchSet set(fonts(other));
+        const auto graphics = LoadOpenBaseGraphics(set.path());
+        EXPECT_EQ(graphics.g1.count(10), 1u) << other << ": the rest of the set still loads";
+        EXPECT_TRUE(graphics.fonts.empty()) << other;
+        EXPECT_TRUE(graphics.fontLanguages.empty()) << other;
+    }
+}
+
 class ZooBaseGraphicsMalformed : public ZooBaseGraphics, public ::testing::WithParamInterface<MalformedManifest>
 {
 };
