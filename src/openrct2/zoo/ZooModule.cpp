@@ -336,4 +336,13 @@ namespace OpenRCT2::Zoo
         zoo.lifecycleFromLegacyPark = false;
         ReleaseAbandonedCare(gameState);
     }
+
+    // D-2214: the lifecycle and care totals are the scenario's (birthsBy reads births), so a park that starts afresh
+    // as a scenario starts them at zero. Its animals and their conditions stay.
+    void ZooModule::onScenarioReset(GameState_t& gameState)
+    {
+        auto& zoo = GetZooState(gameState);
+        zoo.lifecycleTotals = {};
+        zoo.careTotals = {};
+    }
 } // namespace OpenRCT2::Zoo

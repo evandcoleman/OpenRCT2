@@ -15,11 +15,13 @@
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/config/Config.h>
+#include <openrct2/core/MemoryStream.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/localisation/Formatter.h>
 #include <openrct2/localisation/Formatting.h>
 #include <openrct2/localisation/Language.h>
 #include <openrct2/localisation/StringIds.h>
+#include <openrct2/park/ParkFile.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/zoo/entity/Animal.h>
@@ -193,6 +195,31 @@ protected:
         gameState().scenarioCompletedCompanyValue = kMoney64Undefined;
     }
 
+    static constexpr LifecycleTotals kPlayedLifecycle{ 30, 4, 2 };
+    static constexpr CareTotals kPlayedCare{ 6, 5, 4, 3, 2, 1 };
+
+    // Fernley's births target with no housed floor, so births alone decide it.
+    static ZooObjectiveSpec births24()
+    {
+        return { ZooObjectiveKind::birthsBy, kYear, 24, 0 };
+    }
+
+    // The totals of a zoo that has been played for a while.
+    void playedTotals()
+    {
+        GetZooState(gameState()).lifecycleTotals = kPlayedLifecycle;
+        GetZooState(gameState()).careTotals = kPlayedCare;
+    }
+
+    MemoryStream save()
+    {
+        MemoryStream ms;
+        ParkFileExporter exporter;
+        exporter.Export(gameState(), ms, kParkFileNetCompressionLevel);
+        ms.SetPosition(0);
+        return ms;
+    }
+
     void setObjective(const ZooObjectiveSpec& spec)
     {
         gameState().scenarioOptions.objective = MakeZooObjective(spec);
@@ -234,6 +261,51 @@ TEST_F(ZooObjective, BirthsByCountsFromScenarioStart)
     EXPECT_EQ(CollectZooObjectiveFacts(gameState()).births, 0u);
     GetZooState(gameState()).lifecycleTotals.births = 7;
     EXPECT_EQ(CollectZooObjectiveFacts(gameState()).births, 7u);
+}
+
+// M12 review (D-2214): a played zoo's totals (30 births, deaths, sales, care) are its own history, not the new
+// scenario's. Converting it (the editor's convert path runs ScenarioReset) or loading it as a scenario starts them at
+// zero, so a birthsBy 24 objective is not won before day 1.
+TEST_F(ZooObjective, ConvertingAPlayedSaveStartsTheTotalsAtZero)
+{
+    buildPark();
+    playedTotals();
+    ASSERT_TRUE(IsZooObjectiveMet(births24(), CollectZooObjectiveFacts(gameState())));
+
+    ScenarioReset(gameState());
+
+    EXPECT_EQ(GetZooState(gameState()).lifecycleTotals, LifecycleTotals{});
+    EXPECT_EQ(GetZooState(gameState()).careTotals, CareTotals{});
+    EXPECT_EQ(CollectZooObjectiveFacts(gameState()).births, 0u);
+    EXPECT_FALSE(IsZooObjectiveMet(births24(), CollectZooObjectiveFacts(gameState())));
+}
+
+TEST_F(ZooObjective, APlayedSaveLoadedAsAScenarioStartsTheTotalsAtZero)
+{
+    buildPark();
+    playedTotals();
+    auto ms = save();
+
+    ASSERT_TRUE(context->LoadParkFromStream(&ms, "", false, true));
+
+    EXPECT_EQ(GetZooState(gameState()).lifecycleTotals, LifecycleTotals{});
+    EXPECT_EQ(GetZooState(gameState()).careTotals, CareTotals{});
+    EXPECT_FALSE(IsZooObjectiveMet(births24(), CollectZooObjectiveFacts(gameState())));
+}
+
+TEST_F(ZooObjective, AMidGameSaveKeepsItsTotals)
+{
+    buildPark();
+    playedTotals();
+    auto ms = save();
+    GetZooState(gameState()).lifecycleTotals = {};
+    GetZooState(gameState()).careTotals = {};
+
+    ASSERT_TRUE(context->LoadParkFromStream(&ms, ""));
+
+    EXPECT_EQ(GetZooState(gameState()).lifecycleTotals, kPlayedLifecycle);
+    EXPECT_EQ(GetZooState(gameState()).careTotals, kPlayedCare);
+    EXPECT_TRUE(IsZooObjectiveMet(births24(), CollectZooObjectiveFacts(gameState())));
 }
 
 TEST_F(ZooObjective, MetObjectiveCompletesTheScenarioAtTheDeadline)

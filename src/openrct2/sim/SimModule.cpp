@@ -113,6 +113,12 @@ namespace OpenRCT2::Sim
             module->onPostLoad(gameState);
     }
 
+    void SimModuleRegistry::scenarioReset(GameState_t& gameState)
+    {
+        for (auto& module : _modules)
+            module->onScenarioReset(gameState);
+    }
+
     void SimModuleRegistry::readWriteChunks(OrcaStream& os, GameState_t& gameState)
     {
         for (auto& module : _modules)

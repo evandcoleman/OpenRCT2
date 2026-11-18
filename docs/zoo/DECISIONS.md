@@ -1717,7 +1717,7 @@ record what implementation found.
 
 ## M12 scenario balance (D-22xx)
 
-Plan: `docs/plans/2026-11-17-zoo-m12.md`. D-2201…D-2213 are the plan's decisions, taken for Evan; where the
+Plan: `docs/plans/2026-11-17-zoo-m12.md`. D-2201…D-2213 are the plan's decisions, taken for Evan, and D-2214 is a review fix; where the
 implementation departed from the plan the entry says so and why.
 
 - **D-2202 (2026-11-17): Three player strategies.** `zoo-sim --set player=0|1|2`: 0 is do-nothing (no step at all,
@@ -1744,11 +1744,12 @@ implementation departed from the plan the entry says so and why.
   (`ZooState::lifecycleTotals.births`), with at least the argument byte's number of animals in enclosures (0-255),
   decided at the end of October of the deadline year like the other kinds. Same D-1706 encoding, so no format change;
   in the editor's zoo objective list (births 1-500, housed 0-255 in steps of 1) and described in words (STR_7668-7671).
-  Births count over the park's life, not from the moment it became a scenario: the zoo module has no scenario-begin
-  hook, and adding one means touching upstream `ScenarioReset`. The generated scenarios start with none
-  (`ZooObjective.BirthsByCountsFromScenarioStart`); a scenario saved in the editor from a played park would carry its
-  births (accepted; a follow-up if the editor ever makes scenarios from saves). No care-specific kind: Marshlight
-  uses `avgWelfareBy` with illness, escapes and thirst as the obstacles.
+  Births count from the scenario's start: `ScenarioReset` zeroes the zoo's lifecycle and care totals through the
+  seam's `onScenarioReset` (D-2214), so a scenario made from a played save starts with none. Corrected after review:
+  this entry first said births counted over the park's life and accepted the carry-over, on the premise that the
+  editor never makes scenarios from saves. That premise was false ("Convert saved game to scenario" is listed even
+  with legacy import off), so a played save with 30 births converted to a `birthsBy` 24 scenario was won before day 1.
+  No care-specific kind: Marshlight uses `avgWelfareBy` with illness, escapes and thirst as the obstacles.
 - **D-2205 (2026-11-17): Illness retuned to 30/65536 a day (about 1 in 2200).** M11 deferred care balance (D-2123).
   An untreated illness is always fatal (D-2108), so the plan's starting point of 180/65536 (about one illness a year
   per animal) would still kill most of a no-vet pen in three years. Measured on `m11-water` (one kept capybara pen,
@@ -1901,13 +1902,32 @@ implementation departed from the plan the entry says so and why.
   B5's byte-identity check, and one 200-day run sets up the reload. At the M12 gate it took 136 s of CPU (138 s
   wall) and passed 7/7. The fast `ZooScenarioBalance` suite keeps the pure checks (five scenarios listed, deadlines,
   do-nothing's static ceiling, medium's capacity for the beginner target), each under a second.
-- **D-2213 (2026-11-18): Accepted risks at hand-off.** Known, below the bar, and not fixed in M12. Review findings
-  are added here when the review runs.
+- **D-2213 (2026-11-18): Accepted risks at hand-off and from the review.** Known, below the bar, and not fixed in
+  M12.
   - Bought stock arrives with every need full (`Animal::create`), so buying animals lifts a welfare mean for a few
     weeks. A player can sometimes reach an `avgWelfareBy` target sooner by buying than by care. The competent players
     do not rely on it, and the gate tests only those players. Fixing it means new animals arriving stressed, a sim
-    change for a later milestone.
+    change for a later milestone. The review raised it too.
+  - No fast test loads the committed `marshlight.park` and checks its inherited troubles (ill and injured animals,
+    dry troughs, the escapee). The builder steps that write them have fast tests, and `ZooScenarioBalanceLong` plays
+    the committed park, but that suite is skipped unless asked for (D-2210). A generator change that dropped a trouble
+    would show only there.
+  - `birthsBy` accepts a housed floor of 0 (the editor's range is 0-255), so a designer can set a births target that a
+    player meets while selling every animal born. Fernley sets 18; the floor is the designer's choice, as the argument
+    byte is for `animalsBy`.
+  - Fernley starts with a £5,000 loan of £10,000, leaving £5,000 of headroom, as the plan intends: borrowing to build
+    pens early is one of the scenario's choices. The gate's win window (D-2201) holds with it.
   - CMake's `install(DIRECTORY)` never prunes, so an install folder from before M12 still lists the three old
     scenarios (D-2211). A fresh install is clean.
   - The `m12` UI tour hovers rows by calling the list's own mouse-over handler. A real pointer resting over the list
     during the run can move the highlight, so the frames are checked by eye.
+- **D-2214 (2026-11-18): Scenario totals start at zero (review fix).** `ISimModule` gains `onScenarioReset`, a no-op
+  by default, which `ScenarioReset` calls after the core's own resets through `SimModuleRegistry::scenarioReset`. The
+  zoo module's override zeroes `lifecycleTotals` (births, deaths, sales) and `careTotals`; animals and their
+  conditions stay. One hook in `ScenarioReset` covers every way a park starts afresh: `ScenarioBegin` (a park loaded as
+  a scenario, the CLI convert, the title sequence, `zoo-sim --scenario`), the editor's "Convert saved game to
+  scenario", and the editor's scenario save. Loading a saved game does not call it, so a mid-game save keeps its
+  totals. Care totals are reset too: they are scenario statistics (`zoo-sim` reports them) with no meaning carried
+  from another scenario. The committed scenario parks are unchanged: the generator never calls `ScenarioReset`, and
+  each starts with zero totals anyway. Tests: `ZooObjective.ConvertingAPlayedSaveStartsTheTotalsAtZero`,
+  `APlayedSaveLoadedAsAScenarioStartsTheTotalsAtZero`, `AMidGameSaveKeepsItsTotals`.

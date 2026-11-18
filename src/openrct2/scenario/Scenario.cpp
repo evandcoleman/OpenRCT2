@@ -40,6 +40,7 @@
 #include "../profiling/Profiling.h"
 #include "../ride/Ride.h"
 #include "../ride/RideManager.hpp"
+#include "../sim/SimModule.h"
 #include "../ui/WindowManager.h"
 #include "../util/Util.h"
 #include "../windows/Intent.h"
@@ -125,6 +126,7 @@ void ScenarioReset(GameState_t& gameState)
     Park::UpdateSize(park);
     MapCountRemainingLandRights();
     Staff::resetStats();
+    GetContext()->GetSimModules().scenarioReset(gameState);
 
     gameState.lastEntranceStyle = GetDefaultStationObject(objManager);
 

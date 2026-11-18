@@ -121,6 +121,13 @@ namespace OpenRCT2::Sim
         // After a park has been loaded and the core has finished its own load set-up.
         virtual void onPostLoad(GameState_t& gameState) = 0;
 
+        // When the park starts afresh as a scenario (ScenarioReset: a scenario begins, a saved game is converted to
+        // one, or the editor saves one), after the core's own resets. Clear whatever counts from the scenario's start.
+        // Loading a saved game does not call it.
+        virtual void onScenarioReset(GameState_t&)
+        {
+        }
+
         /**
          * Reads or writes the module's park-file chunk (os.readWriteChunk with an id the core does
          * not use; 0x40-0x7F are left for modules). Runs after every core chunk, in registration
@@ -229,6 +236,7 @@ namespace OpenRCT2::Sim
         void tick(GameState_t& gameState);
         void reset(GameState_t& gameState);
         void postLoad(GameState_t& gameState);
+        void scenarioReset(GameState_t& gameState);
         void readWriteChunks(OrcaStream& os, GameState_t& gameState);
         // Sum over modules, in registration order.
         [[nodiscard]] AttractionContribution attractionContribution(const GameState_t& gameState) const;
