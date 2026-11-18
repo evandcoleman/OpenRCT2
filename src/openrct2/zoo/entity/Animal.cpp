@@ -457,9 +457,13 @@ namespace OpenRCT2::Zoo
     {
         const auto* home = env.enclosures.get(enclosure);
         const TileCoordsXY here{ CoordsXY{ x, y } };
-        // As far as the amble covers in kHopTicks, to the nearest tile (D-2703).
+        // As far as the amble covers in kHopTicks, to the nearest tile (D-2703). An amble too slow to cover half a
+        // tile (the giant tortoise's) would round to 0 and never leave its own tile: it heads for a neighbour instead
+        // and stops after kHopTicks, so it shuffles from tile to tile over several hops and still mostly stands.
         const auto hopUnits = static_cast<int32_t>((uint64_t{ env.species->getSpecies().gaits.amble } * kHopTicks) >> 16);
-        const auto hopTiles = std::min(kMaxHopTiles, (hopUnits + kCoordsXYStep / 2) / kCoordsXYStep);
+        const auto reach = (hopUnits + kCoordsXYStep / 2) / kCoordsXYStep;
+        const auto hopTiles = std::clamp(reach, 1, kMaxHopTiles);
+        const uint16_t hopLimit = reach < 1 ? static_cast<uint16_t>(kHopTicks) : 0;
         std::vector<TileCoordsXY> near;
         if (home != nullptr)
             std::copy_if(home->tiles.begin(), home->tiles.end(), std::back_inserter(near), [&](const TileCoordsXY& t) {
@@ -474,7 +478,7 @@ namespace OpenRCT2::Zoo
         const auto offsetX = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
         const auto offsetY = static_cast<int32_t>(ScenarioRandMax(kRoamOffsetRange)) - kRoamOffsetBias;
         destination = tile.toCoordsXY().toTileCentre() + CoordsXY{ offsetX, offsetY };
-        setState(AnimalState::roaming, 0);
+        setState(AnimalState::roaming, hopLimit);
         setAnimation(AnimalAnimation::walk);
     }
 
@@ -802,7 +806,8 @@ namespace OpenRCT2::Zoo
             case AnimalState::roaming:
                 if (tryStartNeedTrip(env))
                     break;
-                if (walkToward(env, destination) != WalkResult::moving)
+                // A hop with a limit (a slow amble's, see startRoaming) ends when it runs out; 0 means none.
+                if (walkToward(env, destination) != WalkResult::moving || (stateTimer > 0 && --stateTimer == 0))
                     startPause(*env.species);
                 break;
             case AnimalState::goingToFood:

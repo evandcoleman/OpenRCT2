@@ -125,6 +125,19 @@ namespace OpenRCT2::ZooTest
         return violations;
     }
 
+    // How many distinct tiles the trace stands on (M17 review: a slow amble must still leave its tile).
+    inline size_t TilesVisited(const AnimalMotionTrace& trace)
+    {
+        std::vector<TileCoordsXY> tiles;
+        for (const auto& sample : trace)
+        {
+            const TileCoordsXY tile{ CoordsXY{ sample.position.x, sample.position.y } };
+            if (std::find(tiles.begin(), tiles.end(), tile) == tiles.end())
+                tiles.push_back(tile);
+        }
+        return tiles.size();
+    }
+
     // Invariant (c), wander pacing, over the idle and roaming ticks after the first roam.
     struct WanderPacing
     {

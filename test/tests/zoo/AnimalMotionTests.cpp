@@ -159,6 +159,7 @@ TEST_P(ZooAnimalMotion, WandersAtAnAmbleWithPausesAndGrazing)
     EXPECT_GE(pacing.shortestPause, kMinPauseTicks) << "(c) pauses last";
     EXPECT_TRUE(pacing.grazed) << "(c) grazes between hops";
     EXPECT_TRUE(pacing.stoodIdle) << "(c) also stands idle";
+    EXPECT_GT(TilesVisited(trace), 1u) << "(c) wanders off its own tile";
 
     EXPECT_EQ(FirstOf(TeleportViolations(trace, MaxStepPerTick(motion))), "") << "(d) no teleports";
 }
