@@ -85,6 +85,8 @@ namespace OpenRCT2::Zoo
         // Over a pen, track keeps its supports on footing tiles only (D-2804).
         [[nodiscard]] bool paintsTrackSupports(
             const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const override;
+        // A ride that passes a pen gains excitement from the view (D-2806).
+        [[nodiscard]] int32_t rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const override;
         // The zoo objectives, in a zoo park only.
         [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const override;
 

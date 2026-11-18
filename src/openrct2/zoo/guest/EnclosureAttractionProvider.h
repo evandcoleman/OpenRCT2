@@ -43,6 +43,8 @@ namespace OpenRCT2::Zoo
     int16_t ViewSatisfaction(const EnclosureAudience& audience);
     // Mean appeal x mean welfare / 255 (0-100) of an occupied enclosure; 0 with no animals.
     uint32_t AttractionValue(const EnclosureAudience& audience);
+    // What guests see of the enclosure's animals now; empty for a null or unknown id.
+    EnclosureAudience AudienceOf(EnclosureId enclosure, const SpeciesLookup& speciesLookup);
 
     /**
      * Enclosures as attractions (D-108): a guest on a view-edge path tile sees an enclosure

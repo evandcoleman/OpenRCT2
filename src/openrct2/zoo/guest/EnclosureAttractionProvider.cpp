@@ -375,6 +375,11 @@ namespace OpenRCT2::Zoo
 
     EnclosureAudience EnclosureAttractionProvider::audienceOf(EnclosureId enclosure) const
     {
+        return AudienceOf(enclosure, _speciesLookup);
+    }
+
+    EnclosureAudience AudienceOf(EnclosureId enclosure, const SpeciesLookup& speciesLookup)
+    {
         EnclosureAudience audience;
         if (enclosure.IsNull())
             return audience;
@@ -382,7 +387,7 @@ namespace OpenRCT2::Zoo
         {
             if (animal->enclosure != enclosure)
                 continue;
-            const auto* species = _speciesLookup(animal->speciesIndex);
+            const auto* species = speciesLookup(animal->speciesIndex);
             audience.animals++;
             audience.appealSum += species != nullptr ? species->getSpecies().appeal : 0;
             audience.welfareSum += animal->welfare;

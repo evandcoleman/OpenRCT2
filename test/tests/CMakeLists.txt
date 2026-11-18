@@ -131,6 +131,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTrackOverPenTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFootingsTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAnimalTrackTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooRideViewBonusTests.cpp"
    # The cursor tables are plain data with no SDL dependency (M15, D-2517).
    "${CMAKE_CURRENT_SOURCE_DIR}/../../src/openrct2-ui/CursorData.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/../../src/openrct2-ui/ZooCursorData.cpp")

@@ -134,6 +134,14 @@ namespace OpenRCT2::Sim
         return kStringIdNone;
     }
 
+    int32_t SimModuleRegistry::rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const
+    {
+        int32_t total = 0;
+        for (const auto& module : _modules)
+            total += module->rideExcitementBonus(gameState, ride);
+        return total;
+    }
+
     bool SimModuleRegistry::trackSupportsPainted(
         const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const
     {

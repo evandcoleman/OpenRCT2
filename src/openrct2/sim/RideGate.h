@@ -25,6 +25,7 @@ namespace OpenRCT2
 {
     struct GameState_t;
     struct TileElement;
+    struct Ride;
     enum class StaffType : uint8_t;
 } // namespace OpenRCT2
 
@@ -56,6 +57,8 @@ namespace OpenRCT2::Sim
     // Whether support painting draws the supports of `element` on the tile at `position` (M18, D-2804). True for
     // anything but track, with no context, and in a park no module owns. Read-only: support painting calls it.
     [[nodiscard]] bool IsTrackSupportPainted(const GameState_t& gameState, const TileElement* element, const CoordsXY& position);
+    // Excitement (hundredths) the sim modules add to this ride's ratings (M18, D-2806); 0 with no context.
+    [[nodiscard]] int32_t RideExcitementBonus(const GameState_t& gameState, const Ride& ride);
 
     // The category research files this item under (M18, D-2802): a module may remap a ride item in a park it owns
     // (the zoo files its junior coaster and boat hire under gentle). Computed when read; the saved byte never moves.

@@ -75,6 +75,12 @@ namespace OpenRCT2::Sim
             || context->GetSimModules().trackSupportsPainted(gameState, *element->asTrack(), TileCoordsXY(position));
     }
 
+    int32_t RideExcitementBonus(const GameState_t& gameState, const Ride& ride)
+    {
+        auto* context = GetContext();
+        return context == nullptr ? 0 : context->GetSimModules().rideExcitementBonus(gameState, ride);
+    }
+
     ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item)
     {
         auto* context = GetContext();

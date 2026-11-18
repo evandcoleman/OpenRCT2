@@ -46,7 +46,9 @@
 #include "welfare/Habitat.h"
 #include "welfare/WelfareTargets.h"
 #include "../management/Research.h"
+#include "../ride/Ride.h"
 #include "rides/Footings.h"
+#include "rides/RideViewBonus.h"
 #include "rides/ZooRideSet.h"
 
 #include <algorithm>
@@ -335,6 +337,14 @@ namespace OpenRCT2::Zoo
         // An upstream park has no enclosures, so nothing changes there.
         const auto* zoo = gameState.modules.find<ZooState>();
         return TrackSupportStands(track, tile, zoo == nullptr ? nullptr : &zoo->enclosures);
+    }
+
+    int32_t ZooModule::rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const
+    {
+        const auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo == nullptr || zoo->enclosures.all().empty())
+            return 0;
+        return RideViewExcitementBonus(PensSeenByRide(ride.id, zoo->enclosures, _speciesLookup));
     }
 
     StringId ZooModule::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const

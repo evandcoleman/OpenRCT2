@@ -18,6 +18,7 @@
 #include "../core/UnitConversion.h"
 #include "../profiling/Profiling.h"
 #include "../scripting/ScriptEngine.h"
+#include "../sim/RideGate.h"
 #include "../world/Map.h"
 #include "../world/tile_element/PathElement.h"
 #include "../world/tile_element/SurfaceElement.h"
@@ -1050,6 +1051,9 @@ namespace OpenRCT2
         // Universl ratings adjustments
         RideRatingsApplyIntensityPenalty(ratings);
         RideRatingsApplyAdjustments(ride, ratings);
+        // A sim module's bonus (M18: the zoo's view of its pens); 0, and nothing touched, in an upstream park.
+        if (const auto bonus = Sim::RideExcitementBonus(getGameState(), ride); bonus != 0)
+            RideRatingsAdd(ratings, bonus, 0, 0);
         if (ride.ratings != ratings)
         {
             ride.ratings = ratings;
