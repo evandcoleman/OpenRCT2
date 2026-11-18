@@ -7,6 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include "SaveReloadCheck.h"
 #include "StaffMotionTrace.h"
 #include "ZooTestFixture.h"
 
@@ -234,4 +235,26 @@ TEST_F(ZooVet, TargetDiesMidVisitVetLeaves)
     EXPECT_TRUE(cameOut);
     EXPECT_TRUE(trace.violations().empty()) << trace.firstViolation();
     EXPECT_EQ(zoo().careTotals.treatments, 0u);
+}
+
+// C1 (M11 step 10): a save taken while the vet treats its patient plays on exactly as the unbroken game, through
+// the treatment and the walk out.
+TEST_F(ZooVet, ReloadMidTreatmentMatchesUnbroken)
+{
+    constexpr uint32_t kTicksAfterSave = 600;
+    ASSERT_NO_FATAL_FAILURE(build());
+    ASSERT_NE(hireVet(), nullptr);
+    auto* patient = Animals().front();
+    const auto patientId = patient->id;
+    patient->condition = AnimalCondition::ill;
+    uint32_t t = 0;
+    for (; t < kVisitTicks; t++)
+    {
+        tickWithoutDung(1);
+        if (gameState().entities.getEntity<Animal>(patientId)->state == AnimalState::beingTreated)
+            break;
+    }
+    ASSERT_LT(t, kVisitTicks) << "the vet is treating its patient";
+    ExpectReloadMatchesUnbroken(*context, kTicksAfterSave);
+    EXPECT_EQ(zoo().careTotals.treatments, 1u) << "the treatment finished within the checked ticks";
 }

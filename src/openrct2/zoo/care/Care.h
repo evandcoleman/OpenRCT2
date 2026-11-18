@@ -101,6 +101,7 @@ namespace OpenRCT2::Zoo
     {
         bool hasCare{};  // its species has a `care` block
         bool escaped{};  // loose in the park (unhoused, sedated or being led home)
+        bool inCare{};   // sedated or being led home by a keeper: not removed at the deadline (D-2122)
         AnimalCondition condition{ AnimalCondition::none };
         uint16_t conditionDays{}; // days since the condition began: 0 on its first day
         uint16_t escapedDays{};   // days loose: 0 while housed
@@ -114,14 +115,14 @@ namespace OpenRCT2::Zoo
         CareRecord record;       // a day on
         bool fellIll{};
         bool gotInjured{};
-        bool removeEscapee{};    // reached the escape deadline today
+        bool removeEscapee{};    // at or past the escape deadline today, and no keeper has it
     };
 
     /**
      * One day for one animal. Draws rng exactly once when the species has a `care` block, whatever the animal's
      * state, so one animal's condition never shifts another's draws. A condition already present only ages
      * (conditions never overlap); otherwise the draw may start one. An escapee counts its days loose and is
-     * flagged for removal on the deadline day; a housed animal's count is 0.
+     * flagged for removal from the deadline day on, unless a keeper has it; a housed animal's count is 0.
      */
     [[nodiscard]] CareDay AdvanceCareDay(const CareParams* params, const CareRecord& record, const CareRng& rng);
 

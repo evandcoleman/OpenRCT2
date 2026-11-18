@@ -20,6 +20,7 @@
 #include "../../scenario/Scenario.h"
 #include "../../sim/SimModule.h"
 #include "../ZooState.h"
+#include "../care/WaterSupply.h"
 #include "../entity/Animal.h"
 #include "../lifecycle/Lifecycle.h"
 #include "../presentation/EnclosureSummary.h"
@@ -115,7 +116,9 @@ namespace OpenRCT2::Zoo
                                  hasLifecycle ? std::optional{ std::string(AnimalSexName(animal->sex)) } : std::nullopt,
                                  hasLifecycle ? std::optional{ animal->ageDays } : std::nullopt,
                                  std::string(LifeStageName(animal->lifeStage(Species(animal->speciesIndex)))),
-                                 animal->isPregnant() ? std::optional{ animal->pregnancyDays } : std::nullopt });
+                                 animal->isPregnant() ? std::optional{ animal->pregnancyDays } : std::nullopt,
+                                 std::string(AnimalConditionName(animal->condition)), animal->escapedDays,
+                                 animal->carerId.IsNull() ? std::nullopt : std::optional{ animal->carerId.ToUnderlying() } });
             }
             return rows;
         }
@@ -146,6 +149,19 @@ namespace OpenRCT2::Zoo
             return static_cast<uint32_t>(std::count_if(records.begin(), records.end(), [&residents](const auto& entry) {
                 return residents.contains(entry.second.favouriteSpecies);
             }));
+        }
+
+        // The pen's troughs' water, in (x, y, z) order (ZooState keeps them sorted).
+        std::vector<uint16_t> TroughLevelsIn(GameState_t& gameState, EnclosureId enclosure)
+        {
+            const auto& zoo = GetZooState(gameState);
+            std::vector<uint16_t> levels;
+            for (const auto& trough : zoo.troughLevels)
+            {
+                if (zoo.enclosures.findByTile(trough.tile) == enclosure)
+                    levels.push_back(trough.level);
+            }
+            return levels;
         }
 
         std::vector<ZooSimEnclosureRow> CaptureEnclosures(GameState_t& gameState)
@@ -184,7 +200,8 @@ namespace OpenRCT2::Zoo
                                  CountFavouring(gameState, residents),
                                  summary ? summary->capacity : 0u,
                                  summary ? summary->juveniles : 0u,
-                                 enclosure.breedingAllowed });
+                                 enclosure.breedingAllowed,
+                                 TroughLevelsIn(gameState, enclosure.id) });
             }
             return rows;
         }
@@ -271,6 +288,15 @@ namespace OpenRCT2::Zoo
         return value == kCompanyValueOnFailedObjective ? "failure" : "success";
     }
 
+    namespace
+    {
+        uint32_t CountEmptyTroughs(const std::vector<TroughLevel>& troughs)
+        {
+            return static_cast<uint32_t>(
+                std::count_if(troughs.begin(), troughs.end(), [](const TroughLevel& trough) { return trough.level == 0; }));
+        }
+    } // namespace
+
     double RoundStat(double value)
     {
         return std::round(value * 100.0) / 100.0;
@@ -301,7 +327,8 @@ namespace OpenRCT2::Zoo
                                CaptureResearch(gameState),
                                totals.births,
                                totals.deaths,
-                               totals.sales };
+                               totals.sales,
+                               GetZooState(gameState).careTotals };
     }
 
     ZooSimDaySample CaptureZooSimDaySample(GameState_t& gameState, uint32_t day)
@@ -314,8 +341,12 @@ namespace OpenRCT2::Zoo
         uint32_t unhoused = 0;
         uint32_t juveniles = 0;
         uint32_t pregnant = 0;
+        uint32_t ill = 0;
+        uint32_t injured = 0;
         for (const auto* animal : EntityList<Animal>())
         {
+            ill += animal->condition == AnimalCondition::ill ? 1 : 0;
+            injured += animal->condition == AnimalCondition::injured ? 1 : 0;
             juveniles += animal->lifeStage(Species(animal->speciesIndex)) == LifeStage::juvenile ? 1 : 0;
             pregnant += animal->isPregnant() ? 1 : 0;
             minFullness = std::min<uint8_t>(minFullness.value_or(Animal::kMaxNeed), animal->fullness);
@@ -353,6 +384,9 @@ namespace OpenRCT2::Zoo
                                 juveniles,
                                 pregnant,
                                 totals.births,
-                                totals.deaths };
+                                totals.deaths,
+                                ill,
+                                injured,
+                                CountEmptyTroughs(GetZooState(gameState).troughLevels) };
     }
 } // namespace OpenRCT2::Zoo

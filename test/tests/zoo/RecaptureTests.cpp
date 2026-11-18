@@ -8,6 +8,7 @@
  *****************************************************************************/
 
 #include "FakeEnclosureMapView.h"
+#include "SaveReloadCheck.h"
 #include "StaffMotionTrace.h"
 #include "ZooTestFixture.h"
 
@@ -347,4 +348,26 @@ TEST_F(ZooRecapture, RecaptureBeatsFeeding)
     }
 
     EXPECT_EQ(jobs, (std::vector<std::string>{ "recapture", "feed" }));
+}
+
+// C1 (M11 step 10): a save taken while the keeper leads the escapee home plays on exactly as the unbroken game,
+// through the gate and the release.
+TEST_F(ZooRecapture, ReloadMidLeadMatchesUnbroken)
+{
+    constexpr uint32_t kTicksAfterSave = 1200;
+    ASSERT_NO_FATAL_FAILURE(build());
+    withoutCareRolls();
+    stockFood();
+    clearDung();
+    const auto animalId = letOneOut()->id;
+    uint32_t t = 0;
+    for (; t < kRecaptureTicks; t++)
+    {
+        tickWithoutDung(1);
+        if (gameState().entities.getEntity<Animal>(animalId)->state == AnimalState::led)
+            break;
+    }
+    ASSERT_LT(t, kRecaptureTicks) << "the keeper is leading the escapee home";
+    ExpectReloadMatchesUnbroken(*context, kTicksAfterSave);
+    EXPECT_TRUE(Housed(*gameState().entities.getEntity<Animal>(animalId))) << "the lead ended within the checked ticks";
 }

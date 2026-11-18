@@ -109,7 +109,7 @@ namespace OpenRCT2::Zoo
         CareDay day{ record };
         auto& next = day.record;
         next.escapedDays = record.escaped ? IncrementDays(record.escapedDays) : uint16_t{ 0 };
-        day.removeEscapee = record.escaped && EscapeDeadlineReached(next.escapedDays);
+        day.removeEscapee = record.escaped && !record.inCare && EscapeDeadlineReached(next.escapedDays);
         if (params == nullptr || !record.hasCare)
             return day;
 

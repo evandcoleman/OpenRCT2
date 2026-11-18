@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../../core/Money.hpp"
+#include "../care/Care.h"
 #include "../welfare/Welfare.h"
 
 #include <cstdint>
@@ -50,6 +51,10 @@ namespace OpenRCT2::Zoo
         std::optional<uint16_t> ageDays;
         std::string stage;
         std::optional<uint16_t> pregnancyDays;
+        // M11: "none"/"ill"/"injured", days loose (0 while housed), and the staff id of the keeper or vet caring for it.
+        std::string condition;
+        uint16_t escapedDays{};
+        std::optional<uint16_t> carer;
     };
 
     struct ZooSimSpeciesHabitatRow
@@ -91,6 +96,8 @@ namespace OpenRCT2::Zoo
         uint32_t capacity{};
         uint32_t juveniles{};
         bool breeding{ true };
+        // M11 (D-2105): each trough's water in drinks, in (x, y, z) order.
+        std::vector<uint16_t> troughLevels;
     };
 
     struct ZooSimStaffRow
@@ -150,6 +157,8 @@ namespace OpenRCT2::Zoo
         uint32_t births{};
         uint32_t deaths{};
         uint32_t sales{};
+        // M11: care totals over the park's life (ZooState::careTotals).
+        CareTotals care;
     };
 
     struct ZooSimDaySample
@@ -177,6 +186,10 @@ namespace OpenRCT2::Zoo
         uint32_t pregnant{};
         uint32_t births{};
         uint32_t deaths{};
+        // M11: animals ill or injured today, and troughs in pens with no water left.
+        uint32_t ill{};
+        uint32_t injured{};
+        uint32_t emptyTroughs{};
     };
 
     // Rounds to 2 decimal places, the precision the stats JSON promises.

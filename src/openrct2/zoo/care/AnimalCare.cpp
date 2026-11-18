@@ -53,6 +53,7 @@ namespace OpenRCT2::Zoo
             CareRecord record;
             record.hasCare = params != nullptr;
             record.escaped = !animal.isHoused();
+            record.inCare = animal.isInCare();
             record.condition = animal.condition;
             record.conditionDays = animal.conditionDays;
             record.escapedDays = animal.escapedDays;

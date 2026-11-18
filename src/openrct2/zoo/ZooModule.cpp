@@ -197,7 +197,7 @@ namespace OpenRCT2::Zoo
         // before the lifecycle pass, so a dying mother's litter is lost with her (D-1906).
         if (gameState.date.IsDayStart())
         {
-            const auto care = _care.enabled ? RunCareDay(gameState, _speciesLookup) : CareDayResult{};
+            const auto care = _care.enabled ? RunCareDay(gameState, _speciesLookup, _care.illnessBoost) : CareDayResult{};
             const auto lifecycle = RunLifecycleDay(gameState, _speciesLookup, _limits, true);
             if (lifecycle.changedPopulation() || care.changedPopulation())
                 RecomputeEnclosures(gameState, _speciesLookup);

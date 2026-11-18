@@ -53,6 +53,13 @@ namespace OpenRCT2::Zoo
         // The loop's far corner: (16, 19) round a pen of up to 5x5, a tile further for a 6x6 one.
         constexpr int32_t kLoopMinSide = 5;
 
+        // The single-pen park's west fence panel on the middle row (openPen, weakPanel and the M11 breach).
+        TileCoordsXY PenWestMiddle(const ScenarioOptions& options)
+        {
+            const auto side = static_cast<int32_t>(std::clamp(options.penSize, kMinPenSize, kMaxPenSize));
+            return { kPenMin.x, kPenMin.y + side / 2 };
+        }
+
         /**
          * PLAN 7 step 13: a 32x32 flat park. Guests spawn at (1,16) outside the park, enter at
          * (3,16) and walk a stub to a path loop around one fenced pen (5x5 unless penSize says
@@ -83,7 +90,7 @@ namespace OpenRCT2::Zoo
             PlaceAnimals(builder, pen, 0, options.animals, options.species, sex);
             if (!options.secondSpecies.empty())
                 PlaceAnimals(builder, pen, options.animals, options.secondAnimals, options.secondSpecies, sex);
-            const TileCoordsXY westMiddle{ kPenMin.x, kPenMin.y + side / 2 };
+            const auto westMiddle = PenWestMiddle(options);
             // An escape: the west fence panel on the middle row opens onto the path loop.
             if (options.openPen)
                 builder.removeFence(westMiddle, 0);
@@ -97,6 +104,8 @@ namespace OpenRCT2::Zoo
             }
             for (uint32_t i = 0; i < options.keepers; i++)
                 builder.zookeeper();
+            for (uint32_t i = 0; i < options.vets; i++)
+                builder.vet();
             return OpenIfAsked(builder.entranceFee(options.entranceFee), options).finish();
         }
 
@@ -142,6 +151,8 @@ namespace OpenRCT2::Zoo
                 PlaceDonationBoxes(builder, pens);
             for (uint32_t i = 0; i < options.keepers; i++)
                 builder.zookeeper();
+            for (uint32_t i = 0; i < options.vets; i++)
+                builder.vet();
             return OpenIfAsked(builder.entranceFee(options.entranceFee), options).finish();
         }
 
@@ -230,6 +241,18 @@ namespace OpenRCT2::Zoo
             o.foliageItems = 9;
         });
 
+        // M11 (D-2121): the m1 pen for the care runs. The breach takes the west middle panel out on day 2 and puts it
+        // back on day 4; the sick runs make illness 8 times as likely.
+        constexpr uint32_t kM11BreachFrom = 2;
+        constexpr uint32_t kM11BreachTo = 4;
+        constexpr uint8_t kM11IllnessBoost = 8;
+        constexpr ScenarioOptions kM11Escape = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.breachFromDay = kM11BreachFrom;
+            o.breachToDay = kM11BreachTo;
+        });
+        constexpr ScenarioOptions kM11SickNoVet = With(
+            kM1Defaults, [](ScenarioOptions& o) { o.illnessBoost = kM11IllnessBoost; });
+
         constexpr ScenarioOptions kM6Choice = WithPens(kM1Defaults, { kM6CapybaraPen, kM6DryCapybaraPen });
         constexpr ScenarioOptions kM6Variety = WithPens(kM1Defaults, { kM6CapybaraPen, kM6CapybaraPen, kM6MeerkatPen });
 
@@ -289,6 +312,21 @@ namespace OpenRCT2::Zoo
                               With(kM9Capybara, [](ScenarioOptions& o) { o.allFemale = true; }), BuildPenPark },
             ScriptedScenario{ "m9-savanna", "2 zebras and 2 meerkats (one of each sex per species) in a 6x6 steel pen",
                               kM9Savanna, BuildPenPark },
+            ScriptedScenario{ "m11-water", "m1-capybara for the care runs: its keeper keeps the trough filled",
+                              kM1Defaults, BuildPenPark },
+            ScriptedScenario{ "m11-dry", "m11-water with no keeper, so the trough runs dry",
+                              With(kM1Defaults, [](ScenarioOptions& o) { o.keepers = 0; }), BuildPenPark },
+            ScriptedScenario{ "m11-escape", "m11-water with the west middle panel out from day 2 to day 4 (breach=2..4)",
+                              kM11Escape, BuildPenPark },
+            ScriptedScenario{ "m11-escape-unmanned", "m11-water with no keeper and the panel out from day 2 for good (breach=2..)",
+                              With(kM11Escape, [](ScenarioOptions& o) {
+                                  o.keepers = 0;
+                                  o.breachToDay = 0;
+                              }),
+                              BuildPenPark },
+            ScriptedScenario{ "m11-sick", "m11-water with illness 8 times as likely (illnessBoost=8) and a vet",
+                              With(kM11SickNoVet, [](ScenarioOptions& o) { o.vets = 1; }), BuildPenPark },
+            ScriptedScenario{ "m11-sick-novet", "m11-sick without the vet", kM11SickNoVet, BuildPenPark },
         };
     } // namespace
 
@@ -379,5 +417,21 @@ namespace OpenRCT2::Zoo
         const auto it = std::find_if(
             kScenarios.begin(), kScenarios.end(), [name](const ScriptedScenario& s) { return s.name == name; });
         return it == kScenarios.end() ? nullptr : &*it;
+    }
+
+    std::vector<ScenarioEvent> ScriptedScenarioEvents(const ScriptedScenario& scenario, const ScenarioOptions& options)
+    {
+        const bool repaired = options.breachToDay != 0;
+        if (scenario.build != BuildPenPark || options.breachFromDay == 0
+            || (repaired && options.breachToDay <= options.breachFromDay))
+            return {};
+        const auto panel = PenWestMiddle(options);
+        const auto fence = options.fence;
+        std::vector<ScenarioEvent> events{
+            { options.breachFromDay, "breach", [panel](ScriptedParkBuilder& b) { b.removeFence(panel, 0); } },
+        };
+        if (repaired)
+            events.push_back({ options.breachToDay, "repair", [panel, fence](ScriptedParkBuilder& b) { b.fence(panel, 0, fence); } });
+        return events;
     }
 } // namespace OpenRCT2::Zoo

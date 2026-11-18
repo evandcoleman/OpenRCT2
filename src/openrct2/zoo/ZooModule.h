@@ -78,11 +78,13 @@ namespace OpenRCT2::Zoo
         /**
          * Run settings for the daily care pass (M11), not saved: the harness sets them for one run and puts them
          * back (`--set care=0`). Off, the pass is skipped entirely (no rolls, no draws): for runs that measure an
-         * earlier milestone's mechanics, which care would confound (D-2119).
+         * earlier milestone's mechanics, which care would confound (D-2119). `illnessBoost` multiplies every illness
+         * chance (`--set illnessBoost=8`, the m11-sick runs).
          */
         struct CareSettings
         {
             bool enabled{ true };
+            uint8_t illnessBoost{ 1 };
             bool operator==(const CareSettings&) const = default;
         };
         [[nodiscard]] CareSettings careSettings() const

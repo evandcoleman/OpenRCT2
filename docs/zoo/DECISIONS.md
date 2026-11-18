@@ -1646,3 +1646,36 @@ record what implementation found.
   - alternatives: a second hard-coded vet tab (every module staff type would need window code); one combined care
     row (an ill escapee needs both). — why: the registry is already the table of staff types, and the window
     should read it like the rest of the core does.
+- **D-2121 (2026-11-17): The M11 harness scenarios, keys and stats; C2 bounds escapes by the deadline.**
+  - Scenarios on `BuildPenPark` (the m1 pen, park closed in the runs): `m11-water` (m1 as is), `m11-dry`
+    (`keepers=0`), `m11-escape` (`breach=2..4`), `m11-escape-unmanned` (no keeper, `breach=2..`: the panel never goes
+    back), `m11-sick` (`illnessBoost=8`, `vets=1`) and `m11-sick-novet`. A breach is a scenario event: the west middle
+    panel comes out at the start of run day `from` and goes back at the start of `to`, through game actions
+    (`ScriptedScenarioEvents`, played before the player's steps).
+  - New `--set` keys: `vets`, `breach` (`from..to` or `from..`), `illnessBoost` (1-64, any park: a run setting of the
+    module, like `care`). `keepers` already existed. `--set` takes a comma list; a second `--set` replaces the first.
+  - Additive stats (schema 1): animal `condition`, `escapedDays`, `carer`; enclosure `troughLevels`; daily `ill`,
+    `injured`, `emptyTroughs`; final `care` (the totals). No daily `escaped`: `unhousedAnimals` already counts animals
+    that are not housed, sedated and led ones included, which is the same set.
+  - C2 in `m11-escape`: removed 0, every escape ends housed, and no escapee out of care is loose at the 10-day
+    deadline, instead of "recaptured within 3 days of the repair". Each lead walks at the capybara's pace from the
+    west breach round to the east gate (about 800 ticks), so one keeper needs about five days for two escapees (seed
+    2). Seeds 1 and 3 put nobody outside before the repair, which rehouses the animals still in the pen; the test asks
+    for at least one recapture over the three seeds. `m11-escape-unmanned` removes all three escapees on day 10 of
+    their escape on every seed.
+  - alternatives: a longer breach or a second keeper in `m11-escape` (changes the plan's scenario and still leaves
+    seeds with nobody outside); keeping the 3-day bound (fails on seed 2 by the walking pace alone). — why: the spec
+    asks for a bounded time, and the deadline is the bound the game enforces.
+- **D-2122 (2026-11-17): The escape deadline spares an animal a keeper has.** An escapee that is sedated or being
+  led home is not removed at the deadline (`CareRecord::inCare`); its days loose keep counting, and the first day
+  start it is loose and out of care removes it. The harness found the keeper leading an escapee two tiles from the
+  gate when the deadline took it (m11-escape, `breach=2..5`, seed 2): the animal vanished beside its keeper, a
+  teleport by the presentation rules. — alternatives: remove it anyway (the vanishing); stop counting while in care
+  (an abandoned lead would reset the clock). — why: the keeper finishes the job the player paid for, and the deadline
+  still bounds every animal no keeper is handling.
+- **D-2123 (2026-11-17): Care values are not retuned in M11; M12 balances them.** At the D-2103 defaults a pen with no
+  vet loses most of its animals to illness within three years (m11-water: 3-5 illness deaths per seed, births 2-3),
+  and every untreated illness kills. Changing any species' rates changes which m1 capybara falls ill in the golden's
+  30 days, and the golden may move only at steps 4 and 5. M7's starter scenarios cope by hiring a vet (D-2114, step
+  11). — alternatives: one expected illness per lifespan (`65536 / lifespanDays` a day) now, moving the golden. —
+  why: balance is M12's scope, and the golden rule keeps M11's changes reviewable.

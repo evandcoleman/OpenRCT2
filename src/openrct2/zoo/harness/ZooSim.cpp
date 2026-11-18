@@ -50,6 +50,8 @@ namespace OpenRCT2::Zoo
             std::optional<bool> care; // M11: false skips the daily care pass for the run (D-2119)
         };
 
+        constexpr uint8_t kMaxIllnessBoost = 64;
+
         // splitmix64: spreads small consecutive seeds over the whole RNG state space.
         uint32_t SplitMix(uint64_t value)
         {
@@ -79,7 +81,8 @@ namespace OpenRCT2::Zoo
         {
             const bool isScenarioKey = key == "animals" || key == "keepers" || key == "entranceFee" || key == "troughs"
                 || key == "enrichment" || key == "penSize" || key == "openPen" || key == "foliage" || key == "ponds"
-                || key == "weakPanel" || key == "gate" || key == "donationBoxes" || key == "parkOpen";
+                || key == "weakPanel" || key == "gate" || key == "donationBoxes" || key == "parkOpen" || key == "vets"
+                || key == "breach";
             if (isScenarioKey && !isScripted)
                 return "--set " + std::string(key) + " only applies to scripted parks";
 
@@ -96,6 +99,31 @@ namespace OpenRCT2::Zoo
                 const auto n = ParseNumber<uint32_t>(value, kMaxKeepers);
                 out.scenario.keepers = n.value_or(0);
                 return n ? "" : "keepers must be 0-" + std::to_string(kMaxKeepers);
+            }
+            if (key == "vets")
+            {
+                const auto n = ParseNumber<uint32_t>(value, kMaxKeepers);
+                out.scenario.vets = n.value_or(0);
+                return n ? "" : "vets must be 0-" + std::to_string(kMaxKeepers);
+            }
+            if (key == "breach")
+            {
+                // "from..to": the panel comes out at the start of run day `from` and goes back at the start of `to`;
+                // "from.." leaves it out.
+                const auto dots = value.find("..");
+                const auto from = dots == std::string_view::npos ? std::nullopt : ParseNumber<uint32_t>(value.substr(0, dots));
+                const auto toText = dots == std::string_view::npos ? std::string_view{} : value.substr(dots + 2);
+                const auto to = toText.empty() ? std::optional<uint32_t>(0) : ParseNumber<uint32_t>(toText);
+                const bool valid = from && to && *from >= 1 && (*to == 0 || *to > *from);
+                out.scenario.breachFromDay = valid ? *from : 0;
+                out.scenario.breachToDay = valid ? *to : 0;
+                return valid ? "" : "breach must be from..to or from.., run days with 1 <= from < to";
+            }
+            if (key == "illnessBoost")
+            {
+                const auto n = ParseNumber<uint32_t>(value, kMaxIllnessBoost);
+                out.scenario.illnessBoost = static_cast<uint8_t>(n.value_or(1));
+                return n && *n >= 1 ? "" : "illnessBoost must be 1-" + std::to_string(kMaxIllnessBoost);
             }
             if (key == "entranceFee")
             {
@@ -276,18 +304,18 @@ namespace OpenRCT2::Zoo
             bool _previousGoals;
         };
 
-        // Sets the zoo module's care settings for one run (`--set care=0`), then restores them. No zoo module, no-op.
+        // Sets the zoo module's care settings for one run (`--set care=0`, `illnessBoost=8`), then restores them. No
+        // zoo module, no-op.
         class CareSettingsScope
         {
         public:
-            CareSettingsScope(Sim::SimModuleRegistry& modules, std::optional<bool> enabled)
+            CareSettingsScope(Sim::SimModuleRegistry& modules, std::optional<bool> enabled, uint8_t illnessBoost)
                 : _module(dynamic_cast<ZooModule*>(modules.find(ZooModule::kId)))
             {
                 if (_module == nullptr)
                     return;
                 _previous = _module->careSettings();
-                if (enabled)
-                    _module->setCareSettings({ .enabled = *enabled });
+                _module->setCareSettings({ .enabled = enabled.value_or(_previous.enabled), .illnessBoost = illnessBoost });
             }
             ~CareSettingsScope()
             {
@@ -357,6 +385,22 @@ namespace OpenRCT2::Zoo
             return {};
         }
 
+        // The scenario events due on `day` (M11's breach and repair), through game actions.
+        std::string PlayScenarioEvents(
+            IContext& context, GameState_t& gameState, const std::vector<ScenarioEvent>& events, uint32_t day)
+        {
+            for (const auto& event : events)
+            {
+                if (event.day != day)
+                    continue;
+                ScriptedParkBuilder builder(gameState, context, ScriptedParkBuilder::Mode::attach);
+                event.act(builder);
+                if (const auto played = builder.finish(); !played.success)
+                    return "scenario event '" + event.name + "' failed on day " + std::to_string(day) + ": " + played.error;
+            }
+            return {};
+        }
+
         json_t OptionalToJson(const auto& value)
         {
             return value ? json_t(*value) : json_t(nullptr);
@@ -387,6 +431,9 @@ namespace OpenRCT2::Zoo
         static const std::vector<std::pair<std::string_view, std::string_view>> keys{
             { "animals", "scripted parks: number of animals placed" },
             { "keepers", "scripted parks: number of zookeepers hired" },
+            { "vets", "scripted parks: number of vets hired" },
+            { "breach", "scripted single-pen parks: from..to (or from.. for good), the west middle panel is out from run day from to day to" },
+            { "illnessBoost", "multiplies every illness chance for the run (1-64, default 1; the m11-sick parks use 8)" },
             { "entranceFee", "scripted parks: entrance fee, raw money (10 = £1)" },
             { "troughs", "scripted parks: water troughs in the pen (0-2)" },
             { "enrichment", "scripted parks: enrichment logs in the pen (0-2)" },
@@ -436,7 +483,15 @@ namespace OpenRCT2::Zoo
 
         AttractionSettingsScope attractionSettings(context.GetSimModules().attractions(), overrides);
         const EarlyCompletionScope earlyCompletion(overrides.earlyCompletion);
-        const CareSettingsScope careSettings(context.GetSimModules(), overrides.care);
+        const CareSettingsScope careSettings(context.GetSimModules(), overrides.care, overrides.scenario.illnessBoost);
+        std::vector<ScenarioEvent> events;
+        if (isScripted)
+        {
+            const auto* scenario = FindScriptedScenario(std::string_view(config.source).substr(kScriptedParkPrefix.size()));
+            events = ScriptedScenarioEvents(*scenario, overrides.scenario);
+            if (overrides.scenario.breachFromDay != 0 && events.empty())
+                return fail("--set breach only applies to single-pen parks");
+        }
         if (auto error = PreparePark(context, config, overrides.scenario); !error.empty())
             return fail(error);
         // The seed fully determines the run: a loaded park's saved RNG state is overridden.
@@ -453,6 +508,9 @@ namespace OpenRCT2::Zoo
         std::optional<uint32_t> completedDay;
         for (uint32_t day = 1; day <= config.days; day++)
         {
+            // The scenario's own events, then the player's steps, play at the start of the day.
+            if (auto error = PlayScenarioEvents(context, gameState, events, day); !error.empty())
+                return fail(error);
             // Steps play at the start of the day, seeing the state the previous day left.
             if (auto error = PlayReadySteps(context, gameState, *player, nextStep, day, result.playerSteps); !error.empty())
                 return fail(error);
@@ -548,7 +606,10 @@ namespace OpenRCT2::Zoo
                                 { "sex", OptionalToJson(a.sex) },
                                 { "ageDays", OptionalToJson(a.ageDays) },
                                 { "stage", a.stage },
-                                { "pregnancyDays", OptionalToJson(a.pregnancyDays) } });
+                                { "pregnancyDays", OptionalToJson(a.pregnancyDays) },
+                                { "condition", a.condition },
+                                { "escapedDays", a.escapedDays },
+                                { "carer", OptionalToJson(a.carer) } });
         }
         auto enclosures = json_t::array();
         for (const auto& e : f.enclosures)
@@ -572,7 +633,8 @@ namespace OpenRCT2::Zoo
                                    { "guestsFavourite", e.guestsFavourite },
                                    { "capacity", e.capacity },
                                    { "juveniles", e.juveniles },
-                                   { "breeding", e.breeding } });
+                                   { "breeding", e.breeding },
+                                   { "troughLevels", e.troughLevels } });
         }
         auto staff = json_t::array();
         for (const auto& s : f.staff)
@@ -611,7 +673,10 @@ namespace OpenRCT2::Zoo
                               { "juveniles", d.juveniles },
                               { "pregnant", d.pregnant },
                               { "births", d.births },
-                              { "deaths", d.deaths } });
+                              { "deaths", d.deaths },
+                              { "ill", d.ill },
+                              { "injured", d.injured },
+                              { "emptyTroughs", d.emptyTroughs } });
         }
         const auto& m = result.meta;
         return json_t{
@@ -642,7 +707,14 @@ namespace OpenRCT2::Zoo
                     { "uninventedAnimals", f.research.uninventedAnimals } } },
                 { "births", f.births },
                 { "deaths", f.deaths },
-                { "sales", f.sales } } },
+                { "sales", f.sales },
+                { "care",
+                  { { "illnesses", f.care.illnesses },
+                    { "injuries", f.care.injuries },
+                    { "treatments", f.care.treatments },
+                    { "illnessDeaths", f.care.illnessDeaths },
+                    { "recaptures", f.care.recaptures },
+                    { "escapeesRemoved", f.care.escapeesRemoved } } } } },
             { "daily", std::move(daily) },
             { "player", std::move(playerSteps) },
         };

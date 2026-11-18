@@ -14,8 +14,10 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -70,6 +72,22 @@ namespace OpenRCT2::Zoo
         // whether every animal is placed female (a pen with no male to breed with).
         bool parkOpen{ true };
         bool allFemale{};
+        // M11: vets hired; a fence breach (the west middle panel of a single-pen park comes out at the start of run
+        // day breachFromDay, 0 = none, and goes back at the start of breachToDay, 0 = never); the illness chance
+        // multiplier.
+        uint32_t vets{};
+        uint32_t breachFromDay{};
+        uint32_t breachToDay{};
+        uint8_t illnessBoost{ 1 };
+    };
+
+    // A change a scenario makes to its own park at the start of a run day (M11: a breach and its repair), played
+    // through game actions like a player step.
+    struct ScenarioEvent
+    {
+        uint32_t day{};
+        std::string name;
+        std::function<void(ScriptedParkBuilder&)> act;
     };
 
     // Where a pen's habitat goes (LayOutPen) before it is placed.
@@ -131,4 +149,7 @@ namespace OpenRCT2::Zoo
     std::span<const ScriptedScenario> ScriptedScenarios();
     // nullptr for an unknown name.
     const ScriptedScenario* FindScriptedScenario(std::string_view name);
+    // The scenario's own events for these options, in day order. A breach only applies to single-pen parks; for
+    // any other park it gives no events.
+    std::vector<ScenarioEvent> ScriptedScenarioEvents(const ScriptedScenario& scenario, const ScenarioOptions& options);
 } // namespace OpenRCT2::Zoo

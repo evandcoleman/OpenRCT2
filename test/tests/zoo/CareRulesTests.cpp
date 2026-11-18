@@ -238,6 +238,25 @@ TEST(ZooCare, EscapeDeadlineBounded)
     EXPECT_FALSE(AdvanceCareDay(&params, home, rng).removeEscapee);
 }
 
+// D-2122: a keeper who has darted or is leading an escapee keeps it past the deadline; the animal goes to the
+// sanctuary at the first day start it is loose and out of care.
+TEST(ZooCare, EscapeeInCareOutlastsDeadline)
+{
+    const CareParams params;
+    const auto rng = FixedRng(kCareChanceScale - 1);
+    auto record = Healthy();
+    record.escaped = true;
+    record.inCare = true;
+    record.escapedDays = kEscapeDeadlineDays - 1;
+    const auto led = AdvanceCareDay(&params, record, rng);
+    EXPECT_FALSE(led.removeEscapee);
+    EXPECT_EQ(led.record.escapedDays, kEscapeDeadlineDays);
+
+    auto dropped = led.record;
+    dropped.inCare = false;
+    EXPECT_TRUE(AdvanceCareDay(&params, dropped, rng).removeEscapee);
+}
+
 namespace
 {
     struct Trajectory
