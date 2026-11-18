@@ -8,7 +8,8 @@
  *****************************************************************************/
 
 // PLAN M8 step 7 (D-1810): zoo state survives a multiplayer map transfer, and zoo actions replay without a checksum
-// fault. M9 step 9 adds a pregnancy carried across a transfer and the breeding switch and sale in a replay. The transfer goes through the same save and load functions the server and client use
+// fault. M9 step 9 adds a pregnancy carried across a transfer and the breeding switch and sale in a replay. M11 step 11
+// adds a recapture lead and a treatment carried across a transfer, and a vet's hire in a replay. The transfer goes through the same save and load functions the server and client use
 // (park/NetworkPark), then the server's line and the client's line are ticked and compared tick by tick.
 
 #include "ZooTestFixture.h"
@@ -22,11 +23,13 @@
 #include <openrct2/GameState.h>
 #include <openrct2/ReplayManager.h>
 #include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/peep/StaffHireNewAction.h>
 #include <openrct2/core/MemoryStream.h>
 #include <openrct2/core/OrcaStream.hpp>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/Guest.h>
+#include <openrct2/entity/Staff.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/park/NetworkPark.h>
 #include <openrct2/peep/GuestViewing.h>
@@ -62,6 +65,13 @@ namespace
     constexpr uint32_t kMaxTicksPerDay = 546;
     constexpr uint32_t kGestationDays = 30; // zoo.animal.capybara
     constexpr uint32_t kMaxTicksToBirth = (kGestationDays + 2) * kMaxTicksPerDay;
+    // M11: m11-escape on seed 2 puts two capybaras outside before the day-4 repair (D-2121); m11-sick's vet treats.
+    constexpr std::string_view kEscapeScenario = "scripted:m11-escape";
+    constexpr uint64_t kEscapeSeed = 2;
+    constexpr uint32_t kEscapeRunDays = 4; // through the repair at the start of day 4
+    constexpr std::string_view kSickScenario = "scripted:m11-sick";
+    constexpr std::string_view kSickNoVetScenario = "scripted:m11-sick-novet";
+    constexpr uint32_t kMaxCareTicks = 6 * kMaxTicksPerDay;
 
     uint64_t Fnv1a(const uint8_t* data, size_t length)
     {
@@ -166,6 +176,16 @@ namespace
         return nullptr;
     }
 
+    Animal* FindInState(AnimalState state)
+    {
+        for (auto* animal : EntityList<Animal>())
+        {
+            if (animal->state == state)
+                return animal;
+        }
+        return nullptr;
+    }
+
     size_t CountAnimals()
     {
         size_t count = 0;
@@ -191,6 +211,46 @@ protected:
             tickDays(1);
         ASSERT_FALSE(GetZooState(gameState()).attractionGoals.entries().empty())
             << "no goal in flight after " << kMaxWarmupDays << " days";
+    }
+
+    // Runs a scripted park, closed to guests, for `days`.
+    void startClosed(std::string_view source, uint64_t seed, uint32_t days)
+    {
+        ZooSimConfig config;
+        config.source = std::string(source);
+        config.days = days;
+        config.seed = seed;
+        config.overrides = { { "parkOpen", "0" } };
+        const auto result = RunZooSim(*context, config);
+        ASSERT_TRUE(result.success) << result.error;
+    }
+
+    // Ticks until `ready` holds; false if it never does within `ticks`.
+    static bool TickUntil(uint32_t ticks, const std::function<bool()>& ready)
+    {
+        for (uint32_t i = 0; i < ticks && !ready(); i++)
+            gameStateUpdateLogic();
+        return ready();
+    }
+
+    // Transfers the park as the server does, ticks the server's line until `done`, reloads the transfer on the
+    // client and ticks the same number of ticks; both lines must match every tick.
+    void expectTransferMatches(uint32_t maxTicks, const std::function<bool()>& done)
+    {
+        auto& state = gameState();
+        MemoryStream transfer;
+        ASSERT_TRUE(SaveParkForNetwork(state, transfer, context->GetObjectManager().GetPackableObjects()));
+        const auto server = RunLine(state, maxTicks, done);
+        ASSERT_TRUE(done()) << "the job did not finish on the server within " << maxTicks << " ticks";
+
+        transfer.SetPosition(0);
+        ASSERT_TRUE(LoadParkFromNetwork(transfer, state));
+        GameLoadInit(); // as the client's map handler does after loading
+        const auto client = RunLine(state, static_cast<uint32_t>(server.ticks.size()));
+        EXPECT_TRUE(done()) << "the job did not finish on the client";
+        const auto difference = FirstDifference(server, client);
+        EXPECT_TRUE(difference.empty()) << difference;
+        RecordProperty("lineTicks", static_cast<int>(server.ticks.size()));
     }
 
     // Builds m9-breeding (park closed) and plays it until a female is at least a day into a pregnancy.
@@ -385,3 +445,89 @@ TEST_F(ZooMultiplayer, ZooActionsReplayWithoutChecksumFault)
     EXPECT_EQ(ZooStateDigest(state), recordedDigest);
 }
 
+
+// M11: a keeper leading an escapee home crosses the transfer; both lines match until the animal is housed again.
+TEST_F(ZooMultiplayer, RecaptureSurvivesMapTransferMidLead)
+{
+    startClosed(kEscapeScenario, kEscapeSeed, kEscapeRunDays);
+    if (HasFatalFailure())
+        return;
+    ASSERT_TRUE(TickUntil(kMaxCareTicks, [] { return FindInState(AnimalState::led) != nullptr; }))
+        << "no keeper leading an escapee home";
+    const auto led = FindInState(AnimalState::led)->id;
+    auto& state = gameState();
+    const auto recaptures = GetZooState(state).careTotals.recaptures;
+    expectTransferMatches(kMaxCareTicks, [&state, led, recaptures] {
+        const auto* animal = state.entities.getEntity<Animal>(led);
+        return animal != nullptr && animal->isHoused() && GetZooState(state).careTotals.recaptures > recaptures;
+    });
+}
+
+// M11: a vet treating its patient crosses the transfer; both lines match until the treatment is done.
+TEST_F(ZooMultiplayer, TreatmentSurvivesMapTransfer)
+{
+    startClosed(kSickScenario, kSeeds[0], 1);
+    if (HasFatalFailure())
+        return;
+    if (FindInState(AnimalState::beingTreated) == nullptr)
+    {
+        for (auto* animal : EntityList<Animal>())
+        {
+            animal->condition = AnimalCondition::ill;
+            break;
+        }
+    }
+    ASSERT_TRUE(TickUntil(kMaxCareTicks, [] { return FindInState(AnimalState::beingTreated) != nullptr; }))
+        << "no animal under treatment";
+    auto& state = gameState();
+    const auto treatments = GetZooState(state).careTotals.treatments;
+    expectTransferMatches(kMaxCareTicks, [&state, treatments] {
+        return GetZooState(state).careTotals.treatments > treatments;
+    });
+}
+
+// M11: hiring a vet replays without a checksum fault, and the vet's treatment with it.
+TEST_F(ZooMultiplayer, HireVetReplay)
+{
+    startClosed(kSickNoVetScenario, kSeeds[0], 1);
+    if (HasFatalFailure())
+        return;
+    auto& state = gameState();
+    for (auto* animal : EntityList<Animal>())
+    {
+        animal->condition = AnimalCondition::ill;
+        break;
+    }
+    auto* replayManager = context->GetReplayManager();
+    ASSERT_NE(replayManager, nullptr);
+    const auto path = (std::filesystem::temp_directory_path() / "zoo-m11-multiplayer.parkrep").string();
+    ASSERT_TRUE(replayManager->StartRecording(path));
+    {
+        // Before the recording's first tick, as in ZooActionsReplayWithoutChecksumFault.
+        const bool wasInUpdateCode = gInUpdateCode;
+        gInUpdateCode = true;
+        GameActions::StaffHireNewAction hire(true, StaffType::vet, kObjectEntryIndexNull, 0);
+        EXPECT_EQ(GameActions::Execute(&hire, state).error, GameActions::Status::ok);
+        gInUpdateCode = wasInUpdateCode;
+    }
+    const auto treatments = GetZooState(state).careTotals.treatments;
+    ASSERT_TRUE(TickUntil(kMaxCareTicks, [&state, treatments] {
+        return GetZooState(state).careTotals.treatments > treatments;
+    })) << "the new vet treated nobody";
+
+    const auto recordedDigest = ZooStateDigest(state);
+    const auto recordedTreatments = GetZooState(state).careTotals.treatments;
+    ASSERT_TRUE(replayManager->StopRecording());
+
+    replayManager->StartPlayback(path);
+    while (replayManager->IsReplaying())
+    {
+        gameStateUpdateLogic();
+        if (replayManager->IsPlaybackStateMismatching())
+            break;
+    }
+    std::filesystem::remove(path);
+    ASSERT_FALSE(replayManager->IsPlaybackStateMismatching()) << "replay hit a faulty checksum";
+    EXPECT_EQ(ZooStateDigest(state), recordedDigest);
+    EXPECT_EQ(GetZooState(state).careTotals.treatments, recordedTreatments);
+}

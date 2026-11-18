@@ -1679,3 +1679,13 @@ record what implementation found.
   30 days, and the golden may move only at steps 4 and 5. M7's starter scenarios cope by hiring a vet (D-2114, step
   11). — alternatives: one expected illness per lifespan (`65536 / lifespanDays` a day) now, moving the golden. —
   why: balance is M12's scope, and the golden rule keeps M11's changes reviewable.
+- **D-2114 (2026-11-17): M7's scripted players hire a vet on day 1; the starter scenarios do not change.** Played to
+  their deadlines without early completion (M7's full-length runs, seeds 1-3), 8 of the 9 runs failed after M11:
+  untreated illness killed 5-18 animals per run and the animal-count objectives fell short. Each player's first step
+  is now "hire a vet"; all 9 runs succeed with 0 illness deaths (willow-meadow 10-14 illnesses, bramble-hill 65-73,
+  old-quarry 41-54, every one treated). No refill gate was needed: every starter pen already has one. The committed
+  parks and the title are regenerated (the vet's animation object and the date move their bytes, not their content).
+  `ZooStarterScenarios.PlayerHoldsTheObjectiveToItsDeadline` plays each scenario's seed 1 to its deadline (~2-3 s
+  CPU each, under the 5 s harness budget, measured in CPU time like `ZooCareHarness`). — alternatives: lower illness
+  rates or start each scenario with a vet, changing scenario content. — why: balance is M12's (D-2123), and a player
+  adapting is what a player would do.

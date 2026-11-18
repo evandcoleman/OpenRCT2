@@ -139,9 +139,12 @@ namespace OpenRCT2::Zoo
             builder.zookeeper();
         }
 
+        // Each player hires a vet first: from M11 animals fall ill and die untreated before the objective's deadline
+        // (D-2114).
         ScenarioPlayer WillowMeadowPlayer()
         {
             return {
+                Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
                 Step("hire a second keeper", [](ScriptedParkBuilder& b) { b.zookeeper(); }),
                 Step("build a meerkat pen", [](ScriptedParkBuilder& b) { Pen(b, 1, FullPen(kMeerkat, kS1Meerkats)); }),
                 Step("add a capybara",
@@ -163,6 +166,7 @@ namespace OpenRCT2::Zoo
         ScenarioPlayer BrambleHillPlayer()
         {
             return {
+                Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
                 Step("fund research", [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_MAXIMUM); }),
                 Step("build a flamingo pen", [](ScriptedParkBuilder& b) { Pen(b, 2, FullPen(kFlamingo, 3)); }),
                 Step("hire a third keeper", [](ScriptedParkBuilder& b) { b.zookeeper(); }),
@@ -220,6 +224,7 @@ namespace OpenRCT2::Zoo
         ScenarioPlayer OldQuarryPlayer()
         {
             return {
+                Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
                 Step("mend the zebra fence",
                      [](ScriptedParkBuilder& b) {
                          const auto weak = S3WeakPanelTile();

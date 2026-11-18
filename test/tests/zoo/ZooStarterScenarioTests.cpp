@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <ctime>
 #include <cstring>
 #include <filesystem>
 #include <map>
@@ -61,6 +62,7 @@ namespace
     constexpr uint32_t kAwardDraws = 64;
     constexpr std::pair<uint32_t, uint32_t> kDrawSeed{ 0x5EED0001, 0x5EED0002 };
     constexpr double kMaxRunSeconds = 5.0;
+    constexpr uint32_t kDaysPerGameYear = 245; // March to October
 
     std::string CommittedPath(const StarterScenario& scenario)
     {
@@ -108,6 +110,8 @@ namespace
     {
         ZooSimResult result;
         double seconds{};
+        // CPU time, the harness budget's measure (D-1911): wall time swings with the host's load.
+        double cpuSeconds{};
         std::map<std::string, uint32_t> inventedDay;
         std::map<std::string, uint32_t> placedDay;
         // Awards active right after the first month boundary.
@@ -175,7 +179,9 @@ protected:
             }
         };
         const auto start = std::chrono::steady_clock::now();
+        const auto cpuStart = std::clock();
         run.result = RunZooSim(*context, config);
+        run.cpuSeconds = static_cast<double>(std::clock() - cpuStart) / CLOCKS_PER_SEC;
         run.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         return run;
     }
@@ -325,11 +331,26 @@ TEST_F(ZooStarterScenarios, NoScenarioIsWonByWaiting)
     }
 }
 
+// M11 step 11 (D-2114): played to its deadline without early completion, the player still holds each objective;
+// illness and dry troughs (M11) do not cost it the animals the objective counts.
+TEST_F(ZooStarterScenarios, PlayerHoldsTheObjectiveToItsDeadline)
+{
+    constexpr uint64_t kSeed = 1;
+    for (const auto& s : StarterScenarios())
+    {
+        const auto run = runScenario(s, kSeed, kDaysPerGameYear * s.objective.year, { { "player", "1" } });
+        ASSERT_TRUE(run.result.success) << s.id << ": " << run.result.error;
+        EXPECT_EQ(run.result.final.objective.status, "success") << s.id;
+        EXPECT_EQ(run.result.violationCount, 0u) << s.id;
+        EXPECT_EQ(run.result.final.care.illnessDeaths, 0u) << s.id;
+        EXPECT_LE(run.cpuSeconds, kMaxRunSeconds) << s.id;
+    }
+}
+
 // L7 (M9): no founder dies of old age before its scenario's deadline. The starter pens are too full to breed, so a
 // founder lost before the deadline is lost for good and can fail an animal-count or species objective.
 TEST_F(ZooStarterScenarios, FoundersOutliveTheObjectiveDeadline)
 {
-    constexpr uint32_t kDaysPerGameYear = 245; // March to October
     for (const auto& s : StarterScenarios())
     {
         loadAsScenario(s);
