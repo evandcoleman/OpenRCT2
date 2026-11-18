@@ -2227,3 +2227,11 @@ recommended choice; D-2506 onward are the implementer's.
     slopes); both were found by the guards.
   - The name board stays blank in open mode until the open font (step 11): scrolling text is built from font
     glyphs.
+- **D-2516 (2026-11-18): Small UI icons as pixel maps.** The staff orders (5111-5116), patrol area (5117), the
+  security guard's sunglasses (5096, also his inline sprite) and the 13 guest faces (5486-5498) are drawn pixel by
+  pixel from character maps (`base_gfx/tiny.py`): at 7-8 px the 20 x 20 glyph pipeline blurs them. The handyman's
+  and mechanic's inline sprites are their order icons (5111, 5116), as in the objects. `test_ui_icons.py` (failed
+  first) checks each against where the UI draws it: order icons inside their 9 px slot of a 10 px row, faces
+  inside 8 px and 9 rows, inline sprites under the 32 x 32 text limit. It also checks that every face and order
+  icon is distinct. SPR_SCROLLING_TEXT_DEFAULT (1574), the zoomed-out stand-in for banner text, is intentionally
+  blank.

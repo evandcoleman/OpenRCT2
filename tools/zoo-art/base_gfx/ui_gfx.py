@@ -1,5 +1,5 @@
 """UI sprite tables: which g1 index gets which icon (indices from src/openrct2/SpriteIds.h)."""
-from . import highlight, icons
+from . import highlight, icons, tiny
 
 TOOLBAR_W, TOOLBAR_H = 30, 27
 FLAT_W = FLAT_H = 24
@@ -116,4 +116,7 @@ def build():
 
     named["resize"] = icons.place(icons.resize_grip, 16, 16)
     ranges.append({"start": RESIZE, "sprites": ["resize"]})
+    tiny_named, tiny_ranges = tiny.build()
+    named.update(tiny_named)
+    ranges.extend(tiny_ranges)
     return named, ranges
