@@ -29,6 +29,8 @@
 #include <openrct2/drawing/RenderTarget.h>
 #include <openrct2/interface/FontFamilies.h>
 #include <openrct2/interface/Fonts.h>
+#include <openrct2/localisation/Language.h>
+#include <openrct2/localisation/LocalisationService.h>
 #include <openrct2/opendata/BaseGraphics.h>
 #include <openrct2/opendata/OpenDataRuntime.h>
 #include <algorithm>
@@ -214,6 +216,19 @@ TEST_F(ZooFont, NoRct2ModeUsesTheSpriteFontOnlyForListedLanguages)
     EXPECT_EQ(FontFamilyForLanguage(kFamilyOpenRCT2Sprite, "en-GB"), kFamilyOpenRCT2Sprite);
     EXPECT_EQ(FontFamilyForLanguage(kFamilyOpenRCT2Sprite, "ru-RU"), &TTFFamilySansSerif);
     EXPECT_EQ(FontFamilyForLanguage(&TTFFamilyJapanese, "ja-JP"), &TTFFamilyJapanese);
+}
+
+TEST_F(ZooFont, LoadingTheOpenSetRepicksTheFontTheLanguageChoseWithoutIt)
+{
+    // The app opens the language (and picks its font) before LoadBaseGraphics installs the open set. Without the
+    // set the language list is empty, so the pick falls back to TrueType; installing the font must undo that.
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    auto& localisation = context->GetLocalisationService();
+    localisation.OpenLanguage(LANGUAGE_ENGLISH_UK);
+    localisation.UseTrueTypeFont(true);
+    LoadOpenMode();
+    EXPECT_FALSE(localisation.UseTrueTypeFont());
 }
 
 TEST_F(ZooFont, StandardModeKeepsTheLanguageFamily)

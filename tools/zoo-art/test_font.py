@@ -145,6 +145,33 @@ class GlyphTests(unittest.TestCase):
                 self.assertEqual(len(runs(bold.body, y)), len(runs(small.body, y)), "%r row %d: a gap closed" % (char, y))
                 self.assertTrue(all(b - a >= 1 for a, b in runs(bold.body, y)), "%r row %d: a 1 px stroke" % (char, y))
 
+    def test_symmetric_glyphs_stay_symmetric_in_bold(self):
+        """Window text is mostly medium: smearing a centred 1 px stroke right throws diagonals (v, w, M, W) off
+        centre, which reads as u, a lopsided w and an rn-like M."""
+        def mirrored(g):
+            return {(g.width - 1 - x, y) for x, y in g.body} == set(g.body)
+
+        for char in font.slot_chars().values():
+            if mirrored(glyph("small", char)):
+                self.assertTrue(mirrored(glyph("medium", char)), "medium %r lost its symmetry" % char)
+
+    def test_m_has_a_closed_arch(self):
+        """An open top (##.#.) reads as rn once it is bold."""
+        for style in font.STYLES:
+            body = glyph(style, "m").body
+            top = min(y for _, y in body)
+            xs = sorted(x for x, y in body if y == top)
+            self.assertEqual(xs, list(range(xs[0], xs[0] + len(xs))), style)
+            self.assertGreaterEqual(len(xs), glyph(style, "m").width - 1, style)
+
+    def test_v_converges_unlike_u(self):
+        for style in ("small", "medium"):
+            for char in "vV":
+                body = glyph(style, char).body
+                ys = [y for _, y in body]
+                left = [min(x for x, y in body if y == row) for row in (min(ys), max(ys))]
+                self.assertGreaterEqual(left[1] - left[0], 2, (style, char))
+
     def test_tiny_glyphs_fit_the_scrolling_text_bitmap(self):
         for char in font.slot_chars().values():
             for x, y in glyph("tiny", char).body:
@@ -152,10 +179,12 @@ class GlyphTests(unittest.TestCase):
                     self.assertTrue(0 <= x < SCROLL_BITMAP and y < SCROLL_BITMAP, ("tiny", char, x, y))
 
     def test_accented_letters_keep_their_base(self):
-        for style in ("small", "tiny"):  # medium is derived from small by the bold rule, not composed
+        for style in font.STYLES:
             for char, base in (("é", "e"), ("É", "E"), ("ñ", "n"), ("ç", "c"), ("š", "s")):
                 composed = set(glyph(style, char).body)
-                self.assertTrue(set(glyph(style, base).body) <= composed, (style, char))
+                # A mark wider than its letter moves the letter right by its overhang.
+                shifted = [{(x + dx, y) for x, y in glyph(style, base).body} for dx in range(3)]
+                self.assertTrue(any(b <= composed for b in shifted), (style, char))
                 self.assertGreater(len(composed), len(glyph(style, base).body), (style, char))
 
 

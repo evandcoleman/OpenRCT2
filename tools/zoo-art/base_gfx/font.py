@@ -146,7 +146,7 @@ i #|.|#|#|#|#|#
 j .#|..|.#|.#|.#|.#|.#|.#|#.
 k #...|#...|#..#|#.#.|##..|#.#.|#..#
 l #.|#.|#.|#.|#.|#.|.#
-m .....|.....|##.#.|#.#.#|#.#.#|#.#.#|#.#.#
+m .....|.....|####.|#.#.#|#.#.#|#.#.#|#.#.#
 n ....|....|###.|#..#|#..#|#..#|#..#
 o ....|....|.##.|#..#|#..#|#..#|.##.
 p ....|....|###.|#..#|#..#|#..#|###.|#...|#...
@@ -155,9 +155,9 @@ r ...|...|#.#|##.|#..|#..|#..
 s ....|....|.###|#...|.##.|...#|###.
 t ...|.#.|###|.#.|.#.|.#.|..#
 u ....|....|#..#|#..#|#..#|#..#|.###
-v ...|...|#.#|#.#|#.#|#.#|.#.
+v .....|.....|#...#|#...#|.#.#.|.#.#.|..#..
 w .....|.....|#...#|#...#|#.#.#|#.#.#|.#.#.
-x ...|...|#.#|#.#|.#.|#.#|#.#
+x .....|.....|#...#|.#.#.|..#..|.#.#.|#...#
 y ....|....|#..#|#..#|#..#|#..#|.###|...#|.##.
 z ....|....|####|...#|.##.|#...|####
 ı .|.|#|#|#|#|#
@@ -174,7 +174,7 @@ $ ..#..|.####|#.#..|.###.|..#.#|####.|..#..
 ( .#|#.|#.|#.|#.|#.|.#
 ) #.|.#|.#|.#|.#|.#|#.
 * ...|#.#|.#.|###|.#.|#.#
-+ ...|...|...|.#.|###|.#.
++ .....|.....|..#..|..#..|#####|..#..|..#..
 , ..|..|..|..|..|..|.#|#.
 - ...|...|...|...|###
 . .|.|.|.|.|.|#
@@ -402,6 +402,13 @@ ACCENTS = {
         "breve": "#.#|.#.", "dot": "#", "diaeresis": "#.#", "ring": ".#.|#.#|.#.", "double_acute": ".#.#|#.#.",
         "caron": "#.#|.#.", "comma": ".#|#.", "cedilla": ".#|#.", "ogonek": "#.|.#", "apostrophe": "#|#",
     },
+    # Even widths, so a symmetric mark centres exactly on medium's even-width letters.
+    "medium": {
+        "grave": "##.|.##", "acute": ".##|##.", "circumflex": "..##..|##..##", "tilde": ".##.##|##.##.",
+        "macron": "####", "breve": "##..##|.####.", "dot": "##", "diaeresis": "##..##", "ring": "..##..|##..##|..##..",
+        "double_acute": ".##.##|##.##.", "caron": "##..##|..##..", "comma": ".##|##.", "cedilla": ".##|##.",
+        "ogonek": "##.|.##", "apostrophe": ".##|##.",
+    },
 }
 MARKS = {"0300": "grave", "0301": "acute", "0302": "circumflex", "0303": "tilde", "0304": "macron", "0306": "breve",
          "0307": "dot", "0308": "diaeresis", "030A": "ring", "030B": "double_acute", "030C": "caron", "0326": "comma",
@@ -409,7 +416,26 @@ MARKS = {"0300": "grave", "0301": "acute", "0302": "circumflex", "0303": "tilde"
 BELOW = {"comma", "cedilla"}
 DOTLESS = {"i": "ı", "j": "ȷ"}
 CARON_AS_APOSTROPHE = {"d", "t"}
-MAPS = {"small": SMALL, "tiny": TINY}
+# Medium is small made bold (_bold), except where smearing right throws a centred diagonal off centre: these are
+# drawn by hand with the same rows and the same strokes, two pixels wide and mirror-symmetric. Accented medium
+# letters are composed from the medium letter and the medium marks, like the other styles.
+MEDIUM = _maps(r"""
+v .......|.......|##...##|##...##|.##.##.|.##.##.|..###..
+w ........|........|##....##|##....##|##.##.##|##.##.##|.##..##.
+x .......|.......|##...##|.##.##.|..###..|.##.##.|##...##
+M ##....##|###..###|##.##.##|##.##.##|##....##|##....##|##....##
+V ##...##|##...##|##...##|##...##|.##.##.|.##.##.|..###..
+W ##....##|##....##|##....##|##.##.##|##.##.##|###..###|##....##
+X ##...##|##...##|.##.##.|..###..|.##.##.|##...##|##...##
+Y ##....##|##....##|.##..##.|..####..|...##...|...##...|...##...
+* ......|##..##|..##..|######|..##..|##..##
+^ ..##..|##..##
+× .......|.......|##...##|.##.##.|..###..|.##.##.|##...##
+¥ ##....##|.##..##.|..####..|########|...##...|########|...##...
+° .###.|##.##|.###.
+₩ ##....##|##....##|########|##.##.##|########|.##..##.|.##..##.
+""")
+MAPS = {"small": SMALL, "medium": MEDIUM, "tiny": TINY}
 
 
 def _pixels(rows, top):
@@ -447,12 +473,23 @@ def _compose(style, char):
     elif mark == "apostrophe":
         x0, y0 = right + 2, CAP_TOP[style]
     else:
-        gap = 1 if style == "small" and top > CAP_TOP[style] else 0
+        gap = 1 if style != "tiny" and top > CAP_TOP[style] else 0
         x0, y0 = (left + right + 1 - acc_w) // 2, top - gap - acc_h
     accent = {(x0 + x, y) for x, y in _pixels(rows, y0)}
     shift = -min(0, x0)
     body = frozenset((x + shift, y) for x, y in base.body | accent)
     return Glyph(max(base.width + shift, max(x for x, _ in body) + 1), body)
+
+
+def _composed(char):
+    """Whether `char` is drawn as a letter plus a mark (token glyphs such as {road} are named, not characters)."""
+    if len(char) != 1:
+        return False
+    try:
+        _decompose(char)
+    except KeyError:
+        return False
+    return True
 
 
 def _bold(small):
@@ -467,8 +504,8 @@ def _bold(small):
 
 def render(style, char):
     """The Glyph for `char`: cell width and ink pixels (x from the pen, y from the top of the line)."""
-    if style == "medium":
-        return _bold(render("small", char))
+    if style == "medium" and char not in MEDIUM:
+        return _compose(style, char) if _composed(char) else _bold(render("small", char))
     if char in MAPS[style]:
         return _from_map(style, char)
     return _compose(style, char)

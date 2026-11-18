@@ -1768,7 +1768,7 @@
   },
   "font.medium.0": {
    "sheet": "sheets/font.png",
-   "srcX": 816,
+   "srcX": 824,
    "srcY": 13,
    "srcWidth": 4,
    "srcHeight": 1,
@@ -1777,7 +1777,7 @@
   },
   "font.medium.1": {
    "sheet": "sheets/font.png",
-   "srcX": 821,
+   "srcX": 829,
    "srcY": 13,
    "srcWidth": 4,
    "srcHeight": 9,
@@ -1786,25 +1786,25 @@
   },
   "font.medium.10": {
    "sheet": "sheets/font.png",
-   "srcX": 896,
+   "srcX": 904,
    "srcY": 13,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 7,
    "x": 0,
    "y": 1
   },
   "font.medium.11": {
    "sheet": "sheets/font.png",
-   "srcX": 904,
+   "srcX": 913,
    "srcY": 13,
-   "srcWidth": 6,
-   "srcHeight": 5,
+   "srcWidth": 8,
+   "srcHeight": 7,
    "x": 0,
-   "y": 3
+   "y": 2
   },
   "font.medium.12": {
    "sheet": "sheets/font.png",
-   "srcX": 911,
+   "srcX": 922,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -1813,16 +1813,16 @@
   },
   "font.medium.127": {
    "sheet": "sheets/font.png",
-   "srcX": 540,
+   "srcX": 555,
    "srcY": 26,
-   "srcWidth": 8,
+   "srcWidth": 9,
    "srcHeight": 11,
    "x": 0,
    "y": 0
   },
   "font.medium.128": {
    "sheet": "sheets/font.png",
-   "srcX": 549,
+   "srcX": 565,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -1831,7 +1831,7 @@
   },
   "font.medium.129": {
    "sheet": "sheets/font.png",
-   "srcX": 558,
+   "srcX": 574,
    "srcY": 26,
    "srcWidth": 4,
    "srcHeight": 9,
@@ -1840,7 +1840,7 @@
   },
   "font.medium.13": {
    "sheet": "sheets/font.png",
-   "srcX": 917,
+   "srcX": 928,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 3,
@@ -1849,7 +1849,7 @@
   },
   "font.medium.130": {
    "sheet": "sheets/font.png",
-   "srcX": 563,
+   "srcX": 579,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -1858,7 +1858,7 @@
   },
   "font.medium.131": {
    "sheet": "sheets/font.png",
-   "srcX": 572,
+   "srcX": 588,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -1867,7 +1867,7 @@
   },
   "font.medium.132": {
    "sheet": "sheets/font.png",
-   "srcX": 581,
+   "srcX": 597,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -1876,25 +1876,25 @@
   },
   "font.medium.133": {
    "sheet": "sheets/font.png",
-   "srcX": 591,
+   "srcX": 607,
    "srcY": 26,
-   "srcWidth": 9,
+   "srcWidth": 10,
    "srcHeight": 9,
    "x": 0,
    "y": 0
   },
   "font.medium.134": {
    "sheet": "sheets/font.png",
-   "srcX": 601,
+   "srcX": 618,
    "srcY": 26,
-   "srcWidth": 8,
+   "srcWidth": 9,
    "srcHeight": 11,
    "x": 0,
    "y": 0
   },
   "font.medium.135": {
    "sheet": "sheets/font.png",
-   "srcX": 610,
+   "srcX": 628,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -1903,7 +1903,7 @@
   },
   "font.medium.136": {
    "sheet": "sheets/font.png",
-   "srcX": 620,
+   "srcX": 638,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 3,
@@ -1912,7 +1912,7 @@
   },
   "font.medium.137": {
    "sheet": "sheets/font.png",
-   "srcX": 628,
+   "srcX": 646,
    "srcY": 26,
    "srcWidth": 12,
    "srcHeight": 9,
@@ -1921,7 +1921,7 @@
   },
   "font.medium.138": {
    "sheet": "sheets/font.png",
-   "srcX": 641,
+   "srcX": 659,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -1930,7 +1930,7 @@
   },
   "font.medium.139": {
    "sheet": "sheets/font.png",
-   "srcX": 650,
+   "srcX": 668,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -1939,7 +1939,7 @@
   },
   "font.medium.14": {
    "sheet": "sheets/font.png",
-   "srcX": 924,
+   "srcX": 935,
    "srcY": 13,
    "srcWidth": 4,
    "srcHeight": 3,
@@ -1948,7 +1948,7 @@
   },
   "font.medium.140": {
    "sheet": "sheets/font.png",
-   "srcX": 660,
+   "srcX": 678,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -1957,7 +1957,7 @@
   },
   "font.medium.141": {
    "sheet": "sheets/font.png",
-   "srcX": 670,
+   "srcX": 688,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -1966,7 +1966,7 @@
   },
   "font.medium.142": {
    "sheet": "sheets/font.png",
-   "srcX": 680,
+   "srcX": 698,
    "srcY": 26,
    "srcWidth": 13,
    "srcHeight": 9,
@@ -1975,7 +1975,7 @@
   },
   "font.medium.143": {
    "sheet": "sheets/font.png",
-   "srcX": 694,
+   "srcX": 712,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 7,
@@ -1984,7 +1984,7 @@
   },
   "font.medium.144": {
    "sheet": "sheets/font.png",
-   "srcX": 703,
+   "srcX": 721,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 5,
@@ -1993,7 +1993,7 @@
   },
   "font.medium.145": {
    "sheet": "sheets/font.png",
-   "srcX": 711,
+   "srcX": 729,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2002,7 +2002,7 @@
   },
   "font.medium.146": {
    "sheet": "sheets/font.png",
-   "srcX": 720,
+   "srcX": 738,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -2011,7 +2011,7 @@
   },
   "font.medium.147": {
    "sheet": "sheets/font.png",
-   "srcX": 727,
+   "srcX": 745,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -2020,7 +2020,7 @@
   },
   "font.medium.148": {
    "sheet": "sheets/font.png",
-   "srcX": 734,
+   "srcX": 752,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 5,
@@ -2029,7 +2029,7 @@
   },
   "font.medium.149": {
    "sheet": "sheets/font.png",
-   "srcX": 744,
+   "srcX": 762,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2038,7 +2038,7 @@
   },
   "font.medium.15": {
    "sheet": "sheets/font.png",
-   "srcX": 929,
+   "srcX": 940,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -2047,7 +2047,7 @@
   },
   "font.medium.150": {
    "sheet": "sheets/font.png",
-   "srcX": 753,
+   "srcX": 771,
    "srcY": 26,
    "srcWidth": 10,
    "srcHeight": 9,
@@ -2056,7 +2056,7 @@
   },
   "font.medium.151": {
    "sheet": "sheets/font.png",
-   "srcX": 764,
+   "srcX": 782,
    "srcY": 26,
    "srcWidth": 10,
    "srcHeight": 8,
@@ -2065,7 +2065,7 @@
   },
   "font.medium.152": {
    "sheet": "sheets/font.png",
-   "srcX": 775,
+   "srcX": 793,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -2074,7 +2074,7 @@
   },
   "font.medium.153": {
    "sheet": "sheets/font.png",
-   "srcX": 785,
+   "srcX": 803,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 6,
@@ -2083,7 +2083,7 @@
   },
   "font.medium.154": {
    "sheet": "sheets/font.png",
-   "srcX": 794,
+   "srcX": 812,
    "srcY": 26,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -2092,7 +2092,7 @@
   },
   "font.medium.155": {
    "sheet": "sheets/font.png",
-   "srcX": 800,
+   "srcX": 818,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -2101,7 +2101,7 @@
   },
   "font.medium.156": {
    "sheet": "sheets/font.png",
-   "srcX": 810,
+   "srcX": 828,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 4,
@@ -2110,7 +2110,7 @@
   },
   "font.medium.157": {
    "sheet": "sheets/font.png",
-   "srcX": 817,
+   "srcX": 835,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 4,
@@ -2119,7 +2119,7 @@
   },
   "font.medium.158": {
    "sheet": "sheets/font.png",
-   "srcX": 824,
+   "srcX": 842,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 7,
@@ -2128,7 +2128,7 @@
   },
   "font.medium.159": {
    "sheet": "sheets/font.png",
-   "srcX": 833,
+   "srcX": 851,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 8,
@@ -2137,7 +2137,7 @@
   },
   "font.medium.16": {
    "sheet": "sheets/font.png",
-   "srcX": 936,
+   "srcX": 947,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2146,7 +2146,7 @@
   },
   "font.medium.160": {
    "sheet": "sheets/font.png",
-   "srcX": 841,
+   "srcX": 859,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2155,7 +2155,7 @@
   },
   "font.medium.161": {
    "sheet": "sheets/font.png",
-   "srcX": 850,
+   "srcX": 868,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2164,43 +2164,43 @@
   },
   "font.medium.162": {
    "sheet": "sheets/font.png",
-   "srcX": 859,
+   "srcX": 877,
    "srcY": 26,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.163": {
    "sheet": "sheets/font.png",
-   "srcX": 869,
+   "srcX": 886,
    "srcY": 26,
-   "srcWidth": 10,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.164": {
    "sheet": "sheets/font.png",
-   "srcX": 880,
+   "srcX": 895,
    "srcY": 26,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.165": {
    "sheet": "sheets/font.png",
-   "srcX": 890,
+   "srcX": 904,
    "srcY": 26,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 12,
    "x": 0,
    "y": -3
   },
   "font.medium.166": {
    "sheet": "sheets/font.png",
-   "srcX": 900,
+   "srcX": 913,
    "srcY": 26,
    "srcWidth": 10,
    "srcHeight": 11,
@@ -2209,7 +2209,7 @@
   },
   "font.medium.167": {
    "sheet": "sheets/font.png",
-   "srcX": 911,
+   "srcX": 924,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2218,7 +2218,7 @@
   },
   "font.medium.168": {
    "sheet": "sheets/font.png",
-   "srcX": 920,
+   "srcX": 933,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2227,7 +2227,7 @@
   },
   "font.medium.169": {
    "sheet": "sheets/font.png",
-   "srcX": 929,
+   "srcX": 942,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2236,7 +2236,7 @@
   },
   "font.medium.17": {
    "sheet": "sheets/font.png",
-   "srcX": 944,
+   "srcX": 955,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -2245,25 +2245,25 @@
   },
   "font.medium.170": {
    "sheet": "sheets/font.png",
-   "srcX": 938,
+   "srcX": 951,
    "srcY": 26,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.171": {
    "sheet": "sheets/font.png",
-   "srcX": 948,
+   "srcX": 960,
    "srcY": 26,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.172": {
    "sheet": "sheets/font.png",
-   "srcX": 958,
+   "srcX": 969,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -2272,7 +2272,7 @@
   },
   "font.medium.173": {
    "sheet": "sheets/font.png",
-   "srcX": 965,
+   "srcX": 976,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -2281,25 +2281,25 @@
   },
   "font.medium.174": {
    "sheet": "sheets/font.png",
-   "srcX": 972,
+   "srcX": 983,
    "srcY": 26,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.175": {
    "sheet": "sheets/font.png",
-   "srcX": 980,
+   "srcX": 992,
    "srcY": 26,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.176": {
    "sheet": "sheets/font.png",
-   "srcX": 988,
+   "srcX": 1001,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2308,17 +2308,17 @@
   },
   "font.medium.177": {
    "sheet": "sheets/font.png",
-   "srcX": 997,
+   "srcX": 1010,
    "srcY": 26,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.178": {
    "sheet": "sheets/font.png",
-   "srcX": 1009,
-   "srcY": 26,
+   "srcX": 0,
+   "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
@@ -2326,7 +2326,7 @@
   },
   "font.medium.179": {
    "sheet": "sheets/font.png",
-   "srcX": 0,
+   "srcX": 9,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2335,7 +2335,7 @@
   },
   "font.medium.18": {
    "sheet": "sheets/font.png",
-   "srcX": 951,
+   "srcX": 962,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2344,34 +2344,34 @@
   },
   "font.medium.180": {
    "sheet": "sheets/font.png",
-   "srcX": 9,
+   "srcX": 18,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.181": {
    "sheet": "sheets/font.png",
-   "srcX": 19,
+   "srcX": 27,
    "srcY": 39,
-   "srcWidth": 10,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.182": {
    "sheet": "sheets/font.png",
-   "srcX": 30,
+   "srcX": 36,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.183": {
    "sheet": "sheets/font.png",
-   "srcX": 40,
+   "srcX": 45,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2380,7 +2380,7 @@
   },
   "font.medium.184": {
    "sheet": "sheets/font.png",
-   "srcX": 49,
+   "srcX": 54,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -2389,7 +2389,7 @@
   },
   "font.medium.185": {
    "sheet": "sheets/font.png",
-   "srcX": 58,
+   "srcX": 63,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2398,7 +2398,7 @@
   },
   "font.medium.186": {
    "sheet": "sheets/font.png",
-   "srcX": 67,
+   "srcX": 72,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2407,34 +2407,34 @@
   },
   "font.medium.187": {
    "sheet": "sheets/font.png",
-   "srcX": 76,
+   "srcX": 81,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.188": {
    "sheet": "sheets/font.png",
-   "srcX": 86,
+   "srcX": 90,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.189": {
    "sheet": "sheets/font.png",
-   "srcX": 96,
+   "srcX": 99,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 9,
    "x": 0,
    "y": 2
   },
   "font.medium.19": {
    "sheet": "sheets/font.png",
-   "srcX": 959,
+   "srcX": 970,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2443,7 +2443,7 @@
   },
   "font.medium.190": {
    "sheet": "sheets/font.png",
-   "srcX": 104,
+   "srcX": 108,
    "srcY": 39,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -2452,7 +2452,7 @@
   },
   "font.medium.191": {
    "sheet": "sheets/font.png",
-   "srcX": 111,
+   "srcX": 115,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2461,7 +2461,7 @@
   },
   "font.medium.192": {
    "sheet": "sheets/font.png",
-   "srcX": 120,
+   "srcX": 124,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2470,7 +2470,7 @@
   },
   "font.medium.193": {
    "sheet": "sheets/font.png",
-   "srcX": 128,
+   "srcX": 132,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2479,7 +2479,7 @@
   },
   "font.medium.194": {
    "sheet": "sheets/font.png",
-   "srcX": 136,
+   "srcX": 140,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -2488,16 +2488,16 @@
   },
   "font.medium.195": {
    "sheet": "sheets/font.png",
-   "srcX": 145,
+   "srcX": 149,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.196": {
    "sheet": "sheets/font.png",
-   "srcX": 155,
+   "srcX": 158,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2506,7 +2506,7 @@
   },
   "font.medium.197": {
    "sheet": "sheets/font.png",
-   "srcX": 164,
+   "srcX": 167,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2515,16 +2515,16 @@
   },
   "font.medium.198": {
    "sheet": "sheets/font.png",
-   "srcX": 173,
+   "srcX": 176,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 9,
    "x": 0,
    "y": 2
   },
   "font.medium.199": {
    "sheet": "sheets/font.png",
-   "srcX": 181,
+   "srcX": 185,
    "srcY": 39,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -2533,7 +2533,7 @@
   },
   "font.medium.2": {
    "sheet": "sheets/font.png",
-   "srcX": 826,
+   "srcX": 834,
    "srcY": 13,
    "srcWidth": 9,
    "srcHeight": 5,
@@ -2542,7 +2542,7 @@
   },
   "font.medium.20": {
    "sheet": "sheets/font.png",
-   "srcX": 967,
+   "srcX": 978,
    "srcY": 13,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2551,7 +2551,7 @@
   },
   "font.medium.200": {
    "sheet": "sheets/font.png",
-   "srcX": 188,
+   "srcX": 192,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2560,7 +2560,7 @@
   },
   "font.medium.201": {
    "sheet": "sheets/font.png",
-   "srcX": 196,
+   "srcX": 200,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2569,7 +2569,7 @@
   },
   "font.medium.202": {
    "sheet": "sheets/font.png",
-   "srcX": 204,
+   "srcX": 208,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -2578,7 +2578,7 @@
   },
   "font.medium.203": {
    "sheet": "sheets/font.png",
-   "srcX": 213,
+   "srcX": 217,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2587,7 +2587,7 @@
   },
   "font.medium.204": {
    "sheet": "sheets/font.png",
-   "srcX": 222,
+   "srcX": 226,
    "srcY": 39,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -2596,7 +2596,7 @@
   },
   "font.medium.205": {
    "sheet": "sheets/font.png",
-   "srcX": 228,
+   "srcX": 232,
    "srcY": 39,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -2605,25 +2605,25 @@
   },
   "font.medium.206": {
    "sheet": "sheets/font.png",
-   "srcX": 234,
+   "srcX": 238,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.207": {
    "sheet": "sheets/font.png",
-   "srcX": 242,
+   "srcX": 247,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 9,
    "x": 0,
    "y": 0
   },
   "font.medium.208": {
    "sheet": "sheets/font.png",
-   "srcX": 250,
+   "srcX": 256,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2632,16 +2632,16 @@
   },
   "font.medium.209": {
    "sheet": "sheets/font.png",
-   "srcX": 258,
+   "srcX": 264,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.21": {
    "sheet": "sheets/font.png",
-   "srcX": 976,
+   "srcX": 987,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2650,7 +2650,7 @@
   },
   "font.medium.210": {
    "sheet": "sheets/font.png",
-   "srcX": 268,
+   "srcX": 273,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2659,7 +2659,7 @@
   },
   "font.medium.211": {
    "sheet": "sheets/font.png",
-   "srcX": 276,
+   "srcX": 281,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2668,7 +2668,7 @@
   },
   "font.medium.212": {
    "sheet": "sheets/font.png",
-   "srcX": 284,
+   "srcX": 289,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -2677,16 +2677,16 @@
   },
   "font.medium.213": {
    "sheet": "sheets/font.png",
-   "srcX": 293,
+   "srcX": 298,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.214": {
    "sheet": "sheets/font.png",
-   "srcX": 303,
+   "srcX": 307,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2695,7 +2695,7 @@
   },
   "font.medium.215": {
    "sheet": "sheets/font.png",
-   "srcX": 312,
+   "srcX": 316,
    "srcY": 39,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -2704,7 +2704,7 @@
   },
   "font.medium.216": {
    "sheet": "sheets/font.png",
-   "srcX": 319,
+   "srcX": 323,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2713,7 +2713,7 @@
   },
   "font.medium.217": {
    "sheet": "sheets/font.png",
-   "srcX": 327,
+   "srcX": 331,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2722,7 +2722,7 @@
   },
   "font.medium.218": {
    "sheet": "sheets/font.png",
-   "srcX": 335,
+   "srcX": 339,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2731,7 +2731,7 @@
   },
   "font.medium.219": {
    "sheet": "sheets/font.png",
-   "srcX": 343,
+   "srcX": 347,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -2740,7 +2740,7 @@
   },
   "font.medium.22": {
    "sheet": "sheets/font.png",
-   "srcX": 984,
+   "srcX": 995,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2749,7 +2749,7 @@
   },
   "font.medium.220": {
    "sheet": "sheets/font.png",
-   "srcX": 352,
+   "srcX": 356,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2758,7 +2758,7 @@
   },
   "font.medium.221": {
    "sheet": "sheets/font.png",
-   "srcX": 361,
+   "srcX": 365,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2767,7 +2767,7 @@
   },
   "font.medium.222": {
    "sheet": "sheets/font.png",
-   "srcX": 369,
+   "srcX": 373,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -2776,7 +2776,7 @@
   },
   "font.medium.223": {
    "sheet": "sheets/font.png",
-   "srcX": 377,
+   "srcX": 381,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2785,7 +2785,7 @@
   },
   "font.medium.224": {
    "sheet": "sheets/font.png",
-   "srcX": 386,
+   "srcX": 390,
    "srcY": 39,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -2794,7 +2794,7 @@
   },
   "font.medium.225": {
    "sheet": "sheets/font.png",
-   "srcX": 396,
+   "srcX": 400,
    "srcY": 39,
    "srcWidth": 11,
    "srcHeight": 7,
@@ -2803,7 +2803,7 @@
   },
   "font.medium.226": {
    "sheet": "sheets/font.png",
-   "srcX": 408,
+   "srcX": 412,
    "srcY": 39,
    "srcWidth": 10,
    "srcHeight": 9,
@@ -2812,7 +2812,7 @@
   },
   "font.medium.227": {
    "sheet": "sheets/font.png",
-   "srcX": 419,
+   "srcX": 423,
    "srcY": 39,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -2821,7 +2821,7 @@
   },
   "font.medium.23": {
    "sheet": "sheets/font.png",
-   "srcX": 992,
+   "srcX": 1003,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2830,7 +2830,7 @@
   },
   "font.medium.24": {
    "sheet": "sheets/font.png",
-   "srcX": 1000,
+   "srcX": 1011,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2839,8 +2839,8 @@
   },
   "font.medium.25": {
    "sheet": "sheets/font.png",
-   "srcX": 1008,
-   "srcY": 13,
+   "srcX": 0,
+   "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
    "x": 0,
@@ -2848,8 +2848,8 @@
   },
   "font.medium.26": {
    "sheet": "sheets/font.png",
-   "srcX": 1016,
-   "srcY": 13,
+   "srcX": 8,
+   "srcY": 26,
    "srcWidth": 4,
    "srcHeight": 7,
    "x": 0,
@@ -2857,7 +2857,7 @@
   },
   "font.medium.27": {
    "sheet": "sheets/font.png",
-   "srcX": 0,
+   "srcX": 13,
    "srcY": 26,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -2866,16 +2866,16 @@
   },
   "font.medium.278": {
    "sheet": "sheets/font.png",
-   "srcX": 429,
+   "srcX": 433,
    "srcY": 39,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 9,
    "x": 0,
    "y": 0
   },
   "font.medium.279": {
    "sheet": "sheets/font.png",
-   "srcX": 441,
+   "srcX": 444,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -2884,7 +2884,7 @@
   },
   "font.medium.28": {
    "sheet": "sheets/font.png",
-   "srcX": 6,
+   "srcX": 19,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -2893,7 +2893,7 @@
   },
   "font.medium.280": {
    "sheet": "sheets/font.png",
-   "srcX": 450,
+   "srcX": 453,
    "srcY": 39,
    "srcWidth": 10,
    "srcHeight": 5,
@@ -2902,7 +2902,7 @@
   },
   "font.medium.281": {
    "sheet": "sheets/font.png",
-   "srcX": 461,
+   "srcX": 464,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -2911,7 +2911,7 @@
   },
   "font.medium.282": {
    "sheet": "sheets/font.png",
-   "srcX": 469,
+   "srcX": 472,
    "srcY": 39,
    "srcWidth": 9,
    "srcHeight": 11,
@@ -2920,7 +2920,7 @@
   },
   "font.medium.283": {
    "sheet": "sheets/font.png",
-   "srcX": 479,
+   "srcX": 482,
    "srcY": 39,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -2929,7 +2929,7 @@
   },
   "font.medium.284": {
    "sheet": "sheets/font.png",
-   "srcX": 486,
+   "srcX": 489,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2938,16 +2938,16 @@
   },
   "font.medium.285": {
    "sheet": "sheets/font.png",
-   "srcX": 495,
+   "srcX": 498,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 12,
    "x": 0,
    "y": -1
   },
   "font.medium.286": {
    "sheet": "sheets/font.png",
-   "srcX": 503,
+   "srcX": 507,
    "srcY": 39,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -2956,7 +2956,7 @@
   },
   "font.medium.287": {
    "sheet": "sheets/font.png",
-   "srcX": 508,
+   "srcX": 512,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -2965,7 +2965,7 @@
   },
   "font.medium.288": {
    "sheet": "sheets/font.png",
-   "srcX": 516,
+   "srcX": 520,
    "srcY": 39,
    "srcWidth": 4,
    "srcHeight": 3,
@@ -2974,7 +2974,7 @@
   },
   "font.medium.289": {
    "sheet": "sheets/font.png",
-   "srcX": 521,
+   "srcX": 525,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -2983,7 +2983,7 @@
   },
   "font.medium.29": {
    "sheet": "sheets/font.png",
-   "srcX": 13,
+   "srcX": 26,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 5,
@@ -2992,7 +2992,7 @@
   },
   "font.medium.290": {
    "sheet": "sheets/font.png",
-   "srcX": 530,
+   "srcX": 534,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -3001,7 +3001,7 @@
   },
   "font.medium.291": {
    "sheet": "sheets/font.png",
-   "srcX": 539,
+   "srcX": 543,
    "srcY": 39,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -3010,7 +3010,7 @@
   },
   "font.medium.292": {
    "sheet": "sheets/font.png",
-   "srcX": 546,
+   "srcX": 550,
    "srcY": 39,
    "srcWidth": 10,
    "srcHeight": 3,
@@ -3019,7 +3019,7 @@
   },
   "font.medium.293": {
    "sheet": "sheets/font.png",
-   "srcX": 557,
+   "srcX": 561,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -3028,34 +3028,34 @@
   },
   "font.medium.294": {
    "sheet": "sheets/font.png",
-   "srcX": 565,
+   "srcX": 569,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.295": {
    "sheet": "sheets/font.png",
-   "srcX": 575,
+   "srcX": 578,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.296": {
    "sheet": "sheets/font.png",
-   "srcX": 583,
+   "srcX": 587,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 10,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.297": {
    "sheet": "sheets/font.png",
-   "srcX": 593,
+   "srcX": 598,
    "srcY": 39,
    "srcWidth": 7,
    "srcHeight": 12,
@@ -3064,7 +3064,7 @@
   },
   "font.medium.298": {
    "sheet": "sheets/font.png",
-   "srcX": 601,
+   "srcX": 606,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -3073,7 +3073,7 @@
   },
   "font.medium.299": {
    "sheet": "sheets/font.png",
-   "srcX": 610,
+   "srcX": 615,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -3082,7 +3082,7 @@
   },
   "font.medium.3": {
    "sheet": "sheets/font.png",
-   "srcX": 836,
+   "srcX": 844,
    "srcY": 13,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -3091,7 +3091,7 @@
   },
   "font.medium.30": {
    "sheet": "sheets/font.png",
-   "srcX": 20,
+   "srcX": 33,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -3100,7 +3100,7 @@
   },
   "font.medium.300": {
    "sheet": "sheets/font.png",
-   "srcX": 619,
+   "srcX": 624,
    "srcY": 39,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -3109,7 +3109,7 @@
   },
   "font.medium.301": {
    "sheet": "sheets/font.png",
-   "srcX": 629,
+   "srcX": 634,
    "srcY": 39,
    "srcWidth": 11,
    "srcHeight": 7,
@@ -3118,7 +3118,7 @@
   },
   "font.medium.302": {
    "sheet": "sheets/font.png",
-   "srcX": 641,
+   "srcX": 646,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -3127,7 +3127,7 @@
   },
   "font.medium.303": {
    "sheet": "sheets/font.png",
-   "srcX": 650,
+   "srcX": 655,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -3136,16 +3136,16 @@
   },
   "font.medium.304": {
    "sheet": "sheets/font.png",
-   "srcX": 659,
+   "srcX": 664,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.305": {
    "sheet": "sheets/font.png",
-   "srcX": 669,
+   "srcX": 673,
    "srcY": 39,
    "srcWidth": 11,
    "srcHeight": 9,
@@ -3154,16 +3154,16 @@
   },
   "font.medium.306": {
    "sheet": "sheets/font.png",
-   "srcX": 681,
+   "srcX": 685,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.307": {
    "sheet": "sheets/font.png",
-   "srcX": 691,
+   "srcX": 694,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -3172,16 +3172,16 @@
   },
   "font.medium.308": {
    "sheet": "sheets/font.png",
-   "srcX": 700,
+   "srcX": 703,
    "srcY": 39,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.309": {
    "sheet": "sheets/font.png",
-   "srcX": 712,
+   "srcX": 714,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -3190,7 +3190,7 @@
   },
   "font.medium.31": {
    "sheet": "sheets/font.png",
-   "srcX": 27,
+   "srcX": 40,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3199,34 +3199,34 @@
   },
   "font.medium.310": {
    "sheet": "sheets/font.png",
-   "srcX": 721,
-   "srcY": 39,
-   "srcWidth": 10,
-   "srcHeight": 11,
-   "x": 0,
-   "y": -2
-  },
-  "font.medium.311": {
-   "sheet": "sheets/font.png",
-   "srcX": 732,
-   "srcY": 39,
-   "srcWidth": 7,
-   "srcHeight": 10,
-   "x": 0,
-   "y": -1
-  },
-  "font.medium.312": {
-   "sheet": "sheets/font.png",
-   "srcX": 740,
+   "srcX": 723,
    "srcY": 39,
    "srcWidth": 9,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
+  "font.medium.311": {
+   "sheet": "sheets/font.png",
+   "srcX": 733,
+   "srcY": 39,
+   "srcWidth": 8,
+   "srcHeight": 10,
+   "x": 0,
+   "y": -1
+  },
+  "font.medium.312": {
+   "sheet": "sheets/font.png",
+   "srcX": 742,
+   "srcY": 39,
+   "srcWidth": 8,
+   "srcHeight": 11,
+   "x": 0,
+   "y": -2
+  },
   "font.medium.313": {
    "sheet": "sheets/font.png",
-   "srcX": 750,
+   "srcX": 751,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -3235,9 +3235,9 @@
   },
   "font.medium.314": {
    "sheet": "sheets/font.png",
-   "srcX": 759,
+   "srcX": 760,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
@@ -3246,16 +3246,16 @@
    "sheet": "sheets/font.png",
    "srcX": 769,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 10,
    "srcHeight": 9,
    "x": 0,
    "y": 0
   },
   "font.medium.316": {
    "sheet": "sheets/font.png",
-   "srcX": 779,
+   "srcX": 780,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 12,
    "x": 0,
    "y": -3
@@ -3273,23 +3273,23 @@
    "sheet": "sheets/font.png",
    "srcX": 798,
    "srcY": 39,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.319": {
    "sheet": "sheets/font.png",
-   "srcX": 810,
+   "srcX": 809,
    "srcY": 39,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.32": {
    "sheet": "sheets/font.png",
-   "srcX": 35,
+   "srcX": 48,
    "srcY": 26,
    "srcWidth": 10,
    "srcHeight": 9,
@@ -3298,16 +3298,16 @@
   },
   "font.medium.320": {
    "sheet": "sheets/font.png",
-   "srcX": 822,
+   "srcX": 820,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 10,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.321": {
    "sheet": "sheets/font.png",
-   "srcX": 832,
+   "srcX": 831,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 12,
@@ -3316,16 +3316,16 @@
   },
   "font.medium.322": {
    "sheet": "sheets/font.png",
-   "srcX": 841,
+   "srcX": 840,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.323": {
    "sheet": "sheets/font.png",
-   "srcX": 851,
+   "srcX": 849,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -3334,7 +3334,7 @@
   },
   "font.medium.324": {
    "sheet": "sheets/font.png",
-   "srcX": 860,
+   "srcX": 858,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3343,34 +3343,34 @@
   },
   "font.medium.325": {
    "sheet": "sheets/font.png",
-   "srcX": 869,
+   "srcX": 867,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.326": {
    "sheet": "sheets/font.png",
-   "srcX": 879,
+   "srcX": 876,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.327": {
    "sheet": "sheets/font.png",
-   "srcX": 887,
+   "srcX": 885,
    "srcY": 39,
-   "srcWidth": 10,
+   "srcWidth": 9,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.328": {
    "sheet": "sheets/font.png",
-   "srcX": 898,
+   "srcX": 895,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 12,
@@ -3379,16 +3379,16 @@
   },
   "font.medium.329": {
    "sheet": "sheets/font.png",
-   "srcX": 907,
+   "srcX": 904,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.33": {
    "sheet": "sheets/font.png",
-   "srcX": 46,
+   "srcX": 59,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3397,7 +3397,7 @@
   },
   "font.medium.330": {
    "sheet": "sheets/font.png",
-   "srcX": 917,
+   "srcX": 913,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -3406,7 +3406,7 @@
   },
   "font.medium.331": {
    "sheet": "sheets/font.png",
-   "srcX": 926,
+   "srcX": 922,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -3415,25 +3415,25 @@
   },
   "font.medium.332": {
    "sheet": "sheets/font.png",
-   "srcX": 935,
+   "srcX": 931,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 12,
    "x": 0,
    "y": -1
   },
   "font.medium.333": {
    "sheet": "sheets/font.png",
-   "srcX": 943,
+   "srcX": 940,
    "srcY": 39,
-   "srcWidth": 9,
+   "srcWidth": 8,
    "srcHeight": 11,
    "x": 0,
    "y": -2
   },
   "font.medium.334": {
    "sheet": "sheets/font.png",
-   "srcX": 953,
+   "srcX": 949,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 10,
@@ -3442,7 +3442,7 @@
   },
   "font.medium.335": {
    "sheet": "sheets/font.png",
-   "srcX": 962,
+   "srcX": 958,
    "srcY": 39,
    "srcWidth": 8,
    "srcHeight": 11,
@@ -3451,16 +3451,16 @@
   },
   "font.medium.336": {
    "sheet": "sheets/font.png",
-   "srcX": 971,
+   "srcX": 967,
    "srcY": 39,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 10,
    "x": 0,
    "y": -1
   },
   "font.medium.337": {
    "sheet": "sheets/font.png",
-   "srcX": 979,
+   "srcX": 976,
    "srcY": 39,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -3469,7 +3469,7 @@
   },
   "font.medium.338": {
    "sheet": "sheets/font.png",
-   "srcX": 986,
+   "srcX": 983,
    "srcY": 39,
    "srcWidth": 4,
    "srcHeight": 11,
@@ -3478,7 +3478,7 @@
   },
   "font.medium.339": {
    "sheet": "sheets/font.png",
-   "srcX": 991,
+   "srcX": 988,
    "srcY": 39,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -3487,7 +3487,7 @@
   },
   "font.medium.34": {
    "sheet": "sheets/font.png",
-   "srcX": 55,
+   "srcX": 68,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3496,7 +3496,7 @@
   },
   "font.medium.340": {
    "sheet": "sheets/font.png",
-   "srcX": 998,
+   "srcX": 995,
    "srcY": 39,
    "srcWidth": 9,
    "srcHeight": 4,
@@ -3505,7 +3505,7 @@
   },
   "font.medium.341": {
    "sheet": "sheets/font.png",
-   "srcX": 1008,
+   "srcX": 1005,
    "srcY": 39,
    "srcWidth": 10,
    "srcHeight": 7,
@@ -3514,7 +3514,7 @@
   },
   "font.medium.35": {
    "sheet": "sheets/font.png",
-   "srcX": 64,
+   "srcX": 77,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3523,7 +3523,7 @@
   },
   "font.medium.36": {
    "sheet": "sheets/font.png",
-   "srcX": 73,
+   "srcX": 86,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3532,7 +3532,7 @@
   },
   "font.medium.37": {
    "sheet": "sheets/font.png",
-   "srcX": 82,
+   "srcX": 95,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3541,7 +3541,7 @@
   },
   "font.medium.38": {
    "sheet": "sheets/font.png",
-   "srcX": 91,
+   "srcX": 104,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3550,7 +3550,7 @@
   },
   "font.medium.39": {
    "sheet": "sheets/font.png",
-   "srcX": 100,
+   "srcX": 113,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -3559,7 +3559,7 @@
   },
   "font.medium.4": {
    "sheet": "sheets/font.png",
-   "srcX": 846,
+   "srcX": 854,
    "srcY": 13,
    "srcWidth": 10,
    "srcHeight": 9,
@@ -3568,7 +3568,7 @@
   },
   "font.medium.40": {
    "sheet": "sheets/font.png",
-   "srcX": 110,
+   "srcX": 123,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3577,7 +3577,7 @@
   },
   "font.medium.41": {
    "sheet": "sheets/font.png",
-   "srcX": 119,
+   "srcX": 132,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -3586,7 +3586,7 @@
   },
   "font.medium.42": {
    "sheet": "sheets/font.png",
-   "srcX": 126,
+   "srcX": 139,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3595,7 +3595,7 @@
   },
   "font.medium.43": {
    "sheet": "sheets/font.png",
-   "srcX": 134,
+   "srcX": 147,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -3604,7 +3604,7 @@
   },
   "font.medium.44": {
    "sheet": "sheets/font.png",
-   "srcX": 144,
+   "srcX": 157,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3613,16 +3613,16 @@
   },
   "font.medium.45": {
    "sheet": "sheets/font.png",
-   "srcX": 152,
+   "srcX": 165,
    "srcY": 26,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 9,
    "x": 0,
    "y": 0
   },
   "font.medium.46": {
    "sheet": "sheets/font.png",
-   "srcX": 164,
+   "srcX": 176,
    "srcY": 26,
    "srcWidth": 10,
    "srcHeight": 9,
@@ -3631,7 +3631,7 @@
   },
   "font.medium.47": {
    "sheet": "sheets/font.png",
-   "srcX": 175,
+   "srcX": 187,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3640,7 +3640,7 @@
   },
   "font.medium.48": {
    "sheet": "sheets/font.png",
-   "srcX": 184,
+   "srcX": 196,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3649,7 +3649,7 @@
   },
   "font.medium.49": {
    "sheet": "sheets/font.png",
-   "srcX": 193,
+   "srcX": 205,
    "srcY": 26,
    "srcWidth": 10,
    "srcHeight": 9,
@@ -3658,7 +3658,7 @@
   },
   "font.medium.5": {
    "sheet": "sheets/font.png",
-   "srcX": 857,
+   "srcX": 865,
    "srcY": 13,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -3667,7 +3667,7 @@
   },
   "font.medium.50": {
    "sheet": "sheets/font.png",
-   "srcX": 204,
+   "srcX": 216,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -3676,7 +3676,7 @@
   },
   "font.medium.51": {
    "sheet": "sheets/font.png",
-   "srcX": 214,
+   "srcX": 226,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3685,7 +3685,7 @@
   },
   "font.medium.52": {
    "sheet": "sheets/font.png",
-   "srcX": 223,
+   "srcX": 235,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3694,7 +3694,7 @@
   },
   "font.medium.53": {
    "sheet": "sheets/font.png",
-   "srcX": 232,
+   "srcX": 244,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3703,7 +3703,7 @@
   },
   "font.medium.54": {
    "sheet": "sheets/font.png",
-   "srcX": 241,
+   "srcX": 253,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -3712,16 +3712,16 @@
   },
   "font.medium.55": {
    "sheet": "sheets/font.png",
-   "srcX": 251,
+   "srcX": 263,
    "srcY": 26,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 9,
    "x": 0,
    "y": 0
   },
   "font.medium.56": {
    "sheet": "sheets/font.png",
-   "srcX": 263,
+   "srcX": 274,
    "srcY": 26,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -3730,16 +3730,16 @@
   },
   "font.medium.57": {
    "sheet": "sheets/font.png",
-   "srcX": 273,
+   "srcX": 284,
    "srcY": 26,
-   "srcWidth": 9,
+   "srcWidth": 10,
    "srcHeight": 9,
    "x": 0,
    "y": 0
   },
   "font.medium.58": {
    "sheet": "sheets/font.png",
-   "srcX": 283,
+   "srcX": 295,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3748,7 +3748,7 @@
   },
   "font.medium.59": {
    "sheet": "sheets/font.png",
-   "srcX": 292,
+   "srcX": 304,
    "srcY": 26,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -3757,7 +3757,7 @@
   },
   "font.medium.6": {
    "sheet": "sheets/font.png",
-   "srcX": 867,
+   "srcX": 875,
    "srcY": 13,
    "srcWidth": 10,
    "srcHeight": 9,
@@ -3766,7 +3766,7 @@
   },
   "font.medium.60": {
    "sheet": "sheets/font.png",
-   "srcX": 298,
+   "srcX": 310,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -3775,7 +3775,7 @@
   },
   "font.medium.61": {
    "sheet": "sheets/font.png",
-   "srcX": 305,
+   "srcX": 317,
    "srcY": 26,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -3784,16 +3784,16 @@
   },
   "font.medium.62": {
    "sheet": "sheets/font.png",
-   "srcX": 311,
+   "srcX": 323,
    "srcY": 26,
-   "srcWidth": 7,
+   "srcWidth": 8,
    "srcHeight": 4,
    "x": 0,
    "y": 0
   },
   "font.medium.63": {
    "sheet": "sheets/font.png",
-   "srcX": 319,
+   "srcX": 332,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 3,
@@ -3802,7 +3802,7 @@
   },
   "font.medium.64": {
    "sheet": "sheets/font.png",
-   "srcX": 327,
+   "srcX": 340,
    "srcY": 26,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -3811,7 +3811,7 @@
   },
   "font.medium.65": {
    "sheet": "sheets/font.png",
-   "srcX": 333,
+   "srcX": 346,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -3820,7 +3820,7 @@
   },
   "font.medium.66": {
    "sheet": "sheets/font.png",
-   "srcX": 341,
+   "srcX": 354,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3829,7 +3829,7 @@
   },
   "font.medium.67": {
    "sheet": "sheets/font.png",
-   "srcX": 349,
+   "srcX": 362,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -3838,7 +3838,7 @@
   },
   "font.medium.68": {
    "sheet": "sheets/font.png",
-   "srcX": 356,
+   "srcX": 369,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3847,7 +3847,7 @@
   },
   "font.medium.69": {
    "sheet": "sheets/font.png",
-   "srcX": 364,
+   "srcX": 377,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -3856,7 +3856,7 @@
   },
   "font.medium.7": {
    "sheet": "sheets/font.png",
-   "srcX": 878,
+   "srcX": 886,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -3865,7 +3865,7 @@
   },
   "font.medium.70": {
    "sheet": "sheets/font.png",
-   "srcX": 372,
+   "srcX": 385,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -3874,7 +3874,7 @@
   },
   "font.medium.71": {
    "sheet": "sheets/font.png",
-   "srcX": 379,
+   "srcX": 392,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3883,7 +3883,7 @@
   },
   "font.medium.72": {
    "sheet": "sheets/font.png",
-   "srcX": 387,
+   "srcX": 400,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3892,7 +3892,7 @@
   },
   "font.medium.73": {
    "sheet": "sheets/font.png",
-   "srcX": 395,
+   "srcX": 408,
    "srcY": 26,
    "srcWidth": 4,
    "srcHeight": 9,
@@ -3901,7 +3901,7 @@
   },
   "font.medium.74": {
    "sheet": "sheets/font.png",
-   "srcX": 400,
+   "srcX": 413,
    "srcY": 26,
    "srcWidth": 5,
    "srcHeight": 11,
@@ -3910,7 +3910,7 @@
   },
   "font.medium.75": {
    "sheet": "sheets/font.png",
-   "srcX": 406,
+   "srcX": 419,
    "srcY": 26,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -3919,7 +3919,7 @@
   },
   "font.medium.76": {
    "sheet": "sheets/font.png",
-   "srcX": 415,
+   "srcX": 428,
    "srcY": 26,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -3928,16 +3928,16 @@
   },
   "font.medium.77": {
    "sheet": "sheets/font.png",
-   "srcX": 421,
+   "srcX": 434,
    "srcY": 26,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 7,
    "x": 0,
    "y": 2
   },
   "font.medium.78": {
    "sheet": "sheets/font.png",
-   "srcX": 433,
+   "srcX": 445,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -3946,7 +3946,7 @@
   },
   "font.medium.79": {
    "sheet": "sheets/font.png",
-   "srcX": 441,
+   "srcX": 453,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -3955,7 +3955,7 @@
   },
   "font.medium.8": {
    "sheet": "sheets/font.png",
-   "srcX": 884,
+   "srcX": 892,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -3964,7 +3964,7 @@
   },
   "font.medium.80": {
    "sheet": "sheets/font.png",
-   "srcX": 449,
+   "srcX": 461,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3973,7 +3973,7 @@
   },
   "font.medium.81": {
    "sheet": "sheets/font.png",
-   "srcX": 457,
+   "srcX": 469,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -3982,7 +3982,7 @@
   },
   "font.medium.82": {
    "sheet": "sheets/font.png",
-   "srcX": 465,
+   "srcX": 477,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -3991,7 +3991,7 @@
   },
   "font.medium.83": {
    "sheet": "sheets/font.png",
-   "srcX": 473,
+   "srcX": 485,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4000,7 +4000,7 @@
   },
   "font.medium.84": {
    "sheet": "sheets/font.png",
-   "srcX": 481,
+   "srcX": 493,
    "srcY": 26,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -4009,7 +4009,7 @@
   },
   "font.medium.85": {
    "sheet": "sheets/font.png",
-   "srcX": 488,
+   "srcX": 500,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4018,34 +4018,34 @@
   },
   "font.medium.86": {
    "sheet": "sheets/font.png",
-   "srcX": 496,
+   "srcX": 508,
    "srcY": 26,
-   "srcWidth": 7,
+   "srcWidth": 9,
    "srcHeight": 7,
    "x": 0,
    "y": 2
   },
   "font.medium.87": {
    "sheet": "sheets/font.png",
-   "srcX": 504,
+   "srcX": 518,
    "srcY": 26,
-   "srcWidth": 11,
+   "srcWidth": 10,
    "srcHeight": 7,
    "x": 0,
    "y": 2
   },
   "font.medium.88": {
    "sheet": "sheets/font.png",
-   "srcX": 516,
+   "srcX": 529,
    "srcY": 26,
-   "srcWidth": 7,
+   "srcWidth": 9,
    "srcHeight": 7,
    "x": 0,
    "y": 2
   },
   "font.medium.89": {
    "sheet": "sheets/font.png",
-   "srcX": 524,
+   "srcX": 539,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4054,7 +4054,7 @@
   },
   "font.medium.9": {
    "sheet": "sheets/font.png",
-   "srcX": 890,
+   "srcX": 898,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -4063,7 +4063,7 @@
   },
   "font.medium.90": {
    "sheet": "sheets/font.png",
-   "srcX": 532,
+   "srcX": 547,
    "srcY": 26,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4101,14 +4101,14 @@
    "sheet": "sheets/font.png",
    "srcX": 70,
    "srcY": 0,
-   "srcWidth": 5,
-   "srcHeight": 5,
+   "srcWidth": 7,
+   "srcHeight": 7,
    "x": 0,
-   "y": 3
+   "y": 2
   },
   "font.small.12": {
    "sheet": "sheets/font.png",
-   "srcX": 76,
+   "srcX": 78,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 4,
@@ -4117,7 +4117,7 @@
   },
   "font.small.127": {
    "sheet": "sheets/font.png",
-   "srcX": 617,
+   "srcX": 623,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4126,7 +4126,7 @@
   },
   "font.small.128": {
    "sheet": "sheets/font.png",
-   "srcX": 625,
+   "srcX": 631,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4135,7 +4135,7 @@
   },
   "font.small.129": {
    "sheet": "sheets/font.png",
-   "srcX": 633,
+   "srcX": 639,
    "srcY": 0,
    "srcWidth": 3,
    "srcHeight": 9,
@@ -4144,7 +4144,7 @@
   },
   "font.small.13": {
    "sheet": "sheets/font.png",
-   "srcX": 81,
+   "srcX": 83,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 3,
@@ -4153,7 +4153,7 @@
   },
   "font.small.130": {
    "sheet": "sheets/font.png",
-   "srcX": 637,
+   "srcX": 643,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4162,7 +4162,7 @@
   },
   "font.small.131": {
    "sheet": "sheets/font.png",
-   "srcX": 645,
+   "srcX": 651,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4171,7 +4171,7 @@
   },
   "font.small.132": {
    "sheet": "sheets/font.png",
-   "srcX": 653,
+   "srcX": 659,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4180,7 +4180,7 @@
   },
   "font.small.133": {
    "sheet": "sheets/font.png",
-   "srcX": 661,
+   "srcX": 667,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4189,7 +4189,7 @@
   },
   "font.small.134": {
    "sheet": "sheets/font.png",
-   "srcX": 669,
+   "srcX": 675,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4198,7 +4198,7 @@
   },
   "font.small.135": {
    "sheet": "sheets/font.png",
-   "srcX": 677,
+   "srcX": 683,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4207,7 +4207,7 @@
   },
   "font.small.136": {
    "sheet": "sheets/font.png",
-   "srcX": 685,
+   "srcX": 691,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 3,
@@ -4216,7 +4216,7 @@
   },
   "font.small.137": {
    "sheet": "sheets/font.png",
-   "srcX": 691,
+   "srcX": 697,
    "srcY": 0,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -4225,7 +4225,7 @@
   },
   "font.small.138": {
    "sheet": "sheets/font.png",
-   "srcX": 701,
+   "srcX": 707,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4234,7 +4234,7 @@
   },
   "font.small.139": {
    "sheet": "sheets/font.png",
-   "srcX": 709,
+   "srcX": 715,
    "srcY": 0,
    "srcWidth": 8,
    "srcHeight": 7,
@@ -4243,7 +4243,7 @@
   },
   "font.small.14": {
    "sheet": "sheets/font.png",
-   "srcX": 87,
+   "srcX": 89,
    "srcY": 0,
    "srcWidth": 3,
    "srcHeight": 3,
@@ -4252,7 +4252,7 @@
   },
   "font.small.140": {
    "sheet": "sheets/font.png",
-   "srcX": 718,
+   "srcX": 724,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4261,7 +4261,7 @@
   },
   "font.small.141": {
    "sheet": "sheets/font.png",
-   "srcX": 726,
+   "srcX": 732,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4270,7 +4270,7 @@
   },
   "font.small.142": {
    "sheet": "sheets/font.png",
-   "srcX": 734,
+   "srcX": 740,
    "srcY": 0,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -4279,7 +4279,7 @@
   },
   "font.small.143": {
    "sheet": "sheets/font.png",
-   "srcX": 744,
+   "srcX": 750,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4288,7 +4288,7 @@
   },
   "font.small.144": {
    "sheet": "sheets/font.png",
-   "srcX": 752,
+   "srcX": 758,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -4297,7 +4297,7 @@
   },
   "font.small.145": {
    "sheet": "sheets/font.png",
-   "srcX": 758,
+   "srcX": 764,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4306,7 +4306,7 @@
   },
   "font.small.146": {
    "sheet": "sheets/font.png",
-   "srcX": 766,
+   "srcX": 772,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -4315,7 +4315,7 @@
   },
   "font.small.147": {
    "sheet": "sheets/font.png",
-   "srcX": 772,
+   "srcX": 778,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -4324,7 +4324,7 @@
   },
   "font.small.148": {
    "sheet": "sheets/font.png",
-   "srcX": 778,
+   "srcX": 784,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 5,
@@ -4333,7 +4333,7 @@
   },
   "font.small.149": {
    "sheet": "sheets/font.png",
-   "srcX": 786,
+   "srcX": 792,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4342,7 +4342,7 @@
   },
   "font.small.15": {
    "sheet": "sheets/font.png",
-   "srcX": 91,
+   "srcX": 93,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -4351,7 +4351,7 @@
   },
   "font.small.150": {
    "sheet": "sheets/font.png",
-   "srcX": 794,
+   "srcX": 800,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -4360,7 +4360,7 @@
   },
   "font.small.151": {
    "sheet": "sheets/font.png",
-   "srcX": 802,
+   "srcX": 808,
    "srcY": 0,
    "srcWidth": 9,
    "srcHeight": 8,
@@ -4369,7 +4369,7 @@
   },
   "font.small.152": {
    "sheet": "sheets/font.png",
-   "srcX": 812,
+   "srcX": 818,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4378,7 +4378,7 @@
   },
   "font.small.153": {
    "sheet": "sheets/font.png",
-   "srcX": 820,
+   "srcX": 826,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 6,
@@ -4387,7 +4387,7 @@
   },
   "font.small.154": {
    "sheet": "sheets/font.png",
-   "srcX": 827,
+   "srcX": 833,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 4,
@@ -4396,7 +4396,7 @@
   },
   "font.small.155": {
    "sheet": "sheets/font.png",
-   "srcX": 832,
+   "srcX": 838,
    "srcY": 0,
    "srcWidth": 8,
    "srcHeight": 7,
@@ -4405,7 +4405,7 @@
   },
   "font.small.156": {
    "sheet": "sheets/font.png",
-   "srcX": 841,
+   "srcX": 847,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -4414,7 +4414,7 @@
   },
   "font.small.157": {
    "sheet": "sheets/font.png",
-   "srcX": 847,
+   "srcX": 853,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -4423,7 +4423,7 @@
   },
   "font.small.158": {
    "sheet": "sheets/font.png",
-   "srcX": 853,
+   "srcX": 859,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -4432,7 +4432,7 @@
   },
   "font.small.159": {
    "sheet": "sheets/font.png",
-   "srcX": 861,
+   "srcX": 867,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -4441,7 +4441,7 @@
   },
   "font.small.16": {
    "sheet": "sheets/font.png",
-   "srcX": 97,
+   "srcX": 99,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4450,7 +4450,7 @@
   },
   "font.small.160": {
    "sheet": "sheets/font.png",
-   "srcX": 868,
+   "srcX": 874,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4459,7 +4459,7 @@
   },
   "font.small.161": {
    "sheet": "sheets/font.png",
-   "srcX": 876,
+   "srcX": 882,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4468,7 +4468,7 @@
   },
   "font.small.162": {
    "sheet": "sheets/font.png",
-   "srcX": 884,
+   "srcX": 890,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4477,7 +4477,7 @@
   },
   "font.small.163": {
    "sheet": "sheets/font.png",
-   "srcX": 892,
+   "srcX": 898,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4486,7 +4486,7 @@
   },
   "font.small.164": {
    "sheet": "sheets/font.png",
-   "srcX": 900,
+   "srcX": 906,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -4495,7 +4495,7 @@
   },
   "font.small.165": {
    "sheet": "sheets/font.png",
-   "srcX": 908,
+   "srcX": 914,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 12,
@@ -4504,7 +4504,7 @@
   },
   "font.small.166": {
    "sheet": "sheets/font.png",
-   "srcX": 916,
+   "srcX": 922,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4513,7 +4513,7 @@
   },
   "font.small.167": {
    "sheet": "sheets/font.png",
-   "srcX": 924,
+   "srcX": 930,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4522,7 +4522,7 @@
   },
   "font.small.168": {
    "sheet": "sheets/font.png",
-   "srcX": 932,
+   "srcX": 938,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4531,7 +4531,7 @@
   },
   "font.small.169": {
    "sheet": "sheets/font.png",
-   "srcX": 940,
+   "srcX": 946,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4540,7 +4540,7 @@
   },
   "font.small.17": {
    "sheet": "sheets/font.png",
-   "srcX": 104,
+   "srcX": 106,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -4549,7 +4549,7 @@
   },
   "font.small.170": {
    "sheet": "sheets/font.png",
-   "srcX": 948,
+   "srcX": 954,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4558,7 +4558,7 @@
   },
   "font.small.171": {
    "sheet": "sheets/font.png",
-   "srcX": 956,
+   "srcX": 962,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -4567,7 +4567,7 @@
   },
   "font.small.172": {
    "sheet": "sheets/font.png",
-   "srcX": 964,
+   "srcX": 970,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 11,
@@ -4576,7 +4576,7 @@
   },
   "font.small.173": {
    "sheet": "sheets/font.png",
-   "srcX": 970,
+   "srcX": 976,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 11,
@@ -4585,7 +4585,7 @@
   },
   "font.small.174": {
    "sheet": "sheets/font.png",
-   "srcX": 976,
+   "srcX": 982,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 11,
@@ -4594,7 +4594,7 @@
   },
   "font.small.175": {
    "sheet": "sheets/font.png",
-   "srcX": 982,
+   "srcX": 988,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -4603,7 +4603,7 @@
   },
   "font.small.176": {
    "sheet": "sheets/font.png",
-   "srcX": 988,
+   "srcX": 994,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4612,7 +4612,7 @@
   },
   "font.small.177": {
    "sheet": "sheets/font.png",
-   "srcX": 996,
+   "srcX": 1002,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4621,7 +4621,7 @@
   },
   "font.small.178": {
    "sheet": "sheets/font.png",
-   "srcX": 1004,
+   "srcX": 1010,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4630,8 +4630,8 @@
   },
   "font.small.179": {
    "sheet": "sheets/font.png",
-   "srcX": 1012,
-   "srcY": 0,
+   "srcX": 0,
+   "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
    "x": 0,
@@ -4639,7 +4639,7 @@
   },
   "font.small.18": {
    "sheet": "sheets/font.png",
-   "srcX": 110,
+   "srcX": 112,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4648,7 +4648,7 @@
   },
   "font.small.180": {
    "sheet": "sheets/font.png",
-   "srcX": 0,
+   "srcX": 8,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4657,7 +4657,7 @@
   },
   "font.small.181": {
    "sheet": "sheets/font.png",
-   "srcX": 8,
+   "srcX": 16,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4666,7 +4666,7 @@
   },
   "font.small.182": {
    "sheet": "sheets/font.png",
-   "srcX": 16,
+   "srcX": 24,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -4675,7 +4675,7 @@
   },
   "font.small.183": {
    "sheet": "sheets/font.png",
-   "srcX": 24,
+   "srcX": 32,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4684,7 +4684,7 @@
   },
   "font.small.184": {
    "sheet": "sheets/font.png",
-   "srcX": 32,
+   "srcX": 40,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -4693,7 +4693,7 @@
   },
   "font.small.185": {
    "sheet": "sheets/font.png",
-   "srcX": 40,
+   "srcX": 48,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4702,7 +4702,7 @@
   },
   "font.small.186": {
    "sheet": "sheets/font.png",
-   "srcX": 48,
+   "srcX": 56,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4711,7 +4711,7 @@
   },
   "font.small.187": {
    "sheet": "sheets/font.png",
-   "srcX": 56,
+   "srcX": 64,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -4720,7 +4720,7 @@
   },
   "font.small.188": {
    "sheet": "sheets/font.png",
-   "srcX": 64,
+   "srcX": 72,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -4729,7 +4729,7 @@
   },
   "font.small.189": {
    "sheet": "sheets/font.png",
-   "srcX": 72,
+   "srcX": 80,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4738,7 +4738,7 @@
   },
   "font.small.19": {
    "sheet": "sheets/font.png",
-   "srcX": 117,
+   "srcX": 119,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4747,7 +4747,7 @@
   },
   "font.small.190": {
    "sheet": "sheets/font.png",
-   "srcX": 79,
+   "srcX": 87,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -4756,7 +4756,7 @@
   },
   "font.small.191": {
    "sheet": "sheets/font.png",
-   "srcX": 85,
+   "srcX": 93,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4765,7 +4765,7 @@
   },
   "font.small.192": {
    "sheet": "sheets/font.png",
-   "srcX": 92,
+   "srcX": 100,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4774,7 +4774,7 @@
   },
   "font.small.193": {
    "sheet": "sheets/font.png",
-   "srcX": 99,
+   "srcX": 107,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4783,7 +4783,7 @@
   },
   "font.small.194": {
    "sheet": "sheets/font.png",
-   "srcX": 106,
+   "srcX": 114,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4792,7 +4792,7 @@
   },
   "font.small.195": {
    "sheet": "sheets/font.png",
-   "srcX": 113,
+   "srcX": 121,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4801,7 +4801,7 @@
   },
   "font.small.196": {
    "sheet": "sheets/font.png",
-   "srcX": 120,
+   "srcX": 128,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4810,7 +4810,7 @@
   },
   "font.small.197": {
    "sheet": "sheets/font.png",
-   "srcX": 127,
+   "srcX": 135,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -4819,7 +4819,7 @@
   },
   "font.small.198": {
    "sheet": "sheets/font.png",
-   "srcX": 134,
+   "srcX": 142,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4828,7 +4828,7 @@
   },
   "font.small.199": {
    "sheet": "sheets/font.png",
-   "srcX": 141,
+   "srcX": 149,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -4846,7 +4846,7 @@
   },
   "font.small.20": {
    "sheet": "sheets/font.png",
-   "srcX": 124,
+   "srcX": 126,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4855,7 +4855,7 @@
   },
   "font.small.200": {
    "sheet": "sheets/font.png",
-   "srcX": 147,
+   "srcX": 155,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4864,7 +4864,7 @@
   },
   "font.small.201": {
    "sheet": "sheets/font.png",
-   "srcX": 154,
+   "srcX": 162,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4873,7 +4873,7 @@
   },
   "font.small.202": {
    "sheet": "sheets/font.png",
-   "srcX": 161,
+   "srcX": 169,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4882,7 +4882,7 @@
   },
   "font.small.203": {
    "sheet": "sheets/font.png",
-   "srcX": 168,
+   "srcX": 176,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4891,7 +4891,7 @@
   },
   "font.small.204": {
    "sheet": "sheets/font.png",
-   "srcX": 175,
+   "srcX": 183,
    "srcY": 13,
    "srcWidth": 4,
    "srcHeight": 10,
@@ -4900,7 +4900,7 @@
   },
   "font.small.205": {
    "sheet": "sheets/font.png",
-   "srcX": 180,
+   "srcX": 188,
    "srcY": 13,
    "srcWidth": 4,
    "srcHeight": 10,
@@ -4909,7 +4909,7 @@
   },
   "font.small.206": {
    "sheet": "sheets/font.png",
-   "srcX": 185,
+   "srcX": 193,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -4918,7 +4918,7 @@
   },
   "font.small.207": {
    "sheet": "sheets/font.png",
-   "srcX": 191,
+   "srcX": 199,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -4927,7 +4927,7 @@
   },
   "font.small.208": {
    "sheet": "sheets/font.png",
-   "srcX": 197,
+   "srcX": 205,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4936,7 +4936,7 @@
   },
   "font.small.209": {
    "sheet": "sheets/font.png",
-   "srcX": 204,
+   "srcX": 212,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4945,7 +4945,7 @@
   },
   "font.small.21": {
    "sheet": "sheets/font.png",
-   "srcX": 131,
+   "srcX": 133,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4954,7 +4954,7 @@
   },
   "font.small.210": {
    "sheet": "sheets/font.png",
-   "srcX": 211,
+   "srcX": 219,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4963,7 +4963,7 @@
   },
   "font.small.211": {
    "sheet": "sheets/font.png",
-   "srcX": 218,
+   "srcX": 226,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4972,7 +4972,7 @@
   },
   "font.small.212": {
    "sheet": "sheets/font.png",
-   "srcX": 225,
+   "srcX": 233,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4981,7 +4981,7 @@
   },
   "font.small.213": {
    "sheet": "sheets/font.png",
-   "srcX": 232,
+   "srcX": 240,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -4990,7 +4990,7 @@
   },
   "font.small.214": {
    "sheet": "sheets/font.png",
-   "srcX": 239,
+   "srcX": 247,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -4999,7 +4999,7 @@
   },
   "font.small.215": {
    "sheet": "sheets/font.png",
-   "srcX": 246,
+   "srcX": 254,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -5008,7 +5008,7 @@
   },
   "font.small.216": {
    "sheet": "sheets/font.png",
-   "srcX": 252,
+   "srcX": 260,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5017,7 +5017,7 @@
   },
   "font.small.217": {
    "sheet": "sheets/font.png",
-   "srcX": 259,
+   "srcX": 267,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5026,7 +5026,7 @@
   },
   "font.small.218": {
    "sheet": "sheets/font.png",
-   "srcX": 266,
+   "srcX": 274,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5035,7 +5035,7 @@
   },
   "font.small.219": {
    "sheet": "sheets/font.png",
-   "srcX": 273,
+   "srcX": 281,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5044,7 +5044,7 @@
   },
   "font.small.22": {
    "sheet": "sheets/font.png",
-   "srcX": 138,
+   "srcX": 140,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5053,7 +5053,7 @@
   },
   "font.small.220": {
    "sheet": "sheets/font.png",
-   "srcX": 280,
+   "srcX": 288,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5062,7 +5062,7 @@
   },
   "font.small.221": {
    "sheet": "sheets/font.png",
-   "srcX": 287,
+   "srcX": 295,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5071,7 +5071,7 @@
   },
   "font.small.222": {
    "sheet": "sheets/font.png",
-   "srcX": 294,
+   "srcX": 302,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5080,7 +5080,7 @@
   },
   "font.small.223": {
    "sheet": "sheets/font.png",
-   "srcX": 301,
+   "srcX": 309,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -5089,7 +5089,7 @@
   },
   "font.small.224": {
    "sheet": "sheets/font.png",
-   "srcX": 308,
+   "srcX": 316,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5098,7 +5098,7 @@
   },
   "font.small.225": {
    "sheet": "sheets/font.png",
-   "srcX": 316,
+   "srcX": 324,
    "srcY": 13,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -5107,7 +5107,7 @@
   },
   "font.small.226": {
    "sheet": "sheets/font.png",
-   "srcX": 326,
+   "srcX": 334,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5116,7 +5116,7 @@
   },
   "font.small.227": {
    "sheet": "sheets/font.png",
-   "srcX": 334,
+   "srcX": 342,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -5125,7 +5125,7 @@
   },
   "font.small.23": {
    "sheet": "sheets/font.png",
-   "srcX": 145,
+   "srcX": 147,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5134,7 +5134,7 @@
   },
   "font.small.24": {
    "sheet": "sheets/font.png",
-   "srcX": 152,
+   "srcX": 154,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5143,7 +5143,7 @@
   },
   "font.small.25": {
    "sheet": "sheets/font.png",
-   "srcX": 159,
+   "srcX": 161,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5152,7 +5152,7 @@
   },
   "font.small.26": {
    "sheet": "sheets/font.png",
-   "srcX": 166,
+   "srcX": 168,
    "srcY": 0,
    "srcWidth": 3,
    "srcHeight": 7,
@@ -5161,7 +5161,7 @@
   },
   "font.small.27": {
    "sheet": "sheets/font.png",
-   "srcX": 170,
+   "srcX": 172,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 8,
@@ -5170,7 +5170,7 @@
   },
   "font.small.278": {
    "sheet": "sheets/font.png",
-   "srcX": 341,
+   "srcX": 349,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5179,7 +5179,7 @@
   },
   "font.small.279": {
    "sheet": "sheets/font.png",
-   "srcX": 349,
+   "srcX": 357,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5188,7 +5188,7 @@
   },
   "font.small.28": {
    "sheet": "sheets/font.png",
-   "srcX": 175,
+   "srcX": 177,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -5197,7 +5197,7 @@
   },
   "font.small.280": {
    "sheet": "sheets/font.png",
-   "srcX": 357,
+   "srcX": 365,
    "srcY": 13,
    "srcWidth": 8,
    "srcHeight": 5,
@@ -5206,7 +5206,7 @@
   },
   "font.small.281": {
    "sheet": "sheets/font.png",
-   "srcX": 366,
+   "srcX": 374,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -5215,7 +5215,7 @@
   },
   "font.small.282": {
    "sheet": "sheets/font.png",
-   "srcX": 373,
+   "srcX": 381,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5224,7 +5224,7 @@
   },
   "font.small.283": {
    "sheet": "sheets/font.png",
-   "srcX": 381,
+   "srcX": 389,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -5233,7 +5233,7 @@
   },
   "font.small.284": {
    "sheet": "sheets/font.png",
-   "srcX": 387,
+   "srcX": 395,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5242,7 +5242,7 @@
   },
   "font.small.285": {
    "sheet": "sheets/font.png",
-   "srcX": 395,
+   "srcX": 403,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 12,
@@ -5251,7 +5251,7 @@
   },
   "font.small.286": {
    "sheet": "sheets/font.png",
-   "srcX": 402,
+   "srcX": 410,
    "srcY": 13,
    "srcWidth": 3,
    "srcHeight": 7,
@@ -5260,7 +5260,7 @@
   },
   "font.small.287": {
    "sheet": "sheets/font.png",
-   "srcX": 406,
+   "srcX": 414,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5269,7 +5269,7 @@
   },
   "font.small.288": {
    "sheet": "sheets/font.png",
-   "srcX": 413,
+   "srcX": 421,
    "srcY": 13,
    "srcWidth": 3,
    "srcHeight": 3,
@@ -5278,7 +5278,7 @@
   },
   "font.small.289": {
    "sheet": "sheets/font.png",
-   "srcX": 417,
+   "srcX": 425,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5287,7 +5287,7 @@
   },
   "font.small.29": {
    "sheet": "sheets/font.png",
-   "srcX": 181,
+   "srcX": 183,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -5296,7 +5296,7 @@
   },
   "font.small.290": {
    "sheet": "sheets/font.png",
-   "srcX": 425,
+   "srcX": 433,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5305,7 +5305,7 @@
   },
   "font.small.291": {
    "sheet": "sheets/font.png",
-   "srcX": 433,
+   "srcX": 441,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -5314,7 +5314,7 @@
   },
   "font.small.292": {
    "sheet": "sheets/font.png",
-   "srcX": 439,
+   "srcX": 447,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 3,
@@ -5323,7 +5323,7 @@
   },
   "font.small.293": {
    "sheet": "sheets/font.png",
-   "srcX": 447,
+   "srcX": 455,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -5332,7 +5332,7 @@
   },
   "font.small.294": {
    "sheet": "sheets/font.png",
-   "srcX": 454,
+   "srcX": 462,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5341,7 +5341,7 @@
   },
   "font.small.295": {
    "sheet": "sheets/font.png",
-   "srcX": 462,
+   "srcX": 470,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -5350,7 +5350,7 @@
   },
   "font.small.296": {
    "sheet": "sheets/font.png",
-   "srcX": 468,
+   "srcX": 476,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5359,7 +5359,7 @@
   },
   "font.small.297": {
    "sheet": "sheets/font.png",
-   "srcX": 476,
+   "srcX": 484,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 12,
@@ -5368,7 +5368,7 @@
   },
   "font.small.298": {
    "sheet": "sheets/font.png",
-   "srcX": 483,
+   "srcX": 491,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5377,7 +5377,7 @@
   },
   "font.small.299": {
    "sheet": "sheets/font.png",
-   "srcX": 491,
+   "srcX": 499,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -5395,7 +5395,7 @@
   },
   "font.small.30": {
    "sheet": "sheets/font.png",
-   "srcX": 187,
+   "srcX": 189,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -5404,7 +5404,7 @@
   },
   "font.small.300": {
    "sheet": "sheets/font.png",
-   "srcX": 499,
+   "srcX": 507,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5413,7 +5413,7 @@
   },
   "font.small.301": {
    "sheet": "sheets/font.png",
-   "srcX": 507,
+   "srcX": 515,
    "srcY": 13,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -5422,7 +5422,7 @@
   },
   "font.small.302": {
    "sheet": "sheets/font.png",
-   "srcX": 517,
+   "srcX": 525,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5431,7 +5431,7 @@
   },
   "font.small.303": {
    "sheet": "sheets/font.png",
-   "srcX": 525,
+   "srcX": 533,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -5440,7 +5440,7 @@
   },
   "font.small.304": {
    "sheet": "sheets/font.png",
-   "srcX": 533,
+   "srcX": 541,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5449,7 +5449,7 @@
   },
   "font.small.305": {
    "sheet": "sheets/font.png",
-   "srcX": 541,
+   "srcX": 549,
    "srcY": 13,
    "srcWidth": 9,
    "srcHeight": 9,
@@ -5458,7 +5458,7 @@
   },
   "font.small.306": {
    "sheet": "sheets/font.png",
-   "srcX": 551,
+   "srcX": 559,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5467,7 +5467,7 @@
   },
   "font.small.307": {
    "sheet": "sheets/font.png",
-   "srcX": 559,
+   "srcX": 567,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5476,7 +5476,7 @@
   },
   "font.small.308": {
    "sheet": "sheets/font.png",
-   "srcX": 566,
+   "srcX": 574,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5485,7 +5485,7 @@
   },
   "font.small.309": {
    "sheet": "sheets/font.png",
-   "srcX": 574,
+   "srcX": 582,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5494,7 +5494,7 @@
   },
   "font.small.31": {
    "sheet": "sheets/font.png",
-   "srcX": 193,
+   "srcX": 195,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5503,7 +5503,7 @@
   },
   "font.small.310": {
    "sheet": "sheets/font.png",
-   "srcX": 581,
+   "srcX": 589,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5512,7 +5512,7 @@
   },
   "font.small.311": {
    "sheet": "sheets/font.png",
-   "srcX": 589,
+   "srcX": 597,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -5521,7 +5521,7 @@
   },
   "font.small.312": {
    "sheet": "sheets/font.png",
-   "srcX": 595,
+   "srcX": 603,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5530,7 +5530,7 @@
   },
   "font.small.313": {
    "sheet": "sheets/font.png",
-   "srcX": 603,
+   "srcX": 611,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5539,7 +5539,7 @@
   },
   "font.small.314": {
    "sheet": "sheets/font.png",
-   "srcX": 610,
+   "srcX": 618,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5548,7 +5548,7 @@
   },
   "font.small.315": {
    "sheet": "sheets/font.png",
-   "srcX": 618,
+   "srcX": 626,
    "srcY": 13,
    "srcWidth": 8,
    "srcHeight": 9,
@@ -5557,7 +5557,7 @@
   },
   "font.small.316": {
    "sheet": "sheets/font.png",
-   "srcX": 627,
+   "srcX": 635,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 12,
@@ -5566,7 +5566,7 @@
   },
   "font.small.317": {
    "sheet": "sheets/font.png",
-   "srcX": 635,
+   "srcX": 643,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -5575,7 +5575,7 @@
   },
   "font.small.318": {
    "sheet": "sheets/font.png",
-   "srcX": 642,
+   "srcX": 650,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5584,7 +5584,7 @@
   },
   "font.small.319": {
    "sheet": "sheets/font.png",
-   "srcX": 650,
+   "srcX": 658,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 10,
@@ -5593,7 +5593,7 @@
   },
   "font.small.32": {
    "sheet": "sheets/font.png",
-   "srcX": 200,
+   "srcX": 202,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5602,7 +5602,7 @@
   },
   "font.small.320": {
    "sheet": "sheets/font.png",
-   "srcX": 658,
+   "srcX": 666,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5611,7 +5611,7 @@
   },
   "font.small.321": {
    "sheet": "sheets/font.png",
-   "srcX": 666,
+   "srcX": 674,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 12,
@@ -5620,7 +5620,7 @@
   },
   "font.small.322": {
    "sheet": "sheets/font.png",
-   "srcX": 673,
+   "srcX": 681,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5629,7 +5629,7 @@
   },
   "font.small.323": {
    "sheet": "sheets/font.png",
-   "srcX": 681,
+   "srcX": 689,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5638,7 +5638,7 @@
   },
   "font.small.324": {
    "sheet": "sheets/font.png",
-   "srcX": 688,
+   "srcX": 696,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5647,7 +5647,7 @@
   },
   "font.small.325": {
    "sheet": "sheets/font.png",
-   "srcX": 696,
+   "srcX": 704,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5656,7 +5656,7 @@
   },
   "font.small.326": {
    "sheet": "sheets/font.png",
-   "srcX": 704,
+   "srcX": 712,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -5665,7 +5665,7 @@
   },
   "font.small.327": {
    "sheet": "sheets/font.png",
-   "srcX": 710,
+   "srcX": 718,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5674,7 +5674,7 @@
   },
   "font.small.328": {
    "sheet": "sheets/font.png",
-   "srcX": 718,
+   "srcX": 726,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 12,
@@ -5683,7 +5683,7 @@
   },
   "font.small.329": {
    "sheet": "sheets/font.png",
-   "srcX": 725,
+   "srcX": 733,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5692,7 +5692,7 @@
   },
   "font.small.33": {
    "sheet": "sheets/font.png",
-   "srcX": 208,
+   "srcX": 210,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5701,7 +5701,7 @@
   },
   "font.small.330": {
    "sheet": "sheets/font.png",
-   "srcX": 733,
+   "srcX": 741,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -5710,7 +5710,7 @@
   },
   "font.small.331": {
    "sheet": "sheets/font.png",
-   "srcX": 740,
+   "srcX": 748,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 11,
@@ -5719,7 +5719,7 @@
   },
   "font.small.332": {
    "sheet": "sheets/font.png",
-   "srcX": 747,
+   "srcX": 755,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 12,
@@ -5728,7 +5728,7 @@
   },
   "font.small.333": {
    "sheet": "sheets/font.png",
-   "srcX": 753,
+   "srcX": 761,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5737,7 +5737,7 @@
   },
   "font.small.334": {
    "sheet": "sheets/font.png",
-   "srcX": 761,
+   "srcX": 769,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5746,7 +5746,7 @@
   },
   "font.small.335": {
    "sheet": "sheets/font.png",
-   "srcX": 768,
+   "srcX": 776,
    "srcY": 13,
    "srcWidth": 7,
    "srcHeight": 11,
@@ -5755,7 +5755,7 @@
   },
   "font.small.336": {
    "sheet": "sheets/font.png",
-   "srcX": 776,
+   "srcX": 784,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 10,
@@ -5764,7 +5764,7 @@
   },
   "font.small.337": {
    "sheet": "sheets/font.png",
-   "srcX": 783,
+   "srcX": 791,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -5773,7 +5773,7 @@
   },
   "font.small.338": {
    "sheet": "sheets/font.png",
-   "srcX": 789,
+   "srcX": 797,
    "srcY": 13,
    "srcWidth": 3,
    "srcHeight": 11,
@@ -5782,7 +5782,7 @@
   },
   "font.small.339": {
    "sheet": "sheets/font.png",
-   "srcX": 793,
+   "srcX": 801,
    "srcY": 13,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -5791,7 +5791,7 @@
   },
   "font.small.34": {
    "sheet": "sheets/font.png",
-   "srcX": 216,
+   "srcX": 218,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5800,7 +5800,7 @@
   },
   "font.small.340": {
    "sheet": "sheets/font.png",
-   "srcX": 799,
+   "srcX": 807,
    "srcY": 13,
    "srcWidth": 6,
    "srcHeight": 4,
@@ -5809,7 +5809,7 @@
   },
   "font.small.341": {
    "sheet": "sheets/font.png",
-   "srcX": 806,
+   "srcX": 814,
    "srcY": 13,
    "srcWidth": 9,
    "srcHeight": 7,
@@ -5818,7 +5818,7 @@
   },
   "font.small.35": {
    "sheet": "sheets/font.png",
-   "srcX": 224,
+   "srcX": 226,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5827,7 +5827,7 @@
   },
   "font.small.36": {
    "sheet": "sheets/font.png",
-   "srcX": 232,
+   "srcX": 234,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5836,7 +5836,7 @@
   },
   "font.small.37": {
    "sheet": "sheets/font.png",
-   "srcX": 240,
+   "srcX": 242,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5845,7 +5845,7 @@
   },
   "font.small.38": {
    "sheet": "sheets/font.png",
-   "srcX": 248,
+   "srcX": 250,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5854,7 +5854,7 @@
   },
   "font.small.39": {
    "sheet": "sheets/font.png",
-   "srcX": 256,
+   "srcX": 258,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5872,7 +5872,7 @@
   },
   "font.small.40": {
    "sheet": "sheets/font.png",
-   "srcX": 264,
+   "srcX": 266,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5881,7 +5881,7 @@
   },
   "font.small.41": {
    "sheet": "sheets/font.png",
-   "srcX": 272,
+   "srcX": 274,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -5890,7 +5890,7 @@
   },
   "font.small.42": {
    "sheet": "sheets/font.png",
-   "srcX": 278,
+   "srcX": 280,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5899,7 +5899,7 @@
   },
   "font.small.43": {
    "sheet": "sheets/font.png",
-   "srcX": 285,
+   "srcX": 287,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5908,7 +5908,7 @@
   },
   "font.small.44": {
    "sheet": "sheets/font.png",
-   "srcX": 293,
+   "srcX": 295,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -5917,7 +5917,7 @@
   },
   "font.small.45": {
    "sheet": "sheets/font.png",
-   "srcX": 300,
+   "srcX": 302,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5926,7 +5926,7 @@
   },
   "font.small.46": {
    "sheet": "sheets/font.png",
-   "srcX": 308,
+   "srcX": 310,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5935,7 +5935,7 @@
   },
   "font.small.47": {
    "sheet": "sheets/font.png",
-   "srcX": 316,
+   "srcX": 318,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5944,7 +5944,7 @@
   },
   "font.small.48": {
    "sheet": "sheets/font.png",
-   "srcX": 324,
+   "srcX": 326,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5953,7 +5953,7 @@
   },
   "font.small.49": {
    "sheet": "sheets/font.png",
-   "srcX": 332,
+   "srcX": 334,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5971,7 +5971,7 @@
   },
   "font.small.50": {
    "sheet": "sheets/font.png",
-   "srcX": 340,
+   "srcX": 342,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5980,7 +5980,7 @@
   },
   "font.small.51": {
    "sheet": "sheets/font.png",
-   "srcX": 348,
+   "srcX": 350,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5989,7 +5989,7 @@
   },
   "font.small.52": {
    "sheet": "sheets/font.png",
-   "srcX": 356,
+   "srcX": 358,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -5998,7 +5998,7 @@
   },
   "font.small.53": {
    "sheet": "sheets/font.png",
-   "srcX": 364,
+   "srcX": 366,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -6007,7 +6007,7 @@
   },
   "font.small.54": {
    "sheet": "sheets/font.png",
-   "srcX": 372,
+   "srcX": 374,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -6016,7 +6016,7 @@
   },
   "font.small.55": {
    "sheet": "sheets/font.png",
-   "srcX": 380,
+   "srcX": 382,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -6025,7 +6025,7 @@
   },
   "font.small.56": {
    "sheet": "sheets/font.png",
-   "srcX": 388,
+   "srcX": 390,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -6034,7 +6034,7 @@
   },
   "font.small.57": {
    "sheet": "sheets/font.png",
-   "srcX": 396,
+   "srcX": 398,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -6043,7 +6043,7 @@
   },
   "font.small.58": {
    "sheet": "sheets/font.png",
-   "srcX": 404,
+   "srcX": 406,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -6052,7 +6052,7 @@
   },
   "font.small.59": {
    "sheet": "sheets/font.png",
-   "srcX": 412,
+   "srcX": 414,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 9,
@@ -6070,7 +6070,7 @@
   },
   "font.small.60": {
    "sheet": "sheets/font.png",
-   "srcX": 417,
+   "srcX": 419,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6079,7 +6079,7 @@
   },
   "font.small.61": {
    "sheet": "sheets/font.png",
-   "srcX": 423,
+   "srcX": 425,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 9,
@@ -6088,7 +6088,7 @@
   },
   "font.small.62": {
    "sheet": "sheets/font.png",
-   "srcX": 428,
+   "srcX": 430,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -6097,7 +6097,7 @@
   },
   "font.small.63": {
    "sheet": "sheets/font.png",
-   "srcX": 434,
+   "srcX": 436,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 3,
@@ -6106,7 +6106,7 @@
   },
   "font.small.64": {
    "sheet": "sheets/font.png",
-   "srcX": 441,
+   "srcX": 443,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 5,
@@ -6115,7 +6115,7 @@
   },
   "font.small.65": {
    "sheet": "sheets/font.png",
-   "srcX": 446,
+   "srcX": 448,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6124,7 +6124,7 @@
   },
   "font.small.66": {
    "sheet": "sheets/font.png",
-   "srcX": 453,
+   "srcX": 455,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6133,7 +6133,7 @@
   },
   "font.small.67": {
    "sheet": "sheets/font.png",
-   "srcX": 460,
+   "srcX": 462,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6142,7 +6142,7 @@
   },
   "font.small.68": {
    "sheet": "sheets/font.png",
-   "srcX": 466,
+   "srcX": 468,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6151,7 +6151,7 @@
   },
   "font.small.69": {
    "sheet": "sheets/font.png",
-   "srcX": 473,
+   "srcX": 475,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6169,7 +6169,7 @@
   },
   "font.small.70": {
    "sheet": "sheets/font.png",
-   "srcX": 480,
+   "srcX": 482,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6178,7 +6178,7 @@
   },
   "font.small.71": {
    "sheet": "sheets/font.png",
-   "srcX": 486,
+   "srcX": 488,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6187,7 +6187,7 @@
   },
   "font.small.72": {
    "sheet": "sheets/font.png",
-   "srcX": 493,
+   "srcX": 495,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6196,7 +6196,7 @@
   },
   "font.small.73": {
    "sheet": "sheets/font.png",
-   "srcX": 500,
+   "srcX": 502,
    "srcY": 0,
    "srcWidth": 3,
    "srcHeight": 9,
@@ -6205,7 +6205,7 @@
   },
   "font.small.74": {
    "sheet": "sheets/font.png",
-   "srcX": 504,
+   "srcX": 506,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 11,
@@ -6214,7 +6214,7 @@
   },
   "font.small.75": {
    "sheet": "sheets/font.png",
-   "srcX": 509,
+   "srcX": 511,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6223,7 +6223,7 @@
   },
   "font.small.76": {
    "sheet": "sheets/font.png",
-   "srcX": 516,
+   "srcX": 518,
    "srcY": 0,
    "srcWidth": 4,
    "srcHeight": 9,
@@ -6232,7 +6232,7 @@
   },
   "font.small.77": {
    "sheet": "sheets/font.png",
-   "srcX": 521,
+   "srcX": 523,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6241,7 +6241,7 @@
   },
   "font.small.78": {
    "sheet": "sheets/font.png",
-   "srcX": 529,
+   "srcX": 531,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6250,7 +6250,7 @@
   },
   "font.small.79": {
    "sheet": "sheets/font.png",
-   "srcX": 536,
+   "srcX": 538,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6268,7 +6268,7 @@
   },
   "font.small.80": {
    "sheet": "sheets/font.png",
-   "srcX": 543,
+   "srcX": 545,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6277,7 +6277,7 @@
   },
   "font.small.81": {
    "sheet": "sheets/font.png",
-   "srcX": 550,
+   "srcX": 552,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6286,7 +6286,7 @@
   },
   "font.small.82": {
    "sheet": "sheets/font.png",
-   "srcX": 557,
+   "srcX": 559,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6295,7 +6295,7 @@
   },
   "font.small.83": {
    "sheet": "sheets/font.png",
-   "srcX": 563,
+   "srcX": 565,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6304,7 +6304,7 @@
   },
   "font.small.84": {
    "sheet": "sheets/font.png",
-   "srcX": 570,
+   "srcX": 572,
    "srcY": 0,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -6313,7 +6313,7 @@
   },
   "font.small.85": {
    "sheet": "sheets/font.png",
-   "srcX": 576,
+   "srcX": 578,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6322,16 +6322,16 @@
   },
   "font.small.86": {
    "sheet": "sheets/font.png",
-   "srcX": 583,
+   "srcX": 585,
    "srcY": 0,
-   "srcWidth": 5,
+   "srcWidth": 7,
    "srcHeight": 7,
    "x": 0,
    "y": 2
   },
   "font.small.87": {
    "sheet": "sheets/font.png",
-   "srcX": 589,
+   "srcX": 593,
    "srcY": 0,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6340,16 +6340,16 @@
   },
   "font.small.88": {
    "sheet": "sheets/font.png",
-   "srcX": 597,
+   "srcX": 601,
    "srcY": 0,
-   "srcWidth": 5,
+   "srcWidth": 7,
    "srcHeight": 7,
    "x": 0,
    "y": 2
   },
   "font.small.89": {
    "sheet": "sheets/font.png",
-   "srcX": 603,
+   "srcX": 609,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6367,7 +6367,7 @@
   },
   "font.small.90": {
    "sheet": "sheets/font.png",
-   "srcX": 610,
+   "srcX": 616,
    "srcY": 0,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6376,7 +6376,7 @@
   },
   "font.tiny.0": {
    "sheet": "sheets/font.png",
-   "srcX": 1019,
+   "srcX": 1016,
    "srcY": 39,
    "srcWidth": 3,
    "srcHeight": 1,
@@ -6385,8 +6385,8 @@
   },
   "font.tiny.1": {
    "sheet": "sheets/font.png",
-   "srcX": 0,
-   "srcY": 52,
+   "srcX": 1020,
+   "srcY": 39,
    "srcWidth": 3,
    "srcHeight": 7,
    "x": 0,
@@ -6394,7 +6394,7 @@
   },
   "font.tiny.10": {
    "sheet": "sheets/font.png",
-   "srcX": 50,
+   "srcX": 46,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -6403,7 +6403,7 @@
   },
   "font.tiny.11": {
    "sheet": "sheets/font.png",
-   "srcX": 56,
+   "srcX": 52,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -6412,7 +6412,7 @@
   },
   "font.tiny.12": {
    "sheet": "sheets/font.png",
-   "srcX": 62,
+   "srcX": 58,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 4,
@@ -6421,7 +6421,7 @@
   },
   "font.tiny.127": {
    "sheet": "sheets/font.png",
-   "srcX": 532,
+   "srcX": 528,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6430,7 +6430,7 @@
   },
   "font.tiny.128": {
    "sheet": "sheets/font.png",
-   "srcX": 538,
+   "srcX": 534,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6439,7 +6439,7 @@
   },
   "font.tiny.129": {
    "sheet": "sheets/font.png",
-   "srcX": 546,
+   "srcX": 542,
    "srcY": 52,
    "srcWidth": 3,
    "srcHeight": 7,
@@ -6448,7 +6448,7 @@
   },
   "font.tiny.13": {
    "sheet": "sheets/font.png",
-   "srcX": 67,
+   "srcX": 63,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 3,
@@ -6457,7 +6457,7 @@
   },
   "font.tiny.130": {
    "sheet": "sheets/font.png",
-   "srcX": 550,
+   "srcX": 546,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6466,7 +6466,7 @@
   },
   "font.tiny.131": {
    "sheet": "sheets/font.png",
-   "srcX": 556,
+   "srcX": 552,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6475,7 +6475,7 @@
   },
   "font.tiny.132": {
    "sheet": "sheets/font.png",
-   "srcX": 563,
+   "srcX": 559,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -6484,7 +6484,7 @@
   },
   "font.tiny.133": {
    "sheet": "sheets/font.png",
-   "srcX": 569,
+   "srcX": 565,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6493,7 +6493,7 @@
   },
   "font.tiny.134": {
    "sheet": "sheets/font.png",
-   "srcX": 575,
+   "srcX": 571,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6502,7 +6502,7 @@
   },
   "font.tiny.135": {
    "sheet": "sheets/font.png",
-   "srcX": 581,
+   "srcX": 577,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6511,7 +6511,7 @@
   },
   "font.tiny.136": {
    "sheet": "sheets/font.png",
-   "srcX": 588,
+   "srcX": 584,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 3,
@@ -6520,7 +6520,7 @@
   },
   "font.tiny.137": {
    "sheet": "sheets/font.png",
-   "srcX": 594,
+   "srcX": 590,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6529,7 +6529,7 @@
   },
   "font.tiny.138": {
    "sheet": "sheets/font.png",
-   "srcX": 602,
+   "srcX": 598,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6538,7 +6538,7 @@
   },
   "font.tiny.139": {
    "sheet": "sheets/font.png",
-   "srcX": 610,
+   "srcX": 606,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 5,
@@ -6547,7 +6547,7 @@
   },
   "font.tiny.14": {
    "sheet": "sheets/font.png",
-   "srcX": 73,
+   "srcX": 69,
    "srcY": 52,
    "srcWidth": 3,
    "srcHeight": 3,
@@ -6556,7 +6556,7 @@
   },
   "font.tiny.140": {
    "sheet": "sheets/font.png",
-   "srcX": 617,
+   "srcX": 613,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 6,
@@ -6565,7 +6565,7 @@
   },
   "font.tiny.141": {
    "sheet": "sheets/font.png",
-   "srcX": 624,
+   "srcX": 620,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -6574,7 +6574,7 @@
   },
   "font.tiny.142": {
    "sheet": "sheets/font.png",
-   "srcX": 630,
+   "srcX": 626,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6583,7 +6583,7 @@
   },
   "font.tiny.143": {
    "sheet": "sheets/font.png",
-   "srcX": 638,
+   "srcX": 634,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6592,7 +6592,7 @@
   },
   "font.tiny.144": {
    "sheet": "sheets/font.png",
-   "srcX": 644,
+   "srcX": 640,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -6601,7 +6601,7 @@
   },
   "font.tiny.145": {
    "sheet": "sheets/font.png",
-   "srcX": 650,
+   "srcX": 646,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6610,7 +6610,7 @@
   },
   "font.tiny.146": {
    "sheet": "sheets/font.png",
-   "srcX": 656,
+   "srcX": 652,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 6,
@@ -6619,7 +6619,7 @@
   },
   "font.tiny.147": {
    "sheet": "sheets/font.png",
-   "srcX": 661,
+   "srcX": 657,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 6,
@@ -6628,7 +6628,7 @@
   },
   "font.tiny.148": {
    "sheet": "sheets/font.png",
-   "srcX": 666,
+   "srcX": 662,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 4,
@@ -6637,7 +6637,7 @@
   },
   "font.tiny.149": {
    "sheet": "sheets/font.png",
-   "srcX": 673,
+   "srcX": 669,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -6646,7 +6646,7 @@
   },
   "font.tiny.15": {
    "sheet": "sheets/font.png",
-   "srcX": 77,
+   "srcX": 73,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6655,7 +6655,7 @@
   },
   "font.tiny.150": {
    "sheet": "sheets/font.png",
-   "srcX": 680,
+   "srcX": 676,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6664,7 +6664,7 @@
   },
   "font.tiny.151": {
    "sheet": "sheets/font.png",
-   "srcX": 688,
+   "srcX": 684,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6673,7 +6673,7 @@
   },
   "font.tiny.152": {
    "sheet": "sheets/font.png",
-   "srcX": 696,
+   "srcX": 692,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -6682,7 +6682,7 @@
   },
   "font.tiny.153": {
    "sheet": "sheets/font.png",
-   "srcX": 704,
+   "srcX": 700,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 5,
@@ -6691,7 +6691,7 @@
   },
   "font.tiny.154": {
    "sheet": "sheets/font.png",
-   "srcX": 711,
+   "srcX": 707,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 4,
@@ -6700,7 +6700,7 @@
   },
   "font.tiny.155": {
    "sheet": "sheets/font.png",
-   "srcX": 716,
+   "srcX": 712,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 5,
@@ -6709,7 +6709,7 @@
   },
   "font.tiny.156": {
    "sheet": "sheets/font.png",
-   "srcX": 723,
+   "srcX": 719,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -6718,7 +6718,7 @@
   },
   "font.tiny.157": {
    "sheet": "sheets/font.png",
-   "srcX": 729,
+   "srcX": 725,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -6727,7 +6727,7 @@
   },
   "font.tiny.158": {
    "sheet": "sheets/font.png",
-   "srcX": 735,
+   "srcX": 731,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6736,7 +6736,7 @@
   },
   "font.tiny.159": {
    "sheet": "sheets/font.png",
-   "srcX": 741,
+   "srcX": 737,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6745,7 +6745,7 @@
   },
   "font.tiny.16": {
    "sheet": "sheets/font.png",
-   "srcX": 83,
+   "srcX": 79,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6754,7 +6754,7 @@
   },
   "font.tiny.160": {
    "sheet": "sheets/font.png",
-   "srcX": 747,
+   "srcX": 743,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6763,7 +6763,7 @@
   },
   "font.tiny.161": {
    "sheet": "sheets/font.png",
-   "srcX": 753,
+   "srcX": 749,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6772,7 +6772,7 @@
   },
   "font.tiny.162": {
    "sheet": "sheets/font.png",
-   "srcX": 759,
+   "srcX": 755,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6781,7 +6781,7 @@
   },
   "font.tiny.163": {
    "sheet": "sheets/font.png",
-   "srcX": 765,
+   "srcX": 761,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6790,7 +6790,7 @@
   },
   "font.tiny.164": {
    "sheet": "sheets/font.png",
-   "srcX": 771,
+   "srcX": 767,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -6799,7 +6799,7 @@
   },
   "font.tiny.165": {
    "sheet": "sheets/font.png",
-   "srcX": 777,
+   "srcX": 773,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -6808,7 +6808,7 @@
   },
   "font.tiny.166": {
    "sheet": "sheets/font.png",
-   "srcX": 783,
+   "srcX": 779,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6817,7 +6817,7 @@
   },
   "font.tiny.167": {
    "sheet": "sheets/font.png",
-   "srcX": 790,
+   "srcX": 786,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6826,7 +6826,7 @@
   },
   "font.tiny.168": {
    "sheet": "sheets/font.png",
-   "srcX": 796,
+   "srcX": 792,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6835,7 +6835,7 @@
   },
   "font.tiny.169": {
    "sheet": "sheets/font.png",
-   "srcX": 802,
+   "srcX": 798,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6844,7 +6844,7 @@
   },
   "font.tiny.17": {
    "sheet": "sheets/font.png",
-   "srcX": 89,
+   "srcX": 85,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -6853,7 +6853,7 @@
   },
   "font.tiny.170": {
    "sheet": "sheets/font.png",
-   "srcX": 808,
+   "srcX": 804,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6862,7 +6862,7 @@
   },
   "font.tiny.171": {
    "sheet": "sheets/font.png",
-   "srcX": 814,
+   "srcX": 810,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -6871,7 +6871,7 @@
   },
   "font.tiny.172": {
    "sheet": "sheets/font.png",
-   "srcX": 820,
+   "srcX": 816,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6880,7 +6880,7 @@
   },
   "font.tiny.173": {
    "sheet": "sheets/font.png",
-   "srcX": 826,
+   "srcX": 822,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6889,7 +6889,7 @@
   },
   "font.tiny.174": {
    "sheet": "sheets/font.png",
-   "srcX": 832,
+   "srcX": 828,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6898,7 +6898,7 @@
   },
   "font.tiny.175": {
    "sheet": "sheets/font.png",
-   "srcX": 838,
+   "srcX": 834,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -6907,7 +6907,7 @@
   },
   "font.tiny.176": {
    "sheet": "sheets/font.png",
-   "srcX": 844,
+   "srcX": 840,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6916,7 +6916,7 @@
   },
   "font.tiny.177": {
    "sheet": "sheets/font.png",
-   "srcX": 850,
+   "srcX": 846,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6925,7 +6925,7 @@
   },
   "font.tiny.178": {
    "sheet": "sheets/font.png",
-   "srcX": 857,
+   "srcX": 853,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6934,7 +6934,7 @@
   },
   "font.tiny.179": {
    "sheet": "sheets/font.png",
-   "srcX": 864,
+   "srcX": 860,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6943,7 +6943,7 @@
   },
   "font.tiny.18": {
    "sheet": "sheets/font.png",
-   "srcX": 94,
+   "srcX": 90,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -6952,7 +6952,7 @@
   },
   "font.tiny.180": {
    "sheet": "sheets/font.png",
-   "srcX": 871,
+   "srcX": 867,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6961,7 +6961,7 @@
   },
   "font.tiny.181": {
    "sheet": "sheets/font.png",
-   "srcX": 878,
+   "srcX": 874,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -6970,7 +6970,7 @@
   },
   "font.tiny.182": {
    "sheet": "sheets/font.png",
-   "srcX": 885,
+   "srcX": 881,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -6979,7 +6979,7 @@
   },
   "font.tiny.183": {
    "sheet": "sheets/font.png",
-   "srcX": 892,
+   "srcX": 888,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -6988,7 +6988,7 @@
   },
   "font.tiny.184": {
    "sheet": "sheets/font.png",
-   "srcX": 898,
+   "srcX": 894,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -6997,7 +6997,7 @@
   },
   "font.tiny.185": {
    "sheet": "sheets/font.png",
-   "srcX": 904,
+   "srcX": 900,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7006,7 +7006,7 @@
   },
   "font.tiny.186": {
    "sheet": "sheets/font.png",
-   "srcX": 910,
+   "srcX": 906,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7015,7 +7015,7 @@
   },
   "font.tiny.187": {
    "sheet": "sheets/font.png",
-   "srcX": 916,
+   "srcX": 912,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7024,7 +7024,7 @@
   },
   "font.tiny.188": {
    "sheet": "sheets/font.png",
-   "srcX": 922,
+   "srcX": 918,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7033,7 +7033,7 @@
   },
   "font.tiny.189": {
    "sheet": "sheets/font.png",
-   "srcX": 928,
+   "srcX": 924,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7042,7 +7042,7 @@
   },
   "font.tiny.19": {
    "sheet": "sheets/font.png",
-   "srcX": 100,
+   "srcX": 96,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7051,7 +7051,7 @@
   },
   "font.tiny.190": {
    "sheet": "sheets/font.png",
-   "srcX": 934,
+   "srcX": 930,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7060,7 +7060,7 @@
   },
   "font.tiny.191": {
    "sheet": "sheets/font.png",
-   "srcX": 940,
+   "srcX": 936,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7069,7 +7069,7 @@
   },
   "font.tiny.192": {
    "sheet": "sheets/font.png",
-   "srcX": 946,
+   "srcX": 942,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7078,7 +7078,7 @@
   },
   "font.tiny.193": {
    "sheet": "sheets/font.png",
-   "srcX": 952,
+   "srcX": 948,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7087,7 +7087,7 @@
   },
   "font.tiny.194": {
    "sheet": "sheets/font.png",
-   "srcX": 958,
+   "srcX": 954,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7096,7 +7096,7 @@
   },
   "font.tiny.195": {
    "sheet": "sheets/font.png",
-   "srcX": 964,
+   "srcX": 960,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7105,7 +7105,7 @@
   },
   "font.tiny.196": {
    "sheet": "sheets/font.png",
-   "srcX": 970,
+   "srcX": 966,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7114,7 +7114,7 @@
   },
   "font.tiny.197": {
    "sheet": "sheets/font.png",
-   "srcX": 976,
+   "srcX": 972,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7123,7 +7123,7 @@
   },
   "font.tiny.198": {
    "sheet": "sheets/font.png",
-   "srcX": 982,
+   "srcX": 978,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7132,7 +7132,7 @@
   },
   "font.tiny.199": {
    "sheet": "sheets/font.png",
-   "srcX": 988,
+   "srcX": 984,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7141,7 +7141,7 @@
   },
   "font.tiny.2": {
    "sheet": "sheets/font.png",
-   "srcX": 4,
+   "srcX": 0,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 4,
@@ -7150,7 +7150,7 @@
   },
   "font.tiny.20": {
    "sheet": "sheets/font.png",
-   "srcX": 106,
+   "srcX": 102,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7159,7 +7159,7 @@
   },
   "font.tiny.200": {
    "sheet": "sheets/font.png",
-   "srcX": 994,
+   "srcX": 990,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7168,7 +7168,7 @@
   },
   "font.tiny.201": {
    "sheet": "sheets/font.png",
-   "srcX": 1000,
+   "srcX": 996,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7177,7 +7177,7 @@
   },
   "font.tiny.202": {
    "sheet": "sheets/font.png",
-   "srcX": 1006,
+   "srcX": 1002,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7186,7 +7186,7 @@
   },
   "font.tiny.203": {
    "sheet": "sheets/font.png",
-   "srcX": 1012,
+   "srcX": 1008,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7195,7 +7195,7 @@
   },
   "font.tiny.204": {
    "sheet": "sheets/font.png",
-   "srcX": 1018,
+   "srcX": 1014,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -7204,8 +7204,8 @@
   },
   "font.tiny.205": {
    "sheet": "sheets/font.png",
-   "srcX": 0,
-   "srcY": 63,
+   "srcX": 1019,
+   "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
    "x": 0,
@@ -7213,7 +7213,7 @@
   },
   "font.tiny.206": {
    "sheet": "sheets/font.png",
-   "srcX": 5,
+   "srcX": 0,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7222,7 +7222,7 @@
   },
   "font.tiny.207": {
    "sheet": "sheets/font.png",
-   "srcX": 11,
+   "srcX": 6,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -7231,7 +7231,7 @@
   },
   "font.tiny.208": {
    "sheet": "sheets/font.png",
-   "srcX": 17,
+   "srcX": 12,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7240,7 +7240,7 @@
   },
   "font.tiny.209": {
    "sheet": "sheets/font.png",
-   "srcX": 23,
+   "srcX": 18,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7249,7 +7249,7 @@
   },
   "font.tiny.21": {
    "sheet": "sheets/font.png",
-   "srcX": 112,
+   "srcX": 108,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7258,7 +7258,7 @@
   },
   "font.tiny.210": {
    "sheet": "sheets/font.png",
-   "srcX": 29,
+   "srcX": 24,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -7267,7 +7267,7 @@
   },
   "font.tiny.211": {
    "sheet": "sheets/font.png",
-   "srcX": 36,
+   "srcX": 31,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -7276,7 +7276,7 @@
   },
   "font.tiny.212": {
    "sheet": "sheets/font.png",
-   "srcX": 43,
+   "srcX": 38,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -7285,7 +7285,7 @@
   },
   "font.tiny.213": {
    "sheet": "sheets/font.png",
-   "srcX": 50,
+   "srcX": 45,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -7294,7 +7294,7 @@
   },
   "font.tiny.214": {
    "sheet": "sheets/font.png",
-   "srcX": 57,
+   "srcX": 52,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -7303,7 +7303,7 @@
   },
   "font.tiny.215": {
    "sheet": "sheets/font.png",
-   "srcX": 64,
+   "srcX": 59,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7312,7 +7312,7 @@
   },
   "font.tiny.216": {
    "sheet": "sheets/font.png",
-   "srcX": 70,
+   "srcX": 65,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7321,7 +7321,7 @@
   },
   "font.tiny.217": {
    "sheet": "sheets/font.png",
-   "srcX": 76,
+   "srcX": 71,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7330,7 +7330,7 @@
   },
   "font.tiny.218": {
    "sheet": "sheets/font.png",
-   "srcX": 82,
+   "srcX": 77,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7339,7 +7339,7 @@
   },
   "font.tiny.219": {
    "sheet": "sheets/font.png",
-   "srcX": 88,
+   "srcX": 83,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7348,7 +7348,7 @@
   },
   "font.tiny.22": {
    "sheet": "sheets/font.png",
-   "srcX": 118,
+   "srcX": 114,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7357,7 +7357,7 @@
   },
   "font.tiny.220": {
    "sheet": "sheets/font.png",
-   "srcX": 94,
+   "srcX": 89,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7366,7 +7366,7 @@
   },
   "font.tiny.221": {
    "sheet": "sheets/font.png",
-   "srcX": 100,
+   "srcX": 95,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7375,7 +7375,7 @@
   },
   "font.tiny.222": {
    "sheet": "sheets/font.png",
-   "srcX": 106,
+   "srcX": 101,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7384,7 +7384,7 @@
   },
   "font.tiny.223": {
    "sheet": "sheets/font.png",
-   "srcX": 112,
+   "srcX": 107,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7393,7 +7393,7 @@
   },
   "font.tiny.224": {
    "sheet": "sheets/font.png",
-   "srcX": 118,
+   "srcX": 113,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -7402,7 +7402,7 @@
   },
   "font.tiny.225": {
    "sheet": "sheets/font.png",
-   "srcX": 125,
+   "srcX": 120,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 6,
@@ -7411,7 +7411,7 @@
   },
   "font.tiny.226": {
    "sheet": "sheets/font.png",
-   "srcX": 133,
+   "srcX": 128,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -7420,7 +7420,7 @@
   },
   "font.tiny.227": {
    "sheet": "sheets/font.png",
-   "srcX": 140,
+   "srcX": 135,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 6,
@@ -7429,7 +7429,7 @@
   },
   "font.tiny.23": {
    "sheet": "sheets/font.png",
-   "srcX": 124,
+   "srcX": 120,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7438,7 +7438,7 @@
   },
   "font.tiny.24": {
    "sheet": "sheets/font.png",
-   "srcX": 130,
+   "srcX": 126,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7447,7 +7447,7 @@
   },
   "font.tiny.25": {
    "sheet": "sheets/font.png",
-   "srcX": 136,
+   "srcX": 132,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7456,7 +7456,7 @@
   },
   "font.tiny.26": {
    "sheet": "sheets/font.png",
-   "srcX": 142,
+   "srcX": 138,
    "srcY": 52,
    "srcWidth": 3,
    "srcHeight": 5,
@@ -7465,7 +7465,7 @@
   },
   "font.tiny.27": {
    "sheet": "sheets/font.png",
-   "srcX": 146,
+   "srcX": 142,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 6,
@@ -7474,7 +7474,7 @@
   },
   "font.tiny.278": {
    "sheet": "sheets/font.png",
-   "srcX": 147,
+   "srcX": 142,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -7483,7 +7483,7 @@
   },
   "font.tiny.279": {
    "sheet": "sheets/font.png",
-   "srcX": 155,
+   "srcX": 150,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -7492,7 +7492,7 @@
   },
   "font.tiny.28": {
    "sheet": "sheets/font.png",
-   "srcX": 151,
+   "srcX": 147,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7501,7 +7501,7 @@
   },
   "font.tiny.280": {
    "sheet": "sheets/font.png",
-   "srcX": 162,
+   "srcX": 157,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 4,
@@ -7510,7 +7510,7 @@
   },
   "font.tiny.281": {
    "sheet": "sheets/font.png",
-   "srcX": 169,
+   "srcX": 164,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7519,7 +7519,7 @@
   },
   "font.tiny.282": {
    "sheet": "sheets/font.png",
-   "srcX": 175,
+   "srcX": 170,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7528,7 +7528,7 @@
   },
   "font.tiny.283": {
    "sheet": "sheets/font.png",
-   "srcX": 181,
+   "srcX": 176,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7537,7 +7537,7 @@
   },
   "font.tiny.284": {
    "sheet": "sheets/font.png",
-   "srcX": 187,
+   "srcX": 182,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7546,7 +7546,7 @@
   },
   "font.tiny.285": {
    "sheet": "sheets/font.png",
-   "srcX": 193,
+   "srcX": 188,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7555,7 +7555,7 @@
   },
   "font.tiny.286": {
    "sheet": "sheets/font.png",
-   "srcX": 199,
+   "srcX": 194,
    "srcY": 63,
    "srcWidth": 3,
    "srcHeight": 5,
@@ -7564,7 +7564,7 @@
   },
   "font.tiny.287": {
    "sheet": "sheets/font.png",
-   "srcX": 203,
+   "srcX": 198,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7573,7 +7573,7 @@
   },
   "font.tiny.288": {
    "sheet": "sheets/font.png",
-   "srcX": 209,
+   "srcX": 204,
    "srcY": 63,
    "srcWidth": 3,
    "srcHeight": 3,
@@ -7582,7 +7582,7 @@
   },
   "font.tiny.289": {
    "sheet": "sheets/font.png",
-   "srcX": 213,
+   "srcX": 208,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7591,7 +7591,7 @@
   },
   "font.tiny.29": {
    "sheet": "sheets/font.png",
-   "srcX": 157,
+   "srcX": 153,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -7600,7 +7600,7 @@
   },
   "font.tiny.290": {
    "sheet": "sheets/font.png",
-   "srcX": 219,
+   "srcX": 214,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7609,7 +7609,7 @@
   },
   "font.tiny.291": {
    "sheet": "sheets/font.png",
-   "srcX": 225,
+   "srcX": 220,
    "srcY": 63,
    "srcWidth": 4,
    "srcHeight": 9,
@@ -7618,7 +7618,7 @@
   },
   "font.tiny.292": {
    "sheet": "sheets/font.png",
-   "srcX": 230,
+   "srcX": 225,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 3,
@@ -7627,7 +7627,7 @@
   },
   "font.tiny.293": {
    "sheet": "sheets/font.png",
-   "srcX": 238,
+   "srcX": 233,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 5,
@@ -7636,7 +7636,7 @@
   },
   "font.tiny.294": {
    "sheet": "sheets/font.png",
-   "srcX": 244,
+   "srcX": 239,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7645,7 +7645,7 @@
   },
   "font.tiny.295": {
    "sheet": "sheets/font.png",
-   "srcX": 250,
+   "srcX": 245,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7654,7 +7654,7 @@
   },
   "font.tiny.296": {
    "sheet": "sheets/font.png",
-   "srcX": 256,
+   "srcX": 251,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7663,7 +7663,7 @@
   },
   "font.tiny.297": {
    "sheet": "sheets/font.png",
-   "srcX": 262,
+   "srcX": 257,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7672,7 +7672,7 @@
   },
   "font.tiny.298": {
    "sheet": "sheets/font.png",
-   "srcX": 268,
+   "srcX": 263,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -7681,7 +7681,7 @@
   },
   "font.tiny.299": {
    "sheet": "sheets/font.png",
-   "srcX": 275,
+   "srcX": 270,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -7690,7 +7690,7 @@
   },
   "font.tiny.3": {
    "sheet": "sheets/font.png",
-   "srcX": 11,
+   "srcX": 7,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7699,7 +7699,7 @@
   },
   "font.tiny.30": {
    "sheet": "sheets/font.png",
-   "srcX": 163,
+   "srcX": 159,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7708,7 +7708,7 @@
   },
   "font.tiny.300": {
    "sheet": "sheets/font.png",
-   "srcX": 282,
+   "srcX": 277,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -7717,7 +7717,7 @@
   },
   "font.tiny.301": {
    "sheet": "sheets/font.png",
-   "srcX": 289,
+   "srcX": 284,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 6,
@@ -7726,7 +7726,7 @@
   },
   "font.tiny.302": {
    "sheet": "sheets/font.png",
-   "srcX": 297,
+   "srcX": 292,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -7735,7 +7735,7 @@
   },
   "font.tiny.303": {
    "sheet": "sheets/font.png",
-   "srcX": 304,
+   "srcX": 299,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 8,
@@ -7744,7 +7744,7 @@
   },
   "font.tiny.304": {
    "sheet": "sheets/font.png",
-   "srcX": 311,
+   "srcX": 306,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7753,7 +7753,7 @@
   },
   "font.tiny.305": {
    "sheet": "sheets/font.png",
-   "srcX": 317,
+   "srcX": 312,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -7762,7 +7762,7 @@
   },
   "font.tiny.306": {
    "sheet": "sheets/font.png",
-   "srcX": 325,
+   "srcX": 320,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7771,7 +7771,7 @@
   },
   "font.tiny.307": {
    "sheet": "sheets/font.png",
-   "srcX": 331,
+   "srcX": 326,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7780,7 +7780,7 @@
   },
   "font.tiny.308": {
    "sheet": "sheets/font.png",
-   "srcX": 337,
+   "srcX": 332,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 9,
@@ -7789,7 +7789,7 @@
   },
   "font.tiny.309": {
    "sheet": "sheets/font.png",
-   "srcX": 344,
+   "srcX": 339,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7798,7 +7798,7 @@
   },
   "font.tiny.31": {
    "sheet": "sheets/font.png",
-   "srcX": 169,
+   "srcX": 165,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7807,7 +7807,7 @@
   },
   "font.tiny.310": {
    "sheet": "sheets/font.png",
-   "srcX": 350,
+   "srcX": 345,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7816,7 +7816,7 @@
   },
   "font.tiny.311": {
    "sheet": "sheets/font.png",
-   "srcX": 356,
+   "srcX": 351,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7825,7 +7825,7 @@
   },
   "font.tiny.312": {
    "sheet": "sheets/font.png",
-   "srcX": 362,
+   "srcX": 357,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7834,7 +7834,7 @@
   },
   "font.tiny.313": {
    "sheet": "sheets/font.png",
-   "srcX": 368,
+   "srcX": 363,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7843,7 +7843,7 @@
   },
   "font.tiny.314": {
    "sheet": "sheets/font.png",
-   "srcX": 374,
+   "srcX": 369,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7852,7 +7852,7 @@
   },
   "font.tiny.315": {
    "sheet": "sheets/font.png",
-   "srcX": 380,
+   "srcX": 375,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -7861,7 +7861,7 @@
   },
   "font.tiny.316": {
    "sheet": "sheets/font.png",
-   "srcX": 387,
+   "srcX": 382,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 10,
@@ -7870,7 +7870,7 @@
   },
   "font.tiny.317": {
    "sheet": "sheets/font.png",
-   "srcX": 393,
+   "srcX": 388,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7879,7 +7879,7 @@
   },
   "font.tiny.318": {
    "sheet": "sheets/font.png",
-   "srcX": 399,
+   "srcX": 394,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 9,
@@ -7888,7 +7888,7 @@
   },
   "font.tiny.319": {
    "sheet": "sheets/font.png",
-   "srcX": 407,
+   "srcX": 402,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 8,
@@ -7897,7 +7897,7 @@
   },
   "font.tiny.32": {
    "sheet": "sheets/font.png",
-   "srcX": 175,
+   "srcX": 171,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -7906,7 +7906,7 @@
   },
   "font.tiny.320": {
    "sheet": "sheets/font.png",
-   "srcX": 415,
+   "srcX": 410,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7915,7 +7915,7 @@
   },
   "font.tiny.321": {
    "sheet": "sheets/font.png",
-   "srcX": 421,
+   "srcX": 416,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7924,7 +7924,7 @@
   },
   "font.tiny.322": {
    "sheet": "sheets/font.png",
-   "srcX": 427,
+   "srcX": 422,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7933,7 +7933,7 @@
   },
   "font.tiny.323": {
    "sheet": "sheets/font.png",
-   "srcX": 433,
+   "srcX": 428,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7942,7 +7942,7 @@
   },
   "font.tiny.324": {
    "sheet": "sheets/font.png",
-   "srcX": 439,
+   "srcX": 434,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -7951,7 +7951,7 @@
   },
   "font.tiny.325": {
    "sheet": "sheets/font.png",
-   "srcX": 445,
+   "srcX": 440,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7960,7 +7960,7 @@
   },
   "font.tiny.326": {
    "sheet": "sheets/font.png",
-   "srcX": 451,
+   "srcX": 446,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -7969,7 +7969,7 @@
   },
   "font.tiny.327": {
    "sheet": "sheets/font.png",
-   "srcX": 457,
+   "srcX": 452,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7978,7 +7978,7 @@
   },
   "font.tiny.328": {
    "sheet": "sheets/font.png",
-   "srcX": 463,
+   "srcX": 458,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7987,7 +7987,7 @@
   },
   "font.tiny.329": {
    "sheet": "sheets/font.png",
-   "srcX": 469,
+   "srcX": 464,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -7996,7 +7996,7 @@
   },
   "font.tiny.33": {
    "sheet": "sheets/font.png",
-   "srcX": 182,
+   "srcX": 178,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8005,7 +8005,7 @@
   },
   "font.tiny.330": {
    "sheet": "sheets/font.png",
-   "srcX": 475,
+   "srcX": 470,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -8014,7 +8014,7 @@
   },
   "font.tiny.331": {
    "sheet": "sheets/font.png",
-   "srcX": 481,
+   "srcX": 476,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -8023,7 +8023,7 @@
   },
   "font.tiny.332": {
    "sheet": "sheets/font.png",
-   "srcX": 487,
+   "srcX": 482,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -8032,7 +8032,7 @@
   },
   "font.tiny.333": {
    "sheet": "sheets/font.png",
-   "srcX": 493,
+   "srcX": 488,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -8041,7 +8041,7 @@
   },
   "font.tiny.334": {
    "sheet": "sheets/font.png",
-   "srcX": 499,
+   "srcX": 494,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -8050,7 +8050,7 @@
   },
   "font.tiny.335": {
    "sheet": "sheets/font.png",
-   "srcX": 505,
+   "srcX": 500,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 9,
@@ -8059,7 +8059,7 @@
   },
   "font.tiny.336": {
    "sheet": "sheets/font.png",
-   "srcX": 511,
+   "srcX": 506,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 8,
@@ -8068,7 +8068,7 @@
   },
   "font.tiny.337": {
    "sheet": "sheets/font.png",
-   "srcX": 517,
+   "srcX": 512,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8077,7 +8077,7 @@
   },
   "font.tiny.338": {
    "sheet": "sheets/font.png",
-   "srcX": 523,
+   "srcX": 518,
    "srcY": 63,
    "srcWidth": 3,
    "srcHeight": 8,
@@ -8086,7 +8086,7 @@
   },
   "font.tiny.339": {
    "sheet": "sheets/font.png",
-   "srcX": 527,
+   "srcX": 522,
    "srcY": 63,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8095,7 +8095,7 @@
   },
   "font.tiny.34": {
    "sheet": "sheets/font.png",
-   "srcX": 188,
+   "srcX": 184,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8104,7 +8104,7 @@
   },
   "font.tiny.340": {
    "sheet": "sheets/font.png",
-   "srcX": 533,
+   "srcX": 528,
    "srcY": 63,
    "srcWidth": 6,
    "srcHeight": 4,
@@ -8113,7 +8113,7 @@
   },
   "font.tiny.341": {
    "sheet": "sheets/font.png",
-   "srcX": 540,
+   "srcX": 535,
    "srcY": 63,
    "srcWidth": 7,
    "srcHeight": 5,
@@ -8122,7 +8122,7 @@
   },
   "font.tiny.35": {
    "sheet": "sheets/font.png",
-   "srcX": 194,
+   "srcX": 190,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8131,7 +8131,7 @@
   },
   "font.tiny.36": {
    "sheet": "sheets/font.png",
-   "srcX": 200,
+   "srcX": 196,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8140,7 +8140,7 @@
   },
   "font.tiny.37": {
    "sheet": "sheets/font.png",
-   "srcX": 206,
+   "srcX": 202,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8149,7 +8149,7 @@
   },
   "font.tiny.38": {
    "sheet": "sheets/font.png",
-   "srcX": 212,
+   "srcX": 208,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8158,7 +8158,7 @@
   },
   "font.tiny.39": {
    "sheet": "sheets/font.png",
-   "srcX": 218,
+   "srcX": 214,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8167,7 +8167,7 @@
   },
   "font.tiny.4": {
    "sheet": "sheets/font.png",
-   "srcX": 17,
+   "srcX": 13,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8176,7 +8176,7 @@
   },
   "font.tiny.40": {
    "sheet": "sheets/font.png",
-   "srcX": 224,
+   "srcX": 220,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8185,7 +8185,7 @@
   },
   "font.tiny.41": {
    "sheet": "sheets/font.png",
-   "srcX": 230,
+   "srcX": 226,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8194,7 +8194,7 @@
   },
   "font.tiny.42": {
    "sheet": "sheets/font.png",
-   "srcX": 236,
+   "srcX": 232,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8203,7 +8203,7 @@
   },
   "font.tiny.43": {
    "sheet": "sheets/font.png",
-   "srcX": 242,
+   "srcX": 238,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8212,7 +8212,7 @@
   },
   "font.tiny.44": {
    "sheet": "sheets/font.png",
-   "srcX": 248,
+   "srcX": 244,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8221,7 +8221,7 @@
   },
   "font.tiny.45": {
    "sheet": "sheets/font.png",
-   "srcX": 254,
+   "srcX": 250,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -8230,7 +8230,7 @@
   },
   "font.tiny.46": {
    "sheet": "sheets/font.png",
-   "srcX": 262,
+   "srcX": 258,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -8239,7 +8239,7 @@
   },
   "font.tiny.47": {
    "sheet": "sheets/font.png",
-   "srcX": 269,
+   "srcX": 265,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -8248,7 +8248,7 @@
   },
   "font.tiny.48": {
    "sheet": "sheets/font.png",
-   "srcX": 276,
+   "srcX": 272,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8257,7 +8257,7 @@
   },
   "font.tiny.49": {
    "sheet": "sheets/font.png",
-   "srcX": 282,
+   "srcX": 278,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 7,
@@ -8266,7 +8266,7 @@
   },
   "font.tiny.5": {
    "sheet": "sheets/font.png",
-   "srcX": 23,
+   "srcX": 19,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8275,7 +8275,7 @@
   },
   "font.tiny.50": {
    "sheet": "sheets/font.png",
-   "srcX": 289,
+   "srcX": 285,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8284,7 +8284,7 @@
   },
   "font.tiny.51": {
    "sheet": "sheets/font.png",
-   "srcX": 295,
+   "srcX": 291,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8293,7 +8293,7 @@
   },
   "font.tiny.52": {
    "sheet": "sheets/font.png",
-   "srcX": 301,
+   "srcX": 297,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8302,7 +8302,7 @@
   },
   "font.tiny.53": {
    "sheet": "sheets/font.png",
-   "srcX": 307,
+   "srcX": 303,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8311,7 +8311,7 @@
   },
   "font.tiny.54": {
    "sheet": "sheets/font.png",
-   "srcX": 313,
+   "srcX": 309,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8320,7 +8320,7 @@
   },
   "font.tiny.55": {
    "sheet": "sheets/font.png",
-   "srcX": 319,
+   "srcX": 315,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 7,
@@ -8329,7 +8329,7 @@
   },
   "font.tiny.56": {
    "sheet": "sheets/font.png",
-   "srcX": 327,
+   "srcX": 323,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8338,7 +8338,7 @@
   },
   "font.tiny.57": {
    "sheet": "sheets/font.png",
-   "srcX": 333,
+   "srcX": 329,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8347,7 +8347,7 @@
   },
   "font.tiny.58": {
    "sheet": "sheets/font.png",
-   "srcX": 339,
+   "srcX": 335,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8356,7 +8356,7 @@
   },
   "font.tiny.59": {
    "sheet": "sheets/font.png",
-   "srcX": 345,
+   "srcX": 341,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -8365,7 +8365,7 @@
   },
   "font.tiny.6": {
    "sheet": "sheets/font.png",
-   "srcX": 29,
+   "srcX": 25,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8374,7 +8374,7 @@
   },
   "font.tiny.60": {
    "sheet": "sheets/font.png",
-   "srcX": 350,
+   "srcX": 346,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8383,7 +8383,7 @@
   },
   "font.tiny.61": {
    "sheet": "sheets/font.png",
-   "srcX": 356,
+   "srcX": 352,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -8392,7 +8392,7 @@
   },
   "font.tiny.62": {
    "sheet": "sheets/font.png",
-   "srcX": 361,
+   "srcX": 357,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 4,
@@ -8401,7 +8401,7 @@
   },
   "font.tiny.63": {
    "sheet": "sheets/font.png",
-   "srcX": 367,
+   "srcX": 363,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 3,
@@ -8410,7 +8410,7 @@
   },
   "font.tiny.64": {
    "sheet": "sheets/font.png",
-   "srcX": 373,
+   "srcX": 369,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 4,
@@ -8419,7 +8419,7 @@
   },
   "font.tiny.65": {
    "sheet": "sheets/font.png",
-   "srcX": 378,
+   "srcX": 374,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8428,7 +8428,7 @@
   },
   "font.tiny.66": {
    "sheet": "sheets/font.png",
-   "srcX": 384,
+   "srcX": 380,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8437,7 +8437,7 @@
   },
   "font.tiny.67": {
    "sheet": "sheets/font.png",
-   "srcX": 390,
+   "srcX": 386,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8446,7 +8446,7 @@
   },
   "font.tiny.68": {
    "sheet": "sheets/font.png",
-   "srcX": 396,
+   "srcX": 392,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8455,7 +8455,7 @@
   },
   "font.tiny.69": {
    "sheet": "sheets/font.png",
-   "srcX": 402,
+   "srcX": 398,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8464,7 +8464,7 @@
   },
   "font.tiny.7": {
    "sheet": "sheets/font.png",
-   "srcX": 35,
+   "srcX": 31,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 4,
@@ -8473,7 +8473,7 @@
   },
   "font.tiny.70": {
    "sheet": "sheets/font.png",
-   "srcX": 408,
+   "srcX": 404,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -8482,7 +8482,7 @@
   },
   "font.tiny.71": {
    "sheet": "sheets/font.png",
-   "srcX": 413,
+   "srcX": 409,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8491,7 +8491,7 @@
   },
   "font.tiny.72": {
    "sheet": "sheets/font.png",
-   "srcX": 419,
+   "srcX": 415,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8500,7 +8500,7 @@
   },
   "font.tiny.73": {
    "sheet": "sheets/font.png",
-   "srcX": 425,
+   "srcX": 421,
    "srcY": 52,
    "srcWidth": 3,
    "srcHeight": 7,
@@ -8509,7 +8509,7 @@
   },
   "font.tiny.74": {
    "sheet": "sheets/font.png",
-   "srcX": 429,
+   "srcX": 425,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 8,
@@ -8518,7 +8518,7 @@
   },
   "font.tiny.75": {
    "sheet": "sheets/font.png",
-   "srcX": 434,
+   "srcX": 430,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8527,7 +8527,7 @@
   },
   "font.tiny.76": {
    "sheet": "sheets/font.png",
-   "srcX": 440,
+   "srcX": 436,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -8536,7 +8536,7 @@
   },
   "font.tiny.77": {
    "sheet": "sheets/font.png",
-   "srcX": 445,
+   "srcX": 441,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 6,
@@ -8545,7 +8545,7 @@
   },
   "font.tiny.78": {
    "sheet": "sheets/font.png",
-   "srcX": 453,
+   "srcX": 449,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8554,7 +8554,7 @@
   },
   "font.tiny.79": {
    "sheet": "sheets/font.png",
-   "srcX": 459,
+   "srcX": 455,
    "srcY": 52,
    "srcWidth": 6,
    "srcHeight": 6,
@@ -8563,7 +8563,7 @@
   },
   "font.tiny.8": {
    "sheet": "sheets/font.png",
-   "srcX": 40,
+   "srcX": 36,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -8572,7 +8572,7 @@
   },
   "font.tiny.80": {
    "sheet": "sheets/font.png",
-   "srcX": 466,
+   "srcX": 462,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8581,7 +8581,7 @@
   },
   "font.tiny.81": {
    "sheet": "sheets/font.png",
-   "srcX": 472,
+   "srcX": 468,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8590,7 +8590,7 @@
   },
   "font.tiny.82": {
    "sheet": "sheets/font.png",
-   "srcX": 478,
+   "srcX": 474,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 6,
@@ -8599,7 +8599,7 @@
   },
   "font.tiny.83": {
    "sheet": "sheets/font.png",
-   "srcX": 483,
+   "srcX": 479,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8608,7 +8608,7 @@
   },
   "font.tiny.84": {
    "sheet": "sheets/font.png",
-   "srcX": 489,
+   "srcX": 485,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -8617,7 +8617,7 @@
   },
   "font.tiny.85": {
    "sheet": "sheets/font.png",
-   "srcX": 494,
+   "srcX": 490,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8626,7 +8626,7 @@
   },
   "font.tiny.86": {
    "sheet": "sheets/font.png",
-   "srcX": 500,
+   "srcX": 496,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8635,7 +8635,7 @@
   },
   "font.tiny.87": {
    "sheet": "sheets/font.png",
-   "srcX": 506,
+   "srcX": 502,
    "srcY": 52,
    "srcWidth": 7,
    "srcHeight": 6,
@@ -8644,7 +8644,7 @@
   },
   "font.tiny.88": {
    "sheet": "sheets/font.png",
-   "srcX": 514,
+   "srcX": 510,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,
@@ -8653,7 +8653,7 @@
   },
   "font.tiny.89": {
    "sheet": "sheets/font.png",
-   "srcX": 520,
+   "srcX": 516,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 7,
@@ -8662,7 +8662,7 @@
   },
   "font.tiny.9": {
    "sheet": "sheets/font.png",
-   "srcX": 45,
+   "srcX": 41,
    "srcY": 52,
    "srcWidth": 4,
    "srcHeight": 7,
@@ -8671,7 +8671,7 @@
   },
   "font.tiny.90": {
    "sheet": "sheets/font.png",
-   "srcX": 526,
+   "srcX": 522,
    "srcY": 52,
    "srcWidth": 5,
    "srcHeight": 6,

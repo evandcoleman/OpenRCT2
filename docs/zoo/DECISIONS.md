@@ -2261,4 +2261,10 @@ recommended choice; D-2506 onward are the implementer's.
   SpriteIds.h/CSChar.h/Font.h, advance, palette roles, cap height and baseline, confusables, bold keeps every gap,
   scrolling bitmap), `ZooFontTests` (every glyph from the open set; every character of each listed language
   maps through `FontSpriteGetCodepointOffset` to an open glyph in all three styles; pixels are indices 1-3; the
-  family choice).
+  family choice). Follow-up after the in-game capture: the app opens the language before `LoadBaseGraphics`, so the
+  family was chosen against an empty language list and every window fell back to TrueType; installing the open font
+  now picks the family again (`ZooFont.LoadingTheOpenSetRepicksTheFontTheLanguageChoseWithoutIt`, failed first).
+  Window text is mostly medium, and the bold rule threw centred diagonals off centre (v read as u, M and m as rn):
+  `MEDIUM` hand-draws v w x M V W X Y * ^ × ¥ ° ₩ with the same rows and 2 px strokes, accented medium letters are
+  composed from the medium letter and an even-width medium mark set, and small v, x, m and + were redrawn (guards:
+  symmetric glyphs stay symmetric in bold, m's arch is closed, v converges).

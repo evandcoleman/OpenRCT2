@@ -20,6 +20,7 @@
 #include "../core/Guard.hpp"
 #include "../core/MemoryStream.h"
 #include "../core/Path.hpp"
+#include "../interface/Fonts.h"
 #include "../interface/ZoomLevel.h"
 #include "../platform/Platform.h"
 #include "../rct1/Csg.h"
@@ -738,7 +739,11 @@ void GfxLoadG2PalettesFontsTracks()
     GfxLoadOpenRCT2Gx("g2.dat", _g2, kG2SpriteCount);
     GfxLoadOpenRCT2Gx("palettes.dat", _palettes, kPalettesDatSpriteCount);
     if (OpenData::IsNoRCT2Mode())
+    {
         GfxLoadOpenFont();
+        // The language picked its font before the open set listed the languages it draws (D-2518); pick again.
+        TryLoadFonts(GetContext()->GetLocalisationService());
+    }
     else
         GfxLoadOpenRCT2Gx("fonts.dat", _fonts, kFontsDatSpriteCount);
     GfxLoadOpenRCT2Gx("tracks.dat", _tracks, kTracksDatSpriteCount);
