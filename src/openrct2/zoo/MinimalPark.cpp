@@ -25,10 +25,10 @@
 namespace OpenRCT2::Zoo
 {
     // Everything a blank park needs beyond kMinimumRequiredObjects. All of these ship in
-    // OpenRCT2's open objects package; with no graphics none of their images are read.
+    // OpenRCT2's open objects package or with the zoo; with no graphics none of their images are read.
     // The entertainer costumes give the staff window's entertainer tab someone to hire (M17, D-2712); without RCT2's
     // graphics they have no sprites, and the window hides the tab.
-    constexpr std::array<std::string_view, 18> kMinimalParkExtraObjects = {
+    constexpr std::array<std::string_view, 33> kMinimalParkExtraObjects = {
         kPathSurfaceObject,
         kPathRailingsObject,
         "rct2.peep_names.original",
@@ -47,6 +47,23 @@ namespace OpenRCT2::Zoo
         "rct2.peep_animations.entertainer_roman",
         "rct2.peep_animations.entertainer_sheriff",
         "rct2.peep_animations.entertainer_snowman",
+        // The scenery window's zoo tabs and everything in them, so every zoo park offers all of its scenery
+        // (M17, D-2713).
+        "zoo.scenery_group.plants",
+        "zoo.scenery_group.fences",
+        "zoo.scenery_group.care",
+        "zoo.scenery_small.bush",
+        "zoo.scenery_small.rock",
+        "zoo.scenery_small.tall_grass",
+        "zoo.scenery_small.tree",
+        "zoo.scenery_small.enrichment_log",
+        "zoo.scenery_small.water_trough",
+        "zoo.wall.fence_wood",
+        "zoo.wall.fence_gate",
+        "zoo.wall.fence_steel",
+        "zoo.wall.fence_rope",
+        "zoo.wall.fence_stone",
+        "zoo.wall.fence_bamboo",
     };
 
     // Construction outside owned land is only free and unrestricted in the editor

@@ -2437,3 +2437,28 @@ recommended choice; D-2506 onward are the implementer's.
   (was "value out of range"). The brief's "D-601 exemption" does not exist (D-601 is the zookeeper decision), and
   `DefaultObjects` lists no entertainers upstream either, so it is unchanged. — alternative: refuse in the action
   by graphics mode (desyncs mixed-mode multiplayer).
+- **D-2713 (2026-11-18): Zoo scenery gets three scenery-window tabs, previews in its own colours and at 2×.**
+  `zoo.scenery_group.plants` ("Plants & Rocks"), `.fences` ("Fences & Gates") and `.care` ("Care & Enrichment")
+  hold every committed zoo small-scenery and wall object (a test checks each sits in exactly one). Their tab icons
+  are composed 1:1 from the members' own sprites by `tools/zoo-art/make_scenery_groups.py`. The fence icon is the
+  stone fence because the window remaps a tab icon to its own colour. `kMinimalParkExtraObjects` loads the groups
+  and all twelve members, so every zoo park offers all its scenery. The scripted builder puts every loaded scenery
+  group on the invented research list: a loaded park rebuilds what is invented from that list, and a group
+  missing from it lands on the uninvented list, which hid the tabs and their members in every starter scenario.
+  Fence previews draw in the object's default colour unless the fence is the selected item, which shows the tool
+  colour. Switching tabs presets that tool colour from the tab's selection (D-2015 only did it on a click). Small
+  scenery gains an object property `previewScale` (1, 2 or 4; anything else reads as 1). The window draws such a
+  preview through a zoomed-in copy of the cell's render target, centred on the sprite's box. The six zoo objects
+  use 2, keeping their relative sizes; a test holds each preview between 20 px and the 64×78 cell. Upstream
+  objects keep 1. The donation box is a path addition, which no scenery group can hold, so it stays under
+  "Miscellaneous". — alternatives: scale in the UI by sprite size (no object data; changes upstream previews);
+  per-object scales of 2 and 4 (grass would outgrow the bush).
+- **D-2714 (2026-11-18): The build window lays its tabs out from the template every frame.** With ride tabs
+  hidden (D-1803), `WindowAlignTabs` packs the shown tabs from the first tab's `left`, and parks each disabled tab
+  at x 0 with width 1. From the second frame on, the hidden first tab's 0 was the start and the 1px width was the
+  stride, so the shops tab (RCT2 sprite 5530, a guest's head) and the research tab (5327, a flask) drew on one
+  spot. NewRide now restores the seven tab rectangles from `window_new_ride_widgets` before aligning. The M17 tour
+  (`ZOO_UI_SHOWCASE_TOUR=m17`) checks that every visible, enabled tab of the windows it captures is at least 20 px
+  wide and overlaps no other; before the fix it failed with "tab 0 is 1 wide". Other callers whose first tab
+  never hides are unchanged. — alternative: change `WindowAlignTabs` itself (it has lost the start by then; every
+  upstream window would need a template).

@@ -35,6 +35,8 @@
 #include "../../management/Research.h"
 #include "../../object/Object.h"
 #include "../../object/ObjectEntryManager.h"
+#include "../../object/ObjectLimits.h"
+#include "../../object/SceneryGroupEntry.h"
 #include "../../object/ObjectManager.h"
 #include "../../object/WallSceneryEntry.h"
 #include "../../scenario/Scenario.h"
@@ -42,6 +44,7 @@
 #include "../../scenario/ScenarioObjective.h"
 #include "../../world/Footpath.h"
 #include "../../world/Map.h"
+#include "../../world/Scenery.h"
 #include "../../world/TileElementsView.h"
 #include "../../world/tile_element/PathElement.h"
 #include "../../world/tile_element/SmallSceneryElement.h"
@@ -800,11 +803,30 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    // Zoo (M17, D-2713): a zoo park researches animals, not scenery, so it starts with every scenery group it carries
+    // invented, and with it the group's members. A loaded park rebuilds what is invented from the research lists, so
+    // the groups go on the invented list rather than only into the live tables.
+    void ScriptedParkBuilder::inventSceneryGroups()
+    {
+        for (ObjectEntryIndex index = 0; index < kMaxSceneryGroupObjects; index++)
+        {
+            const auto* group = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(index);
+            if (group == nullptr)
+                continue;
+            ResearchInsertSceneryGroupEntry(index, true);
+            for (const auto& member : group->SceneryEntries)
+                ScenerySetInvented(member);
+        }
+    }
+
     ScriptedParkResult ScriptedParkBuilder::finish()
     {
         _finished = true;
         if (_mode == Mode::build)
+        {
+            inventSceneryGroups();
             gLegacyScene = LegacyScene::playing;
+        }
         return { _error.empty(), _error };
     }
 } // namespace OpenRCT2::Zoo

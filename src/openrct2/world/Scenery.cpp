@@ -588,3 +588,11 @@ std::optional<OpenRCT2::Drawing::Colour> SceneryDefaultPrimaryColour(const Scene
         return std::nullopt;
     return entry->defaultPrimaryColour;
 }
+
+OpenRCT2::Drawing::Colour SceneryPreviewPrimaryColour(
+    const ScenerySelection& item, const ScenerySelection& selected, OpenRCT2::Drawing::Colour toolColour)
+{
+    if (item == selected)
+        return toolColour;
+    return SceneryDefaultPrimaryColour(item).value_or(toolColour);
+}

@@ -1,0 +1,39 @@
+{
+  "id": "zoo.scenery_group.fences",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_group",
+  "properties": {
+    "priority": 2,
+    "entries": [
+      "zoo.wall.fence_bamboo",
+      "zoo.wall.fence_gate",
+      "zoo.wall.fence_rope",
+      "zoo.wall.fence_steel",
+      "zoo.wall.fence_stone",
+      "zoo.wall.fence_wood"
+    ]
+  },
+  "images": [
+    {
+      "path": "images/tab.png",
+      "x": 5,
+      "y": 4
+    },
+    {
+      "path": "images/tab.png",
+      "x": 5,
+      "y": 4
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Fences & Gates"
+    }
+  }
+}

@@ -37,6 +37,7 @@
 #include <openrct2/core/Guard.hpp>
 #include <openrct2/core/String.hpp>
 #include <openrct2/drawing/ColourMap.h>
+#include <openrct2/drawing/Drawing.Sprite.h>
 #include <openrct2/drawing/Drawing.h>
 #include <openrct2/drawing/Rectangle.h>
 #include <openrct2/drawing/RenderTarget.h>
@@ -79,6 +80,8 @@ namespace OpenRCT2::Ui::Windows
     static constexpr ScreenSize kMinimumWindowSize = { 634, 195 - kTitleHeightNormal };
     constexpr int32_t kSceneryButtonWidth = 66;
     constexpr int32_t kSceneryButtonHeight = 80;
+    // The middle of a preview cell inside its border, where a magnified zoo preview centres its sprite.
+    constexpr ScreenCoordsXY kSceneryPreviewCentre{ (kSceneryButtonWidth - 2) / 2, (kSceneryButtonHeight - 2) / 2 };
     constexpr int32_t kDescriptionHeight = 24;
     constexpr int32_t kInputMargin = 2;
     constexpr int32_t kMaxWindowHeight = 473;
@@ -435,6 +438,8 @@ namespace OpenRCT2::Ui::Windows
                 gSceneryPlaceCost = kMoney64Undefined;
 
                 ContentUpdateScroll();
+                // Zoo (M17, D-2713): the tab's selection, the first item on a first visit, paints in its own colour.
+                presetDefaultColour(GetSelectedScenery(_activeTabIndex));
             }
         }
 
@@ -1650,10 +1655,13 @@ namespace OpenRCT2::Ui::Windows
                     return;
 
                 auto imageId = ImageId(wallEntry->image);
+                // Zoo fork (M17, D-2713): a zoo fence previews in its own colour unless it is the selected item.
+                const auto primary = SceneryPreviewPrimaryColour(
+                    scenerySelection, GetSelectedScenery(_activeTabIndex), _sceneryPrimaryColour);
                 auto spriteTop = (wallEntry->height * 2) + 0x32;
                 if (wallEntry->flags.has(WallSceneryFlag::hasGlass))
                 {
-                    imageId = imageId.WithPrimary(_sceneryPrimaryColour);
+                    imageId = imageId.WithPrimary(primary);
                     if (wallEntry->flags.has(WallSceneryFlag::hasSecondaryColour))
                     {
                         imageId = imageId.WithSecondary(_scenerySecondaryColour);
@@ -1665,7 +1673,7 @@ namespace OpenRCT2::Ui::Windows
                 }
                 else
                 {
-                    imageId = imageId.WithPrimary(_sceneryPrimaryColour);
+                    imageId = imageId.WithPrimary(primary);
                     if (wallEntry->flags.has(WallSceneryFlag::hasSecondaryColour))
                     {
                         imageId = imageId.WithSecondary(_scenerySecondaryColour);
@@ -1717,18 +1725,34 @@ namespace OpenRCT2::Ui::Windows
                     spriteTop -= 12;
                 }
 
-                GfxDrawSprite(rt, imageId, { 32, spriteTop });
+                // Zoo (M17, D-2713): a sprite drawn at the map's scale is a speck in the cell, so the object can ask
+                // for a magnified preview. It draws through a zoomed-in copy of the target, centred on the sprite.
+                auto drawRT = rt;
+                ScreenCoordsXY drawAt{ 32, spriteTop };
+                if (sceneryEntry->previewScale > 1)
+                {
+                    const auto* g1 = GfxGetG1Element(imageId);
+                    if (g1 != nullptr)
+                    {
+                        const auto scale = sceneryEntry->previewScale >= 4 ? 4 : 2;
+                        drawRT.zoom_level = scale == 4 ? ZoomLevel{ -2 } : ZoomLevel{ -1 };
+                        drawAt = { kSceneryPreviewCentre.x / scale - g1->xOffset - g1->width / 2,
+                                   kSceneryPreviewCentre.y / scale - g1->yOffset - g1->height / 2 };
+                    }
+                }
+
+                GfxDrawSprite(drawRT, imageId, drawAt);
 
                 if (sceneryEntry->flags.has(SmallSceneryFlag::hasGlass))
                 {
                     imageId = ImageId(sceneryEntry->image + 4 + gWindowSceneryRotation).WithTransparency(_sceneryPrimaryColour);
-                    GfxDrawSprite(rt, imageId, { 32, spriteTop });
+                    GfxDrawSprite(drawRT, imageId, drawAt);
                 }
 
                 if (sceneryEntry->flags.has(SmallSceneryFlag::hasOverlayImage))
                 {
                     imageId = ImageId(sceneryEntry->image + 4 + gWindowSceneryRotation);
-                    GfxDrawSprite(rt, imageId, { 32, spriteTop });
+                    GfxDrawSprite(drawRT, imageId, drawAt);
                 }
             }
         }

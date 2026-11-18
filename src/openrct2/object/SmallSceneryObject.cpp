@@ -189,6 +189,10 @@ void SmallSceneryObject::PerformFixes()
             _legacyType.animation_delay = Json::GetNumber<uint16_t>(properties["animationDelay"]);
             _legacyType.animation_mask = Json::GetNumber<uint16_t>(properties["animationMask"]);
             _legacyType.num_frames = Json::GetNumber<uint16_t>(properties["numFrames"]);
+            // Zoo (M17, D-2713): the scenery window magnifies the preview by a power of two, so anything else
+            // rounds down to one.
+            const auto previewScale = Json::GetNumber<uint8_t>(properties["previewScale"], 1);
+            _legacyType.previewScale = (previewScale == 2 || previewScale == 4) ? previewScale : 1;
 
             _legacyType.flags = Json::GetFlagHolder<SmallSceneryFlags, SmallSceneryFlag>(
                 properties,

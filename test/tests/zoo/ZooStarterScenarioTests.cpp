@@ -32,7 +32,10 @@
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/management/Award.h>
 #include <openrct2/management/Research.h>
+#include <openrct2/object/ObjectEntryManager.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/object/SceneryGroupEntry.h>
+#include <openrct2/world/Scenery.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/scenario/ScenarioRepository.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
@@ -458,4 +461,31 @@ TEST_F(ZooStarterScenarios, PlayerRunIsDeterministicAndSurvivesReload)
     TickDays(gameState(), kAfterReloadDays);
     EXPECT_EQ(StateDump(gameState()), continued);
     std::filesystem::remove(savePath);
+}
+
+// M17 (part E, D-2713): a starter scenario opens with the zoo's scenery-window tabs, each listing the members the
+// park carries. Built, saved and loaded as the player gets it.
+TEST_F(ZooStarterScenarios, ScenariosOpenWithTheZooSceneryTabs)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        const auto built = BuildStarterScenario(gameState(), *context, s);
+        ASSERT_TRUE(built.success) << s.id << ": " << built.error;
+        MemoryStream park;
+        ExportStarterScenario(gameState(), park);
+        park.SetPosition(0);
+        ASSERT_TRUE(context->LoadParkFromStream(&park, std::string(s.id) + ".park", false, true)) << s.id;
+        auto& objects = context->GetObjectManager();
+        for (const auto group : { "zoo.scenery_group.plants", "zoo.scenery_group.fences", "zoo.scenery_group.care" })
+        {
+            const auto index = objects.GetLoadedObjectEntryIndex(group);
+            ASSERT_NE(index, kObjectEntryIndexNull) << s.id << " " << group;
+            const auto* entry = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(index);
+            ASSERT_NE(entry, nullptr);
+            EXPECT_FALSE(entry->SceneryEntries.empty()) << s.id << " " << group << " has no members";
+            EXPECT_TRUE(SceneryGroupIsInvented(index)) << s.id << " " << group;
+            for (const auto& member : entry->SceneryEntries)
+                EXPECT_TRUE(SceneryIsInvented(member)) << s.id << " " << group;
+        }
+    }
 }

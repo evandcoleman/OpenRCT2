@@ -93,4 +93,8 @@ OpenRCT2::ObjectType GetObjectTypeFromSceneryType(uint8_t type);
 // Zoo fork (D-2015): the primary colour the scenery tool presets when `item` is selected: a recolourable wall's
 // colourSettings.defaultPrimary. nullopt for anything else (every upstream object), which keeps the tool's colour.
 std::optional<OpenRCT2::Drawing::Colour> SceneryDefaultPrimaryColour(const ScenerySelection& item);
+// Zoo fork (M17, D-2713): the primary colour the scenery window previews `item` in. The selected item, and anything
+// without a default, shows the tool's colour; any other zoo fence shows its own default.
+OpenRCT2::Drawing::Colour SceneryPreviewPrimaryColour(
+    const ScenerySelection& item, const ScenerySelection& selected, OpenRCT2::Drawing::Colour toolColour);
 uint8_t GetSceneryTypeFromObjectType(OpenRCT2::ObjectType type);

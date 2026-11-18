@@ -1,0 +1,35 @@
+{
+  "id": "zoo.scenery_group.care",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_group",
+  "properties": {
+    "priority": 3,
+    "entries": [
+      "zoo.scenery_small.enrichment_log",
+      "zoo.scenery_small.water_trough"
+    ]
+  },
+  "images": [
+    {
+      "path": "images/tab.png",
+      "x": 4,
+      "y": 7
+    },
+    {
+      "path": "images/tab.png",
+      "x": 4,
+      "y": 7
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Care & Enrichment"
+    }
+  }
+}

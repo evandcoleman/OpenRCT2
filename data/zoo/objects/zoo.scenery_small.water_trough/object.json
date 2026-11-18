@@ -18,7 +18,8 @@
     "height": 5,
     "shape": "4/4",
     "isRotatable": true,
-    "requiresFlatSurface": true
+    "requiresFlatSurface": true,
+    "previewScale": 2
   },
   "images": [
     {

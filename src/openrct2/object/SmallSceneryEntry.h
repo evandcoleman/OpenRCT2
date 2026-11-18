@@ -76,5 +76,8 @@ namespace OpenRCT2
         uint16_t animation_mask;
         uint16_t num_frames;
         ObjectEntryIndex scenery_tab_id;
+        // Zoo (M17, D-2713): the scenery window draws the preview this many times larger (1, 2 or 4), so a sprite
+        // made at the map's scale does not read as a speck in the 64x78 cell. Upstream objects keep 1.
+        uint8_t previewScale = 1;
     };
 } // namespace OpenRCT2

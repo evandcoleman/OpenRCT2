@@ -1,0 +1,37 @@
+{
+  "id": "zoo.scenery_group.plants",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_group",
+  "properties": {
+    "priority": 1,
+    "entries": [
+      "zoo.scenery_small.bush",
+      "zoo.scenery_small.rock",
+      "zoo.scenery_small.tall_grass",
+      "zoo.scenery_small.tree"
+    ]
+  },
+  "images": [
+    {
+      "path": "images/tab.png",
+      "x": 3,
+      "y": 7
+    },
+    {
+      "path": "images/tab.png",
+      "x": 3,
+      "y": 7
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Plants & Rocks"
+    }
+  }
+}

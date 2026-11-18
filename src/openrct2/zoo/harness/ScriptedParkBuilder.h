@@ -171,6 +171,7 @@ namespace OpenRCT2::Zoo
     private:
         bool canContinue() const;
         void fail(std::string message);
+        void inventSceneryGroups();
         bool execute(const GameActions::GameAction& action, std::string_view what);
         int32_t surfaceZ(const TileCoordsXY& tile);
 

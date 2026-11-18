@@ -128,3 +128,24 @@ TEST_F(ZooFence, SceneryToolStartsAZooFenceInItsDefaultColour)
     EXPECT_EQ(SceneryDefaultPrimaryColour(select(SCENERY_TYPE_SMALL, "zoo.scenery_small.bush")), std::nullopt);
     EXPECT_EQ(SceneryDefaultPrimaryColour(ScenerySelection{}), std::nullopt);
 }
+
+// M17 (part E, D-2713): the scenery window draws each zoo fence in its own default colour, not the tool's colour
+// (which is bordeaux red until something is picked); the selected item shows the tool's colour, which the player
+// may have changed, and upstream walls keep upstream's behaviour.
+TEST_F(ZooFence, SceneryPreviewsDrawZooFencesInTheirDefaultColour)
+{
+    auto& objectManager = context->GetObjectManager();
+    const auto select = [&](uint8_t type, std::string_view id) {
+        EXPECT_NE(objectManager.LoadObject(id), nullptr) << id;
+        return ScenerySelection{ type, objectManager.GetLoadedObjectEntryIndex(id) };
+    };
+    const auto wood = select(SCENERY_TYPE_WALL, "zoo.wall.fence_wood");
+    const auto steel = select(SCENERY_TYPE_WALL, "zoo.wall.fence_steel");
+    const auto upstream = select(SCENERY_TYPE_WALL, "rct2.scenery_wall.wfw1");
+    constexpr auto kTool = Drawing::Colour::bordeauxRed;
+
+    EXPECT_EQ(SceneryPreviewPrimaryColour(wood, steel, kTool), Drawing::Colour::saturatedBrown);
+    EXPECT_EQ(SceneryPreviewPrimaryColour(steel, wood, kTool), Drawing::Colour::grey);
+    EXPECT_EQ(SceneryPreviewPrimaryColour(steel, steel, Drawing::Colour::yellow), Drawing::Colour::yellow);
+    EXPECT_EQ(SceneryPreviewPrimaryColour(upstream, steel, kTool), kTool);
+}
