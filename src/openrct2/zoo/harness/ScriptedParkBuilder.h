@@ -20,11 +20,13 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace OpenRCT2
 {
     struct GameState_t;
     struct IContext;
+    enum class TrackElemType : uint16_t;
 } // namespace OpenRCT2
 
 namespace OpenRCT2::GameActions
@@ -47,6 +49,10 @@ namespace OpenRCT2::Zoo
     {
         bool success{};
         std::string error;
+        // M18: the rides and shops built, in the order ride() and shop() made them.
+        std::vector<RideId> rides;
+        // M18: the guests boardRiders() sent to a ride, in the order they were made.
+        std::vector<EntityId> riders;
     };
 
     /**
@@ -162,6 +168,30 @@ namespace OpenRCT2::Zoo
         // (D-2111).
         ScriptedParkBuilder& escapee(std::string_view species, const TileCoordsXY& to);
 
+        // M18 rides and shops (any mode). ride() creates a ride from a ride object (loading it when needed) and makes it
+        // the current ride; track, rideEntrance, rideExit, openRide and boardRiders act on the current ride.
+        ScriptedParkBuilder& ride(std::string_view objectId);
+        // One piece of the current ride's track, its origin on `tile` at world height `z`.
+        ScriptedParkBuilder& track(TrackElemType piece, const TileCoordsXY& tile, Direction direction, int32_t z);
+        // Pieces laid end to end, each from where the last one ended, as a track design is laid out; `z` is the height
+        // the run starts at. A run that ends where it started closes the circuit.
+        ScriptedParkBuilder& trackRun(
+            std::span<const TrackElemType> pieces, const TileCoordsXY& tile, Direction direction, int32_t z);
+        // The current ride's entrance or exit for its first station, on `tile` next to the station.
+        ScriptedParkBuilder& rideEntrance(const TileCoordsXY& tile);
+        ScriptedParkBuilder& rideExit(const TileCoordsXY& tile);
+        // Opens the current ride at `price`.
+        ScriptedParkBuilder& openRide(money64 price = 0);
+        // A shop or stall from `objectId` on `tile`, facing `direction`, open at its default prices; it becomes the
+        // current ride.
+        ScriptedParkBuilder& shop(std::string_view objectId, const TileCoordsXY& tile, Direction direction);
+        // Ride objects to put on the research lists (loading them when needed), replacing any items they had.
+        ScriptedParkBuilder& researchRides(
+            std::span<const std::string_view> invented, std::span<const std::string_view> uninvented);
+        // `count` guests on the path tile `from`, each heading for the current ride through the guests' own pathfinding
+        // and boarding code, with cash and no intensity or nausea limit (no ambient spawns).
+        ScriptedParkBuilder& boardRiders(const TileCoordsXY& from, uint32_t count);
+
         // Loads one object into a free slot (any mode). Loading a species makes the park a zoo park (D-1801).
         ScriptedParkBuilder& loadObject(std::string_view objectId);
         // The park's ridesEnabled flag (D-1802), written directly: M8 has no action or window that sets it.
@@ -175,10 +205,14 @@ namespace OpenRCT2::Zoo
         bool execute(const GameActions::GameAction& action, std::string_view what);
         int32_t surfaceZ(const TileCoordsXY& tile);
 
+        bool rideEntranceOrExit(const TileCoordsXY& tile, bool isExit);
+
         GameState_t& _gameState;
         IContext& _context;
         Mode _mode;
         std::string _error;
         bool _finished{};
+        std::vector<RideId> _rides;
+        std::vector<EntityId> _riders;
     };
 } // namespace OpenRCT2::Zoo

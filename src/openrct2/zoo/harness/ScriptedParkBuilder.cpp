@@ -827,6 +827,6 @@ namespace OpenRCT2::Zoo
             inventSceneryGroups();
             gLegacyScene = LegacyScene::playing;
         }
-        return { _error.empty(), _error };
+        return { _error.empty(), _error, _rides, _riders };
     }
 } // namespace OpenRCT2::Zoo
