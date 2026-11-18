@@ -76,28 +76,32 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::optional<ScreenCoordsXY> MainViewPosition();
 
     // Scrolling and zooming ease in over several frames: call tick() once per game tick after moving the view, and
-    // capture only once it returns true, when the view has stood still for kTicks.
+    // capture only once it returns true, when the view has stood still for kTicks (or has no main view). A view that
+    // never settles (one following an entity) is let through after kMaxTicks.
     class StillView
     {
     public:
         static constexpr uint32_t kTicks = 10;
+        static constexpr uint32_t kMaxTicks = 400;
 
         void reset()
         {
             _ticks = 0;
+            _waited = 0;
             _last.reset();
         }
 
         bool tick()
         {
             const auto now = MainViewPosition();
-            _ticks = now.has_value() && now == _last ? _ticks + 1 : 0;
+            _ticks = _waited > 0 && now == _last ? _ticks + 1 : 0;
             _last = now;
-            return _ticks >= kTicks;
+            return _ticks >= kTicks || ++_waited > kMaxTicks;
         }
 
     private:
         uint32_t _ticks{};
+        uint32_t _waited{};
         std::optional<ScreenCoordsXY> _last;
     };
 

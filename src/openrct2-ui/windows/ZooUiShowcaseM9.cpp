@@ -139,6 +139,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     _wait--;
                     return;
                 }
+                // A step that moved the view captures only once it has eased in and stands still (as m10 does).
+                if (_settling)
+                {
+                    if (!_still.tick())
+                        return;
+                    _settling = false;
+                }
                 if (_next < _steps.size())
                     _steps[_next++]();
             }
@@ -147,6 +154,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
             std::filesystem::path _outDir;
             std::vector<std::function<void()>> _steps;
             size_t _next{};
+            StillView _still;
+            bool _settling{};
             uint32_t _wait{ 60 };
             json_t _walk = json_t::array();
             std::vector<std::string> _violations;
@@ -173,6 +182,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
             {
                 Drawing::GfxInvalidateScreen();
                 _wait = ticks;
+                _still.reset();
+                _settling = true;
             }
 
             void violation(const std::string& step, const std::string& text)

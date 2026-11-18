@@ -110,6 +110,13 @@ namespace OpenRCT2::Ui::Windows
                     _wait--;
                     return;
                 }
+                // A step that moved the view captures only once it has eased in and stands still (as m10 does).
+                if (_settling)
+                {
+                    if (!_still.tick())
+                        return;
+                    _settling = false;
+                }
                 if (_next >= _steps.size())
                     return;
                 _steps[_next++]();
@@ -119,6 +126,8 @@ namespace OpenRCT2::Ui::Windows
             std::filesystem::path _outDir;
             std::vector<std::function<void()>> _steps;
             size_t _next{};
+            Showcase::StillView _still;
+            bool _settling{};
             uint32_t _wait{ 60 }; // let the park load and the first frames draw
             std::optional<OpenRCT2::Zoo::EnclosureSummary> _pen;
 
@@ -127,6 +136,8 @@ namespace OpenRCT2::Ui::Windows
                 // Redraw everything, so closed windows leave no stale pixels in the next capture.
                 Drawing::GfxInvalidateScreen();
                 _wait = kSettleTicks;
+                _still.reset();
+                _settling = true;
             }
 
             void screenshot(const std::string& name)
