@@ -613,6 +613,24 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - The MSBuild project lists match CMake (scripted check).
   - The packaged app launches clean on both architectures.
 
+### M17 — Playtest fixes (in progress, 2026-11-18)
+- **Status:** in progress. Decisions from D-2701; plan `docs/plans/2026-11-18-zoo-m17.md`.
+- **Scope:**
+  - Animal motion: a gait per behaviour state (amble, walk, run), a walk cycle driven by distance so feet don't
+    slide, and calmer wandering with short hops, pauses and grazing.
+  - Guests at a pen say "Watching the zebras" (most numerous species, else "the animals"), not "Looking at scenery".
+  - Ponds sit in the ground instead of on top of it.
+  - The Staff window's entertainer tab draws its costume in RCT2 mode and is hidden in open mode; hiring an
+    entertainer with no costume object is refused.
+  - The scenery window groups zoo objects into zoo tabs, previews fences in their real colours and frames small
+    scenery sensibly.
+  - The ride window's tab icon draws one sprite.
+- **Acceptance:**
+  - Per-frame motion trace invariants (gait speed, foot slide, wander pacing, no teleports) hold for each species.
+  - The guest window string for a guest at a pen is tested; upstream parks are unchanged.
+  - The M12 balance gate (`*Long.*`) holds; `kChecksumAtLoad` and upstream `ReplayTests` don't move.
+  - Native-pixel captures of each fix in both graphics modes where the fix is visual.
+
 ---
 
 ## 7. M1 implementation steps (hand to implementers in order)

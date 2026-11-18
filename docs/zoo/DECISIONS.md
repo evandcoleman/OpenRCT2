@@ -2364,3 +2364,24 @@ recommended choice; D-2506 onward are the implementer's.
   gitignored (`*.log`) and a custom `BUILD_DIR` puts them next to it. (3) `tools/zoo/smoke_mac_app.sh` keeps the user
   directory out of `~/Library` through `ZOO_USER_DATA_PATH` and `--user-data-path`; a future subcommand that ignores
   both would write there, so the run is only as clean as those two switches.
+
+## M17: playtest fixes (2026-11-18)
+
+- **D-2701 (2026-11-18): Animal speed is a gait per behaviour state, held in Q8 fixed point.** Each species gives
+  `gaits: {amble, walk, run}` in tiles per game-second: amble for wandering, walk for purposeful trips (food,
+  water, being led), run for escaped or fleeing animals. The loader converts each to Q8 units per tick and the
+  animal carries the fractional remainder, saved in the entity chunk. Starting table (plan §Speed proposal), to be
+  retuned against the measured stride: zebra 0.35/0.8/1.8, meerkat 0.3/0.7/1.5, capybara 0.25/0.6/1.2, flamingo
+  0.2/0.55/1.0, giant tortoise 0.05/0.08/0.1. — alternatives: step one unit every k ticks with no saved state
+  (jerky at low speeds); keep one speed per species (the bug).
+- **D-2702 (2026-11-18): The walk cycle is driven by distance, and the run reuses the walk frames.** The walk frame
+  advances one step per `walkStride / 8` units travelled and never while standing, so the feet can't slide. A run
+  plays the same frames at the cadence its speed implies. Gallop art is a follow-up. — alternative: commission run
+  art now (out of scope for a playtest fix).
+- **D-2703 (2026-11-18): Grazing is a pose on the idle state, not a new state.** A wandering animal hops to a tile
+  within three of its own, then idles or grazes (the eat animation, no food consumed) for 3–12 s. No new state
+  means no save-format or scripting change for it. — alternative: a `grazing` state (save and plugin API churn).
+- **D-2704 (2026-11-18): The viewing label is derived, not saved.** A watching guest with the attraction seat flag
+  shows "Watching the <plural>" for the species that clearly leads the pen by count, otherwise "Watching the
+  animals". Upstream parks never set the flag, so their label is unchanged. The species-named thought ships only if
+  a thought's item slot can carry the species. — alternative: a saved per-guest species (format churn for a label).
