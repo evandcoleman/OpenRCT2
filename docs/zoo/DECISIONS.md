@@ -1860,6 +1860,23 @@ implementation departed from the plan the entry says so and why.
   - Results, seeds 1/2/3: competent wins on days 365 / 376 / 363 (seeds 4-11: 353-386), with 56-61 births by
     day 735 and no illness deaths. Medium fails with no births: restocking fills both pens, which stops breeding
     (D-1905). Do-nothing fails with 5-9 births (progress 208-375 at the deadline).
+  - **Marshlight Sanctuary** (`marshlight`): `avgWelfareBy` 14 at 176 (69 %) by year 2 (day 490), as planned. It
+    starts with 10 animals in 3 pens: 4 capybaras, 2 zebras and 4 tortoises, 13 places in all, so a fourth pen is
+    needed. One zebra and one tortoise are ill and one capybara is injured. The zebras' trough is dry. The capybara
+    pen's west panel on its middle row is out, and its newest capybara stands loose west of it with its home tile
+    set. There is one keeper and no vet. Every animal starts run down (food 140, water 110, enrichment 100,
+    health 150, habitat 120, social 200), and the pens stand on bare mud with no cover, which caps their habitat at
+    the water's 30 %.
+  - These are set through new builder calls, written as a save would carry them: `animalCare` (schema-8
+    condition), `dryTroughs` (trough levels, D-2105) and `escapee` (home tile, D-2111).
+  - Money paces it. Cash is £4,000 (the plan's £8,000 less the allowed 50 %), the loan is £6,000 at its limit and
+    the gate fee is £3.25. Restoring a pen (relaying 24 tiles to grass and planting its cover) costs about £1,000,
+    and the fourth pen with two capybara pairs costs about £2,600. The competent player hires a vet and a keeper,
+    mends the fence on day 1, restores the three pens as cash allows, builds the fourth pen, then restocks. At a
+    £2.00 fee it never afforded the pen, and at £4.00 it won on days 212-236.
+  - Results, seeds 1/2/3: competent wins on days 373 / 355 / 360 (seeds 4-11: 337-373) with no illness deaths and
+    19 housed on day 735. Medium fails at progress 500: it never mends the fence, so the open pen's four capybaras
+    go to the sanctuary. Do-nothing fails at 214-285, with three illness deaths and four escapes.
 - **D-2211 (2026-11-18, with step 7): Retired and adapted tests.** Done with the starter rename, not at step 10, so
   each commit stays green. A2 `PlayerCompletesEachScenario` (an early win within 60 days) is gone: B2 replaces it. L7
   `FoundersOutliveTheObjectiveDeadline` is gone: `StarterPensCanBreed` and B3 replace it. M11's

@@ -44,14 +44,18 @@
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
 #include "../../world/tile_element/PathElement.h"
+#include "../../world/tile_element/SmallSceneryElement.h"
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../MinimalPark.h"
 #include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
 #include "../actions/AnimalSellAction.h"
+#include "../care/Care.h"
+#include "../care/WaterSupply.h"
 #include "../entity/Animal.h"
 #include "../entity/Dung.h"
 #include "../research/AnimalResearch.h"
+#include "../welfare/Habitat.h"
 
 #include <algorithm>
 #include <array>
@@ -686,6 +690,93 @@ namespace OpenRCT2::Zoo
     {
         if (canContinue())
             execute(AnimalSellAction(animal), "sell an animal");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::animalCare(
+        std::string_view species, uint32_t count, AnimalCondition condition)
+    {
+        if (!canContinue())
+            return *this;
+        const auto index = _context.GetObjectManager().GetLoadedObjectEntryIndex(species);
+        std::vector<Animal*> well;
+        for (auto* animal : EntityList<Animal>())
+        {
+            if (index != kObjectEntryIndexNull && animal->speciesIndex == index && animal->condition == AnimalCondition::none)
+                well.push_back(animal);
+        }
+        if (well.size() < count)
+        {
+            fail("fewer than " + std::to_string(count) + " animals without a condition: " + std::string(species));
+            return *this;
+        }
+        std::sort(well.begin(), well.end(), [](const Animal* a, const Animal* b) {
+            return a->id.ToUnderlying() < b->id.ToUnderlying();
+        });
+        for (uint32_t i = 0; i < count; i++)
+        {
+            well[i]->condition = condition;
+            well[i]->conditionDays = 0;
+        }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::dryTroughs(const TileCoordsXY& from, const TileCoordsXY& to)
+    {
+        if (!canContinue())
+            return *this;
+        auto& zoo = GetZooState(_gameState);
+        uint32_t dried = 0;
+        for (int32_t y = std::min(from.y, to.y); y <= std::max(from.y, to.y); y++)
+        {
+            for (int32_t x = std::min(from.x, to.x); x <= std::max(from.x, to.x); x++)
+            {
+                const TileCoordsXY tile{ x, y };
+                for (const auto* scenery : TileElementsView<SmallSceneryElement>(tile))
+                {
+                    if (scenery->isGhost() || !LoadedSceneryHasTag(scenery->getEntryIndex(), kWaterTag))
+                        continue;
+                    const TroughLevel dry{ tile, scenery->getBaseZ(), 0 };
+                    auto& levels = zoo.troughLevels;
+                    const auto it = std::lower_bound(levels.begin(), levels.end(), dry, TroughBefore);
+                    if (it != levels.end() && it->key() == dry.key())
+                        it->level = 0;
+                    else
+                        levels.insert(it, dry);
+                    dried++;
+                }
+            }
+        }
+        if (dried == 0)
+            fail("no trough between " + TileName(from) + " and " + TileName(to));
+        zoo.habitatsDirty = true;
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::escapee(std::string_view species, const TileCoordsXY& to)
+    {
+        if (!canContinue())
+            return *this;
+        const auto index = _context.GetObjectManager().GetLoadedObjectEntryIndex(species);
+        Animal* loose = nullptr;
+        for (auto* animal : EntityList<Animal>())
+        {
+            if (index != kObjectEntryIndexNull && animal->speciesIndex == index
+                && (loose == nullptr || animal->id.ToUnderlying() > loose->id.ToUnderlying()))
+                loose = animal;
+        }
+        if (loose == nullptr)
+        {
+            fail("no animal to let out: " + std::string(species));
+            return *this;
+        }
+        const auto z = surfaceZ(to);
+        if (!canContinue())
+            return *this;
+        loose->homeTile = TileCoordsXY{ CoordsXY{ loose->x, loose->y } };
+        loose->moveTo({ to.toCoordsXY().toTileCentre(), z });
+        loose->enclosure = EnclosureId::GetNull();
+        GetZooState(_gameState).enclosuresDirty = true;
         return *this;
     }
 

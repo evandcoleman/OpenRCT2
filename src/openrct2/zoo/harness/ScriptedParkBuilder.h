@@ -41,6 +41,7 @@ namespace OpenRCT2::Scenario
 namespace OpenRCT2::Zoo
 {
     struct AnimalNeeds;
+    enum class AnimalCondition : uint8_t;
 
     struct ScriptedParkResult
     {
@@ -150,6 +151,15 @@ namespace OpenRCT2::Zoo
         // The condition an inherited zoo's animals are in: every animal's needs (space included; the sim
         // recomputes it) set to `needs`, and its welfare to match.
         ScriptedParkBuilder& animalCondition(const AnimalNeeds& needs);
+
+        // M12 (D-2209): more of an inherited zoo's troubles (M11 care), written as a save would carry them.
+        // The first `count` animals of `species` without a condition (in id order) have `condition` from today.
+        ScriptedParkBuilder& animalCare(std::string_view species, uint32_t count, AnimalCondition condition);
+        // Every trough in the inclusive tile rectangle [from, to] is empty (D-2105).
+        ScriptedParkBuilder& dryTroughs(const TileCoordsXY& from, const TileCoordsXY& to);
+        // The newest animal of `species` is loose on `to`, outside every pen, with the tile it stood on as its home
+        // (D-2111).
+        ScriptedParkBuilder& escapee(std::string_view species, const TileCoordsXY& to);
 
         // Loads one object into a free slot (any mode). Loading a species makes the park a zoo park (D-1801).
         ScriptedParkBuilder& loadObject(std::string_view objectId);

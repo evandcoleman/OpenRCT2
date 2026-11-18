@@ -19,6 +19,7 @@
 #include "../../scenario/Scenario.h"
 #include "../../scenario/ScenarioCategory.h"
 #include "../harness/Scenarios.h"
+#include "../care/Care.h"
 #include "../research/AnimalResearch.h"
 #include "../welfare/Welfare.h"
 #include "ScenarioPlayers.h"
@@ -55,6 +56,12 @@ namespace OpenRCT2::Zoo
             = "A rare-breeds centre that starts with one pair of zebras and one of flamingos. Build pens for new flocks, "
               "sell surplus stock to make room, and breed 24 young with at least 18 animals housed by the end of "
               "October, Year 3.";
+
+        constexpr std::string_view kMarshlightName = "Marshlight Sanctuary";
+        constexpr std::string_view kMarshlightDetails
+            = "A rescue centre in a bad way: its pens stand on bare mud, a trough has run dry, a capybara is out "
+              "through a broken fence and three animals are ill or hurt. Keep 14 animals at an average welfare of 69% "
+              "by the end of October, Year 2.";
 
         constexpr std::string_view kCapybara = "zoo.animal.capybara";
         constexpr std::string_view kMeerkat = "zoo.animal.meerkat";
@@ -401,6 +408,85 @@ namespace OpenRCT2::Zoo
             };
         }
 
+        // ---- A2 Marshlight Sanctuary (expert, advanced) ----
+        // A rescue centre in trouble (D-2209): pens on bare mud with no cover, the zebras' trough dry, a capybara out
+        // through a broken panel, three animals ill or hurt, no vet and one keeper. Its pens hold 13, one short of the
+        // target, so it needs a new pen as well, and the repairs and the pen cost more than it has.
+        constexpr size_t kA2CapybaraSlot = 0;
+        constexpr size_t kA2ZebraSlot = 1;
+        constexpr size_t kA2TortoiseSlot = 2;
+        constexpr size_t kA2NewPenSlot = 3;
+        constexpr uint16_t kA2Target = 14;
+        constexpr uint8_t kA2Welfare = 176; // 69%
+        constexpr std::string_view kDirtSurfaceObject = "rct2.terrain_surface.dirt";
+        constexpr std::array kA2Invented{ kCapybara, kZebra, kTortoise };
+        constexpr std::array kA2Uninvented{ kMeerkat, kFlamingo };
+        // The broken panel, on the west side of the capybara pen's middle row, and where its escapee stands.
+        constexpr TileCoordsXY kA2BrokenPanel{ 8, 12 };
+        constexpr Direction kA2BrokenEdge = 0;
+        constexpr TileCoordsXY kA2EscapeeTile{ 6, 12 };
+        // How the animals have been kept: underfed, thirsty, bored and run down.
+        constexpr AnimalNeeds kA2Neglect{ 140, 110, 255, 100, 150, 120, 200 };
+        // What a player keeps in hand before relaying a pen's 24 tiles and planting its cover.
+        constexpr money64 kA2RepairBudget = 1000.00_GBP;
+
+        // A sanctuary pen: its species' full habitat but for the cover, on mud.
+        PenSpec A2Pen(std::string_view species, uint32_t animals)
+        {
+            auto spec = FullPen(species, animals);
+            spec.foliageItems = 0;
+            spec.surface = kDirtSurfaceObject;
+            return spec;
+        }
+
+        void BuildMarshlight(ScriptedParkBuilder& builder)
+        {
+            Pen(builder, kA2CapybaraSlot, A2Pen(kCapybara, kTwoPairs));
+            Pen(builder, kA2ZebraSlot, A2Pen(kZebra, kPair));
+            Pen(builder, kA2TortoiseSlot, A2Pen(kTortoise, kTwoPairs));
+            const auto zebras = SlotLayout(kA2ZebraSlot, A2Pen(kZebra, 0));
+            builder.animalCondition(kA2Neglect)
+                .animalCare(kZebra, 1, AnimalCondition::ill)
+                .animalCare(kTortoise, 1, AnimalCondition::ill)
+                .animalCare(kCapybara, 1, AnimalCondition::injured)
+                .dryTroughs(zebras.min, zebras.max)
+                .escapee(kCapybara, kA2EscapeeTile)
+                .removeFence(kA2BrokenPanel, kA2BrokenEdge)
+                .zookeeper();
+        }
+
+        // Relays the pen with its species' own ground and plants the cover its full habitat has.
+        void RestoreA2Pen(ScriptedParkBuilder& builder, size_t slot, std::string_view species)
+        {
+            const auto full = SlotLayout(slot, FullPen(species, 0));
+            const PenLayout cover{ full.min, full.max, {}, {}, {}, full.foliage };
+            const auto own = FullPen(species, 0).surface;
+            PlaceHabitat(builder, cover, own.empty() ? kGrassSurfaceObject : own);
+        }
+
+        PlayerStep RestoreA2PenWhenAffordable(std::string name, size_t slot, std::string_view species)
+        {
+            return StepWhen(
+                std::move(name), [](const GameState_t& gs) { return CanAfford(gs, kA2RepairBudget); },
+                [slot, species](ScriptedParkBuilder& b) { RestoreA2Pen(b, slot, species); });
+        }
+
+        ScenarioPlayer MarshlightPlayer()
+        {
+            return Concat(
+                {
+                    Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
+                    Step("mend the capybara fence",
+                         [](ScriptedParkBuilder& b) { b.fence(kA2BrokenPanel, kA2BrokenEdge, FenceFor(kCapybara)); }),
+                    Step("hire a keeper", [](ScriptedParkBuilder& b) { b.zookeeper(); }),
+                    RestoreA2PenWhenAffordable("restore the tortoise pen", kA2TortoiseSlot, kTortoise),
+                    RestoreA2PenWhenAffordable("restore the zebra pen", kA2ZebraSlot, kZebra),
+                    RestoreA2PenWhenAffordable("restore the capybara pen", kA2CapybaraSlot, kCapybara),
+                    BuildPenWhenAffordable("build a capybara pen", kA2NewPenSlot, kCapybara, kTwoPairs),
+                },
+                SurveyAndRestock());
+        }
+
         // ---- The table ----
         const std::array kStarterScenarios{
             StarterScenario{ "duckweed-common", kDuckweedCommonName, kDuckweedCommonDetails, Scenario::Category::beginner,
@@ -420,6 +506,10 @@ namespace OpenRCT2::Zoo
                              ZooObjectiveSpec{ ZooObjectiveKind::birthsBy, 3, kA1Births, kA1Housed }, 6000.00_GBP,
                              5000.00_GBP, 10000.00_GBP, kA1Invented, kA1Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildFernley, FernleyPlayer, true, 4.00_GBP, kA1Absent },
+            StarterScenario{ "marshlight", kMarshlightName, kMarshlightDetails, Scenario::Category::expert,
+                             ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 2, kA2Target, kA2Welfare }, 4000.00_GBP,
+                             6000.00_GBP, 6000.00_GBP, kA2Invented, kA2Uninvented, RESEARCH_FUNDING_MINIMUM,
+                             BuildMarshlight, MarshlightPlayer, true, 3.25_GBP },
         };
     } // namespace
 
