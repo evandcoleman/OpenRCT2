@@ -1889,3 +1889,9 @@ implementation departed from the plan the entry says so and why.
   Harebell Heights. `ZooSimPlayer.MediumRestocksExistingPensOnly` now checks pens never pass capacity rather than
   reach it in 30 days (the starters start short of cash), and `ZooAnimalPlace.ResearchedSpeciesBuyableOnAnyDay`
   hands the year-3 park the price of an animal first.
+  Step 10 removed the old `willow-meadow`, `bramble-hill` and `old-quarry` parks with `git rm` and regenerated the
+  five parks and the title sequence (Duckweed Common since step 7). `CommittedParksMatchTheBuilder`, `ZooTitle.*` and
+  `ZooFormatPin.*` pass unchanged: no schema moved. BUILD.md now names the new ids; its UI walks default to Duckweed
+  Common (the tours find their pens and animals at run time); the `m7-*.png` screenshots stay as history.
+  One catch: CMake's `install(DIRECTORY)` never prunes, so an install folder made before M12 still lists the three
+  old scenarios until they are removed from `<install>/share/openrct2/scenario/zoo` by hand.
