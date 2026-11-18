@@ -2115,3 +2115,37 @@ choice by the orchestrator (2026-11-18).
     game or the pipeline wrote;
   - the m14 tour (`ZooUiShowcaseM14.cpp`) leaves its staged door-frame provider installed if it aborts between the
     poses and the crossing; the tour is a capture-only session that exits after it runs, so no play session sees it.
+
+## M15: open base graphics (2026-11-18)
+
+Plan: `docs/plans/2026-11-18-zoo-m15.md`. D-2501 to D-2505 are the plan's open decisions, approved with the
+recommended choice; D-2506 onward are the implementer's.
+
+- **D-2501 (2026-11-18): Font: an original procedural bitmap font.** Open mode draws Latin text with an original
+  bitmap font generated into the g1 sprite-font slots; TrueType stays for non-Latin scripts. Provenance in
+  `art/zoo/LICENSES.md`.
+- **D-2502 (2026-11-18): Only open-mode shots are committed.** The M15 review commits the open-mode screenshots and
+  the review table (`docs/zoo/audit/m15-review.md`); RCT2-mode captures stay local and gitignored (D-1701, D-2308).
+- **D-2503 (2026-11-18): Cursors are a generated C++ data file** from `tools/zoo-art/base_gfx`, picked in open mode.
+- **D-2504 (2026-11-18): Terrain and edge art is procedural Python** (seam-exact, regenerated in seconds); Blender
+  only where a readability guard fails.
+- **D-2505 (2026-11-18): Queues only if the zoo path tool offers them.**
+- **D-2506 (2026-11-18): World-strict audit scope.** `sprite_audit.py --world-strict` fails on every viewport or
+  load miss a zoo walk reached, and on every open sprite with no opaque pixel. Zoo walk stages: `m2-`, `m9-`,
+  `m1x-`, `gate-`, `frame-`, `crossing-`, `m8-zoo-`, `m8-title`; `m8-everything-*` and `m8-title-toolbox` walk
+  upstream content on purpose. Load rows carry no stage, so a load row takes its report's stages when every stage in
+  that report is a zoo one (the m2, m9..m14 walks), and is otherwise unattributed (the m8 walk loads every object).
+  `run_audit_tours.sh` plays the whole tour set; m9 runs on the m9-breeding day-120 park as BUILD.md documents.
+- **D-2507 (2026-11-18): Out-of-scope list.** `docs/zoo/audit/m15-out-of-scope.json` names upstream-only g1 ranges,
+  each with a reason and evidence (validated). The only zoo-reached rows it filters are the station platform images
+  `$G1[22664..22679]`: every `rct2.station.*` object copies them at load, and they paint only for tracked-ride
+  stations, which zoo parks cannot build (D-1806). Terrain surfaces no zoo walk loads are left off the list rather
+  than filtered, so a future walk that reaches one fails the gate.
+- **D-2508 (2026-11-18): Baseline and re-sequencing.** The step-2 baseline (`docs/zoo/audit/m15-baseline.json`,
+  all eight tours, open set at 652b1bd359) has 808 zoo-reached misses: mechanic 440 and security 92 staff animation
+  frames (the core staff tabs stay in zoo parks, D-2115, so both are hirable), TARMAC.DAT railings 95, rock edges
+  69, sand 64, PKENT1 12, BURGB 7 (the burger bar is a shop, D-1806), WFW1 6, WPF 6, grass patterns 6, UI icons 4,
+  edge masks 4, boundary fence 2, water 1. Dirt is not reached. That is about 530 more than the plan's ranges, nearly
+  all staff frames, so a step is added after step 6: **6b, mechanic and security staff frames**, which reuse the
+  placeholder staff figure (cheap, no new art style). Families are filled whole (all 76 edge masks, all water
+  offsets), not only the slots a walk drew.

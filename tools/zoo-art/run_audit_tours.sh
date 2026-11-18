@@ -37,7 +37,8 @@ failed=0
 for tour in "${TOURS[@]}"; do
   case "$tour" in
     m2)  sim m1-capybara 20 "$OUT/m2.park" && walk m2 "$OUT/m2.park" ;;
-    m8|m9|m11|m13) walk "$tour" "$DUCKWEED" ;;
+    m8|m11|m13) walk "$tour" "$DUCKWEED" ;;
+    m9)  sim m9-breeding 120 "$OUT/d120.park" && walk m9 "$OUT/d120.park" ;;   # pregnancy and juveniles are real
     m10|m14) sim m1-control 1 "$OUT/m10-base.park" && walk "$tour" "$OUT/m10-base.park" ;;
     m12) walk m12 ;;
     *) echo "unknown tour $tour"; false ;;

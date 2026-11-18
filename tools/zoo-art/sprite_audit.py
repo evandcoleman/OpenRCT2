@@ -12,7 +12,7 @@ are ObjData images an object asked for.
 --widget-strict exits 1 when a widget miss is not on the allowlist (a JSON list of g1 indices, default
 docs/zoo/audit/widget-allowlist.json when it exists). Reports from RCT2 mode never miss anything.
 
---world-strict (M15, D-2501) exits 1 on any viewport or load miss a zoo walk reached that is not listed in
+--world-strict (M15, D-2506) exits 1 on any viewport or load miss a zoo walk reached that is not listed in
 docs/zoo/audit/m15-out-of-scope.json, and on any open sprite whose sheet rect is fully transparent (a blank slot).
 Load rows name no walk stage: they take the contexts of their report when every context in it is a zoo one, and
 are otherwise UNATTRIBUTED (the m8 walk loads every object). --world-out writes the world rows, bucketed.
@@ -33,8 +33,8 @@ DEFAULT_ALLOWLIST = os.path.join(ROOT, "docs", "zoo", "audit", "widget-allowlist
 DEFAULT_OUT_OF_SCOPE = os.path.join(ROOT, "docs", "zoo", "audit", "m15-out-of-scope.json")
 DEFAULT_G1_OPEN = os.path.join(ROOT, "data", "zoo", "g1-open")
 UNATTRIBUTED = "load-unattributed"
-# Walk stages of the zoo game (D-2501). m8-everything-* and m8-title-toolbox walk upstream content on purpose.
-ZOO_CONTEXT = re.compile(r"^(m2-|m9-|m1[0-9]-|gate-|frame-|m8-zoo-|m8-title$)")
+# Walk stages of the zoo game (D-2506). m8-everything-* and m8-title-toolbox walk upstream content on purpose.
+ZOO_CONTEXT = re.compile(r"^(m2-|m9-|m1[0-9]-|gate-|frame-|crossing-|m8-zoo-|m8-title$)")
 SUPPORTED_VERSION = 1
 SYMBOL_LINE = re.compile(r"^\s*(SPR_[A-Z0-9_]+)\s*=\s*(\d+)\s*,")
 
@@ -142,7 +142,7 @@ def out_of_scope(row, entries):
 
 
 def world_misses(merged, scope=()):
-    """Viewport and load misses a zoo walk reached, less the out-of-scope list (D-2501, D-2502)."""
+    """Viewport and load misses a zoo walk reached, less the out-of-scope list (D-2506, D-2507)."""
     return [row for row in merged["missing"]
             if row["surface"] in ("viewport", "load") and any(is_zoo_context(c) for c in row["contexts"])
             and not out_of_scope(row, scope)]
@@ -181,12 +181,13 @@ G1_BUCKETS = (
     ((1915, 1971), "terrain.grass"), ((2663, 3042), "terrain.grass"), ((5579, 5579), "terrain.grass"),
     ((28959, 28964), "terrain.grass"), ((2086, 2142), "terrain.sand"), ((5580, 5580), "terrain.sand"),
     ((28983, 28988), "terrain.sand"), ((2485, 2541), "terrain.dirt"), ((5581, 5581), "terrain.dirt"),
-    ((28977, 28982), "terrain.dirt"), ((1972, 2598), "terrain.other_surface"), ((5582, 5592), "terrain.other_surface"),
-    ((28965, 29012), "terrain.other_surface"), ((28883, 28940), "terrain.edge_mask"), ((5048, 5053), "water"),
-    ((22872, 22872), "fence.boundary"), ((3124, 3704), "upstream.supports"), ((14000, 22133), "upstream.track"),
-    ((22134, 22871), "upstream.ride_fx"), ((23215, 23999), "upstream.photo"), ((6409, 11228), "peeps.guest"),
-    ((11261, 11440), "peeps.handyman"), ((11441, 11880), "peeps.mechanic"), ((11881, 11972), "peeps.security"),
-    ((22600, 22700), "peeps.items"), ((5000, 5600), "ui.icons"), ((24000, 29999), "upstream.other"),
+    ((28977, 28982), "terrain.dirt"), ((1972, 2598), "terrain.other_surface"),
+    ((5582, 5592), "terrain.other_surface"), ((28965, 29012), "terrain.other_surface"),
+    ((28883, 28958), "terrain.edge_mask"), ((3043, 3099), "terrain.selection"), ((5048, 5057), "water"),
+    ((22872, 22877), "fence.boundary"), ((22664, 22679), "upstream.station"), ((3124, 3704), "upstream.supports"),
+    ((14000, 22133), "upstream.track"), ((22134, 22871), "upstream.ride_fx"), ((23215, 23999), "upstream.photo"),
+    ((6409, 11228), "peeps.guest"), ((11261, 11440), "peeps.handyman"), ((11441, 11880), "peeps.mechanic"),
+    ((11881, 11972), "peeps.security"), ((5000, 5600), "ui.icons"), ((24000, 29999), "upstream.other"),
 )
 
 
@@ -206,15 +207,23 @@ def bucket_counts(rows):
 def world_report(merged, rows, blanks):
     return {"version": SUPPORTED_VERSION, "mode": merged["mode"], "contexts": tidy_contexts(merged["contexts"]),
             "buckets": bucket_counts(rows), "blank": [list(b) for b in blanks],
-            "missing": tidy_rows([dict(row, bucket=bucket_of(row)) for row in rows])}
+            "missing": [dict(row, bucket=bucket_of(row), contexts=short_contexts(row["contexts"])) for row in rows]}
 
 
-FRAME_CONTEXT = re.compile(r"^frame-\d+$")
+FRAME_CONTEXT = re.compile(r"^(frame|gate|crossing)-\d+$")
+ROW_CONTEXTS_SHOWN = 8
 
 
 def tidy_contexts(contexts):
-    """Motion walks name a context per captured frame; one `frame-*` stands for all of them."""
-    return sorted({"frame-*" if FRAME_CONTEXT.match(name) else name for name in contexts})
+    """Motion walks name a context per captured frame; one `frame-*` (`gate-*`, `crossing-*`) stands for them."""
+    return sorted({FRAME_CONTEXT.sub(r"\1-*", name) for name in contexts})
+
+
+def short_contexts(contexts):
+    """A world row lists at most ROW_CONTEXTS_SHOWN walk stages, then how many more (load rows name every stage)."""
+    tidy = tidy_contexts(contexts)
+    extra = len(tidy) - ROW_CONTEXTS_SHOWN
+    return tidy[:ROW_CONTEXTS_SHOWN] + (["+%d more" % extra] if extra > 0 else [])
 
 
 def tidy_rows(rows):
