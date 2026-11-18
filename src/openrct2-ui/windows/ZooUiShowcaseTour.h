@@ -40,4 +40,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
     // ZOO_UI_SHOWCASE_TOUR=m10 (M10 step 9): every species, juvenile, fence and the keeper at zoom 0, 1 and 2.
     std::unique_ptr<ITour> CreateM10Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m11 (M11 step 12): the care windows, the vet, a treatment and a recapture.
+    std::unique_ptr<ITour> CreateM11Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

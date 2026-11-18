@@ -526,7 +526,13 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 - **Acceptance:** pipeline verification is green for every asset, plus a native-pixel review of
   in-game screenshots.
 
-### M11 — Animal care
+### M11 — Animal care (done, 2026-11-17)
+- **Status:** done. Decisions D-2101..D-2123; plan `docs/plans/2026-11-17-zoo-m11.md`; screenshots
+  `docs/zoo/screenshots/m11-*.png` (the vet at zoom 0-2 with 4x crops, the staff list's vet tab, a dry trough, the
+  animal window ill, treated, escaped, sedated and led home, and frame sheets across a whole treatment and a whole
+  recapture). Illness and injury with a vet who treats them through the gate, finite trough water with keeper
+  refills, and recapture of escapees (dart, lead home, release) with a 10-day deadline. The starter scenarios' scripted
+  players now hire a vet (D-2114). Not in M11: retuning care values (M12, D-2123).
 - **Scope:**
   - Escaped animals can be recaptured: a keeper task tranquilises the animal and walks it back to its pen, which needs a valid, enclosed home pen.
   - A vet staff type and animal health: illness and injury lower welfare, a vet treats them, and untreated illness can kill (the first death cause besides old age).

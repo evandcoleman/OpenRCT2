@@ -1684,8 +1684,20 @@ record what implementation found.
   untreated illness killed 5-18 animals per run and the animal-count objectives fell short. Each player's first step
   is now "hire a vet"; all 9 runs succeed with 0 illness deaths (willow-meadow 10-14 illnesses, bramble-hill 65-73,
   old-quarry 41-54, every one treated). No refill gate was needed: every starter pen already has one. The committed
-  parks and the title are regenerated (the vet's animation object and the date move their bytes, not their content).
+  parks are regenerated (their bytes move, their content does not); the title, Willow Meadow played by its scripted
+  player for 30 days, now has the player's vet in it.
   `ZooStarterScenarios.PlayerHoldsTheObjectiveToItsDeadline` plays each scenario's seed 1 to its deadline (~2-3 s
   CPU each, under the 5 s harness budget, measured in CPU time like `ZooCareHarness`). — alternatives: lower illness
   rates or start each scenario with a vet, changing scenario content. — why: balance is M12's (D-2123), and a player
   adapting is what a player would do.
+- **D-2124 (2026-11-17): The M11 walk stages what it shows and commits frame sheets, not every frame.**
+  `ZOO_UI_SHOWCASE_TOUR=m11` runs on Willow Meadow as shipped: it hires the vet through `ScriptedParkBuilder` (attach
+  mode, no money for the hire), makes one animal ill (the pen's others healthy, so it is the vet's only patient),
+  drains and refills the pen's trough around the enclosure-window check, and lets one animal out on the grass three
+  tiles east of the pen with its home tile set, as `RecaptureTests` does; each staging is listed in `walk.json`. Waiting
+  for a real illness or a breach to happen would be ambient behaviour, not a fixture. The treatment and the recapture
+  each save a frame every 16 ticks (30 and 139 frames in the committed run); the repo gets `care_sheets.py`'s
+  12-frame native-pixel sheets and the 4x vet crops, while the frames stay in the scratch run. A still taken on a
+  state change (treated, sedated, led) forces a redraw and waits two ticks, because an open animal window redraws only
+  every 16 ticks. — alternatives: commit every frame (about 5 MB a run); wait for natural events. — why: the sheets
+  show each capture whole at native pixels, and the C6 traces in `ZooCareHarness` already check every tick.

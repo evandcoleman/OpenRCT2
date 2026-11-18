@@ -707,3 +707,47 @@ adult set. `zoo/presentation/AnimalLifeSummary` feeds the animal window's life, 
 
 **Harness** (D-1911). `m9-*` scripted scenarios, `--set parkOpen=0|1,breeding=0|1`, lifecycle stats keys, and
 `ZooLifecycleHarness.*` (three years, seeds 1-3, traced every tick).
+
+## 17. Animal care (M11)
+
+**Rules** (D-2101). `zoo/care/Care.{h,cpp}` is pure integer maths with no game context: `AnimalCondition` (none,
+ill, injured), `RollCondition`, `ConditionHealth` (what a condition does to M4's health update), `DiesOfCondition`,
+the escape deadline (`kEscapeDeadlineDays`, 10) and `AdvanceCareDay`, which takes one `CareRecord` and returns it a
+day on. The only randomness is an injected `CareRng`, drawn once per animal of a species with a `care` block each
+day, so one animal falling ill never shifts another's draws. An escapee a keeper has (`CareRecord::inCare`) is not
+removed at the deadline (D-2122). Per-species values are `properties.care` on the animal object, optional and
+sanitised (D-2103); retuning them is M12's (D-2123).
+
+**Game side.** `zoo/care/AnimalCare.{h,cpp}` reads and writes `Animal` entities. `RunCareDay` runs from
+`ZooModule::onTick` at each day start, just before `RunLifecycleDay` (D-2118): it rolls conditions with
+`ScenarioRand`; an ill animal at health 0 dies through the lifecycle's removal path, and an escapee past the deadline
+goes to a sanctuary (removed, not a death), each with a news item and counted in `ZooState::careTotals`.
+`ReleaseAbandonedCare` lets an animal go where it stands each tick when its carer is gone or off its visit. `ZooModule::CareSettings`
+(not saved) turns the pass off or boosts illness for one harness run (D-2119).
+
+**Water** (D-2105, D-2116). `zoo/care/WaterSupply.{h,cpp}`: `ZooState::troughLevels` holds a `TroughLevel` per
+trough, keyed by tile and base height, 4 drinks full. Each drink takes one; flooded tiles never run dry and have no
+record. A dry trough drops out of the drink points and the habitat water score. Keepers refill a trough below half,
+free, through the pen's gate (D-2106).
+
+**Staff.** Every job inside a pen is a `PenVisit` (`zoo/staff/PenVisit.{h,cpp}`) in `PeepState::tendingEnclosure`
+(D-2102): clean, refill, treat and recapture share the walk to the gate, the walk in, the work animation and the
+walk out. Keeper priority is recapture > feed > refill > clean (D-2107). The vet is a second module staff row in
+`StaffTypeRegistry` (`zoo/staff/VetStaffType`, `VetBehaviour`, D-2110): it claims one patient at a time
+(`Animal::carerId`), goes in through the gate, and treats it with three `staffWatering` loops while the animal holds
+still (`AnimalState::beingTreated`). Recapture (`zoo/staff/ZookeeperRecapture.cpp`, `zoo/care/RecaptureRoute.{h,cpp}`,
+D-2111, D-2112): a keeper on a ground-level path walks to the escapee, darts it (`sedated`), and leads it home
+(`led`) at the animal's walking pace along a route that walls, deep water, track and steep ground close, through the gate of the
+closed region round its `homeTile`, then lets it go. Sedated and led animals frighten nobody.
+
+**State** (D-2104). Condition, condition days, escaped days, carer and home tile live on the entity, so the entity
+checksum covers them; trough levels and care totals are in zoo chunk schema 8. The network stream version is 7.
+
+**Presentation.** The vet's sprite comes from the art pipeline (`tools/zoo-art/models/vet.py`, D-2113). The staff
+list builds a tab for each module staff row from the registry (D-2115). `AnimalLifeSummary` adds `CareStatus` and
+`EscapeStatus` (the animal window's condition and escape rows); `EnclosureSummary` adds the troughs and the lowest
+level (red when one is dry). The plugin API's `Animal` has `condition` and `escapedDays`.
+
+**Harness** (D-2121). `m11-*` scripted scenarios, `--set vets,breach,illnessBoost,care`, care stats keys, and
+`ZooCareHarness.*` (three years, seeds 1-3, traced every tick for C1-C7). `ZOO_UI_SHOWCASE_TOUR=m11` walks the care
+windows, a treatment and a recapture (BUILD.md).

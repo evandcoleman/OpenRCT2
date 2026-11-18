@@ -109,7 +109,11 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
   `m4-small-pen` (a 2x2 pen) and `m4-escape` (the pen's west panel removed). The M9 scenarios
   use a 6x6 pen: `m9-breeding` (a capybara pair), `m9-crowded` (9 capybaras, the pen's capacity),
   `m9-no-male` (two females) and `m9-savanna` (a pair each of zebras and meerkats). The lifecycle
-  tests run them for 735 days with `--set parkOpen=0` (D-1911).
+  tests run them for 735 days with `--set parkOpen=0` (D-1911). The M11 scenarios (D-2121) are the m1 pen:
+  `m11-water` (kept, no vet), `m11-dry` (no keeper, so its trough runs dry), `m11-escape` (its west middle panel
+  removed on day 2 and rebuilt on day 4), `m11-escape-unmanned` (the panel removed on day 2 for good, no keeper),
+  `m11-sick` (illness 8x as likely, one vet) and `m11-sick-novet` (the same with no vet). `ZooCareHarness.*` runs
+  them for 735 days with `--set parkOpen=0`.
 - **Options** go after the park. `--days N` (default 30) counts day boundaries, not fixed ticks.
   `--seed S` (default 1) fully determines the run, overriding a loaded park's saved RNG.
   `--sample-every D` sets the daily sample interval. `--out FILE` writes the JSON there, and
@@ -120,6 +124,10 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
   - `troughs` and `enrichment` (0-2 each), `penSize` (2-6), `openPen` (0/1) and `parkOpen` (0/1,
     default 1) also apply to scripted parks only.
   - `breeding=0` switches breeding off in every pen for the whole run (M9, any park).
+  - M11: `vets` (scripted parks) hires that many vets. `breach=from..to` (single-pen scripted parks) removes the
+    pen's west middle panel at the start of day `from` and rebuilds it at the start of day `to`; `breach=from..`
+    never rebuilds it. `illnessBoost` (1-64, default 1, any park) multiplies every daily illness chance.
+    `care=0` (any park) skips the daily care pass: no illness, injury or escape deadline (D-2119).
   - `viewAttemptChance` is out of 65536.
   - The flag can't be repeated, because the CLI parser keeps only the last value of an option.
 - **`--check`:** exit code 2 if a housed animal ever stands outside its enclosure.
@@ -142,6 +150,10 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
     `pregnancyDays` (null unless pregnant). Each enclosure has `capacity`, `juveniles` and `breeding`.
     `daily` has `animals`, `juveniles`, `pregnant` and cumulative `births` and `deaths`, and `final` has
     `births`, `deaths` and `sales`. The keys are additive, so `schemaVersion` stays 1.
+  - M11 adds care keys, also additive. Each animal has `condition` (none, ill or injured), `escapedDays` and
+    `carer` (the keeper or vet working on it, or null). Each enclosure has `troughLevels` (drinks left per trough,
+    0-4). `daily` has `ill`, `injured` and `emptyTroughs`, and `final.care` has the totals: `illnesses`,
+    `injuries`, `treatments`, `illnessDeaths`, `recaptures` and `escapeesRemoved`.
 - **Golden:** `test/tests/testdata/zoo/golden/m1-capybara-30d-seed1.json`. `ZooSim.*`
   compares the run against it within PLAN 4.4's tolerances. To regenerate it, run the 30-day
   command above with `--out` pointing at the golden file, and put the JSON diff and the reason in
@@ -179,7 +191,8 @@ build/openrct2-cli zoo-sim data/zoo/scenarios/old-quarry.park --scenario --set p
 - **`--scenario`** loads the park as a new scenario: date, cash, awards and research start afresh, as when it is
   picked from the scenario list.
 - **`player=1`** plays the starter scenario's scripted player: its steps run in order at the start of each day,
-  each once. A failed step exits 1 with `player step '<name>' failed on day N`.
+  each once. A failed step exits 1 with `player step '<name>' failed on day N`. Since M11 each player hires a vet
+  first (D-2114), so it holds its objective to the deadline (`ZooStarterScenarios.PlayerHoldsTheObjectiveToItsDeadline`).
 - **`earlyCompletion=1`** turns on the "allow early scenario completion" option for this run only.
 - **Stats (M7):**
   - `final.objective` has `type`, `kind`, `status` (undecided, success or failure) and `completedDay`.
@@ -360,6 +373,31 @@ python3 -I tools/zoo-art/showcase_crops.py "$SCRATCH/m10" docs/zoo/screenshots
 For `rct2-m10-*.png`, run the same tour with a scratch user folder whose `config.ini` sets `game_path` (see "Running
 with RCT2 data") and `ZOO_NO_RCT2`/`ZOO_G1_OPEN_PATH` unset, copy each `m10-*.png` as `rct2-m10-*.png`, and pass
 `--prefix rct2-m10-` to `showcase_crops.py`. They are gitignored (D-1701).
+
+### M11 care walk (the vet, a treatment, a recapture, a dry trough)
+
+`ZOO_UI_SHOWCASE_TOUR=m11` runs on Willow Meadow. In the first pen with two animals it hires a vet through the
+builder (attach mode, with no money for the hire) and checks the staff list's vet tab (the hire button reads "Hire
+new vet"); drains the pen's trough and checks the enclosure window's red "Water: 1 trough(s), lowest 0%" line,
+then fills it again; and saves the vet at zoom 0, 1 and 2. It then makes one animal ill and follows the vet's whole
+treatment, and lets another out on the grass east of the pen and follows the keeper's whole recapture (dart, lead
+home, release), saving a frame every 16 ticks into `<dir>/treatment/` and `<dir>/recapture/` with the actors'
+screen positions in `walk.json`. The animal window is checked while ill, being treated, escaped, sedated and led
+home; a still taken on a state change waits two ticks for the redraw. What it stages is listed under `staged`. The
+process exits 2 if a line is missing, the vet does not treat its patient within 8000 ticks or the escapee is not
+home within 14000. `tools/zoo-art/care_sheets.py` (needs ImageMagick) makes `m11-crops-vet` (4x) and the native-pixel
+`m11-treatment-sheet` and `m11-recapture-sheet` (12 evenly spaced frames, all cut from one screen window).
+
+```sh
+export ZOO_USER_DATA_PATH="$SCRATCH/m11-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+ZOO_UI_SHOWCASE="$SCRATCH/m11" ZOO_UI_SHOWCASE_TOUR=m11 build/openrct2 data/zoo/scenarios/willow-meadow.park; echo $?
+cp "$SCRATCH"/m11/m11-*.png docs/zoo/screenshots/
+python3 -I tools/zoo-art/care_sheets.py "$SCRATCH/m11" docs/zoo/screenshots
+```
+
+For `rct2-m11-*.png`, run the same tour with a scratch user folder whose `config.ini` sets `game_path` (see
+"Running with RCT2 data") and `ZOO_NO_RCT2`/`ZOO_G1_OPEN_PATH` unset, copy each `m11-*.png` as `rct2-m11-*.png`, and
+pass `--prefix rct2-m11-` to `care_sheets.py`. They are gitignored (D-1701).
 
 Ground sprites in the open set (terrain, the blank tile, rock edges) start on a multiple of 8 world pixels from
 their paint position, as RCT2's do, so they meet with no seam at every zoom level (D-1817).

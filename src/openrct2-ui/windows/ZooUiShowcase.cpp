@@ -303,6 +303,8 @@ namespace OpenRCT2::Ui::Windows
                 return Showcase::CreateM9Tour(outDir);
             if (tour != nullptr && std::string_view(tour) == "m10")
                 return Showcase::CreateM10Tour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "m11")
+                return Showcase::CreateM11Tour(outDir);
             return std::make_unique<M2Tour>(outDir);
         }
     } // namespace
