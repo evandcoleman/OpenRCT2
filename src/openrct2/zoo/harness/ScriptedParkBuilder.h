@@ -107,7 +107,8 @@ namespace OpenRCT2::Zoo
         // Gives the inclusive tile rectangle [from, to] another terrain surface (SurfaceSetStyleAction),
         // loading the surface object first. Edges are left alone.
         ScriptedParkBuilder& surface(const TileCoordsXY& from, const TileCoordsXY& to, std::string_view surfaceObject);
-        // Floods one tile: its water level goes one land step above its surface (WaterSetHeightAction).
+        // A pond on one tile: the land drops one step (LandSetHeightAction, which clears walls on the tile) and
+        // water fills it to the old surface (WaterSetHeightAction), level with the ground around it.
         ScriptedParkBuilder& pond(const TileCoordsXY& tile);
         // Walls around the outside edges of the inclusive tile rectangle [from, to].
         ScriptedParkBuilder& fenceRect(

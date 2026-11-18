@@ -2422,3 +2422,9 @@ recommended choice; D-2506 onward are the implementer's.
   tests compare digests at the recorded tick (the replay ran one tick past it, now visible in the per-tick
   remainder). `ZooAnimalNeeds.OpenedPenLetsAnimalsEscape` holds the ten-day sanctuary deadline off while the
   escapee looks for the gap at its run.
+- **D-2711 (2026-11-18): Ponds are dug in, and everyone walks at the water's surface.** `ScriptedParkBuilder::pond`
+  lowers the tile one land step and fills it to the old ground height, so the water is level with the pen instead
+  of a block a step above it. Animals and keepers walk at `WalkingZ`, the higher of the land and the water's
+  surface, so they wade across at the old height: no 16-unit drop to the bed (KeeperVisit's rise check and the new
+  pond test both caught it), and drinking stays on the flooded tile. — alternatives: route keepers and animals
+  around water (dung and drinks happen on it); let them drop to the bed (a z teleport, drawn under the water).

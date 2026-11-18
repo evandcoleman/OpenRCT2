@@ -117,7 +117,7 @@ namespace OpenRCT2::Zoo::PenVisit
             const auto edge = GateEdge(staff);
             if (auto loc = staff.updateAction(); loc.has_value())
             {
-                staff.moveTo({ *loc, TileElementHeight(*loc) });
+                staff.moveTo({ *loc, WalkingZ(*loc) });
                 return;
             }
             const auto here = TileOf(staff);
@@ -235,7 +235,7 @@ namespace OpenRCT2::Zoo::PenVisit
 
     void SetNextTile(Staff& staff, const TileCoordsXY& tile, std::optional<int32_t> pathZ)
     {
-        const auto z = pathZ.value_or(TileElementHeight(CentreOf(tile)));
+        const auto z = pathZ.value_or(WalkingZ(CentreOf(tile)));
         staff.nextLoc = { tile.toCoordsXY(), z };
         staff.setNextFlags(0, false, !pathZ.has_value());
     }
@@ -244,7 +244,7 @@ namespace OpenRCT2::Zoo::PenVisit
     {
         const auto from = CentreOf(pathTile);
         const auto across = std::min<int32_t>(std::abs(at.x - from.x) + std::abs(at.y - from.y), kCoordsXYStep);
-        const auto insideZ = TileElementHeight(CentreOf(inside));
+        const auto insideZ = WalkingZ(CentreOf(inside));
         return pathZ + (insideZ - pathZ) * across / kCoordsXYStep;
     }
 
@@ -391,7 +391,7 @@ namespace OpenRCT2::Zoo::PenVisit
             {
                 if (auto loc = staff.updateAction(); loc.has_value())
                 {
-                    staff.moveTo({ *loc, TileElementHeight(*loc) });
+                    staff.moveTo({ *loc, WalkingZ(*loc) });
                     return;
                 }
                 Escape(staff);

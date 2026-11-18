@@ -110,7 +110,7 @@ namespace OpenRCT2::Zoo
         {
             if (auto loc = keeper.updateAction(); loc.has_value())
             {
-                keeper.moveTo({ *loc, TileElementHeight(*loc) });
+                keeper.moveTo({ *loc, WalkingZ(*loc) });
                 return true;
             }
             return false;

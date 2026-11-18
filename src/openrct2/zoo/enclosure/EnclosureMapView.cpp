@@ -32,6 +32,11 @@ namespace OpenRCT2::Zoo
         return entry == nullptr ? 1 : entry->barrierStrength;
     }
 
+    int32_t WalkingZ(const CoordsXY& loc)
+    {
+        return std::max<int32_t>(TileElementHeight(loc), TileElementWaterHeight(loc));
+    }
+
     EnclosureMapView::EnclosureMapView(BarrierStrengthOf strengthOf)
         : _strengthOf(std::move(strengthOf))
     {

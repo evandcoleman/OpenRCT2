@@ -102,7 +102,7 @@ namespace OpenRCT2::Zoo
         Result result;
         result.expenditure = ExpenditureType::animalTrade; // D-1908
         result.cost = species->getSpecies().price;
-        result.position = { centre, TileElementHeight(centre) };
+        result.position = { centre, WalkingZ(centre) };
         if (!execute)
             return result;
 

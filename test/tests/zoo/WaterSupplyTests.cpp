@@ -17,6 +17,7 @@
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/SmallSceneryElement.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/care/WaterSupply.h>
 #include <openrct2/zoo/entity/Animal.h>
@@ -191,6 +192,48 @@ TEST_F(ZooWater, FloodedTileNeverEmpties)
         ASSERT_TRUE(drinkOnce()) << i;
     EXPECT_EQ(habitat().drinkPoints.size(), 1u);
     EXPECT_TRUE(zoo().troughLevels.empty()) << "ponds are not troughs";
+}
+
+// M17 (part C): a scripted pond is dug one land step into the ground, its surface level with the land around it,
+// not a block of water standing a step above the pen.
+TEST_F(ZooWater, ScriptedPondIsSunkIntoTheGround)
+{
+    buildPen();
+    constexpr TileCoordsXY kPond{ 6, 6 };
+    const auto groundZ = TileElementHeight(tileCentre({ 6, 5 }));
+    auto result = ScriptedParkBuilder(gameState(), *context).pond(kPond).finish();
+    ASSERT_TRUE(result.success) << result.error;
+
+    const auto* surface = MapGetSurfaceElementAt(kPond);
+    ASSERT_NE(surface, nullptr);
+    EXPECT_GT(surface->getWaterHeight(), surface->getBaseZ()) << "water over the pond bed";
+    for (const TileCoordsXY neighbour : { TileCoordsXY{ 5, 6 }, TileCoordsXY{ 7, 6 }, TileCoordsXY{ 6, 5 }, TileCoordsXY{ 6, 7 } })
+    {
+        const auto* ground = MapGetSurfaceElementAt(neighbour);
+        ASSERT_NE(ground, nullptr);
+        EXPECT_LE(surface->getWaterHeight(), ground->getBaseZ()) << "no higher than the ground at " << neighbour.x << ","
+                                                                 << neighbour.y;
+    }
+    EXPECT_EQ(surface->getWaterHeight(), groundZ) << "level with the pen";
+
+    tick(2);
+    EXPECT_EQ(habitat().waterTiles, 1) << "still counts as standing water";
+
+    // The animal wades in at the surface: no drop to the pond bed on the way to its drink.
+    animal().thirst = kThirsty;
+    animal().fullness = 255;
+    int32_t biggestDrop = 0;
+    auto lastZ = animal().z;
+    for (uint32_t i = 0; i < kMaxTicksPerDrink && animal().state != AnimalState::drinking; i++)
+    {
+        tick(1);
+        biggestDrop = std::max<int32_t>(biggestDrop, std::abs(animal().z - lastZ));
+        lastZ = animal().z;
+    }
+    ASSERT_EQ(animal().state, AnimalState::drinking) << "the animal drinks at the pond";
+    EXPECT_EQ(TileCoordsXY(CoordsXY{ animal().x, animal().y }), kPond);
+    EXPECT_EQ(animal().z, groundZ) << "at the water's surface";
+    EXPECT_EQ(biggestDrop, 0) << "no step down into the pond";
 }
 
 TEST_F(ZooWater, LevelsSurviveRecompute)

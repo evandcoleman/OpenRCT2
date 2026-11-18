@@ -26,6 +26,10 @@ namespace OpenRCT2::Zoo
     // The wall object's barrierStrength. A wall whose object is missing counts as 1 (M1: any non-door wall).
     uint8_t WallBarrierStrength(const WallElement& wall);
 
+    // The height animals and keepers walk at: the land, or the water's surface on a flooded tile, so they wade
+    // across a pond rather than drop to its bed (M17: ponds are dug in, their surface level with the land around).
+    int32_t WalkingZ(const CoordsXY& loc);
+
     /**
      * IEnclosureMapView over the live tile elements of the current map. Ghost
      * (preview) elements are ignored. Land counts as in the park when it is owned.

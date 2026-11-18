@@ -15,6 +15,7 @@
 #include "../../scenario/Scenario.h"
 #include "../../world/Map.h"
 #include "../enclosure/EnclosureDetector.h"
+#include "../enclosure/EnclosureMapView.h"
 #include "../enclosure/EnclosureRegistry.h"
 #include "../welfare/Habitat.h"
 #include "AnimalRoute.h"
@@ -527,7 +528,7 @@ namespace OpenRCT2::Zoo
             orientation = direction << 3;
             moveRemainder = static_cast<uint16_t>(budget & 0xFFFF);
             if (units > 0)
-                moveTo({ next, TileElementHeight(next) });
+                moveTo({ next, WalkingZ(next) });
             else
                 invalidate();
             advanceStride(*env.species, speed);
