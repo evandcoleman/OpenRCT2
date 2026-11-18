@@ -36,8 +36,10 @@ class VcxprojItemsTests(unittest.TestCase):
 
 class GlobTargetTests(unittest.TestCase):
     def check(self, root: Path) -> sync.Report:
+        if not (root / "src/lib/CMakeLists.txt").exists():
+            write(root, "src/lib/CMakeLists.txt", "")
         report = sync.Report()
-        sync.check_glob_target(root, sync.GlobTarget("src/lib/lib.vcxproj", "src/lib"), report)
+        sync.check_glob_target(root, sync.GlobTarget("src/lib/lib.vcxproj", "src/lib", "src/lib/CMakeLists.txt"), report)
         return report
 
     def test_reports_a_compile_unit_and_header_the_project_does_not_list(self):
@@ -61,13 +63,22 @@ class GlobTargetTests(unittest.TestCase):
             vcxproj(root, "src/lib/lib.vcxproj", [("ClCompile", "zoo\\New.cpp")])
             self.assertTrue(self.check(root).ok)
 
-    def test_a_stale_entry_is_a_note_not_a_failure(self):
+    def test_a_missing_define_the_cmake_target_sets_is_reported_for_every_glob_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            vcxproj(root, "src/lib/lib.vcxproj", [("ClCompile", "Gone.cpp")])
-            report = self.check(root)
-            self.assertTrue(report.ok)
-            self.assertEqual(report.notes, ["src/lib/lib.vcxproj: lists src/lib/Gone.cpp, which is not on disk"])
+            write(root, "src/lib/CMakeLists.txt", "target_compile_definitions(lib PRIVATE ZOO_LEGACY_IMPORT_DEFAULT=$<BOOL:${X}> OTHER=1)\n")
+            vcxproj(root, "src/lib/lib.vcxproj", [], "ZOO_OTHER=1")
+            self.assertEqual(
+                self.check(root).problems,
+                ["src/lib/lib.vcxproj: missing preprocessor definition ZOO_LEGACY_IMPORT_DEFAULT (set in src/lib/CMakeLists.txt)"],
+            )
+
+    def test_passes_when_the_project_defines_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, "src/lib/CMakeLists.txt", "target_compile_definitions(lib PRIVATE ZOO_LEGACY_IMPORT_DEFAULT=$<BOOL:${X}>)\n")
+            vcxproj(root, "src/lib/lib.vcxproj", [], "ZOO_LEGACY_IMPORT_DEFAULT=0;")
+            self.assertTrue(self.check(root).ok)
 
     def test_named_upstream_gaps_are_not_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -75,9 +86,49 @@ class GlobTargetTests(unittest.TestCase):
             write(root, "src/openrct2/core/Http.Android.cpp")
             write(root, "src/openrct2/world/Direction.hpp")
             vcxproj(root, "src/openrct2/libopenrct2.vcxproj", [])
+            write(root, "src/openrct2/CMakeLists.txt", "")
             report = sync.Report()
-            sync.check_glob_target(root, sync.GlobTarget("src/openrct2/libopenrct2.vcxproj", "src/openrct2"), report)
+            sync.check_glob_target(root, sync.GlobTarget("src/openrct2/libopenrct2.vcxproj", "src/openrct2", "src/openrct2/CMakeLists.txt"), report)
             self.assertTrue(report.ok)
+
+
+class TagAndPathTests(unittest.TestCase):
+    def check(self, root: Path) -> list[str]:
+        report = sync.Report()
+        sync.check_tags_and_paths(root, "p/p.vcxproj", report)
+        return report.problems
+
+    def test_a_cpp_under_clinclude_and_a_header_under_clcompile_are_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for rel in ("p/A.cpp", "p/B.h", "p/C.hpp"):
+                write(root, rel)
+            vcxproj(root, "p/p.vcxproj", [("ClInclude", "A.cpp"), ("ClCompile", "B.h"), ("ClInclude", "C.hpp")])
+            self.assertEqual(
+                self.check(root),
+                ["p/p.vcxproj: p/A.cpp is a ClInclude, expected ClCompile", "p/p.vcxproj: p/B.h is a ClCompile, expected ClInclude"],
+            )
+
+    def test_a_listed_path_missing_on_disk_fails_and_so_does_a_wildcard_matching_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, "p/Real.cpp")
+            vcxproj(
+                root,
+                "p/p.vcxproj",
+                [("ClCompile", "Real.cpp"), ("ClInclude", "Gone.h"), ("None", "shaders\\**\\*.frag")],
+            )
+            self.assertEqual(
+                self.check(root),
+                ["p/p.vcxproj: lists p/Gone.h, which is not on disk", "p/p.vcxproj: p/shaders/**/*.frag matches no file"],
+            )
+
+    def test_a_wildcard_that_matches_a_file_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, "p/shaders/a/x.frag")
+            vcxproj(root, "p/p.vcxproj", [("None", "shaders\\**\\*.frag")])
+            self.assertEqual(self.check(root), [])
 
 
 class ListedTargetTests(unittest.TestCase):
@@ -121,7 +172,7 @@ target_compile_definitions(T PRIVATE ZOO_SOURCE_DATA_DIR="x" ZOO_TEST_DATA_DIR="
                 report.problems,
                 [
                     "test/tests/tests.vcxproj: missing test/tests/zoo/B.cpp",
-                    "test/tests/tests.vcxproj: missing preprocessor definition ZOO_TEST_DATA_DIR",
+                    "test/tests/tests.vcxproj: missing preprocessor definition ZOO_TEST_DATA_DIR (set in test/tests/CMakeLists.txt)",
                 ],
             )
 

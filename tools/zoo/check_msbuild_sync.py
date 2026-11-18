@@ -3,10 +3,11 @@
 
 CMake globs (libopenrct2, openrct2-ui, openrct2-cli) or lists explicitly (tests); the .vcxproj files list every
 file by hand. MSBuild cannot run here, so this script is the gate. Exits 1 when a project is missing a
-compile unit or a header CMake builds, or when tests.vcxproj lacks a ZOO_* definition the CMake tests set.
+compile unit or a header CMake builds, lacks a ZOO_* definition its CMake target sets, lists a source under the wrong
+item tag (ClCompile for .cpp, ClInclude for .h/.hpp), or lists a path that is not on disk (a wildcard must match).
 
 Upstream's own projects trail CMake in a few places. Those gaps are named in the allowlists below, so only
-drift introduced since is reported. Stale vcxproj entries (listed, but absent on disk) are printed as notes.
+drift introduced since is reported.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from pathlib import Path
 from typing import Iterable
 
 ITEM_TAGS = "ClCompile|ClInclude|None|Text|ResourceCompile|Midl"
-ITEM_RE = re.compile(rf'<(?:{ITEM_TAGS})\s+Include="([^"]+)"')
+ITEM_RE = re.compile(rf'<({ITEM_TAGS})\s+Include="([^"]+)"')
 DEFINE_RE = re.compile(r"\b(ZOO_[A-Z_]+)=")
 SOURCE_EXTS = (".cpp",)
 HEADER_EXTS = (".h", ".hpp")
@@ -62,6 +63,7 @@ class GlobTarget:
 
     vcxproj: str
     source_dir: str
+    cmakelists: str
 
 
 @dataclass(frozen=True)
@@ -74,17 +76,27 @@ class ListedTarget:
 
 
 GLOB_TARGETS = (
-    GlobTarget("src/openrct2/libopenrct2.vcxproj", "src/openrct2"),
-    GlobTarget("src/openrct2-ui/libopenrct2ui.vcxproj", "src/openrct2-ui"),
-    GlobTarget("src/openrct2-cli/openrct2-cli.vcxproj", "src/openrct2-cli"),
+    GlobTarget("src/openrct2/libopenrct2.vcxproj", "src/openrct2", "src/openrct2/CMakeLists.txt"),
+    GlobTarget("src/openrct2-ui/libopenrct2ui.vcxproj", "src/openrct2-ui", "src/openrct2-ui/CMakeLists.txt"),
+    GlobTarget("src/openrct2-cli/openrct2-cli.vcxproj", "src/openrct2-cli", "src/openrct2-cli/CMakeLists.txt"),
 )
+# Every project that lists files; each listed path must exist.
+ALL_VCXPROJ = (
+    "src/openrct2/libopenrct2.vcxproj",
+    "src/openrct2-ui/libopenrct2ui.vcxproj",
+    "src/openrct2-cli/openrct2-cli.vcxproj",
+    "src/openrct2-win/openrct2-win.vcxproj",
+    "src/openrct2-data/openrct2-data.vcxproj",
+    "src/openrct2-deps/openrct2-deps.vcxproj",
+    "test/tests/tests.vcxproj",
+)
+EXPECTED_TAG = {".cpp": "ClCompile", ".h": "ClInclude", ".hpp": "ClInclude"}
 LISTED_TARGETS = (ListedTarget("test/tests/tests.vcxproj", "test/tests/CMakeLists.txt", "test_files"),)
 
 
 @dataclass
 class Report:
     problems: list[str] = field(default_factory=list)
-    notes: list[str] = field(default_factory=list)
     checked: dict[str, int] = field(default_factory=dict)
 
     @property
@@ -96,12 +108,15 @@ def _norm(path: str | Path) -> str:
     return os.path.normpath(str(path)).replace(os.sep, "/")
 
 
-def vcxproj_items(root: Path, vcxproj: str) -> set[str]:
-    """Repo-relative paths of every file item a .vcxproj lists (backslashes and `..` resolved)."""
-    project = root / vcxproj
-    text = project.read_text(encoding="utf-8-sig")
+def vcxproj_entries(root: Path, vcxproj: str) -> list[tuple[str, str]]:
+    """(item tag, repo-relative path) of every file item a .vcxproj lists (backslashes and `..` resolved)."""
+    text = (root / vcxproj).read_text(encoding="utf-8-sig")
     base = Path(vcxproj).parent
-    return {_norm(base / item.replace("\\", "/")) for item in ITEM_RE.findall(text)}
+    return [(tag, _norm(base / item.replace("\\", "/"))) for tag, item in ITEM_RE.findall(text)]
+
+
+def vcxproj_items(root: Path, vcxproj: str) -> set[str]:
+    return {path for _, path in vcxproj_entries(root, vcxproj)}
 
 
 def glob_files(root: Path, source_dir: str) -> set[str]:
@@ -157,14 +172,34 @@ def compare(expected: Iterable[str], listed: set[str], allowed: frozenset[str] =
     return sorted(f for f in set(expected) if f not in listed and f not in allowed)
 
 
+def check_defines(root: Path, vcxproj: str, cmakelists: str, report: Report) -> None:
+    """Every ZOO_*= definition the CMake target sets must appear in the project file."""
+    text = (root / vcxproj).read_text(encoding="utf-8-sig")
+    for define in sorted(cmake_zoo_defines(root, cmakelists)):
+        if f"{define}=" not in text:
+            report.problems.append(f"{vcxproj}: missing preprocessor definition {define} (set in {cmakelists})")
+
+
+def check_tags_and_paths(root: Path, vcxproj: str, report: Report) -> None:
+    """Sources sit under the right item tag, and every listed path exists (a wildcard must match something)."""
+    for tag, path in vcxproj_entries(root, vcxproj):
+        expected = EXPECTED_TAG.get(Path(path).suffix)
+        if expected and tag != expected:
+            report.problems.append(f"{vcxproj}: {path} is a {tag}, expected {expected}")
+        if "*" in path:
+            if not any(root.glob(path)):
+                report.problems.append(f"{vcxproj}: {path} matches no file")
+        elif not (root / path).exists():
+            report.problems.append(f"{vcxproj}: lists {path}, which is not on disk")
+
+
 def check_glob_target(root: Path, target: GlobTarget, report: Report) -> None:
     built = glob_files(root, target.source_dir)
     listed = vcxproj_items(root, target.vcxproj)
     report.checked[target.vcxproj] = len(built)
     for f in compare(built, listed, ALLOWED_MISSING):
         report.problems.append(f"{target.vcxproj}: missing {f}")
-    for f in sorted(p for p in listed if p.startswith(target.source_dir + "/") and "*" not in p and not (root / p).exists()):
-        report.notes.append(f"{target.vcxproj}: lists {f}, which is not on disk")
+    check_defines(root, target.vcxproj, target.cmakelists, report)
 
 
 def check_listed_target(root: Path, target: ListedTarget, report: Report) -> None:
@@ -175,10 +210,7 @@ def check_listed_target(root: Path, target: ListedTarget, report: Report) -> Non
         report.problems.append(f"{target.vcxproj}: missing {f}")
     for f in sorted(p for p in built if not (root / p).exists()):
         report.problems.append(f"{target.cmakelists}: lists {f}, which is not on disk")
-    text = (root / target.vcxproj).read_text(encoding="utf-8-sig")
-    for define in sorted(cmake_zoo_defines(root, target.cmakelists)):
-        if f"{define}=" not in text:
-            report.problems.append(f"{target.vcxproj}: missing preprocessor definition {define}")
+    check_defines(root, target.vcxproj, target.cmakelists, report)
 
 
 def run_check(root: Path) -> Report:
@@ -187,6 +219,9 @@ def run_check(root: Path) -> Report:
         check_glob_target(root, target, report)
     for target in LISTED_TARGETS:
         check_listed_target(root, target, report)
+    for vcxproj in ALL_VCXPROJ:
+        if (root / vcxproj).exists():
+            check_tags_and_paths(root, vcxproj, report)
     return report
 
 
@@ -195,8 +230,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(argv)
     report = run_check(args.root)
-    for line in report.notes:
-        print(f"note: {line}")
     for line in report.problems:
         print(f"FAIL: {line}", file=sys.stderr)
     for project, count in report.checked.items():
