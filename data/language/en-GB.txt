@@ -4035,3 +4035,7 @@ STR_7668    :To have at least {COMMA32} animals born in your zoo, with at least 
 STR_7669    :Births and animals at a given date
 STR_7670    :{WINDOW_COLOUR_2}Number of births:
 STR_7671    :{WINDOW_COLOUR_2}Animals in enclosures:
+STR_7672    :{WINDOW_COLOUR_2}Home: {BLACK}Enclosure {COMMA16} - being taken back
+STR_7673    :{WINDOW_COLOUR_2}Home: {BLACK}being taken back
+STR_7674    :Zzz...
+STR_7675    :Going home

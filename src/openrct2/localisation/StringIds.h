@@ -1897,6 +1897,11 @@ enum : StringId
     STR_ZOO_OBJECTIVE_DROPDOWN_BIRTHS_BY = 7669,
     STR_ZOO_OBJECTIVE_ARG_BIRTHS = 7670,
     STR_ZOO_OBJECTIVE_ARG_HOUSED = 7671,
+    // M13 (D-2306, D-2305): the animal window while an escapee is taken back, and the staff window's task names.
+    STR_ZOO_ANIMAL_HOME_TAKEN_BACK_PEN = 7672,
+    STR_ZOO_ANIMAL_HOME_TAKEN_BACK = 7673,
+    STR_ZOO_ANIMAL_THOUGHT_SEDATED = 7674,
+    STR_ZOO_ANIMAL_THOUGHT_LED_HOME = 7675,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

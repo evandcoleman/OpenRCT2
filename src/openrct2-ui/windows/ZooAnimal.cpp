@@ -34,7 +34,9 @@
 #include <openrct2/zoo/actions/AnimalSellAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/presentation/AnimalLifeSummary.h>
+#include <openrct2/zoo/presentation/AnimalWindowLines.h>
 #include <openrct2/world/Park.h>
 
 using namespace OpenRCT2::Drawing;
@@ -176,15 +178,32 @@ namespace OpenRCT2::Ui::Windows
         return kStringIdEmpty;
     }
 
-    // Every current thought, most pressing first, as one line (D-1011).
-    static std::string ZooAnimalThoughtsLine(const Animal& animal, const OpenRCT2::Zoo::AnimalObject* species)
+    static StringId ZooWindowThoughtString(const OpenRCT2::Zoo::WindowThought& thought)
+    {
+        using OpenRCT2::Zoo::WindowThoughtKind;
+        switch (thought.kind)
+        {
+            case WindowThoughtKind::sedated:
+                return STR_ZOO_ANIMAL_THOUGHT_SEDATED;
+            case WindowThoughtKind::ledHome:
+                return STR_ZOO_ANIMAL_THOUGHT_LED_HOME;
+            case WindowThoughtKind::need:
+                break;
+        }
+        return ZooAnimalThoughtString(thought.thought);
+    }
+
+    // Every current thought, most pressing first, as one line (D-1011). An escapee being taken back thinks only of
+    // that (M13, D-2306).
+    static std::string ZooAnimalThoughtsLine(
+        const Animal& animal, const OpenRCT2::Zoo::AnimalObject* species, OpenRCT2::Zoo::EscapeStatus escape)
     {
         std::string line;
-        for (const auto thought : animal.thoughts(species))
+        for (const auto& thought : OpenRCT2::Zoo::WindowThoughtsOf(animal, species, escape))
         {
             if (!line.empty())
                 line += " / ";
-            line += FormatStringID(ZooAnimalThoughtString(thought));
+            line += FormatStringID(ZooWindowThoughtString(thought));
         }
         return line;
     }
@@ -365,9 +384,9 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_TITLE].setString(_title.c_str());
             const auto* species = SpeciesOf(*animal);
             _speciesName = species != nullptr ? std::string(species->GetName()) : std::string();
-            _thoughts = ZooAnimalThoughtsLine(*animal, species);
             const auto& gameState = getGameState();
             _life = OpenRCT2::Zoo::SummariseAnimalLife(*animal, species, !gameState.park.flags.has(ParkFlag::noMoney));
+            _thoughts = ZooAnimalThoughtsLine(*animal, species, _life.escape);
             if (gameState.park.flags.has(ParkFlag::noMoney))
                 widgets[WIDX_SELL].setString(STR_ZOO_SELL_ANIMAL_FREE);
             else
@@ -409,14 +428,24 @@ namespace OpenRCT2::Ui::Windows
             lines.push_back({ 0, STR_ZOO_ANIMAL_SPECIES, ft });
 
             ft = Formatter();
-            if (animal->enclosure.IsNull())
+            using OpenRCT2::Zoo::HomeLineKind;
+            const auto home = OpenRCT2::Zoo::HomeLineOf(*animal, _life.escape, OpenRCT2::Zoo::GetZooState(getGameState()).enclosures);
+            switch (home.kind)
             {
-                lines.push_back({ 1, STR_ZOO_ANIMAL_HOME_NONE, ft });
-            }
-            else
-            {
-                ft.Add<uint16_t>(ZooEnclosureDisplayNumber(animal->enclosure));
-                lines.push_back({ 1, STR_ZOO_ANIMAL_HOME, ft });
+                case HomeLineKind::none:
+                    lines.push_back({ 1, STR_ZOO_ANIMAL_HOME_NONE, ft });
+                    break;
+                case HomeLineKind::pen:
+                    ft.Add<uint16_t>(ZooEnclosureDisplayNumber(home.pen));
+                    lines.push_back({ 1, STR_ZOO_ANIMAL_HOME, ft });
+                    break;
+                case HomeLineKind::takenBackToPen:
+                    ft.Add<uint16_t>(ZooEnclosureDisplayNumber(home.pen));
+                    lines.push_back({ 1, STR_ZOO_ANIMAL_HOME_TAKEN_BACK_PEN, ft });
+                    break;
+                case HomeLineKind::takenBack:
+                    lines.push_back({ 1, STR_ZOO_ANIMAL_HOME_TAKEN_BACK, ft });
+                    break;
             }
 
             ft = Formatter();
