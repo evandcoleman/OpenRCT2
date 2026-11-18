@@ -2278,5 +2278,4 @@ recommended choice; D-2506 onward are the implementer's.
   vest vanished on a red one). The plan named `tone_shares` and `dark_bands`; neither fits base graphics:
   `tone_shares` compares paired views of one object and `dark_bands` counts stripes on an animal's hide. The
   analogue used is a brightness band: each ground sheet's median luma sits inside the 10th-90th percentile of the
-  M10 scenery pixels. The UI sheet is exempt: it is chrome, and its accent ramps carry meaning (red close, green
-  confirm).
+  M10 scenery pixels. The UI sheet is exempt: it is chrome, not world art, and keeps its accent ramps.
