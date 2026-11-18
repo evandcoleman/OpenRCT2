@@ -223,6 +223,19 @@ namespace OpenRCT2::Sim
          */
         [[nodiscard]] virtual bool allowsRideType(const GameState_t&, ride_type_t rideType, const Object* rideObject) const;
 
+        // In a park this module owns, the category research files an item under (M18, D-2802). nullopt keeps the saved
+        // category, which is never rewritten.
+        [[nodiscard]] virtual std::optional<ResearchCategory> researchCategory(const GameState_t&, const ResearchItem&) const
+        {
+            return std::nullopt;
+        }
+
+        // In a park this module owns, its label for a research category (D-2802); kStringIdNone keeps upstream's.
+        [[nodiscard]] virtual StringId researchCategoryLabel(const GameState_t&, ResearchCategory) const
+        {
+            return kStringIdNone;
+        }
+
         // The module's objectives the scenario editor offers for this park, after upstream's (D-1809). Empty in a
         // park the module does not own.
         [[nodiscard]] virtual std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t&) const
@@ -255,6 +268,11 @@ namespace OpenRCT2::Sim
         bool formatObjective(const Scenario::Objective& objective, Formatter& ft) const;
         // True when any module hides rides in this park.
         [[nodiscard]] bool ridesHidden(const GameState_t& gameState) const;
+        // The first module's remap, in registration order; nullopt when none remaps the item.
+        [[nodiscard]] std::optional<ResearchCategory> researchCategory(
+            const GameState_t& gameState, const ResearchItem& item) const;
+        // The first module's label, in registration order; kStringIdNone when none has one.
+        [[nodiscard]] StringId researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const;
         // Upstream's answer (true) unless rides are hidden; then true when a module hiding them still allows the type.
         [[nodiscard]] bool rideTypeAllowed(
             const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const;

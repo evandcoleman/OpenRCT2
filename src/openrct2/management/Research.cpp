@@ -100,9 +100,11 @@ void ResearchUpdateUncompletedTypes()
     auto& gameState = getGameState();
     int32_t uncompletedResearchTypes = 0;
 
+    // Only items research may pick, under the category it files them as (D-2801, D-2802). Upstream: every item.
     for (auto const& researchItem : gameState.researchItemsUninvented)
     {
-        uncompletedResearchTypes |= EnumToFlag(researchItem.category);
+        if (Sim::IsResearchItemOffered(gameState, researchItem))
+            uncompletedResearchTypes |= EnumToFlag(Sim::EffectiveResearchCategory(gameState, researchItem));
     }
 
     gameState.researchUncompletedCategories = uncompletedResearchTypes;
@@ -179,7 +181,7 @@ static void ResearchNextDesign()
     auto it = std::find_if(
         gameState.researchItemsUninvented.begin(), gameState.researchItemsUninvented.end(),
         [&gameState, &isOffered](const auto& e) {
-            return isOffered(e) && (gameState.researchPriorities & EnumToFlag(e.category)) != 0;
+            return isOffered(e) && (gameState.researchPriorities & EnumToFlag(Sim::EffectiveResearchCategory(gameState, e))) != 0;
         });
     if (it == gameState.researchItemsUninvented.end())
     {
@@ -1136,12 +1138,16 @@ static constexpr StringId _editorInventionsResearchCategories[] = {
 
 StringId ResearchItem::getCategoryInventionString() const
 {
-    if (category == ResearchCategory::module)
+    const auto& gameState = getGameState();
+    const auto effective = Sim::EffectiveResearchCategory(gameState, *this);
+    if (const auto label = Sim::ModuleResearchCategoryLabel(gameState, effective); label != kStringIdNone)
+        return label;
+    if (effective == ResearchCategory::module)
     {
         const auto* provider = ModuleResearchFor(type);
         return provider != nullptr ? provider->inventionString() : kStringIdEmpty;
     }
-    const auto categoryValue = EnumValue(category);
+    const auto categoryValue = EnumValue(effective);
     Guard::Assert(categoryValue < std::size(_editorInventionsResearchCategories), "Unsupported category invention string");
     return categoryValue < std::size(_editorInventionsResearchCategories) ? _editorInventionsResearchCategories[categoryValue]
                                                                          : kStringIdEmpty;
@@ -1161,12 +1167,16 @@ static constexpr StringId _researchCategoryNames[] = {
 
 StringId ResearchItem::getCategoryName() const
 {
-    if (category == ResearchCategory::module)
+    const auto& gameState = getGameState();
+    const auto effective = Sim::EffectiveResearchCategory(gameState, *this);
+    if (const auto label = Sim::ModuleResearchCategoryLabel(gameState, effective); label != kStringIdNone)
+        return label;
+    if (effective == ResearchCategory::module)
     {
         const auto* provider = ModuleResearchFor(type);
         return provider != nullptr ? provider->categoryName() : kStringIdEmpty;
     }
-    const auto categoryValue = EnumValue(category);
+    const auto categoryValue = EnumValue(effective);
     Guard::Assert(categoryValue < std::size(_researchCategoryNames), "Unsupported category name");
     return categoryValue < std::size(_researchCategoryNames) ? _researchCategoryNames[categoryValue] : kStringIdEmpty;
 }

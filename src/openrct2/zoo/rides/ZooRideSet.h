@@ -9,7 +9,13 @@
 
 #pragma once
 
+#include "../../localisation/StringIdType.h"
 #include "../../ride/RideTypes.h"
+
+#include <cstdint>
+#include <optional>
+
+enum class ResearchCategory : uint8_t;
 
 namespace OpenRCT2
 {
@@ -32,4 +38,12 @@ namespace OpenRCT2::Zoo
     // The zoo's rule for one ride object. With RCT2 graphics, the allow-list decides. In open graphics mode no ride
     // type is offered (rides have no open art yet, M19), and a shop or facility only when its object has open art.
     [[nodiscard]] bool IsZooRideAllowed(ride_type_t rideType, bool openMode, bool hasOpenArt);
+
+    // The research category a zoo park files a ride type under (D-2802): the junior coaster and boat hire are Family
+    // rides (gentle). nullopt keeps the ride's own category.
+    [[nodiscard]] std::optional<ResearchCategory> ZooResearchCategory(ride_type_t rideType);
+
+    // The zoo's label for a research category (D-2802): Transport, Family rides, Guest services and Habitats & scenery.
+    // kStringIdNone for Animals (the animal research provider names it) and for the categories a zoo park folds away.
+    [[nodiscard]] StringId ZooResearchCategoryLabel(ResearchCategory category);
 } // namespace OpenRCT2::Zoo

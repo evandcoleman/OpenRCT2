@@ -113,6 +113,27 @@ namespace OpenRCT2::Sim
         return !hidden;
     }
 
+    std::optional<ResearchCategory> SimModuleRegistry::researchCategory(
+        const GameState_t& gameState, const ResearchItem& item) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (auto category = module->researchCategory(gameState, item))
+                return category;
+        }
+        return std::nullopt;
+    }
+
+    StringId SimModuleRegistry::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (const auto label = module->researchCategoryLabel(gameState, category); label != kStringIdNone)
+                return label;
+        }
+        return kStringIdNone;
+    }
+
     bool ISimModule::allowsRideType(const GameState_t&, ride_type_t rideType, const Object*) const
     {
         return rideType < RIDE_TYPE_COUNT && GetRideTypeDescriptor(rideType).flags.has(RtdFlag::isShopOrFacility);

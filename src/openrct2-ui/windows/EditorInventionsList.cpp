@@ -238,10 +238,11 @@ namespace OpenRCT2::Ui::Windows
             return { 0, static_cast<int32_t>(rows) * kScrollableRowHeight };
         }
 
-        // A park that hides rides hides their research rows; the items stay in the lists and are saved (D-1803).
+        // A park that hides rides hides the research rows of rides it may not build; the items stay in the lists and
+        // are saved (D-1803, D-2801).
         static bool IsRowShown(const ResearchItem& item, bool ridesHidden)
         {
-            return Sim::IsResearchCategoryShown(item.category, ridesHidden);
+            return !ridesHidden || Sim::IsResearchItemOffered(getGameState(), item);
         }
 
         void onScrollMouseOver(int32_t scrollIndex, const ScreenCoordsXY& screenCoords) override

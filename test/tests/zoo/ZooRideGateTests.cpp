@@ -266,14 +266,17 @@ TEST_F(ZooRideGate, RideCreateRefusesCoasterAllowsStall)
 }
 
 // D-1803: the UI gates. With rides shown, each predicate gives exactly upstream's answer.
-TEST_F(ZooRideGate, NewRideTabsAreShopsOnlyWhenHidden)
+TEST_F(ZooRideGate, NewRideTabsWhenHidden)
 {
     const std::vector<ResearchCategory> upstream = {
         ResearchCategory::transport, ResearchCategory::gentle, ResearchCategory::rollercoaster,
         ResearchCategory::thrill,    ResearchCategory::water,  ResearchCategory::shop,
     };
     EXPECT_EQ(Sim::VisibleNewRideTabs(false), upstream);
-    EXPECT_EQ(Sim::VisibleNewRideTabs(true), std::vector<ResearchCategory>{ ResearchCategory::shop });
+    // M18 (D-2802): the zoo ride set keeps the transport and gentle (Family rides) tabs.
+    EXPECT_EQ(
+        Sim::VisibleNewRideTabs(true),
+        (std::vector<ResearchCategory>{ ResearchCategory::transport, ResearchCategory::gentle, ResearchCategory::shop }));
 }
 
 TEST_F(ZooRideGate, ResearchCategoriesShown)
@@ -282,7 +285,9 @@ TEST_F(ZooRideGate, ResearchCategoriesShown)
     {
         const auto category = static_cast<ResearchCategory>(cat);
         EXPECT_TRUE(Sim::IsResearchCategoryShown(category, false)) << cat;
-        EXPECT_EQ(Sim::IsResearchCategoryShown(category, true), cat >= EnumValue(ResearchCategory::shop)) << cat;
+        const bool folded = category == ResearchCategory::rollercoaster || category == ResearchCategory::thrill
+            || category == ResearchCategory::water;
+        EXPECT_EQ(Sim::IsResearchCategoryShown(category, true), !folded) << cat;
     }
 }
 

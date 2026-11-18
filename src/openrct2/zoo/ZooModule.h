@@ -77,6 +77,11 @@ namespace OpenRCT2::Zoo
         // only shops and facilities with open art.
         [[nodiscard]] bool allowsRideType(
             const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const override;
+        // While rides are hidden: the junior coaster and boat hire file under gentle, and categories carry zoo labels
+        // (D-2802).
+        [[nodiscard]] std::optional<ResearchCategory> researchCategory(
+            const GameState_t& gameState, const ResearchItem& item) const override;
+        [[nodiscard]] StringId researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const override;
         // The zoo objectives, in a zoo park only.
         [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const override;
 

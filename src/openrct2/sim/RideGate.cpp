@@ -13,6 +13,7 @@
 #include "../management/Award.h"
 #include "../core/EnumUtils.hpp"
 #include "../entity/Staff.h"
+#include "../localisation/StringIds.h"
 #include "../management/Research.h"
 #include "../object/ObjectManager.h"
 #include "../ride/Ride.h"
@@ -63,6 +64,53 @@ namespace OpenRCT2::Sim
         return item.type != Research::EntryType::ride || IsRideTypeAllowed(gameState, item.baseRideType, item.entryIndex);
     }
 
+    ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item)
+    {
+        auto* context = GetContext();
+        if (context == nullptr)
+            return item.category;
+        return context->GetSimModules().researchCategory(gameState, item).value_or(item.category);
+    }
+
+    StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category)
+    {
+        auto* context = GetContext();
+        return context != nullptr ? context->GetSimModules().researchCategoryLabel(gameState, category) : kStringIdNone;
+    }
+
+    StringId ResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category)
+    {
+        // clang-format off
+        static constexpr StringId kUpstreamLabels[] = {
+            STR_RESEARCH_NEW_TRANSPORT_RIDES, STR_RESEARCH_NEW_GENTLE_RIDES, STR_RESEARCH_NEW_ROLLER_COASTERS,
+            STR_RESEARCH_NEW_THRILL_RIDES,    STR_RESEARCH_NEW_WATER_RIDES,  STR_RESEARCH_NEW_SHOPS_AND_STALLS,
+            STR_RESEARCH_NEW_SCENERY_AND_THEMING,
+        };
+        // clang-format on
+        if (const auto label = ModuleResearchCategoryLabel(gameState, category); label != kStringIdNone)
+            return label;
+        const auto index = EnumValue(category);
+        if (index < std::size(kUpstreamLabels))
+            return kUpstreamLabels[index];
+        auto* context = GetContext();
+        const auto* provider = context != nullptr ? context->GetSimModules().research().forCategory(category) : nullptr;
+        return provider != nullptr ? provider->categoryName() : kStringIdEmpty;
+    }
+
+    std::vector<ResearchCategory> ResearchPriorityRows(bool ridesHidden, bool hasModuleResearch)
+    {
+        std::vector<ResearchCategory> rows;
+        for (auto cat = EnumValue(ResearchCategory::transport); cat <= EnumValue(ResearchCategory::sceneryGroup); cat++)
+        {
+            const auto category = static_cast<ResearchCategory>(cat);
+            if (IsResearchCategoryShown(category, ridesHidden))
+                rows.push_back(category);
+        }
+        if (hasModuleResearch)
+            rows.push_back(ResearchCategory::module);
+        return rows;
+    }
+
     bool IsRideResearchCategory(ResearchCategory category)
     {
         switch (category)
@@ -95,7 +143,17 @@ namespace OpenRCT2::Sim
 
     bool IsResearchCategoryShown(ResearchCategory category, bool ridesHidden)
     {
-        return !ridesHidden || !IsRideResearchCategory(category);
+        if (!ridesHidden)
+            return true;
+        switch (category)
+        {
+            case ResearchCategory::rollercoaster:
+            case ResearchCategory::thrill:
+            case ResearchCategory::water:
+                return false;
+            default:
+                return true;
+        }
     }
 
     bool IsRideObjective(Scenario::ObjectiveType type)

@@ -45,6 +45,7 @@
 #include "welfare/DungLevel.h"
 #include "welfare/Habitat.h"
 #include "welfare/WelfareTargets.h"
+#include "../management/Research.h"
 #include "rides/ZooRideSet.h"
 
 #include <algorithm>
@@ -319,6 +320,18 @@ namespace OpenRCT2::Zoo
     bool ZooModule::hidesRides(const GameState_t& gameState) const
     {
         return RidesHidden(gameState, _speciesLookup);
+    }
+
+    std::optional<ResearchCategory> ZooModule::researchCategory(const GameState_t& gameState, const ResearchItem& item) const
+    {
+        if (item.type != Research::EntryType::ride || !RidesHidden(gameState, _speciesLookup))
+            return std::nullopt;
+        return ZooResearchCategory(item.baseRideType);
+    }
+
+    StringId ZooModule::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const
+    {
+        return RidesHidden(gameState, _speciesLookup) ? ZooResearchCategoryLabel(category) : kStringIdNone;
     }
 
     bool ZooModule::allowsRideType(const GameState_t&, ride_type_t rideType, const Object* rideObject) const

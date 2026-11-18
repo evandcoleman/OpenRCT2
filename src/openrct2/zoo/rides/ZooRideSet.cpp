@@ -9,6 +9,8 @@
 
 #include "ZooRideSet.h"
 
+#include "../../localisation/StringIds.h"
+#include "../../management/Research.h"
 #include "../../object/Object.h"
 #include "../../ride/Ride.h"
 #include "../../ride/RideData.h"
@@ -59,5 +61,29 @@ namespace OpenRCT2::Zoo
         if (!openMode)
             return true;
         return IsShopOrFacility(rideType) && hasOpenArt;
+    }
+
+    std::optional<ResearchCategory> ZooResearchCategory(ride_type_t rideType)
+    {
+        if (rideType == RIDE_TYPE_JUNIOR_ROLLER_COASTER || rideType == RIDE_TYPE_BOAT_HIRE)
+            return ResearchCategory::gentle;
+        return std::nullopt;
+    }
+
+    StringId ZooResearchCategoryLabel(ResearchCategory category)
+    {
+        switch (category)
+        {
+            case ResearchCategory::transport:
+                return STR_ZOO_RESEARCH_TRANSPORT;
+            case ResearchCategory::gentle:
+                return STR_ZOO_RESEARCH_FAMILY_RIDES;
+            case ResearchCategory::shop:
+                return STR_ZOO_RESEARCH_GUEST_SERVICES;
+            case ResearchCategory::sceneryGroup:
+                return STR_ZOO_RESEARCH_HABITATS;
+            default:
+                return kStringIdNone;
+        }
     }
 } // namespace OpenRCT2::Zoo

@@ -7,18 +7,21 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include <algorithm>
 #include <iterator>
 #include <openrct2-ui/interface/Dropdown.h>
 #include <openrct2-ui/interface/Widget.h>
 #include <openrct2-ui/interface/Window.h>
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/GameState.h>
+#include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/SpriteIds.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/park/ParkSetResearchFundingAction.h>
 #include <openrct2/drawing/Drawing.h>
 #include <openrct2/drawing/Text.h>
 #include <openrct2/localisation/Formatter.h>
+#include <openrct2/localisation/StringIds.h>
 #include <openrct2/localisation/Localisation.Date.h>
 #include <openrct2/management/Finance.h>
 #include <openrct2/management/NewsItem.h>
@@ -63,6 +66,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_WATER_RIDES,
         WIDX_SHOPS_AND_STALLS,
         WIDX_SCENERY_AND_THEMING,
+        WIDX_ANIMALS, // zoo fork (M18, D-2803): research priority bit 7, the module (Animals) category
     };
 
 #pragma region Widgets
@@ -93,7 +97,8 @@ namespace OpenRCT2::Ui::Windows
         makeWidget({  8, 147}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_THRILL_RIDES,        STR_RESEARCH_NEW_THRILL_RIDES_TIP           ),
         makeWidget({  8, 160}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_WATER_RIDES,         STR_RESEARCH_NEW_WATER_RIDES_TIP            ),
         makeWidget({  8, 173}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_SHOPS_AND_STALLS,    STR_RESEARCH_NEW_SHOPS_AND_STALLS_TIP       ),
-        makeWidget({  8, 186}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_SCENERY_AND_THEMING, STR_RESEARCH_NEW_SCENERY_AND_THEMING_TIP    )
+        makeWidget({  8, 186}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_SCENERY_AND_THEMING, STR_RESEARCH_NEW_SCENERY_AND_THEMING_TIP    ),
+        makeWidget({  8, 199}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_ZOO_RESEARCH_CATEGORY_ANIMALS,    kStringIdNone                               )
     );
 
     static constexpr std::span<const Widget> window_research_page_widgets[] = {
@@ -512,6 +517,7 @@ namespace OpenRCT2::Ui::Windows
             case WIDX_WATER_RIDES:
             case WIDX_SHOPS_AND_STALLS:
             case WIDX_SCENERY_AND_THEMING:
+            case WIDX_ANIMALS:
             {
                 auto activeResearchTypes = gameState.researchPriorities;
                 activeResearchTypes ^= 1uLL << (widgetIndex - (WIDX_TRANSPORT_RIDES + widgetOffset));
@@ -555,31 +561,52 @@ namespace OpenRCT2::Ui::Windows
         int32_t currentResearchLevel = gameState.researchFundingLevel;
         w->widgets[WIDX_RESEARCH_FUNDING + widgetOffset].text = kResearchFundingLevelNames[currentResearchLevel];
 
-        // Checkboxes. A park that hides rides hides the ride categories; the rest close up (D-1803).
-        uint8_t activeResearchTypes = gameState.researchPriorities;
-        int32_t uncompletedResearchTypes = gameState.researchUncompletedCategories;
-        const bool ridesHidden = Sim::RidesHidden(gameState);
-        const auto& firstBox = w->widgets[WIDX_TRANSPORT_RIDES + widgetOffset];
-        const int32_t rowStep = w->widgets[WIDX_GENTLE_RIDES + widgetOffset].top - firstBox.top;
+        // Checkboxes, one per priority row (D-1803, D-2803). A park that hides rides folds its coaster, thrill and water
+        // rows away and labels the rest the zoo's way; a park with module research adds the Animals row (bit 7). The
+        // rows close up and the priorities box, and the window, fit them.
+        const uint8_t activeResearchTypes = gameState.researchPriorities;
+        const int32_t uncompletedResearchTypes = gameState.researchUncompletedCategories;
+        const bool hasModuleResearch = std::any_of(
+            gameState.researchItemsUninvented.begin(), gameState.researchItemsUninvented.end(),
+            [](const ResearchItem& item) { return item.category == ResearchCategory::module; })
+            || std::any_of(
+                gameState.researchItemsInvented.begin(), gameState.researchItemsInvented.end(),
+                [](const ResearchItem& item) { return item.category == ResearchCategory::module; });
+        const auto rows = Sim::ResearchPriorityRows(Sim::RidesHidden(gameState), hasModuleResearch);
+        auto& firstBox = w->widgets[WIDX_TRANSPORT_RIDES + widgetOffset];
+        const int32_t firstTop = window_research_funding_widgets[WIDX_TRANSPORT_RIDES].top;
+        const int32_t rowStep = window_research_funding_widgets[WIDX_GENTLE_RIDES].top - firstTop;
         const int32_t rowHeight = firstBox.bottom - firstBox.top;
-        int32_t row = 0;
-        for (int32_t i = 0; i < 7; i++)
+        for (int32_t i = 0; i <= EnumValue(ResearchCategory::module); i++)
         {
-            int32_t mask = 1 << i;
-            const WidgetIndex widgetIdx = static_cast<WidgetIndex>(i + WIDX_TRANSPORT_RIDES + widgetOffset);
-            const bool uncompleted = (uncompletedResearchTypes & mask) != 0;
-            widgetSetDisabled(*w, widgetIdx, !uncompleted);
-            widgetSetPressed(*w, widgetIdx, uncompleted && (activeResearchTypes & mask) != 0);
-            if (!ridesHidden)
+            const auto category = static_cast<ResearchCategory>(i);
+            const int32_t mask = 1 << i;
+            auto& widget = w->widgets[WIDX_TRANSPORT_RIDES + i + widgetOffset];
+            const auto row = std::find(rows.begin(), rows.end(), category);
+            widget.setVisible(row != rows.end());
+            if (row == rows.end())
                 continue;
-            const bool shown = Sim::IsResearchCategoryShown(static_cast<ResearchCategory>(i), true);
-            w->widgets[widgetIdx].setVisible(shown);
-            if (shown && i > 0)
-            {
-                w->widgets[widgetIdx].top = firstBox.top + row * rowStep;
-                w->widgets[widgetIdx].bottom = w->widgets[widgetIdx].top + rowHeight;
-            }
-            row += shown ? 1 : 0;
+            widget.top = firstTop + static_cast<int32_t>(row - rows.begin()) * rowStep;
+            widget.bottom = widget.top + rowHeight;
+            widget.text = Sim::ResearchCategoryLabel(gameState, category);
+            const bool uncompleted = (uncompletedResearchTypes & mask) != 0;
+            widgetSetDisabled(*w, WIDX_TRANSPORT_RIDES + i + widgetOffset, !uncompleted);
+            widgetSetPressed(*w, WIDX_TRANSPORT_RIDES + i + widgetOffset, uncompleted && (activeResearchTypes & mask) != 0);
+        }
+
+        constexpr int32_t kGroupPadding = 5;
+        auto& group = w->widgets[WIDX_PRIORITIES_GROUP + widgetOffset];
+        const int32_t lastBottom = firstTop + static_cast<int32_t>(rows.size() - 1) * rowStep + rowHeight;
+        group.bottom = lastBottom + kGroupPadding;
+        const int32_t height = group.bottom + kGroupPadding + 1;
+        if (w->height != height)
+        {
+            w->invalidate();
+            w->height = height;
+            if (w->widgets[3].type == WidgetType::resize)
+                w->widgets[3].bottom = height - 1;
+            w->resizeFrame();
+            w->invalidate();
         }
     }
 

@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../object/ObjectTypes.h"
+#include "../localisation/StringIdType.h"
 #include "../ride/RideTypes.h"
 
 #include <cstdint>
@@ -51,11 +52,23 @@ namespace OpenRCT2::Sim
     // Whether research may pick this item: anything but a ride item, or a ride the park may build (D-2801).
     [[nodiscard]] bool IsResearchItemOffered(const GameState_t& gameState, const ResearchItem& item);
 
+    // The category research files this item under (M18, D-2802): a module may remap a ride item in a park it owns
+    // (the zoo files its junior coaster and boat hire under gentle). Computed when read; the saved byte never moves.
+    [[nodiscard]] ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item);
+    // The owning module's label for a research category (the zoo's labels, D-2802); kStringIdNone keeps upstream's.
+    [[nodiscard]] StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category);
+    // The research priority checkbox label for a category: the module's, else upstream's.
+    [[nodiscard]] StringId ResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category);
+    // The research window's priority checkboxes, in order (D-2803): the shown categories, then the module's Animals
+    // row when the park researches module items.
+    [[nodiscard]] std::vector<ResearchCategory> ResearchPriorityRows(bool ridesHidden, bool hasModuleResearch);
+
     // UI gates (D-1803). Each takes whether rides are hidden; with false it returns upstream's answer.
 
     // The ride categories the New Ride window has tabs for, in tab order; its research tab is always shown.
     [[nodiscard]] std::vector<ResearchCategory> VisibleNewRideTabs(bool ridesHidden);
-    // Research priority checkboxes and editor invention rows: ride categories are hidden, not removed.
+    // Research priority checkboxes and New Ride tabs: while rides are hidden, the roller coaster, thrill and water
+    // categories are folded away (D-1803, D-2802); transport and gentle stay for the module's ride set.
     [[nodiscard]] bool IsResearchCategoryShown(ResearchCategory category, bool ridesHidden);
     // Objectives judged on rides (PLAN 3): old scenarios still evaluate them, the editor stops offering them.
     [[nodiscard]] bool IsRideObjective(Scenario::ObjectiveType type);
