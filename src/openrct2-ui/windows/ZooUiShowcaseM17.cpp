@@ -13,9 +13,11 @@
  *  - m17-new-ride.png: the build window, whose ride tabs a zoo hides (part F);
  *  - m17-staff-<n>.png: each staff tab the window shows (part D);
  *  - m17-scenery-<group>.png: each zoo scenery group's tab (part E);
- *  - m17-guest-watching.png: a guest's window while it watches a pen (part B).
+ *  - m17-guest-watching.png: a guest's window while it watches a pen (part B);
+ *  - zebra/m17-zebra-f<n>.png: kZebraFrames frames kZebraEveryTicks apart at zoom 0 on the first zebra, logging its
+ *    screen position in each, so its gait can be watched at native pixels (part A).
  * Invariant (part F, D-2714): every visible, enabled tab of a captured window is a full tab and no two overlap. It
- * exits 2 on a violation, a missing zoo scenery group or no guest watching a pen within kGuestWaitTicks.
+ * exits 2 on a violation, a missing zoo scenery group, no zebra, or no guest watching a pen within kGuestWaitTicks.
  */
 
 #include "ZooUiShowcaseTour.h"
@@ -30,12 +32,14 @@
 #include <openrct2-ui/interface/Window.h>
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/Context.h>
+#include <openrct2/GameState.h>
 #include <openrct2/drawing/Drawing.Screen.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Guest.h>
 #include <openrct2/interface/Widget.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/ui/WindowManager.h>
+#include <openrct2/zoo/entity/Animal.h>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -47,6 +51,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kSettleTicks = 30;
         constexpr uint32_t kGuestWaitTicks = 6000;
         constexpr uint32_t kGuestPollTicks = 20;
+        constexpr uint32_t kZebraFrames = 48;
+        constexpr uint32_t kZebraEveryTicks = 4;
+        constexpr uint32_t kViewSettleTicks = 40;
+        constexpr std::string_view kZebraObject = "zoo.animal.zebra";
         // A tab drawn narrower than this is a squashed one (a full tab is 31 wide).
         constexpr int32_t kMinTabWidth = 20;
 
@@ -129,6 +137,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
             size_t _next{};
             uint32_t _wait{ 120 };
             uint32_t _guestWaited{};
+            EntityId _zebra{ EntityId::GetNull() };
 
             void settle(uint32_t ticks = kSettleTicks)
             {
@@ -213,7 +222,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     if (GuestOpen(guest) == nullptr)
                         Violation("the guest window did not open");
                     _steps.push_back([this] { capture(WindowClass::peep, "m17-guest-watching.png"); });
-                    _steps.push_back([] { ContextQuit(); });
+                    _steps.push_back([this] { viewZebra(); });
                     settle();
                     return;
                 }
@@ -222,6 +231,49 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     Violation("no guest watched a pen within " + std::to_string(kGuestWaitTicks) + " ticks");
                 _steps.push_back([this] { findWatchingGuest(); });
                 _wait = kGuestPollTicks;
+            }
+
+            Zoo::Animal* firstZebra() const
+            {
+                const auto species = GetContext()->GetObjectManager().GetLoadedObjectEntryIndex(kZebraObject);
+                for (auto* animal : EntityList<Zoo::Animal>())
+                {
+                    if (animal->speciesIndex == species)
+                        return animal;
+                }
+                return nullptr;
+            }
+
+            void viewZebra()
+            {
+                GetWindowManager()->CloseAll();
+                auto* zebra = firstZebra();
+                if (zebra == nullptr)
+                    Violation("the park has no zebra");
+                _zebra = zebra->id;
+                if (auto* main = WindowGetMain(); main != nullptr)
+                {
+                    WindowZoomSet(*main, ZoomLevel{ 0 }, false);
+                    WindowScrollToLocation(*main, zebra->getLocation());
+                }
+                std::filesystem::create_directories(_outDir / "zebra");
+                for (uint32_t frame = 0; frame < kZebraFrames; frame++)
+                    _steps.push_back([this, frame] { captureZebra(frame); });
+                _steps.push_back([] { ContextQuit(); });
+                settle(kViewSettleTicks);
+            }
+
+            void captureZebra(uint32_t frame)
+            {
+                const auto* zebra = getGameState().entities.getEntity<Zoo::Animal>(_zebra);
+                if (zebra == nullptr)
+                    Violation("the zebra left the park");
+                const auto screen = WorldToScreen(zebra->getLocation());
+                Log("zebra f" + std::to_string(frame) + " at "
+                    + (screen.has_value() ? std::to_string(screen->x) + "," + std::to_string(screen->y) : "offscreen"));
+                SaveScreenshot(_outDir / "zebra", "m17-zebra-f" + std::to_string(frame) + ".png");
+                Drawing::GfxInvalidateScreen();
+                _wait = kZebraEveryTicks - 1;
             }
         };
     } // namespace
