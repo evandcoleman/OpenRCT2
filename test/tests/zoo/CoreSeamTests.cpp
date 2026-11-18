@@ -30,6 +30,7 @@
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/peep/PeepAnimations.h>
 #include <openrct2/scripting/ScriptEngine.h>
+#include <openrct2/zoo/care/Care.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/lifecycle/Lifecycle.h>
@@ -164,6 +165,25 @@ TEST(ZooSeamStaffTypes, RegistryRejectsASecondRowForATakenSlot)
     EXPECT_THROW(registry.add(kOther), std::logic_error);
     EXPECT_EQ(registry.findByScriptName("a"), &kRow);
     EXPECT_EQ(registry.find(StaffType::handyman), nullptr);
+}
+
+// M11 (D-2115): the staff list's module tabs are the registry's rows past the four core types, in StaffType order
+// whatever order the module added them in.
+TEST(ZooStaffList, ModuleTabsFromRegistry)
+{
+    constexpr StaffTypeDescriptor kHandyman{ .type = StaffType::handyman, .scriptName = "handyman" };
+    constexpr StaffTypeDescriptor kVet{ .type = StaffType::vet, .scriptName = "vet", .pluralStringId = 2 };
+    constexpr StaffTypeDescriptor kKeeper{ .type = StaffType::zookeeper, .scriptName = "zookeeper", .pluralStringId = 1 };
+    StaffTypeRegistry registry;
+    registry.add(kHandyman);
+    EXPECT_TRUE(ModuleStaffTabRows(registry).empty()) << "core rows keep their fixed tabs";
+
+    registry.add(kVet);
+    registry.add(kKeeper);
+    const auto tabs = ModuleStaffTabRows(registry);
+    ASSERT_EQ(tabs.size(), 2u);
+    EXPECT_EQ(tabs[0], &kKeeper);
+    EXPECT_EQ(tabs[1], &kVet);
 }
 
 TEST_F(ZooSeamModule, ZooModuleAddsTheZookeeperRow)
@@ -304,6 +324,48 @@ TEST_F(ZooScripting, AnimalLifecycleProperties)
         json,
         R"([{"sex":"female","age":)" + age + R"(,"stage":"adult","pregnant":true},)"
         R"({"sex":"male","age":3,"stage":"juvenile","pregnant":false}])");
+}
+
+// M11 (D-2115): plugins read an animal's condition ("none"/"ill"/"injured") and its days loose.
+TEST_F(ZooScripting, AnimalCareProperties)
+{
+    seed();
+    auto builder = Zoo::ScriptedParkBuilder(gameState(), *context);
+    builder.map(32, 32).flatLand(14).ownAll().pathLine({ 8, 12 }, { 16, 12 }).fenceRect({ 9, 13 }, { 15, 19 });
+    builder.animal({ 11, 16 }).animal({ 12, 16 });
+    auto result = builder.finish();
+    ASSERT_TRUE(result.success) << result.error;
+    tick(1);
+    std::vector<Zoo::Animal*> animals;
+    for (auto* animal : EntityList<Zoo::Animal>())
+        animals.push_back(animal);
+    ASSERT_EQ(animals.size(), 2u);
+    animals[0]->condition = Zoo::AnimalCondition::ill;
+    animals[0]->escapedDays = 0;
+    animals[1]->condition = Zoo::AnimalCondition::none;
+    animals[1]->escapedDays = 3;
+
+    auto& engine = static_cast<Scripting::ScriptEngine&>(context->GetScriptEngine());
+    if (engine.GetContext() == nullptr)
+        engine.Initialise();
+    JSContext* ctx = engine.GetContext();
+    const std::string code = R"js(
+        (function () {
+            var all = map.getAllEntities("animal");
+            return JSON.stringify(all.map(function (a) {
+                return { condition: a.condition, escapedDays: a.escapedDays };
+            }));
+        })()
+    )js";
+    JSValue value = JS_Eval(ctx, code.c_str(), code.size(), "<zoo-care-test>", JS_EVAL_TYPE_GLOBAL);
+    ASSERT_FALSE(JS_IsException(value));
+    const char* text = JS_ToCString(ctx, value);
+    ASSERT_NE(text, nullptr);
+    const std::string json = text;
+    JS_FreeCString(ctx, text);
+    JS_FreeValue(ctx, value);
+
+    EXPECT_EQ(json, R"([{"condition":"ill","escapedDays":0},{"condition":"none","escapedDays":3}])");
 }
 
 // M9: a plugin may leave out animalplace's sex; the animal then gets the rarer sex in its pen (D-1904), as from the

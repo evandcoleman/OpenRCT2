@@ -79,4 +79,8 @@ namespace OpenRCT2
 
     // Shorthand for GetStaffTypeRegistry().find(type).
     const StaffTypeDescriptor* FindStaffTypeDescriptor(StaffType type);
+
+    // The staff list's module tabs (D-2115): the rows past the four core types, which keep their fixed tabs, in
+    // StaffType order.
+    [[nodiscard]] std::vector<const StaffTypeDescriptor*> ModuleStaffTabRows(const StaffTypeRegistry& registry);
 } // namespace OpenRCT2

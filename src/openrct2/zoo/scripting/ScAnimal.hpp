@@ -47,6 +47,9 @@ namespace OpenRCT2::Zoo
         static JSValue age_get(JSContext* ctx, JSValue thisVal);
         static JSValue stage_get(JSContext* ctx, JSValue thisVal);
         static JSValue pregnant_get(JSContext* ctx, JSValue thisVal);
+        // M11 (D-2115): "none"/"ill"/"injured", and the days loose (0 while housed).
+        static JSValue condition_get(JSContext* ctx, JSValue thisVal);
+        static JSValue escapedDays_get(JSContext* ctx, JSValue thisVal);
     };
 
     // The binding ZooModule registers for EntityType::animal.

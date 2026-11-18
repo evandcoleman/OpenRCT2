@@ -184,8 +184,18 @@ namespace OpenRCT2::Ui::Windows
         {
             const auto& s = *_summary;
             auto ft = Formatter();
-            ft.Add<uint16_t>(static_cast<uint16_t>(s.waterSources));
-            lines.push_back({ s.waterSources > 0 ? STR_ZOO_ENCLOSURE_WATER : STR_ZOO_ENCLOSURE_WATER_NONE, ft });
+            if (s.troughs > 0 && s.lowestTroughPercent.has_value())
+            {
+                // "Water: 2 trough(s), lowest 40%", red once one is dry (M11, D-2115).
+                ft.Add<uint16_t>(static_cast<uint16_t>(s.troughs));
+                ft.Add<uint16_t>(*s.lowestTroughPercent);
+                lines.push_back({ *s.lowestTroughPercent == 0 ? STR_ZOO_ENCLOSURE_TROUGHS_DRY : STR_ZOO_ENCLOSURE_TROUGHS, ft });
+            }
+            else
+            {
+                ft.Add<uint16_t>(static_cast<uint16_t>(s.waterSources));
+                lines.push_back({ s.waterSources > 0 ? STR_ZOO_ENCLOSURE_WATER : STR_ZOO_ENCLOSURE_WATER_NONE, ft });
+            }
 
             ft = Formatter();
             if (s.animals.empty())

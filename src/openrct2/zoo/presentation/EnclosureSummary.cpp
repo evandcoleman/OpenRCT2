@@ -14,11 +14,13 @@
 #include "../../object/ObjectManager.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
+#include "../care/WaterSupply.h"
 #include "../entity/Animal.h"
 #include "../lifecycle/Lifecycle.h"
 
 #include <algorithm>
 #include <limits>
+#include <span>
 
 namespace OpenRCT2::Zoo
 {
@@ -60,6 +62,20 @@ namespace OpenRCT2::Zoo
                 }
             }
             return best;
+        }
+
+        // The pen's troughs (D-2105): how many, and the lowest level as a percentage of a full one.
+        void SummariseTroughs(EnclosureSummary& summary, std::span<const TroughLevel> levels, const std::vector<TileCoordsXY>& tiles)
+        {
+            for (const auto& trough : levels)
+            {
+                if (!Contains(tiles, trough.tile))
+                    continue;
+                summary.troughs++;
+                const auto level = std::min<uint32_t>(trough.level, kTroughCapacityDrinks);
+                const auto percent = static_cast<uint8_t>(level * 100 / kTroughCapacityDrinks);
+                summary.lowestTroughPercent = std::min(summary.lowestTroughPercent.value_or(percent), percent);
+            }
         }
 
         const AnimalObject* LoadedSpecies(ObjectEntryIndex index)
@@ -111,6 +127,8 @@ namespace OpenRCT2::Zoo
             summary.waterSources = uint32_t{ habitat->troughs } + habitat->waterTiles;
             summary.enrichmentItems = habitat->enrichmentItems;
         }
+
+        SummariseTroughs(summary, GetZooState(gameState).troughLevels, enclosure->tiles);
 
         const auto centre = ViewCentreXY(enclosure->tiles);
         summary.viewCentre = { centre, TileElementHeight(centre) };

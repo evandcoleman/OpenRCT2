@@ -14,6 +14,7 @@
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/zoo/care/Care.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/lifecycle/AnimalLifecycle.h>
 #include <openrct2/zoo/lifecycle/Lifecycle.h>
@@ -129,4 +130,44 @@ TEST_F(ZooAnimalLifeSummary, WithoutALifecycleShowsNoLife)
     summary = SummariseAnimalLife(*animal, nullptr, true);
     EXPECT_FALSE(summary.hasLifecycle);
     EXPECT_EQ(summary.saleValue, 0);
+}
+
+// M11 (D-2115): the condition line reads "Ill, day 3" / "Injured" / "Being treated", the escape line
+// "Escaped, day 2 of 10" / "Sedated" / "Being led home". Days count from 1 on the first day.
+TEST_F(ZooAnimalLifeSummary, ConditionAndEscape)
+{
+    buildPark();
+    auto* animal = youngAdult(AnimalSex::female);
+    ASSERT_NE(animal, nullptr);
+
+    auto summary = SummariseAnimalLife(*animal, species(), true);
+    EXPECT_EQ(summary.care, CareStatus::healthy);
+    EXPECT_EQ(summary.escape, EscapeStatus::housed);
+
+    animal->condition = AnimalCondition::ill;
+    animal->conditionDays = 2;
+    summary = SummariseAnimalLife(*animal, species(), true);
+    EXPECT_EQ(summary.care, CareStatus::ill);
+    EXPECT_EQ(summary.conditionDay, 3);
+
+    animal->condition = AnimalCondition::injured;
+    EXPECT_EQ(SummariseAnimalLife(*animal, species(), true).care, CareStatus::injured);
+
+    animal->holdForTreatment(0);
+    EXPECT_EQ(SummariseAnimalLife(*animal, species(), true).care, CareStatus::beingTreated);
+    animal->releaseFromCarer();
+
+    animal->condition = AnimalCondition::none;
+    animal->state = AnimalState::unhoused;
+    animal->escapedDays = 1;
+    summary = SummariseAnimalLife(*animal, species(), true);
+    EXPECT_EQ(summary.care, CareStatus::healthy);
+    EXPECT_EQ(summary.escape, EscapeStatus::escaped);
+    EXPECT_EQ(summary.escapeDay, 2);
+    EXPECT_EQ(summary.escapeDeadlineDays, kEscapeDeadlineDays);
+
+    animal->sedate();
+    EXPECT_EQ(SummariseAnimalLife(*animal, species(), true).escape, EscapeStatus::sedated);
+    animal->startLed();
+    EXPECT_EQ(SummariseAnimalLife(*animal, species(), true).escape, EscapeStatus::ledHome);
 }

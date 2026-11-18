@@ -69,14 +69,14 @@ namespace OpenRCT2::Ui::Windows
 
     // One row per need, then the composite welfare row (D-1001).
     static constexpr int32_t kNeedRows = 6;
-    static constexpr ScreenSize kWindowSize = { 220, 320 };
+    static constexpr ScreenSize kWindowSize = { 220, 348 };
     static constexpr ScreenSize kButtonSize = { 24, 24 };
     static constexpr int32_t kViewportHeight = 96;
     static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
     static constexpr int32_t kLineHeight = kListRowHeight + 2;
-    // Species, home, life (M9), expecting (M9), status and thoughts lines, then the "Needs:" heading; the bars
-    // follow it, then the sell button.
-    static constexpr int32_t kInfoLines = 7;
+    // Species, home, life (M9), expecting (M9), condition and escape (M11, D-2115), status and thoughts lines, then the
+    // "Needs:" heading; the bars follow it, then the sell button.
+    static constexpr int32_t kInfoLines = 9;
     static constexpr int32_t kNeedsTop = kInfoTop + kLineHeight * kInfoLines;
     static constexpr int32_t kSellTop = kNeedsTop + kLineHeight * kNeedRows + 2;
     static constexpr int32_t kSellHeight = 14;
@@ -440,16 +440,59 @@ namespace OpenRCT2::Ui::Windows
                 lines.push_back({ 3, STR_ZOO_ANIMAL_EXPECTING, ft });
             }
 
+            AddCareLines(lines);
+
             ft = Formatter();
             ft.Add<StringId>(ZooAnimalStateString(animal->state));
-            lines.push_back({ 4, STR_ZOO_ANIMAL_DOING, ft });
+            lines.push_back({ 6, STR_ZOO_ANIMAL_DOING, ft });
 
             ft = Formatter();
             ft.Add<const char*>(_thoughts.c_str());
-            lines.push_back({ 5, STR_ZOO_ANIMAL_THOUGHTS, ft });
+            lines.push_back({ 7, STR_ZOO_ANIMAL_THOUGHTS, ft });
 
-            lines.push_back({ 6, STR_ZOO_NEEDS_HEADING, Formatter() });
+            lines.push_back({ 8, STR_ZOO_NEEDS_HEADING, Formatter() });
             return lines;
+        }
+
+        // M11 (D-2115): the condition row only while ill, injured or being treated; the escape row only while loose.
+        void AddCareLines(std::vector<InfoLine>& lines) const
+        {
+            using OpenRCT2::Zoo::CareStatus;
+            using OpenRCT2::Zoo::EscapeStatus;
+            auto ft = Formatter();
+            switch (_life.care)
+            {
+                case CareStatus::ill:
+                    ft.Add<uint16_t>(_life.conditionDay);
+                    lines.push_back({ 4, STR_ZOO_ANIMAL_CONDITION_ILL, ft });
+                    break;
+                case CareStatus::injured:
+                    lines.push_back({ 4, STR_ZOO_ANIMAL_CONDITION_INJURED, ft });
+                    break;
+                case CareStatus::beingTreated:
+                    lines.push_back({ 4, STR_ZOO_ANIMAL_CONDITION_TREATED, ft });
+                    break;
+                case CareStatus::healthy:
+                    break;
+            }
+
+            ft = Formatter();
+            switch (_life.escape)
+            {
+                case EscapeStatus::escaped:
+                    ft.Add<uint16_t>(_life.escapeDay);
+                    ft.Add<uint16_t>(_life.escapeDeadlineDays);
+                    lines.push_back({ 5, STR_ZOO_ANIMAL_ESCAPED_DAY, ft });
+                    break;
+                case EscapeStatus::sedated:
+                    lines.push_back({ 5, STR_ZOO_ANIMAL_ESCAPED_SEDATED, ft });
+                    break;
+                case EscapeStatus::ledHome:
+                    lines.push_back({ 5, STR_ZOO_ANIMAL_ESCAPED_LED, ft });
+                    break;
+                case EscapeStatus::housed:
+                    break;
+            }
         }
 
         // The rows as text, then the sell button's caption (ZooAnimalWindowText).

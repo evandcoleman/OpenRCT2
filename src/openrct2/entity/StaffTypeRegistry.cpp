@@ -126,4 +126,14 @@ namespace OpenRCT2
     {
         return GetStaffTypeRegistry().find(type);
     }
+    std::vector<const StaffTypeDescriptor*> ModuleStaffTabRows(const StaffTypeRegistry& registry)
+    {
+        std::vector<const StaffTypeDescriptor*> rows;
+        for (const auto* row : registry.all())
+        {
+            if (EnumValue(row->type) > EnumValue(StaffType::entertainer))
+                rows.push_back(row);
+        }
+        return rows;
+    }
 } // namespace OpenRCT2

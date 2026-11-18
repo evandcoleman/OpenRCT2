@@ -15,6 +15,7 @@
     #include "../../GameState.h"
     #include "../../object/ObjectManager.h"
     #include "../../scripting/ScriptEntityBindings.h"
+    #include "../care/Care.h"
     #include "../entity/Animal.h"
     #include "../object/AnimalObject.h"
 
@@ -57,6 +58,8 @@ namespace OpenRCT2::Zoo
             JS_CGETSET_DEF("age", &ScAnimal::age_get, nullptr),
             JS_CGETSET_DEF("stage", &ScAnimal::stage_get, nullptr),
             JS_CGETSET_DEF("pregnant", &ScAnimal::pregnant_get, nullptr),
+            JS_CGETSET_DEF("condition", &ScAnimal::condition_get, nullptr),
+            JS_CGETSET_DEF("escapedDays", &ScAnimal::escapedDays_get, nullptr),
         };
         gScAnimal.RegisterDerived(ctx, gScEntity, funcs);
     }
@@ -142,6 +145,18 @@ namespace OpenRCT2::Zoo
     {
         const auto* animal = GetAnimal(thisVal);
         return animal == nullptr ? JS_UNDEFINED : JS_NewBool(ctx, animal->isPregnant());
+    }
+
+    JSValue ScAnimal::condition_get(JSContext* ctx, JSValue thisVal)
+    {
+        const auto* animal = GetAnimal(thisVal);
+        return animal == nullptr ? JS_UNDEFINED : JSFromStdString(ctx, AnimalConditionName(animal->condition));
+    }
+
+    JSValue ScAnimal::escapedDays_get(JSContext* ctx, JSValue thisVal)
+    {
+        const auto* animal = GetAnimal(thisVal);
+        return animal == nullptr ? JS_UNDEFINED : JS_NewInt32(ctx, animal->escapedDays);
     }
 
     const ScriptEntityBinding& GetAnimalScriptBinding()

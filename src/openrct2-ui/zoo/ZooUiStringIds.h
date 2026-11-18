@@ -87,5 +87,14 @@ namespace OpenRCT2::Ui
         STR_ZOO_ENCLOSURE_BREEDING = 7577,
         STR_ZOO_ENCLOSURE_BREEDING_TIP = 7578,
         STR_ZOO_STAFF_STAT_TREATMENTS = 7579,
+        // M11 (D-2115): the animal window's condition and escape lines, the enclosure window's trough line.
+        STR_ZOO_ANIMAL_CONDITION_ILL = 7580,
+        STR_ZOO_ANIMAL_CONDITION_INJURED = 7581,
+        STR_ZOO_ANIMAL_CONDITION_TREATED = 7582,
+        STR_ZOO_ANIMAL_ESCAPED_DAY = 7583,
+        STR_ZOO_ANIMAL_ESCAPED_SEDATED = 7584,
+        STR_ZOO_ANIMAL_ESCAPED_LED = 7585,
+        STR_ZOO_ENCLOSURE_TROUGHS = 7586,
+        STR_ZOO_ENCLOSURE_TROUGHS_DRY = 7587,
     };
 } // namespace OpenRCT2::Ui

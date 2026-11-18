@@ -39,6 +39,10 @@ namespace OpenRCT2::Zoo
         // most demanding one sets each requirement; with no animals both are 0.
         uint32_t waterSources{}; // troughs plus water tiles
         uint32_t enrichmentItems{};
+        // M11 (D-2105, D-2115): the pen's troughs, dry ones included, and the emptiest one's water as a percentage of
+        // a full trough (none without troughs).
+        uint32_t troughs{};
+        std::optional<uint8_t> lowestTroughPercent;
         uint8_t spacePerAnimalWanted{}; // tiles
         uint8_t enrichmentWanted{};     // items
         // M9 (D-1905): animals the pen holds before it is crowded, for the most demanding species in it

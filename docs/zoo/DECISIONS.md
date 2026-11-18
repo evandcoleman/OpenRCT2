@@ -1629,3 +1629,20 @@ record what implementation found.
   checked by `verify_sprites.py`'s anchors, as the keeper is. Trough fill levels show only in the window. —
   alternatives: the cap in the staff colour too (fails readability at zoom 2); a white coat (the staff colour would
   not show). — why: the player tells staff apart at a glance, and the uniform still takes the staff colour.
+- **D-2115 (2026-11-17): The staff list's module tabs come from the registry; care shows in the animal and enclosure
+  windows and to plugins.**
+  - `ModuleStaffTabRows` returns the registry's rows past the four core types in `StaffType` order. The window keeps
+    a tab slot per `StaffType` (slot i shows type i), hides the module slots with no row, captions each shown one
+    from its descriptor (tooltip, plural, singular, hire text), draws it with the row's animation type and colour,
+    and always packs the tabs with `WindowAlignTabs`. A vet tab appears with no window code naming the vet.
+  - The animal window gains two optional rows from `AnimalLifeSummary`: the condition ("ill, day 3", "injured",
+    "being treated") and the escape ("day 2 of 10", "sedated", "being led home"). Days count from 1. The window
+    grows by two rows (348 px).
+  - The enclosure window's water row reads "2 trough(s), lowest 40%" while the pen has troughs, in red once one is
+    dry (the level of every trough in the pen, dry ones counted); a pen with only flooded tiles keeps the old
+    sources row, since those never run dry.
+  - `ScAnimal` gains read-only `condition` ("none"/"ill"/"injured") and `escapedDays`. UI strings use 7580-7587
+    (7657+ was taken by step 2's core strings).
+  - alternatives: a second hard-coded vet tab (every module staff type would need window code); one combined care
+    row (an ill escapee needs both). — why: the registry is already the table of staff types, and the window
+    should read it like the rest of the core does.

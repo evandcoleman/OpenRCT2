@@ -35,6 +35,7 @@
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/PatrolArea.h>
 #include <openrct2/entity/Staff.h>
+#include <openrct2/entity/StaffTypeRegistry.h>
 #include <openrct2/interface/Viewport.h>
 #include <openrct2/interface/WidgetIndexGlobals.h>
 #include <openrct2/localisation/Formatter.h>
@@ -58,7 +59,6 @@ namespace OpenRCT2::Ui::Windows
         WINDOW_STAFF_LIST_TAB_MECHANICS,
         WINDOW_STAFF_LIST_TAB_SECURITY,
         WINDOW_STAFF_LIST_TAB_ENTERTAINERS,
-        WINDOW_STAFF_LIST_TAB_ZOOKEEPERS, // zoo fork
     };
 
     enum WindowStaffListWidgetIdx : WidgetIndex
@@ -71,7 +71,9 @@ namespace OpenRCT2::Ui::Windows
         WIDX_STAFF_LIST_MECHANICS_TAB,
         WIDX_STAFF_LIST_SECURITY_TAB,
         WIDX_STAFF_LIST_ENTERTAINERS_TAB,
-        WIDX_STAFF_LIST_ZOOKEEPERS_TAB,
+        // Zoo fork (D-2115): a tab slot per module StaffType, shown when the registry has that row.
+        WIDX_STAFF_LIST_MODULE_TAB_FIRST,
+        WIDX_STAFF_LIST_MODULE_TAB_LAST = WIDX_STAFF_LIST_MODULE_TAB_FIRST + 1,
         WIDX_STAFF_LIST_LIST,
         WIDX_STAFF_LIST_UNIFORM_COLOUR_PICKER,
         WIDX_STAFF_LIST_HIRE_BUTTON,
@@ -79,6 +81,11 @@ namespace OpenRCT2::Ui::Windows
         WIDX_STAFF_LIST_SHOW_PATROL_AREA_BUTTON,
         WIDX_STAFF_LIST_MAP,
     };
+
+    // Tab slot i shows StaffType i.
+    static_assert(
+        WIDX_STAFF_LIST_MODULE_TAB_LAST - WIDX_STAFF_LIST_HANDYMEN_TAB + 1 == EnumValue(StaffType::count),
+        "one tab slot per staff type");
 
     static constexpr StringId kWindowTitle = STR_STAFF;
     static constexpr ScreenSize kWindowSize = { 320, 270 };
@@ -93,7 +100,8 @@ namespace OpenRCT2::Ui::Windows
         makeTab   ({ 34, 17},                                                                                                STR_STAFF_MECHANICS_TAB_TIP                       ), // mechanics tab
         makeTab   ({ 65, 17},                                                                                                STR_STAFF_SECURITY_TAB_TIP                        ), // security guards tab
         makeTab   ({ 96, 17},                                                                                                STR_STAFF_ENTERTAINERS_TAB_TIP                    ), // entertainers tab
-        makeTab   ({127, 17},                                                                                                STR_ZOO_ZOOKEEPER_PLURAL                     ), // zookeepers tab (zoo fork)
+        makeTab   ({127, 17}                                                                                                                                                   ), // module tab slots (zoo fork, D-2115):
+        makeTab   ({158, 17}                                                                                                                                                   ), // captioned from the registry
         makeWidget({  3, 72}, {kWindowSize.width - 6, 195},                  WidgetType::scroll,    WindowColour::secondary, SCROLL_VERTICAL                                   ), // staff list
         makeWidget({130, 58}, {    12,      12},                             WidgetType::colourBtn, WindowColour::secondary, kStringIdNone,           STR_UNIFORM_COLOUR_TIP   ), // uniform colour picker
         makeWidget({165, 17}, {   145,      13},                             WidgetType::button,    WindowColour::primary  , kStringIdNone,           STR_HIRE_STAFF_TIP       ), // hire button
@@ -175,7 +183,9 @@ namespace OpenRCT2::Ui::Windows
 
         void onUpdate() override
         {
-            auto animPeepType = AnimationPeepType(static_cast<uint8_t>(_selectedTab) + 1);
+            const auto* row = FindStaffTypeDescriptor(GetSelectedStaffType());
+            const auto animPeepType = row != nullptr ? row->animationPeepType
+                                                     : AnimationPeepType(static_cast<uint8_t>(_selectedTab) + 1);
             auto* animObj = findPeepAnimationsObjectForType(animPeepType);
             if (animObj != nullptr)
             {
@@ -215,7 +225,8 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_STAFF_LIST_MECHANICS_TAB:
                 case WIDX_STAFF_LIST_SECURITY_TAB:
                 case WIDX_STAFF_LIST_ENTERTAINERS_TAB:
-                case WIDX_STAFF_LIST_ZOOKEEPERS_TAB:
+                case WIDX_STAFF_LIST_MODULE_TAB_FIRST:
+                case WIDX_STAFF_LIST_MODULE_TAB_LAST:
                 {
                     auto newSelectedTab = widgetIndex - WIDX_STAFF_LIST_HANDYMEN_TAB;
                     if (_selectedTab != newSelectedTab)
@@ -250,14 +261,13 @@ namespace OpenRCT2::Ui::Windows
 
         void onPrepareDraw() override
         {
+            ApplyModuleTabs();
             ApplyRideGate();
+            WindowAlignTabs(this, WIDX_STAFF_LIST_HANDYMEN_TAB, WIDX_STAFF_LIST_MODULE_TAB_LAST);
 
             // Set selected tab
-            setWidgetPressed(WIDX_STAFF_LIST_HANDYMEN_TAB, false);
-            setWidgetPressed(WIDX_STAFF_LIST_MECHANICS_TAB, false);
-            setWidgetPressed(WIDX_STAFF_LIST_SECURITY_TAB, false);
-            setWidgetPressed(WIDX_STAFF_LIST_ENTERTAINERS_TAB, false);
-            setWidgetPressed(WIDX_STAFF_LIST_ZOOKEEPERS_TAB, false);
+            for (WidgetIndex tab = WIDX_STAFF_LIST_HANDYMEN_TAB; tab <= WIDX_STAFF_LIST_MODULE_TAB_LAST; tab++)
+                setWidgetPressed(tab, false);
             setWidgetPressed(_selectedTab + WIDX_STAFF_LIST_HANDYMEN_TAB, true);
 
             widgets[WIDX_STAFF_LIST_HIRE_BUTTON].text = GetStaffNamingConvention(GetSelectedStaffType()).ActionHire;
@@ -293,17 +303,41 @@ namespace OpenRCT2::Ui::Windows
             const bool showMechanics = hireable || HasStaffOfType(StaffType::mechanic);
             widgets[WIDX_STAFF_LIST_MECHANICS_TAB].setVisible(showMechanics);
             setWidgetDisabled(WIDX_STAFF_LIST_MECHANICS_TAB, !showMechanics);
-            if (!showMechanics)
+            if (!showMechanics && GetSelectedStaffType() == StaffType::mechanic)
             {
-                WindowAlignTabs(this, WIDX_STAFF_LIST_HANDYMEN_TAB, WIDX_STAFF_LIST_ZOOKEEPERS_TAB);
-                if (GetSelectedStaffType() == StaffType::mechanic)
-                {
-                    _selectedTab = WINDOW_STAFF_LIST_TAB_HANDYMEN;
-                    RefreshList();
-                }
+                _selectedTab = WINDOW_STAFF_LIST_TAB_HANDYMEN;
+                RefreshList();
             }
             setWidgetDisabled(
                 WIDX_STAFF_LIST_HIRE_BUTTON, !Sim::IsStaffHireable(GetSelectedStaffType(), ridesHidden, gameState));
+        }
+
+        // Zoo fork (D-2115): module staff get a tab each, from the registry rows past the core four, captioned by
+        // their descriptors; a slot with no row stays hidden.
+        void ApplyModuleTabs()
+        {
+            for (WidgetIndex tab = WIDX_STAFF_LIST_MODULE_TAB_FIRST; tab <= WIDX_STAFF_LIST_MODULE_TAB_LAST; tab++)
+            {
+                widgets[tab].setVisible(false);
+                setWidgetDisabled(tab, true);
+            }
+            for (const auto* row : ModuleStaffTabRows(GetStaffTypeRegistry()))
+            {
+                const auto tab = TabWidget(row->type);
+                widgets[tab].setVisible(true);
+                widgets[tab].tooltip = row->pluralStringId;
+                setWidgetDisabled(tab, false);
+            }
+            if (widgets[TabWidget(GetSelectedStaffType())].isHidden())
+            {
+                _selectedTab = WINDOW_STAFF_LIST_TAB_HANDYMEN;
+                RefreshList();
+            }
+        }
+
+        static constexpr WidgetIndex TabWidget(StaffType type)
+        {
+            return WIDX_STAFF_LIST_HANDYMEN_TAB + EnumValue(type);
         }
 
         static bool HasStaffOfType(StaffType type)
@@ -644,8 +678,8 @@ namespace OpenRCT2::Ui::Windows
             DrawTabImage(rt, WINDOW_STAFF_LIST_TAB_MECHANICS, AnimationPeepType::mechanic, gameState.park.staffMechanicColour);
             DrawTabImage(rt, WINDOW_STAFF_LIST_TAB_SECURITY, AnimationPeepType::security, gameState.park.staffSecurityColour);
             DrawTabImage(rt, WINDOW_STAFF_LIST_TAB_ENTERTAINERS, AnimationPeepType::entertainer);
-            DrawTabImage(
-                rt, WINDOW_STAFF_LIST_TAB_ZOOKEEPERS, AnimationPeepType::zookeeper, StaffGetColour(StaffType::zookeeper));
+            for (const auto* row : ModuleStaffTabRows(GetStaffTypeRegistry()))
+                DrawTabImage(rt, EnumValue(row->type), row->animationPeepType, StaffGetColour(row->type));
         }
 
         void DrawTabImage(RenderTarget& rt, int32_t tabIndex, AnimationPeepType type, Drawing::Colour colour) const
@@ -742,8 +776,11 @@ namespace OpenRCT2::Ui::Windows
             return closestPeep;
         }
 
-        static constexpr StaffNamingConvention GetStaffNamingConvention(StaffType type)
+        // Module rows bring their own strings (D-2115); the core types keep the upstream table.
+        static StaffNamingConvention GetStaffNamingConvention(StaffType type)
         {
+            if (const auto* row = FindStaffTypeDescriptor(type); row != nullptr && row->pluralStringId != kStringIdNone)
+                return { row->pluralStringId, row->singularStringId, row->hireStringId };
             switch (type)
             {
                 default:
@@ -755,10 +792,6 @@ namespace OpenRCT2::Ui::Windows
                     return { STR_SECURITY_GUARD_PLURAL, STR_SECURITY_GUARD_SINGULAR, STR_HIRE_SECURITY_GUARD };
                 case StaffType::entertainer:
                     return { STR_ENTERTAINER_PLURAL, STR_ENTERTAINER_SINGULAR, STR_HIRE_ENTERTAINER };
-                case StaffType::zookeeper:
-                    return { STR_ZOO_ZOOKEEPER_PLURAL, STR_ZOO_ZOOKEEPER_SINGULAR, STR_ZOO_HIRE_ZOOKEEPER };
-                case StaffType::vet:
-                    return { STR_ZOO_VET_PLURAL, STR_ZOO_VET_SINGULAR, STR_ZOO_HIRE_VET };
             }
         }
 

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <openrct2/GameState.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/care/WaterSupply.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/Scenarios.h>
@@ -167,4 +168,38 @@ TEST_F(ZooEnclosureSummary, CapacityAndJuveniles)
     EXPECT_EQ(summary->capacity, 4u) << "16 tiles at 4 per capybara";
     EXPECT_EQ(summary->juveniles, 1u);
     EXPECT_FALSE(summary->breedingAllowed);
+}
+
+// M11 (D-2115): "Water: 2 troughs, lowest 50 %", from each trough's level (D-2105); dry troughs still count.
+TEST_F(ZooEnclosureSummary, TroughLevels)
+{
+    buildPark();
+    const auto pen = encloseAround({ 5, 5 });
+    ASSERT_NE(spawnAnimal({ 5, 5 }, pen), nullptr); // an enclosure with no animals is dropped on the rescan
+    const auto bare = SummariseEnclosure(gameState(), pen);
+    ASSERT_TRUE(bare.has_value());
+    EXPECT_EQ(bare->troughs, 0u);
+    EXPECT_FALSE(bare->lowestTroughPercent.has_value());
+
+    auto result = ScriptedParkBuilder(gameState(), *context)
+                      .scenery({ 7, 7 }, kTroughObject)
+                      .scenery({ 6, 7 }, kTroughObject)
+                      .finish();
+    ASSERT_TRUE(result.success) << result.error;
+    tick(1); // the scenery actions marked the zoo dirty; this tick rescans the habitat and the trough levels
+
+    auto& levels = GetZooState(gameState()).troughLevels;
+    ASSERT_EQ(levels.size(), 2u);
+    auto full = SummariseEnclosure(gameState(), pen);
+    ASSERT_TRUE(full.has_value());
+    EXPECT_EQ(full->troughs, 2u);
+    EXPECT_EQ(full->lowestTroughPercent, std::optional<uint8_t>(100));
+
+    levels[1].level = kTroughCapacityDrinks / 2;
+    EXPECT_EQ(SummariseEnclosure(gameState(), pen)->lowestTroughPercent, std::optional<uint8_t>(50));
+
+    levels[0].level = 0;
+    const auto dry = SummariseEnclosure(gameState(), pen);
+    EXPECT_EQ(dry->troughs, 2u) << "a dry trough is still a trough";
+    EXPECT_EQ(dry->lowestTroughPercent, std::optional<uint8_t>(0));
 }
