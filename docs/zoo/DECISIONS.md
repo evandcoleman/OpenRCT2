@@ -2161,3 +2161,13 @@ recommended choice; D-2506 onward are the implementer's.
   patterns per surface (level 0..5, raw images: masked draws need raw, `sheets.pack(raw=True)`) match the faces
   they blend into. Sand (`rct2.terrain_surface.sand`, g1 5580, 28983-28988, 2086-2142) uses palette ramp 2
   (34-45); its underground entry uses the darker end. Grass gains its six patterns (28959-28964).
+- **D-2511 (2026-11-18): Rock edges, tunnels and smoothing masks.** `rct2.terrain_edge.rock` is filled at every g1
+  offset it takes (0..43, 48..75, 77, 79..83; 44..47, 76 and 78 are OpenRCT2's LGX images): bottom sides,
+  water far sides, underground sides, the far-edge lines and the tunnel halves, plus its 45x34 Land-window icon
+  (g1 5593; the surface icons 5579 and 5580 became swatches too: the flat tile was drawn off the button's left).
+  The guard (`test_base_gfx.EdgeTests`, failed first) checks each face against its tile edge from the paint calls,
+  and found the M5 art's bottom fillers swapped: image +3 is the filler for a neighbour higher at corner 1
+  (Paint.Surface.cpp `image_offset = 3` unless nCH2 >= nCH1), +4 at corner 2. Tunnel back and front partition the
+  face up to the kTunnels height. Rock uses only palette ramp 17 (214-225): nearest-colour picks had pulled in the
+  green and teal ramps. The 76 edge masks (28883-28958) are dithered bands within 8 world units of their edge,
+  palette 255 (the masked draw ANDs it with the pattern), raw images.

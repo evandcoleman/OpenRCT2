@@ -7,6 +7,7 @@ import builtins
 import glob
 import importlib
 import io
+import math
 import os
 import re
 import sys
@@ -219,3 +220,155 @@ class TerrainTests(unittest.TestCase):
             for index, _ in surface_slots(surface):
                 bad = {v[:3] for v in self.gfx.g1_pixels(index).values()} - allowed
                 self.assertEqual(bad, set(), "%s g1[%d]" % (surface, index))
+
+
+# --- Terrain edges, tunnels and smoothing masks (M15 step 4). Ground truth from Paint.Surface.cpp's paint calls. -----
+EDGE_ROCK_ICON = 5593
+
+
+def rock_edge_g1(offset):
+    """g1 index of rct2.terrain_edge.rock image offset `offset`, or None where the object takes an LGX image."""
+    for first, last, g1 in ((0, 43, 1579), (48, 75, 1627), (77, 77, 1656), (79, 83, 1658)):
+        if first <= offset <= last:
+            return g1 + offset - first
+    return None
+
+
+def polygon_pixels(points):
+    """Pixels whose nudged centre is inside the screen polygon `points`."""
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return {(x, y) for y in range(int(min(ys)) - 1, int(max(ys)) + 2) for x in range(int(min(xs)) - 1, int(max(xs)) + 2)
+            if inside(points, x + 0.5 + NUDGE[0], y + 0.5 + NUDGE[1])}
+
+
+# A side face lies on a tile edge from corner 1 to corner 2, relative to its paint origin (Paint.Surface.cpp):
+# bottom sides paint at (30,0) / (0,30) on x = 32 / y = 32, underground top sides at (-2,0) / (0,-2) on x = 0 / y = 0,
+# water top sides at (0,0) on x = 0 / y = 0. Relative to the origin the face runs (2,0)->(2,32), (0,2)->(32,2) or
+# (0,0)->(0,32), (0,0)->(32,0).
+FACE_LINES = {"x2": ((2, 0), (2, 32)), "y2": ((0, 2), (32, 2)), "x0": ((0, 0), (0, 32)), "y0": ((0, 0), (32, 0))}
+# kind -> (bottom z at corner 1, at corner 2, top z at corner 1, at corner 2). 1/2: top filler when corner 1/2 is the
+# higher; 3: bottom filler when the neighbour is higher at corner 1 (image_offset 3 unless nCH2 >= nCH1), 4: at corner 2.
+FACE_KINDS = {0: (0, 0, 16, 16), 1: (0, 0, 16, 0), 2: (0, 0, 0, 16), 3: (16, 0, 16, 16), 4: (0, 16, 16, 16)}
+# image offset base -> face line per +0..4 / +5..9: type 0 bottom (BL x=32, BR y=32), type 1 underground (as type 0),
+# type 2 water tops (+0 TR on x=0, +5 TL on y=0).
+FACE_TYPES = {0: ("x2", "y2"), 20: ("x2", "y2"), 10: ("x0", "y0")}
+
+
+def face_pixels(line, kind, top=None):
+    (x1, y1), (x2, y2) = FACE_LINES[line]
+    b1, b2, t1, t2 = FACE_KINDS[kind] if top is None else (0, 0, top, top)
+    return polygon_pixels([project(x1, y1, b1), project(x2, y2, b2), project(x2, y2, t2), project(x1, y1, t1)])
+
+
+def tunnel_table():
+    """imageOffset -> tunnel height in z (the largest height that image is painted at), from kTunnels."""
+    with open(SURFACE_CPP, encoding="utf-8") as handle:
+        text = handle.read()
+    body = re.search(r"kTunnels\[\]\s*=\s*\{(.*?)\n\};", text, re.S).group(1)
+    out = {}
+    for height, _, _, _, offset in re.findall(r"\{\s*(\d+),\s*(\d+),\s*(-?\d+),\s*(\d+),\s*TunnelType::\w+,\s*(\d+)\s*\}", body):
+        out[int(offset)] = max(out.get(int(offset), 0), int(height) * Z_STEP)
+    return out
+
+
+MASK_BASES = {"TR": 28883, "BR": 28902, "BL": 28921, "TL": 28940}  # Paint.Surface.h SPR_TERRAIN_EDGE_MASK_*
+MASK_EDGES = {"TR": ((0, 0), (0, 32)), "BR": ((0, 32), (32, 32)), "BL": ((32, 0), (32, 32)), "TL": ((0, 0), (32, 0))}
+MASK_BAND = 8          # world units: how far into the tile a neighbour's texture may reach
+MASK_WHITE = (255, 255, 255)  # palette 255: the masked draw ANDs the mask index with the colour index
+
+
+def surface_world_xy(corners, levels, sx, sy):
+    """World (x, y) under screen point (sx, sy) of a tile, through the triangle that holds it (fold from `levels`)."""
+    names = ("top", "right", "bottom", "left")
+    xy = {"top": (0, 0), "right": (0, 32), "bottom": (32, 32), "left": (32, 0)}
+    h = dict(zip(names, corners))
+    if levels["TL"] == levels["TR"] and levels["BL"] == levels["BR"]:
+        tris = (("right", "left", "top"), ("right", "left", "bottom"))
+    else:
+        tris = (("top", "bottom", "left"), ("top", "bottom", "right"))
+    for tri in tris:
+        (ax, ay), (bx, by), (cx, cy) = [project(*xy[n], h[n] * Z_STEP) for n in tri]
+        det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(det) < 1e-9:
+            continue
+        l1 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / det
+        l2 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / det
+        l3 = 1 - l1 - l2
+        if min(l1, l2, l3) >= -1e-6:
+            return tuple(sum(l * xy[n][i] for l, n in zip((l1, l2, l3), tri)) for i in range(2))
+    return None
+
+
+def edge_levels():
+    tables = {"BL": "Byte97B524", "BR": "Byte97B55D", "TL": "Byte97B537", "TR": "Byte97B54A"}
+    parsed = {edge: cpp_table(SURFACE_CPP, name) for edge, name in tables.items()}
+    return {offset: {edge: parsed[edge][offset] for edge in tables} for offset in range(IMAGES_PER_ENTRY)}
+
+
+class EdgeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.gfx = g1_open.default_set()
+
+    def assert_exact(self, got, want, label):
+        self.assertEqual((sorted(got - want)[:4], sorted(want - got)[:4]), ([], []), label)
+
+    def test_every_rock_edge_slot_is_covered(self):
+        missing = [i for i in [EDGE_ROCK_ICON] + [rock_edge_g1(o) for o in range(84) if rock_edge_g1(o)]
+                   if not self.gfx.has_g1(i) or self.gfx.g1_name(i) is None]
+        self.assertEqual(missing, [])
+
+    def test_side_faces_cover_exactly_their_face(self):
+        """Types 0, 1, 2: each image is one 16-z face segment (or a filler wedge) on its tile edge, 0 px off."""
+        for base, lines in FACE_TYPES.items():
+            for half, line in enumerate(lines):
+                for kind in range(5):
+                    offset = base + half * 5 + kind
+                    self.assert_exact(set(self.gfx.g1_pixels(rock_edge_g1(offset))), face_pixels(line, kind),
+                                      "rock edge offset %d (%s kind %d)" % (offset, line, kind))
+
+    def test_top_edge_lines_lie_along_the_far_edges(self):
+        """Type 3 (30..35): a 1 px line just inside the tile's far edge, from corner 1 at the anchor to corner 2 at
+        the incline's height (Paint.Surface.cpp attaches it to the surface, shifted to corner 1)."""
+        for half, (dx, dy) in enumerate(((0, 32), (32, 0))):          # +0 TR (top -> right), +3 TL (top -> left)
+            for incline in range(3):
+                dz = (incline - 1) * Z_STEP
+                (x0, y0), (x1, y1) = project(0, 0, 0), project(dx, dy, dz)
+                want = set()
+                for x in range(int(min(x0, x1)), int(max(x0, x1))):
+                    line_y = y0 + (y1 - y0) * (x + 0.5 + NUDGE[0] - x0) / (x1 - x0)
+                    want.add((x, math.floor(line_y - 0.5 - NUDGE[1]) + 1))  # first centre below the line
+                got = set(self.gfx.g1_pixels(rock_edge_g1(30 + half * 3 + incline)))
+                self.assert_exact(got, want, "edge line offset %d" % (30 + half * 3 + incline))
+
+    def test_tunnels_fill_their_face_without_overlap(self):
+        """Back (+0/+2) and front (+1/+3) of each tunnel partition the face up to the tunnel's height."""
+        for image_offset, height in sorted(tunnel_table().items()):
+            for side, line in ((0, "x2"), (2, "y2")):
+                back_index, front_index = rock_edge_g1(image_offset + side), rock_edge_g1(image_offset + side + 1)
+                if back_index is None or front_index is None:
+                    continue  # an LGX image (OpenRCT2's own art)
+                back, front = set(self.gfx.g1_pixels(back_index)), set(self.gfx.g1_pixels(front_index))
+                label = "tunnel %d side %d" % (image_offset, side)
+                self.assertTrue(back and front, label)
+                self.assertEqual(back & front, set(), label)
+                self.assert_exact(back | front, face_pixels(line, 0, top=height), label)
+
+    def test_smoothing_masks_lie_in_their_band_of_the_tile(self):
+        corners, levels = offset_to_corners(), edge_levels()
+        for edge, base in MASK_BASES.items():
+            (ex1, ey1), (ex2, ey2) = MASK_EDGES[edge]
+            for offset in range(IMAGES_PER_ENTRY):
+                index = base + offset
+                self.assertTrue(self.gfx.has_g1(index), "mask g1[%d] not covered" % index)
+                pixels = self.gfx.g1_pixels(index)
+                tile = footprint(corners[offset])
+                label = "mask %s offset %d" % (edge, offset)
+                self.assertEqual(set(pixels) - tile, set(), label)
+                self.assertEqual({rgba[:3] for rgba in pixels.values()} - {MASK_WHITE}, set(), label)
+                if len(tile) > 64:
+                    self.assertTrue(pixels, label)
+                for sx, sy in pixels:
+                    wx, wy = surface_world_xy(corners[offset], levels[offset], sx + 0.5, sy + 0.5)
+                    distance = abs(wx - ex1) if ex1 == ex2 else abs(wy - ey1)
+                    self.assertLessEqual(distance, MASK_BAND + 1.0, label)

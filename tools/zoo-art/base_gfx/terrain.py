@@ -155,3 +155,12 @@ def tones():
             out[entry] = grass(base, seed, fleck)
             out[entry + 1] = grass(base, seed, fleck, grid=True)
     return out
+
+
+def render_icon(tone):
+    """A surface object's dropdown icon (Land window, 47x36 flat button, drawn at the button's top-left)."""
+    w, h = 45, 34
+    rows, _, _, _, _ = render_pattern(FLAT_LEVEL, tone)
+    border = RAMPS[tone["ramp"]][0]
+    out = [[border if x in (0, w - 1) or y in (0, h - 1) else rows[y][x] for x in range(w)] for y in range(h)]
+    return out, w, h, 1, 1

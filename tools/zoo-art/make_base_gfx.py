@@ -22,7 +22,9 @@ SURFACES = {
     "grass": {"icon": 5579, "patterns": 28959, "ranges": ((0, 3, 1915), (3, 23, 2663))},
     "sand": {"icon": 5580, "patterns": 28983, "ranges": ((0, 3, 2086),)},
 }
-EDGE_ROCK_BASE = 1579                    # rct2.terrain_edge.rock: g1 1579.. = edge image offsets 0..43
+EDGE_ROCK_ICON = 5593                    # rct2.terrain_edge.rock image 0 (UI icon)
+# rct2.terrain_edge.rock image offsets -> g1: (first offset, last offset, g1 index of the first); the rest are LGX
+EDGE_ROCK_RUNS = ((0, 43, 1579), (48, 75, 1627), (77, 77, 1656), (79, 83, 1658))
 GUEST_FIRST, GUEST_LAST = 6409, 11228    # rct2.peep_animations.guest animation images
 GUEST_WALKING = (6409, 6433, 6457, 6481, 6505, 6537)  # 24-image walking blocks (6 frames x 4 facings)
 GUEST_HANGING = (6813, 6824)             # direction independent (Paint.Peep.cpp)
@@ -56,14 +58,20 @@ def build_terrain():
 
 def build_patterns():
     """Six smoothing patterns per surface, from its normal entry's texture (raw: they are drawn through a mask)."""
-    return {f"pattern.{surface}.{level}": terrain.render_pattern(level, tones[0])
-            for surface, tones in surface_tones().items() for level in range(terrain.PATTERN_COUNT)}
+    named = {f"pattern.{surface}.{level}": terrain.render_pattern(level, tones[0])
+             for surface, tones in surface_tones().items() for level in range(terrain.PATTERN_COUNT)}
+    named.update(build_masks())
+    return named
+
+
+def build_surface_icons():
+    return {f"icon.{surface}": terrain.render_icon(tones[0]) for surface, tones in surface_tones().items()}
 
 
 def surface_ranges(entry_sprites):
     out = []
     for surface, spec in SURFACES.items():
-        out.append({"start": spec["icon"], "sprites": [f"{surface_prefix(surface)}.e0.s0"]})
+        out.append({"start": spec["icon"], "sprites": [f"icon.{surface}"]})
         out.append({"start": spec["patterns"],
                     "sprites": [f"pattern.{surface}.{level}" for level in range(terrain.PATTERN_COUNT)]})
         for first, end, g1_start in spec["ranges"]:
@@ -80,11 +88,26 @@ def build_blank_tile():
 
 
 def build_edges():
-    named = {}
-    for e, edge in enumerate(("bottomleft", "bottomright")):
-        for kind in range(5):
-            named[f"edge.rock.{e * 5 + kind}"] = edges.render(edge, kind)
+    named = {f"edge.rock.{offset}": sprite for offset, sprite in sorted(edges.rock_images().items())}
+    named["edge.rock.icon"] = edges.render_icon()
     return named
+
+
+def edge_ranges():
+    out = [{"start": EDGE_ROCK_ICON, "sprites": ["edge.rock.icon"]}]
+    for first, last, g1 in EDGE_ROCK_RUNS:
+        out.append({"start": g1, "sprites": [f"edge.rock.{o}" for o in range(first, last + 1)]})
+    return out
+
+
+def build_masks():
+    return {f"mask.{edge}.{offset}": edges.render_mask(edge, offset)
+            for edge in edges.MASK_BASES for offset in range(terrain.IMAGES_PER_ENTRY)}
+
+
+def mask_ranges():
+    return [{"start": base, "sprites": [f"mask.{edge}.{o}" for o in range(terrain.IMAGES_PER_ENTRY)]}
+            for edge, base in edges.MASK_BASES.items()]
 
 
 def build_path():
@@ -122,6 +145,7 @@ def main():
 
     terrain_named, entry_sprites = build_terrain()
     terrain_named.update(build_blank_tile())
+    terrain_named.update(build_surface_icons())
     ui_named, ui_ranges = ui_gfx.build()
     records = {}
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
@@ -130,9 +154,8 @@ def main():
         records.update(sheets.pack(named, out, filename))
     records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))
 
-    g1 = surface_ranges(entry_sprites)
+    g1 = surface_ranges(entry_sprites) + edge_ranges() + mask_ranges()
     g1.append({"start": BLANK_TILE, "sprites": ["blank.tile"]})
-    g1.append({"start": EDGE_ROCK_BASE, "sprites": [f"edge.rock.{i}" for i in range(10)]})
     g1.append({"start": GUEST_FIRST,
                "sprites": peep_sequence("guest", GUEST_FIRST, GUEST_LAST, GUEST_WALKING, GUEST_HANGING)})
     g1.append({"start": HANDYMAN_FIRST,
