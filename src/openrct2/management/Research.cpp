@@ -172,11 +172,8 @@ static void ResearchNextDesign()
         return;
     }
 
-    // A park that hides rides skips ride categories; the items stay in the list (D-1805).
-    const bool ridesHidden = Sim::RidesHidden(gameState);
-    const auto isOffered = [ridesHidden](const ResearchItem& e) {
-        return !ridesHidden || !Sim::IsRideResearchCategory(e.category);
-    };
+    // A park that hides rides skips the rides it may not build; the items stay in the list (D-1805, D-2801).
+    const auto isOffered = [&gameState](const ResearchItem& e) { return Sim::IsResearchItemOffered(gameState, e); };
 
     // Try to find a research item of a matching type, if none found, use any first item
     auto it = std::find_if(

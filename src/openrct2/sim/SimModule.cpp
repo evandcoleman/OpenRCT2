@@ -14,6 +14,8 @@
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectFactory.h"
+#include "../ride/Ride.h"
+#include "../ride/RideData.h"
 #include "../scenario/ScenarioObjective.h"
 #include "../scripting/ScriptEntityBindings.h"
 
@@ -94,6 +96,26 @@ namespace OpenRCT2::Sim
     {
         return std::any_of(
             _modules.begin(), _modules.end(), [&gameState](const auto& module) { return module->hidesRides(gameState); });
+    }
+
+    bool SimModuleRegistry::rideTypeAllowed(
+        const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const
+    {
+        bool hidden = false;
+        for (const auto& module : _modules)
+        {
+            if (!module->hidesRides(gameState))
+                continue;
+            hidden = true;
+            if (module->allowsRideType(gameState, rideType, rideObject))
+                return true;
+        }
+        return !hidden;
+    }
+
+    bool ISimModule::allowsRideType(const GameState_t&, ride_type_t rideType, const Object*) const
+    {
+        return rideType < RIDE_TYPE_COUNT && GetRideTypeDescriptor(rideType).flags.has(RtdFlag::isShopOrFacility);
     }
 
     std::vector<ModuleObjectiveOption> SimModuleRegistry::objectiveOptions(const GameState_t& gameState) const

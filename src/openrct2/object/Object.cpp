@@ -12,6 +12,7 @@
 #include "../Diagnostic.h"
 #include "../core/File.h"
 #include "../core/FileStream.h"
+#include "../core/Json.hpp"
 #include "../core/String.hpp"
 #include "../core/ZipStream.hpp"
 #include "../drawing/Image.h"
@@ -152,9 +153,38 @@ namespace OpenRCT2
         throw std::runtime_error("Not supported.");
     }
 
+    namespace
+    {
+        // An image reference into RCT1/RCT2 data files, the CSG set or the base g1 table (D-2808).
+        bool IsLegacyImageReference(const json_t& image)
+        {
+            const json_t* source = &image;
+            if (image.is_object())
+            {
+                if (!image.contains("gx"))
+                    return false;
+                source = &image["gx"];
+            }
+            if (!source->is_string())
+                return false;
+            const auto& text = source->get_ref<const std::string&>();
+            return text.starts_with("$RCT1") || text.starts_with("$RCT2") || text.starts_with("$CSG")
+                || text.starts_with("$G1");
+        }
+
+        bool HasOwnImageReferences(const json_t& root)
+        {
+            const auto images = root.find("images");
+            if (images == root.end() || !images->is_array() || images->empty())
+                return false;
+            return std::none_of(images->begin(), images->end(), IsLegacyImageReference);
+        }
+    } // namespace
+
     void Object::PopulateTablesFromJson(IReadObjectContext* context, json_t& root)
     {
         _stringTable.ReadJson(root);
+        _hasOwnImages = HasOwnImageReferences(root);
         _usesFallbackImages = _imageTable.ReadJson(context, root);
     }
 

@@ -1,0 +1,63 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "ZooRideSet.h"
+
+#include "../../object/Object.h"
+#include "../../ride/Ride.h"
+#include "../../ride/RideData.h"
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        bool IsShopOrFacility(ride_type_t rideType)
+        {
+            return GetRideTypeDescriptor(rideType).flags.has(RtdFlag::isShopOrFacility);
+        }
+    } // namespace
+
+    bool IsZooRideType(ride_type_t rideType)
+    {
+        if (rideType >= RIDE_TYPE_COUNT)
+            return false;
+        if (IsShopOrFacility(rideType))
+            return true;
+        switch (rideType)
+        {
+            // Transport
+            case RIDE_TYPE_MINIATURE_RAILWAY:
+            case RIDE_TYPE_MONORAIL:
+            case RIDE_TYPE_SUSPENDED_MONORAIL:
+            case RIDE_TYPE_CHAIRLIFT:
+            // Family rides
+            case RIDE_TYPE_MERRY_GO_ROUND:
+            case RIDE_TYPE_OBSERVATION_TOWER:
+            case RIDE_TYPE_BOAT_HIRE:
+            case RIDE_TYPE_JUNIOR_ROLLER_COASTER:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    bool HasOpenArt(const Object& object)
+    {
+        return object.HasOwnImages();
+    }
+
+    bool IsZooRideAllowed(ride_type_t rideType, bool openMode, bool hasOpenArt)
+    {
+        if (!IsZooRideType(rideType))
+            return false;
+        if (!openMode)
+            return true;
+        return IsShopOrFacility(rideType) && hasOpenArt;
+    }
+} // namespace OpenRCT2::Zoo

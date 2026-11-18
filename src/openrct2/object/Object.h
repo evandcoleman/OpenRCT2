@@ -176,6 +176,7 @@ namespace OpenRCT2
         std::vector<std::string> _tags;
         ObjectGeneration _generation{};
         bool _usesFallbackImages{};
+        bool _hasOwnImages{};
         bool _isCompatibilityObject{};
         ImageIndex _baseImageId{ kImageIndexUndefined };
         std::string _fileName;
@@ -249,6 +250,13 @@ namespace OpenRCT2
         constexpr bool UsesFallbackImages() const
         {
             return _usesFallbackImages;
+        }
+
+        // Zoo fork (M18, D-2808): read from JSON with at least one image, none of them taken from RCT1/RCT2 data
+        // or the base g1 table. Set whether or not the images themselves were loaded.
+        constexpr bool HasOwnImages() const
+        {
+            return _hasOwnImages;
         }
 
         // DONOT USE THIS CAN LEAD TO OBJECT COLLISIONS

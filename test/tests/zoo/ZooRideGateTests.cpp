@@ -37,6 +37,7 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
+#include <openrct2/zoo/rides/ZooRideSet.h>
 #include <optional>
 #include <vector>
 
@@ -71,7 +72,8 @@ protected:
         return context->LoadParkFromStream(&ms, "");
     }
 
-    // The first loaded ride object whose ride type is (or is not) a shop or facility.
+    // The first loaded ride object whose ride type is (or is not) a shop or facility. A ride is one the zoo ride set
+    // (M18, D-2801) leaves out, so it stays hidden in a zoo park.
     struct RideChoice
     {
         ride_type_t type{ kRideTypeNull };
@@ -86,7 +88,8 @@ protected:
             if (entry == nullptr)
                 continue;
             const auto type = entry->GetFirstNonNullRideType();
-            if (type < RIDE_TYPE_COUNT && GetRideTypeDescriptor(type).flags.has(RtdFlag::isShopOrFacility) == shop)
+            if (type < RIDE_TYPE_COUNT && GetRideTypeDescriptor(type).flags.has(RtdFlag::isShopOrFacility) == shop
+                && (shop || !IsZooRideType(type)))
                 return RideChoice{ type, i };
         }
         return std::nullopt;
@@ -321,10 +324,11 @@ TEST_F(ZooRideGate, RideConstructionOnlyForShopsWhenHidden)
     const auto coaster = findRide(false);
     const auto stall = findRide(true);
     ASSERT_TRUE(coaster.has_value() && stall.has_value());
-    EXPECT_TRUE(Sim::IsRideConstructionShown(coaster->type, false));
-    EXPECT_TRUE(Sim::IsRideConstructionShown(stall->type, false));
-    EXPECT_FALSE(Sim::IsRideConstructionShown(coaster->type, true));
-    EXPECT_TRUE(Sim::IsRideConstructionShown(stall->type, true));
+    EXPECT_TRUE(Sim::IsRideTypeAllowed(gameState(), coaster->type, coaster->entry));
+    EXPECT_TRUE(Sim::IsRideTypeAllowed(gameState(), stall->type, stall->entry));
+    makeZooPark(false);
+    EXPECT_FALSE(Sim::IsRideTypeAllowed(gameState(), coaster->type, coaster->entry));
+    EXPECT_TRUE(Sim::IsRideTypeAllowed(gameState(), stall->type, stall->entry));
 }
 
 // D-1806: mechanics stay hireable while any ride that can break down exists.

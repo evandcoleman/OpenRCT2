@@ -13,6 +13,7 @@
 #include "AwardProvider.h"
 #include "ObjectiveOption.h"
 #include "ResearchProvider.h"
+#include "../ride/RideTypes.h"
 
 #include <memory>
 #include <optional>
@@ -25,6 +26,7 @@
 namespace OpenRCT2
 {
     class OrcaStream;
+    class Object;
     class Formatter;
     class EntityTypeRegistry;
     class StaffTypeRegistry;
@@ -215,6 +217,12 @@ namespace OpenRCT2::Sim
             return false;
         }
 
+        /**
+         * While this module hides rides, whether it still lets the park build this ride type from this ride object
+         * (M18, D-2801). `rideObject` may be null. The default keeps D-1806: shops and facilities only.
+         */
+        [[nodiscard]] virtual bool allowsRideType(const GameState_t&, ride_type_t rideType, const Object* rideObject) const;
+
         // The module's objectives the scenario editor offers for this park, after upstream's (D-1809). Empty in a
         // park the module does not own.
         [[nodiscard]] virtual std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t&) const
@@ -247,6 +255,9 @@ namespace OpenRCT2::Sim
         bool formatObjective(const Scenario::Objective& objective, Formatter& ft) const;
         // True when any module hides rides in this park.
         [[nodiscard]] bool ridesHidden(const GameState_t& gameState) const;
+        // Upstream's answer (true) unless rides are hidden; then true when a module hiding them still allows the type.
+        [[nodiscard]] bool rideTypeAllowed(
+            const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const;
         // Every module's options, in registration order.
         [[nodiscard]] std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const;
 

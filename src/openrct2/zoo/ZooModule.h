@@ -73,6 +73,10 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] Sim::AttractionContribution attractionContribution(const GameState_t& gameState) const override;
         // In a zoo park (any species loaded, D-1801) unless its ridesEnabled flag is on (D-1802).
         [[nodiscard]] bool hidesRides(const GameState_t& gameState) const override;
+        // The zoo ride set (M18, D-2801, D-2808): its rides and every shop with RCT2 graphics; in open graphics mode
+        // only shops and facilities with open art.
+        [[nodiscard]] bool allowsRideType(
+            const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const override;
         // The zoo objectives, in a zoo park only.
         [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const override;
 

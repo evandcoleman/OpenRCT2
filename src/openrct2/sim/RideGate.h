@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../object/ObjectTypes.h"
 #include "../ride/RideTypes.h"
 
 #include <cstdint>
@@ -16,6 +17,7 @@
 
 enum class AwardType : uint16_t;
 enum class ResearchCategory : uint8_t;
+struct ResearchItem;
 
 namespace OpenRCT2
 {
@@ -43,6 +45,11 @@ namespace OpenRCT2::Sim
     [[nodiscard]] bool IsRideAward(AwardType type);
     // Transport, gentle, roller coaster, thrill and water: research skips them while rides are hidden (D-1805).
     [[nodiscard]] bool IsRideResearchCategory(ResearchCategory category);
+    // Whether this park may build a ride of this type from the loaded ride object `rideEntry` (M18, D-2801). True
+    // with no context, in a park no module owns, or with rides switched on.
+    [[nodiscard]] bool IsRideTypeAllowed(const GameState_t& gameState, ride_type_t rideType, ObjectEntryIndex rideEntry);
+    // Whether research may pick this item: anything but a ride item, or a ride the park may build (D-2801).
+    [[nodiscard]] bool IsResearchItemOffered(const GameState_t& gameState, const ResearchItem& item);
 
     // UI gates (D-1803). Each takes whether rides are hidden; with false it returns upstream's answer.
 
@@ -58,8 +65,6 @@ namespace OpenRCT2::Sim
     // Kept by the scenario editor; anything else is reset to the default objective.
     [[nodiscard]] bool IsObjectiveAllowed(
         Scenario::ObjectiveType type, bool ridesHidden, bool noMoney, bool ridePricesUnlocked);
-    // Whether a ride's window offers its construction window: shops and facilities may still be rebuilt.
-    [[nodiscard]] bool IsRideConstructionShown(ride_type_t rideType, bool ridesHidden);
     // Mechanics stay hireable while any ride that can break down exists (PLAN 3, D-1806).
     [[nodiscard]] bool IsStaffHireable(StaffType type, bool ridesHidden, const GameState_t& gameState);
 } // namespace OpenRCT2::Sim

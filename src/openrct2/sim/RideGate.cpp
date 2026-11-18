@@ -14,6 +14,7 @@
 #include "../core/EnumUtils.hpp"
 #include "../entity/Staff.h"
 #include "../management/Research.h"
+#include "../object/ObjectManager.h"
 #include "../ride/Ride.h"
 #include "../ride/RideData.h"
 #include "../ride/RideManager.hpp"
@@ -46,6 +47,20 @@ namespace OpenRCT2::Sim
             default:
                 return false;
         }
+    }
+
+    bool IsRideTypeAllowed(const GameState_t& gameState, ride_type_t rideType, ObjectEntryIndex rideEntry)
+    {
+        auto* context = GetContext();
+        if (context == nullptr)
+            return true;
+        const auto* rideObject = context->GetObjectManager().GetLoadedObject(ObjectType::ride, rideEntry);
+        return context->GetSimModules().rideTypeAllowed(gameState, rideType, rideObject);
+    }
+
+    bool IsResearchItemOffered(const GameState_t& gameState, const ResearchItem& item)
+    {
+        return item.type != Research::EntryType::ride || IsRideTypeAllowed(gameState, item.baseRideType, item.entryIndex);
     }
 
     bool IsRideResearchCategory(ResearchCategory category)
@@ -114,12 +129,6 @@ namespace OpenRCT2::Sim
         if (type == ObjectiveType::none || type == ObjectiveType::buildTheBest || type == ObjectiveType::module)
             return false;
         return IsObjectiveAllowed(type, ridesHidden, noMoney, ridePricesUnlocked);
-    }
-
-    bool IsRideConstructionShown(ride_type_t rideType, bool ridesHidden)
-    {
-        return !ridesHidden
-            || (rideType < RIDE_TYPE_COUNT && GetRideTypeDescriptor(rideType).flags.has(RtdFlag::isShopOrFacility));
     }
 
     bool IsStaffHireable(StaffType type, bool ridesHidden, const GameState_t& gameState)

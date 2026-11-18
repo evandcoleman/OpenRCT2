@@ -1,0 +1,76 @@
+{
+  "id": "zoo.test.open_stall",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "food_stall",
+    "category": "stall",
+    "clearance": 32,
+    "sells": "burger",
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [
+    {
+      "path": "images/open_stall.png",
+      "x": -16,
+      "y": -24
+    },
+    {
+      "path": "images/open_stall.png",
+      "x": -16,
+      "y": -24
+    },
+    {
+      "path": "images/open_stall.png",
+      "x": -16,
+      "y": -24
+    },
+    {
+      "path": "images/open_stall.png",
+      "x": -16,
+      "y": -24
+    },
+    {
+      "path": "images/open_stall.png",
+      "x": -16,
+      "y": -24
+    },
+    {
+      "path": "images/open_stall.png",
+      "x": -16,
+      "y": -24
+    },
+    {
+      "path": "images/open_stall.png",
+      "x": -16,
+      "y": -24
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Open-art stall (test)"
+    },
+    "description": {
+      "en-GB": "A test-only stall drawn from the zoo's own images."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

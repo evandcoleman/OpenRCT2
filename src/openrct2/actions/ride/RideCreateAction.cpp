@@ -93,17 +93,17 @@ namespace OpenRCT2::GameActions
             return Result(Status::invalidParameters, STR_CANT_CREATE_NEW_RIDE_ATTRACTION, STR_INVALID_RIDE_TYPE);
         }
 
-        // A park that hides rides still builds shops and facilities (D-1806).
-        if (!GetRideTypeDescriptor(_rideType).flags.has(RtdFlag::isShopOrFacility) && Sim::RidesHidden(gameState))
-        {
-            return Result(Status::disallowed, STR_CANT_CREATE_NEW_RIDE_ATTRACTION, STR_RIDES_DISABLED_IN_PARK);
-        }
-
         int32_t rideEntryIndex = RideGetEntryIndex(_rideType, _subType);
         if (rideEntryIndex >= kMaxRideObjects)
         {
             LOG_ERROR("Ride entry not found for rideType %d, subType %d", _rideType, _subType);
             return Result(Status::invalidParameters, STR_CANT_CREATE_NEW_RIDE_ATTRACTION, STR_INVALID_RIDE_TYPE);
+        }
+
+        // A park that hides rides still builds shops, facilities and the module's own ride set (D-1806, D-2801).
+        if (!Sim::IsRideTypeAllowed(gameState, _rideType, static_cast<ObjectEntryIndex>(rideEntryIndex)))
+        {
+            return Result(Status::disallowed, STR_CANT_CREATE_NEW_RIDE_ATTRACTION, STR_RIDES_DISABLED_IN_PARK);
         }
 
         const auto& colourPresets = GetRideTypeDescriptor(_rideType).ColourPresets;

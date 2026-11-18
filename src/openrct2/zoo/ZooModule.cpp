@@ -8,6 +8,7 @@
  *****************************************************************************/
 
 #include "ZooModule.h"
+#include "../opendata/OpenDataRuntime.h"
 
 #include "../Context.h"
 #include "../GameState.h"
@@ -44,6 +45,7 @@
 #include "welfare/DungLevel.h"
 #include "welfare/Habitat.h"
 #include "welfare/WelfareTargets.h"
+#include "rides/ZooRideSet.h"
 
 #include <algorithm>
 #include <vector>
@@ -317,6 +319,11 @@ namespace OpenRCT2::Zoo
     bool ZooModule::hidesRides(const GameState_t& gameState) const
     {
         return RidesHidden(gameState, _speciesLookup);
+    }
+
+    bool ZooModule::allowsRideType(const GameState_t&, ride_type_t rideType, const Object* rideObject) const
+    {
+        return IsZooRideAllowed(rideType, OpenData::IsNoRCT2Mode(), rideObject != nullptr && HasOpenArt(*rideObject));
     }
 
     std::vector<Sim::ModuleObjectiveOption> ZooModule::objectiveOptions(const GameState_t&) const

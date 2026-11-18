@@ -2402,8 +2402,8 @@ namespace OpenRCT2::Ui::Windows
 
             const auto& gameState = getGameState();
             setWidgetDisabled(WIDX_CONSTRUCTION, false);
-            // A park that hides rides can still rebuild its shops, not its rides (D-1806).
-            widgets[WIDX_CONSTRUCTION].setVisible(Sim::IsRideConstructionShown(ride->type, Sim::RidesHidden(gameState)));
+            // A park that hides rides can still rebuild its shops and its allowed rides (D-1806, D-2801).
+            widgets[WIDX_CONSTRUCTION].setVisible(Sim::IsRideTypeAllowed(gameState, ride->type, ride->subtype));
             setWidgetDisabled(
                 WIDX_DEMOLISH,
                 ride->flags.hasAny(RideFlag::indestructible, RideFlag::indestructibleTrack)
