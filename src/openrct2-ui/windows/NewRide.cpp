@@ -434,7 +434,17 @@ namespace OpenRCT2::Ui::Windows
                 setWidgetDisabled(tabWidget, !shown);
             }
             if (anyTabHidden)
+            {
+                // Zoo (M17, D-2714): WindowAlignTabs packs from the first tab's left and parks a disabled tab at
+                // x 0, so from the second frame on a hidden first tab packed the rest into one 1px spot. Lay the tabs
+                // out from the template every frame.
+                for (WidgetIndex i = WIDX_TAB_1; i <= WIDX_TAB_7; i++)
+                {
+                    widgets[i].left = window_new_ride_widgets[i].left;
+                    widgets[i].right = window_new_ride_widgets[i].right;
+                }
                 WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_7);
+            }
 
             if (_currentTab == RESEARCH_TAB)
             {

@@ -325,6 +325,8 @@ namespace OpenRCT2::Ui::Windows
                 return Showcase::CreateM14Tour(outDir);
             if (tour != nullptr && std::string_view(tour) == "m15")
                 return Showcase::CreateM15Tour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "m17")
+                return Showcase::CreateM17Tour(outDir);
             return std::make_unique<M2Tour>(outDir);
         }
     } // namespace

@@ -128,4 +128,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
     // ZOO_UI_SHOWCASE_TOUR=m15 (M15 step 14): a gallery of stalls on every slope and on raised ground, then consecutive
     // frames of a pond and its paths, to watch them move.
     std::unique_ptr<ITour> CreateM15Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m17 (M17 playtest fixes): the build, staff and scenery windows' tabs and a guest watching a pen.
+    std::unique_ptr<ITour> CreateM17Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase
