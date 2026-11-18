@@ -14,7 +14,8 @@
  *  - builds a 3x3 steel pen on a clear plot with its east-middle panel left open and a path tile outside it, and saves
  *    that edge with no gate at zoom 0 in each of the four camera rotations (`gate-r<N>-background.png`, the reference
  *    the poses are diffed against);
- *  - places a pen gate on that edge and, with the sim paused, saves it shut, at 45 and at 90 degrees in each rotation
+ *  - places a pen gate on that edge and, with the sim paused, saves it shut, half open (level 2, 30 degrees) and
+ *    open (90 degrees) in each rotation
  *    (`gate-r<N>-shut.png`, `-half`, `-open`), posed by a tour-only door frame provider for that one gate;
  *  - restores the zoo's own provider, places one animal in the pen's far corner (a pen only exists while something
  *    lives in it, D-102, so it has no gate before) and walks a keeper through the gate, recording the door level, the keeper's
@@ -90,7 +91,11 @@ namespace OpenRCT2::Ui::Windows::Showcase
             const char* name;
             uint8_t level;
         };
-        constexpr std::array<Pose, 3> kPoses = { { { "shut", Zoo::GateDoor::kShut }, { "half", 2 }, { "open", Zoo::GateDoor::kOpen } } };
+        constexpr std::array<Pose, 3> kPoses = { {
+            { "shut", Zoo::GateDoor::kShut },
+            { "half", 2 },
+            { "open", Zoo::GateDoor::kOpen },
+        } };
 
         // The tour-only door frame provider (D-2404): the staged gate shows `sStagedFrame`, every other door what the
         // zoo's provider says. Only ever installed between the pose stills.
@@ -125,14 +130,18 @@ namespace OpenRCT2::Ui::Windows::Showcase
             const auto& vp = *main->viewport;
             const auto convert = [&](const ScreenCoordsXY& p) {
                 return vp.pos
-                    + ScreenCoordsXY{ vp.zoom.ApplyInversedTo(p.x - vp.viewPos.x), vp.zoom.ApplyInversedTo(p.y - vp.viewPos.y) };
+                    + ScreenCoordsXY{ vp.zoom.ApplyInversedTo(p.x - vp.viewPos.x),
+                                      vp.zoom.ApplyInversedTo(p.y - vp.viewPos.y) };
             };
             return ScreenRect{ convert(rect.point1), convert(rect.point2) };
         }
 
         json_t WindowJson(const ScreenRect& window)
         {
-            return { { "left", window.getLeft() }, { "top", window.getTop() }, { "right", window.getRight() }, { "bottom", window.getBottom() } };
+            return { { "left", window.getLeft() },
+                     { "top", window.getTop() },
+                     { "right", window.getRight() },
+                     { "bottom", window.getBottom() } };
         }
 
         class M14Tour final : public ITour
@@ -424,7 +433,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 for (const TileCoordsXY tile : { TileCoordsXY{ kPenMin.x, kPenMin.y }, TileCoordsXY{ kPenMin.x, kPenMax.y } })
                 {
                     const auto centre = tile.toCoordsXY().toTileCentre();
-                    if (piles < kPilesStaged && Zoo::Dung::create(getGameState(), { centre, TileElementHeight(centre) }, 0, 0) != nullptr)
+                    const CoordsXYZ at{ centre, TileElementHeight(centre) };
+                    if (piles < kPilesStaged && Zoo::Dung::create(getGameState(), at, 0, 0) != nullptr)
                         piles++;
                 }
                 const auto centre = kPathTile.toCoordsXY().toTileCentre();
@@ -456,6 +466,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     _wentIn = _wentIn || (visiting && near);
                     if (near)
                     {
+                        const auto level = Zoo::GateDoor::LevelFor(
+                            kGateTile.toCoordsXY(), kGateEdge, Zoo::GateDoor::CrossingActors());
+                        const bool drawn = at.x != kLocationNull && keeper->spriteData.spriteRect.getWidth() > 0;
                         json_t file = nullptr;
                         if (_crossingTicks % kCrossingFrameEveryTicks == 0 && _crossingFrames < kMaxCrossingFrames)
                         {
@@ -466,11 +479,11 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         }
                         _crossing.push_back({ { "tick", _crossingTicks },
                                               { "file", file },
-                                              { "level", Zoo::GateDoor::LevelFor(kGateTile.toCoordsXY(), kGateEdge, Zoo::GateDoor::CrossingActors()) },
+                                              { "level", level },
                                               { "distance", distance },
                                               { "x", at.x },
                                               { "y", at.y },
-                                              { "visible", at.x != kLocationNull && keeper->spriteData.spriteRect.getWidth() > 0 } });
+                                              { "visible", drawn } });
                     }
                     return _wentIn && !near && !visiting;
                 };
@@ -478,7 +491,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
             void finish()
             {
-                const json_t gate = { { "stills", _stills }, { "crossing", _crossing }, { "staged", _staged }, { "violations", _violations } };
+                const json_t gate = {
+                    { "stills", _stills }, { "crossing", _crossing }, { "staged", _staged }, { "violations", _violations }
+                };
                 std::ofstream(_outDir / "gate.json") << gate.dump(2) << '\n';
                 Log("wrote gate.json (" + std::to_string(_violations.size()) + " violations)");
                 if (!_violations.empty())

@@ -33,6 +33,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 | Graphics fixes | Open blank tile beyond the map edge (D-1816); no seams between open terrain, cliffs and the blank tile when zoomed out (D-1817) | `e690f9a8c4`, `49f556eaf1` |
 | M9 breeding and lifecycle | Pure lifecycle rules, species `lifecycle` block, chunk schema 7, sex, ageing, pregnancy, births, pen capacity, old-age death, per-pen breeding switch, selling, juvenile sprites, lifecycle UI and scripting, three-year harness runs. Plan: [m9](../plans/2026-11-17-zoo-m9.md) | `f633451a1e`…`c85914dc39`, `e17a65ee7d`, `039830e24b`, `271680a2fb` |
 | M10 art pass | Zoom-1/2 sprites, readability check, recolour masks, final zebra/flamingo/capybara/tortoise/meerkat models, keeper in the staff colour, recolourable wood/steel/gate fences plus rope, stone and bamboo fences, art walk. Plan: [m10](../plans/2026-11-17-zoo-m10.md) | `ef3349b917`…`220172ed63`, `311f580463` |
+| M14 art polish | Art guards on the packaged objects (all-pairs distinctness with juveniles, zebra stripes, capybara silhouette, ramp allowlists, scenery readability), `check_import.py`; cream meerkat pup and olive tortoise hatchling, bold zebra stripes, a loaf-shaped capybara, warm grey stone wall, final bush/tall grass/tree/rock/log/trough models; the pen gate swings visibly in every camera rotation (paint fixes D-2417, 15/30/60/90 degree steps D-2418) with a staged capture and `gate_check.py`. Plan: [m14](../plans/2026-11-18-zoo-m14.md) | `ec96143f8a`…`c11455920a` |
 | M12 scenario balance | Three player strategies (`player=0\|1\|2`), `birthsBy` objective, illness retuned, breedable 4x6 starter pens with adult pairs, starters renamed and retuned, two advanced scenarios (breeding, care), `ZooScenarioBalanceLong` gate. Plan: [m12](../plans/2026-11-17-zoo-m12.md) | `a6cab9a42e`…`dc1bd38586` |
 
 ## 3. What works
@@ -102,6 +103,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - M10: [pen z0](screenshots/m10-pen-z0.png), [fences z0](screenshots/m10-fences-z0.png), [keeper z0](screenshots/m10-keeper-z0.png), [animal crops z0](screenshots/m10-crops-animals-z0.png); z1 and z2 variants sit beside them
 - M12: [Duckweed Common](screenshots/m12-duckweed-common.png), [Harebell Heights](screenshots/m12-harebell-heights.png), [Slatefall Quarry](screenshots/m12-slatefall-quarry.png), [Fernley](screenshots/m12-fernley.png), [Marshlight](screenshots/m12-marshlight.png), [scenario list](screenshots/m12-scenario-select.png)
 - M13: [title menu](screenshots/m13-title-menu.png), [staff idle](screenshots/m13-staff-idle.png), [feeding](screenshots/m13-staff-feeding.png), [cleaning](screenshots/m13-staff-cleaning.png), [refilling](screenshots/m13-staff-refilling.png), [recapturing](screenshots/m13-staff-recapturing.png), [treating](screenshots/m13-staff-treating.png), [animal escaped](screenshots/m13-animal-escaped.png), [sedated](screenshots/m13-animal-sedated.png), [led home](screenshots/m13-animal-led-home.png), [gate swing](screenshots/m13-gate-sheet.png), [scenario list](screenshots/m13-scenario-list.png), and `m13-window-*.png` for each zoo window
+- M14: [gate poses, all rotations](screenshots/m14-gate-poses.png), [gate crossing](screenshots/m14-gate-sheet.png), [animal crops z0](screenshots/m14-crops-animals-z0.png), [fence crops z0](screenshots/m14-crops-fences-z0.png), [pen z0](screenshots/m14-pen-z0.png); z1 and z2 variants sit beside them
 - Art and base graphics: [art sheet](screenshots/art-contact-sheet.png), [M5 art sheet](screenshots/m5-art-contact-sheet.png), [UI icons](screenshots/ui-icons-contact-sheet.png), [base park](screenshots/basegfx-minimal-park.png), [base park with animals](screenshots/basegfx-minimal-park-animals.png)
 
 ## 4. Broken, stubbed or deferred
@@ -121,7 +123,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - **No recapture:** an escaped animal is re-housed only if a recompute finds it inside a closed fence. Keepers do not catch it (D-1006, D-1012).
 - **Unlimited water:** a trough in a pen gives water with no stock or refill (D-1003).
 - **No vet or treatment loop:** animals have health but no treatment (M5 deferral).
-- **The gate does not animate:** keepers pass through while the sprite stays shut (D-1409).
+- ~~**The gate does not animate**~~: resolved. The door swings with a crossing keeper or led animal (M13, D-2302), and since M14 its leaf is drawn in every camera rotation (D-2417, D-2418).
 - **The staff window says "Walking"** during zoo tasks (feeding, cleaning).
 - **Not built:** large-animal composite sprites, since every species is 1×1 (D-1411), and the favourite/goal lines in the windows (D-1509).
 - **Scenarios are too easy:** Willow Meadow and Old Quarry complete within days under early completion. Old Quarry's welfare target sits at 192 while mean welfare swings 166–205, so other seeds may fail at the deadline (D-1712, D-1715).
@@ -168,6 +170,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 | D-1908 | Trading is selling, refunded by stage and welfare. |
 | D-2001/D-2010 | Final models share one low-poly style; an art pass never moves an existing image index. |
 | D-2009 | Fences are recolourable, with `colourSettings.defaultPrimary` as the starting colour. |
+| D-2417 | A pen gate swings into its own tile (the backwards half of the door table), and the door frame provider is asked about the wall's own edge, not the camera-rotated one. |
 | D-1711 | Scripted `ScenarioPlayer` drives scenarios through `ScriptedParkBuilder`. |
 
 ## 6. Look at first

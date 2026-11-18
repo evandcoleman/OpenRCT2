@@ -446,6 +446,28 @@ python3 -I tools/zoo-art/care_sheets.py --gate "$SCRATCH/m13" docs/zoo/screensho
 
 `rct2-m13-*.png` come from the same walk with `game_path` set (see "Running with RCT2 data"); they are gitignored.
 
+### M14 gate capture (the pen gate's swing at zoom 0, D-2416)
+
+`ZOO_UI_SHOWCASE_TOUR=m14` runs on the m10 base park. It removes every guest and closes the park, builds a 3x3 steel
+pen on a clear plot, and saves the gate edge empty and then the gate shut, at 30 and at 90 degrees, with the sim
+paused, in each of the four camera rotations (`gate-r<N>-<pose>.png`). It then places one animal (a pen needs a
+resident to have a gate) and walks a keeper in and back out, tracing the door level and the keeper every tick and
+saving a frame every second tick into `crossing/`. `gate.json` holds each still's window and occluders and the trace.
+`gate_check.py` fails on any entity in front of the gate, on any two poses of a rotation that are not clearly
+different shapes (1 - IoU < 0.35 or fewer than 150 changed pixels), and on a crossing that jumps a level, flickers or
+does not open and shut smoothly. The process exits 2 if a step cannot be staged.
+
+```sh
+export ZOO_USER_DATA_PATH="$SCRATCH/m14-user" ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open"
+build/openrct2-cli zoo-sim scripted:m1-control --days 1 --seed 1 --save-park "$SCRATCH/m14-base.park" --out /dev/null
+ZOO_UI_SHOWCASE="$SCRATCH/m14" ZOO_UI_SHOWCASE_TOUR=m14 heavy build/openrct2 "$SCRATCH/m14-base.park"; echo $?
+python3 -I tools/zoo-art/gate_check.py "$SCRATCH/m14" --sheet docs/zoo/screenshots/m14-gate-poses.png \
+  --crossing-sheet docs/zoo/screenshots/m14-gate-sheet.png
+```
+
+The M14 art walk is the m10 tour on the same base park, cropped with `showcase_crops.py "$SCRATCH/m10"
+docs/zoo/screenshots --prefix m14-`, with `m10-pen-z<N>.png` copied as `m14-pen-z<N>.png`.
+
 ### Sprite audit (M13, D-2303, D-2314, D-2320)
 
 `ZOO_SPRITE_AUDIT=<file.json>` makes the game write every g1 or object-data sprite a walk asked for and found blank,
@@ -480,6 +502,10 @@ heavy ninja -C build install                                      # the import s
 build/openrct2 scan-objects                                       # refresh the object index in $ZOO_USER_DATA_PATH
 python3 -I tools/zoo-art/check_import.py --index "$ZOO_USER_DATA_PATH/objects.idx"
 ```
+
+The guards: all-pairs distinctness at zoom 0 with juveniles (D-2407), zebra stripes (D-2410), capybara silhouette
+(D-2412), ramp allowlists (D-2403), scenery readability in every view and no placeholder model (D-2414), template
+gameplay values (D-2409), and the gate's swing images (`test_gate_art.py`, D-2418).
 
 `check_import.py` fails unless every committed object file is installed byte for byte and, with `--index`, the
 object index is newer than every installed `object.json`. Run it after any art rebuild and before any capture.

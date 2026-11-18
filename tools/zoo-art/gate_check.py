@@ -2,12 +2,13 @@
 
   python3 -I tools/zoo-art/gate_check.py <ZOO_UI_SHOWCASE dir of a ZOO_UI_SHOWCASE_TOUR=m14 run>
 
-The m14 tour saves the gate's edge with no gate (`gate-r<N>-background.png`) and the gate posed shut, at 45 and at 90
-degrees, at zoom 0 in each of the four camera rotations with the sim paused, plus a per-tick trace of a keeper walking through. `gate.json` gives each still's
-rotation, the screen window round the gate and the entities overlapping it. The check fails when
+The m14 tour saves the gate's edge with no gate (`gate-r<N>-background.png`) and the gate posed shut, half open
+(level 2) and open (level 4, 90 degrees), at zoom 0 in each of the four camera rotations with the sim paused, plus a
+per-tick trace of a keeper walking through. `gate.json` gives each still's rotation, the screen window round the gate
+and the entities overlapping it. The check fails when
   - any still has an entity in the gate's window (a guest or keeper in front hides the swing);
-  - in any rotation, any two poses do not read as different shapes: the door's mask (pose minus background) must differ by
-    1 - IoU >= MIN_SILHOUETTE_CHANGE, with at least MIN_CHANGED_PIXELS pixels changed between the two stills;
+  - in any rotation, any two poses do not read as different shapes: the door's mask (pose minus background) must
+    differ by 1 - IoU >= MIN_SILHOUETTE_CHANGE, with at least MIN_CHANGED_PIXELS pixels changed between the stills;
   - the crossing trace is not smooth: on each pass the door level must rise one step at a time and fall back one
     step at a time, it must open fully at least once and end shut, and the keeper must be drawn on every traced tick.
 With --sheet it also writes the stills at native pixels, one row per rotation (background, shut, half, open), and
@@ -74,7 +75,8 @@ def pose_problems(stills, background, min_change=MIN_SILHOUETTE_CHANGE, min_pixe
         pixels = changed_pixels(stills[a], stills[b])
         metrics[f"{a}-{b}"] = {"silhouetteChange": round(change, 3), "changedPixels": pixels}
         if change < min_change or pixels < min_pixels:
-            problems.append(f"{a} vs {b}: 1-IoU {change:.3f} (min {min_change}), {pixels} px changed (min {min_pixels})")
+            problems.append(
+                f"{a} vs {b}: 1-IoU {change:.3f} (min {min_change}), {pixels} px changed (min {min_pixels})")
     return problems, metrics
 
 
@@ -103,7 +105,8 @@ def crossing_problems(trace, open_level=OPEN_LEVEL):
         return ["crossing: no ticks traced"]
     problems = [f"crossing tick {t['tick']}: keeper not drawn" for t in trace if not t["visible"]]
     levels = [t["level"] for t in trace]
-    jumps = [(trace[i]["tick"], levels[i - 1], levels[i]) for i in range(1, len(levels)) if abs(levels[i] - levels[i - 1]) > 1]
+    jumps = [(trace[i]["tick"], levels[i - 1], levels[i]) for i in range(1, len(levels))
+             if abs(levels[i] - levels[i - 1]) > 1]
     problems += [f"crossing tick {tick}: door jumped from level {a} to {b}" for tick, a, b in jumps]
     for swing in swings(levels):
         peak = swing.index(max(swing))
@@ -144,8 +147,9 @@ def write_sheet(out_dir, path):
         by_rotation.setdefault(still.get("rotation", 0), {})[still["pose"]] = still
     crops, size = {}, None
     for rotation, stills in by_rotation.items():
-        crops[rotation] = [window_pixels(read_png(os.path.join(out_dir, stills[name]["file"]))[2], stills[name]["window"])
-                           for name in (BACKGROUND, *POSES)]
+        crops[rotation] = [
+            window_pixels(read_png(os.path.join(out_dir, stills[name]["file"]))[2], stills[name]["window"])
+            for name in (BACKGROUND, *POSES)]
         window = stills[BACKGROUND]["window"]
         size = (window["right"] - window["left"] + 1, window["bottom"] - window["top"] + 1)
     write_png(path, *pose_sheet(crops, size))
@@ -156,7 +160,8 @@ def write_crossing_sheet(out_dir, path, columns=CROSSING_COLUMNS):
     with open(os.path.join(out_dir, "gate.json"), encoding="utf-8") as handle:
         gate = json.load(handle)
     window = next(s["window"] for s in gate["stills"] if s.get("rotation", 0) == 0 and s["pose"] == BACKGROUND)
-    frames = [window_pixels(read_png(os.path.join(out_dir, t["file"]))[2], window) for t in gate["crossing"] if t.get("file")]
+    frames = [window_pixels(read_png(os.path.join(out_dir, t["file"]))[2], window)
+              for t in gate["crossing"] if t.get("file")]
     grid = {row: frames[row * columns:(row + 1) * columns] for row in range((len(frames) + columns - 1) // columns)}
     blank = {}
     grid = {row: cells + [blank] * (columns - len(cells)) for row, cells in grid.items()}
