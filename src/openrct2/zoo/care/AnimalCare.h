@@ -35,10 +35,11 @@ namespace OpenRCT2::Zoo
         uint32_t illnesses{};
         uint32_t injuries{};
         uint32_t illnessDeaths{};
+        uint32_t escapeesRemoved{};
 
         [[nodiscard]] bool changedPopulation() const
         {
-            return illnessDeaths > 0;
+            return illnessDeaths > 0 || escapeesRemoved > 0;
         }
     };
 
@@ -47,7 +48,9 @@ namespace OpenRCT2::Zoo
      * through AdvanceCareDay with ScenarioRand (one draw per animal of a species with a `care` block, none
      * otherwise), and the condition, its days and the days loose are written back. Then each ill animal whose health
      * has reached 0 dies through the lifecycle's removal path with a news item naming the cause (D-1906: a pregnancy
-     * is lost with her), counted in careTotals.illnessDeaths and lifecycleTotals.deaths. `illnessBoost` multiplies
+     * is lost with her), counted in careTotals.illnessDeaths and lifecycleTotals.deaths. An escapee whose days loose
+     * reach kEscapeDeadlineDays is taken to a sanctuary: removed with a news item, counted in
+     * careTotals.escapeesRemoved, not a death (D-2112). `illnessBoost` multiplies
      * the illness chance (the m11-sick harness scenario; 1 in play).
      */
     CareDayResult RunCareDay(GameState_t& gameState, const SpeciesLookup& speciesLookup, uint8_t illnessBoost = 1);

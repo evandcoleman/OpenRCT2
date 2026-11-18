@@ -85,6 +85,7 @@ namespace OpenRCT2::Zoo
         const CareRng rng = [](uint32_t max) { return max == 0 ? 0u : ScenarioRandMax(max); };
         CareDayResult result;
         std::vector<Animal*> dying;
+        std::vector<Animal*> removed;
         for (auto* animal : EntityList<Animal>())
         {
             const auto* params = CareOf(speciesLookup, animal->speciesIndex);
@@ -96,10 +97,17 @@ namespace OpenRCT2::Zoo
             result.injuries += day.gotInjured ? 1 : 0;
             if (params != nullptr && DiesOfCondition(animal->condition, animal->health))
                 dying.push_back(animal);
+            else if (day.removeEscapee)
+                removed.push_back(animal);
         }
         for (auto* animal : dying)
             RemoveDeadAnimal(gameState, *animal, speciesLookup(animal->speciesIndex), STR_ZOO_NEWS_ANIMAL_DIED_OF_ILLNESS);
+        // Ten days loose: a sanctuary takes it, with no refund (D-2112).
+        for (auto* animal : removed)
+            RemoveAnimalWithNews(gameState, *animal, speciesLookup(animal->speciesIndex), STR_ZOO_NEWS_ANIMAL_TO_SANCTUARY);
         result.illnessDeaths = static_cast<uint32_t>(dying.size());
+        result.escapeesRemoved = static_cast<uint32_t>(removed.size());
+        zoo.careTotals.escapeesRemoved += result.escapeesRemoved;
         zoo.careTotals.illnesses += result.illnesses;
         zoo.careTotals.injuries += result.injuries;
         zoo.careTotals.illnessDeaths += result.illnessDeaths;

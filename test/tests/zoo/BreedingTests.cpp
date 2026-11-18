@@ -355,6 +355,10 @@ TEST_F(ZooBreeding, UnhousedNeverBreed)
     male->sex = AnimalSex::male;
     male->ageDays = params().maturityDays;
     male->lifespanDays = params().lifespanDays;
+    // Without the daily care pass, so the escape deadline (M11, D-2112) leaves the pair loose for the month.
+    auto* module = dynamic_cast<ZooModule*>(context->GetSimModules().find(ZooModule::kId));
+    ASSERT_NE(module, nullptr);
+    module->setCareSettings({ .enabled = false });
     stepDays(30);
     EXPECT_EQ(pregnantCount(), 0u);
     EXPECT_EQ(animalCount(), 2u);

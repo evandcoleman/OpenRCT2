@@ -48,7 +48,8 @@ namespace OpenRCT2::Zoo
         ZooState* zoo = nullptr;
         for (const auto* animal : EntityList<Animal>())
         {
-            if (animal->isHoused() || (gameState.currentTicks & kFearPeriodMask) != (animal->id.ToUnderlying() & kFearPeriodMask))
+            // Sedated and led animals frighten nobody (D-2112).
+            if (animal->isHoused() || animal->isInCare() || (gameState.currentTicks & kFearPeriodMask) != (animal->id.ToUnderlying() & kFearPeriodMask))
                 continue;
             if (zoo == nullptr)
                 zoo = &GetZooState(gameState);

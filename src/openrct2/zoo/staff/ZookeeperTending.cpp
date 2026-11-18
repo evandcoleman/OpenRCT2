@@ -123,7 +123,17 @@ namespace OpenRCT2::Zoo
     void ZookeeperBehaviour::updateTending(Staff& keeper)
     {
         // A kind a keeper never starts (a corrupt save) walks the cleaning task, which only ever leaves the pen.
-        const auto& task = PenVisit::KindOf(keeper) == PenVisit::TaskKind::refill ? RefillTask() : CleanTask();
-        PenVisit::Update(keeper, task);
+        switch (PenVisit::KindOf(keeper))
+        {
+            case PenVisit::TaskKind::refill:
+                PenVisit::Update(keeper, RefillTask());
+                break;
+            case PenVisit::TaskKind::recapture:
+                PenVisit::Update(keeper, RecaptureTask());
+                break;
+            default:
+                PenVisit::Update(keeper, CleanTask());
+                break;
+        }
     }
 } // namespace OpenRCT2::Zoo

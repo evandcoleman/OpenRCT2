@@ -48,6 +48,8 @@ namespace OpenRCT2::Zoo
      * STR_ZOO_NEWS_ANIMAL_DIED; illness its own text (M11).
      */
     void RemoveDeadAnimal(GameState_t& gameState, Animal& animal, const AnimalObject* species, StringId news);
+    // The same news item and removal, not counted as a death (an escapee taken to a sanctuary, M11).
+    void RemoveAnimalWithNews(GameState_t& gameState, Animal& animal, const AnimalObject* species, StringId news);
 
     struct LifecycleDayResult
     {

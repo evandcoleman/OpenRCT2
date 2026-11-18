@@ -14,6 +14,7 @@
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
 #include "../ZooState.h"
+#include "../enclosure/EnclosureDetector.h"
 #include "PenVisit.h"
 
 #include <cstdint>
@@ -29,6 +30,7 @@ namespace OpenRCT2
 namespace OpenRCT2::Zoo
 {
     class EnclosureRegistry;
+    class IEnclosureMapView;
     struct EnclosureDung;
     struct ViewEdge;
 
@@ -46,6 +48,9 @@ namespace OpenRCT2::Zoo
     constexpr uint8_t kRefillAnimationLoops = 2;
     // Troughs a keeper refills in one visit before walking out again.
     constexpr uint8_t kMaxTroughsPerVisit = 8;
+    // Recapture (M11, D-2112): the keeper aims from this close (tiles), and holds the aim this many ticks.
+    constexpr int32_t kDartRangeTiles = 3;
+    constexpr uint8_t kDartAimTicks = 32;
     constexpr money64 kZookeeperWage = 45.00_GBP;
     constexpr Drawing::Colour kZookeeperColour = Drawing::Colour::darkGreen;
 
@@ -77,6 +82,22 @@ namespace OpenRCT2::Zoo
         const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const TileCoordsXY& keeperTile,
         const std::function<bool(const TileCoordsXY&)>& inPatrol);
 
+    // An escapee a keeper could recapture and the gate of its home pen.
+    struct Recapture
+    {
+        EntityId animal;
+        ViewEdge homeGate;
+    };
+
+    /**
+     * The escapee a keeper standing on `keeperTile` should recapture (M11, D-2107, D-2111): loose (not already
+     * sedated or led), unclaimed, with a valid home pen (FindHomePen, and no other species housed in it), in the
+     * keeper's patrol or with its home gate there, and reachable on foot. Nearest by tile distance, entity order on
+     * a tie. nullopt when there is none.
+     */
+    std::optional<Recapture> FindEscapeeToRecapture(
+        const IEnclosureMapView& map, const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol);
+
     /**
      * Zookeeper staff behaviour (StaffType::zookeeper, D-111). Keepers patrol footpaths like
      * security guards; when an enclosure in their patrol area runs low on food they walk to
@@ -97,6 +118,8 @@ namespace OpenRCT2::Zoo
 
     private:
         static void startFeeding(Staff& keeper, Direction edge);
+        // From a ground-level footpath, off toward an escapee to recapture it. True if it started.
+        static bool tryStartRecapture(Staff& keeper);
         static void deliverFood(Staff& keeper);
     };
 } // namespace OpenRCT2::Zoo

@@ -49,9 +49,11 @@ namespace
     // post-load gives each legacy animal a lifespan from its species. Re-recorded for M11 (D-2104) from
     // 6429da82b6ca6da0 / a222a773284abaef: the desync serialisation gained the care fields (condition, its days, the
     // carer, the home tile and days loose), which a schema 3 chunk leaves healthy with a home where each housed animal
-    // stands. The entities chunk hash is unchanged.
+    // stands. The entities chunk hash is unchanged. The 500-tick value re-recorded at M11 step 7 from
+    // 6ba292ff9be9a9f6: a housed animal's home tile now follows it on every needs update (D-2111), and the home
+    // tile is in the desync serialisation. The load value and the entities chunk hash are unchanged.
     constexpr const char* kChecksumAtLoad = "a5f7424e68c3efaa";
-    constexpr const char* kChecksumAfter500Ticks = "6ba292ff9be9a9f6";
+    constexpr const char* kChecksumAfter500Ticks = "6ba29229d2826ccb";
     // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
     constexpr const char* kEntitiesChunkHash = "d04f62f35e62537e";
 

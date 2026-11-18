@@ -11,6 +11,7 @@
 
 #include <cstdlib>
 #include <functional>
+#include <openrct2/entity/EntityBase.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/world/Location.hpp>
 #include <string>
@@ -19,8 +20,8 @@
 namespace OpenRCT2::ZooTest
 {
     /**
-     * Per-tick trace of a staff member's walk into a pen and out (game-presentation rules: no teleports,
-     * continuous visibility, the fence crossed only at the gate). Call observe() after every tick.
+     * Per-tick trace of a staff member's walk into a pen and out, or of an animal led home (game-presentation rules:
+     * no teleports, continuous visibility, the fence crossed only at the gate). Call observe() after every tick.
      */
     class StaffMotionTrace
     {
@@ -30,19 +31,19 @@ namespace OpenRCT2::ZooTest
         static constexpr size_t kMaxViolations = 10;
 
         StaffMotionTrace(
-            const Staff& staff, std::function<bool(const TileCoordsXY&)> inPen, TileCoordsXY gateInside,
+            const EntityBase& entity, std::function<bool(const TileCoordsXY&)> inPen, TileCoordsXY gateInside,
             TileCoordsXY gatePath)
-            : _staff(staff)
+            : _entity(entity)
             , _inPen(std::move(inPen))
             , _gateInside(gateInside)
             , _gatePath(gatePath)
-            , _previous(staff.getLocation())
+            , _previous(entity.getLocation())
         {
         }
 
         void observe(uint32_t tick)
         {
-            const auto now = _staff.getLocation();
+            const auto now = _entity.getLocation();
             if (now.x == kLocationNull)
             {
                 note("hidden at tick " + std::to_string(tick));
@@ -51,6 +52,7 @@ namespace OpenRCT2::ZooTest
             const auto step = std::abs(now.x - _previous.x) + std::abs(now.y - _previous.y);
             if (step > kMaxStepPerTick)
                 note("moved " + std::to_string(step) + " at tick " + std::to_string(tick));
+            _lastStep = step;
             if (std::abs(now.z - _previous.z) > kMaxRisePerTick)
                 note("rose " + std::to_string(now.z - _previous.z) + " at tick " + std::to_string(tick));
             const TileCoordsXY from{ CoordsXY{ _previous } };
@@ -71,6 +73,11 @@ namespace OpenRCT2::ZooTest
         {
             return _violations.empty() ? std::string{} : _violations.front();
         }
+        // World units moved on the last observed tick.
+        [[nodiscard]] int32_t lastStep() const
+        {
+            return _lastStep;
+        }
         [[nodiscard]] bool wentIn() const
         {
             return _wentIn;
@@ -87,7 +94,7 @@ namespace OpenRCT2::ZooTest
                 _violations.push_back(what);
         }
 
-        const Staff& _staff;
+        const EntityBase& _entity;
         std::function<bool(const TileCoordsXY&)> _inPen;
         TileCoordsXY _gateInside;
         TileCoordsXY _gatePath;
@@ -95,5 +102,6 @@ namespace OpenRCT2::ZooTest
         std::vector<std::string> _violations;
         bool _wentIn{};
         bool _inPenNow{};
+        int32_t _lastStep{};
     };
 } // namespace OpenRCT2::ZooTest

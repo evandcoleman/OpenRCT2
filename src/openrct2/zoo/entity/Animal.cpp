@@ -274,6 +274,59 @@ namespace OpenRCT2::Zoo
         invalidate();
     }
 
+    void Animal::sedate()
+    {
+        setState(AnimalState::sedated, 0);
+        setAnimation(AnimalAnimation::idle);
+        frame = 0;
+        routeFrom = kNoRoute;
+        destination = { x, y };
+        invalidate();
+    }
+
+    void Animal::startLed()
+    {
+        setState(AnimalState::led, 0);
+        destination = { x, y };
+    }
+
+    void Animal::leadTo(const CoordsXY& target)
+    {
+        destination = target;
+    }
+
+    bool Animal::hasReachedLeadTarget() const
+    {
+        return x == destination.x && y == destination.y;
+    }
+
+    void Animal::releaseHome()
+    {
+        carerId = EntityId::GetNull();
+        setState(AnimalState::idle, kMinIdleTicks);
+        setAnimation(AnimalAnimation::idle);
+        routeFrom = kNoRoute;
+    }
+
+    // The keeper only sets targets along tiles it has walked through, so the walk checks no barriers: one axis
+    // per tick (x first), at most walkSpeed units.
+    void Animal::updateLed(const AnimalEnvironment& env)
+    {
+        const auto dx = destination.x - x;
+        const auto dy = destination.y - y;
+        if (dx == 0 && dy == 0)
+        {
+            setAnimation(AnimalAnimation::idle);
+            return;
+        }
+        const int32_t speed = std::max<int32_t>(1, env.species->getSpecies().walkSpeed);
+        const CoordsXY step = dx != 0 ? CoordsXY{ ClampStep(dx, speed), 0 } : CoordsXY{ 0, ClampStep(dy, speed) };
+        const CoordsXY next = CoordsXY{ x, y } + step;
+        orientation = DirectionOfStep(step.x, step.y) << 3;
+        setAnimation(AnimalAnimation::walk);
+        moveTo({ next, TileElementHeight(next) });
+    }
+
     LifeStage Animal::lifeStage(const AnimalObject* species) const
     {
         if (species == nullptr || !species->getSpecies().lifecycle.has_value() || lifespanDays == 0)
@@ -430,6 +483,9 @@ namespace OpenRCT2::Zoo
                 enrichment, EnrichmentTarget(items, species.enrichmentWanted), kEnrichmentDriftPerUpdate);
             habitat = DriftToward(habitat, env.habitatTarget, kHabitatDriftPerUpdate);
             social = DriftToward(social, env.socialTarget, kSocialDriftPerUpdate);
+            // Where a keeper would lead it back to if it got out (M11, D-2111).
+            if (const TileCoordsXY here{ CoordsXY{ x, y } }; TileInEnclosure(*home, here))
+                homeTile = here;
         }
         const auto nextHealth = NextHealth(health, fullness, thirst);
         // A condition overrides the M4 rule (M11, D-2103); a species without a care block ignores one.
@@ -690,15 +746,19 @@ namespace OpenRCT2::Zoo
                 else
                     updateEscaped(env);
                 break;
-            case AnimalState::sedated:
             case AnimalState::led:
+                updateLed(env);
+                break;
+            case AnimalState::sedated:
             case AnimalState::beingTreated:
-                // Its carer moves it (M11); without one it is let go (ReleaseAbandonedCare).
+                // Its carer decides (M11); without one it is let go (ReleaseAbandonedCare).
                 break;
             case AnimalState::count:
                 startIdle();
                 break;
         }
-        updateAnimation(*env.species);
+        // Sedated, it holds idle frame 0 (D-2112).
+        if (state != AnimalState::sedated)
+            updateAnimation(*env.species);
     }
 } // namespace OpenRCT2::Zoo

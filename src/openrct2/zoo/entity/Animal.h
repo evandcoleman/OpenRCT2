@@ -153,6 +153,14 @@ namespace OpenRCT2::Zoo
         void releaseFromCarer();
         // Held still where it stands, facing `facing` (toward its vet), until releaseFromCarer (M11, D-2110).
         void holdForTreatment(Direction facing);
+        // Recapture (M11, D-2112). Darted: frozen where it stands on idle frame 0.
+        void sedate();
+        // Led by its keeper: walks to `destination` (leadTo), no faster than walkSpeed, and waits there.
+        void startLed();
+        void leadTo(const CoordsXY& target);
+        [[nodiscard]] bool hasReachedLeadTarget() const;
+        // Let go inside its home pen: idle, no carer. The keeper marks the pens dirty so it is housed again.
+        void releaseHome();
 
         // The seven needs, 255 = fully met (read by the animal window and the stats).
         [[nodiscard]] AnimalNeeds needs() const
@@ -208,6 +216,7 @@ namespace OpenRCT2::Zoo
         void updateGoingToWater(const AnimalEnvironment& env);
         void updateDrinking(const AnimalEnvironment& env);
         void updateEscaped(const AnimalEnvironment& env);
+        void updateLed(const AnimalEnvironment& env);
         void giveUpTrip();
         // Walks the breadth-first route through `home` to `destination`.
         WalkResult followRoute(const AnimalEnvironment& env, const Enclosure& home);

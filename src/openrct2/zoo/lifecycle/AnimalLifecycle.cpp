@@ -158,10 +158,15 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    void RemoveDeadAnimal(GameState_t& gameState, Animal& animal, const AnimalObject* species, StringId news)
+    void RemoveAnimalWithNews(GameState_t& gameState, Animal& animal, const AnimalObject* species, StringId news)
     {
         AnnounceDeath(gameState, species, news);
         animal.remove(gameState);
+    }
+
+    void RemoveDeadAnimal(GameState_t& gameState, Animal& animal, const AnimalObject* species, StringId news)
+    {
+        RemoveAnimalWithNews(gameState, animal, species, news);
         GetZooState(gameState).lifecycleTotals.deaths++;
     }
 

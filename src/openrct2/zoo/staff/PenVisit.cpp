@@ -60,36 +60,6 @@ namespace OpenRCT2::Zoo::PenVisit
             return std::nullopt;
         }
 
-        // No way out on foot: put the staff member on the nearest footpath, by tile distance through the map
-        // (walls ignored). The only place a visit jumps; without any path, off-path wandering.
-        void PlaceOnNearestPath(Staff& staff)
-        {
-            const EnclosureMapView map;
-            const auto start = TileOf(staff);
-            std::deque<TileCoordsXY> frontier{ start };
-            std::unordered_set<int32_t> seen{ (start.y << 16) | start.x };
-            while (!frontier.empty())
-            {
-                const auto tile = frontier.front();
-                frontier.pop_front();
-                if (const auto pathZ = map.contents(tile).lowestPathZ; pathZ.has_value())
-                {
-                    staff.moveTo({ CentreOf(tile), *pathZ });
-                    SetNextTile(staff, tile, *pathZ);
-                    Release(staff);
-                    return;
-                }
-                for (const auto& step : kStep)
-                {
-                    const auto next = tile + step;
-                    if (map.isValid(next) && seen.insert((next.y << 16) | next.x).second)
-                        frontier.push_back(next);
-                }
-            }
-            SetNextTile(staff, start, std::nullopt);
-            Release(staff);
-        }
-
         void HeadForGate(Staff& staff, const ViewEdge& gate)
         {
             SetStep(staff, Step::exiting);
@@ -320,6 +290,36 @@ namespace OpenRCT2::Zoo::PenVisit
         staff.stateReset();
     }
 
+    // No way out on foot: put the staff member on the nearest footpath, by tile distance through the map
+    // (walls ignored). The only place a visit jumps; without any path, off-path wandering.
+    void PlaceOnNearestPath(Staff& staff)
+    {
+        const EnclosureMapView map;
+        const auto start = TileOf(staff);
+        std::deque<TileCoordsXY> frontier{ start };
+        std::unordered_set<int32_t> seen{ (start.y << 16) | start.x };
+        while (!frontier.empty())
+        {
+            const auto tile = frontier.front();
+            frontier.pop_front();
+            if (const auto pathZ = map.contents(tile).lowestPathZ; pathZ.has_value())
+            {
+                staff.moveTo({ CentreOf(tile), *pathZ });
+                SetNextTile(staff, tile, *pathZ);
+                Release(staff);
+                return;
+            }
+            for (const auto& step : kStep)
+            {
+                const auto next = tile + step;
+                if (map.isValid(next) && seen.insert((next.y << 16) | next.x).second)
+                    frontier.push_back(next);
+            }
+        }
+        SetNextTile(staff, start, std::nullopt);
+        Release(staff);
+    }
+
     bool HeadToward(Staff& staff, const TileCoordsXYZ& here, const TileCoordsXYZ& goal)
     {
         const auto direction = PathFinding::ChooseDirection(here, goal, staff, false, RideId::GetNull());
@@ -341,6 +341,14 @@ namespace OpenRCT2::Zoo::PenVisit
             return HeadToward(staff, here, gate.pathTile);
         Start(staff, gate, kind);
         return false;
+    }
+
+    void Begin(Staff& staff, TaskKind kind, Step step)
+    {
+        staff.setState(PeepState::tendingEnclosure);
+        staff.subState = static_cast<uint8_t>(EnumValue(kind) << kKindShift);
+        SetStep(staff, step);
+        SetVisit(staff, 0, 0);
     }
 
     void Start(Staff& staff, const ViewEdge& gate, TaskKind kind)
@@ -412,7 +420,12 @@ namespace OpenRCT2::Zoo::PenVisit
             case Step::task5:
             case Step::task6:
             case Step::task7:
-                // A task's own steps belong to the task; reaching here means a corrupt or foreign state: walk out.
+                if (task.updateOwnStep)
+                {
+                    task.updateOwnStep(staff);
+                    return;
+                }
+                // A task without steps of its own (a corrupt or foreign state): walk out.
                 Escape(staff);
                 return;
         }

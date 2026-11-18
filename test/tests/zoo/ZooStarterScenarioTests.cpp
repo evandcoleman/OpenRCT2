@@ -386,7 +386,9 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
 // deserves must still be granted.
 TEST_F(ZooStarterScenarios, AwardsFollowCare)
 {
-    const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, {});
+    // Without the care pass (D-2119, D-2120): with it Old Quarry's escapees go to a sanctuary within the month, so
+    // no animal is still loose when the first award is drawn.
+    const auto oldQuarry = runScenario(scenario("old-quarry"), 1, 32, { { "care", "0" } });
     ASSERT_TRUE(oldQuarry.result.success) << oldQuarry.result.error;
     EXPECT_TRUE(HasAward(oldQuarry.firstMonthAwards, ZooAwardId::kWorstAnimalCare));
 

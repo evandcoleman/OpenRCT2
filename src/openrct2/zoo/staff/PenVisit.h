@@ -73,6 +73,8 @@ namespace OpenRCT2::Zoo
             std::function<void(Staff&)> giveUp;
             // The work animation has played `workLoops` times over `here`.
             std::function<void(Staff&, const TileCoordsXY& here)> finishWork;
+            // One tick of a task's own step (task5-7). Without it those steps walk out.
+            std::function<void(Staff&)> updateOwnStep;
         };
 
         [[nodiscard]] Step StepOf(const Staff& staff);
@@ -86,6 +88,8 @@ namespace OpenRCT2::Zoo
 
         // Into PeepState::tendingEnclosure at the gate's path tile, about to step through it.
         void Start(Staff& staff, const ViewEdge& gate, TaskKind kind);
+        // Into PeepState::tendingEnclosure on one of the task's own steps (task5-7), counter 0, no gate yet.
+        void Begin(Staff& staff, TaskKind kind, Step step);
         // Staff::doPathFinding helpers for any staff type that visits pens (false: a new destination was set).
         // One footpath step from `here` toward `goal`; with no route, wanders.
         bool HeadToward(Staff& staff, const TileCoordsXYZ& here, const TileCoordsXYZ& goal);
@@ -111,5 +115,7 @@ namespace OpenRCT2::Zoo
         void PlayWorkAnimation(Staff& staff, PeepActionType action);
         // Back to the staff type's normal duties on the path.
         void Release(Staff& staff);
+        // No way out on foot: onto the nearest footpath (walls ignored) and released. The only place a visit jumps.
+        void PlaceOnNearestPath(Staff& staff);
     } // namespace PenVisit
 } // namespace OpenRCT2::Zoo

@@ -111,6 +111,9 @@ namespace OpenRCT2::Zoo
             return true;
         if (keeper.getNextIsSurface())
             return keeper.doMiscPathFinding();
+        // Priority: recapture > feed > refill > clean (M11, D-2107).
+        if (tryStartRecapture(keeper))
+            return false;
 
         const auto& zoo = GetZooState(getGameState());
         const auto headcounts = CountAnimalsByEnclosure();
@@ -120,7 +123,7 @@ namespace OpenRCT2::Zoo
             [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); });
         if (!target.has_value())
         {
-            // Priority: feed > refill > clean (M11, D-2102).
+            // Then refill, then clean (M11, D-2102).
             const auto inPatrol = [&keeper](const TileCoordsXY& tile) {
                 return keeper.isLocationInPatrol(tile.toCoordsXY());
             };

@@ -1580,3 +1580,40 @@ record what implementation found.
   - alternatives: hold the animal from the claim at the gate (it would freeze while the vet crosses the pen); a vet
     task that charges per treatment (D-2110 in the plan: none). — why: the claim gives one carer per animal without
     a reservation table, and holding only once the vet is beside it keeps the pen alive and avoids any jump.
+- **D-2107 (2026-11-17): Keeper priority is recapture > feed > refill > clean.** A keeper picks the nearest loose
+  escapee (not sedated or led, unclaimed, with a valid home pen) that is in its patrol or whose home gate is, and
+  that it can reach on foot; ties keep entity order. It starts only from a footpath at ground level (path z = surface
+  z), so stepping off the path is never a jump; on a raised path it carries on with its other duties and tries again
+  from the next tile. — alternatives: feed first (a loose animal frightens guests and counts toward the deadline);
+  any keeper regardless of patrol (patrols would mean nothing). — why: the plan's order; the escapee is the urgent job.
+- **D-2111 (2026-11-17): The home pen is the closed, gated region round `homeTile`.** `homeTile` follows a housed
+  animal on every needs update (the tile it stands on). `FindHomePen` (pure, `zoo/care/RecaptureRoute`) detects the
+  region round it at the species' barrier strength: it must be enclosed, hold at least two tiles (one past the gate
+  to lead the animal onto) and have a gate whose path tile the animal can reach. Routes are a breadth-first search
+  under `CanEscapeeStep` with every wall blocking (the keeper cannot climb fences either), at most 64 tiles out on
+  either axis, neighbours in direction order. A region where another species is housed is never a home. — why: an
+  empty re-closed pen has no enclosure (D-102), so an enclosure id would forget it.
+- **D-2112 (2026-11-17): Darts are an aim pose; sedated and led animals frighten nobody; ten days loose means a
+  sanctuary.**
+  - The keeper walks up (task5); within 3 tiles it faces the animal and holds the `watchRide` pose on frame 0 for 32
+    ticks (task6, no projectile entity). The animal is then `sedated`: frozen on idle frame 0.
+  - The keeper walks beside it and leads (task7): at each tile the animal's target becomes the centre of the tile the
+    keeper is leaving, and the keeper waits until the animal is there, so the animal walks only through tiles the
+    keeper walked through (no corner cutting, the fence crossed only at the gate) and never outpaces it. Through the
+    gate and one tile further in the animal is let go (idle, no carer), the pens are recomputed, which houses it
+    again (D-1406's previous-id rule, or a new enclosure for an emptied pen), and the keeper walks out by PenVisit.
+  - Any abort (keeper fired or picked up, home gone, no route, the animal gone) lets the animal go where it stands
+    and walks the keeper back to the nearest ground-level path (PenVisit's nearest-path jump only if none is
+    reachable). `GuestFear` skips animals in care.
+  - The daily care pass removes an escapee whose days loose reach `kEscapeDeadlineDays` (10): a news item ("taken to
+    a sanctuary"), no refund, `careTotals.escapeesRemoved`, not a death. Like the rest of the pass it is off under
+    `--set care=0`.
+  - alternatives: a dart entity (new art and an entity type for a one-second effect); free-following animals (cut
+    corners through fences at turns). — why: the presentation rules forbid jumps and fence crossings, and the
+    trail-following lead guarantees both by construction.
+- **D-2120 (2026-11-17): Two earlier acceptance checks run without the care pass.** M7's A5 checks Old Quarry's
+  first-month worst-care award with `care=0`: with the pass on its escapees reach the sanctuary deadline within the
+  month, so none is still loose at the draw. M9's `ZooBreeding.UnhousedNeverBreed` keeps an unhoused pair for 30
+  days, so it turns the pass off too. — alternatives: change the assertions (A5's award would need a different
+  zoo); rebalance Old Quarry now (M12's job, D-2114). — why: D-2119's rule, each milestone's acceptance stays about
+  its own mechanics.
