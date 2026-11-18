@@ -467,6 +467,10 @@ python3 -I tools/zoo-art/gate_check.py "$SCRATCH/m14" --sheet docs/zoo/screensho
 
 The M14 art walk is the m10 tour on the same base park, cropped with `showcase_crops.py "$SCRATCH/m10"
 docs/zoo/screenshots --prefix m14-`, with `m10-pen-z<N>.png` copied as `m14-pen-z<N>.png`.
+A crop whose box also holds another animal's anchor is outlined in red and named on stdout: the pen's animals wander,
+so two can share a cell. Judge every sprite set alone on `docs/zoo/screenshots/m14-sprites-z0.png`, drawn from the
+packaged images (adult and juvenile per species, keeper and vet, 4 views, x4 on flat grass):
+`python3 -I tools/zoo-art/sprite_sheet.py docs/zoo/screenshots/m14-sprites-z0.png`.
 
 ### Sprite audit (M13, D-2303, D-2314, D-2320)
 
