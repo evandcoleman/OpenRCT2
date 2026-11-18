@@ -193,6 +193,33 @@ namespace OpenRCT2::Zoo
         }
 
         /**
+         * `properties.care` (M11, D-2103). Optional: a species without it never falls ill or gets hurt. Like the
+         * lifecycle block, bad values fall back to the defaults or are clamped, with a warning. The health loss and
+         * the injury cap are at least 1, so an illness always progresses and an injury never kills.
+         */
+        std::optional<CareParams> ReadCare(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto* member = FindMember(properties, "care");
+            if (member == nullptr)
+                return std::nullopt;
+            if (!member->is_object())
+            {
+                LogSectionWarning(context, "care", "'care' is not an object; the species never falls ill.");
+                return std::nullopt;
+            }
+            const CareParams defaults;
+            const auto read = [&](const char* name, int64_t min, int64_t max, int64_t fallback) {
+                return ReadClampedInteger(context, *member, name, min, max, fallback, "care");
+            };
+            CareParams params;
+            params.illnessChance = static_cast<uint16_t>(read("illnessChance", 0, UINT16_MAX, defaults.illnessChance));
+            params.injuryChance = static_cast<uint16_t>(read("injuryChance", 0, UINT16_MAX, defaults.injuryChance));
+            params.illnessHealthLoss = static_cast<uint8_t>(read("illnessHealthLoss", 1, 255, defaults.illnessHealthLoss));
+            params.injuryHealthCap = static_cast<uint8_t>(read("injuryHealthCap", 1, 255, defaults.injuryHealthCap));
+            return params;
+        }
+
+        /**
          * `properties.habitat` (M5). Optional, unlike the M4 needs: species written before M5 load with
          * the defaults, and bad values are clamped or dropped with a warning instead of rejecting the object.
          * Sim state stays integral: foliageDensity (0-1) is stored as a whole percentage.
@@ -369,6 +396,7 @@ namespace OpenRCT2::Zoo
 
         _species.habitat = ReadHabitat(context, properties);
         _species.lifecycle = ReadLifecycle(context, properties);
+        _species.care = ReadCare(context, properties);
         if (const auto* dung = FindMember(properties, "dungImage"); dung != nullptr)
         {
             if (dung->is_number_unsigned() && dung->get<uint64_t>() <= kMaxDungImage)

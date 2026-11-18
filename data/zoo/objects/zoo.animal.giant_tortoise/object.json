@@ -49,6 +49,12 @@
       "conceptionChance": 8,
       "minBreedingWelfare": 160
     },
+    "care": {
+      "illnessChance": 364,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
     "animations": {
       "walk": {
         "offset": 0,

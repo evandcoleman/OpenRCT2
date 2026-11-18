@@ -11,6 +11,7 @@
 
 #include "../../core/Money.hpp"
 #include "../../object/Object.h"
+#include "../care/Care.h"
 #include "../lifecycle/Lifecycle.h"
 
 #include <array>
@@ -83,6 +84,8 @@ namespace OpenRCT2::Zoo
         std::optional<uint32_t> dungImage; // relative image of a dung pile (D-1408); none draws nothing
         // `properties.lifecycle` (M9, D-1902); none: the species neither ages nor breeds.
         std::optional<LifecycleParams> lifecycle;
+        // `properties.care` (M11, D-2103); none: the species never falls ill or gets hurt.
+        std::optional<CareParams> care;
     };
 
     using AnimalAnimationSet = std::array<AnimalAnimationFrames, static_cast<size_t>(AnimalAnimation::count)>;

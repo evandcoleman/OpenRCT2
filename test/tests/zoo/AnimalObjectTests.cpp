@@ -332,6 +332,47 @@ TEST_F(ZooAnimalObject, LifecycleBlockSanitised)
     EXPECT_EQ(litter->litterMax, defaults.litterMax);
 }
 
+// `properties.care` (M11, D-2103): optional and sanitised like the lifecycle block.
+TEST_F(ZooAnimalObject, CareBlockSanitised)
+{
+    for (const auto id : kSpeciesObjectIds)
+    {
+        auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), false);
+        ASSERT_NE(object, nullptr) << id;
+        EXPECT_TRUE(static_cast<AnimalObject*>(object.get())->getSpecies().care.has_value()) << id;
+    }
+
+    auto noCare = LoadMutatedCapybara("no-care", [](json_t& root) { root["properties"].erase("care"); });
+    ASSERT_NE(noCare, nullptr);
+    EXPECT_FALSE(static_cast<AnimalObject*>(noCare.get())->getSpecies().care.has_value());
+
+    auto notObject = LoadMutatedCapybara("care-not-object", [](json_t& root) { root["properties"]["care"] = "sickly"; });
+    ASSERT_NE(notObject, nullptr);
+    EXPECT_FALSE(static_cast<AnimalObject*>(notObject.get())->getSpecies().care.has_value());
+
+    auto bad = LoadMutatedCapybara("bad-care", [](json_t& root) {
+        auto& care = root["properties"]["care"];
+        care["illnessChance"] = 100000;   // clamped to 65535
+        care["injuryChance"] = "often";   // wrong type: default
+        care["illnessHealthLoss"] = 0;    // clamped to 1: an illness always progresses
+        care["injuryHealthCap"] = -20;    // clamped to 1: an injury never kills
+    });
+    ASSERT_NE(bad, nullptr);
+    const auto& care = static_cast<AnimalObject*>(bad.get())->getSpecies().care;
+    ASSERT_TRUE(care.has_value());
+    const CareParams defaults;
+    EXPECT_EQ(care->illnessChance, 65535);
+    EXPECT_EQ(care->injuryChance, defaults.injuryChance);
+    EXPECT_EQ(care->illnessHealthLoss, 1);
+    EXPECT_EQ(care->injuryHealthCap, 1);
+
+    auto empty = LoadMutatedCapybara("empty-care", [](json_t& root) { root["properties"]["care"] = json_t::object(); });
+    ASSERT_NE(empty, nullptr);
+    const auto& emptyCare = static_cast<AnimalObject*>(empty.get())->getSpecies().care;
+    ASSERT_TRUE(emptyCare.has_value());
+    EXPECT_EQ(*emptyCare, defaults);
+}
+
 namespace
 {
     constexpr std::array kAllAnimations = { AnimalAnimation::walk, AnimalAnimation::idle, AnimalAnimation::eat };

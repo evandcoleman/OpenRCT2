@@ -1436,3 +1436,31 @@ are decisions made while building.
   (no public headers); lzma/xz zip (not a standard zip); keeping the music (zip about 90 MB). — why: upstream's
   mechanism already handles the dylib fix-up; the trimmed items are optional audio and locale data no zoo build uses.
   Cost: a stripped ICU data file means a future non-Latin feature built on ICU locale data would need that item put back.
+
+## M11 animal care (D-21xx)
+
+Plan: `docs/plans/2026-11-17-zoo-m11.md`. D-2101…D-2115 are the plan's decisions, taken for Evan; later numbers
+record what implementation found.
+
+- **D-2101 (2026-11-17): Pure care rules, a daily pass after the lifecycle pass.** `zoo/care/Care.{h,cpp}` holds
+  the condition rules in integer maths with no game context: `AnimalCondition` (none, ill, injured), the daily
+  chances, `RollCondition`, `ConditionHealth` (what a condition does to M4's `NextHealth` at each needs update),
+  `DiesOfCondition`, the escape deadline and `AdvanceCareDay`, which takes one `CareRecord` and returns it a day on.
+  The only randomness is an injected `CareRng`, drawn exactly once per animal of a species with a `care` block each
+  day, whatever its state, so one animal falling ill never shifts another's draws. Illness and injury share that one
+  draw: below the illness chance the animal falls ill, then the injury band follows. Conditions never overlap: a
+  condition already present only ages (`conditionDays`, 0 on its first day). Illness: health loses
+  `illnessHealthLoss` off the lower of its current value and `NextHealth`, never recovers, and health 0 while ill is
+  death. Injury: health above `injuryHealthCap` drifts down by 2 per update, below it recovers only up to the cap,
+  and it never kills. Neglect (welfare or health under 96) makes illness 4× as likely and a dirty pen (dung penalty
+  64 or more) 2×; an escaped or stressed (social ≤ 128) animal is 8× as likely to get hurt. The deaths go through
+  the M9 removal path (step 5). — alternatives: fold care into `AdvanceLifecycleDay` (mixes two systems' tests and
+  RNG streams); draw only for healthy animals (every illness would shift later draws for the whole park). — why: the
+  same shape as D-1901 keeps both systems testable alone, and a fixed draw per animal keeps the RNG stream stable.
+- **D-2103 (2026-11-17): `properties.care`, optional and sanitised.** Keys `illnessChance` and `injuryChance`
+  (0-65535, out of 65536 a day), `illnessHealthLoss` (1-255, per needs update) and `injuryHealthCap` (1-255). Wrong
+  types fall back to the defaults and out-of-range values are clamped, with a warning, like D-1902; a block that is not
+  an object means no care. Without the block a species never falls ill or gets hurt (M10 behaviour). Defaults: illness
+  364 (about 1 in 180 a day), injury 64, loss 3 per update (death 85 updates, about 21 days, after an illness starts
+  at full health), cap 128. All five species carry the default block in `data/zoo/objects` and in their
+  `art/zoo/<asset>.object.json` templates (D-2011), to be retuned at step 10.
