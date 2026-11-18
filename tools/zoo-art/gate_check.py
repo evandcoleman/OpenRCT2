@@ -6,6 +6,7 @@ The m14 tour saves the gate's edge with no gate (`gate-r<N>-background.png`) and
 (level 2) and open (level 4, 90 degrees), at zoom 0 in each of the four camera rotations with the sim paused, plus a
 per-tick trace of a keeper walking through. `gate.json` gives each still's rotation, the screen window round the gate
 and the entities overlapping it. The check fails when
+  - the stills do not cover exactly the four camera rotations (a tour that dropped one would otherwise pass);
   - any still has an entity in the gate's window (a guest or keeper in front hides the swing);
   - in any rotation, any two poses do not read as different shapes: the door's mask (pose minus background) must
     differ by 1 - IoU >= MIN_SILHOUETTE_CHANGE, with at least MIN_CHANGED_PIXELS pixels changed between the stills;
@@ -29,6 +30,7 @@ BACKGROUND = "background"
 MIN_SILHOUETTE_CHANGE = 0.35
 MIN_CHANGED_PIXELS = 150  # a whole door is about 400 px at zoom 0; M13 half vs open changed 4 (D-2416)
 OPEN_LEVEL = 4
+ROTATIONS = (0, 1, 2, 3)  # the four camera rotations; the tour must capture every one
 SHEET_GAP = 2
 CROSSING_COLUMNS = 8
 SHEET_GAP_RGB = b"\xff\xff\xff"
@@ -179,6 +181,8 @@ def check(out_dir):
         by_rotation.setdefault(still.get("rotation", 0), {})[still["pose"]] = still
     if not by_rotation:
         return problems + ["gate.json has no stills"], {}
+    if sorted(by_rotation) != list(ROTATIONS):
+        problems.append(f"rotations captured {sorted(by_rotation)}, expected {list(ROTATIONS)}")
     metrics = {}
     for rotation, stills in sorted(by_rotation.items()):
         missing = [name for name in (BACKGROUND, *POSES) if name not in stills or "window" not in stills[name]]

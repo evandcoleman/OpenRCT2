@@ -2104,3 +2104,14 @@ choice by the orchestrator (2026-11-18).
   edge and side the shut, half and open images differ by 1 - IoU >= 0.35 and 150 px, as `gate_check.py`. The plan's
   diagonal brace was not needed: the miss was the angle, not the leaf's design; the rails already take the primary
   remap. m14 capture after the change: 1 - IoU 0.50-0.67, 271-408 px changed, every rotation.
+- **D-2419 (2026-11-18): M14 closed; accepted below-bar risks.** M14 (art polish) passed review on its native-pixel
+  sheets (`m14-sprites-z0.png`, gate poses and crossing in all four rotations). `gate_check.py` now also fails a tour
+  whose stills miss any of the four camera rotations. Accepted, not fixed (no real user or realistic run hits them):
+  - the zebra foal's stripe guard is `juvenileMinBands: 0` (`art/zoo/zebra.sprite.json`): its ~5 px barrel is too
+    short for hide on both sides of a stripe, so a striped foal is guarded only by distinctness and the adult rule;
+  - `zoo_palette.allowed_entries` raises TypeError, not ValueError, for a non-int ramp in an allowlist; either way
+    the art build stops with a traceback naming the bad value;
+  - `zoo_common.read_png` raises IndexError on a palette index outside the PNG's PLTE; the tools only read PNGs the
+    game or the pipeline wrote;
+  - the m14 tour (`ZooUiShowcaseM14.cpp`) leaves its staged door-frame provider installed if it aborts between the
+    poses and the crossing; the tour is a capture-only session that exits after it runs, so no play session sees it.

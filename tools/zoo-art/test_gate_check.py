@@ -1,6 +1,8 @@
 """gate_check: the staged gate capture's verdicts (python3 -I -m unittest discover -s tools/zoo-art -p 'test_*.py')."""
+import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -66,6 +68,16 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(pixel(10 + gc.SHEET_GAP + 1, 3), WOOD)  # row 0, shut: column x=1
         self.assertEqual(pixel(10 + gc.SHEET_GAP + 2, 10 + gc.SHEET_GAP + 3), WOOD)  # row 1, shut: column x=2
         self.assertEqual(pixel(10, 0), gc.SHEET_GAP_RGB)
+
+
+class RotationTests(unittest.TestCase):
+    def test_a_tour_that_drops_a_rotation_fails(self):
+        stills = [{"rotation": r, "pose": p, "occluders": []} for r in (0, 1, 2) for p in ("background", *gc.POSES)]
+        with tempfile.TemporaryDirectory() as out_dir:
+            with open(os.path.join(out_dir, "gate.json"), "w", encoding="utf-8") as handle:
+                json.dump({"stills": stills, "crossing": [tick(0, 0)]}, handle)
+            problems, _ = gc.check(out_dir)
+        self.assertIn("rotations captured [0, 1, 2], expected [0, 1, 2, 3]", problems)
 
 
 class OccluderTests(unittest.TestCase):
