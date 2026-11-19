@@ -10,6 +10,7 @@
 #include "../TestData.h"
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <cstring>
 #include <tuple>
 #include <openrct2/Context.h>
@@ -30,6 +31,8 @@
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/encounter/EncounterRules.h>
+#include <openrct2/zoo/lifecycle/PopulationLimits.h>
 #include <openrct2/zoo/staff/PenVisit.h>
 #include <openrct2/zoo/care/WaterSupply.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
@@ -1370,4 +1373,241 @@ TEST_F(ZooParkFile, StaleCarerClearedOnLoad)
     EXPECT_TRUE(reloaded[1]->carerId.IsNull());
     EXPECT_EQ(reloaded[1]->state, AnimalState::idle);
     EXPECT_EQ(reloaded[1]->getLocation(), where1);
+}
+
+// M23a step 8 (D-3331): encounter state is saved in zoo chunk schema 11.
+class ZooEncounterSave : public ZooParkFileGuests
+{
+protected:
+    static KioskKey KeyAt(int32_t x, int32_t y, Direction edge = 0)
+    {
+        return { { x, y }, 112, edge };
+    }
+
+    static KioskRecord KioskWith(const KioskKey& key, std::vector<EntityId> queue)
+    {
+        KioskRecord kiosk;
+        kiosk.key = key;
+        kiosk.queue = std::move(queue);
+        return kiosk;
+    }
+
+    // Two kiosks: one mid-session with a queue out of id order (the order is the queue), one only waiting.
+    void seedSession()
+    {
+        buildWithGuests(5);
+        auto& state = zoo().encounters;
+        auto session = KioskWith(KeyAt(10, 13), { guests[2], guests[0], guests[1] });
+        session.phase = EncounterPhase::inSession;
+        session.phaseTicks = 120;
+        session.host = keeper()->id;
+        session.animal = animals().front()->id;
+        session.stint = 3;
+        auto waiting = KioskWith(KeyAt(12, 19, 2), { guests[3] });
+        waiting.phase = EncounterPhase::waitingForAnimal;
+        waiting.phaseTicks = 40;
+        waiting.host = keeper()->id;
+        state.kiosks = { session, waiting };
+        state.servedGuests = { guests[0], guests[4] };
+        state.totals = { 17, 9001 };
+    }
+
+    void expectRefused(const EncounterState& state)
+    {
+        buildWithGuests(1);
+        zoo().encounters = state;
+        auto ms = save();
+        expectImportThrows(ms);
+    }
+};
+
+TEST_F(ZooEncounterSave, SchemaTenParkLoadsWithNoEncounterState)
+{
+    seedSession();
+    animals().front()->stress = 20;
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u);
+    ASSERT_EQ(ReadWord(ms, chunk), kZooSchemaEncounters);
+    WriteWord(ms, chunk, kZooSchemaFlight);
+    ResealParkFile(ms);
+
+    ASSERT_TRUE(load(ms));
+
+    EXPECT_EQ(zoo().encounters, EncounterState{});
+    for (const auto* animal : animals())
+    {
+        EXPECT_EQ(animal->stress, 0);
+        EXPECT_EQ(animal->encountersToday, 0);
+    }
+    EXPECT_FALSE(zoo().enclosures.all().empty());
+}
+
+TEST_F(ZooEncounterSave, KioskSavedMidSessionSurvivesARoundTrip)
+{
+    seedSession();
+    const auto before = zoo().encounters;
+    auto ms = save();
+    zoo().encounters = {};
+
+    ASSERT_TRUE(load(ms));
+
+    EXPECT_EQ(zoo().encounters, before);
+    ASSERT_EQ(zoo().encounters.kiosks.size(), 2u);
+    const auto& session = zoo().encounters.kiosks[0];
+    EXPECT_EQ(session.queue, (std::vector<EntityId>{ guests[2], guests[0], guests[1] })) << "queue order is kept";
+    EXPECT_EQ(session.phase, EncounterPhase::inSession);
+    EXPECT_EQ(session.phaseTicks, 120);
+    EXPECT_EQ(session.stint, 3);
+    EXPECT_EQ(zoo().encounters.totals, (EncounterTotals{ 17, 9001 }));
+}
+
+TEST_F(ZooEncounterSave, CorruptKioskAndServedDataIsRefused)
+{
+    const auto a = EntityId::FromUnderlying(10);
+    const auto b = EntityId::FromUnderlying(20);
+    const auto one = KioskWith(KeyAt(10, 13), { a });
+    const auto two = KioskWith(KeyAt(12, 13), { b });
+
+    EncounterState unsortedKiosks;
+    unsortedKiosks.kiosks = { two, one };
+    expectRefused(unsortedKiosks);
+
+    EncounterState duplicateKiosks;
+    duplicateKiosks.kiosks = { one, one };
+    expectRefused(duplicateKiosks);
+
+    EncounterState longQueue;
+    longQueue.kiosks = { KioskWith(KeyAt(10, 13), { a, b, a, b, a }) };
+    expectRefused(longQueue);
+
+    EncounterState unknownPhase;
+    unknownPhase.kiosks = { one };
+    unknownPhase.kiosks[0].phase = static_cast<EncounterPhase>(7);
+    expectRefused(unknownPhase);
+
+    EncounterState unknownEdge;
+    unknownEdge.kiosks = { KioskWith(KeyAt(10, 13, 4), { a }) };
+    expectRefused(unknownEdge);
+
+    EncounterState unsortedServed;
+    unsortedServed.servedGuests = { b, a };
+    expectRefused(unsortedServed);
+
+    EncounterState duplicateServed;
+    duplicateServed.servedGuests = { a, a };
+    expectRefused(duplicateServed);
+}
+
+TEST_F(ZooEncounterSave, AnimalRecordsAreCappedSortedAndUnique)
+{
+    const auto record = [](uint16_t id) {
+        return AnimalEncounterRecord{ EntityId::FromUnderlying(id), 1, 1 };
+    };
+    EXPECT_NO_THROW(ValidateAnimalEncounterRecords({ record(1), record(2), record(9) }));
+
+    EXPECT_THROW(ValidateAnimalEncounterRecords({ record(2), record(1) }), std::runtime_error);
+    EXPECT_THROW(ValidateAnimalEncounterRecords({ record(2), record(2) }), std::runtime_error);
+
+    std::vector<AnimalEncounterRecord> tooMany;
+    for (uint16_t id = 0; id <= kMaxAnimalsInPark; id++)
+        tooMany.push_back(record(id));
+    EXPECT_THROW(ValidateAnimalEncounterRecords(tooMany), std::runtime_error);
+}
+
+TEST_F(ZooEncounterSave, PerAnimalTodayAndStressSurviveAndZeroRowsStayZero)
+{
+    buildWithGuests(0);
+    const auto list = animals();
+    ASSERT_EQ(list.size(), kAnimals);
+    list[0]->encountersToday = 7;
+    list[0]->stress = 24;
+    list[2]->stress = 32;
+    const auto first = list[0]->id;
+    const auto quiet = list[1]->id;
+    const auto last = list[2]->id;
+    auto ms = save();
+    for (auto* animal : list)
+    {
+        animal->encountersToday = 99;
+        animal->stress = 99;
+    }
+
+    ASSERT_TRUE(load(ms));
+
+    const auto* a = gameState().entities.getEntity<Animal>(first);
+    const auto* b = gameState().entities.getEntity<Animal>(quiet);
+    const auto* c = gameState().entities.getEntity<Animal>(last);
+    ASSERT_TRUE(a != nullptr && b != nullptr && c != nullptr);
+    EXPECT_EQ(a->encountersToday, 7);
+    EXPECT_EQ(a->stress, 24);
+    EXPECT_EQ(b->encountersToday, 0);
+    EXPECT_EQ(b->stress, 0);
+    EXPECT_EQ(c->encountersToday, 0);
+    EXPECT_EQ(c->stress, 32);
+}
+
+TEST_F(ZooEncounterSave, StressAboveTheCapIsClampedOnLoad)
+{
+    buildWithGuests(0);
+    auto* animal = animals().front();
+    const auto id = animal->id;
+    animal->stress = 200;
+    auto ms = save();
+
+    ASSERT_TRUE(load(ms));
+
+    EXPECT_EQ(gameState().entities.getEntity<Animal>(id)->stress, kMaxStress);
+}
+
+TEST_F(ZooEncounterSave, GuestsWhoLeftArePrunedFromQueuesAndTheServedSet)
+{
+    seedSession();
+    const auto departed = EntityId::FromUnderlying(kMaxEntities - 1);
+    ASSERT_EQ(gameState().entities.getEntity<Guest>(departed), nullptr);
+    zoo().encounters.kiosks[0].queue = { guests[2], departed, guests[0], guests[2] };
+    zoo().encounters.servedGuests = { guests[0], guests[3], departed };
+    std::sort(zoo().encounters.servedGuests.begin(), zoo().encounters.servedGuests.end());
+    auto ms = save();
+
+    ASSERT_TRUE(load(ms));
+
+    EXPECT_EQ(zoo().encounters.kiosks[0].queue, (std::vector<EntityId>{ guests[2], guests[0] }))
+        << "the gone guest and the second sighting of a guest drop out, order kept";
+    auto served = std::vector<EntityId>{ guests[0], guests[3] };
+    std::sort(served.begin(), served.end());
+    EXPECT_EQ(zoo().encounters.servedGuests, served);
+}
+
+TEST_F(ZooEncounterSave, OrphanedSessionsAreReleasedInPlace)
+{
+    seedSession();
+    const auto pet = animals().front()->id;
+    const auto gone = EntityId::FromUnderlying(kMaxEntities - 2);
+    ASSERT_EQ(gameState().entities.getEntity<Animal>(gone), nullptr);
+    auto& kiosks = zoo().encounters.kiosks;
+    // Session whose host is no keeper (an animal's id): the host is released and the session falls back to idle.
+    kiosks[0].host = pet;
+    // A waiting kiosk whose serving animal is gone: the animal is released, the wait stays.
+    kiosks[1].animal = gone;
+    // A kiosk with nothing left (no queue, no host): dropped.
+    auto empty = KioskWith(KeyAt(14, 19), {});
+    empty.phase = EncounterPhase::inSession;
+    empty.host = gone;
+    empty.animal = pet;
+    kiosks.push_back(empty);
+    auto ms = save();
+
+    ASSERT_TRUE(load(ms));
+
+    const auto& loaded = zoo().encounters.kiosks;
+    ASSERT_EQ(loaded.size(), 2u);
+    EXPECT_TRUE(loaded[0].host.IsNull());
+    EXPECT_EQ(loaded[0].phase, EncounterPhase::idle);
+    EXPECT_EQ(loaded[0].phaseTicks, 0);
+    EXPECT_TRUE(loaded[0].animal.IsNull());
+    EXPECT_EQ(loaded[0].queue.size(), 3u) << "the guests keep their places";
+    EXPECT_EQ(loaded[1].phase, EncounterPhase::waitingForAnimal);
+    EXPECT_EQ(loaded[1].host, keeper()->id);
+    EXPECT_TRUE(loaded[1].animal.IsNull());
 }

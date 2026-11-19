@@ -779,6 +779,7 @@
     <ClInclude Include="zoo\encounter\EncounterRules.h" />
     <ClInclude Include="zoo\encounter\EncounterResearch.h" />
     <ClInclude Include="zoo\encounter\EncounterSpec.h" />
+    <ClInclude Include="zoo\encounter\EncounterState.h" />
     <ClInclude Include="zoo\encounter\HatchPlacement.h" />
     <ClInclude Include="zoo\entity\Animal.h" />
     <ClInclude Include="zoo\entity\AnimalEntityType.h" />
@@ -1459,6 +1460,7 @@
     <ClCompile Include="zoo\encounter\EncounterKiosk.cpp" />
     <ClCompile Include="zoo\encounter\EncounterResearch.cpp" />
     <ClCompile Include="zoo\encounter\EncounterRules.cpp" />
+    <ClCompile Include="zoo\encounter\EncounterState.cpp" />
     <ClCompile Include="zoo\encounter\HatchPlacement.cpp" />
     <ClCompile Include="zoo\enclosure\PenBuildCheck.cpp" />
     <ClCompile Include="zoo\entity\Animal.cpp" />

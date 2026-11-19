@@ -308,6 +308,28 @@ segment is dropped and the bird stands where it is. A schema-9 or older park has
 flight fields stay out of the animal's desync serialisation, so the network stream version stays 7 (D-2706).
 Exhibit kind, swimming and perches are derived from the map and species and are never saved.
 
+Zoo fork, M23 (park version stays 66; zoo chunk schema 11, D-3331). The entities chunk is unchanged. After the schema-10
+flight records the zoo chunk holds the encounter state, in this order:
+  animal encounter records:   uint32 count, then per record the animal id (`uint16`), encounters-today (`uint8`) and
+                              stress (`uint8`). Non-zero rows only, sorted by id, no repeats, at most 1000. Stress above
+                              32 is clamped on load. `Animal::encountersToday` and `Animal::stress` live here, not in
+                              the entities chunk.
+  kiosk records:              uint32 count (at most 4096), then per record, sorted by key (tile y, tile x, z, edge)
+                              with no repeats: tile x and y (`int32`), base z (`int32`), edge (`uint8`, 0-3), the
+                              queue (`uint32` count of at most 4, then the guest ids, `uint16`, front first; the
+                              order is the queue and is never sorted), phase (`uint8`: 0 idle, 1 waiting for animal,
+                              2 in session), phase ticks (`uint16`), host keeper id (`uint16`, null when none),
+                              serving animal id (`uint16`, null when none) and stint (`uint8`).
+  served guests:              uint32 count, then guest ids (`uint16`), sorted, no repeats: guests who have had an
+                              encounter this visit.
+  totals:                     encounters sold and host ticks (two `uint32`).
+Small integers are stored as 32 bits, as in the older schemas. A queue over four, an unknown phase or edge, unsorted or repeated records, or more animal records than animals allowed
+refuses the file. After the read, guests who have left are dropped from queues (and a guest queued twice keeps its first
+place) and from the served set, a host that is not a living zookeeper or a serving animal that no longer exists is
+cleared, a session that lost its host, its animal or its queue falls back to idle with its clock reset, and a kiosk left
+with no queue and no host is dropped. A schema-10 or older park has no encounter state. Like the motion remainder, none
+of this is in the animal's desync serialisation, so the network stream version stays 7 (D-2706).
+
 
 ## Tile Element
 

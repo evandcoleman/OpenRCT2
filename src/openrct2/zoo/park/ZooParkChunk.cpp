@@ -17,6 +17,7 @@
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
+#include "../encounter/EncounterState.h"
 #include "../entity/Animal.h"
 
 #include <algorithm>
@@ -429,6 +430,69 @@ namespace OpenRCT2::Zoo
             }
         }
 
+        // Schema 11 (D-3331): per-animal encounter fields, non-zero rows only, in entity list (id) order.
+        std::vector<AnimalEncounterRecord> ReadWriteAnimalEncounters(OrcaStream::ChunkStream& cs, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaEncounters)
+                return {};
+            std::vector<AnimalEncounterRecord> records;
+            if (cs.getMode() != OrcaStream::Mode::reading)
+            {
+                for (const auto* animal : EntityList<Animal>())
+                {
+                    if (animal->encountersToday != 0 || animal->stress != 0)
+                        records.push_back({ animal->id, animal->encountersToday, animal->stress });
+                }
+            }
+            cs.readWriteVector(records, [&cs](AnimalEncounterRecord& r) {
+                cs.readWrite(r.animal);
+                cs.readWrite(r.encountersToday);
+                cs.readWrite(r.stress);
+            });
+            return records;
+        }
+
+        // Untrusted like the other per-animal records; ids that aren't animals are skipped. Stress past its cap is clamped,
+        // so ApplyStress never sees more than a full tank.
+        void ApplyAnimalEncounters(GameState_t& gameState, const std::vector<AnimalEncounterRecord>& records)
+        {
+            ValidateAnimalEncounterRecords(records);
+            for (const auto& record : records)
+            {
+                auto* animal = gameState.entities.getEntity<Animal>(record.animal);
+                if (animal == nullptr)
+                    continue;
+                animal->encountersToday = record.encountersToday;
+                animal->stress = std::min(record.stress, kMaxStress);
+            }
+        }
+
+        // Schema 11 (D-3331): kiosks at work, the guests served this visit and the totals. Older files have none.
+        EncounterState ReadWriteEncounterState(
+            OrcaStream::ChunkStream& cs, const EncounterState& state, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaEncounters)
+                return {};
+            auto result = state;
+            cs.readWriteVector(result.kiosks, [&cs](KioskRecord& kiosk) {
+                cs.readWrite(kiosk.key.tile);
+                cs.readWrite(kiosk.key.z);
+                cs.readWrite(kiosk.key.edge);
+                cs.readWriteVector(kiosk.queue, [&cs](EntityId& guest) { cs.readWrite(guest); });
+                auto phase = static_cast<uint8_t>(kiosk.phase);
+                cs.readWrite(phase);
+                kiosk.phase = static_cast<EncounterPhase>(phase);
+                cs.readWrite(kiosk.phaseTicks);
+                cs.readWrite(kiosk.host);
+                cs.readWrite(kiosk.animal);
+                cs.readWrite(kiosk.stint);
+            });
+            cs.readWriteVector(result.servedGuests, [&cs](EntityId& guest) { cs.readWrite(guest); });
+            cs.readWrite(result.totals.sold);
+            cs.readWrite(result.totals.hostTicks);
+            return result;
+        }
+
         std::vector<TroughLevel> ReadWriteTroughLevels(
             OrcaStream::ChunkStream& cs, const std::vector<TroughLevel>& levels, uint32_t schemaVersion)
         {
@@ -645,6 +709,8 @@ namespace OpenRCT2::Zoo
             const auto careTotals = ReadWriteCareTotals(cs, state.careTotals, schemaVersion);
             const auto motion = ReadWriteAnimalMotion(cs, schemaVersion);
             const auto flight = ReadWriteAnimalFlight(cs, schemaVersion);
+            const auto animalEncounters = ReadWriteAnimalEncounters(cs, schemaVersion);
+            auto encounters = ReadWriteEncounterState(cs, state.encounters, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -664,6 +730,7 @@ namespace OpenRCT2::Zoo
             ApplyAnimalCare(gameState, care, schemaVersion);
             ApplyAnimalMotion(gameState, motion);
             ApplyAnimalFlight(gameState, flight);
+            ApplyAnimalEncounters(gameState, animalEncounters);
             state.troughLevels = SanitiseTroughLevels(std::move(troughs));
             state.careTotals = careTotals;
             state.viewHistory = GuestViewHistory(SanitiseViewHistory(std::move(history)));
@@ -671,6 +738,9 @@ namespace OpenRCT2::Zoo
             // Guests are already loaded (entities chunk): records of guests who have left go now.
             state.viewHistory.pruneDeparted(gameState);
             state.attractionGoals.pruneDeparted(gameState);
+            // Kiosk work in flight is checked against the entities the same way (D-3331).
+            ValidateEncounterState(encounters);
+            state.encounters = SanitiseEncounterState(std::move(encounters), gameState);
         });
         // Every build that writes v64+ files writes this chunk. Without it the file came from
         // somewhere else (an upstream v64 means something else), so its animals can't be trusted.

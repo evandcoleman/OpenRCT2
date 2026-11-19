@@ -13,6 +13,7 @@
 #include "care/Care.h"
 #include "care/WaterSupply.h"
 #include "enclosure/EnclosureRegistry.h"
+#include "encounter/EncounterState.h"
 #include "guest/AttractionGoals.h"
 #include "guest/GuestViewHistory.h"
 #include "guest/ViewCooldowns.h"
@@ -91,6 +92,9 @@ namespace OpenRCT2::Zoo
         std::vector<TroughLevel> troughLevels;
         // Illnesses, injuries, treatments, illness deaths, recaptures and escapees removed (D-2104). Saved (schema 8).
         CareTotals careTotals;
+        // Encounter kiosks at work, the guests served this visit and the totals (M23, D-3331). Saved (schema 11), and out of
+        // the desync snapshot (D-2706).
+        EncounterState encounters;
 
         // Null when the enclosure is unknown or has not been scanned yet.
         [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;

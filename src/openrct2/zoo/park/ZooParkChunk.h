@@ -36,7 +36,11 @@ namespace OpenRCT2::Zoo
     // 8: then per-animal care records (entity id, condition, condition days, carer, home x, home y, escaped days; sorted
     //    by id), trough levels (x, y, base z, level; sorted by tile and z) and the care totals, D-2104.
     // 9: then per-animal motion records (entity id, Q16 move remainder, Q16 stride progress; sorted by id), D-2706.
-    constexpr uint32_t kZooSchemaVersion = 10;
+    // 10: then per-animal flight records (birds in the air only; sorted by id), D-3109.
+    // 11: then per-animal encounter records (entity id, encounters today, stress; non-zero rows, sorted by id), the
+    //     encounter kiosk records (key, queue, phase, phase ticks, host, animal, stint; sorted by key), the guests
+    //     served this visit (sorted) and the encounter totals, D-3331.
+    constexpr uint32_t kZooSchemaVersion = 11;
     constexpr uint32_t kZooSchemaViewCooldowns = 2;
     constexpr uint32_t kZooSchemaAnimalWelfare = 3;
     constexpr uint32_t kZooSchemaHabitatNeeds = 4;
@@ -46,6 +50,7 @@ namespace OpenRCT2::Zoo
     constexpr uint32_t kZooSchemaCare = 8;
     constexpr uint32_t kZooSchemaMotion = 9;
     constexpr uint32_t kZooSchemaFlight = 10;
+    constexpr uint32_t kZooSchemaEncounters = 11;
     // More trough records than this refuses the file.
     constexpr size_t kMaxTroughRecords = 1000;
 
@@ -65,7 +70,9 @@ namespace OpenRCT2::Zoo
      * full health Animal::sanitiseLoaded gave them; schema 3 and older leave habitat and social full; schema
      * 4 and older have no guest histories or goals; schema 5 and older load with rides off; schema 6 and older
      * leave every animal's lifecycle unset, for ZooModule::onPostLoad to fill in, and breeding on; schema 7 and older
-     * load every animal healthy with no carer, its home where it stands if housed, and every trough full). Guest records whose guest has left are dropped, and
+     * load every animal healthy with no carer, its home where it stands if housed, and every trough full; schema 10 and older
+     * load with no encounter state and every animal's encounters and stress at 0; the encounter state is cleaned of
+     * guests, keepers and animals that are gone, D-3331). Guest records whose guest has left are dropped, and
      * so are goals that no longer point at a pen view edge on the map. A pre-v64 park without the chunk (upstream or
      * pre-zoo) leaves the fresh state the tiles chunk's gameStateInitAll created; a v64+ park
      * without it is rejected.

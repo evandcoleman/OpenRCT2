@@ -3266,3 +3266,30 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   parks and `zoo.parkseq` were regenerated (`zoo scenarios`, `zoo title`) because the park chunk (0x6) writes the
   expenditure table with the new `animalEncounters` column. `ZooFormatPin`, `kChecksumAtLoad` and the ReplayTests are
   unchanged and pass; `CommittedParksMatchTheBuilder` and `CommittedSequenceMatchesBuilder` pass again.
+- **D-3331 (2026-11-19): Encounter runtime state and zoo chunk schema 11.** `zoo/encounter/EncounterState.h` holds
+  `EncounterState { kiosks, servedGuests, totals }` as `ZooState::encounters`, data only until steps 9-11 drive it.
+  `KioskRecord { key (KioskKey), queue (EntityId, front first, at most `kMaxKioskQueue` = 4, never sorted), phase
+  (`EncounterPhase`: idle, waitingForAnimal, inSession), phaseTicks (uint16), host (keeper id), animal (serving animal
+  id), stint (uint8) }`, sorted by key; `servedGuests` sorted by id; `EncounterTotals { sold, hostTicks }`. Idle may
+  still hold a host (a keeper waiting at the kiosk). Per-animal `encountersToday` and `stress` stay on `Animal` and are
+  written as `AnimalEncounterRecord { animal, encountersToday, stress }` rows (non-zero only, sorted by id) before the
+  kiosk list, so the step-4 gap (stress lost on save and load) is closed. Layout in `docs/save-format.md`.
+  `kZooSchemaEncounters` = 11; schema 10 and older load with `EncounterState{}` and zero stress. `kStreamVersion` stays 7,
+  the park version 66, the entities chunk, `ZooFormatPin` and `kChecksumAtLoad` do not move, and the state is not in the
+  desync checksum (D-2706). Corrupt data throws, as the other chunk checks do: an unsorted or repeated kiosk or animal
+  record, a queue over four, an unknown phase or edge, an unsorted or repeated served set, more than
+  `kMaxKioskRecords` (4096) kiosks or `kMaxAnimalsInPark` animal rows. Stress above 32 is clamped on load, not refused.
+- **D-3332 (2026-11-19): The load-time sanitise (`SanitiseEncounterState`) and what it leaves to later steps.** In the
+  D-2104 style it runs inside the zoo chunk read, once guests, staff and animals are loaded: queued guests who left drop
+  out (a guest queued at two kiosks keeps its first place), served guests who left are forgotten, a host that is not a
+  living zookeeper and a serving animal that no longer exists are cleared, a session without a host, a queue, or (for
+  inSession) an animal falls back to idle with its clock and animal cleared, and a kiosk with no queue and no host is
+  dropped. Guests and keepers have no encounter fields yet, so there is nothing to release on their side: steps 9 and 10
+  must release a guest or keeper that claims a kiosk the state does not list. Kiosks whose hatch is gone are not checked
+  here (the habitats are derived later); the step-11 teardown handles them. Nothing prunes the served set during play
+  yet; step 11 should call the same departed-guest filter at the day start next to `pruneDeparted`. The test suite
+  `ZooEncounterSave` lives in `ZooParkFileTests.cpp` because it reuses that fixture's park, save and reseal helpers.
+- **D-3333 (2026-11-19): Committed parks and the title sequence re-pinned for schema 11.** The five starter parks and
+  `zoo.parkseq` were regenerated (`zoo scenarios`, `zoo title`) because the zoo chunk now ends with the encounter
+  records (a count of 0 each) and starts with schema 11. `ZooFormatPin`, `kChecksumAtLoad` and the ReplayTests are
+  unchanged; `CommittedParksMatchTheBuilder` and `CommittedSequenceMatchesBuilder` pass again.
