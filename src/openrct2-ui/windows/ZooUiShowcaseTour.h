@@ -176,4 +176,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     // ZOO_UI_SHOWCASE_TOUR=m22a (M22a step 10): the Family rides tab in open mode, then the zoo carousel turning with
     // riders at every rotation and zoom 0 to 2, and consecutive frames, with a per-tick trace.
     std::unique_ptr<ITour> CreateM22aTour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m22b (M22b step 17): the m18 ride-through exhibit in open mode: the zoo monorail over the
+    // zebras at every rotation and zoom 0 to 2, and standing at the station, with a per-tick train trace.
+    std::unique_ptr<ITour> CreateM22bTour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

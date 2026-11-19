@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run every zoo UI tour in open mode with the sprite audit on (M15, D-2501), one report per tour.
 #
-#   tools/zoo-art/run_audit_tours.sh OUT_DIR [tour ...]      (default: m2 m8 m9 m10 m11 m12 m13 m14 m15 m20 m21b m21c m22a)
+#   tools/zoo-art/run_audit_tours.sh OUT_DIR [tour ...]      (default: m2 m8 m9 m10 m11 m12 m13 m14 m15 m20 m21b m21c m22a m22b)
 #
 # Writes OUT_DIR/audit/audit-<tour>.json and each tour's screenshots to OUT_DIR/<tour>/. The art is read from the
 # repo copy (ZOO_G1_OPEN_PATH), so a regenerated set is what the walk sees. Exit status is the number of tours
@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../.."
 OUT="${1:?usage: run_audit_tours.sh OUT_DIR [tour ...]}"
 shift
 TOURS=("$@")
-[ ${#TOURS[@]} -eq 0 ] && TOURS=(m2 m8 m9 m10 m11 m12 m13 m14 m15 m20 m21b m21c m22a)
+[ ${#TOURS[@]} -eq 0 ] && TOURS=(m2 m8 m9 m10 m11 m12 m13 m14 m15 m20 m21b m21c m22a m22b)
 OUT="$(mkdir -p "$OUT" && cd "$OUT" && pwd)"
 mkdir -p "$OUT/audit"
 # ZOO_TOUR_RCT2=<RCT2 install> plays the same tours with the real RCT2 data instead, for side-by-side review only
@@ -51,7 +51,7 @@ failed=0
 for tour in "${TOURS[@]}"; do
   case "$tour" in
     m2)  sim m1-capybara 20 "$OUT/m2.park" && walk m2 "$OUT/m2.park" ;;
-    m8|m11|m13|m15|m20|m22a) walk "$tour" "$DUCKWEED" ;;
+    m8|m11|m13|m15|m20|m22a|m22b) walk "$tour" "$DUCKWEED" ;;
     m9)  sim m9-breeding 120 "$OUT/d120.park" && walk m9 "$OUT/d120.park" ;;   # pregnancy and juveniles are real
     m10|m14|m21b|m21c) sim m1-control 1 "$OUT/m10-base.park" && walk "$tour" "$OUT/m10-base.park" ;;
     m12) walk m12 ;;
