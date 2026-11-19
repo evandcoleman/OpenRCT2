@@ -9,6 +9,7 @@
 
 #include "Wall.h"
 
+#include "../object/WallSceneryEntry.h"
 #include "Map.h"
 #include "tile_element/TileElement.h"
 #include "tile_element/WallElement.h"
@@ -121,6 +122,15 @@ uint8_t GetWallSlopeFromEdgeSlope(uint8_t Slope, uint8_t Edge)
  *
  *  rct2: 0x006E59DC
  */
+// Zoo fork (M21c): a door that holds animals (the aviary's net door, a pen gate) is one people walk through, so it is
+// never in the way of a footpath or of a guest. Upstream doors have barrierStrength 0 and stay walls, so every
+// upstream park connects its paths as before.
+static bool IsWalkThroughDoor(const WallElement& wall)
+{
+    const auto* entry = wall.getEntry();
+    return entry != nullptr && entry->flags.has(WallSceneryFlag::isDoor) && entry->barrierStrength > 0;
+}
+
 bool WallInTheWay(const CoordsXYRangedZ& fencePos, Direction direction)
 {
     TileElement* tileElement = MapGetFirstElementAt(fencePos);
@@ -137,6 +147,8 @@ bool WallInTheWay(const CoordsXYRangedZ& fencePos, Direction direction)
         if (fencePos.clearanceZ <= tileElement->getBaseZ())
             continue;
         if ((tileElement->getDirection()) != direction)
+            continue;
+        if (IsWalkThroughDoor(*tileElement->asWall()))
             continue;
 
         return true;

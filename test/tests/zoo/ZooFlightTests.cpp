@@ -25,6 +25,8 @@
 #include <openrct2/core/Json.hpp>
 #include <openrct2/object/ObjectFactory.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/PathElement.h>
+#include <openrct2/world/tile_element/TileElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/enclosure/BarrierSecurity.h>
 #include <openrct2/zoo/entity/Animal.h>
@@ -473,4 +475,47 @@ TEST_F(ZooShadowImage, AnOutOfRangeOrMistypedShadowImageIsIgnored)
         ASSERT_TRUE(species.has_value()) << value.dump();
         EXPECT_FALSE(species->shadowImage.has_value()) << value.dump();
     }
+}
+
+// M21c: the aviary's footpath runs from door to door, so a guest on it must be able to cross a net door. The engine
+// connects two path tiles across a wall only when the wall is not in the way (WallInTheWay), and it counted a door as a
+// wall, so the path stopped at each door and the guest never got in.
+namespace
+{
+    bool HasPathEdge(const TileCoordsXY& tile, Direction direction)
+    {
+        const auto* element = MapGetFirstElementAt(tile.toCoordsXY());
+        if (element == nullptr)
+            return false;
+        do
+        {
+            if (element->getType() == TileElementType::path)
+                return (element->asPath()->getEdges() & (1u << direction)) != 0;
+        } while (!(element++)->isLastForTile());
+        return false;
+    }
+} // namespace
+
+class ZooAviaryGuestPath : public ZooExhibitFixture
+{
+};
+
+TEST_F(ZooAviaryGuestPath, AFootpathConnectsAcrossANetDoor)
+{
+    buildAviary(true);
+    // Outside (6, 3), inside (6, 4): the door is on the edge between them, edge 3 of the inside tile.
+    EXPECT_TRUE(HasPathEdge({ 6, 3 }, 1)) << "the outside tile leads in";
+    EXPECT_TRUE(HasPathEdge({ 6, 4 }, kPathSide)) << "the inside tile leads out";
+}
+
+TEST_F(ZooAviaryGuestPath, AFootpathStillStopsAtAPlainFence)
+{
+    buildAviary(true);
+    ASSERT_TRUE(ScriptedParkBuilder(gameState(), *context, ScriptedParkBuilder::Mode::attach)
+                    .fence({ 3, 4 }, kPathSide, kSteelFenceId)
+                    .pathLine({ 3, 4 }, { 3, 5 })
+                    .finish()
+                    .success);
+    EXPECT_FALSE(HasPathEdge({ 3, 3 }, 1));
+    EXPECT_FALSE(HasPathEdge({ 3, 4 }, kPathSide));
 }
