@@ -85,6 +85,55 @@ def package_stall(manifest, render_dir, img_dir):
     return entries
 
 
+def rider_difference(path, base_path):
+    """A rider render less the structure render under it (M22a): pixels that equal the structure's become transparent,
+    so whatever of the structure stands in front of a rider keeps hiding it when the engine draws the rider image
+    over the structure frame. Written next to the render as `diff_<file>`; returns that path."""
+    w, h, rows = zc.read_png(path)
+    bw, bh, base = zc.read_png(base_path)
+    if (bw, bh) != (w, h):
+        raise SystemExit(f"{path}: {w}x{h} render over a {bw}x{bh} structure render")
+    out = []
+    for row, under in zip(rows, base):
+        line = bytearray(row)
+        for x in range(w):
+            if row[x * 4:x * 4 + 4] == under[x * 4:x * 4 + 4]:
+                line[x * 4:x * 4 + 4] = b"\x00\x00\x00\x00"
+        out.append(line)
+    diff = os.path.join(os.path.dirname(path), "diff_" + os.path.basename(path))
+    zc.write_png(diff, w, h, out)
+    return diff
+
+
+def package_flatride(manifest, render_dir, img_dir):
+    """A flat ride's image entries in the slot order MerryGoRound.cpp reads (zoo_common.flatride_slots)."""
+    anchor, ramps = tuple(manifest["anchorPx"]), ramp_allowlist(manifest)
+    try:
+        images = zc.flatride_packaged_images(manifest)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    entries, preview_entry = [], None
+    for img in images:
+        if img["anim"] == "preview":
+            if preview_entry is None:
+                name = f"{manifest['asset']}_preview.png"
+                size = zc.STALL_PREVIEW_SIZE
+                zc.write_png(os.path.join(img_dir, name), size, size,
+                             place_preview(os.path.join(render_dir, img["file"]), size, ramps))
+                preview_entry = {"path": f"images/{name}", "x": 0, "y": 0, "format": "raw"}
+            entries.append(dict(preview_entry))
+            continue
+        source = os.path.join(render_dir, img["file"])
+        if img["anim"] == "riders":
+            source = rider_difference(source, os.path.join(render_dir, img["base"]))
+        mask = os.path.join(render_dir, img["mask"]) if "mask" in img else None
+        (w, h, rows), (x, y) = crop(source, anchor, mask, ramps)
+        name = f"{manifest['asset']}_{img['anim']}_f{img['frame']:02d}.png"
+        zc.write_png(os.path.join(img_dir, name), w, h, rows)
+        entries.append({"path": f"images/{name}", "x": x, "y": y})
+    return entries
+
+
 def ordered_images(manifest):
     """Group images by animation preserving manifest order: {anim: {frame: {dir: img}}}."""
     anims = {}
@@ -140,6 +189,8 @@ def main():
     entries, offsets = [], {}
     if manifest["kind"] == "stall":
         entries, anims = package_stall(manifest, args.render_dir, img_dir), {}
+    elif manifest["kind"] == "flatride":
+        entries, anims = package_flatride(manifest, args.render_dir, img_dir), {}
     for anim, frames in anims.items():
         offsets[anim] = {"offset": len(entries), "frames": len(frames)}
         for frame in sorted(frames):

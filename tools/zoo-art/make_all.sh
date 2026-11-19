@@ -59,6 +59,7 @@ for asset in $ASSETS; do
       python3 -I tools/zoo-art/make_dung.py "$OBJECTS/$id/"
       # fliers get a ground-shadow mask after the dung pile (M21c, D-3127); a no-op for every other species
       python3 -I tools/zoo-art/make_shadow.py "$OBJECTS/$id/" ;;
+    zoo.ride.carousel) ;;  # a flat ride (M22a): no sign truth, its guards read the packaged object
     zoo.ride.*)
       # where each view's sign glyph and field land, for the readability guard (test_stall_guards.py, M20)
       python3 -I tools/zoo-art/stall_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json" ;;

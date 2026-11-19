@@ -53,6 +53,7 @@ ASSET_IDS = {
     "stall_info": "zoo.ride.info_kiosk",
     "stall_first_aid": "zoo.ride.first_aid",
     "stall_gift": "zoo.ride.gift_shop",
+    "carousel": "zoo.ride.carousel",
 }
 
 
@@ -251,3 +252,67 @@ def stall_packaged_images(manifest):
         out.append(img)
     return out
 
+
+
+# ---- flat rides: the carousel (M22a) ------------------------------------------------------------------------------
+# paint/track/gentle/MerryGoRound.cpp draws, for a rotation offset r in 0..127 (128 steps a revolution):
+#   the structure   base + (r & 31): 32 frames cover a quarter turn, so the structure repeats every 90 degrees;
+#   rider pair i    base + 32 + ((kMerryGoRoundRiderOffsets[i] + r) % 128 - 13), skipped unless that is in 0..67
+#                   (an unsigned subtraction: steps 0..12 wrap past 67). Offsets {0, 32, 64, 96, 16, 48, 80, 112}: eight
+#                   mount positions 45 degrees apart, each carrying two riders (peep i*2 with the primary shirt remap,
+#                   peep i*2+1 with the secondary).
+# So a rider image shows the pair at mount step p = k + 13 and the riders behind the column (steps 81..127, 0..12)
+# are never drawn. The world angle of step p, atan2(y, x) at view rotation 0, is CAROUSEL_STEP0_DEG + p * 360 / 128:
+# step 48 faces the viewer (+x +y, 45 degrees) and the drawn steps 13..80 are the front half. Increasing steps turn
+# the ride counter-clockwise seen from above. View rotation adds 32 steps (MerryGoRound.cpp: rotation << 5).
+CAROUSEL_STEPS = 128
+CAROUSEL_ROTATION_FRAMES = 32
+CAROUSEL_RIDER_FRAMES = 68
+CAROUSEL_FIRST_RIDER_STEP = 13
+CAROUSEL_RIDER_OFFSETS = (0, 32, 64, 96, 16, 48, 80, 112)
+CAROUSEL_STEP0_DEG = -90.0
+CAROUSEL_MOUNT_SPACING = 16  # steps between neighbouring mount positions (45 degrees)
+FLATRIDE_PREVIEW_SLOTS = 3
+
+
+def carousel_rider_frame(rotation_offset, rider_offset):
+    """The rider image index (0..67) MerryGoRound.cpp draws for a rider pair, or None when it skips it."""
+    k = ((rider_offset + rotation_offset) % CAROUSEL_STEPS - CAROUSEL_FIRST_RIDER_STEP) & 0xFFFFFFFF
+    return k if k < CAROUSEL_RIDER_FRAMES else None
+
+
+def carousel_rider_step(frame):
+    """The mount step a rider image shows."""
+    return frame + CAROUSEL_FIRST_RIDER_STEP
+
+
+def carousel_step_angle(step):
+    """World angle in degrees (atan2(y, x), view rotation 0) of mount step `step`."""
+    return CAROUSEL_STEP0_DEG + step * 360.0 / CAROUSEL_STEPS
+
+
+def carousel_structure_frame_for_rider(frame):
+    """The structure frame drawn under a rider image whose pair sits on an even mount (offsets 0, 32, 64, 96)."""
+    return carousel_rider_step(frame) % CAROUSEL_ROTATION_FRAMES
+
+
+def flatride_slots():
+    """The packaged table as (anim, frame) per slot: 3 previews, 32 structure frames, 68 rider frames."""
+    return ([("preview", 0)] * FLATRIDE_PREVIEW_SLOTS
+            + [("structure", f) for f in range(CAROUSEL_ROTATION_FRAMES)]
+            + [("riders", k) for k in range(CAROUSEL_RIDER_FRAMES)])
+
+
+def flatride_packaged_images(manifest):
+    """The manifest images in packaged slot order (the one preview render fills every preview slot)."""
+    by_slot = {(img["anim"], img["frame"]): img for img in manifest["images"] if img["anim"] != "preview"}
+    previews = [img for img in manifest["images"] if img["anim"] == "preview"]
+    if len(previews) != 1:
+        raise ValueError(f"{manifest['asset']}: a flat ride has exactly one preview render, found {len(previews)}")
+    out = []
+    for anim, frame in flatride_slots():
+        img = previews[0] if anim == "preview" else by_slot.get((anim, frame))
+        if img is None:
+            raise ValueError(f"{manifest['asset']}: no {anim} render for frame {frame}")
+        out.append(img)
+    return out

@@ -444,7 +444,9 @@ def verify_package(object_dir, render_dir, manifest):
     compare its footprint with the analytic projection of the model geometry (+-1 px)."""
     name = manifest["asset"]
     obj = json.load(open(os.path.join(object_dir, "object.json")))
-    imgs = zc.stall_packaged_images(manifest) if manifest["kind"] == "stall" else zc.ordered_manifest_images(manifest)
+    imgs = (zc.stall_packaged_images(manifest) if manifest["kind"] == "stall"
+            else zc.flatride_packaged_images(manifest) if manifest["kind"] == "flatride"
+            else zc.ordered_manifest_images(manifest))
     # Images from properties.dungImage on are drawn by make_dung.py, not rendered: not checked here.
     rendered = [e for e in obj["images"][: obj.get("properties", {}).get("dungImage", len(obj["images"]))]
                 if not is_zoom_path(e["path"])]
@@ -460,6 +462,12 @@ def verify_package(object_dir, render_dir, manifest):
             check((w, h, entry["x"], entry["y"], entry.get("format")) == (size, size, 0, 0, "raw"),
                   f"{name} package/{entry['path']}: preview is {w}x{h} at ({entry['x']},{entry['y']}) "
                   f"format {entry.get('format')}, not {size}x{size} raw at (0,0)")
+            continue
+        if img.get("base"):
+            # a flat ride's rider image is the difference from the structure under it (M22a): its placement against
+            # the seats is carousel_guards.py's check, against the model's numbers, not the whole scene's extent
+            masked_px += remap_checks(object_dir, entry, render_dir, img.get("mask"), (ax, ay),
+                                      f"{name} package/{entry['path']}", 0)
             continue
         gx0, gy0, gx1, gy1 = (ax + img["geometry"]["bboxRel"][0], ay + img["geometry"]["bboxRel"][1],
                               ax + img["geometry"]["bboxRel"][2], ay + img["geometry"]["bboxRel"][3])

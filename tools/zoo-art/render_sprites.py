@@ -114,7 +114,10 @@ def geometry_stats(anchor_world, anchor_px):
             pts.append((w.x * 32.0 - anchor_world[0], w.y * 32.0 - anchor_world[1], w.z / Z_SCALE * 32.0))
         evaluated.to_mesh_clear()
     z_min = min(p[2] for p in pts)
-    proj = [zc.project(x, y, z) for x, y, z in pts]
+    # A flat ride's anchor stands above its ground (M22a: the carousel is painted at track height + 7), so project
+    # relative to the anchor's own z; every other asset's anchor is on the ground (z 0).
+    anchor_z = anchor_world[2] if len(anchor_world) > 2 else 0.0
+    proj = [zc.project(x, y, z - anchor_z) for x, y, z in pts]
     bbox = [min(q[0] for q in proj), min(q[1] for q in proj), max(q[0] for q in proj), max(q[1] for q in proj)]
     contacts = sorted({(round(x, 3), round(y, 3)) for x, y, z in pts if z <= z_min + 0.01 and z <= 0.5})
     return {"bboxRel": bbox, "zMin": z_min,  # relative to the anchor, so the verifier adds the manifest anchor
@@ -362,6 +365,43 @@ def render_stall_extras(spec, spec_path, module, objs, root, authored_scale, mod
     aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
 
 
+def anchor_aim(aw):
+    """The camera target for anchor world point `aw` (units, z optional): the anchor projects to the image centre."""
+    return (aw[0] / 32.0, aw[1] / 32.0, (aw[2] if len(aw) > 2 else 0.0) * Z_SCALE / 32.0)
+
+
+def render_flatride(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, aw, anchor_px, out,
+                    manifest):
+    """A flat ride (M22a, the carousel): the structure at each rotation frame with no riders, then each rider frame as
+    the whole scene with the rider pair seated (its `base` is the structure render the engine draws under it; the
+    packager keeps the difference), then one preview. The model poses itself: `structure` frame f, `riders` frame k
+    (zoo_common.carousel_* place both on the same mount steps)."""
+    masked = has_remap_materials()
+    for f in range(zc.CAROUSEL_ROTATION_FRAMES):
+        module.pose(objs, "structure", f, zc.CAROUSEL_ROTATION_FRAMES)
+        fname = f"structure_f{f:02d}_d0.png"
+        render_to(os.path.join(out, fname))
+        manifest["images"].append({"file": fname, "anim": "structure", "frame": f, "dir": 0, "anchorWorld": list(aw),
+                                   "marker": 0, "geometry": geometry_stats(aw, anchor_px)})
+    for k in range(zc.CAROUSEL_RIDER_FRAMES):
+        module.pose(objs, "riders", k, zc.CAROUSEL_RIDER_FRAMES)
+        fname = f"riders_f{k:02d}_d0.png"
+        extra = render_image(out, fname, masked)
+        base = f"structure_f{zc.carousel_structure_frame_for_rider(k):02d}_d0.png"
+        manifest["images"].append({"file": fname, "anim": "riders", "frame": k, "dir": 0, "anchorWorld": list(aw),
+                                   "marker": 0, "base": base, "geometry": geometry_stats(aw, anchor_px), **extra})
+    preview = spec.get("preview", {})
+    scale = parse_model_scale(preview.get("modelScale", 1.0), spec_path)
+    root.scale = tuple(c * k * p for c, k, p in zip(authored_scale, model_scale, scale))
+    aim_camera(cam, (0.0, 0.0, preview.get("aimZ", 16.0) * Z_SCALE / 32.0))
+    module.pose(objs, "structure", 0, zc.CAROUSEL_ROTATION_FRAMES)
+    render_to(os.path.join(out, "preview_f00_d1.png"))
+    manifest["images"].append({"file": "preview_f00_d1.png", "anim": "preview", "frame": 0, "dir": 1, "preview": True,
+                               "previewScale": list(scale)})
+    root.scale = tuple(c * k for c, k in zip(authored_scale, model_scale))
+    aim_camera(cam, anchor_aim(aw))
+
+
 def run_asset(spec_path, out):
     spec = json.load(open(spec_path))
     name = spec["asset"]
@@ -383,7 +423,7 @@ def run_asset(spec_path, out):
     sc = setup_scene(size, flat=False, exposure=float(exposure))
     # Stalls (M20) render without Blender's 8-bit output dither: on a large flat face whose colour falls between two
     # palette entries the dither noise speckles the face after quantising. Older assets keep their renders.
-    if spec["kind"] == "stall":
+    if spec["kind"] in ("stall", "flatride"):
         sc.render.dither_intensity = 0.0
     cam = make_camera(size)
     zs, yaw = build_rig(root)
@@ -412,7 +452,7 @@ def run_asset(spec_path, out):
     marker_anchor_worlds = [tuple(spec.get("anchorWorld", (0, 0, 0)))] if not anchors else [
         (*zc.tile_local_to_centered(*a["anchorTile"]), 0.0) for a in anchors.values()]
     for mi, aw in enumerate(marker_anchor_worlds):
-        aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
+        aim_camera(cam, anchor_aim(aw))
         fname = f"marker_{mi}.png"
         render_to(os.path.join(out, fname))
         manifest["markers"].append({"file": fname, "anchorWorld": list(aw)})
@@ -431,9 +471,14 @@ def run_asset(spec_path, out):
             manifest["images"].append({"file": fname, "anim": vname, "frame": 0, "dir": 0,
                                        "anchorWorld": list(aw), "marker": vi,
                                        "geometry": geometry_stats(aw, anchor_px), **extra})
+    elif spec["kind"] == "flatride":
+        aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
+        aim_camera(cam, anchor_aim(aw))
+        render_flatride(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, aw, anchor_px, out,
+                        manifest)
     else:
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
-        aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
+        aim_camera(cam, anchor_aim(aw))
         render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix="")
         if spec["kind"] == "stall":
             render_stall_extras(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, yaw, aw,
