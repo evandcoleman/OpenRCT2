@@ -2,7 +2,7 @@
 Blender and the guards (vehicle_guards.py) rasterise the same parts, so the art and its truth cannot drift.
 
 A "giraffe line" train: tan coachwork with brown giraffe patches, a dark teal window band, a green canvas roof and
-green underframe, riding on two charcoal skid bogies that sit on top of the beam. Original design, fixed colours
+green underframe, riding on two slate-blue skid bogies that sit on top of the beam. Original design, fixed colours
 (D-3208).
 
 Car frame, game units (1 tile = 32, one z unit as long as one xy unit, as vehicle_kind.Pose has it): +x is the car's
@@ -34,6 +34,7 @@ WINDOW_TOP_Z = WAIST_Z + 4.5
 EAVE_Z = SILL_Z + 10.5     # the coachwork's top, the roof's bottom
 ROOF_TOP_Z = EAVE_Z + 2.5
 ROOF_TOP_HALF_WIDTH = 5.0
+EAVE_LIP = 1.0
 PROUD = 0.3                # windows and patches stand this far off the coachwork
 NOSE_X = 16.5              # the cab's nose tip
 NOSE_ROOT_X = 11.0         # where the cab's nose starts to slope
@@ -48,10 +49,11 @@ COLOURS = {
     "frame": (0.035, 0.12, 0.045),   # ramp 11 dark, underframe
     "glass": (0.015, 0.10, 0.11),    # ramp 15, dark teal
     "lamp": (0.90, 0.82, 0.55),      # ramp 2 light
-    "bogie": (0.11, 0.12, 0.12),     # ramp 0, charcoal; no other part uses ramp 0 (the contact guard reads it)
-}
-RAMP_ALLOWLIST = (0, 2, 11, 15, 17)
-BOGIE_RAMP = 0
+    "bogie": (0.05, 0.06, 0.32),     # ramp 9, slate blue; the contact guard reads it, so no other part may come
+}                                    # near it (a grey ramp catches the tan nose's lit faces) and even the bogie's
+                                     # shadow side (about 3% of the colour) must stay nearer ramp 9 than ramp 17
+RAMP_ALLOWLIST = (2, 9, 11, 15, 17)
+BOGIE_RAMP = 9
 
 
 def cuboid(x0, x1, y0, y1, z0, z1):
@@ -75,8 +77,11 @@ def underframe(x0, x1):
 
 def roof(x0, x1):
     w, t = BODY_HALF_WIDTH + PROUD, ROOF_TOP_HALF_WIDTH
-    return [("roof", "roof", tuple((x, y, z) for x in (x0, x1) for y, z in ((-w, EAVE_Z), (w, EAVE_Z), (-t, ROOF_TOP_Z),
-                                                                            (t, ROOF_TOP_Z))))]
+    # a 1-unit lip at the eave, so the roof's outer edge is a face and not a knife edge (a knife-edge corner can
+    # project between pixel centres and draw nothing)
+    profile = ((-w, EAVE_Z), (w, EAVE_Z), (-w, EAVE_Z + EAVE_LIP), (w, EAVE_Z + EAVE_LIP), (-t, ROOF_TOP_Z),
+               (t, ROOF_TOP_Z))
+    return [("roof", "roof", tuple((x, y, z) for x in (x0, x1) for y, z in profile))]
 
 
 def windows(x_starts, length):

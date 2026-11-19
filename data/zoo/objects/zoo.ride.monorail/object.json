@@ -1,0 +1,1704 @@
+{
+  "id": "zoo.ride.monorail",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "monorail",
+    "category": "transport",
+    "tabScale": 0.5,
+    "hasShelter": true,
+    "noCollisionCrashes": true,
+    "minCarsPerTrain": 2,
+    "maxCarsPerTrain": 8,
+    "headCars": 1,
+    "tailCars": 2,
+    "carColours": [
+      [
+        [
+          "white",
+          "white",
+          "white"
+        ]
+      ]
+    ],
+    "cars": [
+      {
+        "rotationFrameMask": 31,
+        "spacing": 313776,
+        "mass": 1100,
+        "tabOffset": 2,
+        "numSeats": 10,
+        "seatsInPairs": false,
+        "frictionSoundId": 2,
+        "poweredAcceleration": 180,
+        "poweredMaxSpeed": 44,
+        "drawOrder": 5,
+        "loadingPositions": [
+          10,
+          -10,
+          8,
+          -8,
+          10,
+          -10,
+          8,
+          -8,
+          10,
+          -10
+        ],
+        "spriteGroups": {
+          "slopeFlat": 32,
+          "slopes12": 4,
+          "slopes25": 32
+        }
+      },
+      {
+        "rotationFrameMask": 31,
+        "spacing": 313776,
+        "mass": 1600,
+        "tabOffset": 2,
+        "numSeats": 5,
+        "seatsInPairs": false,
+        "frictionSoundId": 2,
+        "poweredAcceleration": 180,
+        "poweredMaxSpeed": 44,
+        "drawOrder": 5,
+        "isPowered": true,
+        "loadingPositions": [
+          -10,
+          -8,
+          -10,
+          -8,
+          -10
+        ],
+        "spriteGroups": {
+          "slopeFlat": 32,
+          "slopes12": 4,
+          "slopes25": 32
+        }
+      },
+      {
+        "rotationFrameMask": 31,
+        "spacing": 313776,
+        "mass": 1600,
+        "tabOffset": 2,
+        "numSeats": 5,
+        "seatsInPairs": false,
+        "frictionSoundId": 2,
+        "poweredAcceleration": 180,
+        "poweredMaxSpeed": 44,
+        "drawOrder": 5,
+        "loadingPositions": [
+          10,
+          8,
+          10,
+          8,
+          10
+        ],
+        "spriteGroups": {
+          "slopeFlat": 32,
+          "slopes12": 4,
+          "slopes25": 32
+        }
+      }
+    ],
+    "buildMenuPriority": 3,
+    "disablePainting": true
+  },
+  "images": [
+    {
+      "path": "images/monorail_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/monorail_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/monorail_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y00.png",
+      "x": -24,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y01.png",
+      "x": -25,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y02.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y03.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y04.png",
+      "x": -23,
+      "y": -23
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y05.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y06.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y07.png",
+      "x": -25,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y08.png",
+      "x": -24,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y09.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y10.png",
+      "x": -18,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y11.png",
+      "x": -15,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y12.png",
+      "x": -10,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y13.png",
+      "x": -15,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y14.png",
+      "x": -18,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y15.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y16.png",
+      "x": -24,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y17.png",
+      "x": -25,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y18.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y19.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y20.png",
+      "x": -23,
+      "y": -23
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y21.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y22.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y23.png",
+      "x": -25,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y24.png",
+      "x": -24,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y25.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y26.png",
+      "x": -18,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y27.png",
+      "x": -15,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y28.png",
+      "x": -10,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y29.png",
+      "x": -15,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y30.png",
+      "x": -18,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopeFlat_r0_y31.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r0_y00.png",
+      "x": -27,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r0_y08.png",
+      "x": -27,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r0_y16.png",
+      "x": -21,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r0_y24.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r1_y00.png",
+      "x": -21,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r1_y08.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r1_y16.png",
+      "x": -27,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_middle_slopes12_r1_y24.png",
+      "x": -27,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y00.png",
+      "x": -30,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y01.png",
+      "x": -32,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y02.png",
+      "x": -33,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y03.png",
+      "x": -34,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y04.png",
+      "x": -33,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y05.png",
+      "x": -34,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y06.png",
+      "x": -33,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y07.png",
+      "x": -32,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y08.png",
+      "x": -30,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y09.png",
+      "x": -26,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y10.png",
+      "x": -22,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y11.png",
+      "x": -16,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y12.png",
+      "x": -10,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y13.png",
+      "x": -13,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y14.png",
+      "x": -15,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y15.png",
+      "x": -17,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y16.png",
+      "x": -18,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y17.png",
+      "x": -19,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y18.png",
+      "x": -19,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y19.png",
+      "x": -18,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y20.png",
+      "x": -18,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y21.png",
+      "x": -18,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y22.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y23.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y24.png",
+      "x": -18,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y25.png",
+      "x": -17,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y26.png",
+      "x": -15,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y27.png",
+      "x": -13,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y28.png",
+      "x": -10,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y29.png",
+      "x": -16,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y30.png",
+      "x": -22,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r0_y31.png",
+      "x": -26,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y00.png",
+      "x": -18,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y01.png",
+      "x": -19,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y02.png",
+      "x": -19,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y03.png",
+      "x": -18,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y04.png",
+      "x": -18,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y05.png",
+      "x": -18,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y06.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y07.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y08.png",
+      "x": -18,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y09.png",
+      "x": -17,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y10.png",
+      "x": -15,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y11.png",
+      "x": -13,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y12.png",
+      "x": -10,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y13.png",
+      "x": -16,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y14.png",
+      "x": -22,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y15.png",
+      "x": -26,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y16.png",
+      "x": -30,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y17.png",
+      "x": -32,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y18.png",
+      "x": -33,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y19.png",
+      "x": -34,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y20.png",
+      "x": -33,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y21.png",
+      "x": -34,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y22.png",
+      "x": -33,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y23.png",
+      "x": -32,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y24.png",
+      "x": -30,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y25.png",
+      "x": -26,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y26.png",
+      "x": -22,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y27.png",
+      "x": -16,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y28.png",
+      "x": -10,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y29.png",
+      "x": -13,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y30.png",
+      "x": -15,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_middle_slopes25_r1_y31.png",
+      "x": -17,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y00.png",
+      "x": -24,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y01.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y02.png",
+      "x": -25,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y03.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y04.png",
+      "x": -23,
+      "y": -23
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y05.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y06.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y07.png",
+      "x": -25,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y08.png",
+      "x": -24,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y09.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y10.png",
+      "x": -18,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y11.png",
+      "x": -15,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y12.png",
+      "x": -10,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y13.png",
+      "x": -14,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y14.png",
+      "x": -17,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y15.png",
+      "x": -20,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y16.png",
+      "x": -22,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y17.png",
+      "x": -23,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y18.png",
+      "x": -24,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y19.png",
+      "x": -24,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y20.png",
+      "x": -24,
+      "y": -23
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y21.png",
+      "x": -24,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y22.png",
+      "x": -24,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y23.png",
+      "x": -23,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y24.png",
+      "x": -22,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y25.png",
+      "x": -19,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y26.png",
+      "x": -16,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y27.png",
+      "x": -13,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y28.png",
+      "x": -10,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y29.png",
+      "x": -15,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y30.png",
+      "x": -18,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y31.png",
+      "x": -21,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y00.png",
+      "x": -27,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y08.png",
+      "x": -27,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y16.png",
+      "x": -20,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y24.png",
+      "x": -20,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y00.png",
+      "x": -21,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y08.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y16.png",
+      "x": -24,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y24.png",
+      "x": -24,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y00.png",
+      "x": -30,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y01.png",
+      "x": -32,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y02.png",
+      "x": -33,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y03.png",
+      "x": -34,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y04.png",
+      "x": -33,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y05.png",
+      "x": -34,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y06.png",
+      "x": -33,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y07.png",
+      "x": -32,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y08.png",
+      "x": -30,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y09.png",
+      "x": -26,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y10.png",
+      "x": -22,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y11.png",
+      "x": -16,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y12.png",
+      "x": -10,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y13.png",
+      "x": -13,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y14.png",
+      "x": -15,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y15.png",
+      "x": -16,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y16.png",
+      "x": -18,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y17.png",
+      "x": -18,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y18.png",
+      "x": -18,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y19.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y20.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y21.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y22.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y23.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y24.png",
+      "x": -17,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y25.png",
+      "x": -16,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y26.png",
+      "x": -14,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y27.png",
+      "x": -12,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y28.png",
+      "x": -10,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y29.png",
+      "x": -16,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y30.png",
+      "x": -22,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y31.png",
+      "x": -26,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y00.png",
+      "x": -18,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y01.png",
+      "x": -19,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y02.png",
+      "x": -19,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y03.png",
+      "x": -18,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y04.png",
+      "x": -18,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y05.png",
+      "x": -18,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y06.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y07.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y08.png",
+      "x": -18,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y09.png",
+      "x": -17,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y10.png",
+      "x": -15,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y11.png",
+      "x": -13,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y12.png",
+      "x": -10,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y13.png",
+      "x": -15,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y14.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y15.png",
+      "x": -23,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y16.png",
+      "x": -25,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y17.png",
+      "x": -27,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y18.png",
+      "x": -28,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y19.png",
+      "x": -29,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y20.png",
+      "x": -28,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y21.png",
+      "x": -29,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y22.png",
+      "x": -28,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y23.png",
+      "x": -27,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y24.png",
+      "x": -25,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y25.png",
+      "x": -23,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y26.png",
+      "x": -19,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y27.png",
+      "x": -15,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y28.png",
+      "x": -10,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y29.png",
+      "x": -13,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y30.png",
+      "x": -15,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y31.png",
+      "x": -17,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y16.png",
+      "x": -22,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y17.png",
+      "x": -23,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y18.png",
+      "x": -24,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y19.png",
+      "x": -24,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y20.png",
+      "x": -24,
+      "y": -23
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y21.png",
+      "x": -24,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y22.png",
+      "x": -24,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y23.png",
+      "x": -23,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y24.png",
+      "x": -22,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y25.png",
+      "x": -19,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y26.png",
+      "x": -16,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y27.png",
+      "x": -13,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y28.png",
+      "x": -10,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y29.png",
+      "x": -15,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y30.png",
+      "x": -18,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y31.png",
+      "x": -21,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y00.png",
+      "x": -24,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y01.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y02.png",
+      "x": -25,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y03.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y04.png",
+      "x": -23,
+      "y": -23
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y05.png",
+      "x": -25,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y06.png",
+      "x": -25,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y07.png",
+      "x": -25,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y08.png",
+      "x": -24,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y09.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y10.png",
+      "x": -18,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y11.png",
+      "x": -15,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y12.png",
+      "x": -10,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y13.png",
+      "x": -14,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y14.png",
+      "x": -17,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopeFlat_r0_y15.png",
+      "x": -20,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y16.png",
+      "x": -24,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y24.png",
+      "x": -24,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y00.png",
+      "x": -21,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes12_r1_y08.png",
+      "x": -21,
+      "y": -31
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y16.png",
+      "x": -20,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y24.png",
+      "x": -20,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y00.png",
+      "x": -27,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes12_r0_y08.png",
+      "x": -27,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y16.png",
+      "x": -25,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y17.png",
+      "x": -27,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y18.png",
+      "x": -28,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y19.png",
+      "x": -29,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y20.png",
+      "x": -28,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y21.png",
+      "x": -29,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y22.png",
+      "x": -28,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y23.png",
+      "x": -27,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y24.png",
+      "x": -25,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y25.png",
+      "x": -23,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y26.png",
+      "x": -19,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y27.png",
+      "x": -15,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y28.png",
+      "x": -10,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y29.png",
+      "x": -13,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y30.png",
+      "x": -15,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y31.png",
+      "x": -17,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y00.png",
+      "x": -18,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y01.png",
+      "x": -19,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y02.png",
+      "x": -19,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y03.png",
+      "x": -18,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y04.png",
+      "x": -18,
+      "y": -28
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y05.png",
+      "x": -18,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y06.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y07.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y08.png",
+      "x": -18,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y09.png",
+      "x": -17,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y10.png",
+      "x": -15,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y11.png",
+      "x": -13,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y12.png",
+      "x": -10,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y13.png",
+      "x": -15,
+      "y": -29
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y14.png",
+      "x": -19,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r1_y15.png",
+      "x": -23,
+      "y": -30
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y16.png",
+      "x": -18,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y17.png",
+      "x": -18,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y18.png",
+      "x": -18,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y19.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y20.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y21.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y22.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y23.png",
+      "x": -18,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y24.png",
+      "x": -17,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y25.png",
+      "x": -16,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y26.png",
+      "x": -14,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y27.png",
+      "x": -12,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y28.png",
+      "x": -10,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y29.png",
+      "x": -16,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y30.png",
+      "x": -22,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y31.png",
+      "x": -26,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y00.png",
+      "x": -30,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y01.png",
+      "x": -32,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y02.png",
+      "x": -33,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y03.png",
+      "x": -34,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y04.png",
+      "x": -33,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y05.png",
+      "x": -34,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y06.png",
+      "x": -33,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y07.png",
+      "x": -32,
+      "y": -25
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y08.png",
+      "x": -30,
+      "y": -24
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y09.png",
+      "x": -26,
+      "y": -26
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y10.png",
+      "x": -22,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y11.png",
+      "x": -16,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y12.png",
+      "x": -10,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y13.png",
+      "x": -13,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y14.png",
+      "x": -15,
+      "y": -27
+    },
+    {
+      "path": "images/monorail_front_slopes25_r0_y15.png",
+      "x": -16,
+      "y": -26
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Monorail"
+    },
+    "description": {
+      "en-GB": "A giraffe-patterned train with a green canvas roof, gliding along a single beam above the zoo."
+    },
+    "capacity": {
+      "en-GB": "5 or 10 passengers per car"
+    }
+  }
+}

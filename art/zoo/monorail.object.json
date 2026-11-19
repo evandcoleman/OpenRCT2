@@ -1,0 +1,125 @@
+{
+  "id": "zoo.ride.monorail",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "monorail",
+    "category": "transport",
+    "tabScale": 0.5,
+    "hasShelter": true,
+    "noCollisionCrashes": true,
+    "minCarsPerTrain": 2,
+    "maxCarsPerTrain": 8,
+    "headCars": 1,
+    "tailCars": 2,
+    "carColours": [
+      [
+        [
+          "white",
+          "white",
+          "white"
+        ]
+      ]
+    ],
+    "cars": [
+      {
+        "rotationFrameMask": 31,
+        "spacing": 313776,
+        "mass": 1100,
+        "tabOffset": 2,
+        "numSeats": 10,
+        "seatsInPairs": false,
+        "frictionSoundId": 2,
+        "poweredAcceleration": 180,
+        "poweredMaxSpeed": 44,
+        "drawOrder": 5,
+        "loadingPositions": [
+          10,
+          -10,
+          8,
+          -8,
+          10,
+          -10,
+          8,
+          -8,
+          10,
+          -10
+        ],
+        "spriteGroups": {
+          "slopeFlat": 32,
+          "slopes12": 4,
+          "slopes25": 32
+        }
+      },
+      {
+        "rotationFrameMask": 31,
+        "spacing": 313776,
+        "mass": 1600,
+        "tabOffset": 2,
+        "numSeats": 5,
+        "seatsInPairs": false,
+        "frictionSoundId": 2,
+        "poweredAcceleration": 180,
+        "poweredMaxSpeed": 44,
+        "drawOrder": 5,
+        "isPowered": true,
+        "loadingPositions": [
+          -10,
+          -8,
+          -10,
+          -8,
+          -10
+        ],
+        "spriteGroups": {
+          "slopeFlat": 32,
+          "slopes12": 4,
+          "slopes25": 32
+        }
+      },
+      {
+        "rotationFrameMask": 31,
+        "spacing": 313776,
+        "mass": 1600,
+        "tabOffset": 2,
+        "numSeats": 5,
+        "seatsInPairs": false,
+        "frictionSoundId": 2,
+        "poweredAcceleration": 180,
+        "poweredMaxSpeed": 44,
+        "drawOrder": 5,
+        "loadingPositions": [
+          10,
+          8,
+          10,
+          8,
+          10
+        ],
+        "spriteGroups": {
+          "slopeFlat": 32,
+          "slopes12": 4,
+          "slopes25": 32
+        }
+      }
+    ],
+    "buildMenuPriority": 3,
+    "disablePainting": true
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Monorail"
+    },
+    "description": {
+      "en-GB": "A giraffe-patterned train with a green canvas roof, gliding along a single beam above the zoo."
+    },
+    "capacity": {
+      "en-GB": "5 or 10 passengers per car"
+    }
+  }
+}

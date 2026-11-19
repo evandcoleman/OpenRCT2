@@ -54,6 +54,7 @@ ASSET_IDS = {
     "stall_first_aid": "zoo.ride.first_aid",
     "stall_gift": "zoo.ride.gift_shop",
     "carousel": "zoo.ride.carousel",
+    "monorail": "zoo.ride.monorail",
 }
 
 

@@ -1,0 +1,44 @@
+{
+  "asset": "monorail",
+  "kind": "vehicle",
+  "truth": "docs/zoo/audit/m22b-monorail-paint-truth.json",
+  "renderSize": [
+    128,
+    128
+  ],
+  "footprintTiles": [
+    1,
+    1
+  ],
+  "anchorWorld": [
+    0,
+    0,
+    0
+  ],
+  "cars": [
+    {
+      "render": "middle"
+    },
+    {
+      "render": "front"
+    },
+    {
+      "render": "front",
+      "reversed": true
+    }
+  ],
+  "animations": {},
+  "preview": {
+    "car": "front",
+    "yaw": 4,
+    "modelScale": 1.6,
+    "aimZ": 10
+  },
+  "rampAllowlist": [
+    2,
+    9,
+    11,
+    15,
+    17
+  ]
+}
