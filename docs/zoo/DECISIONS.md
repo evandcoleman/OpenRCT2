@@ -2873,3 +2873,5 @@ recommended choice; D-2506 onward are the implementer's.
   late exhibit (the build uses up the cash and the otters fail "Not enough cash", a step error). The goal is unchanged and
   the gate stays 7/7. Alternative: more starting cash for Marshlight (re-tunes an expert scenario for a feature it does not
   need). Open: the exhibit step itself is covered only by the water-exhibit fixtures, not by a scenario run.
+
+- **D-3114 (2026-11-19): The animal window names the flying state.** `AnimalState::flying` gets `STR_ZOO_ANIMAL_STATE_FLYING` (7706, "Flying") in `ZooAnimalStateString`; the UI target failed `-Wswitch` without it. The library and test targets compiled because no switch there is exhaustive, so only a UI build found it. Alternative: reuse "Roaming" for flights (the window would hide that the bird is in the air).

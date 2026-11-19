@@ -4069,3 +4069,4 @@ STR_7702    :This animal needs a water exhibit: a pool with a glass viewing wall
 STR_7703    :This animal needs an aviary: an enclosure netted on every side
 STR_7704    :This animal needs an ordinary pen, not a water exhibit or an aviary
 STR_7705    :To have at least {COMMA32} species living in enclosures, one of them in an aviary, at the end of {MONTHYEAR_SENTENCE}
+STR_7706    :Flying
