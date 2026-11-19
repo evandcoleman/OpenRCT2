@@ -2955,3 +2955,59 @@ recommended choice; D-2506 onward are the implementer's.
   trace before the fix. A leg must also end on the tile it was sent to (a swimmer that stops short or turns back
   fails). `m21b_review.py` re-checks the trace offline and cuts native-pixel sheets (3x by
   replication). The tour joins `run_audit_tours.sh`. Alternative: stills only (they would not have caught either).
+- **D-3124 (2026-11-19): Scarlet macaw and laughing kookaburra art; the bird's feet are its anchor in every pose.**
+  Both birds share one rig and pose set (`models/bird_parts.py`), authored perched, upright, facing -x, feet on z = 0.
+  The feet are the point the sim moves: a perched bird's z is the perch top and a flier's z is its arc (D-3109), so a
+  fly frame keeps the tucked feet on the anchor and slides the body forward until its centre is over them, and landing
+  (fly to idle) does not shift the bird. Every land frame keeps its lowest point on the ground, so a perched macaw's
+  tail sweeps back rather than hanging below the perch (a hanging tail would pass through the ground on the floor).
+  Macaw: scarlet body and head, white face patch, pale upper and black lower bill, wings in scarlet, a yellow bar and
+  blue flight feathers, a long scarlet tail with a blue tip; `modelScale` 0.5 (juvenile 0.34, half-grown tail, bigger
+  head). Kookaburra: big cream head with a dark eye stripe and brown crown, a long heavy two-tone bill, cream breast,
+  dark brown wings with a sky-blue shoulder patch and a white flash in flight, a rufous tail barred black; 0.5
+  (juvenile 0.34). Both have walk 8 (a rolling hop-walk, feet down), idle 4, eat 6 (pecks) and fly 8 (a full wing
+  stroke, legs tucked); fly is locomotion for the frame-step check (3 px, as walk and swim). The sim has no separate
+  hop animation, so the plan's "hop" is the walk cycle. Alternatives: a sim-z at the body's centre (the landing z
+  would need a per-species offset), a hanging tail on perches only (a second idle set the sim cannot choose).
+- **D-3125 (2026-11-19): The aviary net is 112 units tall, see-through, and its door carries the net above the
+  lintel.** `zoo.wall.net` and `zoo.wall.net_door` get wall height 14 (112 z; they were fence height 3 in M21a,
+  D-3107). The sim keeps a flier's anchor at or below the ground plus `kAviaryCeilingRise` (96, D-3109); the tallest
+  fly frame rises 14 px above its anchor, so 112 keeps a bird at the top of its arc drawn inside the net, which the
+  guard checks against the constant read from `FlightPath.h`. The ceiling constant is unchanged (no sim change).
+  The net is a square mesh of 1-unit strands every 6 units (a strand rasterises 1-2 px, so 51-52 % of the panel's middle is strand: measured, under the 55 % cap), on a timber kickboard
+  between two dark posts, under a steel top cable with a strip of roof netting across it (the canopy the plan asked
+  to be baked in; the roof is not simulated). The door uses the gate's 36 images (leaf / lintel per swing step,
+  D-2418): the leaf is a steel-framed net panel at guest height (doorway 30 units), and the lintel image carries the
+  net on above the doorway to the same top, so the aviary's skyline has no notch. Walls have no zoom sprites; at zoom
+  1 and 2 the engine's point sampling thins the mesh, which still reads as a net in the captures. `verify_sprites`
+  widens its +/-100 px window to half a tall canvas (the net renders at 128x256). Alternatives: a glass-style
+  translucent net (`hasGlass`, tints everything behind it and reads as glass), a lower ceiling constant (a sim and
+  balance change for an art reason), a door the height of a gate with the net stopping at it (a gap in the roof
+  line).
+- **D-3126 (2026-11-19): Perch tops are exactly their object height over the tile centre.** The sim lands a bird at
+  the tile centre on the perch's clearance (D-3109: post 40, branch 24), so the models are authored at scale 1 with
+  the bar (post) and the bark (branch) topping out at exactly that z through the centre, in every rotation; nothing
+  near the centre stands higher (the branch's leafy twigs are at its ends). The branch is drawn pale on top over dark
+  uprights so it reads at native pixels (D-2008 tone groups). Alternatives: scaled models (the top would drift off the
+  sim z), a perch z offset in the object (a second number to keep in step).
+- **D-3127 (2026-11-19): A flier casts a ground shadow, drawn through the darken palette.** `make_shadow.py` appends a
+  flat 2:1 ellipse mask to every species with a `fly` gait (macaw 11x5 px, kookaburra 9x5) and records it as
+  `properties.shadowImage` (after the dung pile, before the zoom images, D-2010). The engine draws it only while the
+  bird is flying above the ground, at the ground z under the bird, through `paletteDarken1` (OpenRCT2's own
+  `palettes.dat`, so open mode has it): a translucent blot that ties the bird to the ground it is over, which is how
+  a player reads its height. The shadow is the body's size, not the wingspan, so it never reads as a second bird.
+  Alternatives: an opaque stippled sprite (hides the path and the grass it falls on), a shadow at every height
+  including perched (a blot on the perch top).
+- **D-3128 (2026-11-19): Aviary art guards.** `aviary_guards.py` / `test_aviary_guards.py`, on the committed PNGs and
+  truth: every fly frame of both birds and ages reads (height >= 4 px, area >= 12 px, two tone groups >= 12 %, luma
+  span >= 64); the macaw and the kookaburra are distinct (art_guards' rule) in every animation, frame, view and age; a
+  fly frame's geometry has its lowest point on the anchor (|zMin| <= 0.6), its bottom row is where that geometry
+  projects (1 px), its body centre is within 4 px of the anchor column and of the idle pose's (no shift on landing);
+  each perch is drawn at the projected landing point in every rotation and rises above it only by its top face (3 px);
+  the net and door are 112 + 16 px tall, the door's top meets the panel's (1 px), the net covers 20-55 % of the panel,
+  and `kAviaryCeilingRise` plus the tallest fly frame fits under the net top. Each guard refuses a synthetic bad case
+  (one colour, a speck, a twin, a flier shifted off its geometry or hanging below its anchor, a landing that jumps, a
+  sunk, floating or too-short perch, a spike over the perch top, a fence-height net, a solid net, a notched door), and
+  the whole file was red on the M21a placeholders (`871ae2ddb9`, 19 tests, 363 errors). The macaw's scarlet and the
+  kookaburra's sky-blue are species accents, so the two birds stay out of `test_base_gfx`'s world-ramp coherence set
+  (which the ground is held to).
