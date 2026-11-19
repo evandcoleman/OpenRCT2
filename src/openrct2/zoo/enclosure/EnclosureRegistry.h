@@ -44,6 +44,10 @@ namespace OpenRCT2::Zoo
         std::vector<ViewEdge> gates;
         // M9 (D-1910): the player's breeding switch. Follows the id like the stats; saved from schema 7.
         bool breedingAllowed{ true };
+        // M21 (D-3102): what its boundary makes it, and the footpaths inside an aviary. Derived on every recompute, not
+        // saved.
+        ExhibitKind kind{ ExhibitKind::pen };
+        std::vector<TileCoordsXYZ> interiorPaths{};
 
         bool operator==(const Enclosure&) const = default;
     };

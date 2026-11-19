@@ -43,10 +43,11 @@ namespace OpenRCT2::ZooTest
 
         // Like WallPlaceAction at ground level: on a raised edge the wall starts at the edge top.
         FakeEnclosureMapView& wall(
-            const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0, uint8_t strength = 1, bool isDoor = false)
+            const TileCoordsXY& tile, Direction edge, int32_t baseOffset = 0, uint8_t strength = 1, bool isDoor = false,
+            Zoo::BarrierClass barrierClass = Zoo::BarrierClass::fence)
         {
             const auto base = edgeTopZ(tile, edge) + baseOffset;
-            _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight, strength, isDoor });
+            _walls[key(tile)].push_back({ edge, base, base + kFakeFenceHeight, strength, isDoor, barrierClass });
             return *this;
         }
 
@@ -63,17 +64,19 @@ namespace OpenRCT2::ZooTest
         }
 
         // Walls on the outer edges of the inclusive rectangle [lo, hi], stored on the inside tiles.
-        FakeEnclosureMapView& fenceRect(const TileCoordsXY& lo, const TileCoordsXY& hi, uint8_t strength = 1)
+        FakeEnclosureMapView& fenceRect(
+            const TileCoordsXY& lo, const TileCoordsXY& hi, uint8_t strength = 1,
+            Zoo::BarrierClass barrierClass = Zoo::BarrierClass::fence)
         {
             for (int32_t y = lo.y; y <= hi.y; y++)
             {
-                wall({ lo.x, y }, kWest, 0, strength);
-                wall({ hi.x, y }, kEast, 0, strength);
+                wall({ lo.x, y }, kWest, 0, strength, false, barrierClass);
+                wall({ hi.x, y }, kEast, 0, strength, false, barrierClass);
             }
             for (int32_t x = lo.x; x <= hi.x; x++)
             {
-                wall({ x, lo.y }, kSouth, 0, strength);
-                wall({ x, hi.y }, kNorth, 0, strength);
+                wall({ x, lo.y }, kSouth, 0, strength, false, barrierClass);
+                wall({ x, hi.y }, kNorth, 0, strength, false, barrierClass);
             }
             return *this;
         }

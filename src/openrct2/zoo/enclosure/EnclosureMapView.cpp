@@ -191,7 +191,8 @@ namespace OpenRCT2::Zoo
                 continue;
             const auto* entry = wall->getEntry();
             const bool isDoor = entry != nullptr && entry->flags.has(WallSceneryFlag::isDoor);
-            result.push_back({ wall->getDirection(), wall->getBaseZ(), wall->getClearanceZ(), strength, isDoor });
+            const auto barrierClass = entry != nullptr ? entry->zooBarrier : BarrierClass::fence;
+            result.push_back({ wall->getDirection(), wall->getBaseZ(), wall->getClearanceZ(), strength, isDoor, barrierClass });
         }
         return result;
     }

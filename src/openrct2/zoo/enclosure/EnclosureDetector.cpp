@@ -68,14 +68,14 @@ namespace OpenRCT2::Zoo
         }
 
         // Why a tile cannot be part of an enclosure, or `enclosed` if it can.
-        RegionReason TileReason(const IEnclosureMapView& view, const TileCoordsXY& tile)
+        RegionReason TileReason(const IEnclosureMapView& view, const TileCoordsXY& tile, bool allowPaths = false)
         {
             if (!view.isValid(tile))
                 return RegionReason::leak;
             if (!view.isInPark(tile))
                 return RegionReason::outsidePark;
             const auto contents = view.contents(tile);
-            if (contents.lowestPathZ.has_value())
+            if (contents.lowestPathZ.has_value() && !allowPaths)
                 return RegionReason::pathInside;
             if (contents.hasTrack)
                 return RegionReason::trackInside;
@@ -84,9 +84,50 @@ namespace OpenRCT2::Zoo
             return RegionReason::enclosed;
         }
 
+        // The class of every perimeter edge: each region tile's side whose neighbour is outside the region, reduced over
+        // the barrier walls standing on it (either tile's side) in the ground band. Tile order, then direction.
+        std::vector<BarrierClass> PerimeterClasses(
+            const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region, const DetectorOptions& options)
+        {
+            const auto required = std::max(options.minBarrierStrength, kMinAnimalBarrierStrength);
+            std::vector<BarrierClass> perimeter;
+            for (const auto& tile : region)
+            {
+                for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+                {
+                    const auto outside = Neighbour(tile, d);
+                    if (region.contains(outside))
+                        continue;
+                    const auto band = BandOf(view, tile, d, options.animalClearance);
+                    std::vector<BarrierClass> classes;
+                    const auto gather = [&](const TileCoordsXY& at, Direction edge) {
+                        for (const auto& wall : view.barriers(at))
+                            if (wall.strength >= required && WallOverlapsBand(wall, edge, band.low, band.high))
+                                classes.push_back(wall.barrierClass);
+                    };
+                    gather(tile, d);
+                    if (view.isValid(outside))
+                        gather(outside, DirectionReverse(d));
+                    perimeter.push_back(EdgeClass(classes));
+                }
+            }
+            return perimeter;
+        }
+
+        std::vector<TileCoordsXYZ> CollectInteriorPaths(const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region)
+        {
+            std::vector<TileCoordsXYZ> paths;
+            for (const auto& tile : region)
+                if (const auto z = view.contents(tile).lowestPathZ; z.has_value())
+                    paths.push_back({ tile, *z / kCoordsZStep });
+            return paths;
+        }
+
         RegionResult NotEnclosed(RegionReason reason)
         {
-            return { false, reason, {}, {}, {} };
+            RegionResult result;
+            result.reason = reason;
+            return result;
         }
 
         // Every wall on the edge between `from` and its neighbour that stands in the band is a door,
@@ -183,11 +224,29 @@ namespace OpenRCT2::Zoo
         return false;
     }
 
+    namespace
+    {
+        RegionResult Flood(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths);
+    }
+
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
+    {
+        auto result = Flood(view, seed, options, false);
+        // A path inside is fine in one case only (D-3108): the region turns out to be an aviary. Every other outcome is
+        // the answer the pen detector always gave, byte for byte.
+        if (result.reason != RegionReason::pathInside || !options.allowGuestPaths || !options.requireEmptyTiles)
+            return result;
+        auto withPaths = Flood(view, seed, options, true);
+        return withPaths.enclosed && withPaths.kind == ExhibitKind::aviary ? withPaths : result;
+    }
+
+    namespace
+    {
+    RegionResult Flood(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths)
     {
         const auto reasonAt = [&](const TileCoordsXY& tile) {
             if (options.requireEmptyTiles)
-                return TileReason(view, tile);
+                return TileReason(view, tile, allowPaths);
             return view.isValid(tile) ? RegionReason::enclosed : RegionReason::leak;
         };
         if (auto reason = reasonAt(seed); reason != RegionReason::enclosed)
@@ -216,6 +275,9 @@ namespace OpenRCT2::Zoo
         }
 
         RegionResult result;
+        result.kind = ClassifyKind(PerimeterClasses(view, region, options));
+        if (allowPaths)
+            result.interiorPaths = CollectInteriorPaths(view, region);
         result.enclosed = true;
         result.reason = RegionReason::enclosed;
         result.tiles.assign(region.begin(), region.end());
@@ -223,4 +285,5 @@ namespace OpenRCT2::Zoo
         result.gates = CollectGates(view, result.viewEdges);
         return result;
     }
+    } // namespace
 } // namespace OpenRCT2::Zoo

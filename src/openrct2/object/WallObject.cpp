@@ -50,6 +50,24 @@ namespace OpenRCT2
             return static_cast<uint8_t>(std::clamp<int64_t>(value, 0, kMaxBarrierStrength));
         }
 
+        // Zoo fork (M21, D-3101): properties.zooBarrier, "fence" (the default), "glass" or "net". Anything else is an error:
+        // a typo must not turn a net into a fence unseen.
+        std::optional<Zoo::BarrierClass> ReadZooBarrier(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto it = properties.find("zooBarrier");
+            if (it == properties.end())
+                return Zoo::BarrierClass::fence;
+            const auto name = it->is_string() ? it->get<std::string>() : std::string{};
+            if (name == "fence")
+                return Zoo::BarrierClass::fence;
+            if (name == "glass")
+                return Zoo::BarrierClass::glass;
+            if (name == "net")
+                return Zoo::BarrierClass::net;
+            context->LogError(ObjectError::invalidProperty, "zooBarrier must be \"fence\", \"glass\" or \"net\".");
+            return std::nullopt;
+        }
+
         // Zoo fork (M10, D-2009): properties.colourSettings.defaultPrimary, a colour name, is the primary colour the
         // wall starts in. Absent gives none (the builder then places black, the scenery tool keeps its colour); an
         // unknown name gives none with a warning.
@@ -84,6 +102,7 @@ namespace OpenRCT2
         stream->Seek(1, STREAM_SEEK_CURRENT);
         _legacyType.scrolling_mode = stream->ReadValue<uint8_t>();
         _legacyType.barrierStrength = DefaultBarrierStrength(_legacyType.flags);
+        _legacyType.zooBarrier = Zoo::BarrierClass::fence;
         _legacyType.defaultPrimaryColour = std::nullopt;
 
         GetStringTable().Read(context, stream, ObjectStringID::name);
@@ -203,6 +222,7 @@ namespace OpenRCT2
             }
 
             _legacyType.barrierStrength = ReadBarrierStrength(context, properties, _legacyType.flags);
+            _legacyType.zooBarrier = ReadZooBarrier(context, properties).value_or(Zoo::BarrierClass::fence);
             _legacyType.defaultPrimaryColour = ReadDefaultPrimaryColour(context, properties);
 
             // Door sound

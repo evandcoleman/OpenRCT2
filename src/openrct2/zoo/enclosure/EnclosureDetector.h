@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "ExhibitKind.h"
 #include "IEnclosureMapView.h"
 
 #include <cstddef>
@@ -34,6 +35,10 @@ namespace OpenRCT2::Zoo
         // false: only walls bound the region (a keeper's fence ring, D-1414). Paths, track, entrances,
         // unowned land and size do not end it; only reaching the map edge (a leak) does.
         bool requireEmptyTiles = true;
+        // M21: footpaths may run inside the region (a walk-through aviary, D-3108). They are kept only when every
+        // boundary edge is net; for any other kind the region is still pathInside, so pens are unchanged. Only a
+        // region that needs empty tiles cares (a keeper's ring ignores paths anyway).
+        bool allowGuestPaths = true;
     };
 
     enum class RegionReason : uint8_t
@@ -68,6 +73,10 @@ namespace OpenRCT2::Zoo
         // View edges whose walls are all doors, with the path within kGateMaxStep of the ground
         // inside: where keepers go in (D-1407). Same order as viewEdges.
         std::vector<ViewEdge> gates;
+        // M21 (D-3102): what sort of exhibit the boundary makes it. Derived with the region, never saved.
+        ExhibitKind kind{ ExhibitKind::pen };
+        // Footpaths inside an aviary (DetectorOptions::allowGuestPaths), sorted (y, x, z); empty otherwise.
+        std::vector<TileCoordsXYZ> interiorPaths{};
 
         bool operator==(const RegionResult&) const = default;
     };

@@ -99,7 +99,8 @@ namespace OpenRCT2::Zoo
         {
             auto feedPoint = ChooseFeedPoint(detected.tiles, detected.viewEdges);
             return { id,       std::move(detected.tiles), std::move(detected.viewEdges), feedPoint,
-                     foodStock, stats,                     std::move(detected.gates), breedingAllowed };
+                     foodStock, stats,                     std::move(detected.gates), breedingAllowed,
+                     detected.kind, std::move(detected.interiorPaths) };
         }
 
         void CarryOverAbsorbedFood(

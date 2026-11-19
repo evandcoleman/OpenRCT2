@@ -14,6 +14,7 @@
 #include "../core/Money.hpp"
 #include "../drawing/Colour.h"
 #include "../localisation/StringIdType.h"
+#include "../zoo/enclosure/BarrierClass.h"
 #include "ObjectTypes.h"
 
 #include <optional>
@@ -64,5 +65,8 @@ namespace OpenRCT2
         // Zoo fork (M10, D-2009, D-2015): the primary colour a wall starts in (the park builder places it so, the scenery
         // tool presets it), from properties.colourSettings.defaultPrimary; nullopt when absent, as for every upstream wall.
         std::optional<Drawing::Colour> defaultPrimaryColour;
+        // Zoo fork (M21, D-3101): what the wall is made of for exhibits, from properties.zooBarrier ("fence", "glass" or
+        // "net"). Every upstream wall is a fence.
+        Zoo::BarrierClass zooBarrier{ Zoo::BarrierClass::fence };
     };
 } // namespace OpenRCT2

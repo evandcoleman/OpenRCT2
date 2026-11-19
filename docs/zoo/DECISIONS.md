@@ -2772,3 +2772,23 @@ recommended choice; D-2506 onward are the implementer's.
   preset colour; (4) Slatefall, Fernley and Marshlight keep the rct2 services, so open mode has no food there yet
   (D-3005 follow-up); (5) `test_stall_guards` reads the committed sign-truth masks, which a re-render without a
   re-export would leave stale (it fails loudly).
+- **D-3101 (2026-11-19): M21a is simulation and content; the art is M21b and M21c.** The approved plan split M21 into a
+  framework slice (a), a water slice (b) and an aviary slice (c), each with its own art. The M21a dispatch cut along a
+  different line: everything except final art goes in M21a (kinds, depth scoring, the four species' data, swim and fly
+  movement, net-gap escape, aviary paths and doors, research, Marshlight and Harebell, the scripted fixtures), with clearly
+  marked placeholder sprites; M21b is the water art (glass wall, shade rock, otter and penguin) and M21c the aviary art (net,
+  net door, perches, macaw and kookaburra). The plan's step order and decisions stand; only which slice carries what moved.
+  The dispatch wins over the plan's slice labels.
+- **D-3102 (2026-11-19): A wall says what it is made of, and the boundary decides the exhibit kind.** `properties.zooBarrier`
+  (`fence` by default, `glass`, `net`; anything else fails the load, unlike `barrierStrength`, because a typo that turned a net
+  into a fence would be invisible) is read into `WallSceneryEntry::zooBarrier` and surfaced as `BarrierWall::barrierClass`.
+  On one edge net beats glass beats fence, so a low fence under a net panel stays a net edge. `ClassifyKind` over the region's
+  perimeter: every edge net is an `aviary`; any glass and no net is `water` (fences may close the back); anything else is a
+  `pen`, so net mixed with fence or glass is a pen (for birds that is a gap). Doors take their wall's class. The kind is
+  derived with the region (`RegionResult::kind`, `Enclosure::kind`) and never saved. Alternatives: a kind stored per
+  enclosure (needs a save change and goes stale), a kind per wall object id (no data-driven barriers).
+- **D-3103 (2026-11-19): Guest paths inside a region are decided by a second flood, so pens answer exactly as before.**
+  `DetectorOptions::allowGuestPaths` (default on) only matters when the first, unchanged flood returns `pathInside`: the flood
+  is rerun letting paths through, and its answer replaces the first only if the region is an aviary. Every other outcome, the
+  reason code included, is the pen detector's old answer. Alternative: one flood with paths allowed and a post-check, which
+  changes the reason a huge open field reports (tooLarge before pathInside) and so a player-visible message.
