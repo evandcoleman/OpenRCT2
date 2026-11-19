@@ -1,0 +1,39 @@
+{
+  "id": "zoo.scenery_group.exhibits",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_group",
+  "properties": {
+    "priority": 4,
+    "entries": [
+      "zoo.scenery_small.perch_branch",
+      "zoo.scenery_small.perch_post",
+      "zoo.scenery_small.shade_rock",
+      "zoo.wall.glass",
+      "zoo.wall.net",
+      "zoo.wall.net_door"
+    ]
+  },
+  "images": [
+    {
+      "path": "images/tab.png",
+      "x": 2,
+      "y": 4
+    },
+    {
+      "path": "images/tab.png",
+      "x": 2,
+      "y": 4
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Exhibits"
+    }
+  }
+}

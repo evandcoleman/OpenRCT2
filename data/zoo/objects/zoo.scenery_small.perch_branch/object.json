@@ -1,0 +1,53 @@
+{
+  "id": "zoo.scenery_small.perch_branch",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "placeholderArt": true,
+  "tags": [
+    "perch",
+    "enrichment"
+  ],
+  "properties": {
+    "price": 25,
+    "removalPrice": 10,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 24,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true,
+    "previewScale": 2
+  },
+  "images": [
+    {
+      "path": "images/perch_branch_00.png",
+      "x": -9,
+      "y": -7
+    },
+    {
+      "path": "images/perch_branch_01.png",
+      "x": -9,
+      "y": -7
+    },
+    {
+      "path": "images/perch_branch_02.png",
+      "x": -9,
+      "y": -7
+    },
+    {
+      "path": "images/perch_branch_03.png",
+      "x": -9,
+      "y": -7
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Perch Branch"
+    }
+  }
+}

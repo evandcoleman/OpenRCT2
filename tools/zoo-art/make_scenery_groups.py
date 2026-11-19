@@ -49,6 +49,12 @@ GROUPS = (
     Group("zoo.scenery_group.care", "Care & Enrichment", 3,
           ("zoo.scenery_small.enrichment_log", "zoo.scenery_small.water_trough"),
           (Piece("zoo.scenery_small.enrichment_log", 0, 0), Piece("zoo.scenery_small.water_trough", 9, 5))),
+    # M21 (D-3101): the exhibit pieces, researched together (Habitats).
+    Group("zoo.scenery_group.exhibits", "Exhibits", 4,
+          ("zoo.scenery_small.perch_branch", "zoo.scenery_small.perch_post", "zoo.scenery_small.shade_rock",
+           "zoo.wall.glass", "zoo.wall.net", "zoo.wall.net_door"),
+          (Piece("zoo.wall.glass", 0, 0, crop=True), Piece("zoo.scenery_small.perch_branch", 9, 3),
+           Piece("zoo.scenery_small.shade_rock", 0, 8))),
 )
 
 

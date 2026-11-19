@@ -2811,3 +2811,10 @@ recommended choice; D-2506 onward are the implementer's.
   away); other species keep the old water term. Shade is foliage or a `shade`-tagged item (`shadeTiles`); a species with
   `shadeShare` scores its foliage part from shade tiles against the larger of the two wants. `groupSize` caps the social
   target by `GroupScore`: 255 x own / min below the minimum, 255 x max / own above the maximum.
+- **D-3107 (2026-11-19): M21a ships placeholder objects; capybara and flamingo stay pen-only.** `make_m21_placeholders.py`
+  generates the glass, net and net-door walls, the perch and shade-rock scenery, and the four species from tinted donor
+  sprites with a magenta corner mark and `"placeholderArt": true` in the JSON; there are no juvenile, swim or fly frames
+  (D-3104 falls back to walk). The walls keep fence height (tall net art is M21c). Capybara and flamingo do not take
+  `["pen","water"]` as the plan proposed: a non-swimmer cannot drink from a deep pool without shore drink points, which is
+  M21b work, so accepting water exhibits would let them thirst beside water they cannot reach. Alternative: accept the
+  kind now and let them drink from the edge tile; rejected as a behaviour change the captures could not yet show.

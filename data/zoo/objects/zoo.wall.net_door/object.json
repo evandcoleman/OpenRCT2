@@ -1,0 +1,209 @@
+{
+  "id": "zoo.wall.net_door",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "placeholderArt": true,
+  "properties": {
+    "price": 60,
+    "height": 2,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "isDoor": true,
+    "barrierStrength": 2,
+    "zooBarrier": "net"
+  },
+  "images": [
+    {
+      "path": "images/net_door_00.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_01.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_02.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_03.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_04.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_05.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_06.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_07.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_08.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_09.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_10.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_11.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_12.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_13.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_14.png",
+      "x": -9,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_15.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_16.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_17.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_18.png",
+      "x": -25,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_19.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_20.png",
+      "x": -33,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_21.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_22.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_23.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_24.png",
+      "x": -36,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_25.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_26.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_27.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_28.png",
+      "x": -36,
+      "y": -17
+    },
+    {
+      "path": "images/net_door_29.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_30.png",
+      "x": -2,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_31.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/net_door_32.png",
+      "x": -31,
+      "y": -25
+    },
+    {
+      "path": "images/net_door_33.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/net_door_34.png",
+      "x": -2,
+      "y": -24
+    },
+    {
+      "path": "images/net_door_35.png",
+      "x": -2,
+      "y": -14
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Aviary Door"
+    }
+  }
+}

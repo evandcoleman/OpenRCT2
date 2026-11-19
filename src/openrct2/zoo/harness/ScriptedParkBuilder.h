@@ -116,6 +116,13 @@ namespace OpenRCT2::Zoo
         // A pond on one tile: the land drops one step (LandSetHeightAction, which clears walls on the tile) and
         // water fills it to the old surface (WaterSetHeightAction), level with the ground around it.
         ScriptedParkBuilder& pond(const TileCoordsXY& tile);
+        // The same, `depthSteps` land steps deep (M21): two or more is deep water a swimmer can use, one is the pond above.
+        ScriptedParkBuilder& pool(const TileCoordsXY& tile, uint8_t depthSteps);
+        // Walls around the rectangle like fenceRect, with `glassObject` on the side facing `glassSide` (M21): a water
+        // exhibit's viewing pane. `fenceObject` closes the other three sides.
+        ScriptedParkBuilder& exhibitRect(
+            const TileCoordsXY& from, const TileCoordsXY& to, std::string_view fenceObject, std::string_view glassObject,
+            Direction glassSide);
         // Walls around the outside edges of the inclusive tile rectangle [from, to].
         ScriptedParkBuilder& fenceRect(
             const TileCoordsXY& from, const TileCoordsXY& to, std::string_view wallObject = kDefaultFenceObject);

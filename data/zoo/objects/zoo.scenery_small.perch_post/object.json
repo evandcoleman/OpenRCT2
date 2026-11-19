@@ -1,0 +1,53 @@
+{
+  "id": "zoo.scenery_small.perch_post",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "placeholderArt": true,
+  "tags": [
+    "perch",
+    "enrichment"
+  ],
+  "properties": {
+    "price": 25,
+    "removalPrice": 10,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 40,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true,
+    "previewScale": 2
+  },
+  "images": [
+    {
+      "path": "images/perch_post_00.png",
+      "x": -9,
+      "y": -7
+    },
+    {
+      "path": "images/perch_post_01.png",
+      "x": -9,
+      "y": -7
+    },
+    {
+      "path": "images/perch_post_02.png",
+      "x": -9,
+      "y": -7
+    },
+    {
+      "path": "images/perch_post_03.png",
+      "x": -9,
+      "y": -7
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Perch Post"
+    }
+  }
+}

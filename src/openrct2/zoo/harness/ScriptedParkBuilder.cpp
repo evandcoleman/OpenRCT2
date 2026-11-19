@@ -463,15 +463,20 @@ namespace OpenRCT2::Zoo
 
     ScriptedParkBuilder& ScriptedParkBuilder::pond(const TileCoordsXY& tile)
     {
+        return pool(tile, 1);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::pool(const TileCoordsXY& tile, uint8_t depthSteps)
+    {
         if (!canContinue())
             return *this;
         const auto z = surfaceZ(tile);
         if (!canContinue())
             return *this;
-        // Dug one land step into the ground and filled to the old surface, so the water lies level with the pen
+        // Dug land steps into the ground and filled to the old surface, so the water lies level with the pen
         // around it instead of standing a step above it (M17). Lowering the land removes any wall on the tile.
-        constexpr int32_t kPondDepth = 2 * kCoordsZStep; // one land step
-        const auto bedHeight = static_cast<uint8_t>((z - kPondDepth) / kCoordsZStep);
+        constexpr int32_t kLandStepZ = 2 * kCoordsZStep;
+        const auto bedHeight = static_cast<uint8_t>((z - depthSteps * kLandStepZ) / kCoordsZStep);
         execute(GameActions::LandSetHeightAction(tile.toCoordsXY(), bedHeight, 0), "pond bed at " + TileName(tile));
         if (!canContinue())
             return *this;
@@ -495,6 +500,27 @@ namespace OpenRCT2::Zoo
         {
             fence({ x, lo.y }, 3, wallObject);
             fence({ x, hi.y }, 1, wallObject);
+        }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::exhibitRect(
+        const TileCoordsXY& from, const TileCoordsXY& to, std::string_view fenceObject, std::string_view glassObject,
+        Direction glassSide)
+    {
+        const TileCoordsXY lo{ std::min(from.x, to.x), std::min(from.y, to.y) };
+        const TileCoordsXY hi{ std::max(from.x, to.x), std::max(from.y, to.y) };
+        const auto wallFor = [&](Direction edge) { return edge == glassSide ? glassObject : fenceObject; };
+        // Direction: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
+        for (int32_t y = lo.y; y <= hi.y; y++)
+        {
+            fence({ lo.x, y }, 0, wallFor(0));
+            fence({ hi.x, y }, 2, wallFor(2));
+        }
+        for (int32_t x = lo.x; x <= hi.x; x++)
+        {
+            fence({ x, lo.y }, 3, wallFor(3));
+            fence({ x, hi.y }, 1, wallFor(1));
         }
         return *this;
     }

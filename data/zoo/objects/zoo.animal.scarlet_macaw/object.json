@@ -1,0 +1,123 @@
+{
+  "id": "zoo.animal.scarlet_macaw",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "placeholderArt": true,
+  "properties": {
+    "appeal": 75,
+    "price": 6500,
+    "gaits": {
+      "amble": 0.1,
+      "walk": 0.22,
+      "run": 0.4,
+      "fly": 2.2
+    },
+    "walkStride": 1.0,
+    "standingHeight": 16,
+    "foodDecayPer128Ticks": 1,
+    "mealSize": 48,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 160,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 4,
+    "enrichmentWanted": 2,
+    "feedCostPerRation": 22,
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.4,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 1,
+      "compatibilityGroups": [
+        "bird",
+        "rainforest"
+      ],
+      "exhibitKinds": [
+        "aviary"
+      ]
+    },
+    "footprint": [
+      1,
+      1
+    ],
+    "lifecycle": {
+      "maturityDays": 100,
+      "lifespanDays": 700,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        2
+      ],
+      "breedingIntervalDays": 90,
+      "conceptionChance": 24,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {
+      "walk": {
+        "offset": 0,
+        "frameOffsets": [
+          0
+        ]
+      },
+      "idle": {
+        "offset": 0,
+        "frameOffsets": [
+          0
+        ]
+      },
+      "eat": {
+        "offset": 0,
+        "frameOffsets": [
+          0
+        ]
+      }
+    }
+  },
+  "images": [
+    {
+      "path": "images/scarlet_macaw_00.png",
+      "x": -5,
+      "y": -12
+    },
+    {
+      "path": "images/scarlet_macaw_01.png",
+      "x": -4,
+      "y": -9
+    },
+    {
+      "path": "images/scarlet_macaw_02.png",
+      "x": -4,
+      "y": -9
+    },
+    {
+      "path": "images/scarlet_macaw_03.png",
+      "x": -4,
+      "y": -12
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Scarlet macaw"
+    },
+    "plural": {
+      "en-GB": "macaws"
+    },
+    "description": {
+      "en-GB": "A loud, bright parrot that flies between perches and needs an aviary."
+    }
+  }
+}
