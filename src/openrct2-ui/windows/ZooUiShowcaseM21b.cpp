@@ -173,6 +173,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
             std::array<EntityId, kExhibits.size()> _swimmer{ EntityId::GetNull(), EntityId::GetNull() };
             std::array<uint32_t, kExhibits.size()> _frames{};
             std::array<uint32_t, kExhibits.size()> _swimTicks{};
+            TileCoordsXY _legTarget{};
             std::optional<json_t> _last;
             uint32_t _legTicks{};
 
@@ -279,6 +280,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 a->subState = 0;
                 a->stateTimer = 0;
                 a->destination = to.toCoordsXY().toTileCentre();
+                _legTarget = to;
                 // The pose a roam starts in (the sim's own roam sets walk); settleLocomotion turns it to swim in the deep.
                 a->anim = Zoo::AnimalAnimation::walk;
                 a->frame = 0;
@@ -317,7 +319,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         stage(std::string(kExhibits[i].who) + " paused mid-pool for the rotation stills");
                         return true;
                     }
-                    return !toMiddle && a->state != Zoo::AnimalState::roaming;
+                    if (toMiddle || a->state == Zoo::AnimalState::roaming)
+                        return false;
+                    // The leg must end where it was sent: a swimmer that stops short or turns back fails.
+                    if (tile != _legTarget)
+                        violation("trace", std::string(kExhibits[i].who) + " stopped at (" + std::to_string(tile.x) + ","
+                            + std::to_string(tile.y) + "), not (" + std::to_string(_legTarget.x) + "," + std::to_string(_legTarget.y) + ")");
+                    return true;
                 };
             }
 
