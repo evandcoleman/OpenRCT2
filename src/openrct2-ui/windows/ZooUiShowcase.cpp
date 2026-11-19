@@ -36,6 +36,7 @@
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/interface/Screenshot.h>
+#include <openrct2/interface/Widget.h>
 #include <openrct2/interface/Viewport.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
@@ -327,12 +328,47 @@ namespace OpenRCT2::Ui::Windows
                 return Showcase::CreateM15Tour(outDir);
             if (tour != nullptr && std::string_view(tour) == "m17")
                 return Showcase::CreateM17Tour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "m18")
+                return Showcase::CreateM18Tour(outDir);
             return std::make_unique<M2Tour>(outDir);
         }
     } // namespace
 
     namespace Showcase
     {
+        std::optional<std::string> TabsProblem(const WindowBase& w)
+        {
+            // A tab drawn narrower than this is a squashed one (a full tab is 31 wide).
+            constexpr int32_t kMinTabWidth = 20;
+            // A disabled tab is not drawn (WindowAlignTabs parks it at x 0), so only enabled ones count.
+            std::vector<const Widget*> tabs;
+            for (WidgetIndex i = 0; i < static_cast<WidgetIndex>(w.widgets.size()); i++)
+            {
+                const auto& widget = w.widgets[i];
+                if (widget.type == WidgetType::tab && widget.isVisible() && !widgetIsDisabled(w, i))
+                    tabs.push_back(&widget);
+            }
+            for (size_t i = 0; i < tabs.size(); i++)
+            {
+                if (tabs[i]->width() < kMinTabWidth)
+                    return "tab " + std::to_string(i) + " is " + std::to_string(tabs[i]->width()) + " wide";
+                for (size_t j = i + 1; j < tabs.size(); j++)
+                {
+                    if (tabs[i]->left <= tabs[j]->right && tabs[j]->left <= tabs[i]->right)
+                        return "tabs " + std::to_string(i) + " and " + std::to_string(j) + " overlap at x "
+                            + std::to_string(tabs[j]->left);
+                }
+            }
+            return std::nullopt;
+        }
+
+        void LogWindowRect(const WindowBase& w, const std::string& what)
+        {
+            char rect[96];
+            std::snprintf(rect, sizeof(rect), "%dx%d+%d+%d", w.width, w.height, w.windowPos.x, w.windowPos.y);
+            Log("window " + std::string(rect) + " showing " + what);
+        }
+
         std::optional<ScreenCoordsXY> WorldToScreen(const CoordsXYZ& world)
         {
             auto* main = WindowGetMain();

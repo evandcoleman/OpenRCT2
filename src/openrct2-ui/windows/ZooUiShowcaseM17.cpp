@@ -58,8 +58,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kViewSettleTicks = 40;
         constexpr std::string_view kZebraObject = "zoo.animal.zebra";
         constexpr std::array<int32_t, 3> kSceneryScrollOffsets = { 0, 32, 33 };
-        // A tab drawn narrower than this is a squashed one (a full tab is 31 wide).
-        constexpr int32_t kMinTabWidth = 20;
 
         struct ZooGroup
         {
@@ -79,37 +77,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
             std::_Exit(2);
         }
 
-        // Every visible tab is full width and none overlaps another (the M17 playtest saw the build window draw two
-        // tab icons on one spot).
         void CheckTabs(const WindowBase& w, const std::string& what)
         {
-            // A disabled tab is not drawn (WindowAlignTabs parks it at x 0), so only enabled ones count.
-            std::vector<const Widget*> tabs;
-            for (WidgetIndex i = 0; i < static_cast<WidgetIndex>(w.widgets.size()); i++)
-            {
-                const auto& widget = w.widgets[i];
-                if (widget.type == WidgetType::tab && widget.isVisible() && !widgetIsDisabled(w, i))
-                    tabs.push_back(&widget);
-            }
-            for (size_t i = 0; i < tabs.size(); i++)
-            {
-                if (tabs[i]->width() < kMinTabWidth)
-                    Violation(what + ": tab " + std::to_string(i) + " is " + std::to_string(tabs[i]->width()) + " wide");
-                for (size_t j = i + 1; j < tabs.size(); j++)
-                {
-                    if (tabs[i]->left <= tabs[j]->right && tabs[j]->left <= tabs[i]->right)
-                        Violation(
-                            what + ": tabs " + std::to_string(i) + " and " + std::to_string(j) + " overlap at x "
-                            + std::to_string(tabs[j]->left));
-                }
-            }
-        }
-
-        void LogRect(const WindowBase& w, const std::string& what)
-        {
-            char rect[96];
-            std::snprintf(rect, sizeof(rect), "%dx%d+%d+%d", w.width, w.height, w.windowPos.x, w.windowPos.y);
-            Log("window " + std::string(rect) + " showing " + what);
+            if (const auto problem = TabsProblem(w))
+                Violation(what + ": " + *problem);
         }
 
         class M17Tour final : public ITour
@@ -156,7 +127,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (w == nullptr)
                     Violation(name + ": the window closed");
                 CheckTabs(*w, name);
-                LogRect(*w, name);
+                LogWindowRect(*w, name);
                 SaveScreenshot(_outDir, name);
                 settle();
             }

@@ -21,6 +21,11 @@
 #include <string>
 #include <vector>
 
+namespace OpenRCT2
+{
+    struct WindowBase;
+}
+
 namespace OpenRCT2::Ui::Windows::Showcase
 {
     // One scripted UI tour (ZooUiShowcase.cpp). The driver window calls tick() from its update; a tour lives for the
@@ -109,6 +114,11 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::optional<ScreenCoordsXY> WorldToScreen(const CoordsXYZ& world);
     // Saves the current frame as `outDir/name`; logs the result.
     void SaveScreenshot(const std::filesystem::path& outDir, const std::string& name);
+    // Invariant (M17, D-2714): every visible, enabled tab of `w` is a full tab and no two overlap. The first problem,
+    // or nullopt.
+    std::optional<std::string> TabsProblem(const WindowBase& w);
+    // Logs `w`'s rectangle (WxH+X+Y) for cropping, with what it shows.
+    void LogWindowRect(const WindowBase& w, const std::string& what);
 
     // ZOO_UI_SHOWCASE_TOUR=m8 (PLAN M8 step 10): the rides-off and legacy-off walk.
     std::unique_ptr<ITour> CreateM8Tour(std::filesystem::path outDir);
@@ -130,4 +140,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM15Tour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=m17 (M17 playtest fixes): the build, staff and scenery windows' tabs and a guest watching a pen.
     std::unique_ptr<ITour> CreateM17Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m18 (M18 step 11): the zoo's new-ride tabs, the research windows, then a monorail crossing a
+    // zebra pen, frame by frame.
+    std::unique_ptr<ITour> CreateM18Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase
