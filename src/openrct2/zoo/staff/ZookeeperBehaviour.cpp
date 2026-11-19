@@ -31,16 +31,6 @@ namespace OpenRCT2::Zoo
 {
     namespace
     {
-        // Where on the feed point's path tile the keeper stands, a few units from the fenced
-        // edge (same spots the handyman uses to water a neighbouring flower bed).
-        constexpr CoordsXY kFeedSpotOffsets[kNumOrthogonalDirections] = {
-            { 3, 16 },
-            { 16, 29 },
-            { 29, 16 },
-            { 16, 3 },
-        };
-        constexpr int32_t kFeedSpotTolerance = 3;
-
         uint16_t AnimalsIn(std::span<const EnclosureHeadcount> headcounts, EnclosureId id)
         {
             const auto it = std::find_if(
@@ -111,7 +101,7 @@ namespace OpenRCT2::Zoo
             return true;
         if (keeper.getNextIsSurface())
             return keeper.doMiscPathFinding();
-        // Priority: recapture > feed > refill > clean (M11, D-2107).
+        // Priority: recapture > feed > refill > host > clean (M11, D-2107; M23, D-3309).
         if (tryStartRecapture(keeper))
             return false;
 
@@ -129,6 +119,15 @@ namespace OpenRCT2::Zoo
             };
             if (const auto refill = FindGateToRefill(zoo.enclosures, zoo.troughLevels, { here.x, here.y }, inPatrol))
                 return PenVisit::GoInBy(keeper, here, *refill, PenVisit::TaskKind::refill);
+            // Then host an encounter kiosk with guests queued (M23, D-3309), ahead of cleaning.
+            const auto canReach = [&keeper](const TileCoordsXYZ& goal) {
+                // Standing on the kiosk's tile already is as reachable as it gets (ChooseDirection has no way to go).
+                return goal == KeeperTile(keeper)
+                    || PathFinding::ChooseDirection(KeeperTile(keeper), goal, keeper, false, RideId::GetNull())
+                    != kInvalidDirection;
+            };
+            if (const auto kiosk = FindKioskToHost(getGameState(), { here.x, here.y }, inPatrol, canReach))
+                return goToKiosk(keeper, here, *kiosk);
             const auto dung = CountDungByEnclosure(zoo.enclosures);
             const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol);
             if (!gate.has_value())
@@ -150,7 +149,7 @@ namespace OpenRCT2::Zoo
         keeper.setState(PeepState::feedingAnimals);
         keeper.subState = 0;
         keeper.var37 = edge;
-        keeper.setDestination(CoordsXY{ keeper.nextLoc } + kFeedSpotOffsets[edge], kFeedSpotTolerance);
+        keeper.setDestination(CoordsXY{ keeper.nextLoc } + kFenceSpotOffsets[edge], kFenceSpotTolerance);
     }
 
     void ZookeeperBehaviour::updateFeeding(Staff& keeper)

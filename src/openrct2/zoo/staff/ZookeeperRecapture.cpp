@@ -414,15 +414,21 @@ namespace OpenRCT2::Zoo
         return std::nullopt;
     }
 
-    bool ZookeeperBehaviour::tryStartRecapture(Staff& keeper)
+    std::optional<Recapture> ZookeeperBehaviour::findRecaptureJob(const Staff& keeper)
     {
         const EnclosureMapView map;
         const TileCoordsXY here{ keeper.nextLoc };
         // Off the path only from a footpath at ground level, so the step down is not a jump.
         if (!OnGroundPath(map, here) || keeper.nextLoc.z != map.surfaceZ(here))
-            return false;
-        const auto job = FindEscapeeToRecapture(
+            return std::nullopt;
+        return FindEscapeeToRecapture(
             map, here, [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); });
+    }
+
+    bool ZookeeperBehaviour::tryStartRecapture(Staff& keeper)
+    {
+        const TileCoordsXY here{ keeper.nextLoc };
+        const auto job = findRecaptureJob(keeper);
         if (!job.has_value())
             return false;
         auto* animal = getGameState().entities.getEntity<Animal>(job->animal);

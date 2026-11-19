@@ -3337,3 +3337,43 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   guests are not blocked); a guest whose patience ran out may stop at the kiosk edge again once its view cooldown ends and
   queue again if still willing; a kiosk that closes while guests wait (no eligible animal) keeps its line until the 2048-tick
   timeout, because closing and reopening is step 11's session logic.
+- **D-3337 (2026-11-19): Keeper hosting (`PeepState::hostingEncounter`, `FindKioskToHost`, the stint and its rest).**
+  `PeepState::hostingEncounter` = 26 is appended after `tendingEnclosure` (25, which already followed `feedingAnimals`
+  24, so "after feedingAnimals" means the next free value). `PeepState` is a saved byte and nothing validates its range,
+  so the value is safe; `ZooFormatPin` pins it. A keeper holds it only mid-hosting, so the committed parks, the entities
+  chunk and `kChecksumAtLoad` do not move. The `-Wswitch` seams are `Peep::canBePickedUp` (true, like feeding),
+  `Peep::getActionDescription` (walking, as the other zoo states) and the zookeeper's `updateState`; the UI target builds
+  clean. The staff string is STR_7718 "Hosting an animal encounter" (`StaffTaskText`); the seam returns a bare StringId,
+  so it carries no species.
+  **Choosing.** `doPathFinding` is recapture > feed > refill > host > clean. `FindKioskToHost(gameState, keeperTile,
+  inPatrol, canReach)` takes a kiosk record that is awaiting a host (guests queued, phase idle, not resting), has no living
+  host (a keeper in `hostingEncounter`; a stale host id does not count), whose hatch is still on a pen with an open kiosk
+  (`FindKiosk`, `PenOffer`) and whose path tile is in the patrol; nearest first, lowest key on a tie, first one `canReach`
+  accepts (`ChooseDirection`, and the kiosk's own tile counts, as it has no direction to take). No RNG.
+  **Hosting.** `goToKiosk` walks with `PenVisit::HeadToward`; on the kiosk's path tile `WithHost` records the keeper as
+  `KioskRecord::host` (fresh stint) and it enters `hostingEncounter`, subState 0, walking the few units to the keeper spot
+  (`kFenceSpotOffsets[viewEdge]`, mid-edge on the fence side, 7 units from the queue's slots at either side; the table
+  moved from the feed code to `ZookeeperBehaviour.h` and feeding uses it unchanged), then subState 1, facing the pen,
+  holding still (no `performNextAction`, so nothing moves it). The kiosk is found from `host == keeper.id`; the keeper's
+  own fields carry nothing (not even `var37`'s edge, which is derived from the key), so a load needs no keeper repair
+  beyond the existing sanitise, and a keeper in the state with no record just `stateReset()`s to normal behaviour.
+  **Leaving.** `updateHosting` calls `ReleaseHost` (record host cleared, keeper `stateReset()` where it stands: no move,
+  the ordinary patrol walks it on) when the queue is empty or the hatch or pen is gone or closed, and, between sessions
+  only (phase idle), when the stint is full or `hasHigherPriorityWork` (feed, refill or a recapture job the keeper could
+  start) holds. During a running session (phase not idle) only the first group applies; step 11 owns that teardown.
+  **Stint and rest.** `kMaxSessionsPerStint` = 6. `KioskRecord::stint` counts sessions the current host has run. The cap
+  alone would let the keeper walk off and straight back (hosting outranks cleaning), so a full stint also rests the
+  kiosk `kStintRestTicks` = 256 (the record's `phaseTicks`, which an idle hostless kiosk does not otherwise use, keeps the
+  low 16 bits of the tick the host left; the elapsed count wraps correctly). No keeper may take it during the rest (the
+  guests keep waiting; their 2048-tick patience runs on), cleaning and wandering get their turn, then `WithHost` starts a
+  fresh stint (stint 0, stamp cleared). Any other release (recapture, queue empty, abort) ends the stint with stint 0, so
+  the cap is about a keeper that never has anything else to do. A save mid-rest keeps `stint` but the load sanitise clears
+  `phaseTicks`, which ends the rest early: harmless. Accepted risk: a kiosk that sat hostless with a full stint for over
+  65 536 ticks could rest again for up to 256; the queue's 2048-tick timeout drops such a record long before.
+  **API for step 11** (pure state rules in `zoo/encounter/EncounterHost.{h,cpp}`, keeper side in
+  `zoo/staff/ZookeeperEncounter.cpp`): `IsHostReady(gameState, record)` (host is a living keeper in `hostingEncounter` at
+  the spot with a session left in its stint) gates a session start; `CountHostedSession(gameState, key)` when a session
+  ends; `ReleaseHost(gameState, key)` on every abort or teardown path. `hostTicks` in the totals is not touched here:
+  step 11 owns the session clock and the total. Accepted risks: two keepers walking to one kiosk race at the tile, and
+  the loser carries on as normal (`goToKiosk` re-checks); a hosting keeper that is picked up leaves a stale host id that
+  the next `FindKioskToHost` ignores and `WithHost` overwrites.

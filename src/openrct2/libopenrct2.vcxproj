@@ -777,6 +777,7 @@
     <ClInclude Include="zoo\enclosure\PenBuildCheck.h" />
     <ClInclude Include="zoo\encounter\EncounterGuestQueue.h" />
     <ClInclude Include="zoo\encounter\EncounterKiosk.h" />
+    <ClInclude Include="zoo\encounter\EncounterHost.h" />
     <ClInclude Include="zoo\encounter\EncounterQueue.h" />
     <ClInclude Include="zoo\encounter\EncounterRules.h" />
     <ClInclude Include="zoo\encounter\EncounterResearch.h" />
@@ -1461,6 +1462,7 @@
     <ClCompile Include="zoo\enclosure\ServiceOnFootings.cpp" />
     <ClCompile Include="zoo\encounter\EncounterGuestQueue.cpp" />
     <ClCompile Include="zoo\encounter\EncounterKiosk.cpp" />
+    <ClCompile Include="zoo\encounter\EncounterHost.cpp" />
     <ClCompile Include="zoo\encounter\EncounterQueue.cpp" />
     <ClCompile Include="zoo\encounter\EncounterResearch.cpp" />
     <ClCompile Include="zoo\encounter\EncounterRules.cpp" />
@@ -1512,6 +1514,7 @@
     <ClCompile Include="zoo\staff\VetBehaviour.cpp" />
     <ClCompile Include="zoo\staff\VetStaffType.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperBehaviour.cpp" />
+    <ClCompile Include="zoo\staff\ZookeeperEncounter.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperRecapture.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperRefill.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperStaffType.cpp" />

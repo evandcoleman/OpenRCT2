@@ -39,6 +39,9 @@ namespace OpenRCT2::Zoo
                 case PeepState::tendingEnclosure:
                     ZookeeperBehaviour::updateTending(keeper);
                     return true;
+                case PeepState::hostingEncounter:
+                    ZookeeperBehaviour::updateHosting(keeper);
+                    return true;
                 default:
                     return false;
             }
