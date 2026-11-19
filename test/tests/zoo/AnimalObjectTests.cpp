@@ -276,8 +276,9 @@ TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
         ASSERT_NE(object, nullptr);
         auto* animal = static_cast<AnimalObject*>(object.get());
-        // + dung pile, + a zoom-1 and a zoom-2 variant of every frame (D-2004)
-        EXPECT_EQ(animal->GetImageTable().GetCount(), 3 * animal->getRequiredImageCount() + 1);
+        // + dung pile (+ the ground shadow of a flier, M21c), + a zoom-1 and a zoom-2 variant of every frame (D-2004)
+        const auto extras = 1u + (animal->getSpecies().shadowImage.has_value() ? 1u : 0u);
+        EXPECT_EQ(animal->GetImageTable().GetCount(), 3 * animal->getRequiredImageCount() + extras);
         EXPECT_TRUE(animal->hasJuvenileImages());
         EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
         EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());
@@ -503,6 +504,7 @@ namespace
         std::vector<PinnedAnimation> adult;
         std::vector<PinnedAnimation> juvenile;
         uint32_t dungImage;
+        std::optional<uint32_t> shadowImage; // fliers (M21c): the image straight after the dung pile
     };
 
     void ExpectPinnedLayout(std::string_view id, const PinnedLayout& layout)
@@ -537,6 +539,12 @@ namespace
         checkSet(properties.at("juvenileAnimations"), layout.juvenile, "juvenile_");
         EXPECT_EQ(properties.at("dungImage").get<uint32_t>(), layout.dungImage);
         EXPECT_EQ(root.at("images")[layout.dungImage].at("path"), "images/" + asset + "_dung.png");
+        EXPECT_EQ(properties.contains("shadowImage"), layout.shadowImage.has_value());
+        if (layout.shadowImage.has_value())
+        {
+            EXPECT_EQ(properties.at("shadowImage").get<uint32_t>(), *layout.shadowImage);
+            EXPECT_EQ(root.at("images")[*layout.shadowImage].at("path"), "images/" + asset + "_shadow.png");
+        }
     }
 } // namespace
 
@@ -546,14 +554,22 @@ TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
 {
     const PinnedLayout land{ { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 } },
                              { { "walk", 72, 8 }, { "idle", 104, 4 }, { "eat", 120, 6 } },
-                             144 };
+                             144,
+                             std::nullopt };
     // Swimmers (M21b, D-3117) were born with swim frames after eat, adult then juvenile, then the dung pile.
     const PinnedLayout swimmer{ { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 }, { "swim", 72, 8 } },
                                 { { "walk", 104, 8 }, { "idle", 136, 4 }, { "eat", 152, 6 }, { "swim", 176, 8 } },
-                                208 };
+                                208,
+                                std::nullopt };
+    // Fliers (M21c) were born with fly frames after eat, adult then juvenile, the dung pile, then the ground shadow.
+    const PinnedLayout flier{ { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 }, { "fly", 72, 8 } },
+                              { { "walk", 104, 8 }, { "idle", 136, 4 }, { "eat", 152, 6 }, { "fly", 176, 8 } },
+                              208,
+                              209 };
     for (const auto id : kSpeciesObjectIds)
     {
         const bool swims = std::find(kSwimmerObjectIds.begin(), kSwimmerObjectIds.end(), id) != kSwimmerObjectIds.end();
-        ExpectPinnedLayout(id, swims ? swimmer : land);
+        const bool flies = std::find(kFlierObjectIds.begin(), kFlierObjectIds.end(), id) != kFlierObjectIds.end();
+        ExpectPinnedLayout(id, flies ? flier : swims ? swimmer : land);
     }
 }

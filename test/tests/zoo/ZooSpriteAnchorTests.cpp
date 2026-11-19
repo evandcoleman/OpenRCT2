@@ -320,6 +320,106 @@ INSTANTIATE_TEST_SUITE_P(
         return std::string(info.param.substr(info.param.rfind('.') + 1));
     });
 
+// Fly frames (M21c): a flier is drawn at its own position in the air, with its feet (the lowest point of the model) on
+// the anchor, like a walker; its own frames are drawn, never the walk fallback.
+class ZooFlySprite
+    : public ZooTestFixture
+    , public testing::WithParamInterface<std::string_view>
+{
+};
+
+TEST_P(ZooFlySprite, FlyFramesHaveTheirFeetOnTheAnchor)
+{
+    const auto truth = Json::ReadFromFile(SpriteTruthPath(GetParam()));
+    auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), true);
+    ASSERT_NE(object, nullptr);
+    auto& animal = static_cast<AnimalObject&>(*object);
+    ScopedGraphics graphics;
+    animal.Load();
+    struct UnloadOnExit
+    {
+        AnimalObject& object;
+        ~UnloadOnExit()
+        {
+            object.Unload();
+        }
+    } unloadOnExit{ animal };
+    const auto firstImage = animal.getImage(AnimalAnimation::walk, 0, 0);
+
+    for (const auto stage : { LifeStage::adult, LifeStage::juvenile })
+    {
+        EXPECT_NE(
+            animal.getRelativeImage(AnimalAnimation::fly, 0, 0, stage),
+            animal.getRelativeImage(AnimalAnimation::walk, 0, 0, stage))
+            << "the fly frames fall back to the walk frames";
+    }
+    size_t flyImages = 0;
+    for (size_t i = 0; i < truth.at("images").size(); i++)
+    {
+        const auto& expected = truth.at("images")[i];
+        const auto parsed = ParseTruthAnimation(expected["anim"].get<std::string>());
+        ASSERT_TRUE(parsed.has_value());
+        if (parsed->animation != AnimalAnimation::fly)
+            continue;
+        flyImages++;
+        SCOPED_TRACE("fly image " + std::to_string(i));
+        // The lowest point of the model projects at or below the anchor row (feet on it, never floating above it), and
+        // the drawn sprite ends on that row.
+        EXPECT_GE(expected["bbox"][3].get<double>(), 0.0) << "the model floats above its anchor";
+        const auto canvas = DrawAtAnchor(firstImage + static_cast<ImageIndex>(i));
+        const auto extent = OpaqueExtent(canvas);
+        ASSERT_FALSE(extent.empty());
+        EXPECT_NEAR(extent.y1, expected["bbox"][3].get<double>(), kTolerancePx) << "the feet row";
+        EXPECT_FALSE(expected["contacts"].empty()) << "nothing marks the feet";
+        for (const auto& contact : expected["contacts"])
+            EXPECT_TRUE(HitsContact(canvas, contact[0].get<double>(), contact[1].get<double>())) << "no pixel at a foot";
+    }
+    EXPECT_EQ(flyImages, 2u * 8 * 4) << "adult and juvenile, eight frames, four views";
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Fliers, ZooFlySprite, testing::ValuesIn(kFlierObjectIds),
+    [](const testing::TestParamInfo<std::string_view>& info) {
+        return std::string(info.param.substr(info.param.rfind('.') + 1));
+    });
+
+// The ground shadow (M21c) lies flat on the ground at the entity's ground position, centred on it and inside the
+// footprint diamond, in an image of its own after the animation frames and the dung pile.
+class ZooFlierShadowSprite
+    : public ZooTestFixture
+    , public testing::WithParamInterface<std::string_view>
+{
+};
+
+TEST_P(ZooFlierShadowSprite, ShadowImageLoadsAndLiesFlatOnTheAnchor)
+{
+    auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), true);
+    ASSERT_NE(object, nullptr);
+    auto& animal = static_cast<AnimalObject&>(*object);
+    ASSERT_TRUE(animal.getSpecies().shadowImage.has_value()) << "no shadowImage, or it is past the last image";
+    EXPECT_GE(*animal.getSpecies().shadowImage, animal.getRequiredImageCount()) << "inside the animation frames";
+    EXPECT_NE(animal.getSpecies().shadowImage, animal.getSpecies().dungImage) << "the dung pile's image";
+    ScopedGraphics graphics;
+    animal.Load();
+    const auto image = animal.getShadowImage();
+    ASSERT_NE(image, kImageIndexUndefined);
+    const auto extent = OpaqueExtent(DrawAtAnchor(image));
+    animal.Unload();
+    ASSERT_FALSE(extent.empty());
+    EXPECT_LE(std::abs(extent.x0 + extent.x1 - 1), 1) << "centred on the entity";
+    EXPECT_LE(std::abs(extent.y0 + extent.y1 - 1), 2) << "centred on the entity";
+    EXPECT_GE(extent.x0, -32);
+    EXPECT_LE(extent.x1 - 1, 32);
+    EXPECT_GE(extent.y0, -16);
+    EXPECT_LE(extent.y1 - 1, 16);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Fliers, ZooFlierShadowSprite, testing::ValuesIn(kFlierObjectIds),
+    [](const testing::TestParamInfo<std::string_view>& info) {
+        return std::string(info.param.substr(info.param.rfind('.') + 1));
+    });
+
 // The dung pile (D-1408) lies on the ground at the entity position: bottom row on the anchor row,
 // centred, inside the footprint diamond.
 TEST_P(ZooSpriteAnchor, DungPileSitsOnTheGroundAtEntityPosition)
@@ -428,8 +528,8 @@ TEST_P(ZooSpriteAnchor, ZoomVariantFeetOnAnchor)
 }
 
 // The offset sign: drawing image i at zoom n puts exactly the pixels of its zoom-n variant on screen, the variants
-// follow the zoom-0 images in the same order (zoom-1 set, then zoom-2 set) after the dung pile, and a zoom-2 sprite
-// has no further variant.
+// follow the zoom-0 images in the same order (zoom-1 set, then zoom-2 set) after the dung pile and, for a flier, its
+// ground shadow, and a zoom-2 sprite has no further variant.
 TEST_P(ZooSpriteAnchor, ZoomVariantIsTheOneDrawn)
 {
     const auto truth = Json::ReadFromFile(SpriteTruthPath(GetParam()));
@@ -442,7 +542,9 @@ TEST_P(ZooSpriteAnchor, ZoomVariantIsTheOneDrawn)
     const auto firstImage = loaded.animal.getImage(AnimalAnimation::walk, 0, 0);
     const auto dung = loaded.animal.getDungImage();
     ASSERT_NE(dung, kImageIndexUndefined);
-    const auto zoom1Base = dung + 1;
+    const auto shadow = loaded.animal.getShadowImage();
+    ASSERT_TRUE(shadow == kImageIndexUndefined || shadow == dung + 1) << "the shadow follows the dung pile";
+    const auto zoom1Base = (shadow == kImageIndexUndefined ? dung : shadow) + 1;
     const auto zoom2Base = zoom1Base + static_cast<ImageIndex>(count);
     EXPECT_EQ(loaded.animal.GetImageTable().GetCount(), (zoom2Base - firstImage) + count);
 
