@@ -20,6 +20,7 @@
 #include "../../scenario/ScenarioCategory.h"
 #include "../harness/Scenarios.h"
 #include "../care/Care.h"
+#include "../encounter/EncounterResearch.h"
 #include "../research/AnimalResearch.h"
 #include "../welfare/Welfare.h"
 #include "ScenarioPlayers.h"
@@ -30,6 +31,7 @@
 #include <functional>
 #include <iterator>
 #include <memory>
+#include <span>
 #include <tuple>
 #include <utility>
 
@@ -70,6 +72,8 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kTortoise = "zoo.animal.giant_tortoise";
         constexpr std::string_view kMacaw = "zoo.animal.scarlet_macaw";
         constexpr std::string_view kOtter = "zoo.animal.otter";
+        // M23a (D-3315, D-3319): the species that give encounters, and the scenery group their hatch is researched with.
+        constexpr std::array kEncounterSpecies{ kZebra, kFlamingo, kCapybara, kTortoise };
         constexpr std::string_view kGlassWallObject = "zoo.wall.glass";
         constexpr std::string_view kNetWallObject = "zoo.wall.net";
         constexpr std::string_view kNetDoorObject = "zoo.wall.net_door";
@@ -577,6 +581,16 @@ namespace OpenRCT2::Zoo
         constexpr std::array<std::string_view, 4> kFernleyResearchable{ "rct2.ride.infok", "rct2.ride.faid1",
                                                                         "rct2.ride.souvs", "rct2.ride.nrl" };
 
+        bool HasEncounterSpecies(const StarterScenario& scenario)
+        {
+            const auto offers = [](std::span<const std::string_view> species) {
+                return std::any_of(species.begin(), species.end(), [](std::string_view id) {
+                    return std::find(kEncounterSpecies.begin(), kEncounterSpecies.end(), id) != kEncounterSpecies.end();
+                });
+            };
+            return offers(scenario.invented) || offers(scenario.uninvented);
+        }
+
         // ---- The table ----
         const std::array kStarterScenarios{
             StarterScenario{ "duckweed-common", kDuckweedCommonName, kDuckweedCommonDetails, Scenario::Category::beginner,
@@ -662,6 +676,9 @@ namespace OpenRCT2::Zoo
         scenario.build(builder);
         if (scenario.entranceFee != 0)
             builder.entranceFee(scenario.entranceFee);
+        // Encounters have to be researched (last: scenery groups follow the animals and rides on the research list).
+        if (HasEncounterSpecies(scenario))
+            builder.uninventedSceneryGroup(kEncountersGroupId);
         return builder.researchAnimals(scenario.invented, scenario.uninvented)
             .researchRides(scenario.ridesInvented, scenario.ridesUninvented)
             .researchFunding(scenario.researchFunding)

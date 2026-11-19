@@ -3444,3 +3444,21 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   keeper). Nothing had to be weakened to a "no teleport, no double charge" guarantee. Removing a hatch breaks the pen
   (the wall is the gap), so the teardown fixtures use that as the pen-broken case too; the overuse fixture swaps the
   hatch for a steel fence to keep the pen closed.
+- **D-3343 (2026-11-19): Trace invariants.** `EncounterTraceInvariants.h` records a per-tick trace (`EncounterTraceRecorder`)
+  of the queued guests (position, visibility, queued, meeting, standing, slot and the slot's spot), the keeper and every
+  serving animal (from the tick it is first sent, so a trace has no gaps between sessions). A guest moves at most 4
+  units a tick, is visible every tick while queued or meeting, stands only on its slot's spot (tolerance 7: the
+  destination tolerance 3 plus a step), and changes between walking and standing only on reaching a slot or being sent
+  to another; the keeper is visible and moves at most 4 a tick; the animal passes `MotionViolations`. Queue rules stop
+  when a guest leaves the line (a release in place may stop a walk), but the step ceiling still holds. The synthetic
+  teleport traces (teleported guest, one-tick invisible guest, stand away from the slot, keeper jump) were watched
+  failing against a checker that returned no violations before the checks were written. Sort key is not recorded:
+  nothing in the encounter flow exposes one to the entity. Guards: `ZooEncounterTrace` (four guests, four sessions;
+  teardown mid-session), both about 0.1 s.
+- **D-3344 (2026-11-19): Starter scenarios research the hatch.** `BuildStarterScenario` marks
+  `zoo.scenery_group.encounters` uninvented for every starter scenario with an encounter species (zebra, flamingo,
+  capybara or tortoise on its invented or uninvented list; that is all five), so the hatch has to be researched
+  (D-3315). The group lands last on the research list because `finish()` inserts scenery groups after animals and rides.
+  Scenario players are unchanged (D-3319). Parks and the title sequence regenerated: the research chunk gains the
+  uninvented group, nothing else moves (the chunk byte diffs are 2 to 5 bytes). Balance gate `*Long.*` 7/7 on the first
+  run with the new research item, so no scenario list needed adjusting.
