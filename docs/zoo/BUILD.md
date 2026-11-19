@@ -472,6 +472,28 @@ so two can share a cell. Judge every sprite set alone on `docs/zoo/screenshots/m
 packaged images (adult and juvenile per species, keeper and vet, 4 views, x4 on flat grass):
 `python3 -I tools/zoo-art/sprite_sheet.py docs/zoo/screenshots/m14-sprites-z0.png`.
 
+### Rides in the harness and the m18 tour (M18)
+
+`ScriptedParkBuilder` builds rides through game actions in any mode: `ride(objectId)` makes a ride the current one;
+`track(piece, tile, direction, z)` and `trackRun(pieces, tile, direction, z)` lay its track (a run that ends where it
+started closes the circuit); `rideEntrance`, `rideExit` and `openRide(price)` finish it; `shop(objectId, tile,
+direction)` places an open stall; `researchRides(invented, uninvented)` puts ride objects on the research lists; and
+`boardRiders(tile, count)` sends guests from a path tile to the current ride through their own pathfinding.
+`zoo/harness/RideThroughExhibit.h` builds the step 11 exhibit (a monorail loop whose high side crosses a 6x6 zebra
+pen) for `ZooRideThrough.MonorailOverZebras` and the tour. Tests that need `rct2.ride.*` objects read the objects
+package headless and skip when it is missing (D-2812).
+
+`ZOO_UI_SHOWCASE_TOUR=m18` runs on Duckweed Common. It saves `m18-new-ride.png` (the zoo build tabs, checked by the
+M17 tab invariant), `m18-research.png` and `m18-research-funding.png`, then builds the exhibit and, once a train
+nears the pen, saves 90 frames 4 ticks apart at zoom 0 to `ride/m18-ride-f<n>.png` with every car's and zebra's
+world and screen position in `ride/m18-ride-frames.csv`. In open mode the park refuses rides without open art
+(D-2808), so the tour stops after the research captures. It needs RCT2 data for the frames; exit 2 is a violation.
+
+```sh
+ZOO_USER_DATA_PATH="$SCRATCH/m18-user" ZOO_UI_SHOWCASE="$SCRATCH/m18" ZOO_UI_SHOWCASE_TOUR=m18 \
+  heavy build/openrct2 data/zoo/scenarios/duckweed-common.park; echo $?
+```
+
 ### Sprite audit (M13, D-2303, D-2314, D-2320)
 
 `ZOO_SPRITE_AUDIT=<file.json>` makes the game write every g1 or object-data sprite a walk asked for and found blank,

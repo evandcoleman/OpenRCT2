@@ -2523,3 +2523,38 @@ recommended choice; D-2506 onward are the implementer's.
 - **D-2810 (2026-11-18): Low track over a pen stays an enclosure break, not a build refusal.** Track below the
   clearance inside a pen breaks closure, as today. A placement refusal is proposed for M19. — alternative: refuse
   the track piece (a new construction error path in upstream code).
+- **D-2811 (2026-11-18): Competent players stop paying for research they have no use for.** The services are
+  researchable in every scenario, so research no longer runs dry once the species are found and funding no longer
+  drops to none by itself. Harebell Heights' player stops funding once zebras and tortoises are in, and
+  Marshlight's once meerkats and flamingos are (before its new capybara pen), so both pay for research as long as
+  before M18. Harebell's pens come on days 169/321/440 (177/327/442 before); Marshlight wins on days 352/378/374
+  for seeds 1-3. Funding none from day 1 made Marshlight win before the day-300 floor. — alternative: retune
+  scenario cash (moves every other balance number).
+- **D-2812 (2026-11-18): Ride tests read the objects package headless.** Tests that need `rct2.ride.*` objects load
+  their JSON from build/data/object with no RCT2 install and skip with a reason when the package is missing. RCT2
+  data is needed only for captures (the m18 tour), so the integration gate runs those with it present.
+- **D-2813 (2026-11-18): D-2805 refinements.** The clearance compares the track element's base (its underside)
+  against each pen tile's own barrier top, uses each loaded species' `standingHeight`, and rounds up to whole
+  16-z steps.
+- **D-2814 (2026-11-18): The footing phase is (x − y) % 4.** Upstream already paints straight-run supports only
+  where x and y share parity; every 4th tile on that diagonal phase is a subset of upstream's tiles, so a footing
+  never appears where upstream paints none. Outside pens every overhead tile with a support counts as a footing
+  (animals that escape still walk round them).
+- **D-2815 (2026-11-18): A trip's goal tile is exempt from footing avoidance.** Feed and water spots can sit
+  off-centre on a footing tile; an animal going to eat or drink may stand on its goal. Known risk: a trough placed
+  on a footing tile; placement on footing tiles is not refused (proposed for M19).
+- **D-2816 (2026-11-18): PaintCallRecorder is a test seam.** With a recorder set, the paint-struct functions record
+  (position, image, z, source) and draw nothing; null in every real session. Support paint tags its calls.
+- **D-2817 (2026-11-18): The ride view bonus is excitement only.** Σ tiles seen × attraction value / 16 per pen,
+  capped at +1.00, added after upstream's adjustments only when non-zero (RideRatingsAdd clamps). Intensity and
+  nausea are untouched.
+- **D-2818 (2026-11-18): Passenger viewing takes the first pen in a car's 3x3 neighbourhood,** vehicles in entity
+  order, at half the fence view's satisfaction (kRideViewShare 2) under the shared cooldown.
+- **D-2819 (2026-11-18): New-ride tabs.** Zoo tab labels apply only while rides are hidden; a window whose saved
+  tab is hidden falls back to shops, else the first shown tab, else research (and sizes its widgets for the tab it
+  lands on). The Animals research label comes from the attraction provider.
+- **D-2820 (2026-11-18): The research window grows to fit the Animals row** rather than shrinking the priority list.
+- **D-2821 (2026-11-18): Mechanics stay "can break down".** Zoo rides keep upstream breakdowns and mechanics; no
+  zoo-specific rule.
+- **D-2822 (2026-11-18): The ride-through exhibit lives in zoo/harness/RideThroughExhibit.h,** shared by the
+  step 11 fixture and the m18 UI tour, so both run the same layout.
