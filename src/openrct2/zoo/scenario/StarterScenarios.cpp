@@ -218,6 +218,10 @@ namespace OpenRCT2::Zoo
             return {
                 Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
                 Step("fund research", [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_MAXIMUM); }),
+                // M18 (D-2811): with both species found only the services are left, which this player has no use for: stop.
+                StepWhen(
+                    "stop research", [](const GameState_t& gs) { return Researched(gs, kZebra) && Researched(gs, kTortoise); },
+                    [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_NONE); }),
                 BuildPenWhenAffordable("build a flamingo pen", 2, kFlamingo, kPair),
                 BuildPenWhenAffordable(
                     "build a zebra pen", 3, kZebra, kPair, [](const GameState_t& gs) { return Researched(gs, kZebra); }),
@@ -482,34 +486,52 @@ namespace OpenRCT2::Zoo
                     RestoreA2PenWhenAffordable("restore the tortoise pen", kA2TortoiseSlot, kTortoise),
                     RestoreA2PenWhenAffordable("restore the zebra pen", kA2ZebraSlot, kZebra),
                     RestoreA2PenWhenAffordable("restore the capybara pen", kA2CapybaraSlot, kCapybara),
+                    // M18 (D-2811): once the species are found only the services are left, no use to a rescue.
+                    StepWhen(
+                        "stop research",
+                        [](const GameState_t& gs) { return Researched(gs, kMeerkat) && Researched(gs, kFlamingo); },
+                        [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_NONE); }),
                     BuildPenWhenAffordable("build a capybara pen", kA2NewPenSlot, kCapybara, kTwoPairs),
                 },
                 SurveyAndRestock());
         }
+
+        // ---- Rides and services (M18, D-2809) ----
+        // A carousel, food, drink and toilets from the start where the scenario is about growing visitors.
+        constexpr std::array<std::string_view, 4> kStartingServices{
+            "rct2.ride.mgr1", "rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1"
+        };
+        constexpr std::array<std::string_view, 3> kResearchableServices{ "rct2.ride.infok", "rct2.ride.faid1",
+                                                                         "rct2.ride.souvs" };
+        // Fernley's grounds are big enough to want transport.
+        constexpr std::array<std::string_view, 4> kFernleyResearchable{ "rct2.ride.infok", "rct2.ride.faid1",
+                                                                        "rct2.ride.souvs", "rct2.ride.nrl" };
 
         // ---- The table ----
         const std::array kStarterScenarios{
             StarterScenario{ "duckweed-common", kDuckweedCommonName, kDuckweedCommonDetails, Scenario::Category::beginner,
                              ZooObjectiveSpec{ ZooObjectiveKind::animalsBy, 2, kS1Target, 0 }, 500.00_GBP, 4000.00_GBP,
                              4000.00_GBP, kS1Invented, kS1Uninvented, RESEARCH_FUNDING_NORMAL, BuildDuckweedCommon,
-                             DuckweedCommonPlayer, false, 2.75_GBP },
+                             DuckweedCommonPlayer, false, 2.75_GBP, {}, kStartingServices,
+                             kResearchableServices },
             StarterScenario{ "harebell-heights", kHarebellHeightsName, kHarebellHeightsDetails,
                              Scenario::Category::challenging, ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 2, kS2Species, 0 },
                              1500.00_GBP, 5000.00_GBP, 5000.00_GBP, kS2Invented, kS2Uninvented, RESEARCH_FUNDING_MINIMUM,
-                             BuildHarebellHeights, HarebellHeightsPlayer, false, 5.00_GBP },
+                             BuildHarebellHeights, HarebellHeightsPlayer, false, 5.00_GBP, {}, kStartingServices,
+                             kResearchableServices },
             // Little cash and most of the loan already taken.
             StarterScenario{ "slatefall-quarry", kSlatefallQuarryName, kSlatefallQuarryDetails, Scenario::Category::expert,
                              ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 3, kS3Target, kS3Welfare }, 1250.00_GBP,
                              8000.00_GBP, 8000.00_GBP, kS3Invented, kS3Uninvented, RESEARCH_FUNDING_MINIMUM,
-                             BuildSlatefallQuarry, SlatefallQuarryPlayer, false, 3.50_GBP },
+                             BuildSlatefallQuarry, SlatefallQuarryPlayer, false, 3.50_GBP, {}, {}, kResearchableServices },
             StarterScenario{ "fernley", kFernleyName, kFernleyDetails, Scenario::Category::expert,
                              ZooObjectiveSpec{ ZooObjectiveKind::birthsBy, 3, kA1Births, kA1Housed }, 6000.00_GBP,
                              5000.00_GBP, 10000.00_GBP, kA1Invented, kA1Uninvented, RESEARCH_FUNDING_MINIMUM,
-                             BuildFernley, FernleyPlayer, true, 4.00_GBP, kA1Absent },
+                             BuildFernley, FernleyPlayer, true, 4.00_GBP, kA1Absent, {}, kFernleyResearchable },
             StarterScenario{ "marshlight", kMarshlightName, kMarshlightDetails, Scenario::Category::expert,
                              ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 2, kA2Target, kA2Welfare }, 4000.00_GBP,
                              6000.00_GBP, 6000.00_GBP, kA2Invented, kA2Uninvented, RESEARCH_FUNDING_MINIMUM,
-                             BuildMarshlight, MarshlightPlayer, true, 3.25_GBP },
+                             BuildMarshlight, MarshlightPlayer, true, 3.25_GBP, {}, {}, kResearchableServices },
         };
     } // namespace
 
@@ -571,6 +593,7 @@ namespace OpenRCT2::Zoo
         if (scenario.entranceFee != 0)
             builder.entranceFee(scenario.entranceFee);
         return builder.researchAnimals(scenario.invented, scenario.uninvented)
+            .researchRides(scenario.ridesInvented, scenario.ridesUninvented)
             .researchFunding(scenario.researchFunding)
             .finances(scenario.cash, scenario.loan, scenario.maxLoan)
             .openPark()

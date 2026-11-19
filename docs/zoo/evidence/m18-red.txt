@@ -30,3 +30,24 @@ the route crosses the pylon on 11,11
 [  FAILED  ] ZooAnimalTrack.FoodAndWaterReachableFromBothSides (80 ms)
 [==========] 8 tests from 2 test suites ran. (695 ms total)
 [  PASSED  ] 5 tests.
+== step 12 red (before StarterScenarios ride lists) ==
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooStarterScenarioTests.cpp:558: Failure
+    Which is: false
+    Which is: true
+duckweed-common starts with rct2.ride.mgr1
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooStarterScenarioTests.cpp:558: Failure
+    Which is: false
+    Which is: true
+duckweed-common starts with rct2.ride.burgb
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooStarterScenarioTests.cpp:558: Failure
+    Which is: false
+    Which is: true
+duckweed-common starts with rct2.ride.drnks
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooStarterScenarioTests.cpp:558: Failure
+    Which is: false
+    Which is: true
+duckweed-common starts with rct2.ride.tlt1
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooStarterScenarioTests.cpp:560: Failure
+duckweed-common can research rct2.ride.infok
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooStarterScenarioTests.cpp:560: Failure
+duckweed-common can research rct2.ride.faid1

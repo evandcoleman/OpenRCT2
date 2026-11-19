@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <ctime>
 #include <cstring>
 #include <filesystem>
@@ -34,6 +35,7 @@
 #include <openrct2/management/Research.h>
 #include <openrct2/object/ObjectEntryManager.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/object/ObjectRepository.h>
 #include <openrct2/object/SceneryGroupEntry.h>
 #include <openrct2/world/Scenery.h>
 #include <openrct2/scenario/Scenario.h>
@@ -488,4 +490,94 @@ TEST_F(ZooStarterScenarios, ScenariosOpenWithTheZooSceneryTabs)
                 EXPECT_TRUE(SceneryIsInvented(member)) << s.id << " " << group;
         }
     }
+}
+
+// ---- M18 step 12 (D-2809): starter rides and services ----
+namespace
+{
+    constexpr std::array<std::string_view, 4> kStartingServices{
+        "rct2.ride.mgr1", "rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1"
+    };
+    constexpr std::array<std::string_view, 3> kResearchableServices{ "rct2.ride.infok", "rct2.ride.faid1",
+                                                                     "rct2.ride.souvs" };
+    constexpr std::string_view kMiniatureRailway = "rct2.ride.nrl";
+    constexpr std::array<std::string_view, 2> kServicedScenarios{ "duckweed-common", "harebell-heights" };
+
+    bool HasRideResearch(const std::vector<ResearchItem>& items, std::string_view objectId)
+    {
+        auto& objects = GetContext()->GetObjectManager();
+        return std::any_of(items.begin(), items.end(), [&](const ResearchItem& item) {
+            if (item.type != Research::EntryType::ride)
+                return false;
+            const auto* object = objects.GetLoadedObject(ObjectType::ride, item.entryIndex);
+            return object != nullptr && object->GetIdentifier() == objectId;
+        });
+    }
+
+    // Open mode (ZOO_NO_RCT2) for one scope: read per call, so setting the variable is enough and leaves no trace.
+    class ScopedOpenMode
+    {
+    public:
+        ScopedOpenMode()
+        {
+            setenv("ZOO_NO_RCT2", "1", 1);
+        }
+        ~ScopedOpenMode()
+        {
+            unsetenv("ZOO_NO_RCT2");
+        }
+        ScopedOpenMode(const ScopedOpenMode&) = delete;
+        ScopedOpenMode& operator=(const ScopedOpenMode&) = delete;
+    };
+} // namespace
+
+class ZooStarterScenariosRides : public ZooStarterScenarios
+{
+protected:
+    void SetUp() override
+    {
+        ZooStarterScenarios::SetUp();
+        if (std::getenv("ZOO_NO_RCT2") != nullptr)
+            GTEST_SKIP() << "the test sets ZOO_NO_RCT2 itself";
+        if (context->GetObjectRepository().FindObject(kMiniatureRailway) == nullptr)
+            GTEST_SKIP() << "OpenRCT2's objects package (rct2.ride.*) is not installed in build/data/object";
+    }
+};
+
+// Duckweed and Harebell open with a carousel, a burger bar, a drinks stall and toilets; every scenario can research
+// an information kiosk, a first aid room and a souvenir stall.
+TEST_F(ZooStarterScenariosRides, StartingServicesResearched)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        const auto built = BuildStarterScenario(gameState(), *context, s);
+        ASSERT_TRUE(built.success) << s.id << ": " << built.error;
+        const bool serviced = std::find(kServicedScenarios.begin(), kServicedScenarios.end(), s.id)
+            != kServicedScenarios.end();
+        for (const auto id : kStartingServices)
+            EXPECT_EQ(HasRideResearch(gameState().researchItemsInvented, id), serviced) << s.id << " starts with " << id;
+        for (const auto id : kResearchableServices)
+            EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, id)) << s.id << " can research " << id;
+    }
+}
+
+TEST_F(ZooStarterScenariosRides, FernleyHasTransport)
+{
+    const auto built = BuildStarterScenario(gameState(), *context, scenario("fernley"));
+    ASSERT_TRUE(built.success) << built.error;
+    EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, kMiniatureRailway));
+}
+
+// The committed parks hold rct2 ride objects; they still load in open mode, research lists intact.
+TEST_F(ZooStarterScenariosRides, LoadsInOpenMode)
+{
+    ScopedOpenMode openMode;
+    for (const auto& s : StarterScenarios())
+    {
+        ASSERT_TRUE(context->LoadParkFromFile(CommittedPath(s), false, true)) << s.id;
+        EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, kResearchableServices.front())) << s.id;
+    }
+    ASSERT_TRUE(context->LoadParkFromFile(CommittedPath(scenario("duckweed-common")), false, true));
+    for (const auto id : kStartingServices)
+        EXPECT_TRUE(HasRideResearch(gameState().researchItemsInvented, id)) << "duckweed-common starts with " << id;
 }

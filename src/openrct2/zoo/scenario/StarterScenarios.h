@@ -54,6 +54,9 @@ namespace OpenRCT2::Zoo
         money64 entranceFee{};
         // M12 (D-2209): species the scenario leaves out altogether: unloaded, so neither bought nor researched.
         std::span<const std::string_view> absent{};
+        // M18 (D-2809): ride and stall object ids open from the start, and those waiting for research.
+        std::span<const std::string_view> ridesInvented{};
+        std::span<const std::string_view> ridesUninvented{};
     };
 
     std::span<const StarterScenario> StarterScenarios();
