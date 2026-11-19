@@ -3100,3 +3100,13 @@ recommendation; the plan's decision table keeps the alternatives.
 - **D-3219 (2026-11-19): The plan's "distinct from the stalls" carousel guard is dropped.** The carousel shares no
   silhouette, footprint or palette role with a 1x1 stall (a 3x3 round deck under a canopy), and the art_guards pool
   compares same-kind sprites; the absolute deck, saddle and rider guards carry the art's correctness.
+- **D-3220 (2026-11-19): The carousel's departure snap is accepted.** `kMerryGoRoundAnimationEnd` rests on frame 126
+  and the next departure restarts at 0 (Vehicle.Station.cpp), so the stopped carousel turns 2 steps (5.6 degrees, under
+  2 px at the outer ring) in one tick. It is upstream sim code under the pinned ReplayTests, the same in RCT2 mode, and
+  the fixture (`ZooCarouselOpenModeTests`) allows exactly that restart and no other skip.
+- **D-3221 (2026-11-19): A carousel guest boards at the loading gate and rides on a mount elsewhere on the ring.** The
+  kept `mgr1` loading waypoints (D-3206) end at the deck's edge (radius 42) on the entrance side, while the rider image of
+  seat pair p is drawn at step `offsets[p] + r`, so the guest vanishes at the gate and its rider shows up to half a turn
+  away. That is the upstream carousel's own behaviour (both modes); the fixture checks the hand-over in its absolute
+  terms instead: the guest is hidden exactly while aboard, boards and reappears on the ride's own tiles, and the carousel
+  paints one rider for every hidden guest. Seat-matched waypoints would be a follow-up.
