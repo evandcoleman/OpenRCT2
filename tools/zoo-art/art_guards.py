@@ -25,7 +25,14 @@ import zoo_palette as zp  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 OBJECTS = os.path.join(ROOT, "data", "zoo", "objects")
 ART = os.path.join(ROOT, "art", "zoo")
-DIRECTIONS = range(4)
+
+
+def directions(kind: str) -> range:
+    """The view directions of a sprite set of `kind` (four, or 32 yaws for a vehicle)."""
+    return range(zc.direction_count(kind))
+
+
+DIRECTIONS = directions("animal")  # the four views every guarded kind (animal, peep, scenery) has
 JUVENILE = "juvenile"
 
 

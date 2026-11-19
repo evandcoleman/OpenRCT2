@@ -198,6 +198,24 @@ def write_png(path, width, height, rows):
         fh.write(png)
 
 
+# ---- views per kind (M22b) ---------------------------------------------------------------------------------------
+# Every kind but the vehicle is drawn in the four view directions; a vehicle is drawn at the engine's 32 yaws.
+DIRECTION_COUNT = {"vehicle": 32}
+DEFAULT_DIRECTION_COUNT = 4
+
+
+def direction_count(kind):
+    """How many view directions (yaws, for a vehicle) a sprite set of `kind` has."""
+    return DIRECTION_COUNT.get(kind, DEFAULT_DIRECTION_COUNT)
+
+
+# D-3225: the monorail's running surface is this many world units under the car's engine path (track base +
+# subposition z + the ride type's VehicleZOffset). The track renderer (base_gfx/track_kind.py drawers) and the car
+# renderer (vehicle_kind.py, the model's wheels and bogies) both import it; each guard checks its own art against the
+# engine path, never track art against car art. 0 until the art step measures the beam against the car's bogies.
+RAIL_TOP_BELOW_PATH = 0
+
+
 ALPHA_OPAQUE_MIN = 128  # ImageImporter.cpp:377 treats alpha < 128 as transparent
 
 
