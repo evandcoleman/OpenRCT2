@@ -20,7 +20,7 @@
     "shape": "4/4",
     "isRotatable": true,
     "requiresFlatSurface": true,
-    "previewScale": 2
+    "previewScale": 1
   },
   "images": [],
   "strings": {
