@@ -1,0 +1,101 @@
+"""M21b water-exhibit art guards on the committed packaged objects (D-3120). Stdlib only; run with `python3 -I`.
+
+Built on art_guards (each image placed at its packaged x/y offset, as palette indices), so the measures hold for the art
+the engine draws and need no Blender:
+
+  swim readability   a swim frame shows only what is above the water, so it is judged on its own: tall enough to see,
+                     two tone groups that each cover a real share, and a light-to-dark span (the D-2008 measures);
+  swim distinctness  the otter and the penguin are told apart in the water, view for view and age for age;
+  waterline          a swim image ends where the water surface does: its geometry's lowest point is z = 0 (the
+                     sprite-truth file), and its lowest opaque row is where that geometry's lowest point projects;
+  glass pane         the pane mask (slots 6 and 7, drawn as glass in the wall's colour) fills the opening between the
+                     frame's posts, rail and sill, and never spills outside the frame.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import art_guards as ag  # noqa: E402
+
+SWIMMERS = ("otter", "humboldt_penguin")
+SWIM_FRAMES = 8
+TRUTH = os.path.join(ag.ROOT, "test", "tests", "testdata", "zoo", "sprite-truth")
+GLASS_WALL = "glass_wall"
+FRAME_SLOTS = {"x": 0, "y": 1}  # panel_x, panel_y (Paint.Wall.cpp image offsets for a flat wall)
+GLASS_OFFSET = 6  # PaintWallWall draws image + 6 as the glass
+
+# Thresholds, calibrated on the first committed art (2026-11-19, D-3120), every frame, view and age of both swimmers:
+#   swim height min 4 px (the penguin chick), second tone group min 0.19 (adult otter), luma span min 83.6 (the penguin
+#   chick); otter vs penguin colour dE min 15.5 (adult, frame 6, view 0), so they are distinct on colour alone
+#   (art_guards.DISTINCT_MIN_COLOUR_DE 10). A one-colour sprite has one group and a span of 0; an otter recoloured as a
+#   penguin scores dE 0 and silhouettes 0 apart.
+SWIM_MIN_HEIGHT = 3  # px; a swimmer is mostly under water, so half the D-2008 land floor of 8, less one for the pups
+SWIM_MIN_GROUPS = 2
+SWIM_MIN_GROUP_SHARE = 0.15
+SWIM_MIN_LUMA_SPAN = 64.0
+WATERLINE_TOL_PX = 1.0
+# The pane covers at least this share of the opening (the frame's bbox less the frame's own pixels) and spills outside
+# the frame's bbox by at most PANE_SPILL_MAX_PX pixels. Committed: 1.0 cover and 0 spill on both edges.
+PANE_MIN_COVER = 0.85
+PANE_SPILL_MAX_PX = 4
+
+
+def swim_sprite(asset: str, frame: int, direction: int, age: str = "adult") -> ag.Sprite:
+    return ag.load_sprite(ag.zc.ASSET_IDS[asset], ag.image_path(asset, "swim", frame, direction, age))
+
+
+def readability_problems(sprite: ag.Sprite, min_height: int = SWIM_MIN_HEIGHT) -> list:
+    """What makes a swim frame unreadable (empty when it reads)."""
+    if not sprite.pixels:
+        return ["empty"]
+    shares = sorted(ag.tone_shares(sprite).values(), reverse=True)
+    lumas = [ag.luma_of(i) for i in sprite.pixels.values()]
+    problems = []
+    if ag.sprite_height(sprite) < min_height:
+        problems.append(f"height {ag.sprite_height(sprite)}")
+    if sum(1 for share in shares if share >= SWIM_MIN_GROUP_SHARE) < SWIM_MIN_GROUPS:
+        problems.append(f"tone groups {[round(share, 2) for share in shares[:4]]}")
+    if max(lumas) - min(lumas) < SWIM_MIN_LUMA_SPAN:
+        problems.append(f"luma span {max(lumas) - min(lumas):.1f}")
+    return problems
+
+
+def truth_images(asset: str) -> list:
+    with open(os.path.join(TRUTH, f"{ag.zc.ASSET_IDS[asset]}.json"), encoding="utf-8") as handle:
+        return json.load(handle)["images"]
+
+
+def waterline_problems(sprite: ag.Sprite, truth: dict) -> list:
+    """A swim image against its geometry truth: cut at the surface, and drawn down to exactly where the cut projects."""
+    problems = []
+    if not truth.get("waterline"):
+        problems.append("not cut at the waterline")
+    elif abs(truth.get("zMin", float("nan"))) > 0.0:
+        problems.append(f"lowest point z {truth.get('zMin')} is not the water surface")
+    if not sprite.pixels:
+        return problems + ["empty"]
+    bottom = max(y for _, y in sprite.pixels) + 1  # exclusive, anchor relative, like the truth bbox
+    if abs(bottom - truth["bbox"][3]) > WATERLINE_TOL_PX:
+        problems.append(f"lowest row {bottom} is not the projected waterline {truth['bbox'][3]}")
+    return problems
+
+
+def wall_sprite(slot: int) -> ag.Sprite:
+    object_id = ag.zc.ASSET_IDS[GLASS_WALL]
+    return ag.load_sprite(object_id, ag.object_json(object_id)["images"][slot]["path"])
+
+
+def pane_measures(frame: ag.Sprite, pane: ag.Sprite) -> tuple:
+    """(share of the frame's opening the pane covers, pane pixels outside the frame's bbox)."""
+    x0, y0, x1, y1 = ag.bbox(frame)
+    box = {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+    # the opening: inside the frame's bbox, between its edges along each column (the frame is a parallelogram)
+    opening = set()
+    for x in range(x0, x1 + 1):
+        ys = [y for (px, y) in frame.pixels if px == x]
+        if ys:
+            opening |= {(x, y) for y in range(min(ys), max(ys) + 1) if (x, y) not in frame.pixels}
+    cover = len(opening & pane.mask) / len(opening) if opening else 0.0
+    return round(cover, 2), len(pane.mask - box)
