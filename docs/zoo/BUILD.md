@@ -552,6 +552,22 @@ ZOO_USER_DATA_PATH="$SCRATCH/m19-user" ZOO_UI_SHOWCASE="$SCRATCH/m19" ZOO_UI_SHO
 After adding strings, copy `data/language/*.txt` to `build/install/share/openrct2/language/` first, or the windows show
 "(undefined string)". Copy stills to `docs/zoo/screenshots/rct2-m19-*.png` (gitignored: they contain RCT2 art).
 
+### Guest-service stalls: the m20 tour (M20)
+
+`ZOO_UI_SHOWCASE_TOUR=m20` runs on Duckweed Common in open mode. It opens the build window on its Guest services tab
+(`m20-new-ride-shops.png`, checked by the M17 tab invariant), then builds a path with the six zoo stalls beside it,
+each facing it, and saves `gallery/m20-stalls-r<R>-z<Z>.png` at rotations 0-3 and zoom 0-2. Last it puts one guest on
+the path and sends it to the toilets twice, at rotations 2 and 3 (the views with a door overlay), saving frames
+4 ticks apart while it is at the door and 150 apart while it is inside to `toilets/m20-toilets-r<R>-f<n>.png`, with its
+position, tile, state and screen point every tick in `toilets/m20-toilets-trace.csv`. A vanished guest, a step of more
+than 4 units a tick, standing on the toilets' tile outside a visit, or crossing that tile's edge other than from the
+door tile is a violation (exit 2). The sprite audit runs it with the other open tours (`run_audit_tours.sh … m20`).
+
+```sh
+ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open" ZOO_USER_DATA_PATH="$SCRATCH/m20-user" \
+  ZOO_UI_SHOWCASE="$SCRATCH/m20" ZOO_UI_SHOWCASE_TOUR=m20 heavy build/openrct2 data/zoo/scenarios/duckweed-common.park
+```
+
 ## 9. Tests
 
 ```sh

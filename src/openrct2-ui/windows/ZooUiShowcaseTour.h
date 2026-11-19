@@ -166,4 +166,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     // ZOO_UI_SHOWCASE_TOUR=m19 (M19 step 11): the refusal error windows, then the suspended monorail and the chairlift
     // crossing a pen, frame by frame (RCT2 mode only).
     std::unique_ptr<ITour> CreateM19Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m20 (M20 step 9): the build window's Guest services tab, the six zoo stalls in every rotation
+    // at zoom 0 to 2, then a guest entering and leaving the zoo toilets, frame by frame with a per-tick trace.
+    std::unique_ptr<ITour> CreateM20Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

@@ -103,6 +103,21 @@ without `vOffsetCentre` paints at tile-local offset {15,15} (`:140-141`), so the
 tile centre (`paintOffset` in the sprite spec; the verifier asserts they agree) and the model is centred on
 (0,0). Extra checks: ground contacts centred on the tile centre +-1 unit, lowest z on the terrain.
 
+## Guest-service stalls (`kind: stall`, M20)
+
+`stall_{food,drink,toilets,info,first_aid,gift}` package to `zoo.ride.*` ride objects. The image table follows
+`RideObject.cpp`, `Shop.cpp` and `Facility.cpp`: slots 0-2 are the 112x112 build-window preview (raw, at 0,0, slot 0
+used); a shop's body is slot 3 + view direction; a facility (toilets, first aid) holds directions 2, 3, 0, 1 in slots
+3-6 and its door overlays in slots 7 (direction 2) and 8 (direction 1). The overlay is the whole facade drawn again
+over the guest (D-3009). Stalls paint at the tile's top corner with `paintOffset` [0,0], so `anchorWorld` is
+[-16,-16,0]; contacts are checked tile-centred (D-3011). Stalls render without Blender's output dither.
+
+The model parts are plain data in `models/stall_parts.py`; `stall_concepts.py` draws the concept sheet from them
+(`art/zoo/concepts/stalls/sheet.svg`). `make_all.sh` exports each stall's sign truth (`stall_guards.py export`: the
+sign's glyph and field pixels per slot from a flat-colour mask render, and the model's projected ground extent) to
+`test/tests/testdata/zoo/sign-truth/`. `test_stall_guards.py` measures readability and distinctness on the committed
+PNGs (thresholds D-3010); `ZooStallAnchorTests` draws every view and overlay at the tile corner against that ground.
+
 ## Notes for downstream steps
 
 - `AnimalObject` (M1 step 6) reads `appeal` (0-100), `price` (raw money64), `walkSpeed` (world units per tick,
