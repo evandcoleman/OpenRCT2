@@ -177,7 +177,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         + " (run from the repository root or set " + kTruthEnv + ")");
                 GetWindowManager()->CloseAll();
                 Zoo::ScriptedParkBuilder builder(getGameState(), *GetContext());
-                const auto result = Zoo::BuildRideThrough(builder, Zoo::RideThroughPen::zebrasUnderTrack, kRiders).finish();
+                const auto result = Zoo::BuildRideThrough(builder, Zoo::RideThroughPen::zebrasUnderTrack, kRiders, Zoo::RideThroughRide::zooMonorail).finish();
                 if (!result.success)
                     Violation("the ride-through exhibit: " + result.error);
                 if (result.rides.size() != 1)

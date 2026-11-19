@@ -77,7 +77,7 @@ protected:
     void SetUp() override
     {
         ZooTestFixture::SetUp();
-        if (context->GetObjectRepository().FindObject(RideObjectOf(RideThroughRide::monorail)) == nullptr)
+        if (context->GetObjectRepository().FindObject(RideObjectOf(RideThroughRide::zooMonorail)) == nullptr)
             GTEST_SKIP() << "the zoo objects are not installed (ninja -C build install)";
         gOpenRCT2NoGraphics = false;
         context->GetObjectManager().UnloadAll();
@@ -93,7 +93,7 @@ protected:
     std::vector<std::vector<CarSample>> run()
     {
         ScriptedParkBuilder builder(gameState(), *context);
-        const auto result = BuildRideThrough(builder, RideThroughPen::grassUnderTrack, kRiders).finish();
+        const auto result = BuildRideThrough(builder, RideThroughPen::grassUnderTrack, kRiders, RideThroughRide::zooMonorail).finish();
         EXPECT_TRUE(result.success) << result.error;
         std::vector<std::vector<CarSample>> ticks;
         if (!result.success || result.rides.empty())

@@ -566,7 +566,7 @@ namespace OpenRCT2::Zoo
         // are the zoo's own open-art objects (the carousel since M22a, D-3207), so an open-mode park has them too
         // (D-2808); the same ids in both modes keep every peer deterministic (D-2825).
         constexpr std::array<std::string_view, 4> kStartingServices{
-            "zoo.ride.carousel", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
+            "rct2.ride.mgr1", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
         };
         constexpr std::array<std::string_view, 3> kServicedResearchable{ "zoo.ride.info_kiosk", "zoo.ride.first_aid",
                                                                          "zoo.ride.gift_shop" };

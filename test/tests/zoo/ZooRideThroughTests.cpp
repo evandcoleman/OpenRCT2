@@ -14,7 +14,7 @@
 //   3. the ride rates above its twin over an empty fenced field;
 //   4. riders gain happiness while the train is over the pen;
 //   5. no zebra teleports.
-// D-3207: the monorail is zoo.ride.monorail in RCT2 mode and in open mode (ZOO_NO_RCT2); the checks run in both.
+// D-3226: the exhibit's monorail is rct2.ride.mono1; the zoo's own monorail runs the same checks in both modes.
 // ZOO_MOTION_TRACE_DIR keeps the zebra traces and the train's (m18-ride-through-*.csv). M19 runs the same checks for
 // the suspended monorail and the chairlift, whose cars hang below their track (m19-<ride>-*.csv).
 
@@ -71,6 +71,7 @@ namespace
             case RideThroughRide::chairlift:
                 return 28;
             case RideThroughRide::monorail:
+            case RideThroughRide::zooMonorail:
                 break;
         }
         return 8;
@@ -86,6 +87,7 @@ namespace
             case RideThroughRide::chairlift:
                 return 3;
             case RideThroughRide::monorail:
+            case RideThroughRide::zooMonorail:
                 break;
         }
         return 0;
@@ -156,10 +158,8 @@ protected:
     void SetUp() override
     {
         ZooTestFixture::SetUp();
-        // The exhibit's monorail is the zoo's own (D-3207): it needs only the zoo objects. The suspended monorail and the
-        // chairlift are RCT2's, and skip when the package is not installed.
         if (context->GetObjectRepository().FindObject(RideObjectOf(RideThroughRide::monorail)) == nullptr)
-            GTEST_SKIP() << "the zoo objects are not installed (ninja -C build install)";
+            GTEST_SKIP() << "OpenRCT2's objects package (rct2.ride.*) is not installed in build/data/object";
         seed();
     }
 
@@ -228,9 +228,9 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
         grassProbe.observe(gameState());
     }
     const auto result = build(RideThroughPen::zebrasUnderTrack, ride);
-    if (ride == RideThroughRide::monorail)
+    if (ride == RideThroughRide::zooMonorail)
     {
-        // D-3207: the zoo's own object in both modes; in open mode its images are its own (the gate's rule).
+        // The zoo's own object in both modes; in open mode its images are its own (the gate's rule).
         const auto* object = context->GetObjectManager().GetLoadedObject(ObjectType::ride, GetRide(result.rides.front())->subtype);
         ASSERT_NE(object, nullptr);
         EXPECT_EQ(object->GetIdentifier(), "zoo.ride.monorail");
@@ -242,7 +242,7 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
     ASSERT_EQ(pens.all().size(), 1u);
     const auto penId = pens.all().front().id;
     const auto trackTiles = CaptureTrackTiles({ 4, 10 }, { 16, 32 });
-    if (ride == RideThroughRide::monorail)
+    if (ride == RideThroughRide::monorail || ride == RideThroughRide::zooMonorail)
         ASSERT_TRUE(trackTiles.pylons.contains({ 12, 20 }) && trackTiles.pylons.contains({ 12, 24 }))
             << "the pen's two footings are painted";
     else
@@ -337,20 +337,24 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
     EXPECT_EQ(teleports, "") << "5. no zebra teleports";
 }
 
-// D-3207: the monorail is the same zoo object in RCT2 mode and in open mode (ZOO_NO_RCT2), and all five checks hold in
-// both.
+TEST_F(ZooRideThrough, MonorailOverZebras)
+{
+    checkRideOverZebras(RideThroughRide::monorail, "m18-ride-through");
+}
+
+// The zoo's own monorail (M22b): the same five checks hold in RCT2 mode and in open mode (ZOO_NO_RCT2).
 class ZooRideThroughModes
     : public ZooRideThrough
     , public testing::WithParamInterface<bool>
 {
 };
 
-TEST_P(ZooRideThroughModes, MonorailOverZebras)
+TEST_P(ZooRideThroughModes, ZooMonorailOverZebras)
 {
     std::optional<ScopedOpenMode> openMode;
     if (GetParam())
         openMode.emplace();
-    checkRideOverZebras(RideThroughRide::monorail, GetParam() ? "m22b-ride-through-open" : "m18-ride-through");
+    checkRideOverZebras(RideThroughRide::zooMonorail, GetParam() ? "m22b-ride-through-open" : "m22b-ride-through-rct2");
 }
 
 INSTANTIATE_TEST_SUITE_P(

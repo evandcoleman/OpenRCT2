@@ -532,19 +532,19 @@ TEST_F(ZooStarterScenarios, ScenariosOpenWithTheZooSceneryTabs)
 }
 
 // ---- M18 step 12 (D-2809): starter rides and services; M20 (D-3005): Duckweed and Harebell use the zoo's stalls;
-// M22a (D-3207): and the zoo's own carousel ----
+// D-3226: the starting carousel is rct2.ride.mgr1 again ----
 namespace
 {
     constexpr std::array<std::string_view, 4> kStartingServices{
-        "zoo.ride.carousel", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
+        "rct2.ride.mgr1", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
     };
     constexpr std::array<std::string_view, 3> kServicedResearchable{ "zoo.ride.info_kiosk", "zoo.ride.first_aid",
                                                                      "zoo.ride.gift_shop" };
     constexpr std::array<std::string_view, 3> kResearchableServices{ "rct2.ride.infok", "rct2.ride.faid1",
                                                                      "rct2.ride.souvs" };
-    // The open-art rides an open-mode Duckweed or Harebell can build from the first day (D-2808, M22a D-3207).
-    constexpr std::array<std::string_view, 4> kOpenStarterRides{ "zoo.ride.carousel", "zoo.ride.food_stall",
-                                                                 "zoo.ride.drink_stall", "zoo.ride.toilets" };
+    // The open-art rides an open-mode Duckweed or Harebell can build from the first day (D-2808).
+    constexpr std::array<std::string_view, 3> kOpenStarterRides{ "zoo.ride.food_stall", "zoo.ride.drink_stall",
+                                                                 "zoo.ride.toilets" };
     constexpr std::string_view kMiniatureRailway = "rct2.ride.nrl";
     constexpr std::array<std::string_view, 2> kServicedScenarios{ "duckweed-common", "harebell-heights" };
 
@@ -611,7 +611,8 @@ TEST_F(ZooStarterScenariosRides, FernleyHasTransport)
 }
 
 // The committed parks load in open mode with their research lists intact, and an open-mode Duckweed or Harebell can
-// build its carousel, food, drink and toilets from the first day: they all have open art (D-2808, D-3005, M22a D-3207).
+// build food, drink and toilets from the first day: their stalls have open art (D-2808, D-3005). The carousel, an rct2
+// ride, is refused (D-3226).
 TEST_F(ZooStarterScenariosRides, LoadsInOpenMode)
 {
     ScopedOpenMode openMode;
@@ -629,5 +630,6 @@ TEST_F(ZooStarterScenariosRides, LoadsInOpenMode)
             EXPECT_TRUE(HasRideResearch(gameState().researchItemsInvented, id)) << s.id << " starts with " << id;
         for (const auto id : kOpenStarterRides)
             EXPECT_EQ(QueryCreateRide(id), GameActions::Status::ok) << s.id << " builds " << id;
+        EXPECT_EQ(QueryCreateRide(kStartingServices.front()), GameActions::Status::disallowed) << s.id;
     }
 }

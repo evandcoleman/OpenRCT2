@@ -27,8 +27,8 @@
  *    sets off, saves a frame every kEveryTicks at zoom 0 until a few frames after it drinks, writing its world and
  *    screen position, tile and state per frame to squeeze/m18-squeeze-frames.csv: the squeeze round the pylon
  *    (D-2826, D-2827) and the sort order under the climb can be checked at native pixels.
- * In open mode (ZOO_NO_RCT2) the ride-through exhibit builds with the zoo's own monorail (D-3207) and the tour stops
- * after its frames: the squeeze scene's junior coaster has no open art (the m22b tour checks the open-mode train).
+ * In open mode (ZOO_NO_RCT2) no ride has open art, so the park refuses the monorail (D-2808): the tour stops after
+ * the research captures.
  * It exits 2 on a violation: a window that does not open, a tab problem, the exhibit failing to build, no train
  * reaching the pen within kTrainWaitTicks, no Animals tooltip, a corridor whose crossing is not a footing, or a zebra
  * that does not set off, cross the footing tile and drink within the squeeze limits, or comes within its lane clearance
@@ -234,8 +234,14 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
             void buildExhibit()
             {
-                // The exhibit's monorail is the zoo's own object in both modes (D-3207), so open mode builds it too; the
-                // m22b tour checks that scene's train in open mode.
+                if (OpenData::IsNoRCT2Mode())
+                {
+                    // No ride has open art yet, so the park refuses the monorail (D-2808): nothing to ride through.
+                    Log("open mode: rides without open art are refused (D-2808), no ride-through exhibit");
+                    _steps.resize(_next);
+                    QuitShowcase();
+                    return;
+                }
                 GetWindowManager()->CloseAll();
                 Zoo::ScriptedParkBuilder builder(getGameState(), *GetContext());
                 const auto result = Zoo::BuildRideThrough(builder, Zoo::RideThroughPen::zebrasUnderTrack, kRiders).finish();
@@ -277,13 +283,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         _steps.push_back([this, frame] { captureFrame(frame); });
                     _steps.push_back([this] {
                         _frames.close();
-                        if (OpenData::IsNoRCT2Mode())
-                        {
-                            // The squeeze scene's junior coaster has no open art (M24), so open mode ends with the pass.
-                            Log("open mode: the junior coaster has no open art, no squeeze scene");
-                            QuitShowcase();
-                            return;
-                        }
                         buildSqueeze();
                     });
                     return;
