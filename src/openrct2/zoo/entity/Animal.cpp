@@ -67,6 +67,10 @@ namespace OpenRCT2::Zoo
                 return "beingTreated";
             case AnimalState::flying:
                 return "flying";
+            case AnimalState::goingToGuest:
+                return "goingToGuest";
+            case AnimalState::meeting:
+                return "meeting";
             case AnimalState::count:
                 break;
         }
@@ -328,6 +332,30 @@ namespace OpenRCT2::Zoo
     void Animal::releaseHome()
     {
         carerId = EntityId::GetNull();
+        setState(AnimalState::idle, kMinIdleTicks);
+        setAnimation(AnimalAnimation::idle);
+        routeFrom = kNoRoute;
+    }
+
+    void Animal::goToEncounter(const CoordsXY& spot)
+    {
+        destination = spot;
+        routeFrom = kNoRoute;
+        setState(AnimalState::goingToGuest, 0);
+        setAnimation(AnimalAnimation::walk);
+    }
+
+    void Animal::startEncounter(Direction facing, bool isFeeding)
+    {
+        setState(AnimalState::meeting, 0);
+        setAnimation(isFeeding ? AnimalAnimation::eat : AnimalAnimation::idle);
+        orientation = (facing & 3) << 3;
+        invalidate();
+    }
+
+    void Animal::endEncounter()
+    {
+        // Where it stands: the ordinary idle takes over, so it ambles off from here (no teleport, no random draw).
         setState(AnimalState::idle, kMinIdleTicks);
         setAnimation(AnimalAnimation::idle);
         routeFrom = kNoRoute;
@@ -671,7 +699,8 @@ namespace OpenRCT2::Zoo
         // Round a track support (D-2804). On a trip to food or water the route (NextStepToward) goes round supports
         // when it can and squeezes past one when they wall the goal off (M18 review P1-C); low track still blocks.
         const auto contents = env.map.contents(toTile);
-        const bool onTrip = state == AnimalState::goingToFood || state == AnimalState::goingToWater;
+        const bool onTrip = state == AnimalState::goingToFood || state == AnimalState::goingToWater
+            || state == AnimalState::goingToGuest;
         return onTrip ? !contents.hasTrack : !TrackBlocksAnimals(contents);
     }
 
@@ -958,6 +987,30 @@ namespace OpenRCT2::Zoo
         startIdle();
     }
 
+    void Animal::updateGoingToGuest(const AnimalEnvironment& env)
+    {
+        const auto* home = env.enclosures.get(enclosure);
+        if (home == nullptr)
+        {
+            startIdle();
+            return;
+        }
+        switch (followRoute(env, *home))
+        {
+            case WalkResult::moving:
+                break;
+            case WalkResult::arrived:
+                // Held there until the session starts it (startEncounter); it faces whichever way it came in meanwhile.
+                setState(AnimalState::meeting, 0);
+                setAnimation(AnimalAnimation::idle);
+                invalidate();
+                break;
+            case WalkResult::blocked:
+                giveUpTrip();
+                break;
+        }
+    }
+
     void Animal::updateEscaped(const AnimalEnvironment& env)
     {
         if (subState == 0)
@@ -1064,6 +1117,13 @@ namespace OpenRCT2::Zoo
                 break;
             case AnimalState::flying:
                 updateFlying(env);
+                break;
+            case AnimalState::goingToGuest:
+                updateGoingToGuest(env);
+                break;
+            case AnimalState::meeting:
+                // Held at the kiosk's spot: the session decides when it ends (EncounterSession), and without one it is
+                // let go the same tick (the session pass sweeps orphans).
                 break;
             case AnimalState::sedated:
             case AnimalState::beingTreated:

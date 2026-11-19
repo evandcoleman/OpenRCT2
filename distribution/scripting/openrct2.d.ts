@@ -4100,7 +4100,8 @@ declare global {
         readonly enclosure: number | null;
         /**
          * What the animal is doing: "idle", "roaming", "goingToFood", "eating", "goingToWater", "drinking"
-         * or "unhoused" (its pen is no longer enclosed and it has escaped).
+         * or "unhoused" (its pen is no longer enclosed and it has escaped). Others: "sedated", "led",
+         * "beingTreated", "flying", and, at an encounter kiosk, "goingToGuest" and "meeting".
          */
         readonly state: string;
         /**

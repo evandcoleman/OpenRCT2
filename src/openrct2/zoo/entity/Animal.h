@@ -49,6 +49,8 @@ namespace OpenRCT2::Zoo
         led,          // M11: an escapee walked home beside its keeper
         beingTreated, // M11: holds still while a vet treats it
         flying,       // M21: a bird on a flight segment (flightFrom..flightTo); lands in its purpose state
+        goingToGuest, // M23: walking to an encounter kiosk's spot (D-3338); the session owns it from there
+        meeting,      // M23: at the spot, holding still and facing the guest while a session runs (D-3338)
         count,
     };
 
@@ -179,6 +181,17 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] bool hasReachedLeadTarget() const;
         // Let go inside its home pen: idle, no carer. The keeper marks the pens dirty so it is housed again.
         void releaseHome();
+        // Encounters (M23, D-3338). The session picks an animal and sends it to the kiosk's spot by the drink route;
+        // `arrivedAtEncounter` is true once it stands there (state meeting). startEncounter faces it `facing` (towards
+        // the guest) and plays the session animation (eat for a feed session, idle for a meeting); endEncounter lets it
+        // go where it stands, with no random draw. Neither moves the animal.
+        void goToEncounter(const CoordsXY& spot);
+        void startEncounter(Direction facing, bool isFeeding);
+        void endEncounter();
+        [[nodiscard]] bool isInEncounter() const
+        {
+            return state == AnimalState::goingToGuest || state == AnimalState::meeting;
+        }
 
         // The seven needs, 255 = fully met (read by the animal window and the stats).
         [[nodiscard]] AnimalNeeds needs() const
@@ -260,6 +273,7 @@ namespace OpenRCT2::Zoo
         void updateEating(const AnimalEnvironment& env);
         void updateGoingToWater(const AnimalEnvironment& env);
         void updateDrinking(const AnimalEnvironment& env);
+        void updateGoingToGuest(const AnimalEnvironment& env);
         void updateEscaped(const AnimalEnvironment& env);
         void updateLed(const AnimalEnvironment& env);
         void giveUpTrip();

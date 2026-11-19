@@ -137,6 +137,10 @@ namespace OpenRCT2::Ui::Windows
                 return STR_ZOO_ANIMAL_STATE_BEING_TREATED;
             case AnimalState::flying:
                 return STR_ZOO_ANIMAL_STATE_FLYING;
+            case AnimalState::goingToGuest:
+                return STR_ZOO_ANIMAL_STATE_GOING_TO_GUEST;
+            case AnimalState::meeting:
+                return STR_ZOO_ANIMAL_STATE_MEETING;
             case AnimalState::count:
                 break;
         }

@@ -4082,3 +4082,11 @@ STR_7715    :Guests waiting to feed the {STRINGID}
 STR_7716    :Waiting to meet the {STRINGID}
 STR_7717    :Guests waiting to meet the {STRINGID}
 STR_7718    :Hosting an animal encounter
+STR_7719    :Feeding the {STRINGID}
+STR_7720    :Guests feeding the {STRINGID}
+STR_7721    :Meeting the {STRINGID}
+STR_7722    :Guests meeting the {STRINGID}
+STR_7723    :I loved meeting the {STRINGID}
+STR_7724    :Going to meet a guest
+STR_7725    :Meeting a guest
+STR_7726    :Encounters today: {COMMA16} (comfortable: {COMMA16})
