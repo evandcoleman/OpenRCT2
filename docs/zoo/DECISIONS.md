@@ -2884,3 +2884,71 @@ recommended choice; D-2506 onward are the implementer's.
   heights; one glass pane makes a water exhibit even with no pool (the habitat score covers it); `settleLocomotion`
   reads the map per animal per tick (perf only); the mid-flight test depends on scenario RNG reaching a perch flight
   (fails loudly if not). Marshlight otters stay research-only (D-3113), flagged to Evan.
+- **D-3117 (2026-11-19): Swim frames are cut at the water surface in Blender, and the truth says so.** The sim draws a
+  swimmer at the water surface (D-3108), so a swim image must hold only what is above it. An animation marked
+  `"waterline": true` in the `.sprite.json` is rendered with a boolean DIFFERENCE against a hidden box whose top face is
+  world z = 0 on every visible mesh, and `geometry_stats` reads the evaluated meshes, so the geometry truth is the cut
+  model (unchanged for every other asset: without modifiers the evaluated mesh is the mesh). The manifest lists the cut
+  animations; `verify_sprites` holds their lowest point to z = 0 within 0.01 (not the 0.6 the land frames get) and gives
+  `swim` the 3 px locomotion centroid limit; `export_sprite_truth` flags each cut image (`waterline`, `zMin`). The
+  packager writes the optional `swim` and `fly` slots for adults and juveniles when they were rendered (and refuses a
+  juvenile set that lacks one). A ring of pale foam (two flat ellipsoids at z = 0, shown only in swim) gives the cut a
+  splash rather than a hard edge. Alternatives: cutting in pixel space after the render (the cut is a plane in the world,
+  not a screen row, and the truth would no longer describe the pixels), or modelling the above-water part by hand
+  (every pose would need its own shape).
+- **D-3118 (2026-11-19): Otter and Humboldt penguin art.** Otter: a dark-chocolate long body with a near-black back
+  line, legs and tail tip, a cream bib from chin to belly and a dark nose; `modelScale` 0.42 (juvenile 0.27), raised
+  from 0.36 because at 0.36 the zoom-1 and zoom-2 idle frames failed D-2008 readability (one tone group, luma span 35);
+  idle sits up on its haunches (12 px), eat crouches, walk is a lope, and the eight swim frames paddle for five and dive
+  for three (head down, the tail flicks up) so the "swims and dives" of the spec shows without a new animation the sim
+  does not have. Penguin: black back, head and flippers, white front with the single chest band, the white face stripe
+  and a pink face patch, a side-to-side waddle; `modelScale` 0.4 (juvenile 0.27). Its juvenile is the first-year bird
+  (grey above, pale below, no band or stripe) rather than a scaled adult, so a chick reads as one. Swimming, it lies
+  flat with the neck lifted so the head is at the back line. Both keep the walk 8 / idle 4 / eat 6 set and add swim 8,
+  appended after eat (pinned in `ArtImagesAppendOnly`). Alternatives: a separate `dive` animation (the sim has no dive
+  state; D-3104), the 0.36 otter (unreadable at zoom 1 and 2).
+- **D-3119 (2026-11-19): The glass wall is a real `hasGlass` wall; the shade rock is a slate ledge.** The engine paints
+  a `hasGlass` wall as its frame image and then image + 6 as a transparency mask in the wall's primary colour
+  (`PaintWallWall`); the glass palettes are OpenRCT2's own `palettes.dat`, so the pane is see-through in open mode too
+  (the plan's "palette has no alpha" risk does not apply). `zoo.wall.glass` therefore has eight images: the frame (dark
+  steel posts, a lighter top rail, a sill and two pale diagonal glints) for both edges in slots 0 and 1, the same frames
+  again in the unused slope slots 2-5 (the wall is never allowed on a slope), and the pane masks in 6 and 7. It gains
+  `hasPrimaryColour` with `defaultPrimary` light blue, which the builder places (D-2009). Shade rock: a cool slate slab
+  on two uprights over a near-black hollow, so it is not the warm sandstone `rock`. Alternatives: an opaque tinted pane
+  (hides the animals, which is the opposite of a viewing wall), stippled "glass" pixels (reads as a mesh).
+- **D-3120 (2026-11-19): Water art guards.** `water_guards.py` / `test_water_guards.py`, on the committed PNGs and truth:
+  every swim frame (both species, both ages, every view) reads (height >= 3 px, two tone groups of >= 15 %, luma span
+  >= 64; the land floor of 8 px is for a whole animal, a swimmer is mostly under water); the otter and the penguin are
+  distinct in the water (art_guards' colour/silhouette rule; measured dE >= 15.5); every swim image is flagged cut, its
+  lowest point is z = 0 and its lowest opaque row is the projected waterline within 1 px, and no land frame is cut; the
+  glass pane covers >= 85 % of the frame's opening and spills <= 4 px (measured 100 % and 0). Each guard refuses a
+  synthetic bad case (one-colour, a speck, a twin, an uncut or sunk swimmer, a half or spilling pane), and the whole
+  file was red on the M21a placeholders (`7d27ba1ff8`, 139 errors). The engine side is `ZooSwimSprite` (each swim
+  image's truth lowest point is z = 0 and its drawn bottom row is there; the swim slot is not the walk fallback) and the
+  otter and penguin join `kSpeciesObjectIds`, so every anchor, zoom, dung and remap test covers them; the macaw and
+  kookaburra join in M21c.
+- **D-3121 (2026-11-19): In the deep, a swimmer always shows its swim pose.** The first m21b tour caught the otter
+  standing on the pool's surface: an ambient roam hop that ends on a deep tile starts a pause (idle or eat), a drink
+  in the pool uses eat, and `settleLocomotion` only rewrote walk and swim, so a full land sprite stood at the water
+  surface for hundreds of ticks. Now every pose a swimmer ends a tick in on a deep tile is `swim` (treading water),
+  except `fly` and a sedated or treated animal (its carer's pose, D-2112); off the deep a `swim` pose becomes `walk`
+  as before. State timers are unchanged (a drink still lasts its eat-frame count). The permanent invariant
+  (`MediumViolations`) now refuses any non-swim pose in the deep, not only walk; it failed first on the synthetic
+  idle-in-the-deep case, on the existing crossing and drinking fixtures (their legs end in the pool) and on the new
+  `ZooOtterSwim.AnOtterThatStopsInThePoolTreadsWater`. Alternatives: stop a roam from ending in the deep (the pause
+  and the in-pool drink would still need a pose), or idle and drink frames cut at the waterline (twelve more images
+  per age for poses the swim loop already covers).
+- **D-3122 (2026-11-19): Shore drink points stay out of M21b.** The M21 plan puts no shore or bank drink point in
+  M21b (art and motion only); swimmers drink in the pool they swim to (M21a) and land walkers keep their troughs. A
+  shore drink spot for walkers next to a pool is a habitat change for a later milestone, logged here so it is not
+  lost.
+- **D-3123 (2026-11-19): The m21b tour scripts the swims and checks every game tick.** `ZOO_UI_SHOWCASE_TOUR=m21b`
+  builds the otter and penguin exhibits on the m10 base park (pools two steps deep, glass on the path side, shade
+  rocks for the colony), points the camera at each in turn and sends the animal on the first home across its pool
+  and back: a scripted leg, not ambient roaming (game-presentation rules). Each game tick is checked absolutely (z is
+  `max(ground, water)` of the tile it is on, swim exactly where `water - ground >= kDeepWaterDepthZ`, drawn) and for
+  continuity (bounded step, no z change, no move in a standing pose); a violation exits 2. The first two runs caught
+  real faults: the land pose in the deep (fixed in the sim, D-3121), and the tour's own leg starting in an idle pose
+  that then slid (the leg now starts in walk, as the sim's roam does); the slide check was added and failed on that
+  trace before the fix. `m21b_review.py` re-checks the trace offline and cuts native-pixel sheets (3x by
+  replication). The tour joins `run_audit_tours.sh`. Alternative: stills only (they would not have caught either).
