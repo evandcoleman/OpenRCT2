@@ -177,12 +177,56 @@ class RailTop(unittest.TestCase):
 class PaintTruthFile(unittest.TestCase):
     PATH = os.path.join(HERE, "..", "..", "docs", "zoo", "audit", "m22b-monorail-paint-truth.json")
 
-    @unittest.skipUnless(os.path.exists(PATH), "the harness has not written the monorail paint truth yet")
-    def test_the_real_truth_loads_and_every_id_has_agreeing_uses(self):
-        t = track_kind.load_truth(self.PATH)
-        for gid in t["g1"]:
-            uses = track_kind.uses_of(t, int(gid))
-            self.assertTrue(uses, gid)
+    @classmethod
+    def setUpClass(cls):
+        cls.truth = track_kind.load_truth(cls.PATH) if os.path.exists(cls.PATH) else None
+
+    def setUp(self):
+        if self.truth is None:
+            self.skipTest("the harness has not written the monorail paint truth yet")
+
+    def every_use(self, kinds=("track", "support", "station")):
+        for gid, raws in self.truth["g1"].items():
+            for raw in raws:
+                if raw["kind"] in kinds:
+                    yield gid, raw, track_kind.use_of(raw)
+
+    def test_the_real_truth_loads_and_every_id_has_uses(self):
+        for gid in self.truth["g1"]:
+            self.assertTrue(track_kind.uses_of(self.truth, int(gid), agree=lambda u: u.kind), gid)
+
+    def test_python_reproduces_every_rail_point_exactly(self):
+        # The truth's screen math is the engine's (C++); the helpers must land on the same pixels for every use.
+        for gid, raw, u in self.every_use():
+            if not u.rail:
+                continue
+            placed = track_kind.locate(self.truth, u)
+            self.assertIsNotNone(placed, f"g1 {gid} {u.piece}/{u.direction}/{u.sequence}@{u.rotation}")
+            path, offset = placed
+            self.assertEqual(tuple(track_kind.project_points(track_kind.points_on_tile(path, offset), u.rotation,
+                                                             u.anchor)), u.rail, gid)
+
+    def test_python_reproduces_every_tile_end_exactly(self):
+        for gid, raw, u in self.every_use():
+            if not u.rail:
+                continue
+            path, offset = track_kind.locate(self.truth, u)
+            ends = track_kind.project_points(track_kind.edge_crossings(path, offset), u.rotation, u.anchor)
+            self.assertEqual(tuple(ends), u.ends, f"g1 {gid} {u.piece}/{u.direction}/{u.sequence}@{u.rotation}")
+
+    def test_the_surface_is_the_tile_diamond_in_screen_order(self):
+        # top, right, bottom, left: the same diamond relative to the anchor in every view rotation
+        for gid, raw, u in self.every_use(("track", "support", "station", "entrance")):
+            (tx, ty), (rx, ry), (bx, by), (lx, ly) = u.surface
+            self.assertEqual((tx == bx, rx - tx, tx - lx), (True, 32, 32), gid)
+            self.assertLessEqual(ty, by, gid)
+
+    def test_the_surface_corners_are_the_view_frame_corners_of_the_paint_point(self):
+        # flat land: each corner sits where the view-frame corner projects from the paint point (x, y)
+        for gid, raw, u in self.every_use(("track", "support", "station", "entrance")):
+            px, py, _pz = raw["paint"]
+            xs = [sx for sx, _ in u.surface]
+            self.assertEqual(xs, [px - py, 32 + px - py, px - py, -32 + px - py], gid)
 
 
 if __name__ == "__main__":

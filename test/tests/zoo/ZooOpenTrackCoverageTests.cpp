@@ -24,6 +24,8 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -341,6 +343,9 @@ namespace
     // The path's points are about a unit apart on straights and a few on turns; a midpoint within this reach of one is
     // where the path leaves the tile.
     constexpr int32_t kEdgeReach = 3;
+    // The tile corner session.SpritePosition names for each view rotation (Paint.TileElement.cpp PaintTileElements):
+    // the corner at the top of the screen, from which every image's offset is projected.
+    constexpr std::array<CoordsXY, 4> kViewTopCorner = { { { 0, 0 }, { 32, 0 }, { 32, 32 }, { 0, 32 } } };
     constexpr std::array<std::pair<int32_t, int32_t>, 4> kEdgeMidpoints = { { { 16, 0 }, { 32, 16 }, { 16, 32 }, { 0, 16 } } };
 
     struct MonoPiece
@@ -557,11 +562,13 @@ protected:
         use.paint = { call.offset.x, call.offset.y, call.z - placement.z };
         use.boundOffset = { call.boundOffset.x, call.boundOffset.y, call.boundOffset.z - placement.z };
         use.boundLength = call.boundLength;
-        // Paint.cpp: the offset is turned by the swapped view rotation, then projected with the tile.
+        // Paint.cpp: the offset is turned by the swapped view rotation, then projected from session.SpritePosition,
+        // the tile's corner at the top of the screen for this rotation (Paint.TileElement.cpp), not its (0, 0) corner.
         const auto swapped = DirectionFlipXAxis(rotation);
-        const CoordsXYZ anchorWorld{ CoordsXY{ call.offset.x, call.offset.y }.rotate(swapped) + call.tile, call.z };
+        const CoordsXY spritePosition = call.tile + kViewTopCorner[rotation & 3];
+        const CoordsXYZ anchorWorld{ CoordsXY{ call.offset.x, call.offset.y }.rotate(swapped) + spritePosition, call.z };
         const auto anchor = Project(rotation, anchorWorld);
-        const auto tileRef = Project(rotation, { call.tile.x, call.tile.y, placement.z });
+        const auto tileRef = Project(rotation, { spritePosition.x, spritePosition.y, placement.z });
         use.anchor = { anchor.x - tileRef.x, anchor.y - tileRef.y };
         const auto rel = [&](const CoordsXYZ& world) {
             const auto p = Project(rotation, world);
@@ -578,6 +585,7 @@ protected:
                     use.rail.push_back(rel({ originXY.x + p.x, originXY.y + p.y, placement.z + p.z }));
             // Where the path meets the tile's edges: each edge midpoint a path point on this tile stands within
             // kEdgeReach of, at that point's height.
+            std::vector<std::pair<int32_t, int32_t>> midEnds, crossings;
             for (const auto& mid : kEdgeMidpoints)
             {
                 const PathPoint* nearest = nullptr;
@@ -592,15 +600,62 @@ protected:
                     }
                 }
                 if (nearest != nullptr)
+                {
                     use.ends.push_back(rel({ originXY.x + tx * 32 + mid.first, originXY.y + ty * 32 + mid.second,
                                              placement.z + nearest->z }));
+                    midEnds.push_back({ tx * 32 + mid.first, ty * 32 + mid.second });
+                }
+            }
+            // Where the path crosses an edge away from those midpoints (inside a multi-tile piece, such as a turn's
+            // tile joins): interpolated between the two path points either side, rounded half up.
+            for (size_t i = 0; i + 1 < path.size(); i++)
+            {
+                const auto& a = path[i];
+                const auto& b = path[i + 1];
+                for (const auto& [axis, edge] : { std::pair{ 0, tx * 32 }, std::pair{ 0, tx * 32 + 32 },
+                                                  std::pair{ 1, ty * 32 }, std::pair{ 1, ty * 32 + 32 } })
+                {
+                    const double ea = (axis == 0 ? a.x : a.y) - edge, eb = (axis == 0 ? b.x : b.y) - edge;
+                    if (ea * eb > 0 || ea == eb)
+                        continue;
+                    const double t = ea / (ea - eb);
+                    const double x = a.x + t * (b.x - a.x), y = a.y + t * (b.y - a.y), z = a.z + t * (b.z - a.z);
+                    const double along = axis == 0 ? y - ty * 32 : x - tx * 32;
+                    if (along < 0 || along > 32)
+                        continue;
+                    const int32_t ix = static_cast<int32_t>(std::floor(x + 0.5));
+                    const int32_t iy = static_cast<int32_t>(std::floor(y + 0.5));
+                    const bool nearMid = std::any_of(midEnds.begin(), midEnds.end(), [&](const auto& m) {
+                        const int32_t dx = ix - m.first, dy = iy - m.second;
+                        return dx * dx + dy * dy <= kEdgeReach * kEdgeReach;
+                    });
+                    const bool seen = std::any_of(crossings.begin(), crossings.end(), [&](const auto& c) {
+                        return c.first == ix && c.second == iy;
+                    });
+                    if (nearMid || seen)
+                        continue;
+                    crossings.push_back({ ix, iy });
+                    use.ends.push_back(rel({ originXY.x + ix, originXY.y + iy,
+                                             placement.z + static_cast<int32_t>(std::floor(z + 0.5)) }));
+                }
             }
         }
-        // The land corners, N, E, S, W: the engine's order for a tile's corners.
+        // The land corners in screen order (top, right, bottom, left of the tile's diamond in this view), each at the
+        // height the engine gives that world corner.
         const auto z = GetSlopeCornerHeights(surface->getBaseZ(), surface->getSlope());
         const CoordsXY tile = call.tile;
-        use.surface = { rel({ tile.x + 32, tile.y + 32, z.north }), rel({ tile.x + 32, tile.y, z.east }),
-                        rel({ tile.x, tile.y, z.south }), rel({ tile.x, tile.y + 32, z.west }) };
+        const std::array<CoordsXYZ, 4> corners = { { { tile.x + 32, tile.y + 32, z.north },
+                                                     { tile.x + 32, tile.y, z.east },
+                                                     { tile.x, tile.y, z.south },
+                                                     { tile.x, tile.y + 32, z.west } } };
+        const auto flat = [&](const CoordsXYZ& c) { return Project(rotation, { c.x, c.y, 0 }); };
+        const auto pick = [&](auto better) {
+            return *std::min_element(corners.begin(), corners.end(), [&](const auto& a, const auto& b) {
+                return better(flat(a), flat(b));
+            });
+        };
+        use.surface = { rel(pick([](auto a, auto b) { return a.y < b.y; })), rel(pick([](auto a, auto b) { return a.x > b.x; })),
+                        rel(pick([](auto a, auto b) { return a.y > b.y; })), rel(pick([](auto a, auto b) { return a.x < b.x; })) };
         if (kind == PaintKind::support)
         {
             use.landSteps = steps;
