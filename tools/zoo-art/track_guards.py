@@ -281,6 +281,63 @@ def check_stacks(truth):
 
 # ---- station --------------------------------------------------------------------------------------------------------
 
+def _deck_errors(gid, u, pix, label):
+    """The deck's top is the engine box's top over its footprint; a column may miss it only where the signal stands in
+    front (a non-deck pixel on the expected row), in no more than SIGNAL_COLUMNS columns."""
+    (ox, oy, oz), (lx, ly, lz) = u.bbox_offset, u.bbox_length
+    px, py, pz = u.paint
+    expected = silhouette(box_top(ox - px, ox - px + lx, oy - py, oy - py + ly, oz - pz + lz))
+    deck = outline(pix, monorail.DECK_COLOURS)
+    errors, covered = [], 0
+    for col in sorted(expected)[1:-1]:
+        problem = compare(deck, {c: expected[c] for c in sorted(expected) if c in (col - 1, col, col + 1)}, "top",
+                          label)
+        if not problem:
+            continue
+        rows = expected[col][0]
+        hidden = any((col, row) in pix and pix[(col, row)] not in monorail.DECK_COLOURS
+                     for row in range(rows[0] - TOLERANCE_PX, rows[1] + TOLERANCE_PX + 1))
+        if hidden and monorail.DECKS[gid][1] is not None:
+            covered += 1
+        else:
+            errors += problem
+    if covered > SIGNAL_COLUMNS:
+        errors.append(f"{label}: {covered} columns hide the deck, more than the signal's")
+    return errors
+
+
+def _fence_errors(gid, u, pix, label):
+    """A fence stands on the deck top over its engine box's footprint, its top the box's top. Beyond the box only the
+    angle fence's turn and the end signal may reach: columns where the top runs higher are allowed for the signal's
+    width only."""
+    (ox, oy, oz), (lx, ly, lz) = u.bbox_offset, u.bbox_length
+    px, py, pz = u.paint
+    x0, x1, y0, y1 = ox - px, ox - px + lx, oy - py, oy - py + ly
+    whole = outline(pix)
+    bottom = compare(whole, silhouette(box_top(x0, x1, y0, y1, monorail.DECK_TOP - pz)), "bottom", label)
+    top = compare(whole, silhouette(box_top(x0, x1, y0, y1, oz - pz + lz)), "top", label)
+    if gid in monorail.LIGHT_BACK_ANGLE_FENCED and len(top) <= SIGNAL_COLUMNS:
+        top = []
+    return bottom + top
+
+
+def _light_back_errors(u, pix, label):
+    """The signal's post stands on the deck top at the centre of its engine box's footprint: the image's lowest pixel
+    is the post's nearest foot corner."""
+    (ox, oy, _oz), (lx, ly, _lz) = u.bbox_offset, u.bbox_length
+    px, py, pz = u.paint
+    cx, cy, h = ox - px + lx / 2.0, oy - py + ly / 2.0, monorail.POST_HALF
+    feet = [raster.project(cx + dx, cy + dy, monorail.DECK_TOP - pz) for dx in (-h, h) for dy in (-h, h)]
+    fx, fy = max(feet, key=lambda p: p[1])
+    want_col, want_row = math.floor(fx), math.floor(fy - 0.5)   # the last row whose centre lies over the foot
+    have_row = max(y for _x, y in pix)
+    have_cols = {x for x, y in pix if y == have_row}
+    if abs(have_row - want_row) > TOLERANCE_PX or not any(abs(c - want_col) <= TOLERANCE_PX for c in have_cols):
+        return [f"{label}: the signal's foot is at row {have_row} in columns {sorted(have_cols)}, expected row "
+                f"{want_row} in column {want_col}"]
+    return []
+
+
 def check_station(gid, uses, pix):
     errors = []
     for u in uses:
@@ -291,17 +348,14 @@ def check_station(gid, uses, pix):
             # the slab's top is the track base over the engine box's footprint: the beam rests on it
             top = box_top(ox - px, ox - px + lx, oy - py, oy - py + ly, -pz)
             errors += compare(outline(pix, monorail.SLAB_TOP_COLOURS), silhouette(top), "top", label)
-        elif gid in monorail.PLATFORM or gid in monorail.PLATFORM_RED_LIGHT:
-            top = box_top(ox - px, ox - px + lx, oy - py, oy - py + ly, oz - pz + lz)
-            expected = silhouette(top)
-            # where something stands on the deck (the signal) its top is hidden: compare the open columns
-            whole, deck = outline(pix), outline(pix, monorail.DECK_COLOURS)
-            covered = set()
-            if gid in monorail.PLATFORM_RED_LIGHT:
-                covered = {col for col, (row, _) in whole.items() if pix[(col, row)] not in monorail.DECK_COLOURS}
-                if len(covered) > SIGNAL_COLUMNS:
-                    errors.append(f"{label}: {len(covered)} columns hide the deck, more than the signal's")
-            errors += compare(deck, {c: v for c, v in expected.items() if c not in covered}, "top", label)
+        elif gid in monorail.DECK_AXIS:
+            errors += _deck_errors(gid, u, pix, label)
+        elif gid in monorail.FENCES:
+            errors += _fence_errors(gid, u, pix, label)
+        elif gid in monorail.LIGHT_BACK:
+            errors += _light_back_errors(u, pix, label)
+        else:
+            errors.append(f"{label}: no guard for this station slot")
     return errors
 
 

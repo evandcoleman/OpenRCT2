@@ -53,6 +53,30 @@ PLATFORM = {22362: "x", 22363: "y"}                  # SPR_STATION_PLATFORM_SW_N
 PLATFORM_RED_LIGHT = {22388: "x", 22389: "y"}        # SPR_STATION_PLATFORM_END_RED_LIGHT_*
 LIGHT_BACK = {22384: "x", 22385: "y"}                # SPR_STATION_LIGHT_BACK_NE_SW / _NW_SE
 STATION_BASE = {22428: "x", 22429: "y"}              # SPR_STATION_BASE_MEDIUM_SW_NE / _NW_SE
+# TrackPaint.h, the rest of TrackPaintUtilDrawStationImpl's slots (even ids serve stations along x, odd along y)
+PLATFORM_FENCED = {22364: "x", 22365: "y"}           # SPR_STATION_PLATFORM_FENCED_*
+PLATFORM_BEGIN_FENCED = {22366: "x", 22367: "y"}     # SPR_STATION_PLATFORM_BEGIN_FENCED_*
+PLATFORM_BEGIN = {22368: "x", 22369: "y"}            # SPR_STATION_PLATFORM_BEGIN_*
+FENCE = {22370: "x", 22371: "y"}                     # SPR_STATION_FENCE_*: along the platform's outer edge
+BEGIN_ANGLE_FENCE = {22372: "x", 22373: "y"}         # SPR_STATION_BEGIN_ANGLE_FENCE_*: the edge, turning across the end
+FENCE_SMALL = {22374: "x", 22375: "y"}               # SPR_STATION_FENCE_SMALL_*: across a platform's end
+PLATFORM_FENCED_RED_LIGHT = {22380: "x", 22381: "y"}    # SPR_STATION_PLATFORM_FENCED_END_RED_LIGHT_*
+PLATFORM_FENCED_GREEN_LIGHT = {22382: "x", 22383: "y"}  # SPR_STATION_PLATFORM_FENCED_END_GREEN_LIGHT_*
+LIGHT_BACK_ANGLE_FENCED = {22386: "x", 22387: "y"}   # SPR_STATION_LIGHT_BACK_ANGLE_FENCED_*
+PLATFORM_GREEN_LIGHT = {22390: "x", 22391: "y"}      # SPR_STATION_PLATFORM_END_GREEN_LIGHT_*
+# what each platform slot carries: (outer-edge fence, signal lamp or None)
+DECKS = {**{g: (False, None) for g in {**PLATFORM, **PLATFORM_BEGIN}},
+         **{g: (True, None) for g in {**PLATFORM_FENCED, **PLATFORM_BEGIN_FENCED}},
+         **{g: (False, "red") for g in PLATFORM_RED_LIGHT}, **{g: (True, "red") for g in PLATFORM_FENCED_RED_LIGHT},
+         **{g: (False, "green") for g in PLATFORM_GREEN_LIGHT},
+         **{g: (True, "green") for g in PLATFORM_FENCED_GREEN_LIGHT}}
+DECK_AXIS = {**PLATFORM, **PLATFORM_BEGIN, **PLATFORM_FENCED, **PLATFORM_BEGIN_FENCED, **PLATFORM_RED_LIGHT,
+             **PLATFORM_FENCED_RED_LIGHT, **PLATFORM_GREEN_LIGHT, **PLATFORM_FENCED_GREEN_LIGHT}
+FENCES = {**FENCE, **BEGIN_ANGLE_FENCE, **FENCE_SMALL, **LIGHT_BACK_ANGLE_FENCED}
+DECK_TOP = 6.0             # over the track base: the platform paints at base + 5 (fenceOffsetA), its box 1 tall
+FENCE_TOP = 14.0           # over the track base: the fence boxes, base + 7 (fenceOffsetB) and 7 tall
+END_RETURN = 7.0           # how far the angle fence turns across the platform's end
+POST_HALF = 0.5            # half a signal post's side
 
 # ---- colours (fixed, D-3208) ---------------------------------------------------------------------------------------
 CONCRETE = solid.shades(10 + 12 * 0, 5, 7, 9)        # cool grey ramp 0
@@ -61,6 +85,8 @@ STEEL = solid.shades(10 + 12 * 5, 3, 5, 7)           # the carousel roof's green
 TRIM = solid.shades(10 + 12 * 2, 6, 8, 10)           # cream ramp 2, the carousel's trim
 WOOD = solid.WOOD
 LAMP_RED = palette.nearest((227, 7, 0))
+LAMP_GREEN = palette.nearest((20, 200, 60))
+LAMPS = {"red": LAMP_RED, "green": LAMP_GREEN}
 HOUSING = 10 + 12 * 0 + 1
 
 TOP_COLOURS = frozenset(CONCRETE["top"])             # the beam's running surface: what the track guards look for
@@ -405,36 +431,90 @@ def _deck(sprite, axis):
 
 
 def _signal(sprite, x, y, z0, lamp):
-    """A signal post at (x, y) from z0: a green steel post and a dark housing, its lamp red when seen from the front."""
-    solid.box(sprite, x - 0.5, x + 0.5, y - 0.5, y + 0.5, solid.flat(z0), solid.flat(z0 + 9.0), STEEL, seed=55)
+    """A signal post at (x, y) from z0: a green steel post and a dark housing, its lamp (a colour or None) on the side
+    the train sees."""
+    solid.box(sprite, x - POST_HALF, x + POST_HALF, y - POST_HALF, y + POST_HALF, solid.flat(z0), solid.flat(z0 + 9.0),
+              STEEL, seed=55)
     solid.box(sprite, x - 1.0, x + 1.0, y - 1.0, y + 1.0, solid.flat(z0 + 9.0), solid.flat(z0 + 13.0),
               {"x": (HOUSING, HOUSING), "y": (HOUSING, HOUSING), "top": (HOUSING + 1, HOUSING + 1)})
-    if lamp:
+    if lamp is not None:
         sprite.fill_quad([raster.project(x + 1.0, y - 0.6, z0 + 10.0), raster.project(x + 1.0, y + 0.6, z0 + 10.0),
                           raster.project(x + 1.0, y + 0.6, z0 + 12.0), raster.project(x + 1.0, y - 0.6, z0 + 12.0)],
-                         LAMP_RED)
+                         LAMPS[lamp])
+
+
+def _railing(sprite, x0, x1, y0, y1, z0, z1):
+    """A railing over the footprint [x0, x1] x [y0, y1] from z0 to z1: steel posts at its ends and every 8 units, a cream
+    top rail and a mid rail, and a steel kick rail along its foot (so it stands on z0 all along)."""
+    long_x = x1 - x0 >= y1 - y0
+    length = (x1 - x0) if long_x else (y1 - y0)
+    count = max(1, round(length / 8.0))
+    for i in range(count + 1):
+        at = min(i * length / count, length - 1.0)
+        px, py = (x0 + at, y0) if long_x else (x0, y0 + at)
+        w, d = (1.0, y1 - y0) if long_x else (x1 - x0, 1.0)
+        solid.box(sprite, px, px + w, py, py + d, solid.flat(z0), solid.flat(z1 - 1.0), STEEL, seed=61)
+    solid.box(sprite, x0, x1, y0, y1, solid.flat(z0), solid.flat(z0 + 1.0), STEEL, seed=67)
+    mid = (z0 + z1) / 2.0
+    solid.box(sprite, x0, x1, y0, y1, solid.flat(mid - 0.5), solid.flat(mid + 0.5), TRIM, seed=63)
+    solid.box(sprite, x0, x1, y0, y1, solid.flat(z1 - 1.0), solid.flat(z1), TRIM, seed=65)
+
+
+def _platform(gid, use):
+    """A platform slot: the deck over the engine box, its outer edge fenced or open, a signal at its leaving end."""
+    sprite = raster.Sprite()
+    axis = DECK_AXIS[gid]
+    fenced, lamp = DECKS[gid]
+    top = _deck(sprite, axis)
+    if fenced:
+        # the outer edge is the box's near-zero side (the platform at the box's 0 side of the track)
+        x1, y1 = (TILE, 1.0) if axis == "x" else (1.0, TILE)
+        _railing(sprite, 0.0, x1, 0.0, y1, top, top + FENCE_TOP - DECK_TOP)
+    if lamp is not None:
+        # the train leaves toward -x (or -y) in this view: the signal stands at that end of the platform
+        x, y = (1.5, 4.0) if axis == "x" else (4.0, 1.5)
+        _signal(sprite, x, y, top, lamp=lamp)
+    return sprite
+
+
+def _fence(gid, use):
+    """A fence slot over its engine box: standing on the deck top, its top the box's top."""
+    sprite = raster.Sprite()
+    (ox, oy, oz), (lx, ly, lz) = use.bbox_offset, use.bbox_length
+    px, py, pz = use.paint
+    x0, y0 = ox - px, oy - py
+    z0, z1 = DECK_TOP - pz, oz - pz + lz
+    _railing(sprite, x0, x0 + lx, y0, y0 + ly, z0, z1)
+    axis = FENCES[gid]
+    if gid in BEGIN_ANGLE_FENCE:
+        # the edge fence turns across the platform's end (the box's far end along the track)
+        if axis == "x":
+            _railing(sprite, x0 + lx - 1.0, x0 + lx, y0 - END_RETURN, y0, z0, z1)
+        else:
+            _railing(sprite, x0 - END_RETURN, x0, y0 + ly - 1.0, y0 + ly, z0, z1)
+    if gid in LIGHT_BACK_ANGLE_FENCED:
+        # the end signal's back, where SPR_STATION_LIGHT_BACK stands when the side is open: the end, mid-platform
+        x, y = (x0 + lx - 0.5, y0 - 4.0) if axis == "x" else (x0 - 4.0, y0 + ly - 0.5)
+        _signal(sprite, x, y, z0, lamp=None)
+    return sprite
 
 
 def draw_station(gid, use):
+    if gid in DECK_AXIS:
+        return _platform(gid, use)
+    if gid in FENCES:
+        return _fence(gid, use)
     sprite = raster.Sprite()
     if gid in STATION_BASE:
         axis = STATION_BASE[gid]
         x0, x1, y0, y1 = (0, TILE, 2, TILE - 2) if axis == "x" else (2, TILE - 2, 0, TILE)
         # the slab's top is the track base (the paint point is 2 under it), where the beam's underside rests
         solid.box(sprite, x0, x1, y0, y1, solid.flat(2.0 - SLAB_DEPTH), solid.flat(2.0), SLAB, seed=57)
-    elif gid in PLATFORM:
-        _deck(sprite, PLATFORM[gid])
-    elif gid in PLATFORM_RED_LIGHT:
-        axis = PLATFORM_RED_LIGHT[gid]
-        top = _deck(sprite, axis)
-        # the train leaves toward -x (or -y) in this view: the signal stands at that end of the platform
-        x, y = (1.5, 4.0) if axis == "x" else (4.0, 1.5)
-        _signal(sprite, x, y, top, lamp=True)
     elif gid in LIGHT_BACK:
         # the signal at the far (+x or +y) end, seen from behind: box {1, 8, 7} at (31, 0..23, deck top + 1)
         axis = LIGHT_BACK[gid]
         x, y = (0.5, 4.0) if axis == "x" else (4.0, 0.5)
-        _signal(sprite, x, y, -1.0, lamp=False)
+        _signal(sprite, x, y, -1.0, lamp=None)
     else:
         raise track_kind.TruthError(f"g1 {gid}: no station image is drawn for this slot")
     return sprite

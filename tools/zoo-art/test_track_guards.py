@@ -64,9 +64,12 @@ class ShippedMonorailArt(unittest.TestCase):
         self.assertFalse(set(entrances) & set(self.owned))
 
     def test_the_monorail_slots_are_the_ones_the_truth_names(self):
-        self.assertEqual(len(self.owned), 62)
+        self.assertEqual(len(self.owned), 82)
         self.assertEqual([g for g in self.owned if 23231 <= g <= 23340],
                          [23231, 23232] + list(range(23253, 23265)) + list(range(23281, 23293)))
+        # every platform, fence and light TrackPaintUtilDrawStationImpl draws for station base b
+        self.assertEqual([g for g in self.owned if 22362 <= g <= 22429],
+                         list(range(22362, 22376)) + list(range(22380, 22392)) + [22428, 22429])
 
     def test_a_beam_two_pixels_off_fails(self):
         for gid in (23231, 23253, 23282, 23287):
@@ -93,6 +96,13 @@ class ShippedMonorailArt(unittest.TestCase):
     def test_a_platform_two_pixels_off_fails(self):
         art = {**self.art, 22362: shifted(self.art[22362], 2, 0)}
         self.assertTrue([e for e in self.guard(art, {22362}) if "g1 22362" in e])
+
+    def test_station_fences_decks_and_signals_two_pixels_off_fail(self):
+        # a fence off the deck, a fenced and a green-lit deck, and a signal's back off its box
+        for gid, dx, dy in ((22370, 0, -2), (22375, 2, 0), (22364, 2, 0), (22390, 0, 2), (22384, 0, -2),
+                            (22386, 0, -2)):
+            art = {**self.art, gid: shifted(self.art[gid], dx, dy)}
+            self.assertTrue([e for e in self.guard(art, {gid}) if f"g1 {gid}" in e], gid)
 
 
 class SupportStacks(unittest.TestCase):
