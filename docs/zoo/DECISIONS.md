@@ -3197,3 +3197,21 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   kiosks is a follow-up.
 - **D-3320 (2026-11-19): Review.** M23a goes to `review.concurrency` because it handles money and save integrity. M23b
   goes to `review`. Both at the P0/P1 bar.
+- **D-3321 (2026-11-19): `properties.encounter` details.** Keys `kind` ("feed" or "meet"), `price` and
+  `dailyPerAnimal`. A `kind` that is missing, not a string or unknown drops the block with a warning (no sensible
+  default); `price` is raw money64 (10 to the pound, so zebra 30, capybara 25), clamped 0-1000 and defaulting to 30;
+  `dailyPerAnimal` is clamped 1-100 (never 0, so the first session is never over the allowance) and defaults to 6.
+  The four packaged species and their `art/zoo/<asset>.object.json` templates carry the same block, as D-2011 needs
+  (`test_art_guards` TemplateTests pass); no object was regenerated.
+- **D-3322 (2026-11-19): Stress lives on the animal, applied by `ComputeWelfare(needs, stress)`.** `Animal` gains
+  `encountersToday` and `stress`, set by `clearEncounters()` (create, `sanitiseLoaded`) and kept out of
+  `Animal::serialise`, so the entities chunk and `ZooFormatPin` do not move (D-2706); schema 11 (step 8) saves them.
+  `ComputeWelfare` takes `stress` (default 0) and subtracts `min(stress, 32)` from the D-1001 capped welfare
+  (`ApplyStress`), recording it in `WelfareBreakdown::stress`; the cap and the mean stay the needs' own. The day pass
+  (`ZooModule::onTick`, before care and lifecycle, in entity-id order, no RNG) calls `Animal::advanceEncounterDay`: a
+  species without an encounter block gets the default allowance and a count of 0, so it only recovers. Stress
+  reaches `welfare` on the animal's next needs update (at most 128 ticks), the same as every other need.
+- **D-3323 (2026-11-19): Pure-rule shapes.** `IsWilling(GuestOffer, price)` compares raw money64: cash at least the
+  price and `satisfaction x 3` at least the price (a guest's happiness is the satisfaction, 0-255). `PickServer`
+  takes `ServerCandidate`s that the caller fills from the animal (housed, no condition, not in care, not flying, not
+  swimming, welfare at least 96) and returns the id of the least-used, then lowest-id, eligible animal.

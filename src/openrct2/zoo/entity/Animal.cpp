@@ -225,6 +225,7 @@ namespace OpenRCT2::Zoo
         animal->social = kMaxNeed;
         animal->clearLifecycle();
         animal->clearCare();
+        animal->clearEncounters();
         animal->state = AnimalState::idle;
         animal->stateTimer = 0;
         animal->moveTo(position);
@@ -378,6 +379,8 @@ namespace OpenRCT2::Zoo
         }
         // Restored by the zoo chunk (schema 10); older parks have nothing in flight (D-3109).
         clearFlight();
+        // Restored by the zoo chunk (schema 11); older parks start with no encounters (D-3314).
+        clearEncounters();
     }
 
     void Animal::clearFlight()
@@ -776,7 +779,21 @@ namespace OpenRCT2::Zoo
         health = species.care.has_value() && condition != AnimalCondition::none
             ? ConditionHealth(*species.care, condition, health, nextHealth)
             : nextHealth;
-        welfare = ComputeWelfare(needs()).welfare;
+        welfare = ComputeWelfare(needs(), stress).welfare;
+    }
+
+    void Animal::clearEncounters()
+    {
+        encountersToday = 0;
+        stress = 0;
+    }
+
+    void Animal::advanceEncounterDay(const std::optional<EncounterSpec>& encounter)
+    {
+        // A species without a block has no allowance and never serves, so its count is 0 and only recovery runs.
+        const auto allowance = encounter.has_value() ? encounter->dailyPerAnimal : EncounterSpec{}.dailyPerAnimal;
+        stress = NextStress(stress, encountersToday, allowance);
+        encountersToday = 0;
     }
 
     std::vector<AnimalThought> Animal::thoughts(const AnimalObject* species) const

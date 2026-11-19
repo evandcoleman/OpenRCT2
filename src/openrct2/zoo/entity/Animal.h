@@ -18,6 +18,7 @@
 #include "../welfare/Welfare.h"
 
 #include <cstdint>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -143,6 +144,10 @@ namespace OpenRCT2::Zoo
         uint16_t flightSteps; // ticks the segment takes; 0 when not flying
         int16_t flightArc;
         AnimalState flightPurpose; // what the bird does on landing: roaming, goingToFood or goingToWater
+        // M23 encounters (D-3314). Sessions served today and the stress they built up. Saved by the zoo chunk (schema
+        // 11), not the entities chunk, and out of the desync snapshot like the motion remainder (D-2706).
+        uint8_t encountersToday;
+        uint8_t stress; // 0 .. kMaxStress; comes off welfare (ComputeWelfare)
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -182,8 +187,13 @@ namespace OpenRCT2::Zoo
         }
         [[nodiscard]] WelfareBreakdown welfareBreakdown() const
         {
-            return ComputeWelfare(needs());
+            return ComputeWelfare(needs(), stress);
         }
+        // Nothing served today and no stress; a fresh animal, and what a park saved before M23 loads with.
+        void clearEncounters();
+        // The day pass (D-3314): today's sessions over the species' allowance raise stress, a quiet day lowers it, and
+        // the count starts again. `encounter` is the species' block; none means no allowance, so only recovery.
+        void advanceEncounterDay(const std::optional<EncounterSpec>& encounter);
         // Sedated and led animals are still escapees: they are loose until a keeper lets them go in their pen.
         [[nodiscard]] bool isHoused() const
         {

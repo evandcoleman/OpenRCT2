@@ -11,6 +11,8 @@
 
 #include "../care/Care.h"
 
+#include "../encounter/EncounterRules.h"
+
 #include <array>
 #include <cstdint>
 #include <string_view>
@@ -61,15 +63,18 @@ namespace OpenRCT2::Zoo
 
     struct WelfareBreakdown
     {
-        uint8_t welfare{};      // min(weightedMean, cap)
+        uint8_t welfare{};      // min(weightedMean, cap), less the encounter stress (M23)
         uint8_t weightedMean{}; // sum of contributions
         uint8_t cap{};          // lowest need + kWorstNeedAllowance (at most 255)
+        uint8_t stress{};       // M23, D-3314: what welfare lost to overused encounters (0 .. kMaxStress)
         AnimalNeed limitingNeed{ AnimalNeed::food }; // the lowest need (first in need order on a tie)
         // Per need: weight x value / 100 (integer). Their sum is weightedMean up to rounding.
         std::array<uint8_t, kAnimalNeedCount> contributions{};
     };
 
-    [[nodiscard]] WelfareBreakdown ComputeWelfare(const AnimalNeeds& needs);
+    // `stress` (M23, D-3314) comes off the capped welfare after D-1001 applied its cap: welfare never rises past
+    // the cap and never falls more than kMaxStress below it. The cap and the mean are the needs' own.
+    [[nodiscard]] WelfareBreakdown ComputeWelfare(const AnimalNeeds& needs, uint8_t stress = 0);
 
     // Space a group of animals has: 255 when every animal has `tilesPerAnimal` tiles, scaled down below that.
     [[nodiscard]] uint8_t SpaceTarget(uint32_t tiles, uint32_t animals, uint8_t tilesPerAnimal);

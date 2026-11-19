@@ -64,7 +64,7 @@ namespace OpenRCT2::Zoo
         return 0;
     }
 
-    WelfareBreakdown ComputeWelfare(const AnimalNeeds& needs)
+    WelfareBreakdown ComputeWelfare(const AnimalNeeds& needs, uint8_t stress)
     {
         WelfareBreakdown result;
         uint32_t weightedSum = 0;
@@ -83,7 +83,8 @@ namespace OpenRCT2::Zoo
         }
         result.weightedMean = static_cast<uint8_t>(weightedSum / kPercent);
         result.cap = static_cast<uint8_t>(std::min<uint32_t>(uint32_t{ lowest } + kWorstNeedAllowance, kMaxNeed));
-        result.welfare = std::min(result.weightedMean, result.cap);
+        result.stress = std::min(stress, kMaxStress);
+        result.welfare = ApplyStress(std::min(result.weightedMean, result.cap), result.stress);
         return result;
     }
 

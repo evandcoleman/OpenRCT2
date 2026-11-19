@@ -221,6 +221,12 @@ namespace OpenRCT2::Zoo
         // before the lifecycle pass, so a dying mother's litter is lost with her (D-1906).
         if (gameState.date.IsDayStart())
         {
+            // Encounter stress moves first (D-3314), so the care and lifecycle passes see tomorrow's stress.
+            for (auto* animal : EntityList<Animal>())
+            {
+                const auto* species = _speciesLookup(animal->speciesIndex);
+                animal->advanceEncounterDay(species == nullptr ? std::nullopt : species->getSpecies().encounter);
+            }
             const auto care = _care.enabled ? RunCareDay(gameState, _speciesLookup, _care.illnessBoost) : CareDayResult{};
             const auto lifecycle = RunLifecycleDay(gameState, _speciesLookup, _limits, true);
             if (lifecycle.changedPopulation() || care.changedPopulation())

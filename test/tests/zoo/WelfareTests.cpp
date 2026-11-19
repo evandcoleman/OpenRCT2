@@ -7,6 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include <algorithm>
 #include <gtest/gtest.h>
 #include <openrct2/zoo/welfare/Welfare.h>
 
@@ -46,6 +47,30 @@ TEST(ZooWelfare, WorstNeedCapsWelfare)
     EXPECT_EQ(result.cap, 10 + kWorstNeedAllowance);
     EXPECT_EQ(result.welfare, result.cap);
     EXPECT_EQ(result.limitingNeed, AnimalNeed::water);
+}
+
+// M23 (D-3314): stress comes off the D-1001 capped welfare, so it never lifts welfare past the cap and never costs more
+// than kMaxStress.
+TEST(ZooWelfare, StressLowersWelfareByExactlyItsAmountInsideTheCap)
+{
+    const AnimalNeeds healthy{ 255, 255, 255, 255, 255, 255, 255 };
+    EXPECT_EQ(ComputeWelfare(healthy, 0).welfare, 255);
+    EXPECT_EQ(ComputeWelfare(healthy, kMaxStress).welfare, 255 - kMaxStress);
+
+    // Capped: the water need caps welfare at 74; stress comes off that, not off the mean.
+    const AnimalNeeds thirsty{ 255, 10, 255, 255, 255, 255, 255 };
+    const auto capped = ComputeWelfare(thirsty);
+    ASSERT_EQ(capped.welfare, capped.cap);
+    const auto stressed = ComputeWelfare(thirsty, kMaxStress);
+    EXPECT_EQ(stressed.welfare, capped.welfare - kMaxStress);
+    EXPECT_EQ(stressed.cap, capped.cap) << "the cap itself is the need's";
+    EXPECT_EQ(stressed.weightedMean, capped.weightedMean);
+
+    // Floored: stress 32 on a welfare of 20 leaves 0, which is min(32, 20) down.
+    const AnimalNeeds failing{ 20, 20, 20, 20, 20, 20, 20 };
+    const auto base = ComputeWelfare(failing).welfare;
+    ASSERT_EQ(base, 20);
+    EXPECT_EQ(ComputeWelfare(failing, kMaxStress).welfare, base - std::min<int>(kMaxStress, base));
 }
 
 TEST(ZooWelfare, NeedWeightsSumToOneHundred)
