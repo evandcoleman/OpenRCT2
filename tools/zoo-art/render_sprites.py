@@ -244,6 +244,34 @@ def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, pre
 
 
 FACADE_PROP = "zoo_facade"
+SIGN_PROP = "zoo_sign"
+SIGN_COLOURS = {"field": (0.0, 1.0, 0.0), "glyph": (1.0, 0.0, 0.0)}  # every other part renders black
+
+
+def render_sign_mask_to(path):
+    """Render the current pose flat with each sign part in its SIGN_COLOURS colour, then restore the scene (M20):
+    the readability guard reads where the glyph and its field land in each packaged view."""
+    sc = bpy.context.scene
+    flats = {key: bpy.data.materials.new(f"sign_mask_{key}") for key in ("field", "glyph", None)}
+    for key, mat in flats.items():
+        mat.diffuse_color = (*SIGN_COLOURS.get(key, (0.0, 0.0, 0.0)), 1.0)
+    saved = {}
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.name != "marker":
+            saved[o.name] = [slot.material for slot in o.material_slots]
+            for slot in o.material_slots:
+                slot.material = flats[o.get(SIGN_PROP)]
+    light, exposure = sc.display.shading.light, sc.view_settings.exposure
+    sc.display.shading.light, sc.view_settings.exposure = "FLAT", 0.0
+    try:
+        render_to(path)
+    finally:
+        sc.display.shading.light, sc.view_settings.exposure = light, exposure
+        for name, mats in saved.items():
+            for slot, mat in zip(bpy.data.objects[name].material_slots, mats):
+                slot.material = mat
+        for mat in flats.values():
+            bpy.data.materials.remove(mat)
 
 
 def render_stall_extras(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, yaw, aw, anchor_px,
@@ -254,6 +282,12 @@ def render_stall_extras(spec, spec_path, module, objs, root, authored_scale, mod
     roof height, so a guest walking in sorts behind it: the door pass renders only the mesh objects a model tags
     `zoo_facade`. The preview is one render at `preview.modelScale` times the asset scale, facing `preview.dir`,
     aimed at the model's middle; the packager centres it in the 112 px list cell."""
+    for img in manifest["images"]:
+        if img["anim"] == "stall":
+            module.pose(objs, "stall", 0, 1)
+            yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * img["dir"]))
+            img["signMask"] = f"sign_{img['file']}"
+            render_sign_mask_to(os.path.join(out, img["signMask"]))
     if manifest["facility"]:
         mesh = [o for o in bpy.data.objects if o.type == "MESH" and o.name != "marker"]
         facade = [o for o in mesh if o.get(FACADE_PROP)]
