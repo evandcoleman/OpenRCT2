@@ -11,6 +11,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <openrct2-ui/UiStringIds.h>
+#include <openrct2/localisation/StringIds.h>
 
 namespace OpenRCT2::Ui::Windows
 {
@@ -48,5 +50,33 @@ namespace OpenRCT2::Ui::Windows
         layout.groupBottom = lastBottom + kResearchPriorityGroupPadding;
         layout.windowHeight = layout.groupBottom + kResearchPriorityGroupPadding;
         return layout;
+    }
+
+    // A priority checkbox's tooltip for the label it shows (Sim::ResearchCategoryLabel): upstream's tip for upstream's
+    // labels, the zoo's matching tip for the zoo's (D-2802, D-2803); kStringIdNone for a label with no tip.
+    constexpr StringId ResearchPriorityTooltip(StringId label)
+    {
+        // clang-format off
+        constexpr struct { StringId label; StringId tooltip; } kTooltips[] = {
+            { STR_RESEARCH_NEW_TRANSPORT_RIDES,     STR_RESEARCH_NEW_TRANSPORT_RIDES_TIP },
+            { STR_RESEARCH_NEW_GENTLE_RIDES,        STR_RESEARCH_NEW_GENTLE_RIDES_TIP },
+            { STR_RESEARCH_NEW_ROLLER_COASTERS,     STR_RESEARCH_NEW_ROLLER_COASTERS_TIP },
+            { STR_RESEARCH_NEW_THRILL_RIDES,        STR_RESEARCH_NEW_THRILL_RIDES_TIP },
+            { STR_RESEARCH_NEW_WATER_RIDES,         STR_RESEARCH_NEW_WATER_RIDES_TIP },
+            { STR_RESEARCH_NEW_SHOPS_AND_STALLS,    STR_RESEARCH_NEW_SHOPS_AND_STALLS_TIP },
+            { STR_RESEARCH_NEW_SCENERY_AND_THEMING, STR_RESEARCH_NEW_SCENERY_AND_THEMING_TIP },
+            { STR_ZOO_RESEARCH_TRANSPORT,           STR_ZOO_RESEARCH_TRANSPORT_TIP },
+            { STR_ZOO_RESEARCH_FAMILY_RIDES,        STR_ZOO_RESEARCH_FAMILY_RIDES_TIP },
+            { STR_ZOO_RESEARCH_GUEST_SERVICES,      STR_ZOO_RESEARCH_GUEST_SERVICES_TIP },
+            { STR_ZOO_RESEARCH_HABITATS,            STR_ZOO_RESEARCH_HABITATS_TIP },
+            { STR_ZOO_RESEARCH_CATEGORY_ANIMALS,    STR_ZOO_RESEARCH_CATEGORY_ANIMALS_TIP },
+        };
+        // clang-format on
+        for (const auto& entry : kTooltips)
+        {
+            if (entry.label == label)
+                return entry.tooltip;
+        }
+        return kStringIdNone;
     }
 } // namespace OpenRCT2::Ui::Windows

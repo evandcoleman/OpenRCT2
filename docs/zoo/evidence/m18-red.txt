@@ -95,3 +95,6 @@ P1-C squeeze fallback (fallback stubbed to `return std::nullopt`):
   AnimalRouteTests.cpp:101: Value of: step.has_value()  Actual: false  Expected: true
   [  FAILED  ] ZooAnimalRoute.SqueezesPastFootingsThatWallOffTheGoal
   (ZooAnimalRoute.LowTrackStillWallsOffTheGoal passes both ways: low track blocks the strict and the squeeze search.)
+
+Research priority tooltips (ResearchPriorityTooltip stubbed to kStringIdNone):
+  [  FAILED  ] ZooResearchLayout.EveryPriorityLabelHasAMatchingTooltip (12 failures: every upstream and zoo label)

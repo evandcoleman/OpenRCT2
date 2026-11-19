@@ -99,7 +99,7 @@ namespace OpenRCT2::Ui::Windows
         makeWidget({  8, 160}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_WATER_RIDES,         STR_RESEARCH_NEW_WATER_RIDES_TIP            ),
         makeWidget({  8, 173}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_SHOPS_AND_STALLS,    STR_RESEARCH_NEW_SHOPS_AND_STALLS_TIP       ),
         makeWidget({  8, 186}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_RESEARCH_NEW_SCENERY_AND_THEMING, STR_RESEARCH_NEW_SCENERY_AND_THEMING_TIP    ),
-        makeWidget({  8, 199}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_ZOO_RESEARCH_CATEGORY_ANIMALS,    kStringIdNone                               )
+        makeWidget({  8, 199}, {kWindowSizeFunding.width - 16,  12}, WidgetType::checkbox,     WindowColour::tertiary, STR_ZOO_RESEARCH_CATEGORY_ANIMALS,    STR_ZOO_RESEARCH_CATEGORY_ANIMALS_TIP       )
     );
 
     static constexpr std::span<const Widget> window_research_page_widgets[] = {
@@ -589,6 +589,7 @@ namespace OpenRCT2::Ui::Windows
             widget.top = layout.rowTop(static_cast<size_t>(row - rows.begin()));
             widget.bottom = widget.top + layout.rowHeight;
             widget.text = Sim::ResearchCategoryLabel(gameState, category);
+            widget.tooltip = ResearchPriorityTooltip(widget.text);
             const bool uncompleted = (uncompletedResearchTypes & mask) != 0;
             widgetSetDisabled(*w, WIDX_TRANSPORT_RIDES + i + widgetOffset, !uncompleted);
             widgetSetPressed(*w, WIDX_TRANSPORT_RIDES + i + widgetOffset, uncompleted && (activeResearchTypes & mask) != 0);

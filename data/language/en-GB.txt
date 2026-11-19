@@ -4054,3 +4054,8 @@ STR_7687    :Transport
 STR_7688    :Family rides
 STR_7689    :Guest services
 STR_7690    :Habitats & scenery
+STR_7691    :Research new transport
+STR_7692    :Research new family rides
+STR_7693    :Research new guest services
+STR_7694    :Research new habitats and scenery
+STR_7695    :Research new animals

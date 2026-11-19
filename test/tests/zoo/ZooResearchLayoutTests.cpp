@@ -12,6 +12,7 @@
 // template's group and window (Research.cpp and Finances.cpp: group 96..202, window 207 high).
 
 #include <gtest/gtest.h>
+#include <utility>
 #include <openrct2-ui/windows/ResearchPriorityLayout.h>
 #include <openrct2/interface/Widget.h>
 
@@ -55,4 +56,26 @@ TEST(ZooResearchLayout, FewerRowsShrinkTheGroupAndWindow)
     const int32_t shrink = static_cast<int32_t>(kUpstreamRows - kZooRowsWithAnimals) * kResearchPriorityRowStep;
     EXPECT_EQ(zoo.groupBottom, upstream.groupBottom - shrink);
     EXPECT_EQ(zoo.windowHeight, upstream.windowHeight - shrink);
+}
+
+// M18 review: every priority checkbox's tooltip matches the label it shows, upstream's and the zoo's alike.
+TEST(ZooResearchLayout, EveryPriorityLabelHasAMatchingTooltip)
+{
+    const std::pair<StringId, StringId> expected[] = {
+        { STR_RESEARCH_NEW_TRANSPORT_RIDES, STR_RESEARCH_NEW_TRANSPORT_RIDES_TIP },
+        { STR_RESEARCH_NEW_GENTLE_RIDES, STR_RESEARCH_NEW_GENTLE_RIDES_TIP },
+        { STR_RESEARCH_NEW_ROLLER_COASTERS, STR_RESEARCH_NEW_ROLLER_COASTERS_TIP },
+        { STR_RESEARCH_NEW_THRILL_RIDES, STR_RESEARCH_NEW_THRILL_RIDES_TIP },
+        { STR_RESEARCH_NEW_WATER_RIDES, STR_RESEARCH_NEW_WATER_RIDES_TIP },
+        { STR_RESEARCH_NEW_SHOPS_AND_STALLS, STR_RESEARCH_NEW_SHOPS_AND_STALLS_TIP },
+        { STR_RESEARCH_NEW_SCENERY_AND_THEMING, STR_RESEARCH_NEW_SCENERY_AND_THEMING_TIP },
+        { STR_ZOO_RESEARCH_TRANSPORT, STR_ZOO_RESEARCH_TRANSPORT_TIP },
+        { STR_ZOO_RESEARCH_FAMILY_RIDES, STR_ZOO_RESEARCH_FAMILY_RIDES_TIP },
+        { STR_ZOO_RESEARCH_GUEST_SERVICES, STR_ZOO_RESEARCH_GUEST_SERVICES_TIP },
+        { STR_ZOO_RESEARCH_HABITATS, STR_ZOO_RESEARCH_HABITATS_TIP },
+        { STR_ZOO_RESEARCH_CATEGORY_ANIMALS, STR_ZOO_RESEARCH_CATEGORY_ANIMALS_TIP },
+    };
+    for (const auto& [label, tip] : expected)
+        EXPECT_EQ(ResearchPriorityTooltip(label), tip) << "label " << label;
+    EXPECT_EQ(ResearchPriorityTooltip(kStringIdEmpty), kStringIdNone);
 }
