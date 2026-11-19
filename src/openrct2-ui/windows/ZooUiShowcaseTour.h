@@ -143,4 +143,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     // ZOO_UI_SHOWCASE_TOUR=m18 (M18 step 11): the zoo's new-ride tabs, the research windows, then a monorail crossing a
     // zebra pen, frame by frame.
     std::unique_ptr<ITour> CreateM18Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m19 (M19 step 11): the refusal error windows, then the suspended monorail and the chairlift
+    // crossing a pen, frame by frame (RCT2 mode only).
+    std::unique_ptr<ITour> CreateM19Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

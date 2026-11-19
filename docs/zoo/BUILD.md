@@ -531,6 +531,27 @@ python3 -I tools/zoo-art/compare_sheet.py "$SCRATCH/gate" "$SCRATCH/rct2" "$SCRA
 The committed result is `docs/zoo/audit/m15-final.json` (0 missing, 0 blank) and the review
 `docs/zoo/audit/m15-review.md`.
 
+
+### Hanging rides and build refusals: the m19 tour (M19)
+
+`ZOO_UI_SHOWCASE_TOUR=m19` runs on Duckweed Common and needs RCT2 data (it exits 0 with nothing saved in open mode). It
+builds the monorail exhibit, then tries four placements through `GameActions::Execute` and saves the error window of
+each to `refuse/m19-refuse-<name>.png`: low track in the pen, an entrance in it (the ride is closed first, since an open
+ride refuses any change), a trough on a footing and an animal on a footing. Each is a violation (exit 2) if it is allowed
+or refused with another message. Then for the suspended monorail and the chairlift it builds a grass twin (no animals),
+saves the view with every train away (`<ride>/m19-<ride>-grass-empty.png`) and six frames with a car over the ramp, then
+the real exhibit: 100 frames 10 ticks apart from when a car nears the pen to `<ride>/m19-<ride>-f<n>.png`, with every
+car's and zebra's world and screen position in `<ride>/m19-<ride>-frames.csv`. The hanging drop (D-2906) is the lowest
+pixel that changes between the empty frame and a car over flat track, against the car's screen origin (1 z = 1 px).
+
+```sh
+ZOO_USER_DATA_PATH="$SCRATCH/m19-user" ZOO_UI_SHOWCASE="$SCRATCH/m19" ZOO_UI_SHOWCASE_TOUR=m19 \
+  heavy build/openrct2 data/zoo/scenarios/duckweed-common.park; echo $?
+```
+
+After adding strings, copy `data/language/*.txt` to `build/install/share/openrct2/language/` first, or the windows show
+"(undefined string)". Copy stills to `docs/zoo/screenshots/rct2-m19-*.png` (gitignored: they contain RCT2 art).
+
 ## 9. Tests
 
 ```sh
