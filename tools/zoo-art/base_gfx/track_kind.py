@@ -187,6 +187,9 @@ class Use(NamedTuple):
     bbox: tuple
     land_steps: int
     slope: int
+    slot: int = None           # the g1 id the use paints (set by uses_of)
+    bbox_offset: tuple = ()    # the paint box as the painter gave it (tile-relative, z relative to the track base)
+    bbox_length: tuple = ()
 
     @property
     def geometry(self):
@@ -203,7 +206,8 @@ def _use(raw):
         return Use(kind=raw["kind"], piece=raw["piece"], direction=raw["direction"], sequence=raw["sequence"],
                    rotation=raw["rotation"], paint=tuple(raw["paint"]), anchor=tuple(raw["anchor"]), rail=_points(raw["rail"]),
                    ends=_points(raw["ends"]), surface=_points(raw["surface"]), bbox=_paint_box_screen(raw),
-                   land_steps=raw.get("landSteps", 0), slope=raw.get("slope", 0))
+                   land_steps=raw.get("landSteps", 0), slope=raw.get("slope", 0),
+                   bbox_offset=tuple(raw["boundOffset"]), bbox_length=tuple(raw["boundLength"]))
     except (KeyError, TypeError, IndexError) as error:
         raise TruthError(f"a use lacks or garbles {error}") from error
 
@@ -243,7 +247,7 @@ def uses_of(truth, gid, agree=strict_geometry):
     raw = truth["g1"].get(str(gid), [])
     if not raw:
         raise TruthError(f"g1 {gid}: the truth records no use")
-    uses = tuple(_use(r) for r in raw)
+    uses = tuple(_use(r)._replace(slot=int(gid)) for r in raw)
     first = agree(uses[0])
     for other in uses[1:]:
         if agree(other) != first:
@@ -313,10 +317,11 @@ def runs(ids):
     return out
 
 
-def build(truth, drawers):
+def build(truth, drawers, drawn_elsewhere=frozenset()):
     """({sprite name: cropped sprite}, g1 manifest blocks) for every id of the truth: one image per id, and one block
-    per run of consecutive ids, so the merged manifest keeps each slot where the paint code reads it."""
-    ids = [int(gid) for gid in truth["g1"]]
+    per run of consecutive ids, so the merged manifest keeps each slot where the paint code reads it. Ids of a kind in
+    `drawn_elsewhere` are left out (another generator owns those slots); any other id without a drawer is refused."""
+    ids = [int(gid) for gid, raws in truth["g1"].items() if not (raws and raws[0].get("kind") in drawn_elsewhere)]
     named = {sprite_name(gid): draw_id(truth, gid, drawers) for gid in sorted(ids)}
     ranges = [{"start": run[0], "sprites": [sprite_name(gid) for gid in run]} for run in runs(ids)]
     return named, ranges

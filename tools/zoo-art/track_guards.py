@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Absolute guards for the monorail's g1 slots (M22b step 14), checked against the paint truth, never art against art.
+
+    python3 -I tools/zoo-art/track_guards.py [--truth docs/zoo/audit/m22b-monorail-paint-truth.json]
+                                             [--g1-open data/zoo/g1-open]
+
+Every check is in anchor-relative screen pixels, the truth's own terms (docs/plans/2026-11-19-zoo-m22b-truth.md), with a
+1 px tolerance and no residuals:
+- track: every rail point and every tile end of every use of an image lies on the beam's running surface (its top
+  face), and the beam's top and bottom outline match the box beam swept along the engine path for one of its uses;
+- supports: a column image is a column exactly its slot's height standing on its paint point; a foot's top is where
+  the column starts and its sole lies on the land the truth records under it; every stack under the beam reaches the
+  beam's underside and stays inside the beam (D-3225: underside = path z - RAIL_TOP_BELOW_PATH - BEAM_DEPTH);
+- station: the platform deck's top is the engine box's top face, and the slab's top is the track base over the box.
+The art is read from the shipped g1-open manifest and sheets, so the guard sees what the engine loads.
+"""
+import argparse
+import collections
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import zoo_common  # noqa: E402
+from base_gfx import monorail, palette, raster, track_kind  # noqa: E402
+
+TOLERANCE_PX = 1
+ROOT = os.path.join(HERE, "..", "..")
+TRUTH = os.path.join(ROOT, "docs", "zoo", "audit", "m22b-monorail-paint-truth.json")
+G1_OPEN = os.path.join(ROOT, "data", "zoo", "g1-open")
+SAMPLE = 0.125             # world units between silhouette samples
+SIGNAL_COLUMNS = 6         # columns the red-light platform's signal post may stand in front of its deck
+CENTRE_BAND = 0.25         # a sample stands for its pixel column when this close to the column's centre
+
+
+# ---- pixels ---------------------------------------------------------------------------------------------------------
+
+def pixels_of(cropped):
+    """{(sx, sy): palette index} of a cropped sprite (rows, w, h, xo, yo), anchor-relative."""
+    rows, _w, _h, xo, yo = cropped
+    return {(xo + x, yo + y): v for y, row in enumerate(rows) for x, v in enumerate(row) if v is not None}
+
+
+def load_g1_open(directory):
+    """{g1 id: anchor-relative pixels} for every slot of the shipped manifest that has a sprite."""
+    with open(os.path.join(directory, "manifest.json"), encoding="utf-8") as fh:
+        manifest = json.load(fh)
+    sheets = {}
+
+    def sheet(name):
+        if name not in sheets:
+            _width, _height, rows = zoo_common.read_png(os.path.join(directory, name))
+            sheets[name] = rows
+        return sheets[name]
+
+    index = {tuple(rgb): i for i, rgb in enumerate(palette.PALETTE)}
+    out = {}
+    for block in manifest["g1"]:
+        for i, name in enumerate(block["sprites"]):
+            record = manifest["sprites"].get(name) if name else None
+            if record is None:
+                continue
+            rows = sheet(record["sheet"])
+            pix = {}
+            for y in range(record["srcHeight"]):
+                row = rows[record["srcY"] + y]
+                for x in range(record["srcWidth"]):
+                    o = (record["srcX"] + x) * 4
+                    if row[o + 3]:
+                        pix[(record["x"] + x, record["y"] + y)] = index[tuple(row[o:o + 3])]
+            out[block["start"] + i] = pix
+    return out
+
+
+def near(pix, point, colours=None, tol=TOLERANCE_PX):
+    px, py = point
+    return any((px + dx, py + dy) in pix and (colours is None or pix[(px + dx, py + dy)] in colours)
+               for dx in range(-tol, tol + 1) for dy in range(-tol, tol + 1))
+
+
+def outline(pix, colours=None):
+    """{column: (top row, bottom row)} of the pixels (in `colours` when given)."""
+    out = {}
+    for (x, y), v in pix.items():
+        if colours is not None and v not in colours:
+            continue
+        top, bottom = out.get(x, (y, y))
+        out[x] = (min(top, y), max(bottom, y))
+    return out
+
+
+def silhouette(points):
+    """{column: (min sy, max sy)} of world points (view frame, anchor-relative) projected, from the samples that fall
+    near each pixel column's centre (where the rasteriser decides the column's pixels)."""
+    out = {}
+    for x, y, z in points:
+        sx, sy = raster.project(x, y, z)
+        col = math.floor(sx)
+        if abs(sx - (col + 0.5)) > CENTRE_BAND:
+            continue
+        lo, hi = out.get(col, (sy, sy))
+        out[col] = (min(lo, sy), max(hi, sy))
+    return out
+
+
+def expected_row(value, which):
+    """The first pixel row whose centre lies under a top boundary at screen y `value`, or the last one whose centre lies
+    over a bottom boundary (raster.Sprite fills a pixel by its centre)."""
+    return math.ceil(value - 0.5) if which == "top" else math.floor(value - 0.5)
+
+
+def compare(measured, expected, which, label):
+    """Errors where a measured outline row strays over 1 px from the expected one, on columns inside the expected
+    span (its outermost columns are partly covered, so only their neighbours are compared)."""
+    errors = []
+    cols = sorted(expected)
+    for col in cols[1:-1]:
+        want = expected_row(expected[col][0] if which == "top" else expected[col][1], which)
+        got = measured.get(col)
+        if got is None and expected[col][1] - expected[col][0] < 1.0:
+            continue                                  # a sliver thinner than a pixel may cover no pixel centre
+        if got is None:
+            errors.append(f"{label}: column {col} is empty, expected the {which} at {want}")
+            continue
+        have = got[0] if which == "top" else got[1]
+        if abs(have - want) > TOLERANCE_PX:
+            errors.append(f"{label}: column {col} {which} at row {have}, expected {want}")
+    return errors
+
+
+def frange(a, b, step=SAMPLE):
+    n = max(1, int(math.ceil((b - a) / step)))
+    return [a + (b - a) * i / n for i in range(n + 1)]
+
+
+def box_top(x0, x1, y0, y1, z):
+    return [(x, y, z) for x in frange(x0, x1) for y in frange(y0, y1)]
+
+
+# ---- track ----------------------------------------------------------------------------------------------------------
+
+def band(sections, box):
+    """Top-face and underside sample points of the box beam swept along `sections` (x, y, z_top, nx, ny), run on past
+    the ends and kept inside the tile `box` (the beam stops at the tile edge)."""
+    x0, x1, y0, y1 = box
+    top, bottom = [], []
+    sections = monorail.extended(sections)
+    for (ax, ay, az, anx, any_), (bx, by, bz, bnx, bny) in zip(sections, sections[1:]):
+        for t in frange(0.0, 1.0, 0.0625):
+            x, y, z = ax + t * (bx - ax), ay + t * (by - ay), az + t * (bz - az)
+            nx, ny = anx + t * (bnx - anx), any_ + t * (bny - any_)
+            length = math.hypot(nx, ny) or 1.0
+            for b in frange(-monorail.BEAM_HALF, monorail.BEAM_HALF, 0.25):
+                px, py = x + b * nx / length, y + b * ny / length
+                if x0 <= px <= x1 and y0 <= py <= y1:
+                    top.append((px, py, z))
+                    bottom.append((px, py, z - monorail.BEAM_DEPTH))
+    return top, bottom
+
+
+def check_track(truth, gid, uses, pix):
+    errors = []
+    for u in uses:
+        label = f"g1 {gid} {u.piece}/{u.direction}/{u.sequence}@{u.rotation}"
+        if track_kind.locate(truth, u) is None:
+            errors.append(f"{label}: the engine path does not project onto the truth rail")
+            continue
+        for point in u.rail:
+            if not near(pix, point, monorail.TOP_COLOURS):
+                errors.append(f"{label}: rail point {point} is not on the beam's running surface")
+        for point in u.ends:
+            if not near(pix, point, monorail.TOP_COLOURS):
+                errors.append(f"{label}: the beam does not reach the tile end {point}")
+    if errors:
+        return errors
+    # the outline: the swept box of some use's own path (left and right turns share images and their paths differ)
+    top_measured, all_measured = outline(pix, monorail.TOP_COLOURS), outline(pix)
+    attempts = []
+    canonical, image = monorail.image_sections(truth, uses)
+    for u in uses:
+        sections = image if u is canonical else monorail.beam_sections(truth, u)
+        centre = [raster.project(x, y, z) for x, y, z, _nx, _ny in sections]
+        if any(not any(abs(cx - rx) <= TOLERANCE_PX and abs(cy - ry) <= TOLERANCE_PX for cx, cy in centre)
+               for rx, ry in u.rail):
+            attempts.append(f"g1 {gid}: the beam sections of {u.piece}/{u.direction} miss its rail")
+            continue
+        top, bottom = band(sections, monorail.tile_box(u))
+        label = f"g1 {gid} beam of {u.piece}/{u.direction}/{u.sequence}@{u.rotation}"
+        problems = compare(top_measured, silhouette(top), "top", label) + \
+            compare(all_measured, silhouette(bottom), "bottom", label)
+        if not problems:
+            return []
+        attempts.extend(problems)
+    return attempts
+
+
+# ---- supports -------------------------------------------------------------------------------------------------------
+
+def column_box(half, height):
+    side = frange(-half, half)
+    top = [(x, y, height) for x in side for y in side]
+    bottom = [(x, y, 0.0) for x in side for y in side]
+    return top, bottom
+
+
+def check_support(gid, uses, pix):
+    height = monorail.column_height(gid)
+    label = f"g1 {gid}"
+    if height is not None:
+        top, bottom = column_box(monorail.COLUMN_HALF, float(height))
+        return compare(outline(pix), silhouette(top), "top", label) + \
+            compare(outline(pix), silhouette(bottom), "bottom", label)
+    if monorail.is_foot(gid):
+        errors = []
+        h = monorail.FOOT_HALF
+        side = frange(-h, h)
+        top = [(x, y, float(monorail.FOOT_HEIGHT)) for x in side for y in side]
+        errors += compare(outline(pix), silhouette(top), "top", label)
+        for u in uses:
+            z = monorail.land_under(u)
+            sole = [(x, y, z(x, y)) for x in side for y in side]
+            errors += compare(outline(pix), silhouette(sole), "bottom",
+                              f"{label} sole on the land of {u.piece}/{u.direction}@{u.rotation} slope {u.slope}")
+        return errors
+    return [f"{label}: not a boxed support slot"]
+
+
+def support_stacks(truth):
+    """{(piece, direction, sequence, rotation, x, y): (highest column top, a use)} over every support use, z relative
+    to the track base."""
+    tops = {}
+    for gid, raws in truth["g1"].items():
+        height = monorail.column_height(int(gid))
+        if raws[0]["kind"] != "support" or height is None:
+            continue
+        for raw in raws:
+            u = track_kind.use_of(raw)
+            key = (u.piece, u.direction, u.sequence, u.rotation) + tuple(u.paint[:2])
+            top = u.paint[2] + height
+            if key not in tops or top > tops[key][0]:
+                tops[key] = (top, u)
+    return tops
+
+
+def check_stacks(truth):
+    """Every support stack under the beam reaches its underside within 1 px and stays inside the beam."""
+    errors = []
+    for key, (top, u) in sorted(support_stacks(truth).items()):
+        path, (ox, oy) = track_kind.locate(truth, u)
+        px, py = u.paint[:2]
+        d, z = min((math.hypot(vx - px, vy - py), z) for x, y, z, *_ in path
+                   for vx, vy in [track_kind.to_view(u.rotation, x - ox, y - oy)])
+        if d > monorail.BEAM_HALF:
+            continue                                  # beside the beam (under a station platform or slab)
+        rail_top = z - zoo_common.RAIL_TOP_BELOW_PATH
+        underside = rail_top - monorail.BEAM_DEPTH
+        if not underside - TOLERANCE_PX <= top <= rail_top:
+            errors.append(f"support stack {key}: top z {top}, beam underside {underside}, running surface {rail_top}")
+    return errors
+
+
+# ---- station --------------------------------------------------------------------------------------------------------
+
+def check_station(gid, uses, pix):
+    errors = []
+    for u in uses:
+        (ox, oy, oz), (lx, ly, lz) = u.bbox_offset, u.bbox_length
+        px, py, pz = u.paint
+        label = f"g1 {gid} {u.piece}/{u.direction}@{u.rotation}"
+        if gid in monorail.STATION_BASE:
+            # the slab's top is the track base over the engine box's footprint: the beam rests on it
+            top = box_top(ox - px, ox - px + lx, oy - py, oy - py + ly, -pz)
+            errors += compare(outline(pix, monorail.SLAB_TOP_COLOURS), silhouette(top), "top", label)
+        elif gid in monorail.PLATFORM or gid in monorail.PLATFORM_RED_LIGHT:
+            top = box_top(ox - px, ox - px + lx, oy - py, oy - py + ly, oz - pz + lz)
+            expected = silhouette(top)
+            # where something stands on the deck (the signal) its top is hidden: compare the open columns
+            whole, deck = outline(pix), outline(pix, monorail.DECK_COLOURS)
+            covered = set()
+            if gid in monorail.PLATFORM_RED_LIGHT:
+                covered = {col for col, (row, _) in whole.items() if pix[(col, row)] not in monorail.DECK_COLOURS}
+                if len(covered) > SIGNAL_COLUMNS:
+                    errors.append(f"{label}: {len(covered)} columns hide the deck, more than the signal's")
+            errors += compare(deck, {c: v for c, v in expected.items() if c not in covered}, "top", label)
+    return errors
+
+
+# ---- all ------------------------------------------------------------------------------------------------------------
+
+def check(truth, art, ids=None):
+    """Every guard over every id the monorail drawers own (or just `ids`, without the stack check); `art` is
+    {g1 id: pixels}. Returns error strings."""
+    owned = monorail.drawers(truth).kinds()
+    errors = []
+    for gid, raws in sorted(truth["g1"].items(), key=lambda item: int(item[0])):
+        kind = raws[0]["kind"]
+        if kind not in owned:
+            continue
+        gid = int(gid)
+        if ids is not None and gid not in ids:
+            continue
+        uses = track_kind.uses_of(truth, gid, agree=lambda u: u.kind)
+        pix = art.get(gid)
+        if not pix:
+            errors.append(f"g1 {gid}: no open {kind} image")
+            continue
+        if kind == "track":
+            errors += check_track(truth, gid, uses, pix)
+        elif kind == "support":
+            errors += check_support(gid, uses, pix)
+        else:
+            errors += check_station(gid, uses, pix)
+    return errors + (check_stacks(truth) if ids is None else [])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--truth", default=TRUTH)
+    parser.add_argument("--g1-open", default=G1_OPEN)
+    args = parser.parse_args()
+    errors = check(track_kind.load_truth(args.truth), load_g1_open(args.g1_open))
+    for error in errors:
+        print(error)
+    print(f"{len(errors)} track guard error(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
