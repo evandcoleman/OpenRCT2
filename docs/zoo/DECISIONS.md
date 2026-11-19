@@ -3110,3 +3110,7 @@ recommendation; the plan's decision table keeps the alternatives.
   away. That is the upstream carousel's own behaviour (both modes); the fixture checks the hand-over in its absolute
   terms instead: the guest is hidden exactly while aboard, boards and reappears on the ride's own tiles, and the carousel
   paints one rider for every hidden guest. Seat-matched waypoints would be a follow-up.
+- **D-3222 (2026-11-19): The m8 walk expects the Family rides tab on Duckweed Common.** Its "no ride tab in a zoo"
+  check (D-1814) predates the starting carousel (D-2809), which open mode could not build until M22a. The walk now
+  requires the Family (gentle) tab, where the zoo carousel is offered, and still fails on the transport, coaster, thrill
+  and water tabs.

@@ -12,7 +12,9 @@
  * ZOO_UI_SHOWCASE_TOUR=m8. On the zoo park it opens New Ride from the toolbar and with F5, a stall's ride window,
  * Research funding, the staff list and the scenario objective dropdown; then the title screen's toolbox; then
  * EverythingPark's toolbar and New Ride. Each step's visible widgets and dropdown rows go to <dir>/walk.json with a
- * screenshot. It exits 2 when the zoo park offers ride construction or EverythingPark lacks an upstream entry.
+ * screenshot. It exits 2 when the zoo park offers ride construction beyond its family rides or EverythingPark lacks an
+ * upstream entry. The zoo park (Duckweed Common) starts with the zoo carousel, which open mode builds since M22a
+ * (D-3207), so its New Ride shows the Family (gentle) rides tab and no other ride tab (D-3222).
  */
 
 #include "../UiContext.h"
@@ -74,9 +76,11 @@ namespace OpenRCT2::Ui::Windows::Showcase
         // EditorScenarioOptions.cpp: dropdown values from here up are module objective options.
         constexpr uint32_t kModuleObjectiveOptionBase = 0x100;
 
-        constexpr std::array<StringId, 5> kRideTabTips = {
-            STR_TRANSPORT_RIDES_TIP, STR_GENTLE_RIDES_TIP, STR_ROLLER_COASTERS_TIP, STR_THRILL_RIDES_TIP, STR_WATER_RIDES_TIP,
+        constexpr std::array<StringId, 4> kHiddenRideTabTips = {
+            STR_TRANSPORT_RIDES_TIP, STR_ROLLER_COASTERS_TIP, STR_THRILL_RIDES_TIP, STR_WATER_RIDES_TIP,
         };
+        // The zoo park's starting carousel is a family ride (D-2809, D-3207).
+        constexpr StringId kZooFamilyTabTip = STR_GENTLE_RIDES_TIP;
         constexpr std::array<StringId, 7> kAllNewRideTabTips = {
             STR_TRANSPORT_RIDES_TIP, STR_GENTLE_RIDES_TIP,  STR_ROLLER_COASTERS_TIP,          STR_THRILL_RIDES_TIP,
             STR_WATER_RIDES_TIP,     STR_SHOPS_STALLS_TIP, STR_RESEARCH_AND_DEVELOPMENT_TIP,
@@ -415,11 +419,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 }
                 if (zooPark)
                 {
-                    for (const auto tip : kRideTabTips)
+                    for (const auto tip : kHiddenRideTabTips)
                     {
                         if (FindVisibleByTooltip(*w, tip).has_value())
                             violation(step, "ride tab shown: " + Text(tip));
                     }
+                    if (!FindVisibleByTooltip(*w, kZooFamilyTabTip).has_value())
+                        violation(step, "the starting carousel's tab is missing: " + Text(kZooFamilyTabTip));
                     return;
                 }
                 for (const auto tip : kAllNewRideTabTips)

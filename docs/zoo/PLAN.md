@@ -686,8 +686,8 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - Original Blender art in the M10/M14 pipeline for the four species, glass walls, nets and perches. Research under Animals and Habitats. Marshlight gets otters; Harebell gets an aviary goal.
 - **Acceptance:** per species, a fixture for placement in the right kind, welfare responding to needs, refusal in the wrong kind, swim or fly traces with no teleports, and guests viewing it; distinctness and readability guards; staged captures of an otter swimming and a macaw flying; sprite audit clean in both modes; balance gate 7/7.
 
-### M22 — Open art for zoo rides, first set (M22a in progress)
-- **Status:** plan `docs/plans/2026-11-19-zoo-m22.md` approved with every recommended option (D-3201..D-3216). Split into M22a (framework and carousel), M22b (monorail, acceptance) and M22c (miniature railway), each reviewed separately. M22a in progress 2026-11-19. Spec §M22.
+### M22 — Open art for zoo rides, first set (M22a built, review pending)
+- **Status:** plan `docs/plans/2026-11-19-zoo-m22.md` approved with every recommended option (D-3201..D-3216). Split into M22a (framework and carousel), M22b (monorail, acceptance) and M22c (miniature railway), each reviewed separately. M22a built 2026-11-19, review pending; M22b and M22c not started. Spec §M22.
 - **Scope:** original art for the carousel (animated), miniature railway and monorail (track, supports, train, station). Draw track art only for the pieces the zoo track designer offers; hide the rest in open mode. These ride types become allowed in open mode once their objects have open art. Chairlift, suspended monorail, observation tower, boat hire and junior coaster art go to M24 unless M22 finishes early.
 - **Acceptance:** the monorail-over-zebras fixture and capture work in open mode; audit clean; native-pixel review passes.
 

@@ -588,6 +588,27 @@ ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open" ZOO_USER_DATA_PATH="$SCRA
 python3 -I tools/zoo-art/m21b_review.py "$SCRATCH/m21b"
 ```
 
+### The zoo carousel: the m22a tour (M22a)
+
+The carousel (`zoo.ride.carousel`, kind `flatride`) is built by `make_all.sh carousel` and guarded by
+`carousel_guards.py`. The ground it paints from g1 (mulch floor 22134-22137, rope fences 22138-22141, the plain
+station's entrance and exit 22664-22679) comes from `base_gfx/ride_slots.py` through `make_base_gfx.py` (D-3217) and
+is guarded by `test_ride_slots.py`. `ZooCarouselOpenModeTests` scripts four guests through a cycle
+(`ZOO_CAROUSEL_TRACE=<csv>` writes its per-tick trace).
+
+`ZOO_UI_SHOWCASE_TOUR=m22a` runs on Duckweed Common in open mode. It saves the build window's Family rides tab
+(`m22a-new-ride-family.png`), builds the carousel with four guests, and once it turns with riders saves
+`gallery/m22a-carousel-r<R>-z<Z>.png` (rotations 0-3, zoom 0-2) and 24 consecutive frames at zoom 0 in rotations 0
+and 2, with a per-tick trace in `m22a.json`. A guest that vanishes, jumps, is hidden other than while aboard, or a
+rider count that is not the hidden-guest count is a violation (exit 2). `tools/zoo-art/m22a_review.py <out dir>`
+re-checks the trace, matches each zoom-0 capture against the structure frame the paint formula names, and writes the
+review sheets (`docs/zoo/screenshots/m22a-*.png`). The sprite audit runs it with the other open tours.
+
+```sh
+heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/m22a-gate" m22a
+python3 -I tools/zoo-art/m22a_review.py "$SCRATCH/m22a-gate/m22a"
+```
+
 ## 9. Tests
 
 ```sh
