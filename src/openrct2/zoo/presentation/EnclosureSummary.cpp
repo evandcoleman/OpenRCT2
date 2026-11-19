@@ -106,6 +106,7 @@ namespace OpenRCT2::Zoo
                 continue;
             summary.animals.push_back(animal->id);
             welfareSum += animal->welfare;
+            summary.encountersToday += animal->encountersToday;
             const auto* object = lookUp(animal->speciesIndex);
             if (animal->lifeStage(object) == LifeStage::juvenile)
                 summary.juveniles++;
@@ -114,6 +115,8 @@ namespace OpenRCT2::Zoo
                 const auto& wants = object->getSpecies();
                 summary.spacePerAnimalWanted = std::max(summary.spacePerAnimalWanted, wants.spacePerAnimal);
                 summary.enrichmentWanted = std::max(summary.enrichmentWanted, wants.enrichmentWanted);
+                if (wants.encounter.has_value())
+                    summary.encountersComfortable += wants.encounter->dailyPerAnimal;
             }
         }
         std::sort(summary.animals.begin(), summary.animals.end());
@@ -126,6 +129,7 @@ namespace OpenRCT2::Zoo
         {
             summary.waterSources = uint32_t{ habitat->troughs } + habitat->waterTiles;
             summary.enrichmentItems = habitat->enrichmentItems;
+            summary.hasKiosk = !habitat->kiosks.empty();
         }
 
         SummariseTroughs(summary, GetZooState(gameState).troughLevels, enclosure->tiles);

@@ -48,14 +48,15 @@ namespace OpenRCT2::Ui::Windows
         WIDX_BREEDING,
     };
 
-    static constexpr ScreenSize kWindowSize = { 260, 329 };
+    static constexpr ScreenSize kWindowSize = { 260, 342 }; // 329 plus the encounters line (M23, D-3318)
     static constexpr ScreenSize kButtonSize = { 24, 24 };
     static constexpr int32_t kViewportHeight = 96;
     static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
     static constexpr int32_t kLineHeight = kListRowHeight + 1;
-    // Nine summary lines, then the breeding checkbox (M9, D-1910).
-    static constexpr int32_t kInfoLines = 10;
-    static constexpr int32_t kBreedingLine = 9;
+    // Nine summary lines, the encounters line (only for a pen with a hatch, M23, D-3318), then the breeding checkbox
+    // (M9, D-1910).
+    static constexpr int32_t kInfoLines = 11;
+    static constexpr int32_t kBreedingLine = 10;
     static constexpr int32_t kListTop = kInfoTop + kLineHeight * kInfoLines + 2;
     static constexpr int32_t kStateColumnWidth = 110;
 
@@ -176,6 +177,13 @@ namespace OpenRCT2::Ui::Windows
             }
 
             AddHabitatLines(lines);
+            if (s.hasKiosk)
+            {
+                ft = Formatter();
+                ft.Add<uint16_t>(static_cast<uint16_t>(std::min<uint32_t>(s.encountersToday, UINT16_MAX)));
+                ft.Add<uint16_t>(static_cast<uint16_t>(std::min<uint32_t>(s.encountersComfortable, UINT16_MAX)));
+                lines.push_back({ STR_ZOO_ENCOUNTERS_TODAY, ft });
+            }
             return lines;
         }
 

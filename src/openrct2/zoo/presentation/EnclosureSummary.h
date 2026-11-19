@@ -50,6 +50,11 @@ namespace OpenRCT2::Zoo
         uint32_t capacity{};
         uint32_t juveniles{};
         bool breedingAllowed{ true };
+        // M23 (D-3318): whether the pen has an encounter hatch, the sessions its animals have served today and the
+        // number they take comfortably (each encounter species' daily allowance per animal, summed).
+        bool hasKiosk{};
+        uint32_t encountersToday{};
+        uint32_t encountersComfortable{};
         // Where a camera looks at the whole enclosure: its centroid when that lies inside it,
         // otherwise the nearest enclosure tile's centre; z is the ground there.
         CoordsXYZ viewCentre;
