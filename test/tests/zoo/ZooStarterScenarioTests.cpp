@@ -24,6 +24,7 @@
 #include <openrct2/Context.h>
 #include <openrct2/Game.h>
 #include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/ride/RideCreateAction.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/GameState.h>
 #include <openrct2/core/Compression.h>
@@ -38,6 +39,8 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/object/SceneryGroupEntry.h>
+#include <openrct2/ride/Ride.h>
+#include <openrct2/ride/RideEntry.h>
 #include <openrct2/world/Scenery.h>
 #include <openrct2/scenario/Scenario.h>
 #include <openrct2/scenario/ScenarioRepository.h>
@@ -493,16 +496,34 @@ TEST_F(ZooStarterScenarios, ScenariosOpenWithTheZooSceneryTabs)
     }
 }
 
-// ---- M18 step 12 (D-2809): starter rides and services ----
+// ---- M18 step 12 (D-2809): starter rides and services; M20 (D-3005): Duckweed and Harebell use the zoo's stalls ----
 namespace
 {
     constexpr std::array<std::string_view, 4> kStartingServices{
-        "rct2.ride.mgr1", "rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1"
+        "rct2.ride.mgr1", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
     };
+    constexpr std::array<std::string_view, 3> kServicedResearchable{ "zoo.ride.info_kiosk", "zoo.ride.first_aid",
+                                                                     "zoo.ride.gift_shop" };
     constexpr std::array<std::string_view, 3> kResearchableServices{ "rct2.ride.infok", "rct2.ride.faid1",
                                                                      "rct2.ride.souvs" };
+    // The open-art stalls an open-mode Duckweed or Harebell can build from the first day (D-2808).
+    constexpr std::array<std::string_view, 3> kOpenStarterStalls{ "zoo.ride.food_stall", "zoo.ride.drink_stall",
+                                                                  "zoo.ride.toilets" };
     constexpr std::string_view kMiniatureRailway = "rct2.ride.nrl";
     constexpr std::array<std::string_view, 2> kServicedScenarios{ "duckweed-common", "harebell-heights" };
+
+    // RideCreateAction's Query for a loaded ride object: what the new-ride window would get.
+    GameActions::Status QueryCreateRide(std::string_view objectId)
+    {
+        auto& objects = GetContext()->GetObjectManager();
+        const auto entry = objects.GetLoadedObjectEntryIndex(objectId);
+        const auto* rideEntry = GetRideEntryByIndex(entry);
+        if (rideEntry == nullptr)
+            return GameActions::Status::unknown;
+        auto action = GameActions::RideCreateAction(
+            rideEntry->GetFirstNonNullRideType(), entry, 0, 0, 0, RideInspection::every30Minutes);
+        return GameActions::Query(&action, getGameState()).error;
+    }
 
     bool HasRideResearch(const std::vector<ResearchItem>& items, std::string_view objectId)
     {
@@ -541,7 +562,7 @@ TEST_F(ZooStarterScenariosRides, StartingServicesResearched)
             != kServicedScenarios.end();
         for (const auto id : kStartingServices)
             EXPECT_EQ(HasRideResearch(gameState().researchItemsInvented, id), serviced) << s.id << " starts with " << id;
-        for (const auto id : kResearchableServices)
+        for (const auto id : serviced ? kServicedResearchable : kResearchableServices)
             EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, id)) << s.id << " can research " << id;
     }
 }
@@ -553,16 +574,26 @@ TEST_F(ZooStarterScenariosRides, FernleyHasTransport)
     EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, kMiniatureRailway));
 }
 
-// The committed parks hold rct2 ride objects; they still load in open mode, research lists intact.
+// The committed parks load in open mode with their research lists intact, and an open-mode Duckweed or Harebell can
+// build food, drink and toilets from the first day: its stalls have open art (D-2808, D-3005). The carousel, an rct2
+// ride, is still refused.
 TEST_F(ZooStarterScenariosRides, LoadsInOpenMode)
 {
     ScopedOpenMode openMode;
     for (const auto& s : StarterScenarios())
     {
         ASSERT_TRUE(context->LoadParkFromFile(CommittedPath(s), false, true)) << s.id;
-        EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, kResearchableServices.front())) << s.id;
+        const bool serviced = std::find(kServicedScenarios.begin(), kServicedScenarios.end(), s.id)
+            != kServicedScenarios.end();
+        const auto researchable = serviced ? kServicedResearchable.front() : kResearchableServices.front();
+        EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, researchable)) << s.id;
+        if (!serviced)
+            continue;
+        ASSERT_TRUE(Zoo::GetZooState(gameState()).features.openArtOnly) << s.id;
+        for (const auto id : kStartingServices)
+            EXPECT_TRUE(HasRideResearch(gameState().researchItemsInvented, id)) << s.id << " starts with " << id;
+        for (const auto id : kOpenStarterStalls)
+            EXPECT_EQ(QueryCreateRide(id), GameActions::Status::ok) << s.id << " builds " << id;
+        EXPECT_EQ(QueryCreateRide(kStartingServices.front()), GameActions::Status::disallowed) << s.id;
     }
-    ASSERT_TRUE(context->LoadParkFromFile(CommittedPath(scenario("duckweed-common")), false, true));
-    for (const auto id : kStartingServices)
-        EXPECT_TRUE(HasRideResearch(gameState().researchItemsInvented, id)) << "duckweed-common starts with " << id;
 }

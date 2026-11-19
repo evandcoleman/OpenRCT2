@@ -496,11 +496,16 @@ namespace OpenRCT2::Zoo
                 SurveyAndRestock());
         }
 
-        // ---- Rides and services (M18, D-2809) ----
-        // A carousel, food, drink and toilets from the start where the scenario is about growing visitors.
+        // ---- Rides and services (M18, D-2809; M20, D-3005) ----
+        // A carousel, food, drink and toilets from the start where the scenario is about growing visitors. The stalls
+        // are the zoo's own open-art objects, so an open-mode park has them too (D-2808); the same ids in both modes
+        // keep every peer deterministic (D-2825).
         constexpr std::array<std::string_view, 4> kStartingServices{
-            "rct2.ride.mgr1", "rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1"
+            "rct2.ride.mgr1", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
         };
+        constexpr std::array<std::string_view, 3> kServicedResearchable{ "zoo.ride.info_kiosk", "zoo.ride.first_aid",
+                                                                         "zoo.ride.gift_shop" };
+        // Slatefall, Fernley and Marshlight keep the rct2 services until they move to the zoo's (D-3005 follow-up).
         constexpr std::array<std::string_view, 3> kResearchableServices{ "rct2.ride.infok", "rct2.ride.faid1",
                                                                          "rct2.ride.souvs" };
         // Fernley's grounds are big enough to want transport.
@@ -513,12 +518,12 @@ namespace OpenRCT2::Zoo
                              ZooObjectiveSpec{ ZooObjectiveKind::animalsBy, 2, kS1Target, 0 }, 500.00_GBP, 4000.00_GBP,
                              4000.00_GBP, kS1Invented, kS1Uninvented, RESEARCH_FUNDING_NORMAL, BuildDuckweedCommon,
                              DuckweedCommonPlayer, false, 2.75_GBP, {}, kStartingServices,
-                             kResearchableServices },
+                             kServicedResearchable },
             StarterScenario{ "harebell-heights", kHarebellHeightsName, kHarebellHeightsDetails,
                              Scenario::Category::challenging, ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 2, kS2Species, 0 },
                              1500.00_GBP, 5000.00_GBP, 5000.00_GBP, kS2Invented, kS2Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildHarebellHeights, HarebellHeightsPlayer, false, 5.00_GBP, {}, kStartingServices,
-                             kResearchableServices },
+                             kServicedResearchable },
             // Little cash and most of the loan already taken.
             StarterScenario{ "slatefall-quarry", kSlatefallQuarryName, kSlatefallQuarryDetails, Scenario::Category::expert,
                              ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 3, kS3Target, kS3Welfare }, 1250.00_GBP,

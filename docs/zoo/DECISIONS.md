@@ -2712,3 +2712,44 @@ recommended choice; D-2506 onward are the implementer's.
   one naming the trough. (b) The fence-cut check (`pathSideWallCut`, D-2912 c) skips ghosts, so a stall's build preview
   over a pen fence looks fine and the refusal shows only on the click. Both are message-quality issues: the refusal
   itself is server-side in Query and nothing is built.
+- **D-3001 (2026-11-19): Six stall objects with their own ids.** `zoo.ride.food_stall`, `zoo.ride.drink_stall`,
+  `zoo.ride.toilets`, `zoo.ride.info_kiosk`, `zoo.ride.first_aid` and `zoo.ride.gift_shop`, one object each, built by
+  `make_all.sh` from `tools/zoo-art/models/stall_parts.py` (one parts list feeds the Blender model and the concept
+  sheet). A shop carries 7 images (3 previews, then base + d), a facility 9 (previews, directions 2, 3, 0, 1 for
+  Facility.cpp's `base + ((d + 2) & 3)`, then the door overlays at base + 4 and base + 5).
+- **D-3002 (2026-11-19): Stall colours are fixed.** `disablePainting: true` and one `carColours` preset, as D-503
+  quantises without remap ranges. Player recolouring is a follow-up.
+- **D-3003 (2026-11-19): First aid is a white cross on green.** ISO 7010 style; the red cross is a protected emblem.
+  `test_stall_guards` fails if any first-aid image has a pixel in a red ramp.
+- **D-3004 (2026-11-19): Items sold.** Food: burger and chips. Drink: drink. Gift shop: toy and t-shirt. Info kiosk:
+  map and umbrella. Toilets and first aid: none. Prices are the `ShopItem` defaults (the object cannot set them).
+- **D-3005 (2026-11-19): Duckweed and Harebell use the zoo's stalls in both modes.** They start with the carousel and
+  the zoo food stall, drink stall and toilets, and research the zoo info kiosk, first aid and gift shop. One id set for
+  both modes keeps every peer deterministic (D-2825). Their parks and the title sequence (Duckweed played for 30 days)
+  were regenerated, which re-pins `CommittedParksMatchTheBuilder` and `ZooTitle.CommittedSequenceMatchesBuilder`.
+  Slatefall, Fernley and Marshlight keep the rct2 services (follow-up); `openrct2-cli zoo scenarios` rewrote them too,
+  but only their authoring chunk (the build date) differed, so the committed files were kept. ZooFormatPin and
+  `kChecksumAtLoad` did not move.
+- **D-3006 (2026-11-19): A guest is hidden only inside a facility.** Hidden by state and on the facility's tile, entering
+  and leaving continuous at the door; the open-mode fixture's trace enforces it.
+- **D-3007 (2026-11-19): One preview fills the three preview slots.** A close-up render at 1.6 times the stall's scale,
+  facing direction 1, centred on a 112 x 112 raw image at offset (0, 0): the new-ride window draws slot 0 at its cell
+  corner (`NewRide.cpp`, `GfxDrawSpriteRawMasked`).
+- **D-3008 (2026-11-19): The concept sheet does not block.** `art/zoo/concepts/stalls/sheet.svg`
+  (`docs/zoo/screenshots/m20-stall-concepts.png`) is posted to Evan; a veto restarts the models only.
+- **D-3009 (2026-11-19): A facility's door overlay is the whole building.** Facility.cpp redraws images base + 4 and
+  base + 5 with a bounding box at roof height for the two views whose door faces the viewer, so a guest on the tile
+  sorts behind them. Redrawing the whole building (every part tagged `zoo_facade`) hides a guest the moment it steps
+  onto the tile through the door, as the other two views already do; a front-wall-only overlay would let a guest
+  inside the walls show over the side wall.
+- **D-3010 (2026-11-19): Stall guard thresholds.** Calibrated on the first committed art, every view at zoom 0: glyph
+  at least 24 px (measured min 39), field 50 (83), glyph-to-field luma contrast 50 (58.1, first aid), glyph left by
+  zoom-1 point sampling 6 (9); per pair and view a different identity ramp at least 18 degrees apart (20.9, food orange
+  vs gift red), ramp distance 0.25 (0.28, food vs gift) and silhouette IoU at most 0.90 (0.854, first aid vs gift;
+  toilets vs first aid 0.838, food vs drink 0.61..0.64). The gift shop was repainted with plaster walls and a red skirt
+  to lift its distance from the timber food stall (0.24 before).
+- **D-3011 (2026-11-19): Stall renders have no output dither, and contacts are checked on the tile.** Blender's 8-bit
+  dither speckled the first-aid roof after quantising (a colour at a palette tie), so `render_sprites` sets
+  `dither_intensity` 0 for stalls only; older assets keep their renders. `verify_sprites` now adds the anchor back to
+  the anchor-relative ground contacts before the footprint checks: the stall anchor is the tile corner, where the old
+  check (written for anchors within a unit of the centre) failed every contact.
