@@ -790,6 +790,7 @@
     <ClInclude Include="zoo\guest\PassengerViewing.h" />
     <ClInclude Include="zoo\guest\ViewCooldowns.h" />
     <ClInclude Include="zoo\harness\DemoPark.h" />
+    <ClInclude Include="zoo\harness\MonorailTrainTrace.h" />
     <ClInclude Include="zoo\harness\RideThroughExhibit.h" />
     <ClInclude Include="zoo\harness\Scenarios.h" />
     <ClInclude Include="zoo\harness\ScriptedParkBuilder.h" />
@@ -1468,6 +1469,7 @@
     <ClCompile Include="zoo\harness\DemoPark.cpp" />
     <ClCompile Include="zoo\harness\Scenarios.cpp" />
     <ClCompile Include="zoo\harness\ScriptedParkBuilder.cpp" />
+    <ClCompile Include="zoo\harness\MonorailTrainTrace.cpp" />
     <ClCompile Include="zoo\harness\ScriptedParkBuilderRides.cpp" />
     <ClCompile Include="zoo\harness\ZooSim.cpp" />
     <ClCompile Include="zoo\harness\ZooSimStats.cpp" />
