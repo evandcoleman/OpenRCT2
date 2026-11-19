@@ -218,6 +218,7 @@
     <ClCompile Include="zoo\ZooSpriteRemapTests.cpp" />
     <ClCompile Include="zoo\ZooStallAnchorTests.cpp" />
     <ClCompile Include="zoo\ZooStallObjectTests.cpp" />
+    <ClCompile Include="zoo\ZooStallOpenModeTests.cpp" />
     <ClCompile Include="zoo\ZooStarterScenarioTests.cpp" />
     <ClCompile Include="zoo\ZooTestFixture.cpp" />
     <ClCompile Include="zoo\ZooTitleTests.cpp" />
