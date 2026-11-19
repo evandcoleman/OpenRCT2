@@ -96,6 +96,8 @@ namespace OpenRCT2::Zoo
         // A ride that passes a pen gains excitement from the view (D-2806).
         [[nodiscard]] int32_t rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const override;
         // Ride building and trough placement inside a pen (M19, D-2901).
+        [[nodiscard]] bool offersTrackPiece(
+            const GameState_t& gameState, ride_type_t rideType, TrackElemType piece) const override;
         [[nodiscard]] StringId refusesBuild(const GameState_t& gameState, const Sim::BuildAttempt& attempt) const override;
         // The zoo objectives, in a zoo park only.
         [[nodiscard]] std::vector<Sim::ModuleObjectiveOption> objectiveOptions(const GameState_t& gameState) const override;

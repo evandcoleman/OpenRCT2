@@ -75,6 +75,12 @@ namespace OpenRCT2::Sim
             || context->GetSimModules().trackSupportsPainted(gameState, *element->asTrack(), TileCoordsXY(position));
     }
 
+    bool IsTrackPieceOffered(const GameState_t& gameState, ride_type_t rideType, TrackElemType piece)
+    {
+        auto* context = GetContext();
+        return context == nullptr || context->GetSimModules().trackPieceOffered(gameState, rideType, piece);
+    }
+
     StringId BuildRefusal(const GameState_t& gameState, const BuildAttempt& attempt)
     {
         auto* context = GetContext();

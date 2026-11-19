@@ -21,6 +21,7 @@
 #include <openrct2/ride/Track.h>
 #include <openrct2/ride/TrackData.h>
 #include <openrct2/ride/ted/TrackElementDescriptor.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/util/Util.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
@@ -268,6 +269,9 @@ namespace OpenRCT2
         {
             const auto& ted = GetTrackElementDescriptor(trackType);
             if (!IsTrackEnabled(ted.definition.group) && trackType != kSeparator)
+                continue;
+            // A sim module may not offer the piece (the zoo's open mode, D-3205).
+            if (trackType != kSeparator && !Sim::IsTrackPieceOffered(getGameState(), currentRide.type, trackType))
                 continue;
 
             // If the current build orientation (slope, bank, diagonal) matches the track element's, show the piece as enabled

@@ -134,6 +134,12 @@ namespace OpenRCT2::Sim
         return kStringIdNone;
     }
 
+    bool SimModuleRegistry::trackPieceOffered(const GameState_t& gameState, ride_type_t rideType, TrackElemType piece) const
+    {
+        return std::ranges::all_of(
+            _modules, [&](const auto& module) { return module->offersTrackPiece(gameState, rideType, piece); });
+    }
+
     StringId SimModuleRegistry::buildRefusal(const GameState_t& gameState, const BuildAttempt& attempt) const
     {
         for (const auto& module : _modules)

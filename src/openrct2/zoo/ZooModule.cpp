@@ -423,16 +423,21 @@ namespace OpenRCT2::Zoo
 
     namespace
     {
-        bool IsOpenTrackPieceBuildable(const GameState_t& gameState, const Sim::BuildAttempt& attempt)
+        bool IsOpenTrackPieceBuildable(const GameState_t& gameState, ride_type_t rideType, TrackElemType piece)
         {
             const auto* zoo = gameState.modules.find<ZooState>();
             if (zoo == nullptr || !zoo->features.openArtOnly)
                 return true;
-            if (GetRideTypeDescriptor(attempt.rideType).flags.has(RtdFlag::isShopOrFacility))
+            if (GetRideTypeDescriptor(rideType).flags.has(RtdFlag::isShopOrFacility))
                 return true;
-            return IsOpenTrackPieceAllowed(attempt.rideType, attempt.trackType);
+            return IsOpenTrackPieceAllowed(rideType, piece);
         }
     } // namespace
+
+    bool ZooModule::offersTrackPiece(const GameState_t& gameState, ride_type_t rideType, TrackElemType piece) const
+    {
+        return IsOpenTrackPieceBuildable(gameState, rideType, piece);
+    }
 
     // Pure reads of the map and the loaded objects (D-2901): the server and every client refuse alike. The pens are
     // re-detected, not read from the registry, which can be stale in a Query (D-2902).
@@ -440,7 +445,7 @@ namespace OpenRCT2::Zoo
     {
         // Open mode lays only the pieces the zoo has open art for (D-3205). A shop or facility has no piece art to
         // miss. Read from the synced flag like allowsRideType, so every peer decides alike.
-        if (attempt.kind == Sim::BuildAttemptKind::trackPiece && !IsOpenTrackPieceBuildable(gameState, attempt))
+        if (attempt.kind == Sim::BuildAttemptKind::trackPiece && !IsOpenTrackPieceBuildable(gameState, attempt.rideType, attempt.trackType))
             return STR_ZOO_TRACK_PIECE_NOT_OPEN;
         if (!IsZooPark(_speciesLookup))
             return kStringIdNone;

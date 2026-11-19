@@ -53,6 +53,7 @@
 #include <openrct2/ride/TrackData.h>
 #include <openrct2/ride/TrackIteration.h>
 #include <openrct2/ride/ted/TrackElementDescriptor.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
 #include <openrct2/world/ConstructionClearance.h>
@@ -349,6 +350,79 @@ namespace OpenRCT2::Ui::Windows
                 gameAction.SetFlags({ CommandFlag::allowDuringPaused });
                 GameActions::Execute(&gameAction, gameState);
             }
+        }
+
+        // The curve, slope and bank buttons whose click would lay a piece no sim module offers (the zoo's open mode
+        // lays only pieces it has art for, D-3205). Each is probed as the click handlers would set it up; a click that
+        // picks no piece is left to the logic above.
+        uint64_t WidgetsForRefusedPieces(const Ride& ride) const
+        {
+            const auto& state = getGameState();
+            const bool isBack = _rideConstructionState == RideConstructionState::back;
+            const auto selectedCurve = _currentlySelectedTrack.isTrackType ? TrackCurve::none : _currentlySelectedTrack.curve;
+            const auto refuses = [&](TrackCurve curve, TrackPitch endPitch, TrackRoll endRoll) {
+                const auto startPitch = _previousTrackPitchEnd;
+                const auto startRoll = _previousTrackRollEnd;
+                bool startsDiagonal = TrackPieceDirectionIsDiagonal(_currentTrackPieceDirection);
+                if (isBack && (curve == TrackCurve::leftLarge || curve == TrackCurve::rightLarge))
+                    startsDiagonal = !startsDiagonal;
+                const auto piece = isBack
+                    ? GetTrackTypeFromCurve(curve, startsDiagonal, endPitch, startPitch, endRoll, startRoll)
+                    : GetTrackTypeFromCurve(curve, startsDiagonal, startPitch, endPitch, startRoll, endRoll);
+                return piece != TrackElemType::none && !Sim::IsTrackPieceOffered(state, ride.type, piece);
+            };
+
+            struct CurveButton
+            {
+                WidgetIndex widget;
+                TrackCurve curve;
+            };
+            struct SlopeButton
+            {
+                WidgetIndex widget;
+                TrackPitch pitch;
+            };
+            struct BankButton
+            {
+                WidgetIndex widget;
+                TrackRoll roll;
+            };
+            static constexpr std::array kCurves = {
+                CurveButton{ WIDX_LEFT_CURVE_VERY_SMALL, TrackCurve::leftVerySmall },
+                CurveButton{ WIDX_LEFT_CURVE_SMALL, TrackCurve::leftSmall },
+                CurveButton{ WIDX_LEFT_CURVE, TrackCurve::left },
+                CurveButton{ WIDX_LEFT_CURVE_LARGE, TrackCurve::leftLarge },
+                CurveButton{ WIDX_STRAIGHT, TrackCurve::none },
+                CurveButton{ WIDX_RIGHT_CURVE_LARGE, TrackCurve::rightLarge },
+                CurveButton{ WIDX_RIGHT_CURVE, TrackCurve::right },
+                CurveButton{ WIDX_RIGHT_CURVE_SMALL, TrackCurve::rightSmall },
+                CurveButton{ WIDX_RIGHT_CURVE_VERY_SMALL, TrackCurve::rightVerySmall },
+            };
+            static constexpr std::array kSlopes = {
+                SlopeButton{ WIDX_SLOPE_DOWN_VERTICAL, TrackPitch::down90 }, SlopeButton{ WIDX_SLOPE_DOWN_STEEP, TrackPitch::down60 },
+                SlopeButton{ WIDX_SLOPE_DOWN, TrackPitch::down25 },          SlopeButton{ WIDX_LEVEL, TrackPitch::none },
+                SlopeButton{ WIDX_SLOPE_UP, TrackPitch::up25 },              SlopeButton{ WIDX_SLOPE_UP_STEEP, TrackPitch::up60 },
+                SlopeButton{ WIDX_SLOPE_UP_VERTICAL, TrackPitch::up90 },
+            };
+            static constexpr std::array kBanks = {
+                BankButton{ WIDX_BANK_LEFT, TrackRoll::left },
+                BankButton{ WIDX_BANK_STRAIGHT, TrackRoll::none },
+                BankButton{ WIDX_BANK_RIGHT, TrackRoll::right },
+            };
+
+            uint64_t refused = 0;
+            for (const auto& button : kCurves)
+                if (refuses(button.curve, _currentTrackPitchEnd, _currentTrackRollEnd))
+                    refused |= 1uLL << button.widget;
+            if (_currentlySelectedTrack.isTrackType)
+                return refused;
+            for (const auto& button : kSlopes)
+                if (refuses(selectedCurve, button.pitch, TrackRoll::none))
+                    refused |= 1uLL << button.widget;
+            for (const auto& button : kBanks)
+                if (refuses(selectedCurve, _currentTrackPitchEnd, button.roll))
+                    refused |= 1uLL << button.widget;
+            return refused;
         }
 
         void UpdateTrackPieceWidgets()
@@ -1014,6 +1088,8 @@ namespace OpenRCT2::Ui::Windows
             {
                 newDisabledWidgets &= ~(1uLL << WIDX_CHAIN_LIFT);
             }
+
+            newDisabledWidgets |= WidgetsForRefusedPieces(*currentRide);
 
             // Invalidate only widgets whose disabled state changes.
             const auto widgetCount = static_cast<WidgetIndex>(widgets.size());

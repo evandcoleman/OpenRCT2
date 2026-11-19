@@ -22,6 +22,7 @@
 #include <openrct2/actions/track/TrackPlaceAction.h>
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/object/ObjectRepository.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/world/Map.h>
@@ -164,4 +165,22 @@ TEST_F(ZooOpenTrackGate, AnOpenMonorailFlatIsAllowedInOpenMode)
     const auto ride = buildRide(kMonorail);
     switchToOpenMode();
     EXPECT_EQ(query(ride, TrackElemType::flat).error, GameActions::Status::ok);
+}
+
+// The construction window hides a button when this answers false (RideConstruction.cpp, WidgetsForRefusedPieces).
+TEST_F(ZooOpenTrackGate, TheConstructionWindowOffersExactlyWhatTheGateBuilds)
+{
+    ScopedOpenMode openMode;
+    // Each buildRide rebuilds the park, so take the ride types as they come.
+    const auto monorail = GetRide(buildRide(kMonorail))->type;
+    const auto carousel = GetRide(buildRide(kCarousel))->type;
+    const auto stall = GetRide(buildRide(kBurgerBar))->type;
+    auto& state = gameState();
+    for (const auto piece : kRefusedPieces)
+        EXPECT_TRUE(Sim::IsTrackPieceOffered(state, monorail, piece)) << "RCT2 mode offers all";
+    switchToOpenMode();
+    for (const auto piece : kRefusedPieces)
+        EXPECT_FALSE(Sim::IsTrackPieceOffered(state, monorail, piece)) << static_cast<int>(piece);
+    EXPECT_TRUE(Sim::IsTrackPieceOffered(state, carousel, TrackElemType::flatTrack3x3));
+    EXPECT_TRUE(Sim::IsTrackPieceOffered(state, stall, TrackElemType::flatTrack1x1A));
 }

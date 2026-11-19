@@ -282,6 +282,13 @@ namespace OpenRCT2::Sim
             return 0;
         }
 
+        // Whether the construction window offers `piece` of a ride of `rideType` (M22b, D-3205). Presentation only: the
+        // Query refusal is refusesBuild. Reads synced state, so a window agrees with the server.
+        [[nodiscard]] virtual bool offersTrackPiece(const GameState_t&, ride_type_t, TrackElemType) const
+        {
+            return true;
+        }
+
         // The message refusing this build, or kStringIdNone (M19, D-2901). Called from game actions' Query, on the server
         // and on every client, so it reads only synced state: the map and the loaded objects.
         [[nodiscard]] virtual StringId refusesBuild(const GameState_t&, const BuildAttempt&) const
@@ -329,6 +336,8 @@ namespace OpenRCT2::Sim
         // Upstream's answer (true) unless rides are hidden; then true when a module hiding them still allows the type.
         [[nodiscard]] bool rideTypeAllowed(
             const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const;
+        // True unless a module does not offer this piece for this ride type.
+        [[nodiscard]] bool trackPieceOffered(const GameState_t& gameState, ride_type_t rideType, TrackElemType piece) const;
         // The first module's refusal, in registration order; kStringIdNone when none refuses.
         [[nodiscard]] StringId buildRefusal(const GameState_t& gameState, const BuildAttempt& attempt) const;
         // Every module's ride excitement bonus, summed.

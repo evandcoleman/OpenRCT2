@@ -60,6 +60,8 @@ namespace OpenRCT2::Sim
     [[nodiscard]] bool IsTrackSupportPainted(const GameState_t& gameState, const TileElement* element, const CoordsXY& position);
     // The message refusing this build in a park a module owns (M19, D-2901), or kStringIdNone. kStringIdNone with no
     // context and in a park no module owns. Game actions' Query call it, so the server decides for every peer.
+    // Whether the construction window offers this track piece of this ride type; false hides its button (M22b, D-3205).
+    [[nodiscard]] bool IsTrackPieceOffered(const GameState_t& gameState, ride_type_t rideType, TrackElemType piece);
     [[nodiscard]] StringId BuildRefusal(const GameState_t& gameState, const BuildAttempt& attempt);
     // Excitement (hundredths) the sim modules add to this ride's ratings (M18, D-2806); 0 with no context.
     [[nodiscard]] int32_t RideExcitementBonus(const GameState_t& gameState, const Ride& ride);
