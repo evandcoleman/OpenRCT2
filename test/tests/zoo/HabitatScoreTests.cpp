@@ -108,3 +108,71 @@ TEST(ZooHabitatScore, EmptySurveyScoresNothingForPreferences)
     EXPECT_EQ(score.foliage, 0);
     EXPECT_EQ(score.water, 0);
 }
+
+// M21 (D-3106): depth, land share, shade and the wrong exhibit kind.
+namespace
+{
+    // A 5x5 exhibit: `deep` tiles two land steps deep out of `water` flooded ones, `shade` tiles in shade.
+    EnclosureHabitat Pool(
+        uint16_t water, uint16_t deep, uint16_t shade = 0, ExhibitKind kind = ExhibitKind::water, uint16_t foliage = 0)
+    {
+        auto habitat = Pen(25, foliage, water);
+        habitat.deepWaterTiles = deep;
+        habitat.shadeTiles = shade;
+        habitat.kind = kind;
+        return habitat;
+    }
+
+    HabitatPreferences Swimmer(uint8_t minDeep, uint8_t landMin, uint8_t landMax)
+    {
+        auto prefs = Prefers("", 0, true, true);
+        prefs.exhibitKinds = { ExhibitKind::water };
+        prefs.water = WaterNeeds{ minDeep, landMin, landMax };
+        return prefs;
+    }
+} // namespace
+
+TEST(ZooHabitatScore, ASwimmerWantsDeepWaterAndTheRightShareOfLand)
+{
+    const auto otter = Swimmer(4, 40, 70); // 4 deep tiles, 40-70 % dry
+    // 8 of 25 flooded (68 % dry), 4 deep: both met.
+    EXPECT_EQ(ScoreHabitat(Pool(8, 4), otter, kObjectEntryIndexNull).water, 255);
+    // Deep water short: 2 of the 4 wanted.
+    EXPECT_EQ(ScoreHabitat(Pool(8, 2), otter, kObjectEntryIndexNull).water, 178); // (127 * 60 + 255 * 40) / 100
+    // Shallow only: flooded but nothing at depth (the M17 one-step pond), the depth part is 0.
+    EXPECT_EQ(ScoreHabitat(Pool(8, 0), otter, kObjectEntryIndexNull).water, 102); // 255 * 40 / 100
+}
+
+TEST(ZooHabitatScore, TooLittleOrTooMuchLandCostsTheLandShare)
+{
+    const auto otter = Swimmer(1, 40, 70);
+    // 24 of 25 flooded: 4 % dry, 36 points below the band: past the 30-point tolerance, so 0.
+    EXPECT_EQ(ScoreHabitat(Pool(24, 24), otter, kObjectEntryIndexNull).water, 153); // depth 255 x 60 %
+    // All dry but for one deep tile: 96 % dry against a 70 % ceiling, 26 points over: 255 - 26 * 255 / 30 = 34.
+    EXPECT_EQ(ScoreHabitat(Pool(1, 1), otter, kObjectEntryIndexNull).water, (255 * 60 + 34 * 40) / 100);
+}
+
+TEST(ZooHabitatScore, ASpeciesWithoutWaterNeedsScoresTheOldWay)
+{
+    // The flamingo's one-step pond: flooded, not deep, and the water part is exactly what it was.
+    const auto flamingo = Prefers("", 0, true, true);
+    EXPECT_EQ(ScoreHabitat(Pool(3, 0, 0, ExhibitKind::pen), flamingo, kObjectEntryIndexNull).water, 255);
+}
+
+TEST(ZooHabitatScore, ShadeIsTheFoliageTermForASpeciesThatWantsIt)
+{
+    auto penguin = Swimmer(1, 0, 100);
+    penguin.shadeShare = 25;
+    // 25 % of 25 tiles is 6.25: six shaded tiles are 96 % of the want.
+    EXPECT_EQ(ScoreHabitat(Pool(8, 4, 6), penguin, kObjectEntryIndexNull).foliage, 244);
+    EXPECT_EQ(ScoreHabitat(Pool(8, 4, 0), penguin, kObjectEntryIndexNull).foliage, 0);
+    EXPECT_EQ(ScoreHabitat(Pool(8, 4, 7), penguin, kObjectEntryIndexNull).foliage, 255);
+}
+
+TEST(ZooHabitatScore, TheWrongExhibitKindScoresNothing)
+{
+    const auto otter = Swimmer(1, 0, 100);
+    const auto score = ScoreHabitat(Pool(8, 4, 0, ExhibitKind::pen), otter, kObjectEntryIndexNull);
+    EXPECT_EQ(score, HabitatScore{});
+    EXPECT_GT(ScoreHabitat(Pool(8, 4), otter, kObjectEntryIndexNull).overall, 0);
+}

@@ -26,9 +26,7 @@ namespace OpenRCT2::Zoo
     namespace
     {
         constexpr std::array<const char*, static_cast<size_t>(AnimalAnimation::count)> kAnimationNames = {
-            "walk",
-            "idle",
-            "eat",
+            "walk", "idle", "eat", "swim", "fly",
         };
 
         constexpr int32_t kMaxAppeal = 100;
@@ -87,6 +85,12 @@ namespace OpenRCT2::Zoo
             return static_cast<uint32_t>(std::max<long>(1, std::lround(value * 32.0 / 40.0 * 65536.0)));
         }
 
+        // An optional gait (M21: swim, fly): absent is 0, "cannot"; present, it is as valid as any other.
+        uint32_t ReadOptionalGait(IReadObjectContext* context, const json_t& gaits, const char* name)
+        {
+            return FindMember(gaits, name) == nullptr ? 0 : ReadGait(context, gaits, name);
+        }
+
         // `properties.gaits` (D-2701): required, every gait valid.
         AnimalGaits ReadGaits(IReadObjectContext* context, const json_t& properties)
         {
@@ -96,7 +100,8 @@ namespace OpenRCT2::Zoo
                 LogError(context, "Animal property 'gaits' is missing or not an object.");
                 return {};
             }
-            return { ReadGait(context, *gaits, "amble"), ReadGait(context, *gaits, "walk"), ReadGait(context, *gaits, "run") };
+            return { ReadGait(context, *gaits, "amble"), ReadGait(context, *gaits, "walk"), ReadGait(context, *gaits, "run"),
+                     ReadOptionalGait(context, *gaits, "swim"), ReadOptionalGait(context, *gaits, "fly") };
         }
 
         // `properties.walkStride` (D-2702): world units a walk cycle, (0, 64]; the default (with a warning) when absent.
@@ -286,6 +291,75 @@ namespace OpenRCT2::Zoo
          * the defaults, and bad values are clamped or dropped with a warning instead of rejecting the object.
          * Sim state stays integral: foliageDensity (0-1) is stored as a whole percentage.
          */
+        // M21 (D-3104): `exhibitKinds`, `water`, `shadeShare`, `groupSize` of the habitat block. A malformed exhibit field
+        // fails the load: a species stuck in the wrong exhibit kind is a content bug worth stopping on.
+        void ReadExhibitFields(IReadObjectContext* context, const json_t& json, HabitatPreferences& habitat)
+        {
+            if (const auto* kinds = FindMember(json, "exhibitKinds"); kinds != nullptr)
+            {
+                std::vector<ExhibitKind> parsed;
+                bool valid = kinds->is_array() && !kinds->empty();
+                for (const auto& name : valid ? *kinds : json_t::array())
+                {
+                    const auto kind = name.is_string() ? ExhibitKindFromName(name.get<std::string>()) : std::nullopt;
+                    valid = valid && kind.has_value();
+                    if (kind.has_value())
+                        parsed.push_back(*kind);
+                }
+                if (!valid)
+                    LogError(context, "Animal habitat 'exhibitKinds' must be a non-empty list of \"pen\", \"water\" or \"aviary\".");
+                else
+                {
+                    std::sort(parsed.begin(), parsed.end());
+                    parsed.erase(std::unique(parsed.begin(), parsed.end()), parsed.end());
+                    habitat.exhibitKinds = std::move(parsed);
+                }
+            }
+            if (const auto* water = FindMember(json, "water"); water != nullptr)
+            {
+                WaterNeeds needs;
+                needs.minDeepTiles = static_cast<uint8_t>(ReadClampedInteger(context, *water, "minDeepTiles", 0, 255, 0));
+                const auto* share = FindMember(*water, "landShare");
+                const bool shareOk = share == nullptr
+                    || (share->is_array() && share->size() == 2 && (*share)[0].is_number_integer()
+                        && (*share)[1].is_number_integer() && (*share)[0].get<int64_t>() >= 0
+                        && (*share)[0].get<int64_t>() <= (*share)[1].get<int64_t>() && (*share)[1].get<int64_t>() <= 100);
+                if (!water->is_object() || !shareOk)
+                    LogError(context, "Animal habitat 'water' must be an object with landShare [min, max] within 0-100.");
+                else
+                {
+                    if (share != nullptr)
+                    {
+                        needs.landShareMin = static_cast<uint8_t>((*share)[0].get<int64_t>());
+                        needs.landShareMax = static_cast<uint8_t>((*share)[1].get<int64_t>());
+                    }
+                    habitat.water = needs;
+                }
+            }
+            if (const auto* shade = FindMember(json, "shadeShare"); shade != nullptr)
+            {
+                const auto value = shade->is_number() ? shade->get<double>() : -1.0;
+                if (!std::isfinite(value) || value < 0.0 || value > 1.0)
+                    LogError(context, "Animal habitat 'shadeShare' must be a number from 0 to 1.");
+                else
+                    habitat.shadeShare = static_cast<uint8_t>(std::lround(value * 100.0));
+            }
+            if (const auto* group = FindMember(json, "groupSize"); group != nullptr)
+            {
+                const auto* min = FindMember(*group, "min");
+                const auto* max = FindMember(*group, "max");
+                const bool valid = min != nullptr && max != nullptr && min->is_number_integer() && max->is_number_integer()
+                    && min->get<int64_t>() >= 1 && min->get<int64_t>() <= max->get<int64_t>() && max->get<int64_t>() <= 255;
+                if (!valid)
+                    LogError(context, "Animal habitat 'groupSize' must be {min, max} with 1 <= min <= max <= 255.");
+                else
+                {
+                    habitat.groupMin = static_cast<uint8_t>(min->get<int64_t>());
+                    habitat.groupMax = static_cast<uint8_t>(max->get<int64_t>());
+                }
+            }
+        }
+
         HabitatPreferences ReadHabitat(IReadObjectContext* context, const json_t& properties)
         {
             HabitatPreferences habitat;
@@ -352,6 +426,7 @@ namespace OpenRCT2::Zoo
                     list.erase(std::unique(list.begin(), list.end()), list.end());
                 }
             }
+            ReadExhibitFields(context, json, habitat);
             return habitat;
         }
 
@@ -385,6 +460,12 @@ namespace OpenRCT2::Zoo
         {
             for (size_t i = 0; i < kAnimationNames.size(); i++)
             {
+                // Swim and fly are optional: without them the walk frames stand in (D-3104).
+                if (i >= kRequiredAnimationCount && animations.find(kAnimationNames[i]) == animations.end())
+                {
+                    out[i] = out[static_cast<size_t>(AnimalAnimation::walk)];
+                    continue;
+                }
                 if (auto error = ParseAnimation(animations, kAnimationNames[i], out[i]))
                     return error;
             }

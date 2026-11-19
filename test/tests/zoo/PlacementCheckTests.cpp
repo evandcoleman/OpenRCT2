@@ -114,3 +114,70 @@ TEST(ZooPlacementCheck, NoWarningWhenTheAreaIsNotEnclosed)
     EXPECT_FALSE(check.enclosed);
     EXPECT_EQ(check.warning, kStringIdNone);
 }
+
+namespace
+{
+    HabitatPreferences Accepting(std::vector<ExhibitKind> kinds)
+    {
+        HabitatPreferences prefs;
+        prefs.exhibitKinds = std::move(kinds);
+        return prefs;
+    }
+
+    FakeEnclosureMapView RingOfClass(BarrierClass barrierClass, bool glassOnFront = false)
+    {
+        FakeEnclosureMapView map(16, 16);
+        map.fenceRect({ 4, 4 }, { 6, 6 }, 1, barrierClass);
+        if (glassOnFront)
+            map.clearWalls({ 5, 4 }).wall({ 5, 4 }, kSouth, 0, 1, false, BarrierClass::glass);
+        return map;
+    }
+} // namespace
+
+// M21 (D-3105): a species is only placed in an exhibit kind it accepts.
+TEST(ZooPlacementCheck, ASpeciesThatNeedsAWaterExhibitIsRefusedInAPen)
+{
+    const auto otter = Accepting({ ExhibitKind::water });
+    const auto pen = RingOfClass(BarrierClass::fence);
+    const auto check = CheckAnimalPlacement(pen, { 5, 5 }, {}, PlacementSpecies{ &otter, {} });
+    EXPECT_FALSE(check.enclosed);
+    EXPECT_EQ(check.error, STR_ZOO_NEEDS_WATER_EXHIBIT);
+    EXPECT_TRUE(check.tiles.empty());
+
+    const auto exhibit = RingOfClass(BarrierClass::fence, true);
+    EXPECT_TRUE(CheckAnimalPlacement(exhibit, { 5, 5 }, {}, PlacementSpecies{ &otter, {} }).enclosed);
+}
+
+TEST(ZooPlacementCheck, ABirdIsRefusedInAPenAndAcceptedInANettedAviary)
+{
+    const auto macaw = Accepting({ ExhibitKind::aviary });
+    EXPECT_EQ(
+        CheckAnimalPlacement(RingOfClass(BarrierClass::fence), { 5, 5 }, {}, PlacementSpecies{ &macaw, {} }).error,
+        STR_ZOO_NEEDS_AVIARY);
+    EXPECT_TRUE(CheckAnimalPlacement(RingOfClass(BarrierClass::net), { 5, 5 }, {}, PlacementSpecies{ &macaw, {} }).enclosed);
+}
+
+TEST(ZooPlacementCheck, ANetRingWithAMissingPanelIsNotEnclosedForAnyone)
+{
+    const auto macaw = Accepting({ ExhibitKind::aviary });
+    auto aviary = RingOfClass(BarrierClass::net);
+    aviary.clearWalls({ 6, 5 }).wall({ 6, 5 }, kNorth, 0, 1, false, BarrierClass::net);
+    EXPECT_EQ(
+        CheckAnimalPlacement(aviary, { 5, 5 }, {}, PlacementSpecies{ &macaw, {} }).error, STR_ZOO_AREA_NOT_ENCLOSED);
+}
+
+TEST(ZooPlacementCheck, APenSpeciesIsRefusedInAnAviaryAndAWaterOnlyOneInAPen)
+{
+    const auto zebra = Accepting({ ExhibitKind::pen });
+    const auto both = Accepting({ ExhibitKind::pen, ExhibitKind::water });
+    const auto aviary = RingOfClass(BarrierClass::net);
+    EXPECT_EQ(CheckAnimalPlacement(aviary, { 5, 5 }, {}, PlacementSpecies{ &zebra, {} }).error, STR_ZOO_NEEDS_PEN_EXHIBIT);
+    EXPECT_TRUE(CheckAnimalPlacement(RingOfClass(BarrierClass::fence, true), { 5, 5 }, {}, PlacementSpecies{ &both, {} }).enclosed);
+    EXPECT_TRUE(CheckAnimalPlacement(RingOfClass(BarrierClass::fence), { 5, 5 }, {}, PlacementSpecies{ &both, {} }).enclosed);
+}
+
+TEST(ZooPlacementCheck, ASpeciesWithNoExhibitPreferenceKeepsPlacingInPens)
+{
+    const HabitatPreferences capybara;
+    EXPECT_TRUE(CheckAnimalPlacement(RingOfClass(BarrierClass::fence), { 5, 5 }, {}, PlacementSpecies{ &capybara, {} }).enclosed);
+}

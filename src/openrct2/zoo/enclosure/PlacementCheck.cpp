@@ -30,6 +30,19 @@ namespace OpenRCT2::Zoo
                 return STR_ZOO_ENCLOSURE_TOO_LARGE;
             return STR_ZOO_AREA_NOT_ENCLOSED;
         }
+
+        StringId NeededKindMessage(const HabitatPreferences& species)
+        {
+            switch (species.exhibitKinds.empty() ? ExhibitKind::pen : species.exhibitKinds.front())
+            {
+                case ExhibitKind::water:
+                    return STR_ZOO_NEEDS_WATER_EXHIBIT;
+                case ExhibitKind::aviary:
+                    return STR_ZOO_NEEDS_AVIARY;
+                default:
+                    return STR_ZOO_NEEDS_PEN_EXHIBIT;
+            }
+        }
     } // namespace
 
     PlacementCheck CheckAnimalPlacement(
@@ -38,6 +51,9 @@ namespace OpenRCT2::Zoo
         auto region = DetectRegion(map, tile, options);
         if (!region.enclosed)
             return { false, NotEnclosedMessage(map, tile, region.reason), kStringIdNone, {} };
+        // The wrong sort of exhibit (M21, D-3105): the message names the kind the species does live in.
+        if (species.species != nullptr && !species.species->acceptsKind(region.kind))
+            return { false, NeededKindMessage(*species.species), kStringIdNone, {} };
         // A fence weaker than the species needs is open to it: it would walk straight out (D-1406).
         if (species.species != nullptr && species.species->barrierStrength > options.minBarrierStrength)
         {

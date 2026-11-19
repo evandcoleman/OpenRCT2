@@ -12,6 +12,7 @@
 #include "../../core/Money.hpp"
 #include "../../object/Object.h"
 #include "../care/Care.h"
+#include "../enclosure/ExhibitKind.h"
 #include "../lifecycle/Lifecycle.h"
 
 #include <algorithm>
@@ -29,8 +30,13 @@ namespace OpenRCT2::Zoo
         walk,
         idle,
         eat,
+        swim, // M21: optional in the JSON; a species without it swims with its walk frames (placeholder art)
+        fly,  // M21: likewise, flies with its walk frames
         count,
     };
+
+    // The animations every species must declare; the rest (swim, fly) fall back to the walk frames (D-3104).
+    constexpr size_t kRequiredAnimationCount = static_cast<size_t>(AnimalAnimation::swim);
 
     struct AnimalAnimationFrames
     {
@@ -49,6 +55,17 @@ namespace OpenRCT2::Zoo
     constexpr uint8_t kMinBarrierStrength = 1;
     constexpr uint8_t kMaxBarrierStrength = 3;
 
+    // `habitat.water`: a pool the species needs. `minDeepTiles` tiles at least two land steps deep, and between
+    // landShareMin and landShareMax percent of the exhibit's tiles dry land.
+    struct WaterNeeds
+    {
+        uint8_t minDeepTiles{};
+        uint8_t landShareMin{};
+        uint8_t landShareMax{ 100 };
+
+        bool operator==(const WaterNeeds&) const = default;
+    };
+
     /**
      * Where a species likes to live (`properties.habitat`, M5). Optional in the JSON: an object
      * without it, or with values out of range, loads with the defaults below and a warning.
@@ -61,6 +78,19 @@ namespace OpenRCT2::Zoo
         bool needsFloodedWater{};      // `waterDepth` 1: a flooded tile, not just a trough
         uint8_t barrierStrength{ kMinBarrierStrength }; // weakest wall that holds it (1-3)
         std::vector<std::string> compatibilityGroups;   // sorted, unique; empty = mixes with anyone
+        // M21 (D-3104): the exhibit kinds it lives in (`exhibitKinds`; sorted, unique, never empty; a pen by default),
+        // what a water exhibit must offer it, the share of tiles that must be shade (percent), and how many of its own
+        // kind make a group (0 = no group need).
+        std::vector<ExhibitKind> exhibitKinds{ ExhibitKind::pen };
+        std::optional<WaterNeeds> water;
+        uint8_t shadeShare{};
+        uint8_t groupMin{};
+        uint8_t groupMax{};
+
+        [[nodiscard]] bool acceptsKind(ExhibitKind kind) const
+        {
+            return std::find(exhibitKinds.begin(), exhibitKinds.end(), kind) != exhibitKinds.end();
+        }
 
         bool operator==(const HabitatPreferences&) const = default;
     };
@@ -76,13 +106,15 @@ namespace OpenRCT2::Zoo
         uint32_t amble{}; // wandering
         uint32_t walk{};  // purposeful: to food or water, or led by a keeper
         uint32_t run{};   // escaped
+        uint32_t swim{};  // M21: in deep water; 0 = cannot swim
+        uint32_t fly{};   // M21: between perches; 0 = cannot fly
 
         bool operator==(const AnimalGaits&) const = default;
 
         // Whole world units the fastest gait can move in one tick: the no-teleport bound.
         [[nodiscard]] int32_t maxStepPerTick() const
         {
-            const auto fastest = std::max({ amble, walk, run });
+            const auto fastest = std::max({ amble, walk, run, swim, fly });
             return static_cast<int32_t>((fastest + kAnimalQ16One - 1) >> 16);
         }
     };
@@ -106,6 +138,14 @@ namespace OpenRCT2::Zoo
         uint8_t footprintX{ 1 };        // tiles
         uint8_t footprintY{ 1 };        // tiles
         HabitatPreferences habitat;
+        [[nodiscard]] bool canSwim() const
+        {
+            return gaits.swim > 0;
+        }
+        [[nodiscard]] bool canFly() const
+        {
+            return gaits.fly > 0;
+        }
         std::optional<uint32_t> dungImage; // relative image of a dung pile (D-1408); none draws nothing
         // `properties.lifecycle` (M9, D-1902); none: the species neither ages nor breeds.
         std::optional<LifecycleParams> lifecycle;

@@ -4065,3 +4065,6 @@ STR_7698    :Mazes can’t be built inside a pen
 STR_7699    :Can’t be placed on a ride support footing
 STR_7700    :A stall here would open a pen’s fence
 STR_7701    :Flat rides can’t be built inside a pen
+STR_7702    :This animal needs a water exhibit: a pool with a glass viewing wall
+STR_7703    :This animal needs an aviary: an enclosure netted on every side
+STR_7704    :This animal needs an ordinary pen, not a water exhibit or an aviary

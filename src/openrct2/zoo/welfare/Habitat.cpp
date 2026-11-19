@@ -79,23 +79,28 @@ namespace OpenRCT2::Zoo
     {
         EnclosureHabitat habitat;
         habitat.id = enclosure.id;
+        habitat.kind = enclosure.kind;
         habitat.tiles = static_cast<uint16_t>(std::min<size_t>(enclosure.tiles.size(), std::numeric_limits<uint16_t>::max()));
         for (const auto& tile : enclosure.tiles)
         {
             if (IsFlooded(tile))
             {
                 habitat.waterTiles++;
+                if (map.contents(tile).waterDepth >= kDeepWaterDepthZ)
+                    habitat.deepWaterTiles++;
                 habitat.drinkPoints.push_back({ tile, tile.toCoordsXY().toTileCentre(), 0 });
             }
             if (const auto* surface = MapGetSurfaceElementAt(tile))
                 CountSurface(habitat.surfaces, surface->getSurfaceObjectIndex());
             bool hasFoliage = false;
+            bool hasShade = false;
             for (const auto* scenery : TileElementsView<SmallSceneryElement>(tile))
             {
                 if (scenery->isGhost())
                     continue;
                 const auto entry = scenery->getEntryIndex();
                 hasFoliage = hasFoliage || hasTag(entry, kFoliageTag);
+                hasShade = hasShade || hasTag(entry, kShadeTag);
                 if (hasTag(entry, kWaterTag))
                 {
                     const auto baseZ = scenery->getBaseZ();
@@ -114,6 +119,8 @@ namespace OpenRCT2::Zoo
             }
             if (hasFoliage)
                 habitat.foliageTiles++;
+            if (hasFoliage || hasShade)
+                habitat.shadeTiles++;
         }
         return habitat;
     }

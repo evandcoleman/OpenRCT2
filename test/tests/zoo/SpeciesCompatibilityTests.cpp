@@ -70,3 +70,14 @@ TEST(ZooCompatibility, AloneOrAmongItsOwnKindIsAtEase)
     EXPECT_EQ(SocialTarget(kA, std::vector<SpeciesHeadcount>{ { kPen, kA, 1 } }, never), 255);
     EXPECT_EQ(SocialTarget(kA, std::vector<SpeciesHeadcount>{ { kPen, kA, 6 } }, never), 255);
 }
+
+// M21 (D-3106): a colony species is only at ease among enough of its own, and not crowded past its limit.
+TEST(ZooCompatibility, GroupScoreRisesToTheMinimumAndFallsPastTheMaximum)
+{
+    EXPECT_EQ(GroupScore(1, 0, 0), 255) << "no group need";
+    EXPECT_EQ(GroupScore(1, 3, 6), 85);
+    EXPECT_EQ(GroupScore(2, 3, 6), 170);
+    EXPECT_EQ(GroupScore(3, 3, 6), 255);
+    EXPECT_EQ(GroupScore(6, 3, 6), 255);
+    EXPECT_EQ(GroupScore(12, 3, 6), 127);
+}

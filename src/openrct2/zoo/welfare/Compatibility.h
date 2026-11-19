@@ -33,6 +33,13 @@ namespace OpenRCT2::Zoo
      * The social need an animal of `species` eases toward: 255 x the share of its housemates (the
      * other animals in `residents`, one enclosure's census) it gets on with; 255 with no housemates.
      */
+    /**
+     * M21 (D-3106): how at ease a colony species is with this many of its own kind in the pen (itself included): 255 once
+     * there are `groupMin`, scaled up to it, and scaled down again past `groupMax` (255 x max / own). 255 when it has no
+     * group need (`groupMin` 0).
+     */
+    [[nodiscard]] uint8_t GroupScore(uint32_t own, uint8_t groupMin, uint8_t groupMax);
+
     [[nodiscard]] uint8_t SocialTarget(
         ObjectEntryIndex species, std::span<const SpeciesHeadcount> residents, const CompatibilityLookup& compatible);
 } // namespace OpenRCT2::Zoo

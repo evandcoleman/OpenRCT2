@@ -13,6 +13,7 @@
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
 #include "../care/WaterSupply.h"
+#include "../enclosure/ExhibitKind.h"
 
 #include <cstdint>
 #include <functional>
@@ -29,6 +30,11 @@ namespace OpenRCT2::Zoo
     constexpr std::string_view kWaterTag = "water";
     constexpr std::string_view kEnrichmentTag = "enrichment";
     constexpr std::string_view kFoliageTag = "foliage";
+    // M21: scenery that gives shade without being foliage (a shade rock); foliage gives shade too.
+    constexpr std::string_view kShadeTag = "shade";
+    // M21 (D-3106): water this deep (two land steps, world z) is a swimming pool, not a wading pond. The M17 pond is one
+    // step, so the flamingo's pond is shallow and its scoring does not change.
+    constexpr int32_t kDeepWaterDepthZ = 4 * kCoordsZStep;
 
     // Where an animal stands to drink, and which way it faces while it does.
     struct DrinkPoint
@@ -64,6 +70,9 @@ namespace OpenRCT2::Zoo
         uint16_t foliageTiles{};               // tiles with at least one foliage item
         std::vector<SurfaceTileCount> surfaces; // sorted by surface index
         uint16_t waterTiles{};
+        uint16_t deepWaterTiles{}; // M21: flooded tiles at least kDeepWaterDepthZ deep
+        uint16_t shadeTiles{};     // M21: tiles with foliage or a shade-tagged item
+        ExhibitKind kind{ ExhibitKind::pen }; // M21: what the boundary makes the enclosure
         uint16_t troughs{};      // troughs holding water (M11: an empty one gives no water, D-2105)
         uint16_t emptyTroughs{}; // troughs that have run dry
         uint16_t enrichmentItems{};

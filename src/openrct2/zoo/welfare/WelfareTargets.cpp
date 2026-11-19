@@ -56,7 +56,8 @@ namespace OpenRCT2::Zoo
                 return left == nullptr || right == nullptr
                     || AreCompatible(left->getSpecies().habitat, right->getSpecies().habitat);
             };
-            const auto social = SocialTarget(resident.species, std::span(first, last), compatible);
+            const auto friendly = SocialTarget(resident.species, std::span(first, last), compatible);
+            const auto social = std::min(friendly, GroupScore(resident.animals, prefs.groupMin, prefs.groupMax));
             targets.push_back({ resident.enclosure, resident.species, ScoreHabitat(*habitat, prefs, surface), social });
         }
         return targets;

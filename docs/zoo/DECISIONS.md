@@ -2792,3 +2792,22 @@ recommended choice; D-2506 onward are the implementer's.
   is rerun letting paths through, and its answer replaces the first only if the region is an aviary. Every other outcome, the
   reason code included, is the pen detector's old answer. Alternative: one flood with paths allowed and a post-check, which
   changes the reason a huge open field reports (tooLarge before pathInside) and so a player-visible message.
+- **D-3104 (2026-11-19): Species declare their exhibit needs in the habitat block; swim and fly are optional gaits and
+  animations.** `habitat.exhibitKinds` (a non-empty list of `pen`, `water`, `aviary`; default `["pen"]`; unknown or empty
+  fails the load, as does a malformed `water`, `shadeShare` or `groupSize`), `habitat.water {minDeepTiles,
+  landShare:[lo,hi]}`, `habitat.shadeShare` (0-1, stored as percent) and `habitat.groupSize {min,max}`. `gaits.swim` and
+  `gaits.fly` are optional (absent = cannot); the animations `swim` and `fly` are optional too and fall back to the walk
+  frames, which is how a placeholder species shows something until the art (M21b/c) brings frames of its own.
+  `AnimalAnimation` appends `swim` and `fly`, so saved animation values keep their meaning.
+- **D-3105 (2026-11-19): The wrong exhibit kind is refused at placement and scores habitat 0 afterwards.**
+  `CheckAnimalPlacement` refuses a species in a kind it does not accept (`STR_ZOO_NEEDS_WATER_EXHIBIT`,
+  `_NEEDS_AVIARY`, `_NEEDS_PEN_EXHIBIT`, chosen from the species' first kind). An animal already housed whose pen later
+  changes kind keeps its home and gets `HabitatScore{}` (all zero); the existing "homesick" thought carries it, so no new
+  thought string. Alternative considered: a dedicated "wrong exhibit" thought (a new string and an enum value for what
+  habitat 0 already says).
+- **D-3106 (2026-11-19): Pool, shade and group scoring.** Deep water is at least two land steps (`kDeepWaterDepthZ`), so the
+  M17 one-step pond stays shallow and flamingo scoring is unchanged. A species with `habitat.water` scores its water part as
+  60 % depth (deep tiles against `minDeepTiles`) and 40 % land share (a plateau over its band, falling to 0 thirty points
+  away); other species keep the old water term. Shade is foliage or a `shade`-tagged item (`shadeTiles`); a species with
+  `shadeShare` scores its foliage part from shade tiles against the larger of the two wants. `groupSize` caps the social
+  target by `GroupScore`: 255 x own / min below the minimum, 255 x max / own above the maximum.

@@ -28,6 +28,16 @@ namespace OpenRCT2::Zoo
         return !shared.empty();
     }
 
+    uint8_t GroupScore(uint32_t own, uint8_t groupMin, uint8_t groupMax)
+    {
+        constexpr uint32_t kFull = 255;
+        if (groupMin == 0)
+            return static_cast<uint8_t>(kFull);
+        if (own < groupMin)
+            return static_cast<uint8_t>(own * kFull / groupMin);
+        return own > groupMax ? static_cast<uint8_t>(groupMax * kFull / own) : static_cast<uint8_t>(kFull);
+    }
+
     uint8_t SocialTarget(ObjectEntryIndex species, std::span<const SpeciesHeadcount> residents, const CompatibilityLookup& compatible)
     {
         constexpr uint32_t kFull = 255;
