@@ -33,3 +33,4 @@ net_wall
 net_door
 perch_post
 perch_branch
+carousel

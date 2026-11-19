@@ -65,6 +65,7 @@ the same object ids, so `tools/zoo-art/make_m21_placeholders.py` is retired.
 | Aviary netting (both edges, net height 14) | `tools/zoo-art/models/net_wall.py`, `tools/zoo-art/models/net_parts.py`, `net_wall.blend`, `net_wall.*.json`, `data/zoo/objects/zoo.wall.net/` | Claude, for this project (M21c) | 2026-11-19 | GPLv3 |
 | Aviary door (36 door images: leaf and lintel, both edges, every swing step) | `tools/zoo-art/models/net_door.py`, `tools/zoo-art/models/net_parts.py`, `net_door.blend`, `net_door.*.json`, `data/zoo/objects/zoo.wall.net_door/` | Claude, for this project (M21c) | 2026-11-19 | GPLv3 |
 | Perch post and perch branch (four views each) | `tools/zoo-art/models/perch_post.py`, `tools/zoo-art/models/perch_branch.py`, `perch_*.blend`, `perch_*.*.json`, `data/zoo/objects/zoo.scenery_small.perch_post/`, `data/zoo/objects/zoo.scenery_small.perch_branch/` | Claude, for this project (M21c) | 2026-11-19 | GPLv3 |
+| Carousel (32 rotation frames, 68 rider frames, preview; mounts are the zoo's zebra, capybara, flamingo and tortoise as carved figures) | `tools/zoo-art/models/carousel.py`, `tools/zoo-art/models/carousel_parts.py`, `carousel.blend`, `carousel.*.json`, `data/zoo/objects/zoo.ride.carousel/` | Claude, for this project (M22a) | 2026-11-19 | GPLv3 |
 
 The flier's shadow is a mask: the engine darkens the ground through OpenRCT2's own darken palette (`palettes.dat`,
 part of OpenRCT2, not RCT2 data).

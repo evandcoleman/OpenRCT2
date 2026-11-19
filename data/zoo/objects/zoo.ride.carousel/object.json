@@ -1,0 +1,1475 @@
+{
+  "id": "zoo.ride.carousel",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "merry_go_round",
+    "category": "gentle",
+    "tabScale": 0.5,
+    "hasShelter": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "light_brown",
+          "bordeaux_red",
+          "black"
+        ]
+      ]
+    ],
+    "cars": {
+      "rotationFrameMask": 31,
+      "spacing": 139456,
+      "mass": 200,
+      "tabOffset": -24,
+      "numSeats": 16,
+      "spriteWidth": 55,
+      "spriteHeightNegative": 72,
+      "spriteHeightPositive": 28,
+      "carVisual": 1,
+      "drawOrder": 6,
+      "frames": {
+        "flat": true
+      },
+      "recalculateSpriteBounds": true,
+      "hasAdditionalColour1": true,
+      "numSegments": 4,
+      "loadingWaypoints": [
+        [
+          [
+            43,
+            43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -42,
+            3
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -42,
+            3
+          ],
+          [
+            -42,
+            3
+          ]
+        ],
+        [
+          [
+            -42,
+            3
+          ],
+          [
+            -42,
+            3
+          ],
+          [
+            -42,
+            3
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -42,
+            3
+          ],
+          [
+            -42,
+            3
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -42,
+            -3
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -42,
+            -3
+          ],
+          [
+            -42,
+            -3
+          ]
+        ],
+        [
+          [
+            -42,
+            -3
+          ],
+          [
+            -42,
+            -3
+          ],
+          [
+            -42,
+            -3
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -42,
+            -3
+          ],
+          [
+            -42,
+            -3
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            3,
+            42
+          ],
+          [
+            3,
+            42
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            3,
+            42
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            3,
+            42
+          ],
+          [
+            3,
+            42
+          ]
+        ],
+        [
+          [
+            3,
+            42
+          ],
+          [
+            3,
+            42
+          ],
+          [
+            3,
+            42
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            -3,
+            42
+          ],
+          [
+            -3,
+            42
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -3,
+            42
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -3,
+            42
+          ],
+          [
+            -3,
+            42
+          ]
+        ],
+        [
+          [
+            -3,
+            42
+          ],
+          [
+            -3,
+            42
+          ],
+          [
+            -3,
+            42
+          ]
+        ],
+        [
+          [
+            42,
+            -3
+          ],
+          [
+            42,
+            -3
+          ],
+          [
+            42,
+            -3
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            42,
+            -3
+          ],
+          [
+            42,
+            -3
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            42,
+            -3
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            42,
+            -3
+          ],
+          [
+            42,
+            -3
+          ]
+        ],
+        [
+          [
+            42,
+            3
+          ],
+          [
+            42,
+            3
+          ],
+          [
+            42,
+            3
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            42,
+            3
+          ],
+          [
+            42,
+            3
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            42,
+            3
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            42,
+            3
+          ],
+          [
+            42,
+            3
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            -3,
+            -42
+          ],
+          [
+            -3,
+            -42
+          ]
+        ],
+        [
+          [
+            -3,
+            -42
+          ],
+          [
+            -3,
+            -42
+          ],
+          [
+            -3,
+            -42
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -3,
+            -42
+          ],
+          [
+            -3,
+            -42
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -3,
+            -42
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            3,
+            -42
+          ],
+          [
+            3,
+            -42
+          ]
+        ],
+        [
+          [
+            3,
+            -42
+          ],
+          [
+            3,
+            -42
+          ],
+          [
+            3,
+            -42
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            3,
+            -42
+          ],
+          [
+            3,
+            -42
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            3,
+            -42
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -33,
+            31
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -33,
+            31
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -33,
+            31
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -33,
+            31
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -31,
+            33
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -31,
+            33
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -31,
+            33
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -43,
+            43
+          ],
+          [
+            -31,
+            33
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            33,
+            31
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            33,
+            31
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            33,
+            31
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            33,
+            31
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            31,
+            33
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            31,
+            33
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            31,
+            33
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            31,
+            33
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            33,
+            -31
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            33,
+            -31
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            33,
+            -31
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            33,
+            -31
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            31,
+            -33
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            31,
+            -33
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            31,
+            -33
+          ]
+        ],
+        [
+          [
+            43,
+            43
+          ],
+          [
+            43,
+            -43
+          ],
+          [
+            31,
+            -33
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -33,
+            -31
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -33,
+            -31
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -33,
+            -31
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -33,
+            -31
+          ]
+        ],
+        [
+          [
+            43,
+            -43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -31,
+            -33
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -31,
+            -33
+          ]
+        ],
+        [
+          [
+            -43,
+            -43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -31,
+            -33
+          ]
+        ],
+        [
+          [
+            -43,
+            43
+          ],
+          [
+            -43,
+            -43
+          ],
+          [
+            -31,
+            -33
+          ]
+        ]
+      ]
+    },
+    "disablePainting": true
+  },
+  "images": [
+    {
+      "path": "images/carousel_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/carousel_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/carousel_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/carousel_structure_f00.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f01.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f02.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f03.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f04.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f05.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f06.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f07.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f08.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f09.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f10.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f11.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f12.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f13.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f14.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f15.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f16.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f17.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f18.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f19.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f20.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f21.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f22.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f23.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f24.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f25.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f26.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f27.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f28.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f29.png",
+      "x": -59,
+      "y": -58
+    },
+    {
+      "path": "images/carousel_structure_f30.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_structure_f31.png",
+      "x": -59,
+      "y": -59
+    },
+    {
+      "path": "images/carousel_riders_f00.png",
+      "x": -50,
+      "y": -8
+    },
+    {
+      "path": "images/carousel_riders_f01.png",
+      "x": -50,
+      "y": -9
+    },
+    {
+      "path": "images/carousel_riders_f02.png",
+      "x": -50,
+      "y": -9
+    },
+    {
+      "path": "images/carousel_riders_f03.png",
+      "x": -50,
+      "y": -9
+    },
+    {
+      "path": "images/carousel_riders_f04.png",
+      "x": -50,
+      "y": -9
+    },
+    {
+      "path": "images/carousel_riders_f05.png",
+      "x": -50,
+      "y": -8
+    },
+    {
+      "path": "images/carousel_riders_f06.png",
+      "x": -49,
+      "y": -7
+    },
+    {
+      "path": "images/carousel_riders_f07.png",
+      "x": -49,
+      "y": -5
+    },
+    {
+      "path": "images/carousel_riders_f08.png",
+      "x": -49,
+      "y": -4
+    },
+    {
+      "path": "images/carousel_riders_f09.png",
+      "x": -48,
+      "y": -3
+    },
+    {
+      "path": "images/carousel_riders_f10.png",
+      "x": -47,
+      "y": -2
+    },
+    {
+      "path": "images/carousel_riders_f11.png",
+      "x": -47,
+      "y": -1
+    },
+    {
+      "path": "images/carousel_riders_f12.png",
+      "x": -46,
+      "y": 0
+    },
+    {
+      "path": "images/carousel_riders_f13.png",
+      "x": -45,
+      "y": 1
+    },
+    {
+      "path": "images/carousel_riders_f14.png",
+      "x": -44,
+      "y": 1
+    },
+    {
+      "path": "images/carousel_riders_f15.png",
+      "x": -42,
+      "y": 1
+    },
+    {
+      "path": "images/carousel_riders_f16.png",
+      "x": -41,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f17.png",
+      "x": -40,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f18.png",
+      "x": -38,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f19.png",
+      "x": -37,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f20.png",
+      "x": -35,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f21.png",
+      "x": -33,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f22.png",
+      "x": -31,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f23.png",
+      "x": -29,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f24.png",
+      "x": -27,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f25.png",
+      "x": -25,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f26.png",
+      "x": -23,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f27.png",
+      "x": -21,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f28.png",
+      "x": -19,
+      "y": 4
+    },
+    {
+      "path": "images/carousel_riders_f29.png",
+      "x": -17,
+      "y": 4
+    },
+    {
+      "path": "images/carousel_riders_f30.png",
+      "x": -15,
+      "y": 4
+    },
+    {
+      "path": "images/carousel_riders_f31.png",
+      "x": -13,
+      "y": 5
+    },
+    {
+      "path": "images/carousel_riders_f32.png",
+      "x": -11,
+      "y": 5
+    },
+    {
+      "path": "images/carousel_riders_f33.png",
+      "x": -9,
+      "y": 5
+    },
+    {
+      "path": "images/carousel_riders_f34.png",
+      "x": -6,
+      "y": 5
+    },
+    {
+      "path": "images/carousel_riders_f35.png",
+      "x": -4,
+      "y": 4
+    },
+    {
+      "path": "images/carousel_riders_f36.png",
+      "x": -2,
+      "y": 4
+    },
+    {
+      "path": "images/carousel_riders_f37.png",
+      "x": 0,
+      "y": 4
+    },
+    {
+      "path": "images/carousel_riders_f38.png",
+      "x": 3,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f39.png",
+      "x": 5,
+      "y": 3
+    },
+    {
+      "path": "images/carousel_riders_f40.png",
+      "x": 7,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f41.png",
+      "x": 9,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f42.png",
+      "x": 11,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f43.png",
+      "x": 13,
+      "y": 2
+    },
+    {
+      "path": "images/carousel_riders_f44.png",
+      "x": 15,
+      "y": 1
+    },
+    {
+      "path": "images/carousel_riders_f45.png",
+      "x": 17,
+      "y": 1
+    },
+    {
+      "path": "images/carousel_riders_f46.png",
+      "x": 18,
+      "y": 1
+    },
+    {
+      "path": "images/carousel_riders_f47.png",
+      "x": 19,
+      "y": 0
+    },
+    {
+      "path": "images/carousel_riders_f48.png",
+      "x": 19,
+      "y": 0
+    },
+    {
+      "path": "images/carousel_riders_f49.png",
+      "x": 20,
+      "y": 0
+    },
+    {
+      "path": "images/carousel_riders_f50.png",
+      "x": 21,
+      "y": -1
+    },
+    {
+      "path": "images/carousel_riders_f51.png",
+      "x": 21,
+      "y": -1
+    },
+    {
+      "path": "images/carousel_riders_f52.png",
+      "x": 22,
+      "y": -1
+    },
+    {
+      "path": "images/carousel_riders_f53.png",
+      "x": 22,
+      "y": 0
+    },
+    {
+      "path": "images/carousel_riders_f54.png",
+      "x": 23,
+      "y": 0
+    },
+    {
+      "path": "images/carousel_riders_f55.png",
+      "x": 23,
+      "y": -1
+    },
+    {
+      "path": "images/carousel_riders_f56.png",
+      "x": 23,
+      "y": -1
+    },
+    {
+      "path": "images/carousel_riders_f57.png",
+      "x": 23,
+      "y": -2
+    },
+    {
+      "path": "images/carousel_riders_f58.png",
+      "x": 23,
+      "y": -3
+    },
+    {
+      "path": "images/carousel_riders_f59.png",
+      "x": 23,
+      "y": -4
+    },
+    {
+      "path": "images/carousel_riders_f60.png",
+      "x": 24,
+      "y": -5
+    },
+    {
+      "path": "images/carousel_riders_f61.png",
+      "x": 25,
+      "y": -6
+    },
+    {
+      "path": "images/carousel_riders_f62.png",
+      "x": 23,
+      "y": -6
+    },
+    {
+      "path": "images/carousel_riders_f63.png",
+      "x": 22,
+      "y": -7
+    },
+    {
+      "path": "images/carousel_riders_f64.png",
+      "x": 22,
+      "y": -8
+    },
+    {
+      "path": "images/carousel_riders_f65.png",
+      "x": 21,
+      "y": -8
+    },
+    {
+      "path": "images/carousel_riders_f66.png",
+      "x": 29,
+      "y": -9
+    },
+    {
+      "path": "images/carousel_riders_f67.png",
+      "x": 40,
+      "y": -9
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Carousel"
+    },
+    "description": {
+      "en-GB": "A turning carousel of carved zebras, capybaras, flamingos and tortoises under a striped canopy."
+    },
+    "capacity": {
+      "en-GB": "16 passengers"
+    }
+  }
+}

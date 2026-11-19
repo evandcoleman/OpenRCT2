@@ -1,0 +1,23 @@
+{
+  "asset": "carousel",
+  "kind": "flatride",
+  "renderSize": [
+    192,
+    192
+  ],
+  "footprintTiles": [
+    3,
+    3
+  ],
+  "anchorWorld": [
+    -16,
+    -16,
+    7
+  ],
+  "animations": {},
+  "preview": {
+    "modelScale": 0.8,
+    "dir": 1,
+    "aimZ": 30
+  }
+}
