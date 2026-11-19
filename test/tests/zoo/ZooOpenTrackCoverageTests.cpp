@@ -372,6 +372,14 @@ namespace
         { TrackElemType::down25ToFlat, "down25ToFlat", false },
     } };
 
+    // The station variants (TrackPaintUtilDrawStationImpl): a station three tiles long, which the engine numbers begin,
+    // middle and end itself, with its entrance (one side) and exit (the other) beside these tiles. A side is fenced
+    // unless the ride's entrance or exit is the tile beside it (TrackPaintUtilHasFence), so across these every tile
+    // meets every fence state: both open, one open either side, and fenced both sides.
+    constexpr int32_t kStationLength = 3;
+    constexpr std::array<std::pair<int32_t, int32_t>, 7> kStationDoors = { {
+        { 0, 0 }, { 1, 1 }, { 2, 2 }, { 0, 2 }, { 2, 0 }, { 0, 1 }, { 1, 0 } } };
+
     // One tile a placed piece paints: its track blocks and, for a station, the entrance and exit beside it.
     struct PieceTile
     {
@@ -469,7 +477,8 @@ static void SortTileByBaseZ(const TileCoordsXY& tile)
 class ZooMonorailCoverage : public ZooOpenTrackCoverage
 {
 protected:
-    MonorailMap layout;
+    MonorailMap layout;   // one ride per piece and direction, swept over the land
+    MonorailMap stations; // the station variants, on flat land
     std::vector<std::vector<PathPoint>> paths; // [pieceIndex * 4 + direction]
     int32_t vehicleZOffset{};
 
@@ -479,7 +488,7 @@ protected:
         const auto cols = static_cast<int32_t>(kMonoPieces.size());
         // The monorail may stand 8 steps over land; the coverage goes to 12 and the land is lowered after the build.
         ScriptedParkBuilder builder(gameState(), *context);
-        builder.map(kCell * cols + 4, kCell * 4 + 4).flatLand(kLandHeight).ownAll().loadObject(ScriptedParkBuilder::kDefaultSpecies);
+        builder.map(std::max<int32_t>(kCell * cols, kCell * static_cast<int32_t>(kStationDoors.size())) + 4, kCell * 8 + 4).flatLand(kLandHeight).ownAll().loadObject(ScriptedParkBuilder::kDefaultSpecies);
         gameState().cheats.disableSupportLimits = true; // after map(), which resets the cheats
         const auto groundZ = kLandHeight * kCoordsZStep;
         for (size_t pieceIndex = 0; pieceIndex < kMonoPieces.size(); pieceIndex++)
@@ -511,19 +520,94 @@ protected:
                 layout.placements.push_back(std::move(placed));
             }
         }
+        struct StationRun
+        {
+            Direction direction;
+            std::array<TileCoordsXY, kStationLength> tiles;
+            TileCoordsXY entrance, exit;
+            size_t entranceAt, exitAt;
+        };
+        std::vector<StationRun> runs;
+        const std::array<TrackElemType, kStationLength> run = { TrackElemType::middleStation, TrackElemType::middleStation,
+                                                                TrackElemType::middleStation };
+        for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+            for (size_t k = 0; k < kStationDoors.size(); k++)
+            {
+                StationRun station{ d, {}, {}, {}, static_cast<size_t>(kStationDoors[k].first),
+                                    static_cast<size_t>(kStationDoors[k].second) };
+                const TileCoordsXY start{ 5 + kCell * static_cast<int32_t>(k), 5 + kCell * (4 + d) };
+                const auto step = TileCoordsXY(CoordsXY{ CoordsDirectionDelta[d] });
+                for (int32_t i = 0; i < kStationLength; i++)
+                    station.tiles[i] = { start.x + step.x * i, start.y + step.y * i };
+                const TileCoordsXY side = (d & 1) ? TileCoordsXY{ 1, 0 } : TileCoordsXY{ 0, 1 };
+                const auto& in = station.tiles[station.entranceAt];
+                const auto& out = station.tiles[station.exitAt];
+                station.entrance = { in.x - side.x, in.y - side.y };
+                station.exit = { out.x + side.x, out.y + side.y };
+                builder.ride(object).trackRun(run, start, d, groundZ + kTrackLift).rideEntrance(station.entrance).rideExit(station.exit);
+                runs.push_back(station);
+            }
         auto result = builder.finish();
         gameState().cheats.disableSupportLimits = false;
         ASSERT_TRUE(result.success) << result.error;
-        for (size_t p = 0; p < layout.placements.size(); p++)
-            for (size_t t = 0; t < layout.placements[p].tiles.size(); t++)
+        // Each tile is labelled with the piece the engine made it (a lone station tile is an end station).
+        for (auto& placement : layout.placements)
+            ASSERT_NO_FATAL_FAILURE(relabel(placement));
+        for (const auto& station : runs)
+            for (size_t i = 0; i < station.tiles.size(); i++)
             {
-                const auto& tile = layout.placements[p].tiles[t].tile;
-                layout.byTile[{ tile.x, tile.y }] = { p, t };
+                Placement placed{ 0, station.direction, station.tiles[i], groundZ + kTrackLift, { { station.tiles[i], 0, false } } };
+                if (station.entranceAt == i)
+                    placed.tiles.push_back({ station.entrance, 0, true });
+                if (station.exitAt == i)
+                    placed.tiles.push_back({ station.exit, 0, true });
+                ASSERT_NO_FATAL_FAILURE(relabel(placed));
+                stations.placements.push_back(std::move(placed));
             }
+        for (auto* map : { &layout, &stations })
+            for (size_t p = 0; p < map->placements.size(); p++)
+                for (size_t t = 0; t < map->placements[p].tiles.size(); t++)
+                {
+                    const auto& tile = map->placements[p].tiles[t].tile;
+                    map->byTile[{ tile.x, tile.y }] = { p, t };
+                }
         vehicleZOffset = GetRideTypeDescriptor(RIDE_TYPE_MONORAIL).Heights.VehicleZOffset;
         for (const auto& mono : kMonoPieces)
             for (Direction d = 0; d < kNumOrthogonalDirections; d++)
                 paths.push_back(EnginePath(mono.piece, d, vehicleZOffset));
+    }
+
+    // The track element on a station tile.
+    static TrackElement* StationElementAt(const TileCoordsXY& tile)
+    {
+        for (auto* e = MapGetFirstElementAt(tile); e != nullptr; e++)
+        {
+            if (auto* track = e->asTrack(); track != nullptr)
+                return track;
+            if (e->isLastForTile())
+                break;
+        }
+        return nullptr;
+    }
+
+    // A station placement takes the piece the engine numbered its tile.
+    static void relabel(Placement& placement)
+    {
+        if (!kMonoPieces[placement.pieceIndex].isStation)
+            return;
+        const auto* track = StationElementAt(placement.origin);
+        ASSERT_NE(track, nullptr) << "no track on station tile " << placement.origin.x << "," << placement.origin.y;
+        const auto found = std::ranges::find(kMonoPieces, track->getTrackType(), &MonoPiece::piece);
+        ASSERT_NE(found, kMonoPieces.end());
+        placement.pieceIndex = static_cast<size_t>(found - kMonoPieces.begin());
+        placement.direction = track->getDirection();
+    }
+
+    // The station light as the paint code reads it (TrackElement::hasGreenLight), on every station tile.
+    void setStationLights(bool green)
+    {
+        for (const auto& placement : stations.placements)
+            StationElementAt(placement.origin)->setHasGreenLight(green);
     }
 
     void reshape(int32_t steps, uint8_t slope)
@@ -547,11 +631,13 @@ protected:
     }
 
     // Folds one painted call into `uses`, with the engine's own screen math.
-    void record(const PaintCall& call, uint32_t id, PaintKind kind, uint8_t rotation, int32_t steps, UseMap& uses) const
+    void record(
+        const MonorailMap& map, const PaintCall& call, uint32_t id, PaintKind kind, uint8_t rotation, int32_t steps,
+        UseMap& uses) const
     {
         const auto tileXY = TileCoordsXY(call.tile);
-        const auto owner = layout.byTile.at({ tileXY.x, tileXY.y });
-        const auto& placement = layout.placements[owner.first];
+        const auto owner = map.byTile.at({ tileXY.x, tileXY.y });
+        const auto& placement = map.placements[owner.first];
         const auto& pieceTile = placement.tiles[owner.second];
         const auto& path = paths[placement.pieceIndex * 4 + placement.direction];
         const auto* surface = MapGetSurfaceElementAt(tileXY);
@@ -668,7 +754,8 @@ protected:
     }
 
     // Paints every placed tile in `rotation`. Entrance images are copies of g1 slots made at load, mapped back here.
-    void paintMonorail(uint8_t rotation, int32_t steps, const StationObject* station, UseMap& uses) const
+    void paintMonorail(
+        const MonorailMap& map, uint8_t rotation, int32_t steps, const StationObject* station, UseMap& uses) const
     {
         auto session = std::make_unique<PaintSession>();
         session->rt.y = -100000;
@@ -678,15 +765,15 @@ protected:
         session->QuadrantBackIndex = std::numeric_limits<uint32_t>::max();
         PaintCallRecorder recorder;
         session->Recorder = &recorder;
-        for (const auto& [xy, owner] : layout.byTile)
+        for (const auto& [xy, owner] : map.byTile)
             TileElementPaintSetup(*session, TileCoordsXY{ xy.first, xy.second }.toCoordsXY());
         for (const auto& call : recorder.calls())
         {
             uint32_t id = call.imageIndex;
             auto kind = PaintKind::track;
             const auto tileXY = TileCoordsXY(call.tile);
-            const auto owner = layout.byTile.at({ tileXY.x, tileXY.y });
-            const auto& placement = layout.placements[owner.first];
+            const auto owner = map.byTile.at({ tileXY.x, tileXY.y });
+            const auto& placement = map.placements[owner.first];
             if (station != nullptr && id >= station->entranceBackIndex
                 && id < station->entranceBackIndex + kStationEntranceImages)
             {
@@ -701,7 +788,7 @@ protected:
                 kind = PaintKind::support;
             else if (kMonoPieces[placement.pieceIndex].isStation && (id < kMonorailTrackFirstG1 || id > kMonorailTrackLastG1))
                 kind = PaintKind::station;
-            record(call, id, kind, rotation, steps, uses);
+            record(map, call, id, kind, rotation, steps, uses);
         }
     }
 
@@ -715,9 +802,18 @@ protected:
                     continue;
                 reshape(steps, slope);
                 for (uint8_t rotation = 0; rotation < kNumOrthogonalDirections; rotation++)
-                    paintMonorail(rotation, steps, station, uses);
+                    paintMonorail(layout, rotation, steps, station, uses);
             }
         reshape(0, 0);
+        // The station variants, with the light red and then green (the land under a station adds nothing new: its
+        // supports are the ones the sweep above paints).
+        for (const bool green : { false, true })
+        {
+            setStationLights(green);
+            for (uint8_t rotation = 0; rotation < kNumOrthogonalDirections; rotation++)
+                paintMonorail(stations, rotation, 0, station, uses);
+        }
+        setStationLights(false);
         return uses;
     }
 
