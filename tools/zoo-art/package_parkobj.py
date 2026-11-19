@@ -93,6 +93,33 @@ def ordered_images(manifest):
     return anims
 
 
+REQUIRED_ANIMAL_SLOTS = ("walk", "idle", "eat")
+OPTIONAL_ANIMAL_SLOTS = ("swim", "fly")  # M21: absent means the engine falls back to the walk frames (D-3104)
+
+
+def animal_slots(offsets, asset):
+    """(adult animations, juvenile animations or None) for an animal's object.json. The required slots always, an
+    optional one when its frames were rendered. Juveniles (M9, D-1907) are rendered after the adult set as
+    `juvenile_<anim>` and must mirror every adult slot frame for frame."""
+    slots = list(REQUIRED_ANIMAL_SLOTS) + [s for s in OPTIONAL_ANIMAL_SLOTS if s in offsets]
+
+    def entry(anim):
+        return {"offset": offsets[anim]["offset"], "frameOffsets": list(range(offsets[anim]["frames"]))}
+
+    adult = {slot: entry(slot) for slot in slots}
+    juvenile = {slot: f"{JUVENILE_PREFIX}{slot}" for slot in slots}
+    if not any(anim in offsets for anim in juvenile.values()):
+        return adult, None
+    missing = [anim for anim in juvenile.values() if anim not in offsets]
+    if missing:
+        raise SystemExit(f"{asset}: juvenile set lacks {', '.join(missing)}")
+    for slot, anim in juvenile.items():
+        if offsets[anim]["frames"] != offsets[slot]["frames"]:
+            raise SystemExit(f"{asset}: {anim} has {offsets[anim]['frames']} frames, the adult {slot} "
+                             f"{offsets[slot]['frames']}")
+    return adult, {slot: entry(anim) for slot, anim in juvenile.items()}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("render_dir")
@@ -129,23 +156,11 @@ def main():
     kind = manifest["kind"]
     props = obj.setdefault("properties", {})
     if kind == "animal":
-        for slot, anim in (("walk", "walk"), ("idle", "idle"), ("eat", "eat")):
-            props["animations"][slot] = {"offset": offsets[anim]["offset"],
-                                         "frameOffsets": list(range(offsets[anim]["frames"]))}
-        # Juveniles (M9, D-1907): rendered after the adult set as `juvenile_<anim>`, same frame counts.
+        adult, juvenile = animal_slots(offsets, manifest["asset"])
+        props["animations"] = adult
         props.pop("juvenileAnimations", None)
-        juvenile = {slot: f"{JUVENILE_PREFIX}{slot}" for slot in ("walk", "idle", "eat")}
-        if any(anim in offsets for anim in juvenile.values()):
-            missing = [anim for anim in juvenile.values() if anim not in offsets]
-            if missing:
-                raise SystemExit(f"{manifest['asset']}: juvenile set lacks {', '.join(missing)}")
-            for slot, anim in juvenile.items():
-                if offsets[anim]["frames"] != offsets[slot]["frames"]:
-                    raise SystemExit(f"{manifest['asset']}: {anim} has {offsets[anim]['frames']} frames, "
-                                     f"the adult {slot} {offsets[slot]['frames']}")
-            props["juvenileAnimations"] = {slot: {"offset": offsets[anim]["offset"],
-                                                  "frameOffsets": list(range(offsets[anim]["frames"]))}
-                                           for slot, anim in juvenile.items()}
+        if juvenile is not None:
+            props["juvenileAnimations"] = juvenile
     elif kind == "peep":
         group = obj["animationGroups"][0]["animations"]
         for anim, info in offsets.items():

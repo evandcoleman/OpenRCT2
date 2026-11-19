@@ -24,16 +24,21 @@ def round2(value: float) -> float:
     return round(value, 2)
 
 
-def image_truth(img: dict) -> dict:
+def image_truth(img: dict, waterline: set) -> dict:
     geo = img["geometry"]
     contacts = [[round2(c) for c in zc.project(x, y, 0.0)] for x, y in geo.get("contactsWorld", [])]
-    return {
+    truth = {
         "anim": img["anim"],
         "frame": img["frame"],
         "dir": img["dir"],
         "bbox": [round2(v) for v in geo["bboxRel"]],
         "contacts": contacts,
     }
+    if img["anim"] in waterline:
+        # A swim frame (M21b): cut at the water surface, its lowest point is z = 0 (the entity's z when it swims)
+        truth["waterline"] = True
+        truth["zMin"] = round2(geo["zMin"])
+    return truth
 
 
 def main() -> int:
@@ -47,7 +52,7 @@ def main() -> int:
     truth = {
         "asset": manifest["asset"],
         "footprintTiles": manifest["footprintTiles"],
-        "images": [image_truth(img) for img in zc.ordered_manifest_images(manifest)],
+        "images": [image_truth(img, set(manifest.get("waterline", []))) for img in zc.ordered_manifest_images(manifest)],
     }
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w") as fh:

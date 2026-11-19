@@ -20,7 +20,9 @@ import zoo_palette as zp  # noqa: E402
 
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 TOL = 1.0  # px
-CENTROID_STEP_MAX = {"walk": 3.0, "walking": 3.0}  # anything else: <= 1 px
+CENTROID_STEP_MAX = {"walk": 3.0, "walking": 3.0, "swim": 3.0}  # locomotion; anything else: <= 1 px
+# A swim frame (M21b, D-3117) is cut at the water surface: its lowest point is the surface itself, not near it.
+WATERLINE_TOL = 0.01  # world units
 JUVENILE_PREFIX = "juvenile_"
 # px: a juvenile's height, measured as D-1601 measures every species (the tallest view of the idle frames), is at
 # least this, so a young animal is never a speck (D-1907)
@@ -485,6 +487,9 @@ def verify_manifest(path, object_dir=None):
             preview_checks(mdir, img, tag)
             continue
         c = sprite_checks(mdir, manifest, img, tag)
+        if img["anim"] in manifest.get("waterline", []):
+            z_min = img["geometry"]["zMin"]
+            check(abs(z_min) <= WATERLINE_TOL, f"{tag}: swim frame's lowest point z {z_min:.3f} is not the water surface")
         if c is not None:
             track.setdefault((img["anim"], img["dir"]), {})[img["frame"]] = c
     # (c) per-animation centroid stability per direction; a juvenile animation has its adult one's limit

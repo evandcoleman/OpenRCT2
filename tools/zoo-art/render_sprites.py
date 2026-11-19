@@ -99,14 +99,20 @@ def geometry_stats(anchor_world, anchor_px):
     """Ground truth from the model geometry itself (not from the render): the analytic screen bbox of
     every visible vertex, the lowest world z, and the ground-contact vertices projected to pixels."""
     bpy.context.view_layer.update()
+    # Evaluated meshes, so a modifier's result (the swim waterline cut, M21b) is what the truth describes; without
+    # modifiers the evaluated mesh is the mesh itself.
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     pts = []
     for o in bpy.data.objects:
         if o.type != "MESH" or o.hide_render or o.name == "marker":
             continue
-        mw = o.matrix_world
-        for v in o.data.vertices:
+        evaluated = o.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        mw = evaluated.matrix_world
+        for v in mesh.vertices:
             w = mw @ v.co
             pts.append((w.x * 32.0 - anchor_world[0], w.y * 32.0 - anchor_world[1], w.z / Z_SCALE * 32.0))
+        evaluated.to_mesh_clear()
     z_min = min(p[2] for p in pts)
     proj = [zc.project(x, y, z) for x, y, z in pts]
     bbox = [min(q[0] for q in proj), min(q[1] for q in proj), max(q[0] for q in proj), max(q[1] for q in proj)]
@@ -226,12 +232,48 @@ def load_model_objects():
 JUVENILE_PREFIX = "juvenile_"
 
 
+WATERLINE_CUTTER = "waterline_cutter"
+WATERLINE_MODIFIER = "zoo_waterline"
+WATERLINE_HALF_EXTENT_BU = 4.0  # the cutter reaches 4 tiles out and 4 tiles down: far past any animal
+
+
+def cut_at_waterline(enabled):
+    """Swim frames (M21b, D-3117): every visible mesh loses what lies below world z = 0, the water surface the engine
+    draws the swimmer at, by a boolean against a box whose top face is that plane. The box never renders."""
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in ("marker", WATERLINE_CUTTER)]
+    for o in meshes:
+        modifier = o.modifiers.get(WATERLINE_MODIFIER)
+        if modifier is not None:
+            o.modifiers.remove(modifier)
+    if not enabled:
+        return
+    cutter = bpy.data.objects.get(WATERLINE_CUTTER)
+    if cutter is None:
+        extent = WATERLINE_HALF_EXTENT_BU
+        bpy.ops.mesh.primitive_cube_add(size=2.0 * extent, location=(0.0, 0.0, -extent))  # top face on z = 0
+        cutter = bpy.context.active_object
+        cutter.name = WATERLINE_CUTTER
+        cutter.hide_render = True
+    for o in meshes:
+        modifier = o.modifiers.new(WATERLINE_MODIFIER, "BOOLEAN")
+        modifier.operation = "DIFFERENCE"
+        modifier.solver = "EXACT"
+        modifier.object = cutter
+
+
 def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix):
-    """Every animation, frame and direction of the spec at the model's current scale; images named `prefix + anim`."""
+    """Every animation, frame and direction of the spec at the model's current scale; images named `prefix + anim`.
+    An animation with `"waterline": true` is cut at the water surface (z = 0) and recorded as such."""
     dirs = spec.get("directions", 4)
     masked = has_remap_materials()
     for anim, a in spec["animations"].items():
         name = prefix + anim
+        waterline = bool(a.get("waterline", False))
+        if waterline:
+            manifest.setdefault("waterline", [])
+            if name not in manifest["waterline"]:
+                manifest["waterline"].append(name)
+        cut_at_waterline(waterline)
         for frame in range(a["frames"]):
             module.pose(objs, anim, frame, a["frames"])
             for d in range(a.get("directions", dirs)):
@@ -241,6 +283,7 @@ def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, pre
                 manifest["images"].append({"file": fname, "anim": name, "frame": frame, "dir": d,
                                            "anchorWorld": list(aw), "marker": 0,
                                            "geometry": geometry_stats(aw, anchor_px), **extra})
+    cut_at_waterline(False)
 
 
 FACADE_PROP = "zoo_facade"
