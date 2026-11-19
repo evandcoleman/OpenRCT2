@@ -503,7 +503,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     std::_Exit(2);
                 }
                 Log("done");
-                ContextQuit();
+                QuitShowcase();
             }
         };
     } // namespace

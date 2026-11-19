@@ -274,7 +274,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 std::filesystem::create_directories(_outDir / "zebra");
                 for (uint32_t frame = 0; frame < kZebraFrames; frame++)
                     _steps.push_back([this, frame] { captureZebra(frame); });
-                _steps.push_back([] { ContextQuit(); });
+                _steps.push_back([] { QuitShowcase(); });
                 settle(kViewSettleTicks);
             }
 

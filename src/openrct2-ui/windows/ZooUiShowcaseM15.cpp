@@ -196,7 +196,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (!_viewed)
                     return view();
                 if (_frame >= kFrames)
-                    return ContextQuit();
+                    return QuitShowcase();
                 SaveScreenshot(_outDir / "water", "m15-water-f" + std::to_string(_frame++) + ".png");
                 Drawing::GfxInvalidateScreen();
                 _wait = kEveryTicks - 1;

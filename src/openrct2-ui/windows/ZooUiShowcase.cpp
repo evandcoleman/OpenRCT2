@@ -173,7 +173,7 @@ namespace OpenRCT2::Ui::Windows
                     [this] { screenshot("m2-zookeeper-window.png"); },
                     [] {
                         Log("done");
-                        ContextQuit();
+                        Showcase::QuitShowcase();
                     },
                 };
             }
@@ -184,7 +184,7 @@ namespace OpenRCT2::Ui::Windows
                 if (enclosures.empty())
                 {
                     Log("FAIL no enclosure in this park");
-                    ContextQuit();
+                    Showcase::QuitShowcase();
                     return;
                 }
                 _pen = OpenRCT2::Zoo::SummariseEnclosure(getGameState(), enclosures.front().id);

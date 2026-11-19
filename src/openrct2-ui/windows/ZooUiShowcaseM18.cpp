@@ -239,7 +239,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     // No ride has open art yet, so the park refuses the monorail (D-2808): nothing to ride through.
                     Log("open mode: rides without open art are refused (D-2808), no ride-through exhibit");
                     _steps.resize(_next);
-                    ContextQuit();
+                    QuitShowcase();
                     return;
                 }
                 GetWindowManager()->CloseAll();
@@ -420,7 +420,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     if (!_crossedFooting)
                         Violation("the zebra drank without crossing the footing tile 9,11");
                     Log("the zebra squeezed past the footing on 9,11 and drank at frame " + std::to_string(*_drankAt));
-                    ContextQuit();
+                    QuitShowcase();
                     return;
                 }
                 if (_squeezeFrame >= kSqueezeMaxFrames)

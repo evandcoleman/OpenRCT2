@@ -120,7 +120,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (OpenData::IsNoRCT2Mode())
                 {
                     Log("open mode: the rides have no open art (D-2808), nothing to capture");
-                    _steps.push_back([] { ContextQuit(); });
+                    _steps.push_back([] { QuitShowcase(); });
                     return;
                 }
                 _steps.push_back([this] { buildRefusalPark(); });
@@ -280,7 +280,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (_run >= std::size(kRuns))
                 {
                     Log("m19 tour done");
-                    ContextQuit();
+                    QuitShowcase();
                     return;
                 }
                 const auto& current = kRuns[_run];

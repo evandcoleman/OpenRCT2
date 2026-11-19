@@ -162,7 +162,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     _steps.push_back([this, row = rows[i]] { pointAt(row); });
                     _steps.push_back([this, i, row = rows[i]] { capture(i, row); });
                 }
-                _steps.push_back([] { ContextQuit(); });
+                _steps.push_back([] { QuitShowcase(); });
                 settle();
             }
 

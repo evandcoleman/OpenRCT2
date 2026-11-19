@@ -10,15 +10,19 @@
 #pragma once
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <openrct2/Context.h>
 #include <openrct2/interface/ScreenCoords.hpp>
 #include <openrct2/world/Location.hpp>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace OpenRCT2
@@ -28,6 +32,22 @@ namespace OpenRCT2
 
 namespace OpenRCT2::Ui::Windows::Showcase
 {
+    // How long a tour waits for the game to quit before it leaves the process itself (M19 review, D-2912).
+    constexpr std::chrono::seconds kQuitWatchdog{ 30 };
+
+    // Ends a tour. ContextQuit() opens the save prompt once the scene is older than 3840 frames, and nothing answers it
+    // in a scripted run: a long tour logged "done" and sat there holding a `heavy` slot. This finishes the game loop
+    // without the prompt, and a watchdog leaves the process if shutdown still stalls, so no tour can hold the queue.
+    inline void QuitShowcase()
+    {
+        std::thread([] {
+            std::this_thread::sleep_for(kQuitWatchdog);
+            std::fflush(nullptr);
+            std::_Exit(0);
+        }).detach();
+        GetContext()->Finish();
+    }
+
     // One scripted UI tour (ZooUiShowcase.cpp). The driver window calls tick() from its update; a tour lives for the
     // whole process, so it carries on across park loads and the title scene, which close every window.
     class ITour
