@@ -18,6 +18,7 @@
 // a support counts as painted when an image is emitted from support painting on that tile, and it must reach down
 // to the ground under the track.
 
+#include "SaveReloadCheck.h"
 #include "SupportPaintCapture.h"
 #include "ZooTestFixture.h"
 
@@ -26,7 +27,10 @@
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
+#include <openrct2/zoo/enclosure/ServiceOnFootings.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 
 #include <map>
@@ -81,6 +85,31 @@ protected:
         auto result = builder.finish();
         ASSERT_TRUE(result.success) << result.error;
         tick(1); // the zoo tick registers the pen
+    }
+
+    // The pen and a trough on each of `troughs` first, then the monorail run over them: building the trough on a
+    // footing after the track is refused (M19), so a trough that stands on one is the old-save case (D-2908).
+    void buildWithTroughs(std::initializer_list<TileCoordsXY> troughs)
+    {
+        ScriptedParkBuilder builder(gameState(), *context);
+        builder.map(24, 24).flatLand(kLandHeight).ownAll().fenceRect(kPenFrom, kPenTo);
+        for (const auto& tile : troughs)
+            builder.scenery(tile, "zoo.scenery_small.water_trough");
+        builder.ride(kMonorail);
+        for (int32_t x = kRunFrom; x <= kRunTo; x++)
+            builder.track(TrackElemType::flat, { x, kTrackY }, 2, kTrackZ);
+        builder.animal(kInside);
+        auto result = builder.finish();
+        ASSERT_TRUE(result.success) << result.error;
+        tick(1);
+    }
+
+    size_t troughsOn(const TileCoordsXY& tile)
+    {
+        size_t count = 0;
+        for (const auto* scenery : TileElementsView<SmallSceneryElement>(tile))
+            count += scenery->isGhost() ? 0 : 1;
+        return count;
     }
 
     // Paints each tile of the run in a session that records its paint calls; returns where supports were painted.
@@ -146,4 +175,21 @@ TEST_F(ZooFootings, ZooParkOutsideAPenPaintsEverySupport)
 {
     build(true, true, false);
     EXPECT_EQ(tilesOf(paintRun()), upstreamSupports());
+}
+
+// M19 (D-2908): a trough that already stands on a footing is found, listed once, and never moved.
+TEST_F(ZooFootings, PostLoadFindsTroughOnFooting)
+{
+    buildWithTroughs({ { 10, kTrackY }, { 11, kTrackY }, { 9, 9 } });
+    const auto found = FindServiceObjectsOnFootings(gameState(), EnclosureMapView{});
+    EXPECT_EQ(found, std::vector<TileCoordsXY>({ { 10, kTrackY } })) << "the footing; a tile beside it and one off the run are fine";
+}
+
+TEST_F(ZooFootings, PostLoadLeavesTroughInPlace)
+{
+    buildWithTroughs({ { 10, kTrackY } });
+    tick(1);
+    ExpectReloadMatchesUnbroken(*context, 500);
+    EXPECT_EQ(troughsOn({ 10, kTrackY }), 1u) << "the save loaded with its trough where it was";
+    EXPECT_EQ(FindServiceObjectsOnFootings(gameState(), EnclosureMapView{}).size(), 1u);
 }

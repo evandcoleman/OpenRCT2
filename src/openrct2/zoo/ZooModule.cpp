@@ -11,6 +11,7 @@
 #include "../opendata/OpenDataRuntime.h"
 
 #include "../Context.h"
+#include "../Diagnostic.h"
 #include "../GameState.h"
 #include "../actions/GameActionRegistry.h"
 #include "../entity/EntityList.h"
@@ -30,6 +31,8 @@
 #include "care/AnimalCare.h"
 #include "enclosure/BarrierSecurity.h"
 #include "enclosure/EnclosureMapView.h"
+#include "enclosure/PenBuildCheck.h"
+#include "enclosure/ServiceOnFootings.h"
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
 #include "entity/Dung.h"
@@ -365,6 +368,31 @@ namespace OpenRCT2::Zoo
         return IsZooRideAllowed(rideType, openArtOnly, rideObject != nullptr && HasOpenArt(*rideObject));
     }
 
+    // Pure reads of the map and the loaded objects (D-2901): the server and every client refuse alike. The pens are
+    // re-detected, not read from the registry, which can be stale in a Query (D-2902).
+    StringId ZooModule::refusesBuild(const GameState_t&, const Sim::BuildAttempt& attempt) const
+    {
+        if (!IsZooPark(_speciesLookup))
+            return kStringIdNone;
+        const EnclosureMapView view;
+        switch (attempt.kind)
+        {
+            case Sim::BuildAttemptKind::trackPiece:
+                return RefuseBuildInPen(view, BuildKind::track, attempt.tile, attempt.z);
+            case Sim::BuildAttemptKind::mazePiece:
+                return RefuseBuildInPen(view, BuildKind::maze, attempt.tile, attempt.z);
+            case Sim::BuildAttemptKind::rideEntranceExit:
+                return RefuseBuildInPen(view, BuildKind::entrance, attempt.tile, attempt.z);
+            case Sim::BuildAttemptKind::smallScenery:
+                // The water trough is the one service object placed by hand: food is delivered by keepers to a feed
+                // point outside the pens, so it has no placement to refuse (D-2905).
+                if (LoadedSceneryHasTag(attempt.entry, kWaterTag) && IsFootingInPen(view, attempt.tile))
+                    return STR_ZOO_ON_FOOTING;
+                return kStringIdNone;
+        }
+        return kStringIdNone;
+    }
+
     std::vector<Sim::ModuleObjectiveOption> ZooModule::objectiveOptions(const GameState_t&) const
     {
         return IsZooPark(_speciesLookup) ? ZooObjectiveOptions() : std::vector<Sim::ModuleObjectiveOption>{};
@@ -386,6 +414,9 @@ namespace OpenRCT2::Zoo
         SanitiseLifecycleOnLoad(gameState, _speciesLookup, zoo.lifecycleFromLegacyPark);
         zoo.lifecycleFromLegacyPark = false;
         ReleaseAbandonedCare(gameState);
+        // A trough already on a footing is left where it is (D-2908): nothing on the map changes, the log says where.
+        for (const auto& tile : FindServiceObjectsOnFootings(gameState, EnclosureMapView{}))
+            LOG_WARNING("Zoo: a trough stands on a ride support footing at (%d, %d)", tile.x, tile.y);
     }
 
     // D-2214: the lifecycle and care totals are the scenario's (birthsBy reads births), so a park that starts afresh
