@@ -392,10 +392,11 @@ namespace OpenRCT2::Ui::Windows
             _lastTrackDesignCountRideType.EntryIndex = kObjectEntryIndexNull;
 
             width = 1;
-            RefreshWidgetSizing();
-
+            // Pick the tab before sizing: the research tab hides the list, filter and grouping widgets.
             if (!IsTabShown(_currentTab))
                 _currentTab = IsTabShown(SHOP_TAB) ? SHOP_TAB : FirstShownTab();
+            RefreshWidgetSizing();
+
             if (_currentTab < RESEARCH_TAB)
             {
                 setPage(_currentTab);
