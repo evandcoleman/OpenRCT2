@@ -663,8 +663,8 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - Scenario balance (`*Long.*`) still holds.
   - Goldens and ZooFormatPin move only with a logged reason.
 
-### M19 — Build rules and hanging rides (built, 2026-11-18; review pending)
-- **Status:** built, awaiting the fresh-context review. Spec `docs/zoo/specs/2026-11-18-m19-m22-overnight.md` §M19; plan `docs/plans/2026-11-18-zoo-m19.md`. Decisions D-2901..D-2911. Hanging drops measured: suspended monorail 10, chairlift 3 (D-2906).
+### M19 — Build rules and hanging rides (done, 2026-11-19)
+- **Status:** done; review findings fixed (D-2912) or accepted (D-2913). Spec `docs/zoo/specs/2026-11-18-m19-m22-overnight.md` §M19; plan `docs/plans/2026-11-18-zoo-m19.md`. Decisions D-2901..D-2913. Hanging drops measured: suspended monorail 10, chairlift 3 (D-2906).
 - **Scope:**
   - Refuse ground-level track, maze pieces and ride entrances or exits inside a pen at build time, in the game action's Query so the server validates it. Covers track place, track design place and maze actions. Supersedes D-2810.
   - Refuse a trough, food or animal on a footing tile inside a pen; old saves keep what they have and the load logs it.

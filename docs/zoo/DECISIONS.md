@@ -2707,3 +2707,8 @@ recommended choice; D-2506 onward are the implementer's.
   still builds and opens it. (d) Overhead track whose footing (`IsFootingTile(type, sequence, tile)`) lands on a trough in
   a pen is refused with `STR_ZOO_ON_FOOTING`. (e) A flat ride in a pen gets its own message (`STR_ZOO_FLAT_RIDE_IN_PEN`,
   7701) since it cannot be raised.
+- **D-2913 (2026-11-19): M19's accepted risks.** Two review findings are accepted, not fixed. (a) A track piece
+  refused because its footing lands on a trough in a pen shows the generic footing message (`STR_ZOO_ON_FOOTING`), not
+  one naming the trough. (b) The fence-cut check (`pathSideWallCut`, D-2912 c) skips ghosts, so a stall's build preview
+  over a pen fence looks fine and the refusal shows only on the click. Both are message-quality issues: the refusal
+  itself is server-side in Query and nothing is built.
