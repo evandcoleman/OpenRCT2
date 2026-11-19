@@ -13,7 +13,7 @@
  *  - m18-new-ride.png: the build window's zoo tabs (Transport, Family rides, Guest services); the tab invariant
  *    (D-2714) holds;
  *  - m18-research.png and m18-research-funding.png: research development and funding, with the zoo's category names
- *    and the Animals priority row;
+ *    and the Animals priority row; m18-finances-research.png: the same priorities on the Finances research tab;
  *  - ride/m18-ride-f<n>.png: then it replaces the park with the ride-through exhibit (RideThroughExhibit.h: a monorail
  *    loop whose high side crosses a 6x6 zebra pen, six riders sent to it) and, once a train nears the pen, saves
  *    kFrames frames kEveryTicks apart at zoom 0 over the pen, writing every car's and zebra's world and screen position
@@ -88,6 +88,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 _steps.push_back([this] { capture(WindowClass::research, "m18-research.png"); });
                 _steps.push_back([this] { researchFunding(); });
                 _steps.push_back([this] { capture(WindowClass::research, "m18-research-funding.png"); });
+                _steps.push_back([this] { openFinancesResearch(); });
+                _steps.push_back([this] { capture(WindowClass::finances, "m18-finances-research.png"); });
                 _steps.push_back([this] { buildExhibit(); });
                 _steps.push_back([this] { waitForTrain(); });
             }
@@ -142,6 +144,14 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 GetWindowManager()->CloseAll();
                 if (ResearchOpen() == nullptr)
                     Violation("the research window did not open");
+                settle();
+            }
+
+            void openFinancesResearch()
+            {
+                GetWindowManager()->CloseAll();
+                if (FinancesResearchOpen() == nullptr)
+                    Violation("the finances window did not open on its research tab");
                 settle();
             }
 

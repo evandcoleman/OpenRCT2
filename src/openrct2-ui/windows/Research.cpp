@@ -12,6 +12,7 @@
 #include <openrct2-ui/interface/Dropdown.h>
 #include <openrct2-ui/interface/Widget.h>
 #include <openrct2-ui/interface/Window.h>
+#include <openrct2-ui/windows/ResearchPriorityLayout.h>
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/GameState.h>
 #include <openrct2/core/EnumUtils.hpp>
@@ -573,10 +574,9 @@ namespace OpenRCT2::Ui::Windows
                 gameState.researchItemsInvented.begin(), gameState.researchItemsInvented.end(),
                 [](const ResearchItem& item) { return item.category == ResearchCategory::module; });
         const auto rows = Sim::ResearchPriorityRows(Sim::RidesHidden(gameState), hasModuleResearch);
-        auto& firstBox = w->widgets[WIDX_TRANSPORT_RIDES + widgetOffset];
-        const int32_t firstTop = window_research_funding_widgets[WIDX_TRANSPORT_RIDES].top;
-        const int32_t rowStep = window_research_funding_widgets[WIDX_GENTLE_RIDES].top - firstTop;
-        const int32_t rowHeight = firstBox.bottom - firstBox.top;
+        // Measured from the group's live top, which the title bar pushes down with Enlarged UI.
+        auto& group = w->widgets[WIDX_PRIORITIES_GROUP + widgetOffset];
+        const auto layout = LayoutResearchPriorities(group.top, rows.size());
         for (int32_t i = 0; i <= EnumValue(ResearchCategory::module); i++)
         {
             const auto category = static_cast<ResearchCategory>(i);
@@ -586,26 +586,20 @@ namespace OpenRCT2::Ui::Windows
             widget.setVisible(row != rows.end());
             if (row == rows.end())
                 continue;
-            widget.top = firstTop + static_cast<int32_t>(row - rows.begin()) * rowStep;
-            widget.bottom = widget.top + rowHeight;
+            widget.top = layout.rowTop(static_cast<size_t>(row - rows.begin()));
+            widget.bottom = widget.top + layout.rowHeight;
             widget.text = Sim::ResearchCategoryLabel(gameState, category);
             const bool uncompleted = (uncompletedResearchTypes & mask) != 0;
             widgetSetDisabled(*w, WIDX_TRANSPORT_RIDES + i + widgetOffset, !uncompleted);
             widgetSetPressed(*w, WIDX_TRANSPORT_RIDES + i + widgetOffset, uncompleted && (activeResearchTypes & mask) != 0);
         }
 
-        constexpr int32_t kGroupPadding = 5;
-        auto& group = w->widgets[WIDX_PRIORITIES_GROUP + widgetOffset];
-        const int32_t lastBottom = firstTop + static_cast<int32_t>(rows.size() - 1) * rowStep + rowHeight;
-        group.bottom = lastBottom + kGroupPadding;
-        const int32_t height = group.bottom + kGroupPadding + 1;
-        if (w->height != height)
+        group.bottom = layout.groupBottom;
+        if (w->height != layout.windowHeight)
         {
             w->invalidate();
-            w->height = height;
-            if (w->widgets[3].type == WidgetType::resize)
-                w->widgets[3].bottom = height - 1;
-            w->resizeFrame();
+            w->height = layout.windowHeight;
+            w->resizeFrame(); // also fits the page background (widgets[3])
             w->invalidate();
         }
     }

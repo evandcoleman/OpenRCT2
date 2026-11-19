@@ -104,6 +104,7 @@
     <ClInclude Include="UiContext.h" />
     <ClInclude Include="UiStringIds.h" />
     <ClInclude Include="WindowManager.h" />
+    <ClInclude Include="windows\ResearchPriorityLayout.h" />
     <ClInclude Include="windows\Windows.h" />
     <ClInclude Include="windows\ZooUiShowcaseTour.h" />
     <ClInclude Include="windows\ZooWindows.h" />

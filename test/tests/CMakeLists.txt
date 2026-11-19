@@ -127,6 +127,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFontTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooRideSetTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooResearchCategoryTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooResearchLayoutTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ScriptedParkBuilderRideTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTrackOverPenTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFootingsTests.cpp"

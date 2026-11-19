@@ -51,3 +51,19 @@ duckweed-common starts with rct2.ride.tlt1
 duckweed-common can research rct2.ride.infok
 /Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooStarterScenarioTests.cpp:560: Failure
 duckweed-common can research rct2.ride.faid1
+
+== review P1-A red (stub = the old arithmetic) ==
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooResearchLayoutTests.cpp:37: Failure
+    Which is: 208
+    Which is: 207
+[  FAILED  ] ZooResearchLayout.UpstreamRowsMatchTheTemplate (0 ms)
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooResearchLayoutTests.cpp:44: Failure
+    Which is: 108
+    Which is: 119
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooResearchLayoutTests.cpp:45: Failure
+    Which is: 202
+    Which is: 213
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooResearchLayoutTests.cpp:46: Failure
+    Which is: 208
+    Which is: 218
+[  FAILED  ] ZooResearchLayout.EnlargedUiMovesTheRowsWithTheGroup (0 ms)

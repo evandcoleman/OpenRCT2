@@ -200,6 +200,7 @@
     <ClCompile Include="zoo\ZooParkFileTests.cpp" />
     <ClCompile Include="zoo\ZooPassengerViewingTests.cpp" />
     <ClCompile Include="zoo\ZooResearchCategoryTests.cpp" />
+    <ClCompile Include="zoo\ZooResearchLayoutTests.cpp" />
     <ClCompile Include="zoo\ZooRideGateTests.cpp" />
     <ClCompile Include="zoo\ZooRideSetTests.cpp" />
     <ClCompile Include="zoo\ZooRidesOffTests.cpp" />
