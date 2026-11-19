@@ -16,12 +16,17 @@
 
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
+#include <openrct2/Game.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/peep/StaffHireNewAction.h>
+#include <openrct2/entity/Staff.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/staff/PenVisit.h>
 #include <openrct2/zoo/welfare/Habitat.h>
 
 using namespace OpenRCT2;
@@ -184,6 +189,42 @@ TEST_F(ZooOtterSwim, AnOtterThatStopsInThePoolTreadsWater)
     }
     EXPECT_EQ(FirstOf(MediumViolations(trace, [this](const AnimalMotionSample& s) { return inPool(s); })), "");
     EXPECT_EQ(FirstOf(MotionViolations(trace, { FastestStep(species()) })), "");
+}
+
+// A vet can treat a patient from the next tile, so a swimmer can be treated, or sedated, where it swims: in the deep it
+// keeps the swim pose (a sedated one holds frame 0) rather than standing on the surface (M21b, D-3121).
+TEST_F(ZooOtterSwim, AnOtterInCareInThePoolKeepsItsSwimPose)
+{
+    housed(kOtterId, { 4, 6 });
+    AnimalMotionTrace trace;
+    leg({ 6, 6 }, trace);
+    ASSERT_TRUE(inPool(trace.back()));
+    GameActions::StaffHireNewAction hire(true, StaffType::vet, kObjectEntryIndexNull, 0);
+    gInUpdateCode = true;
+    const auto hired = GameActions::Execute(&hire, gameState());
+    gInUpdateCode = false;
+    ASSERT_EQ(hired.error, GameActions::Status::ok) << hired.getErrorMessage();
+    const auto vetId = hired.getData<GameActions::StaffHireNewActionResult>().StaffEntityId;
+    for (const auto care : { AnimalState::beingTreated, AnimalState::sedated })
+    {
+        // The vet's own entry into care, which gives the idle pose (D-2112).
+        if (care == AnimalState::beingTreated)
+            animal().holdForTreatment(0);
+        else
+            animal().sedate();
+        animal().carerId = vetId;
+        for (uint32_t i = 0; i < 8; i++)
+        {
+            auto* vet = gameState().entities.getEntity<Staff>(vetId);
+            ASSERT_NE(vet, nullptr);
+            vet->setState(PeepState::tendingEnclosure); // a working carer, so the care is not released (D-2110)
+            vet->subState = static_cast<uint8_t>(EnumValue(PenVisit::TaskKind::treat) << 5);
+            tick(1);
+            ASSERT_EQ(animal().state, care) << "still in care";
+            EXPECT_EQ(animal().anim, AnimalAnimation::swim) << "in the deep, in care " << static_cast<int>(care);
+        }
+    }
+    EXPECT_EQ(animal().frame, 0) << "sedated, it holds frame 0 (D-2112)";
 }
 
 TEST_F(ZooOtterSwim, SwimsAtItsSwimGait)
