@@ -19,6 +19,7 @@
 #include "../../world/Wall.h"
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../../world/tile_element/TileElement.h"
+#include "../../world/tile_element/TrackElement.h"
 #include "../../world/tile_element/WallElement.h"
 
 #include "../ZooState.h"
@@ -144,15 +145,17 @@ namespace OpenRCT2::Zoo
                 {
                     // Track that clears the fence and the animals passes overhead (D-2805). Over a pen a support stands
                     // only on a footing (D-2804) and the animals walk under the rest; elsewhere every support stands.
-                    if (element->getBaseZ() < trackClearanceZ(tile))
+                    // A hanging car's underside is below the element's base (D-2906).
+                    const auto* track = element->asTrack();
+                    if (element->getBaseZ() - HangingDropZ(track->getRideType()) < trackClearanceZ(tile))
                         result.hasTrack = true;
                     else
                     {
-                        result.onFooting = result.onFooting || IsFootingTile(*element->asTrack(), tile);
-                        if (TrackSupportStands(*element->asTrack(), tile, _pens))
+                        result.onFooting = result.onFooting || IsFootingTile(*track, tile);
+                        if (TrackSupportStands(*track, tile, _pens))
                         {
                             result.hasFooting = true;
-                            result.footingAnchor = FootingAnchor(*element->asTrack());
+                            result.footingAnchor = FootingAnchor(*track);
                         }
                     }
                     break;

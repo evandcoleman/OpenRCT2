@@ -32,6 +32,7 @@
 #include "enclosure/BarrierSecurity.h"
 #include "enclosure/EnclosureMapView.h"
 #include "enclosure/PenBuildCheck.h"
+#include "enclosure/TrackClearance.h"
 #include "enclosure/ServiceOnFootings.h"
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
@@ -378,7 +379,7 @@ namespace OpenRCT2::Zoo
         switch (attempt.kind)
         {
             case Sim::BuildAttemptKind::trackPiece:
-                return RefuseBuildInPen(view, BuildKind::track, attempt.tile, attempt.z);
+                return RefuseBuildInPen(view, BuildKind::track, attempt.tile, attempt.z - HangingDropZ(attempt.rideType));
             case Sim::BuildAttemptKind::mazePiece:
                 return RefuseBuildInPen(view, BuildKind::maze, attempt.tile, attempt.z);
             case Sim::BuildAttemptKind::rideEntranceExit:

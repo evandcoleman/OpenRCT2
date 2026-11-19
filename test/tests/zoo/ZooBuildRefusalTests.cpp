@@ -43,6 +43,7 @@ using namespace OpenRCT2::ZooTest;
 namespace
 {
     constexpr std::string_view kMonorail = "rct2.ride.mono1";
+    constexpr std::string_view kSuspendedMonorail = "rct2.ride.smono";
     constexpr std::string_view kHedgeMaze = "rct2.ride.hmaze";
     constexpr std::string_view kFence = "zoo.wall.fence_wood";
     constexpr uint8_t kLandHeight = 14;
@@ -113,6 +114,16 @@ TEST_F(ZooBuildRefusal, TrackOverAPenAtTheClearanceHeightIsAllowed)
     const auto ride = buildPark(kMonorail);
     const auto result = queryTrack(ride, TrackElemType::flat, kInside, kGroundZ + 48);
     EXPECT_EQ(result.error, GameActions::Status::ok) << describe(result);
+}
+
+// The same height clears a monorail and not a suspended monorail, whose car hangs 10 below its track (D-2906).
+TEST_F(ZooBuildRefusal, HangingTrackIsMeasuredFromItsCar)
+{
+    const auto ride = buildPark(kSuspendedMonorail);
+    const auto low = queryTrack(ride, TrackElemType::flat, kInside, kGroundZ + 48);
+    EXPECT_TRUE(messageIs(low, STR_ZOO_TRACK_TOO_LOW_IN_PEN)) << describe(low);
+    const auto high = queryTrack(ride, TrackElemType::flat, kInside, kGroundZ + 64);
+    EXPECT_EQ(high.error, GameActions::Status::ok) << describe(high);
 }
 
 TEST_F(ZooBuildRefusal, LowTrackElsewhereAPenIsAllowed)
