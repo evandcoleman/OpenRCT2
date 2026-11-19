@@ -14,7 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import (bridge, edges, font, path, peeps, railings, scenery, sheets, shop_supports, terrain,  # noqa: E402
+from base_gfx import (bridge, edges, font, path, peeps, railings, ride_slots, scenery, sheets, shop_supports, terrain,  # noqa: E402
                       ui_gfx, water)
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
@@ -209,6 +209,7 @@ def main():
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
                             ("path.png", build_path()), ("peeps.png", build_peeps()),
                             ("scenery.png", scenery_named),
+                            ("rides.png", ride_slots.images()),
                             ("ui.png", ui_named)):
         records.update(sheets.pack(named, out, filename))
     records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))
@@ -228,6 +229,7 @@ def main():
     objdata = {"TARMAC.DAT": tarmac_ranges(), **scenery_objdata(scenery_named)}
     g1.append({"start": BOUNDARY_FENCES, "sprites": [f"fence.boundary.{i}" for i in range(6)]})
     g1.extend(shop_supports.g1_ranges())
+    g1.extend(ride_slots.g1_ranges())   # the carousel's floor, fences, entrance and exit (M22a, D-3217)
 
     # Sprites with no pixels (a surface seen edge-on) have no record: leave those slots null (blank).
     def blank_missing(ranges):

@@ -434,6 +434,7 @@ class WaterTests(unittest.TestCase):
 
 # --- Coherence with the M10 art (M15 step 12, D-2519). -----------------------------------------------------------
 WORLD_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png", "sheets/scenery.png", "sheets/peeps.png",
+                "sheets/rides.png",
                 "sheets/smoothing.png")
 GROUND_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png")
 REMAP_KINDS = {"primaryRemap", "secondaryRemap"}

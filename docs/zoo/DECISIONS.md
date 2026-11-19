@@ -3088,3 +3088,15 @@ recommendation; the plan's decision table keeps the alternatives.
   captured.** Alternative: procedural Python like `make_base_gfx` (cheaper, off the M10 style).
 - **D-3216 (2026-11-19): Tours `m22a`, `m22b` (the m18 layout in open mode) and `m22c`, each writing a per-tick trace
   JSON checked by its own review script.**
+- **D-3217 (2026-11-19): The carousel's ground slots are procedural, in `base_gfx/ride_slots.py`, not Blender.** The
+  mulch floor (g1 22134..22137), rope fences (22138..22141) and plain station entrance and exit (22664..22679) are
+  boxes on fixed engine bounding boxes, the same kind of art as the M15 shop planks, railings and box supports, so they
+  join that generator (`make_base_gfx.py`, sheet `rides.png`) and its timber palette instead of the plan's
+  `make_ride_gfx.py`. `test_ride_slots.py` holds them to the engine's boxes and the scrolling-text strip. The Blender
+  `track` kind (D-3215) stays for M22b track. The 24 slots are carved out of `m15-out-of-scope.json`.
+- **D-3218 (2026-11-19): The carousel's 32 structure frames are 2.8125 degrees apart and cover a quarter turn**
+  (MerryGoRound.cpp `base + (r & 31)`, a fourfold-symmetric structure), not the plan's k x 11.25 degrees. The guard
+  measures each frame against its own angle (`zoo_common.carousel_step_angle`).
+- **D-3219 (2026-11-19): The plan's "distinct from the stalls" carousel guard is dropped.** The carousel shares no
+  silhouette, footprint or palette role with a 1x1 stall (a 3x3 round deck under a canopy), and the art_guards pool
+  compares same-kind sprites; the absolute deck, saddle and rider guards carry the art's correctness.
