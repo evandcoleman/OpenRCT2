@@ -14,6 +14,7 @@
 // (D-2808). The data is the committed object.json, read headless with no images loaded.
 
 #include "ZooTestData.h"
+#include "ZooTestFixture.h"
 
 #include <openrct2/core/Json.hpp>
 #include <openrct2/management/Research.h>
@@ -57,7 +58,12 @@ namespace
     }
 } // namespace
 
-TEST(ZooStallObject, EachStallHasTheImageTableItsPaintCodeIndexes)
+// The object factory needs a game context (strings, the object repository), so these run in the zoo fixture.
+class ZooStallObject : public ZooTestFixture
+{
+};
+
+TEST_F(ZooStallObject, EachStallHasTheImageTableItsPaintCodeIndexes)
 {
     for (const auto& stall : Stalls())
     {
@@ -80,7 +86,7 @@ TEST(ZooStallObject, EachStallHasTheImageTableItsPaintCodeIndexes)
     }
 }
 
-TEST(ZooStallObject, EachStallIsTheRightTypeSellsItsItemsAndHasOpenArt)
+TEST_F(ZooStallObject, EachStallIsTheRightTypeSellsItsItemsAndHasOpenArt)
 {
     for (const auto& stall : Stalls())
     {
