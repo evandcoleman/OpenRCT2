@@ -21,6 +21,8 @@
 #include "../../world/tile_element/PathElement.h"
 #include "../../world/tile_element/WallElement.h"
 #include "../ZooState.h"
+#include "../encounter/EncounterGuestQueue.h"
+#include "../encounter/EncounterKiosk.h"
 #include "../entity/Animal.h"
 #include "../welfare/DungLevel.h"
 #include "EnclosureChoice.h"
@@ -241,6 +243,32 @@ namespace OpenRCT2::Zoo
         }
     }
 
+    bool EnclosureAttractionProvider::queueAfterView(GameState_t& gameState, Sim::AttractionRef, Guest& guest)
+    {
+        return TryQueueGuest(gameState, guest);
+    }
+
+    bool EnclosureAttractionProvider::holdsViewer(const GameState_t& gameState, const Guest& guest) const
+    {
+        return IsGuestHeld(gameState, guest);
+    }
+
+    std::optional<Sim::ViewingText> EnclosureAttractionProvider::queueingText(const GameState_t& gameState, const Guest& guest) const
+    {
+        const auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo == nullptr)
+            return std::nullopt;
+        const auto at = FindKioskAt(*zoo, TileCoordsXYZ{ guest.nextLoc }, static_cast<Direction>(guest.var37 & 3));
+        const auto offer = at.has_value() ? PenOffer(at->enclosure) : std::nullopt;
+        const auto* species = offer.has_value() ? _speciesLookup(offer->species) : nullptr;
+        if (species == nullptr || species->getPluralStringId() == kStringIdNone)
+            return std::nullopt;
+        const bool isFeeding = offer->kind == EncounterKind::feed;
+        return Sim::ViewingText{ isFeeding ? STR_ZOO_WAITING_TO_FEED_SPECIES : STR_ZOO_WAITING_TO_MEET_SPECIES,
+                                 isFeeding ? STR_ZOO_GUESTS_WAITING_TO_FEED_SPECIES : STR_ZOO_GUESTS_WAITING_TO_MEET_SPECIES,
+                                 species->getPluralStringId() };
+    }
+
     bool EnclosureAttractionProvider::viewFromRide(GameState_t& gameState, EnclosureId enclosure, Guest& guest)
     {
         const auto ref = RefTo(enclosure);
@@ -331,6 +359,9 @@ namespace OpenRCT2::Zoo
                 if (IsViewingSpot(edge) && findViewable(gameState, edge.pathTile, edge.edge) == RefTo(enclosure.id))
                     spots.push_back(edge);
             }
+            // A willing guest comes for the kiosk, so its goal is the hatch's edge, not the nearest fence (D-3306).
+            if (auto kioskSpots = KioskGoalEdges(gameState, guest, enclosure.id, spots); !kioskSpots.empty())
+                spots = std::move(kioskSpots);
             const bool isKnown = hasMap || std::any_of(spots.begin(), spots.end(), [&from](const ViewEdge& edge) {
                 return IsWithinSight(from, { edge.pathTile.x, edge.pathTile.y });
             });

@@ -41,6 +41,23 @@ namespace OpenRCT2::Sim
         return viewed.has_value() ? viewed->provider->viewingText(gameState, viewed->ref) : std::nullopt;
     }
 
+    bool AttractionRegistry::holdsViewer(const GameState_t& gameState, const Guest& guest) const
+    {
+        return std::any_of(_providers.begin(), _providers.end(), [&](const IAttractionProvider* provider) {
+            return provider->holdsViewer(gameState, guest);
+        });
+    }
+
+    std::optional<ViewingText> AttractionRegistry::queueingText(const GameState_t& gameState, const Guest& guest) const
+    {
+        for (const auto* provider : _providers)
+        {
+            if (auto text = provider->queueingText(gameState, guest); text.has_value())
+                return text;
+        }
+        return std::nullopt;
+    }
+
     std::optional<StringId> AttractionRegistry::thoughtSubject(uint16_t item) const
     {
         for (auto* provider : _providers)

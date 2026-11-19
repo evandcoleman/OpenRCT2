@@ -126,6 +126,25 @@ namespace OpenRCT2::Sim
         // Records a completed view by `guest`.
         virtual void onViewed(GameState_t& gameState, AttractionRef ref, Guest& guest, int16_t satisfaction) = 0;
 
+        // Queueing (M23, D-3307, D-3308). A guest whose view of `ref` has just ended may stay where it is in the
+        // attraction's queue instead of walking on; the provider then marks it (kSeatFlagEncounter) and sends it to its
+        // slot. True when it stays. Must not consume ScenarioRand.
+        virtual bool queueAfterView(GameState_t&, AttractionRef, Guest&)
+        {
+            return false;
+        }
+        // Whether `guest`, marked as queued, still waits in one of this provider's queues. False frees it.
+        [[nodiscard]] virtual bool holdsViewer(const GameState_t&, const Guest&) const
+        {
+            return false;
+        }
+        // What a guest queued in one of this provider's queues is doing, in place of the viewing words. Must not
+        // consume ScenarioRand: the UI asks every frame.
+        [[nodiscard]] virtual std::optional<ViewingText> queueingText(const GameState_t&, const Guest&) const
+        {
+            return std::nullopt;
+        }
+
         // Choice (D-1501). Appends what `guest` could head for now, each with its draw. Called once per
         // pick; module providers must not consume ScenarioRand (the ride adapter reproduces upstream's).
         virtual void appendCandidates(const GameState_t&, Guest&, std::vector<AttractionCandidate>&) const
@@ -185,6 +204,11 @@ namespace OpenRCT2::Sim
         // The words for a guest viewing across `edge` of `pathTile`, from the provider of what it sees.
         [[nodiscard]] std::optional<ViewingText> viewingText(
             const GameState_t& gameState, const TileCoordsXYZ& pathTile, Direction edge) const;
+
+        // Whether some provider keeps the queued `guest` in its queue (M23).
+        [[nodiscard]] bool holdsViewer(const GameState_t& gameState, const Guest& guest) const;
+        // The first provider's words for a guest waiting in its queue, if any.
+        [[nodiscard]] std::optional<ViewingText> queueingText(const GameState_t& gameState, const Guest& guest) const;
 
         // The first provider's name for a thought's `item`, if any provider has one.
         [[nodiscard]] std::optional<StringId> thoughtSubject(uint16_t item) const;

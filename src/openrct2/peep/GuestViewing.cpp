@@ -188,23 +188,39 @@ namespace OpenRCT2
         return path != nullptr && FreePositions(pathTile.toCoordsXYZ(), *path, edge) != 0;
     }
 
-    void GuestFinishViewing(Guest& guest)
+    bool GuestFinishViewing(Guest& guest)
     {
-        GuestFinishViewing(guest, ContextAttractions(), getGameState());
+        return GuestFinishViewing(guest, ContextAttractions(), getGameState());
     }
 
-    void GuestFinishViewing(Guest& guest, Sim::AttractionRegistry& attractions, GameState_t& gameState)
+    bool GuestFinishViewing(Guest& guest, Sim::AttractionRegistry& attractions, GameState_t& gameState)
     {
         guest.currentSeat &= ~kSeatFlagAttraction;
         const TileCoordsXYZ tile{ guest.nextLoc };
         const auto viewed = attractions.findViewable(gameState, tile, guest.var37 & 3);
         if (!viewed.has_value())
-            return;
+            return false;
 
         const auto satisfaction = viewed->provider->viewSatisfaction(gameState, viewed->ref, guest);
         guest.happinessTarget = static_cast<uint8_t>(
             std::clamp<int32_t>(guest.happinessTarget + satisfaction, 0, kPeepMaxHappiness));
         viewed->provider->onViewed(gameState, viewed->ref, guest, satisfaction);
         Donate(guest, tile, satisfaction, gameState);
+        return viewed->provider->queueAfterView(gameState, viewed->ref, guest);
+    }
+
+    bool GuestHeldInQueue(Guest& guest)
+    {
+        return GuestHeldInQueue(guest, ContextAttractions(), getGameState());
+    }
+
+    bool GuestHeldInQueue(Guest& guest, Sim::AttractionRegistry& attractions, const GameState_t& gameState)
+    {
+        if (attractions.holdsViewer(gameState, guest))
+            return true;
+        // Nobody keeps it any more: it stops queueing and, with its stand timer nearly out, walks on.
+        guest.currentSeat &= ~kSeatFlagEncounter;
+        guest.timeToStand = 1;
+        return false;
     }
 } // namespace OpenRCT2

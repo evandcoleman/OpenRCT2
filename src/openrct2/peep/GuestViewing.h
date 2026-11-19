@@ -38,6 +38,9 @@ namespace OpenRCT2
     // shares storage with standingFlags while watching: bit 0 (new ride), bit 1 (tall ride)
     // and bit 7 (stand timer) are taken; bit 2 is unused by core.
     constexpr uint8_t kSeatFlagAttraction = 1 << 2;
+    // Another spare bit (M23, D-3308): the guest has finished viewing and waits in the attraction's queue. It stays
+    // PeepState::watching, held in place by the attraction seam, with kSeatFlagAttraction cleared.
+    constexpr uint8_t kSeatFlagEncounter = 1 << 3;
 
     // Whether a flat path spot has a free watching position across `edge` (benches leave two of the four).
     [[nodiscard]] bool HasFreeViewSlot(const TileCoordsXYZ& pathTile, Direction edge);
@@ -99,7 +102,14 @@ namespace OpenRCT2
 
     // From Guest::updateWatching when the view ends: applies the attraction's satisfaction
     // to happinessTarget and records the view; a pleased guest on a donation-box tile donates
-    // (D-1507, no ScenarioRand). Clears kSeatFlagAttraction.
-    void GuestFinishViewing(Guest& guest);
-    void GuestFinishViewing(Guest& guest, Sim::AttractionRegistry& attractions, GameState_t& gameState);
+    // (D-1507, no ScenarioRand). Clears kSeatFlagAttraction. True when the attraction keeps the guest standing
+    // in its queue (kSeatFlagEncounter set; M23), in which case the caller must not send it on.
+    bool GuestFinishViewing(Guest& guest);
+    bool GuestFinishViewing(Guest& guest, Sim::AttractionRegistry& attractions, GameState_t& gameState);
+
+    // From Guest::updateWatching every tick while the guest holds kSeatFlagEncounter: true while some attraction
+    // still keeps it in its queue. When none does the flag is cleared and the guest walks on within a tick or two
+    // (where it stands).
+    bool GuestHeldInQueue(Guest& guest);
+    bool GuestHeldInQueue(Guest& guest, Sim::AttractionRegistry& attractions, const GameState_t& gameState);
 } // namespace OpenRCT2

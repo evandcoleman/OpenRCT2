@@ -72,6 +72,11 @@ namespace OpenRCT2::Zoo
             const GameState_t& gameState, Sim::AttractionRef ref) const override;
         // A thought's item is a species index: its plural (D-2707).
         [[nodiscard]] std::optional<StringId> thoughtSubject(uint16_t item) const override;
+        // Queueing at an encounter kiosk (M23, D-3307): a willing guest whose view across the kiosk's edge has
+        // ended stays and joins its line; guests are held while the line has them; "Waiting to feed the zebras".
+        bool queueAfterView(GameState_t& gameState, Sim::AttractionRef ref, Guest& guest) override;
+        [[nodiscard]] bool holdsViewer(const GameState_t& gameState, const Guest& guest) const override;
+        [[nodiscard]] std::optional<Sim::ViewingText> queueingText(const GameState_t& gameState, const Guest& guest) const override;
         // Records the view, starts the guest's cooldown for this enclosure, adds the pen and its species to
         // the guest's history and updates its favourite species (D-1505).
         void onViewed(GameState_t& gameState, Sim::AttractionRef ref, Guest& guest, int16_t satisfaction) override;

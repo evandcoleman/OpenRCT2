@@ -1333,7 +1333,7 @@ namespace OpenRCT2
             case PeepState::sitting:
                 return { PeepActionDescriptionType::sitting };
             case PeepState::watching:
-                if (currentRide.IsNull() && is<Guest>() && (currentSeat & kSeatFlagAttraction) != 0)
+                if (currentRide.IsNull() && is<Guest>() && (currentSeat & (kSeatFlagAttraction | kSeatFlagEncounter)) != 0)
                     return { PeepActionDescriptionType::watchingAttraction };
                 if (!currentRide.IsNull())
                 {

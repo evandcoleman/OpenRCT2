@@ -4077,3 +4077,7 @@ STR_7710    :An aviary can’t have an encounter hatch
 STR_7711    :Care & enrichment
 STR_7712    :Research new care and enrichment
 STR_7713    :{WINDOW_COLOUR_2}Animal encounters
+STR_7714    :Waiting to feed the {STRINGID}
+STR_7715    :Guests waiting to feed the {STRINGID}
+STR_7716    :Waiting to meet the {STRINGID}
+STR_7717    :Guests waiting to meet the {STRINGID}

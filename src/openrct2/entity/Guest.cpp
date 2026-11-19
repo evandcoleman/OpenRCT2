@@ -5831,6 +5831,10 @@ namespace OpenRCT2
                 }
             }
 
+            // M23 (D-3308): a guest in an attraction's queue stands where it is until the queue lets it go.
+            if ((currentSeat & kSeatFlagEncounter) && GuestHeldInQueue(*this))
+                return;
+
             standingFlags ^= (1 << 7);
             if (!(standingFlags & (1 << 7)))
                 return;
@@ -5839,8 +5843,8 @@ namespace OpenRCT2
             if (timeToStand != 0)
                 return;
 
-            if (currentSeat & kSeatFlagAttraction)
-                GuestFinishViewing(*this);
+            if ((currentSeat & kSeatFlagAttraction) && GuestFinishViewing(*this))
+                return;
 
             setState(PeepState::walking);
             updateAnimationGroup();

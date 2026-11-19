@@ -9,12 +9,14 @@
 
 #include "PeepActionFormat.h"
 
+#include "../entity/Guest.h"
 #include "../entity/Peep.h"
 #include "../entity/Staff.h"
 #include "../entity/StaffTypeRegistry.h"
 #include "../localisation/StringIds.h"
 #include "../Context.h"
 #include "../GameState.h"
+#include "../peep/GuestViewing.h"
 #include "../ride/Ride.h"
 #include "../sim/Attraction.h"
 #include "../sim/SimModule.h"
@@ -64,8 +66,14 @@ namespace OpenRCT2
             auto* context = GetContext();
             if (context == nullptr)
                 return false;
-            const auto text = context->GetSimModules().attractions().viewingText(
-                getGameState(), TileCoordsXYZ{ peep.nextLoc }, static_cast<Direction>(peep.var37 & 3));
+            const auto& attractions = context->GetSimModules().attractions();
+            // A guest waiting in an attraction's queue says so (M23, D-3312); otherwise what it faces words it.
+            const auto* guest = peep.as<Guest>();
+            auto text = guest != nullptr && (guest->currentSeat & kSeatFlagEncounter)
+                ? attractions.queueingText(getGameState(), *guest)
+                : std::nullopt;
+            if (!text.has_value())
+                text = attractions.viewingText(getGameState(), TileCoordsXYZ{ peep.nextLoc }, static_cast<Direction>(peep.var37 & 3));
             if (!text.has_value())
                 return false;
             ft.Add<StringId>(asGroup ? text->group : text->singular);
