@@ -22,7 +22,9 @@ sys.path.insert(0, HERE)
 # Where the generator may read from: its own code, the engine headers it takes indices and the palette from, and
 # OpenRCT2's own resources. Everything else (an RCT2 install, g1.dat, csg, OBJDATA, the cursor bitmaps) is refused.
 ALLOWED_READ_ROOTS = tuple(os.path.join(ROOT, p) for p in (
-    "tools/zoo-art", "src/openrct2/SpriteIds.h", "src/openrct2/drawing/ImageImporter.h", "resources/palettes"))
+    "tools/zoo-art", "src/openrct2/SpriteIds.h", "src/openrct2/drawing/ImageImporter.h", "resources/palettes",
+    # the monorail paint truth (M22b, D-3224): engine geometry the coverage harness writes, no RCT2 pixels
+    "docs/zoo/audit/m22b-monorail-paint-truth.json"))
 # CursorData.cpp holds the RCT2 cursor bitmaps; CursorData.h (the 32 x 32 layout the open cursors are written in) is
 # fine to name (D-2517).
 FORBIDDEN_TEXT = re.compile(r"(?i)g1\.dat|g2\.dat|csg1|\bcursordata\.cpp|game_path|rct2_path|\bopen\([^)]*objdata")

@@ -14,8 +14,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from base_gfx import (bridge, edges, font, path, peeps, railings, ride_slots, scenery, sheets, shop_supports, terrain,  # noqa: E402
-                      track_kind, ui_gfx, water)
+from base_gfx import (bridge, edges, font, monorail, path, peeps, railings, ride_slots, scenery, sheets,  # noqa: E402
+                      shop_supports, terrain, track_kind, ui_gfx, water)
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
 # (first entry, end, g1 index of the first entry) per run of entries.
@@ -194,15 +194,16 @@ def peep_sequence(who, first, last, walking_starts, hanging):
 
 
 MONORAIL_TRUTH = os.path.join(HERE, "..", "..", "docs", "zoo", "audit", "m22b-monorail-paint-truth.json")
-# The monorail's track, support, station and entrance drawers (M22b step 15 registers them here). Until then the
-# kind has nothing to draw and the output is unchanged.
-MONORAIL_DRAWERS = track_kind.Drawers()
+# The monorail's track, support and station drawers (M22b step 15, base_gfx/monorail.py). Its entrance slots are the
+# plain station's, drawn by ride_slots (D-3217).
+MONORAIL_DRAWERS = monorail.drawers
+MONORAIL_DRAWN_ELSEWHERE = frozenset({"entrance"})
 
 
 def build_track(truth, drawers):
-    """The procedural `track` kind (D-3224): ({sprite name: sprite}, g1 blocks) for every id of the paint truth, or
-    nothing while no drawer is registered."""
-    return track_kind.build(truth, drawers) if drawers else ({}, [])
+    """The procedural `track` kind (D-3224): ({sprite name: sprite}, g1 blocks) for every id of the paint truth but the
+    entrance slots, or nothing while no drawer is registered."""
+    return track_kind.build(truth, drawers, MONORAIL_DRAWN_ELSEWHERE) if drawers else ({}, [])
 
 
 def main():
@@ -217,14 +218,13 @@ def main():
     terrain_named.update(build_water())
     ui_named, ui_ranges = ui_gfx.build()
     scenery_named = build_scenery()
-    track_named, track_ranges = ({}, [])
-    if MONORAIL_DRAWERS:
-        track_named, track_ranges = build_track(track_kind.load_truth(MONORAIL_TRUTH), MONORAIL_DRAWERS)
+    truth = track_kind.load_truth(MONORAIL_TRUTH)
+    track_named, track_ranges = build_track(truth, MONORAIL_DRAWERS(truth))
     records = {}
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
                             ("path.png", build_path()), ("peeps.png", build_peeps()),
                             ("scenery.png", scenery_named),
-                            ("rides.png", {**ride_slots.images(), **track_named}),
+                            ("rides.png", ride_slots.images()), ("track.png", track_named),
                             ("ui.png", ui_named)):
         records.update(sheets.pack(named, out, filename))
     records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))

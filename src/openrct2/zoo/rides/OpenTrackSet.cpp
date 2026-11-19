@@ -18,14 +18,13 @@ namespace OpenRCT2::Zoo
 {
     namespace
     {
-        // M22a: the carousel. M22b adds the monorail and M22c the miniature railway, each with the D-3202 pieces.
-        constexpr std::array<ride_type_t, 1> kOpenTrackRideTypes = { RIDE_TYPE_MERRY_GO_ROUND };
+        // M22a: the carousel. M22b: the monorail, with the D-3202 pieces (D-3204: it joined in the commit whose
+        // coverage test went green). M22c adds the miniature railway.
+        constexpr std::array<ride_type_t, 2> kOpenTrackRideTypes = { RIDE_TYPE_MERRY_GO_ROUND, RIDE_TYPE_MONORAIL };
 
         constexpr std::array<TrackElemType, 1> kCarouselPieces = { TrackElemType::flatTrack3x3 };
 
-        // D-3202: the monorail's pieces (the railway's are the same set). Listed before the monorail is in
-        // kOpenTrackRideTypes so the piece gate and the coverage harness can name them; IsOpenTrackPieceAllowed still
-        // answers false for the monorail until it joins that list.
+        // D-3202: the monorail's pieces (the railway's are the same set).
         constexpr std::array<TrackElemType, 12> kMonorailPieces = {
             TrackElemType::beginStation,
             TrackElemType::middleStation,

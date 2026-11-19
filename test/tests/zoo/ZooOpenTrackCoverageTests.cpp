@@ -275,17 +275,20 @@ protected:
     }
 };
 
-TEST_F(ZooOpenTrackCoverage, TheCarouselIsTheOnlyOpenTypeInM22a)
+TEST_F(ZooOpenTrackCoverage, TheCarouselAndTheMonorailAreTheOpenTypesInM22b)
 {
-    ASSERT_EQ(OpenTrackRideTypes().size(), 1u);
+    ASSERT_EQ(OpenTrackRideTypes().size(), 2u);
     EXPECT_TRUE(IsOpenTrackRideType(RIDE_TYPE_MERRY_GO_ROUND));
-    EXPECT_FALSE(IsOpenTrackRideType(RIDE_TYPE_MONORAIL));
+    EXPECT_TRUE(IsOpenTrackRideType(RIDE_TYPE_MONORAIL));
+    EXPECT_FALSE(IsOpenTrackRideType(RIDE_TYPE_MINIATURE_RAILWAY));
     EXPECT_TRUE(IsOpenTrackPieceAllowed(RIDE_TYPE_MERRY_GO_ROUND, TrackElemType::flatTrack3x3));
     EXPECT_FALSE(IsOpenTrackPieceAllowed(RIDE_TYPE_MERRY_GO_ROUND, TrackElemType::flat));
-    EXPECT_FALSE(IsOpenTrackPieceAllowed(RIDE_TYPE_MONORAIL, TrackElemType::flat));
-    // The monorail's twelve D-3202 pieces are named now (the piece gate and EveryG1ImageTheMonorailPaintsIsOpen read
-    // them) but it is not an open type until its art makes the coverage test green.
+    // The monorail offers exactly its twelve D-3202 pieces (EveryG1ImageTheMonorailPaintsIsOpen covers their art).
     EXPECT_EQ(OpenTrackPieces(RIDE_TYPE_MONORAIL).size(), 12u);
+    EXPECT_TRUE(IsOpenTrackPieceAllowed(RIDE_TYPE_MONORAIL, TrackElemType::flat));
+    EXPECT_TRUE(IsOpenTrackPieceAllowed(RIDE_TYPE_MONORAIL, TrackElemType::rightQuarterTurn3Tiles));
+    EXPECT_FALSE(IsOpenTrackPieceAllowed(RIDE_TYPE_MONORAIL, TrackElemType::sBendLeft));
+    EXPECT_FALSE(IsOpenTrackPieceAllowed(RIDE_TYPE_MONORAIL, TrackElemType::leftQuarterTurn5Tiles));
 }
 
 TEST_F(ZooOpenTrackCoverage, EveryG1ImageTheCarouselPaintsIsOpen)
