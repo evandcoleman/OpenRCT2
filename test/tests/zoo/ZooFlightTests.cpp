@@ -194,6 +194,28 @@ TEST_F(ZooMacawFlight, ABirdKeptByAFenceInsteadOfNetEscapesButOnlyAfterComingDow
     EXPECT_TRUE(std::any_of(trace.begin(), trace.end(), [](const auto& s) { return s.state == AnimalState::flying; }));
 }
 
+TEST_F(ZooMacawFlight, ATakenAwayNetPanelLetsTheBirdOutButTheNetDoorNeverDoes)
+{
+    buildAviary(true);
+    housed({ 5, 5 });
+    // The door on the path side is a wall of its own: closed, the bird is kept for as long as it likes.
+    const auto closed = record(2000);
+    EXPECT_NE(closed.back().state, AnimalState::unhoused);
+    EXPECT_TRUE(animal().isHoused()) << "a net door is never a gap";
+
+    ASSERT_TRUE(ScriptedParkBuilder(gameState(), *context, ScriptedParkBuilder::Mode::attach)
+                    .removeFence({ 9, 6 }, 2)
+                    .finish()
+                    .success);
+    // A bird in the air finishes its flight first (D-3109), so give it time to land.
+    for (uint32_t i = 0; i < 400 && animal().isHoused(); i++)
+    {
+        keepFed();
+        tick(1);
+    }
+    EXPECT_FALSE(animal().isHoused()) << "a panel missing from the net opens the aviary";
+}
+
 TEST(ZooFliersUnhoused, OnlyAFlierOutsideAnAviaryLosesItsHome)
 {
     std::vector<Enclosure> made;

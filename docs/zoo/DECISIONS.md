@@ -2864,3 +2864,12 @@ recommended choice; D-2506 onward are the implementer's.
   branch) when the macaws are found. Same count of researched species and one pen each as before, so the difficulty
   is meant to stay put; the balance gate decides. The five committed parks and the title sequence are regenerated:
   their zoo chunk gains the schema-10 flight count and their object lists gain the exhibit objects.
+- **D-3113 (2026-11-19): Marshlight finds the otters by research; its player cannot afford the exhibit inside the scenario.**
+  Otters are last in Marshlight's research queue (`kA2Uninvented`), and the player's "stop research" waits for them too.
+  The player has a step that builds a glass exhibit (pool two steps deep, glass on the spine side, three otters) once the
+  otters are found and the pen above is paid for, but the sanctuary's cash never reaches the otters' price plus the walls
+  and pool before the deadline, so it does not fire in the balance runs. Two other orders were tried and rejected on the
+  balance gate: replacing the new capybara pen with the exhibit (the 14-animal goal is missed, seeds 1-3 fail), and a cheap
+  late exhibit (the build uses up the cash and the otters fail "Not enough cash", a step error). The goal is unchanged and
+  the gate stays 7/7. Alternative: more starting cash for Marshlight (re-tunes an expert scenario for a feature it does not
+  need). Open: the exhibit step itself is covered only by the water-exhibit fixtures, not by a scenario run.

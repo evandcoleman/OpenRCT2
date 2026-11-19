@@ -69,6 +69,8 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kZebra = "zoo.animal.zebra";
         constexpr std::string_view kTortoise = "zoo.animal.giant_tortoise";
         constexpr std::string_view kMacaw = "zoo.animal.scarlet_macaw";
+        constexpr std::string_view kOtter = "zoo.animal.otter";
+        constexpr std::string_view kGlassWallObject = "zoo.wall.glass";
         constexpr std::string_view kNetWallObject = "zoo.wall.net";
         constexpr std::string_view kNetDoorObject = "zoo.wall.net_door";
         constexpr std::string_view kPerchPostObject = "zoo.scenery_small.perch_post";
@@ -111,6 +113,8 @@ namespace OpenRCT2::Zoo
                 return { species, animals, 1, 1, 8, 0, {} };
             if (species == kMacaw)
                 return { species, animals, 1, 0, 0, 0, {} };
+            if (species == kOtter)
+                return { species, animals, 0, 2, 0, 0, {} };
             return { species, animals, 1, 1, 10, 1, {} }; // capybara
         }
 
@@ -138,9 +142,31 @@ namespace OpenRCT2::Zoo
             builder.scenery({ min.x + 1, min.y + 2 }, kPerchPostObject).scenery({ min.x + 2, min.y + 4 }, kPerchBranchObject);
         }
 
+        // A water exhibit (M21, D-3112): the pen with a glass pane on the spine side and an eight-tile pool, two steps
+        // deep, in the middle (flooding strips a tile's walls, so the pool keeps off the rim).
+        void WaterExhibit(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
+        {
+            constexpr uint8_t kPoolDepthSteps = 2;
+            const auto& min = kPenSlots[slot];
+            const auto gate = SpineGate(min, kPenDepth, kSpineY);
+            const bool isNorth = min.y < kSpineY;
+            const Direction towardsSpine = isNorth ? 1 : 3;
+            const auto pen = LayOutPen(min, kPenSide, kPenDepth, spec, gate);
+            for (int32_t y = min.y + 1; y <= pen.max.y - 1; y++)
+                for (int32_t x = min.x + 1; x <= min.x + 2; x++)
+                    builder.pool({ x, y }, kPoolDepthSteps);
+            builder.exhibitRect(pen.min, pen.max, kWoodFenceObject, kGlassWallObject, towardsSpine);
+            for (const auto& tile : pen.enrichment)
+                builder.scenery(tile, kEnrichmentLogObject);
+            PlaceAnimals(builder, pen, 0, spec.animals, spec.species);
+            builder.removeFence(gate, towardsSpine).fence(gate, towardsSpine, kGateObject);
+        }
+
         void Pen(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
         {
-            if (spec.species == kMacaw)
+            if (spec.species == kOtter)
+                WaterExhibit(builder, slot, spec);
+            else if (spec.species == kMacaw)
                 Aviary(builder, slot, spec);
             else
                 BuildSpinePen(builder, kPenSlots[slot], kPenSide, kSpineY, spec, FenceFor(spec.species), kPenDepth);
@@ -449,11 +475,13 @@ namespace OpenRCT2::Zoo
         constexpr size_t kA2ZebraSlot = 1;
         constexpr size_t kA2TortoiseSlot = 2;
         constexpr size_t kA2NewPenSlot = 3;
+        constexpr size_t kA2OtterSlot = 4;
+        constexpr uint32_t kOtters = 3; // the otters' group minimum
         constexpr uint16_t kA2Target = 14;
         constexpr uint8_t kA2Welfare = 176; // 69%
         constexpr std::string_view kDirtSurfaceObject = "rct2.terrain_surface.dirt";
         constexpr std::array kA2Invented{ kCapybara, kZebra, kTortoise };
-        constexpr std::array kA2Uninvented{ kMeerkat, kFlamingo };
+        constexpr std::array kA2Uninvented{ kMeerkat, kFlamingo, kOtter };
         // The broken panel, on the west side of the capybara pen's middle row, and where its escapee stands.
         constexpr TileCoordsXY kA2BrokenPanel{ 8, 12 };
         constexpr Direction kA2BrokenEdge = 0;
@@ -518,9 +546,17 @@ namespace OpenRCT2::Zoo
                     // M18 (D-2811): once the species are found only the services are left, no use to a rescue.
                     StepWhen(
                         "stop research",
-                        [](const GameState_t& gs) { return Researched(gs, kMeerkat) && Researched(gs, kFlamingo); },
+                        [](const GameState_t& gs) {
+                            return Researched(gs, kMeerkat) && Researched(gs, kFlamingo) && Researched(gs, kOtter);
+                        },
                         [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_NONE); }),
                     BuildPenWhenAffordable("build a capybara pen", kA2NewPenSlot, kCapybara, kTwoPairs),
+                    // M21 (D-3112): once the otters are found and the pen above is paid for, a glass exhibit for three. A
+                    // sanctuary this poor cannot pay for it within the scenario's two years (the walls, pool and three
+                    // otters cost more than it has left), so it is a later chapter, not part of the balance.
+                    BuildPenWhenAffordable(
+                        "build an otter exhibit", kA2OtterSlot, kOtter, kOtters,
+                        [](const GameState_t& gs) { return Researched(gs, kOtter); }),
                 },
                 SurveyAndRestock());
         }

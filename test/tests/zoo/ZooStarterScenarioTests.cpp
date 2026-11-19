@@ -49,6 +49,7 @@
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/scenario/ZooObjectives.h>
 #include <openrct2/zoo/lifecycle/Lifecycle.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
@@ -205,6 +206,15 @@ protected:
         if (!runs.contains(key))
             runs[key] = runScenario(s, seed, kPlayerDays, { { "player", "1" }, { "earlyCompletion", "1" } });
         return runs[key];
+    }
+
+    bool HasAnimalOf(std::string_view species)
+    {
+        const auto index = SpeciesIndex(species);
+        for (const auto* animal : EntityList<Animal>())
+            if (animal->speciesIndex == index)
+                return true;
+        return false;
     }
 
     void loadAsScenario(const StarterScenario& s)
@@ -406,6 +416,30 @@ TEST_F(ZooStarterScenarios, ResearchGatesNewSpecies)
         EXPECT_LT(run.inventedDay.at(species), run.placedDay.at(species)) << species;
     }
     EXPECT_TRUE(run.placedDay.contains("zoo.animal.zebra"));
+}
+
+// M21 (D-3112): Harebell's player finds the macaws and houses them in an aviary, which its goal asks for; Marshlight's
+// finds the otters (D-3113).
+TEST_F(ZooStarterScenarios, HarebellPlayerBuildsAnAviaryForTheMacaws)
+{
+    const auto& harebellHeights = scenario("harebell-heights");
+    const auto run = runScenario(
+        harebellHeights, 1, kDaysPerGameYear * harebellHeights.objective.year, { { "player", "1" }, { "earlyCompletion", "1" } });
+    ASSERT_TRUE(run.result.success) << run.result.error;
+    // The run's per-day tracker only knows the five original species, so look at the park it ended with.
+    EXPECT_TRUE(IsSpeciesResearched(gameState(), SpeciesIndex("zoo.animal.scarlet_macaw")));
+    EXPECT_TRUE(HasAnimalOf("zoo.animal.scarlet_macaw")) << "the player housed macaws";
+    const auto facts = Zoo::CollectZooObjectiveFacts(gameState());
+    EXPECT_GE(facts.speciesInKind[static_cast<size_t>(Zoo::ExhibitKind::aviary)], 1u) << "a species lives in an aviary";
+}
+
+TEST_F(ZooStarterScenarios, MarshlightResearchFindsTheOtters)
+{
+    const auto& marshlight = scenario("marshlight");
+    const auto run = runScenario(marshlight, 1, kDaysPerGameYear * marshlight.objective.year, { { "player", "1" } });
+    ASSERT_TRUE(run.result.success) << run.result.error;
+    EXPECT_TRUE(IsSpeciesResearched(gameState(), SpeciesIndex("zoo.animal.otter"))) << "otters are in the research queue";
+    EXPECT_EQ(run.result.final.objective.status, "success");
 }
 
 // A5: awards follow care. Slatefall Quarry with a pen opened earns worst animal care at its first month boundary;
