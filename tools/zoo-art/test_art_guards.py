@@ -144,7 +144,7 @@ class RampAllowlistTests(unittest.TestCase):
                 self.assertEqual(stray, {})
 
 
-GENERATED_PROPERTIES = {"animations", "juvenileAnimations", "dungImage"}  # written by the packager
+GENERATED_PROPERTIES = {"animations", "juvenileAnimations", "dungImage", "shadowImage"}  # written by the packager
 
 
 def gameplay_fields(obj: dict) -> dict:

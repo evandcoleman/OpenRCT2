@@ -1,0 +1,26 @@
+{
+  "id": "zoo.wall.net",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "properties": {
+    "price": 30,
+    "height": 14,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "barrierStrength": 2,
+    "zooBarrier": "net"
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Aviary Netting"
+    }
+  }
+}

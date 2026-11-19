@@ -27,3 +27,9 @@ otter
 humboldt_penguin
 glass_wall
 shade_rock
+scarlet_macaw
+kookaburra
+net_wall
+net_door
+perch_post
+perch_branch

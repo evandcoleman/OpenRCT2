@@ -64,8 +64,9 @@ class GuardsCatchBadArt(unittest.TestCase):
     def test_a_perch_drawn_too_low_or_too_high_fails(self):
         post = vg.perch_sprite("perch_post", 0)
         self.assertEqual(vg.perch_top_problems(post, 40), [])
-        self.assertIn("projects to", " ".join(vg.perch_top_problems(shifted(post, 0, 3), 40)))
-        self.assertIn("projects to", " ".join(vg.perch_top_problems(post, 48)))
+        self.assertIn("projects to", " ".join(vg.perch_top_problems(shifted(post, 0, 3), 40)))  # sunk 3 px
+        self.assertIn("projects to", " ".join(vg.perch_top_problems(shifted(post, 0, -5), 40)))  # floating 5 px
+        self.assertIn("projects to", " ".join(vg.perch_top_problems(post, 48)))  # a taller object than the art
 
     def test_a_spike_over_the_perch_top_fails(self):
         post = vg.perch_sprite("perch_post", 0)

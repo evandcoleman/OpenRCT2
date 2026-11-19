@@ -1,0 +1,27 @@
+{
+  "id": "zoo.wall.net_door",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "properties": {
+    "price": 60,
+    "height": 14,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "isDoor": true,
+    "barrierStrength": 2,
+    "zooBarrier": "net"
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Aviary Door"
+    }
+  }
+}

@@ -1,0 +1,271 @@
+{
+  "asset": "net_door",
+  "kind": "wall",
+  "renderSize": [
+    128,
+    256
+  ],
+  "footprintTiles": [
+    1,
+    1
+  ],
+  "modelScale": [
+    1,
+    1,
+    1
+  ],
+  "variants": [
+    {
+      "name": "00_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "00_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "02_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "02_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "04_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "04_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "06_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "06_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "08_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "08_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "10_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "10_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "12_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "12_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "14_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "14_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "16_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "16_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "18_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "18_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "20_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "20_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "22_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "22_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "24_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "24_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "26_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "26_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "28_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "28_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "30_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "30_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "32_leaf",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "32_lintel",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "34_leaf",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "34_lintel",
+      "anchorTile": [
+        0,
+        0
+      ]
+    }
+  ]
+}

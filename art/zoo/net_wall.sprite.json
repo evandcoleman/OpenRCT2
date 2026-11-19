@@ -1,0 +1,33 @@
+{
+  "asset": "net_wall",
+  "kind": "wall",
+  "renderSize": [
+    128,
+    256
+  ],
+  "footprintTiles": [
+    1,
+    1
+  ],
+  "modelScale": [
+    1,
+    1,
+    1
+  ],
+  "variants": [
+    {
+      "name": "panel_x",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "panel_y",
+      "anchorTile": [
+        0,
+        0
+      ]
+    }
+  ]
+}

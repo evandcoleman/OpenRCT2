@@ -8,7 +8,6 @@
     "custom"
   ],
   "objectType": "scenery_small",
-  "placeholderArt": true,
   "tags": [
     "perch",
     "enrichment"
@@ -25,24 +24,24 @@
   },
   "images": [
     {
-      "path": "images/perch_post_00.png",
-      "x": -9,
-      "y": -7
+      "path": "images/perch_post_scenery_f00_d0.png",
+      "x": -10,
+      "y": -44
     },
     {
-      "path": "images/perch_post_01.png",
-      "x": -9,
-      "y": -7
+      "path": "images/perch_post_scenery_f00_d1.png",
+      "x": -10,
+      "y": -44
     },
     {
-      "path": "images/perch_post_02.png",
-      "x": -9,
-      "y": -7
+      "path": "images/perch_post_scenery_f00_d2.png",
+      "x": -10,
+      "y": -44
     },
     {
-      "path": "images/perch_post_03.png",
-      "x": -9,
-      "y": -7
+      "path": "images/perch_post_scenery_f00_d3.png",
+      "x": -10,
+      "y": -44
     }
   ],
   "strings": {

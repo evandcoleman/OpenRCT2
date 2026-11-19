@@ -20,7 +20,8 @@ import zoo_palette as zp  # noqa: E402
 
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 TOL = 1.0  # px
-CENTROID_STEP_MAX = {"walk": 3.0, "walking": 3.0, "swim": 3.0}  # locomotion; anything else: <= 1 px
+BOUNDS_WINDOW_PX = 100
+CENTROID_STEP_MAX = {"walk": 3.0, "walking": 3.0, "swim": 3.0, "fly": 3.0}  # locomotion; anything else: <= 1 px
 # A swim frame (M21b, D-3117) is cut at the water surface: its lowest point is the surface itself, not near it.
 WATERLINE_TOL = 0.01  # world units
 JUVENILE_PREFIX = "juvenile_"
@@ -139,7 +140,11 @@ def sprite_checks(manifest_dir, manifest, img, tag):
     corners = zc.footprint_corners_px((ax, ay), tuple(marker["anchorWorld"]), tuple(manifest["footprintTiles"]))
     check(bb[0] >= 0 and bb[1] >= 0 and bb[2] < w and bb[3] < h and
           not (bb[0] == 0 or bb[1] == 0 or bb[2] == w - 1 or bb[3] == h - 1), f"{tag}: sprite touches the canvas edge (clipped)")
-    check(max(ax - bb[0], bb[2] + 1 - ax, ay - bb[1], bb[3] + 1 - ay) <= 100, f"{tag}: sprite exceeds the +/-100 px bounds window")
+    # A tall canvas (the 112-unit aviary net, M21c D-3125) widens the window to its own half-size; the clipped check
+    # above still holds the sprite inside the canvas.
+    window = max(BOUNDS_WINDOW_PX, max(w, h) // 2)
+    check(max(ax - bb[0], bb[2] + 1 - ax, ay - bb[1], bb[3] + 1 - ay) <= window,
+          f"{tag}: sprite exceeds the +/-{window} px bounds window")
     geo = img["geometry"]
     # silhouette bbox must equal the analytic projection of the model's vertices (+-1 px)
     gx0, gy0, gx1, gy1 = (ax + geo["bboxRel"][0], ay + geo["bboxRel"][1], ax + geo["bboxRel"][2], ay + geo["bboxRel"][3])

@@ -56,7 +56,9 @@ for asset in $ASSETS; do
       # ground truth for the in-engine anchor test (test/tests/zoo/ZooSpriteAnchorTests.cpp)
       python3 -I tools/zoo-art/export_sprite_truth.py "$BUILD/$asset/manifest.json" --out "$TRUTH/$id.json"
       # the dung pile is drawn, not rendered: appended after the rendered frames (D-1408)
-      python3 -I tools/zoo-art/make_dung.py "$OBJECTS/$id/" ;;
+      python3 -I tools/zoo-art/make_dung.py "$OBJECTS/$id/"
+      # fliers get a ground-shadow mask after the dung pile (M21c, D-3127); a no-op for every other species
+      python3 -I tools/zoo-art/make_shadow.py "$OBJECTS/$id/" ;;
     zoo.ride.*)
       # where each view's sign glyph and field land, for the readability guard (test_stall_guards.py, M20)
       python3 -I tools/zoo-art/stall_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json" ;;

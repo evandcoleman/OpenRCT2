@@ -44,7 +44,7 @@ FLY_MIN_GROUP_SHARE = 0.12
 FLY_MIN_LUMA_SPAN = 64.0
 TRUTH_ROW_TOL_PX = 1.0
 FLY_CENTRE_TOL_PX = 4.0  # the body's centre from the anchor column, and from the idle pose's centre
-PERCH_TOP_TOL_PX = 1
+TOP_FACE_PX = 3  # a perch bar about 3 units across: its top face rises 1.5 px behind the landing point, plus a row
 PERCH_CENTRE_HALF_WIDTH = 1  # columns either side of the tile centre that must not stand above the perch top
 NET_HEIGHT_TOL_PX = 1
 NET_MIN_COVER, NET_MAX_COVER = 0.2, 0.55
@@ -114,18 +114,23 @@ def anchor_problems(sprite: ag.Sprite, truth: dict, idle: ag.Sprite) -> list:
 
 
 def perch_top_problems(sprite: ag.Sprite, height: int) -> list:
-    """The perch's top over the tile centre against its object height. The perch is painted at tile offset (15, 15)
-    and a bird lands at the tile centre (16, 16), one unit further along x and y: screen (0, +1), then up `height`."""
-    expected = 1 - height
+    """The perch under the landing point against its object height. The perch is painted at tile offset (15, 15) and
+    a bird lands at the tile centre (16, 16), one unit further along x and y: screen (0, +1), then up `height`, so the
+    bird's feet are on row 1 - height. The perch must be drawn there, and its top in that column may rise above it only
+    by the back half of a top face (TOP_FACE_PX), never more: a bird stands on it, not in it or above it."""
+    landing = 1 - height
     centre = [y for (x, y) in sprite.pixels if x in (-1, 0)]
     if not centre:
         return ["nothing at the tile centre"]
     problems = []
-    if abs(min(centre) - expected) > PERCH_TOP_TOL_PX:
-        problems.append(f"top over the centre at {min(centre)}, the perch z projects to {expected}")
+    if not any((x, y) in sprite.pixels for x in (-1, 0) for y in (landing - 1, landing)):
+        problems.append(f"nothing drawn where the perch z projects to (row {landing}); top over the centre at {min(centre)}")
+    if min(centre) > landing:
+        problems.append(f"top over the centre at {min(centre)}, below where the perch z projects to ({landing})")
     near = [y for (x, y) in sprite.pixels if abs(x) <= PERCH_CENTRE_HALF_WIDTH + 1]
-    if near and min(near) < expected - PERCH_TOP_TOL_PX:
-        problems.append(f"something stands above the perch top beside the centre (row {min(near)})")
+    if min(near) < landing - TOP_FACE_PX:
+        problems.append(f"something stands above the perch top at the centre (row {min(near)}, the perch z projects to"
+                        f" {landing})")
     return problems
 
 

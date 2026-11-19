@@ -8,10 +8,9 @@
     "custom"
   ],
   "objectType": "scenery_wall",
-  "placeholderArt": true,
   "properties": {
     "price": 30,
-    "height": 3,
+    "height": 14,
     "cursor": "fence_down",
     "isAllowedOnSlope": false,
     "isTransparent": true,
@@ -20,14 +19,14 @@
   },
   "images": [
     {
-      "path": "images/net_00.png",
-      "x": -31,
-      "y": -19
+      "path": "images/net_wall_panel_x_f00_d0.png",
+      "x": -33,
+      "y": -114
     },
     {
-      "path": "images/net_01.png",
-      "x": -2,
-      "y": -18
+      "path": "images/net_wall_panel_y_f00_d0.png",
+      "x": -4,
+      "y": -113
     }
   ],
   "strings": {
