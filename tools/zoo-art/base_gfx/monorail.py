@@ -141,90 +141,99 @@ def canonical_use(truth, uses):
     return min(uses, key=lambda u: (order.get(u.piece, len(order)), u.direction, u.rotation, u.sequence))
 
 
-def _param(path, ox, oy, point):
-    """Where a tile-local point sits along the path, as a fractional point index (negative before the first point,
-    past the last after it): the nearest segment, extrapolated at the path's ends."""
-    best = None
-    for i in range(len(path) - 1):
-        (x0, y0), (x1, y1) = (path[i][0] - ox, path[i][1] - oy), (path[i + 1][0] - ox, path[i + 1][1] - oy)
-        dx, dy = x1 - x0, y1 - y0
-        length2 = dx * dx + dy * dy or 1
-        t = ((point[0] - x0) * dx + (point[1] - y0) * dy) / length2
-        low = -math.inf if i == 0 else 0.0                  # extrapolate before the first point
-        high = math.inf if i == len(path) - 2 else 1.0      # and after the last
-        t = min(max(t, low), high)
-        cx, cy = x0 + t * dx, y0 + t * dy
-        d = (cx - point[0]) ** 2 + (cy - point[1]) ** 2
-        if best is None or d < best[0]:
-            best = (d, i + t)
-    return best[1]
+SMOOTH = 2                  # path points either side averaged into the beam's centreline
 
 
-def _direction(path, s):
-    """The path's xy direction at fractional index s, smoothed over the points either side (unit vector)."""
+def centreline(path):
+    """The beam's centreline through a whole piece path: each point averaged with up to SMOOTH points either side (the
+    window shrinks at the path's ends, so the piece's ends stay where the engine puts them). The engine's car paths
+    are whole units: they step a unit or two sideways inside turns and climb a slope in unit risers. A beam swept
+    along those steps would show their side faces as notches and turn each riser's top edge-on to the view; the
+    averaged line is the smooth beam they quantise, within half a unit of every path point."""
     n = len(path)
-    i = min(max(int(math.floor(s)), 0), n - 1)
-    a, b = path[max(i - 1, 0)], path[min(i + 2, n - 1)]
+    out = []
+    for i in range(n):
+        k = min(SMOOTH, i, n - 1 - i)
+        window = path[i - k:i + k + 1]
+        out.append(tuple(sum(p[axis] for p in window) / len(window) for axis in range(3)))
+    return out
+
+
+HEIGHT_STEP = 8             # COORDS_Z_STEP: track pieces join on whole height steps
+GRADED_DROP = 0.5           # how far under the step a 25-degree car path crosses the tile edge
+FLAT_GRADE = 0.25           # an end graded less than this is level (25 degrees is 0.5)
+
+
+def _edge_end(line, at_start):
+    """The centreline's end run on to its tile edge (along the axis the piece leaves by), at the engine's join height
+    there: the height step for a level end, half a unit under it for a graded one, where the 25-degree car paths
+    cross the edge (up25 climbs straight from 16 at y=1 to 31 at y=32: 15.5 at y=0). Every piece meeting at a join
+    then gives it the same height; the whole-unit car paths alone meet a unit apart (up25 ends at 23, up25ToFlat
+    starts at 24)."""
+    end = line[0] if at_start else line[-1]
+    inward = line[1:] if at_start else line[-2::-1]
+    inner = next((p for p in inward if math.hypot(p[0] - end[0], p[1] - end[1]) >= SLOPE_RUN), inward[-1])
+    dx, dy = end[0] - inner[0], end[1] - inner[1]
+    axis = 0 if abs(dx) >= abs(dy) else 1
+    sign = 1 if (dx, dy)[axis] > 0 else -1
+    bound = (math.ceil if sign > 0 else math.floor)(end[axis] / TILE) * TILE
+    run = abs(bound - end[axis])
+    grade = (end[2] - inner[2]) / (math.hypot(dx, dy) or 1.0)
+    z = round((end[2] + grade * run) / HEIGHT_STEP) * HEIGHT_STEP - (GRADED_DROP if abs(grade) > FLAT_GRADE else 0)
+    edge = [end[0], end[1], z]
+    edge[axis] = bound
+    return tuple(edge), run
+
+
+def graded(line):
+    """The centreline with each end on its tile edge at the height step (_edge_end)."""
+    out = list(line)
+    for at_start in (True, False):
+        edge, run = _edge_end(out, at_start)
+        if run < 1e-9:
+            out[0 if at_start else -1] = edge
+        elif at_start:
+            out.insert(0, edge)
+        else:
+            out.append(edge)
+    return out
+
+
+def _direction(line, i):
+    """The centreline's xy direction at point i, over SMOOTH points either side (unit vector)."""
+    a, b = line[max(i - SMOOTH, 0)], line[min(i + SMOOTH, len(line) - 1)]
     dx, dy = b[0] - a[0], b[1] - a[1]
     length = math.hypot(dx, dy) or 1.0
     return dx / length, dy / length
 
 
 def beam_sections(truth, use):
-    """The beam's centreline on the use's tile, end to end, as (x, y, z_top, nx, ny) in the view frame relative to the
-    paint point: the path points on the tile and the truth's ends, in path order; (nx, ny) is the unit normal."""
+    """The beam's centreline through the use's whole piece, as (x, y, z_top, nx, ny) in the view frame relative to the
+    paint point; (nx, ny) is the unit normal. Each image clips this one beam to its own tile, so the images either side
+    of a join cut the same solid on the same plane and meet exactly."""
     placed = track_kind.locate(truth, use)
     if placed is None:
         raise track_kind.TruthError(f"{use.piece}/{use.direction}/{use.sequence}@{use.rotation}: no tile of the path "
                                     "projects onto the use's rail")
     path, (ox, oy) = placed
-    points = [(i, (x - ox, y - oy, z)) for i, (x, y, z, *_) in enumerate(path)
-              if 0 <= x - ox < TILE and 0 <= y - oy < TILE]
-    ends = [(_param(path, ox, oy, e), e) for e in track_kind.edge_crossings(path, (ox, oy))]
+    line = graded(centreline(path))
     px, py, pz = use.paint
     out = []
-    ordered = []
-    for s, point in sorted(points + ends, key=lambda item: item[0]):
-        if ordered and ordered[-1][1][:2] == point[:2]:
-            # an end on a path point (a piece's last point lies on its tile edge): keep one section, the end's
-            if (s, point) in ends:
-                ordered[-1] = (s, point)
-            continue
-        ordered.append((s, point))
-    for s, (x, y, z) in ordered:
-        dx, dy = _direction(path, s)
-        vx, vy = track_kind.to_view(use.rotation, x, y)
+    for i, (x, y, z) in enumerate(line):
+        if out and i < len(line) - 1 and (x, y) == line[i - 1][:2]:
+            continue                                   # a repeated point adds no section
+        dx, dy = _direction(line, i)
+        vx, vy = track_kind.to_view(use.rotation, x - ox, y - oy)
         nx, ny = track_kind.rotate_xy(-dy, dx, use.rotation)
         out.append((vx - px, vy - py, z - zoo_common.RAIL_TOP_BELOW_PATH - pz, nx, ny))
     return out
 
 
-def view_ends(truth, use):
-    """The use's tile ends in the view frame relative to its paint point, as (x, y, z_top)."""
-    path, (ox, oy) = track_kind.locate(truth, use)
-    px, py, pz = use.paint
-    out = []
-    for x, y, z in track_kind.edge_crossings(path, (ox, oy)):
-        vx, vy = track_kind.to_view(use.rotation, x, y)
-        out.append((vx - px, vy - py, z - zoo_common.RAIL_TOP_BELOW_PATH - pz))
-    return out
-
-
 def image_sections(truth, uses):
-    """The beam of an image: the canonical use's sections, each end lowered to the lowest top any use of the image
-    has at that end (up and down slopes share images and their paths end a unit apart; the higher end then lies on
-    the top face instead of over its edge)."""
+    """The beam of an image: the canonical use's (left and right turns share images and their paths differ). Up and
+    down slopes share images too; their beams agree, both graded to the same height steps at the tile edges."""
     use = canonical_use(truth, uses)
-    sections = beam_sections(truth, use)
-    others = [e for u in uses for e in view_ends(truth, u)]
-    x0, x1, y0, y1 = tile_box(use)
-    out = []
-    for x, y, z, nx, ny in sections:
-        on_edge = min(abs(x - x0), abs(x - x1), abs(y - y0), abs(y - y1)) < 1e-6
-        if on_edge:
-            z = min([z] + [ez for ex, ey, ez in others if math.hypot(ex - x, ey - y) <= BEAM_HALF])
-        out.append((x, y, z, nx, ny))
-    return use, out
+    return use, beam_sections(truth, use)
 
 
 def _visible_side(nx, ny):
@@ -236,6 +245,7 @@ def _visible_side(nx, ny):
 
 
 EXTEND = BEAM_HALF + 2.0    # how far the beam runs past each end before the tile clips it
+SLOPE_RUN = 8.0             # the baseline the run past an end takes its grade over
 
 
 def tile_box(use):
@@ -244,18 +254,40 @@ def tile_box(use):
     return (-px, TILE - px, -py, TILE - py)
 
 
+def beam_box(truth, use):
+    """The region the use's image draws the beam in: its tile, run on across each edge into a tile of the piece's block
+    that the path never visits. A quarter turn's beam is wider than its path and its inner side cuts the corner of
+    the block's tile with no track image of its own; the images beside that tile draw the beam there, so the beam is
+    whole instead of cut off at the edge."""
+    path, (ox, oy) = track_kind.locate(truth, use)
+    visited = set()
+    for x, y, *_ in path:
+        vx, vy = track_kind.to_view(use.rotation, x - ox, y - oy)
+        visited.add((math.floor(vx / TILE), math.floor(vy / TILE)))
+    xs, ys = [tx for tx, _ in visited], [ty for _, ty in visited]
+    x0, x1, y0, y1 = tile_box(use)
+    for (tx, ty), grow in (((-1, 0), (-TILE, 0, 0, 0)), ((1, 0), (0, TILE, 0, 0)),
+                           ((0, -1), (0, 0, -TILE, 0)), ((0, 1), (0, 0, 0, TILE))):
+        inside = min(xs) <= tx <= max(xs) and min(ys) <= ty <= max(ys)
+        if inside and (tx, ty) not in visited:
+            x0, x1, y0, y1 = x0 + grow[0], x1 + grow[1], y0 + grow[2], y1 + grow[3]
+    return x0, x1, y0, y1
+
+
 def extended(sections):
     """`sections` with one more past each end, EXTEND along the path's direction there, so the clip at the tile edge
     (not a cut square to the path) ends the beam: both images either side of a join stop on the same edge line."""
-    def past(end, inner):
+    def past(end, inward):
         x, y, z, nx, ny = end
+        # the grade over a baseline of SLOPE_RUN, not the last step: the engine's path climbs in unit steps
+        inner = next((s for s in inward if math.hypot(s[0] - x, s[1] - y) >= SLOPE_RUN), inward[-1])
         tx, ty = ny, -nx                                       # the path direction, either way round
         if tx * (x - inner[0]) + ty * (y - inner[1]) < 0:
             tx, ty = -tx, -ty
         run = math.hypot(x - inner[0], y - inner[1]) or 1.0
         slope = (z - inner[2]) / run
         return (x + EXTEND * tx, y + EXTEND * ty, z + EXTEND * slope, nx, ny)
-    return [past(sections[0], sections[1])] + list(sections) + [past(sections[-1], sections[-2])]
+    return [past(sections[0], sections[1:])] + list(sections) + [past(sections[-1], sections[-2::-1])]
 
 
 def clip(polygon, box):
@@ -417,7 +449,7 @@ def drawers(truth):
     def track(uses):
         sprite = raster.Sprite()
         use, sections = image_sections(truth, uses)
-        draw_beam(sprite, sections, tile_box(use))
+        draw_beam(sprite, sections, beam_box(truth, use))
         return sprite
 
     @registry.register("support", agree=lambda u: u.kind)

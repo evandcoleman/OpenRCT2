@@ -91,42 +91,60 @@ def outline(pix, colours=None):
     return out
 
 
+SUB_COLUMN = 0.125          # screen x resolution of the boundary inside a column's centre band
+
+
 def silhouette(points):
-    """{column: (min sy, max sy)} of world points (view frame, anchor-relative) projected, from the samples that fall
-    near each pixel column's centre (where the rasteriser decides the column's pixels)."""
-    out = {}
+    """{column: (top rows, bottom rows, screen height)} of world points (view frame, anchor-relative) projected: raster.Sprite fills a
+    pixel when its centre lies on a face, so a pixel counts as covered when a sample lands within CENTRE_BAND of its
+    centre both ways (a face's sliver thinner than that covers none). The centre band is binned by SUB_COLUMN and each
+    bin gives its own first and last covered row; a column's top rows and bottom rows are the (lowest, highest) of those,
+    so a boundary that runs steeply across the band (a silhouette corner) is known at every x the band allows. Columns
+    whose centre no sample reaches are left out: where a face ends inside the band, the pixel centre lies off it."""
+    bins, centred, extent = {}, set(), {}
     for x, y, z in points:
         sx, sy = raster.project(x, y, z)
         col = math.floor(sx)
         if abs(sx - (col + 0.5)) > CENTRE_BAND:
             continue
-        lo, hi = out.get(col, (sy, sy))
-        out[col] = (min(lo, sy), max(hi, sy))
-    return out
-
-
-def expected_row(value, which):
-    """The first pixel row whose centre lies under a top boundary at screen y `value`, or the last one whose centre lies
-    over a bottom boundary (raster.Sprite fills a pixel by its centre)."""
-    return math.ceil(value - 0.5) if which == "top" else math.floor(value - 0.5)
+        lo, hi = extent.get(col, (sy, sy))
+        extent[col] = (min(lo, sy), max(hi, sy))
+        row = math.floor(sy)
+        if abs(sy - (row + 0.5)) > CENTRE_BAND:
+            continue
+        if abs(sx - (col + 0.5)) <= SUB_COLUMN:
+            centred.add(col)
+        key = (col, math.floor(sx / SUB_COLUMN))
+        lo, hi = bins.get(key, (row, row))
+        bins[key] = (min(lo, row), max(hi, row))
+    tops, bottoms = {}, {}
+    for (col, _sub), (lo, hi) in bins.items():
+        tops.setdefault(col, []).append(lo)
+        bottoms.setdefault(col, []).append(hi)
+    return {col: ((min(tops[col]), max(tops[col])), (min(bottoms[col]), max(bottoms[col])),
+                  extent[col][1] - extent[col][0])
+            for col in tops if col in centred}
 
 
 def compare(measured, expected, which, label):
-    """Errors where a measured outline row strays over 1 px from the expected one, on columns inside the expected
-    span (its outermost columns are partly covered, so only their neighbours are compared)."""
+    """Errors where a measured outline row strays over 1 px from the rows the expected face covers first (top) or
+    last (bottom) inside the column's centre band, on columns inside the expected span (its outermost columns are
+    partly covered, so only their neighbours are compared)."""
     errors = []
     cols = sorted(expected)
     for col in cols[1:-1]:
-        want = expected_row(expected[col][0] if which == "top" else expected[col][1], which)
+        rows = expected[col][0 if which == "top" else 1]
+        want = rows[0] if which == "top" else rows[1]
         got = measured.get(col)
-        if got is None and expected[col][1] - expected[col][0] < 1.0:
+        if got is None and expected[col][2] < 1.0:
             continue                                  # a sliver thinner than a pixel may cover no pixel centre
         if got is None:
             errors.append(f"{label}: column {col} is empty, expected the {which} at {want}")
             continue
         have = got[0] if which == "top" else got[1]
-        if abs(have - want) > TOLERANCE_PX:
-            errors.append(f"{label}: column {col} {which} at row {have}, expected {want}")
+        if not rows[0] - TOLERANCE_PX <= have <= rows[1] + TOLERANCE_PX:
+            span = want if rows[0] == rows[1] else f"{rows[0]}..{rows[1]}"
+            errors.append(f"{label}: column {col} {which} at row {have}, expected {span}")
     return errors
 
 
@@ -186,7 +204,7 @@ def check_track(truth, gid, uses, pix):
                for rx, ry in u.rail):
             attempts.append(f"g1 {gid}: the beam sections of {u.piece}/{u.direction} miss its rail")
             continue
-        top, bottom = band(sections, monorail.tile_box(u))
+        top, bottom = band(sections, monorail.beam_box(truth, u))
         label = f"g1 {gid} beam of {u.piece}/{u.direction}/{u.sequence}@{u.rotation}"
         problems = compare(top_measured, silhouette(top), "top", label) + \
             compare(all_measured, silhouette(bottom), "bottom", label)

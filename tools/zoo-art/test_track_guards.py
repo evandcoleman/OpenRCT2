@@ -9,12 +9,33 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import monorail_track_sheet  # noqa: E402
 import track_guards  # noqa: E402
 from base_gfx import monorail, track_kind  # noqa: E402
 
 
 def shifted(pix, dx, dy):
     return {(x + dx, y + dy): v for (x, y), v in pix.items()}
+
+
+@unittest.skipUnless(os.path.exists(track_guards.TRUTH), "the harness has not written the monorail paint truth yet")
+class BeamJoins(unittest.TestCase):
+    """Images on either side of a join clip one beam per piece, so the pieces must hand over at the same point: a
+    closed loop of every piece, laid from the truth's paths, meets itself at every join."""
+
+    def test_each_piece_ends_where_the_next_begins_on_the_tile_edge(self):
+        truth = track_kind.load_truth(track_guards.TRUTH)
+        placed = monorail_track_sheet.lay_loop(truth)
+
+        def world(piece, direction, origin, base):
+            line = monorail.graded(monorail.centreline(truth["paths"][f"{piece}/{direction}"]))
+            return [(x + origin[0], y + origin[1], z + base) for x, y, z in line]
+
+        for a, b in zip(placed, placed[1:] + placed[:1]):
+            end, start = world(*a)[-1], world(*b)[0]
+            self.assertTrue(all(abs(p - q) < 1e-9 for p, q in zip(end, start)),
+                            f"{a[0]}/{a[1]} ends at {end}, {b[0]}/{b[1]} begins at {start}")
+            self.assertTrue(any(c % track_kind.TILE == 0 for c in end[:2]), f"{a[0]}/{a[1]} ends off a tile edge")
 
 
 @unittest.skipUnless(os.path.exists(track_guards.TRUTH), "the harness has not written the monorail paint truth yet")
