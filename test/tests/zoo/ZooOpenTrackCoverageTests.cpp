@@ -270,6 +270,9 @@ TEST_F(ZooOpenTrackCoverage, TheCarouselIsTheOnlyOpenTypeInM22a)
     EXPECT_TRUE(IsOpenTrackPieceAllowed(RIDE_TYPE_MERRY_GO_ROUND, TrackElemType::flatTrack3x3));
     EXPECT_FALSE(IsOpenTrackPieceAllowed(RIDE_TYPE_MERRY_GO_ROUND, TrackElemType::flat));
     EXPECT_FALSE(IsOpenTrackPieceAllowed(RIDE_TYPE_MONORAIL, TrackElemType::flat));
+    // The monorail's twelve D-3202 pieces are named now (the piece gate and EveryG1ImageTheMonorailPaintsIsOpen read
+    // them) but it is not an open type until its art makes the coverage test green.
+    EXPECT_EQ(OpenTrackPieces(RIDE_TYPE_MONORAIL).size(), 12u);
 }
 
 TEST_F(ZooOpenTrackCoverage, EveryG1ImageTheCarouselPaintsIsOpen)

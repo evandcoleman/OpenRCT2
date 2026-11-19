@@ -22,6 +22,24 @@ namespace OpenRCT2::Zoo
         constexpr std::array<ride_type_t, 1> kOpenTrackRideTypes = { RIDE_TYPE_MERRY_GO_ROUND };
 
         constexpr std::array<TrackElemType, 1> kCarouselPieces = { TrackElemType::flatTrack3x3 };
+
+        // D-3202: the monorail's pieces (the railway's are the same set). Listed before the monorail is in
+        // kOpenTrackRideTypes so the piece gate and the coverage harness can name them; IsOpenTrackPieceAllowed still
+        // answers false for the monorail until it joins that list.
+        constexpr std::array<TrackElemType, 12> kMonorailPieces = {
+            TrackElemType::beginStation,
+            TrackElemType::middleStation,
+            TrackElemType::endStation,
+            TrackElemType::flat,
+            TrackElemType::leftQuarterTurn3Tiles,
+            TrackElemType::rightQuarterTurn3Tiles,
+            TrackElemType::flatToUp25,
+            TrackElemType::up25,
+            TrackElemType::up25ToFlat,
+            TrackElemType::flatToDown25,
+            TrackElemType::down25,
+            TrackElemType::down25ToFlat,
+        };
     } // namespace
 
     std::span<const ride_type_t> OpenTrackRideTypes()
@@ -40,6 +58,8 @@ namespace OpenRCT2::Zoo
         {
             case RIDE_TYPE_MERRY_GO_ROUND:
                 return kCarouselPieces;
+            case RIDE_TYPE_MONORAIL:
+                return kMonorailPieces;
             default:
                 return {};
         }
