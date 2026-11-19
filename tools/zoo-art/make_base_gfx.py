@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from base_gfx import (bridge, edges, font, path, peeps, railings, ride_slots, scenery, sheets, shop_supports, terrain,  # noqa: E402
-                      ui_gfx, water)
+                      track_kind, ui_gfx, water)
 
 # Terrain surface objects: image 0 is the UI icon, 1..6 the smoothing patterns, then 19 slope images per entry.
 # (first entry, end, g1 index of the first entry) per run of entries.
@@ -193,6 +193,18 @@ def peep_sequence(who, first, last, walking_starts, hanging):
     return out
 
 
+MONORAIL_TRUTH = os.path.join(HERE, "..", "..", "docs", "zoo", "audit", "m22b-monorail-paint-truth.json")
+# The monorail's track, support, station and entrance drawers (M22b step 15 registers them here). Until then the
+# kind has nothing to draw and the output is unchanged.
+MONORAIL_DRAWERS = track_kind.Drawers()
+
+
+def build_track(truth, drawers):
+    """The procedural `track` kind (D-3224): ({sprite name: sprite}, g1 blocks) for every id of the paint truth, or
+    nothing while no drawer is registered."""
+    return track_kind.build(truth, drawers) if drawers else ({}, [])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=os.path.join(HERE, "..", "..", "data", "zoo", "g1-open"))
@@ -205,11 +217,14 @@ def main():
     terrain_named.update(build_water())
     ui_named, ui_ranges = ui_gfx.build()
     scenery_named = build_scenery()
+    track_named, track_ranges = ({}, [])
+    if MONORAIL_DRAWERS:
+        track_named, track_ranges = build_track(track_kind.load_truth(MONORAIL_TRUTH), MONORAIL_DRAWERS)
     records = {}
     for filename, named in (("terrain.png", terrain_named), ("edges.png", build_edges()),
                             ("path.png", build_path()), ("peeps.png", build_peeps()),
                             ("scenery.png", scenery_named),
-                            ("rides.png", ride_slots.images()),
+                            ("rides.png", {**ride_slots.images(), **track_named}),
                             ("ui.png", ui_named)):
         records.update(sheets.pack(named, out, filename))
     records.update(sheets.pack(build_patterns(), out, "smoothing.png", raw=True))
@@ -230,6 +245,7 @@ def main():
     g1.append({"start": BOUNDARY_FENCES, "sprites": [f"fence.boundary.{i}" for i in range(6)]})
     g1.extend(shop_supports.g1_ranges())
     g1.extend(ride_slots.g1_ranges())   # the carousel's floor, fences, entrance and exit (M22a, D-3217)
+    g1.extend(track_ranges)             # the monorail's track, supports, station and entrance (M22b, D-3224)
 
     # Sprites with no pixels (a surface seen edge-on) have no record: leave those slots null (blank).
     def blank_missing(ranges):
