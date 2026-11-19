@@ -58,7 +58,8 @@ namespace OpenRCT2::Zoo
 
     bool TrackSupportStands(const TrackElement& track, const TileCoordsXY& tile, const EnclosureRegistry* pens)
     {
-        // Only a pen with animals in it is an enclosure (D-102); outside one, every support paints.
-        return IsFootingTile(track, tile) || pens == nullptr || !pens->findByTile(tile).has_value();
+        // Only a pen with animals in it is an enclosure (D-102); outside one, every support paints. The pen checks go
+        // first so a park without pens (every upstream park) never reaches the track metadata.
+        return pens == nullptr || pens->all().empty() || !pens->findByTile(tile).has_value() || IsFootingTile(track, tile);
     }
 } // namespace OpenRCT2::Zoo
