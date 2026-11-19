@@ -37,6 +37,10 @@ GROUP_PITCH = {"slopeFlat": PITCH_FLAT, "slopes12": PITCH_UP12, "slopes25": PITC
 
 # a measured heading may differ from the line through a run's ends by this much (degrees)
 YAW_FRAME_TOLERANCE_DEG = 3.0
+# Path points are whole units, so a run's end-to-end heading is off by up to atan(1 / length): only runs at least
+# 1 / tan(3 degrees) = 19.1 units long can fit within the tolerance. A curve's per-yaw runs are a few units long and
+# do not count; straight pieces run a whole tile (31 units).
+MIN_RUN_UNITS = 20.0
 
 
 class Slot(NamedTuple):
@@ -97,14 +101,14 @@ def _angle_gap_deg(a, b):
 
 def _straight_runs(paths):
     """[(yaw, heading in degrees)] for each flat run of consecutive path points sharing a yaw, from its first point to
-    its last."""
+    its last, when the run is at least MIN_RUN_UNITS long."""
     runs = []
     for path in paths.values():
         run = []
         for point in path + [None]:
             if run and (point is None or point[3] != run[0][3] or point[4] != PITCH_FLAT):
                 (x0, y0), (x1, y1) = run[0][:2], run[-1][:2]
-                if (x0, y0) != (x1, y1):
+                if math.hypot(x1 - x0, y1 - y0) >= MIN_RUN_UNITS:
                     runs.append((run[0][3], math.degrees(math.atan2(y1 - y0, x1 - x0))))
                 run = []
             if point is not None and point[4] == PITCH_FLAT:

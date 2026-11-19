@@ -115,6 +115,23 @@ class YawFrame(unittest.TestCase):
             self.assertEqual(got_sign, sign)
             self.assertAlmostEqual((got_yaw0 - yaw0 + 180) % 360 - 180, 0.0, delta=1.0)
 
+    def test_short_runs_inside_a_curve_do_not_count(self):
+        # a quarter turn's per-yaw runs are a few units long, so their end-to-end heading is off by integer rounding
+        paths = self.straight_paths(180.0, -1)
+        paths["turn/0"] = [[27, 16, 0, 31, 0], [19, 14, 0, 31, 0], [13, 12, 0, 30, 0], [9, 10, 0, 30, 0]]  # 4 degrees off
+        got_yaw0, got_sign = vk.measure_yaw_frame(paths)
+        self.assertEqual(got_sign, -1)
+        self.assertAlmostEqual((got_yaw0 - 180.0 + 180) % 360 - 180, 0.0, delta=1.0)
+
+    def test_the_committed_monorail_truth_fixes_the_frame(self):
+        truth = os.path.join(HERE, "..", "..", "docs", "zoo", "audit", "m22b-monorail-paint-truth.json")
+        with open(truth) as fh:
+            paths = json.load(fh)["paths"]
+        yaw0, sign = vk.measure_yaw_frame(paths)
+        # flat/0 runs from x 31 to x 0 at yaw 0 (heading 180 degrees); flat/1 from y 0 to y 31 at yaw 8 (90 degrees)
+        self.assertEqual(sign, -1)
+        self.assertAlmostEqual((yaw0 - 180.0 + 180) % 360 - 180, 0.0, delta=0.5)
+
     def test_paths_that_do_not_fix_the_frame_are_refused(self):
         with self.assertRaises(ValueError):
             vk.measure_yaw_frame({"flat/0": self.straight_paths(0.0, 1)["flat/0"]})
