@@ -82,7 +82,7 @@ namespace OpenRCT2::Zoo
         auto box = AnimalBoundBox(species.getSpecies(), shadow->z, false);
         box.length.z = kShadowBoundingHeight;
         PaintAddImageAsParent(
-            session, ImageId(shadowImage).WithTransparency(Drawing::FilterPaletteID::paletteDarken1), { 0, 0, shadow->z },
+            session, ImageId(shadowImage).WithTransparency(Drawing::FilterPaletteID::paletteDarken2), { 0, 0, shadow->z },
             { box.offset, box.length });
     }
 

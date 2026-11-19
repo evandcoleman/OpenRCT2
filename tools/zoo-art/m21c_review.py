@@ -39,6 +39,8 @@ MAX_GUEST_Z_STEP = 2
 AVIARY_CEILING_RISE = 12 * 8  # Zoo::kAviaryCeilingRise: 12 land steps
 WEST_DOOR, EAST_DOOR, GAP_TILE = (19, 22), (26, 22), (23, 20)
 BIRDS = ("macaw", "escapee")
+SHADOW_HALF = (5, 2)  # the 11 x 5 px shadow image, about the shadow's screen point
+MIN_SHADOW_PIXELS = 20  # darkened px a flight frame must show under the bird at best: the net hides most frames' shadow
 
 
 def crop(path, cx, cy, box, above):
@@ -151,15 +153,44 @@ def trace_problems(trace):
     return problems
 
 
+def shadow_pixels(tour_dir, trace, shift=(0, 0)):
+    """Most px darkened inside the shadow's window, over the macaw's flying frames, against the frame after it lands.
+
+    A flier's shadow is a flat image at the ground under it, seen through the net; the trace says where it must be, the
+    pixels say whether it was drawn (sorted over the ground, not under it). `shift` moves the window, to probe the check.
+    """
+    frames = [s for s in trace if s["who"] == "macaw" and s["file"] and "screen" in s]
+    landed = [s for s in frames if s["state"] != STATE_FLYING]
+    if not landed:
+        return 0
+    width, _, base = zc.read_png(os.path.join(tour_dir, landed[-1]["file"]))
+    best = 0
+    for s in (f for f in frames if f["state"] == STATE_FLYING and f["z"] > f["ground"]):
+        _, _, rows = zc.read_png(os.path.join(tour_dir, s["file"]))
+        cx = s["screen"][0] + shift[0]
+        cy = s["screen"][1] + s["z"] - s["ground"] + shift[1]
+        dark = sum(
+            1 for y in range(cy - SHADOW_HALF[1], cy + SHADOW_HALF[1] + 1) for x in range(cx - SHADOW_HALF[0], cx + SHADOW_HALF[0] + 1)
+            if 0 <= x < width and sum(rows[y][x * 4:x * 4 + 3]) < sum(base[y][x * 4:x * 4 + 3]))
+        best = max(best, dark)
+    return best
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("tour_dir")
+    ap.add_argument("--probe-shift", type=int, nargs=2, default=(0, 0), metavar=("DX", "DY"),
+                    help="move the shadow window by DX, DY px: the check must then fail (a probe of the check itself)")
     ap.add_argument("--out", default=os.path.join(HERE, "..", "..", "docs", "zoo", "screenshots"))
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.tour_dir, "m21c.json")) as fh:
         run = json.load(fh)
     problems = trace_problems(run["trace"]) + [f"tour: {v}" for v in run["violations"]]
+    dark = shadow_pixels(args.tour_dir, run["trace"], tuple(args.probe_shift))
+    print(f"shadow: {dark} darkened px in the shadow window at best (needs {MIN_SHADOW_PIXELS})")
+    if dark < MIN_SHADOW_PIXELS:
+        problems.append(f"macaw: its shadow is not drawn under it ({dark} darkened px, needs {MIN_SHADOW_PIXELS})")
     stills = sorted((s for s in run["stills"] if s["file"].startswith("aviary-r")), key=lambda s: s["rotation"])
     cells = [crop(os.path.join(args.tour_dir, s["file"]), *s["centre"], STILL_BOX, STILL_BOX[1] // 2)
              for s in stills if "centre" in s]
