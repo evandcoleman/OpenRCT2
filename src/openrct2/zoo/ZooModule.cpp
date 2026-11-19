@@ -18,10 +18,12 @@
 #include "../entity/EntityTypeRegistry.h"
 #include "../entity/StaffTypeRegistry.h"
 #include "../object/ObjectFactory.h"
+#include "../OpenRCT2.h"
 #include "../object/ObjectManager.h"
 #include "../paint/tile_element/Paint.Wall.h"
 #include "../scenario/Scenario.h"
 #include "../scripting/ScriptEntityBindings.h"
+#include "../world/Scenery.h"
 #include "ZooPark.h"
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
@@ -36,6 +38,8 @@
 #include "enclosure/ServiceOnFootings.h"
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
+#include "encounter/EncounterResearch.h"
+#include "encounter/HatchPlacement.h"
 #include "entity/Dung.h"
 #include "object/AnimalObject.h"
 #include "presentation/GateDoor.h"
@@ -348,7 +352,12 @@ namespace OpenRCT2::Zoo
 
     std::optional<ResearchCategory> ZooModule::researchCategory(const GameState_t& gameState, const ResearchItem& item) const
     {
-        if (item.type != Research::EntryType::ride || !RidesHidden(gameState, _speciesLookup))
+        if (!RidesHidden(gameState, _speciesLookup))
+            return std::nullopt;
+        // The encounters group borrows the water bit, which a zoo park does not use for rides (M23, D-3315).
+        if (IsEncountersGroupItem(item))
+            return kCareResearchCategory;
+        if (item.type != Research::EntryType::ride)
             return std::nullopt;
         return ZooResearchCategory(item.baseRideType);
     }
@@ -370,7 +379,11 @@ namespace OpenRCT2::Zoo
 
     StringId ZooModule::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const
     {
-        return RidesHidden(gameState, _speciesLookup) ? ZooResearchCategoryLabel(category) : kStringIdNone;
+        if (!RidesHidden(gameState, _speciesLookup))
+            return kStringIdNone;
+        if (category == kCareResearchCategory)
+            return HasEncountersResearch(gameState) ? STR_ZOO_RESEARCH_CARE : kStringIdNone;
+        return ZooResearchCategoryLabel(category);
     }
 
     // Synced state only (the saved open-art flag and the loaded object's content), so a client and a replay decide as
@@ -425,6 +438,21 @@ namespace OpenRCT2::Zoo
             return IsInPen(view, evidence, attempt.tile) || IsInPen(view, evidence, across) ? STR_ZOO_STALL_OPENS_PEN
                                                                                           : kStringIdNone;
         }
+
+        // Only the encounter hatch is refused (M23, D-3303); every other wall, fences included, is upstream's. The hatch
+        // needs its group researched unless the editor or the research cheat places it, and a footpath on one side of
+        // its edge; the editor lays paths later, so it skips the geometry too.
+        StringId RefuseWall(const GameState_t& gameState, const Sim::BuildAttempt& attempt)
+        {
+            if (!IsEncounterWallObject(attempt.entry))
+                return kStringIdNone;
+            if (isInEditorMode())
+                return kStringIdNone;
+            if (!gameState.cheats.ignoreResearchStatus && !SceneryIsInvented({ SCENERY_TYPE_WALL, attempt.entry }))
+                return STR_ZOO_HATCH_NOT_RESEARCHED;
+            const EnclosureMapView view;
+            return RefuseHatchPlacement(view, { attempt.tile, attempt.direction, attempt.z, attempt.topZ });
+        }
     } // namespace
 
     namespace
@@ -455,6 +483,8 @@ namespace OpenRCT2::Zoo
             return STR_ZOO_TRACK_PIECE_NOT_OPEN;
         if (!IsZooPark(_speciesLookup))
             return kStringIdNone;
+        if (attempt.kind == Sim::BuildAttemptKind::wall)
+            return RefuseWall(gameState, attempt);
         const EnclosureMapView view;
         const auto evidence = PenEvidenceOf(gameState);
         switch (attempt.kind)
@@ -467,6 +497,8 @@ namespace OpenRCT2::Zoo
                 return RefuseBuildInPen(view, evidence, BuildKind::maze, attempt.tile, attempt.z);
             case Sim::BuildAttemptKind::rideEntranceExit:
                 return RefuseBuildInPen(view, evidence, BuildKind::entrance, attempt.tile, attempt.z);
+            case Sim::BuildAttemptKind::wall:
+                return kStringIdNone; // handled above, before the pens are read
             case Sim::BuildAttemptKind::smallScenery:
                 // The water trough is the one service object placed by hand: food is delivered by keepers to a feed
                 // point outside the pens, so it has no placement to refuse (D-2905).

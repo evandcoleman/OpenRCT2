@@ -140,6 +140,26 @@ namespace OpenRCT2::Sim
         return rows;
     }
 
+    std::vector<ResearchCategory> ResearchPriorityRows(const GameState_t& gameState, bool hasModuleResearch)
+    {
+        const bool ridesHidden = RidesHidden(gameState);
+        auto rows = ResearchPriorityRows(ridesHidden, false);
+        // A hidden category the module labels is borrowed for its own items (the zoo's Care & enrichment, D-3315).
+        if (ridesHidden)
+        {
+            for (auto cat = EnumValue(ResearchCategory::transport); cat <= EnumValue(ResearchCategory::sceneryGroup); cat++)
+            {
+                const auto category = static_cast<ResearchCategory>(cat);
+                if (!IsResearchCategoryShown(category, ridesHidden)
+                    && ModuleResearchCategoryLabel(gameState, category) != kStringIdNone)
+                    rows.push_back(category);
+            }
+        }
+        if (hasModuleResearch)
+            rows.push_back(ResearchCategory::module);
+        return rows;
+    }
+
     bool IsRideResearchCategory(ResearchCategory category)
     {
         switch (category)

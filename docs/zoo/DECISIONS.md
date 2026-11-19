@@ -3238,3 +3238,21 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   `zoo.parkseq` were regenerated (`zoo scenarios`, `zoo title`) because their object lists and scenery-group research
   lists now carry the encounters group and hatch (chunks 0x2 and 0x8 only). Nothing else moved: `ZooFormatPin`,
   `kChecksumAtLoad` and the upstream parks are unchanged. Step 13 regenerates them again for schema 11.
+- **D-3327 (2026-11-19): The hatch's placement gate is `BuildAttemptKind::wall`, refused only for the encounter hatch.**
+  `WallPlaceAction::Query` asks `Sim::BuildRefusal` right after the wall object is found (the attempt carries the wall's
+  base z, edge, entry and top). The zoo ignores every wall that lacks the `encounter` tag, so plain fences are never
+  refused and upstream parks are untouched (`ZooUpstreamParity*` pass). Rules for a hatch: the editor places it freely
+  (paths are laid after walls there, so the geometry rules are skipped too, which the step-5 `ZooEncounterKiosk` fixtures
+  rely on); otherwise it needs its group invented (`SceneryIsInvented`) unless `ignoreResearchStatus` is set
+  (`STR_ZOO_HATCH_NOT_RESEARCHED`), a footpath on one side of the edge within a gate's step (`kGateMaxStep`, 16 z) of the
+  hatch's base and no path at all on the other (`STR_ZOO_HATCH_NEEDS_PATH`; the plan said "at its base z", a tolerance
+  keeps sloped ground working), and not an aviary (`STR_ZOO_HATCH_ON_AVIARY`): the detector runs on a view where the
+  hatch stands as a net panel on its edge, from both sides, so a net ring with a gap for the hatch is refused as well as
+  a path inside an aviary. `HatchPlacement.{h,cpp}`; `ScriptedParkBuilder::uninventedSceneryGroup` for tests.
+- **D-3328 (2026-11-19): Care & enrichment reuses the water priority bit; the reuse worked, so no fallback.** While the
+  park hides rides, `ZooModule::researchCategory` files the encounters group's research item under
+  `ResearchCategory::water` (the saved byte is untouched) and `researchCategoryLabel(water)` is "Care & enrichment"
+  whenever the park's research lists hold that group. `Sim::ResearchPriorityRows(gameState, hasModule)` adds any hidden
+  category the module labels as a row after the visible ones and before Animals; the Research window uses it. With
+  rides on, or in an upstream park, nothing changes (water stays "Water rides"; tests cover both).
+  `ZooEncounterResearch` checks the label, the remap, the row and that prioritising the bit researches the group.

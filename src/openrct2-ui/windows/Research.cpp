@@ -573,7 +573,7 @@ namespace OpenRCT2::Ui::Windows
             || std::any_of(
                 gameState.researchItemsInvented.begin(), gameState.researchItemsInvented.end(),
                 [](const ResearchItem& item) { return item.category == ResearchCategory::module; });
-        const auto rows = Sim::ResearchPriorityRows(Sim::RidesHidden(gameState), hasModuleResearch);
+        const auto rows = Sim::ResearchPriorityRows(gameState, hasModuleResearch);
         // Measured from the group's live top, which the title bar pushes down with Enlarged UI.
         auto& group = w->widgets[WIDX_PRIORITIES_GROUP + widgetOffset];
         const auto layout = LayoutResearchPriorities(group.top, rows.size());

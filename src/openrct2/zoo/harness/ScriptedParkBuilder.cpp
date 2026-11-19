@@ -839,10 +839,25 @@ namespace OpenRCT2::Zoo
             const auto* group = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(index);
             if (group == nullptr)
                 continue;
-            ResearchInsertSceneryGroupEntry(index, true);
+            const auto* object = _context.GetObjectManager().GetLoadedObject(ObjectType::sceneryGroup, index);
+            const bool invented = object == nullptr
+                || std::find(_uninventedGroups.begin(), _uninventedGroups.end(), object->GetIdentifier())
+                    == _uninventedGroups.end();
+            ResearchInsertSceneryGroupEntry(index, invented);
             for (const auto& member : group->SceneryEntries)
-                ScenerySetInvented(member);
+            {
+                if (invented)
+                    ScenerySetInvented(member);
+                else
+                    ScenerySetNotInvented(member);
+            }
         }
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::uninventedSceneryGroup(std::string_view groupId)
+    {
+        _uninventedGroups.emplace_back(groupId);
+        return *this;
     }
 
     ScriptedParkResult ScriptedParkBuilder::finish()

@@ -22,6 +22,7 @@
 #include "../../ride/TrackData.h"
 #include "../../ride/TrackDesign.h"
 #include "../../ride/ted/TrackElementDescriptor.h"
+#include "../../sim/RideGate.h"
 #include "../../world/Banner.h"
 #include "../../world/ConstructionClearance.h"
 #include "../../world/Map.h"
@@ -229,6 +230,17 @@ namespace OpenRCT2::GameActions
         {
             LOG_ERROR("Wall Type not found %d", _wallType);
             return Result(Status::invalidParameters, STR_CANT_BUILD_THIS_HERE, STR_UNKNOWN_OBJECT_TYPE);
+        }
+
+        // A sim module may refuse this wall where it would stand (the zoo's encounter hatch, M23, D-3303). The attempt's
+        // base is the wall's own (targetHeight); a module reads only the map and the loaded objects.
+        if (const auto refusal = Sim::BuildRefusal(
+                gameState,
+                { Sim::BuildAttemptKind::wall, TileCoordsXY(_loc), targetHeight, kRideTypeNull, _wallType, {}, 0, _edge,
+                  targetHeight + wallEntry->height * kCoordsZStep });
+            refusal != kStringIdNone)
+        {
+            return Result(Status::disallowed, STR_CANT_BUILD_THIS_HERE, refusal);
         }
 
         if (wallEntry->scrolling_mode != kScrollingModeNone)

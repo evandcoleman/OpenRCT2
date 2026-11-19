@@ -76,6 +76,7 @@ namespace OpenRCT2::Sim
     // The research window's priority checkboxes, in order (D-2803): the shown categories, then the module's Animals
     // row when the park researches module items.
     [[nodiscard]] std::vector<ResearchCategory> ResearchPriorityRows(bool ridesHidden, bool hasModuleResearch);
+    [[nodiscard]] std::vector<ResearchCategory> ResearchPriorityRows(const GameState_t& gameState, bool hasModuleResearch);
 
     // UI gates (D-1803). Each takes whether rides are hidden; with false it returns upstream's answer.
 

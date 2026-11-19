@@ -25,6 +25,7 @@
 
 #include "../ZooState.h"
 #include "../encounter/EncounterKiosk.h"
+#include "../encounter/HatchPlacement.h"
 #include "../object/AnimalObject.h"
 #include "TrackClearance.h"
 #include "../rides/Footings.h"
@@ -38,19 +39,6 @@ namespace OpenRCT2::Zoo
     {
         constexpr int32_t kLandStep = 2 * kCoordsZStep; // one land height step in world z
     }
-
-    namespace
-    {
-        // The wall's object carries the "encounter" tag (M23, D-3302). Only read for walls that already count as barriers.
-        bool IsEncounterHatch(const WallElement& wall)
-        {
-            auto* context = GetContext();
-            if (context == nullptr)
-                return false;
-            const auto* object = context->GetObjectManager().GetLoadedObject(ObjectType::walls, wall.getEntryIndex());
-            return object != nullptr && object->HasTag(kEncounterTag);
-        }
-    } // namespace
 
     uint8_t WallBarrierStrength(const WallElement& wall)
     {
@@ -208,7 +196,7 @@ namespace OpenRCT2::Zoo
             const bool isDoor = entry != nullptr && entry->flags.has(WallSceneryFlag::isDoor);
             const auto barrierClass = entry != nullptr ? entry->zooBarrier : BarrierClass::fence;
             result.push_back({ wall->getDirection(), wall->getBaseZ(), wall->getClearanceZ(), strength, isDoor, barrierClass,
-                               IsEncounterHatch(*wall) });
+                               IsEncounterWallObject(wall->getEntryIndex()) });
         }
         return result;
     }

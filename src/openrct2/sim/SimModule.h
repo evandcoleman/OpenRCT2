@@ -82,6 +82,7 @@ namespace OpenRCT2::Sim
         rideEntranceExit, // a ride entrance or exit
         smallScenery,     // small scenery of object `entry`
         pathSideWallCut,  // a piece's path side would remove the walls on `tile` that face `direction`, between z and topZ
+        wall,             // a wall of object `entry` on `direction` of `tile`, its base at `z`, its top at `topZ` (M23, D-3303)
     };
 
     struct BuildAttempt
@@ -90,11 +91,11 @@ namespace OpenRCT2::Sim
         TileCoordsXY tile;
         int32_t z{};
         ride_type_t rideType{ kRideTypeNull };           // the ride being built, for the ride kinds
-        ObjectEntryIndex entry{ kObjectEntryIndexNull }; // the scenery object, for smallScenery
+        ObjectEntryIndex entry{ kObjectEntryIndexNull }; // the scenery object, for smallScenery and wall
         TrackElemType trackType{};                        // the piece and the block of it on `tile`, for trackPiece
         uint8_t sequence{};
-        Direction direction{};                            // the edge of `tile`, for pathSideWallCut
-        int32_t topZ{};                                   // the top of the piece, for pathSideWallCut
+        Direction direction{};                            // the edge of `tile`, for pathSideWallCut and wall
+        int32_t topZ{};                                   // the top of the piece, for pathSideWallCut and wall
     };
 
     // Base for any per-game state a module keeps in GameState_t::modules.

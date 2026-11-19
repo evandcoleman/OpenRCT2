@@ -1934,6 +1934,11 @@ enum : StringId
     STR_ZOO_OBJECTIVE_SPECIES_AVIARY_BY = 7705,
     STR_ZOO_ANIMAL_STATE_FLYING = 7706,
     STR_ZOO_TRACK_PIECE_NOT_OPEN = 7707,
+    STR_ZOO_HATCH_NOT_RESEARCHED = 7708,
+    STR_ZOO_HATCH_NEEDS_PATH = 7709,
+    STR_ZOO_HATCH_ON_AVIARY = 7710,
+    STR_ZOO_RESEARCH_CARE = 7711,
+    STR_ZOO_RESEARCH_CARE_TIP = 7712,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

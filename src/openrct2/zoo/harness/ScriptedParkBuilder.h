@@ -203,6 +203,9 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& loadObject(std::string_view objectId);
         // The park's ridesEnabled flag (D-1802), written directly: M8 has no action or window that sets it.
         ScriptedParkBuilder& ridesEnabled(bool enabled);
+        // Leaves the scenery group `groupId` uninvented when the park is finished (M23, D-3315): on the uninvented
+        // research list, its members not invented. Every other loaded group is invented, as before.
+        ScriptedParkBuilder& uninventedSceneryGroup(std::string_view groupId);
         ScriptedParkResult finish();
 
     private:
@@ -221,5 +224,6 @@ namespace OpenRCT2::Zoo
         bool _finished{};
         std::vector<RideId> _rides;
         std::vector<EntityId> _riders;
+        std::vector<std::string> _uninventedGroups;
     };
 } // namespace OpenRCT2::Zoo
