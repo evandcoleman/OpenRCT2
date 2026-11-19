@@ -14,10 +14,12 @@
 //   3. the ride rates above its twin over an empty fenced field;
 //   4. riders gain happiness while the train is over the pen;
 //   5. no zebra teleports.
+// D-3207: the monorail is zoo.ride.monorail in RCT2 mode and in open mode (ZOO_NO_RCT2); the checks run in both.
 // ZOO_MOTION_TRACE_DIR keeps the zebra traces and the train's (m18-ride-through-*.csv). M19 runs the same checks for
 // the suspended monorail and the chairlift, whose cars hang below their track (m19-<ride>-*.csv).
 
 #include "AnimalTrackInvariant.h"
+#include "ScopedOpenMode.h"
 #include "ZooRideFixture.h"
 #include "ZooTestFixture.h"
 
@@ -27,6 +29,7 @@
 #include <openrct2/entity/Guest.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
+#include <openrct2/opendata/OpenDataRuntime.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/Vehicle.h>
 #include <openrct2/zoo/ZooState.h>
@@ -36,11 +39,13 @@
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/rides/ZooRideSet.h>
 
 #include <cstdlib>
 #include <fstream>
 #include <limits>
 #include <map>
+#include <optional>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -48,7 +53,6 @@ using namespace OpenRCT2::ZooTest;
 
 namespace
 {
-    constexpr std::string_view kMonorail = "rct2.ride.mono1";
     constexpr uint32_t kRiders = 6;
     constexpr uint32_t kTicks = 4800;
     // The chairlift is rated once a train has run its stations, which takes longer than a circuit.
@@ -152,8 +156,10 @@ protected:
     void SetUp() override
     {
         ZooTestFixture::SetUp();
-        if (context->GetObjectRepository().FindObject(kMonorail) == nullptr)
-            GTEST_SKIP() << "OpenRCT2's objects package (rct2.ride.*) is not installed in build/data/object";
+        // The exhibit's monorail is the zoo's own (D-3207): it needs only the zoo objects. The suspended monorail and the
+        // chairlift are RCT2's, and skip when the package is not installed.
+        if (context->GetObjectRepository().FindObject(RideObjectOf(RideThroughRide::monorail)) == nullptr)
+            GTEST_SKIP() << "the zoo objects are not installed (ninja -C build install)";
         seed();
     }
 
@@ -222,6 +228,15 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
         grassProbe.observe(gameState());
     }
     const auto result = build(RideThroughPen::zebrasUnderTrack, ride);
+    if (ride == RideThroughRide::monorail)
+    {
+        // D-3207: the zoo's own object in both modes; in open mode its images are its own (the gate's rule).
+        const auto* object = context->GetObjectManager().GetLoadedObject(ObjectType::ride, GetRide(result.rides.front())->subtype);
+        ASSERT_NE(object, nullptr);
+        EXPECT_EQ(object->GetIdentifier(), "zoo.ride.monorail");
+        if (OpenData::IsNoRCT2Mode())
+            EXPECT_TRUE(HasOpenArt(*object)) << "open mode builds the monorail with its own art";
+    }
     tick(1);
     const auto& pens = GetZooState(gameState()).enclosures;
     ASSERT_EQ(pens.all().size(), 1u);
@@ -322,10 +337,25 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
     EXPECT_EQ(teleports, "") << "5. no zebra teleports";
 }
 
-TEST_F(ZooRideThrough, MonorailOverZebras)
+// D-3207: the monorail is the same zoo object in RCT2 mode and in open mode (ZOO_NO_RCT2), and all five checks hold in
+// both.
+class ZooRideThroughModes
+    : public ZooRideThrough
+    , public testing::WithParamInterface<bool>
 {
-    checkRideOverZebras(RideThroughRide::monorail, "m18-ride-through");
+};
+
+TEST_P(ZooRideThroughModes, MonorailOverZebras)
+{
+    std::optional<ScopedOpenMode> openMode;
+    if (GetParam())
+        openMode.emplace();
+    checkRideOverZebras(RideThroughRide::monorail, GetParam() ? "m22b-ride-through-open" : "m18-ride-through");
 }
+
+INSTANTIATE_TEST_SUITE_P(
+    Modes, ZooRideThroughModes, testing::Bool(),
+    [](const testing::TestParamInfo<bool>& info) { return info.param ? "OpenMode" : "Rct2Mode"; });
 
 // M19: the same checks for the hanging rides (D-2906).
 TEST_F(ZooRideThrough, SuspendedMonorailOverZebras)

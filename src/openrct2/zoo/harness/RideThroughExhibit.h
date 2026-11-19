@@ -92,6 +92,7 @@ namespace OpenRCT2::Zoo
         chairlift,
     };
 
+    // The monorail is the zoo's own object in both modes (D-3207); the hanging rides are RCT2's (no open art before M24).
     constexpr std::string_view RideObjectOf(RideThroughRide ride)
     {
         switch (ride)
@@ -103,7 +104,7 @@ namespace OpenRCT2::Zoo
             case RideThroughRide::monorail:
                 break;
         }
-        return "rct2.ride.mono1";
+        return "zoo.ride.monorail";
     }
 
     // The suspended monorail's loop is the monorail's with a steeper climb: its car hangs 10 below the track, so the high
