@@ -100,6 +100,14 @@ namespace OpenRCT2::Zoo
         int32_t animalClearance = kAnimalClearance, uint8_t minStrength = kMinAnimalBarrierStrength);
 
     /**
+     * The barrier walls on the edge between `from` and its neighbour in `direction`, from either tile's side, standing in
+     * the same ground band and at least as strong as `minStrength` as IsEdgeBlocked counts. `from`'s side comes first.
+     */
+    [[nodiscard]] std::vector<BarrierWall> BarriersOnEdge(
+        const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction,
+        int32_t animalClearance = kAnimalClearance, uint8_t minStrength = kMinAnimalBarrierStrength);
+
+    /**
      * Flood-fills from `seed` across unblocked edges. The region is enclosed only if
      * the fill stays on park land, never reaches the map edge, holds no path, track or
      * entrance, and has at most maxTiles tiles. Pure: depends only on the view.

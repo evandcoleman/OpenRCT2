@@ -13,6 +13,7 @@
 #include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
 #include "../care/WaterSupply.h"
+#include "../encounter/EncounterKiosk.h"
 #include "../enclosure/ExhibitKind.h"
 
 #include <cstdint>
@@ -89,6 +90,7 @@ namespace OpenRCT2::Zoo
         std::vector<Perch> perches; // M21: enclosure tile order
         std::vector<DrinkPoint> drinkPoints; // enclosure tile order, water tiles before scenery on a tile; no dry troughs
         std::vector<TroughLevel> troughLevels; // every trough in the pen, enclosure tile order, level as scanned
+        std::vector<EncounterKiosk> kiosks;    // M23: the encounter hatches on its fence, sorted by key; derived, never saved
 
         [[nodiscard]] bool hasWater() const
         {
@@ -102,6 +104,12 @@ namespace OpenRCT2::Zoo
 
     // Looks the tag up in the context's object manager.
     bool LoadedSceneryHasTag(ObjectEntryIndex entryIndex, std::string_view tag);
+
+    /**
+     * Where an animal stands to face the edge of `penTile` towards `towardEdge`: a quarter tile in from the tile's centre
+     * on that side (the drink-point rule). The serving animal at an encounter hatch stands here too (M23, D-3303).
+     */
+    [[nodiscard]] CoordsXY EdgeStandingSpot(const TileCoordsXY& penTile, Direction towardEdge);
 
     /**
      * Where an animal drinks from (and a keeper refills, M11) the trough on `trough` at `baseZ`: the first neighbour,

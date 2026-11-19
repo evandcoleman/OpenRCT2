@@ -28,6 +28,7 @@ namespace OpenRCT2::Zoo
         uint8_t strength{ 1 };
         bool isDoor{}; // a gate: keepers may pass it (D-1407)
         BarrierClass barrierClass{ BarrierClass::fence };
+        bool isEncounterKiosk{}; // M23 (D-3302): the wall object carries the "encounter" tag, an encounter hatch
     };
 
     // What occupies a tile, as far as enclosure detection cares.

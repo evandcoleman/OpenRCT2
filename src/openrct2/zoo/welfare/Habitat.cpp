@@ -51,6 +51,11 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    CoordsXY EdgeStandingSpot(const TileCoordsXY& penTile, Direction towardEdge)
+    {
+        return penTile.toCoordsXY().toTileCentre() + CoordsDirectionDelta[towardEdge] / kDrinkSpotInset;
+    }
+
     DrinkPoint TroughDrinkPoint(
         const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough, int32_t baseZ)
     {
@@ -60,8 +65,7 @@ namespace OpenRCT2::Zoo
             if (!InEnclosure(enclosure, neighbour) || IsEdgeBlocked(map, trough, d))
                 continue;
             const auto towardTrough = DirectionReverse(d);
-            const auto spot = neighbour.toCoordsXY().toTileCentre() + CoordsDirectionDelta[towardTrough] / kDrinkSpotInset;
-            return { trough, spot, towardTrough, true, baseZ };
+            return { trough, EdgeStandingSpot(neighbour, towardTrough), towardTrough, true, baseZ };
         }
         // Walled in on all sides: drink standing at the trough.
         return { trough, trough.toCoordsXY().toTileCentre(), 0, true, baseZ };
@@ -80,6 +84,7 @@ namespace OpenRCT2::Zoo
         EnclosureHabitat habitat;
         habitat.id = enclosure.id;
         habitat.kind = enclosure.kind;
+        habitat.kiosks = FindKiosks(enclosure, map);
         habitat.tiles = static_cast<uint16_t>(std::min<size_t>(enclosure.tiles.size(), std::numeric_limits<uint16_t>::max()));
         for (const auto& tile : enclosure.tiles)
         {

@@ -52,6 +52,9 @@ namespace OpenRCT2::Zoo
     // An animal under this welfare is not put in front of guests.
     constexpr uint8_t kServerMinWelfare = 96;
 
+    // Housed, healthy, not in care, on its feet and at or above kServerMinWelfare (D-3311).
+    [[nodiscard]] bool IsEligibleServer(const ServerCandidate& animal);
+
     // The animal that serves the next session (D-3311): among the eligible, the one used least today, then the
     // lowest id. Returns its id, or nothing when no animal is eligible.
     [[nodiscard]] std::optional<uint32_t> PickServer(std::span<const ServerCandidate> animals);

@@ -775,6 +775,7 @@
     <ClInclude Include="zoo\enclosure\TrackClearance.h" />
     <ClInclude Include="zoo\enclosure\ServiceOnFootings.h" />
     <ClInclude Include="zoo\enclosure\PenBuildCheck.h" />
+    <ClInclude Include="zoo\encounter\EncounterKiosk.h" />
     <ClInclude Include="zoo\encounter\EncounterRules.h" />
     <ClInclude Include="zoo\encounter\EncounterSpec.h" />
     <ClInclude Include="zoo\entity\Animal.h" />
@@ -1453,6 +1454,7 @@
     <ClCompile Include="zoo\enclosure\PlacementCheck.cpp" />
     <ClCompile Include="zoo\enclosure\TrackClearance.cpp" />
     <ClCompile Include="zoo\enclosure\ServiceOnFootings.cpp" />
+    <ClCompile Include="zoo\encounter\EncounterKiosk.cpp" />
     <ClCompile Include="zoo\encounter\EncounterRules.cpp" />
     <ClCompile Include="zoo\enclosure\PenBuildCheck.cpp" />
     <ClCompile Include="zoo\entity\Animal.cpp" />

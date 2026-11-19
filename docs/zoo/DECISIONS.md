@@ -3215,3 +3215,26 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   price and `satisfaction x 3` at least the price (a guest's happiness is the satisfaction, 0-255). `PickServer`
   takes `ServerCandidate`s that the caller fills from the animal (housed, no condition, not in care, not flying, not
   swimming, welfare at least 96) and returns the id of the least-used, then lowest-id, eligible animal.
+- **D-3324 (2026-11-19): The hatch is a tagged placeholder wall, and the kiosk key is the pen side.**
+  `zoo.wall.encounter_kiosk` (`tools/zoo-art/make_m23_placeholders.py`, as D-3107 did: a tinted `fence_steel` donor with
+  a magenta corner mark, `"placeholderArt": true`, not in `ASSET_IDS`/assets.txt, so the art guards ignore it until M23b)
+  is `zooBarrier: fence`, `barrierStrength` 3, not a door, root tag `encounter`. The group
+  `zoo.scenery_group.encounters` (priority 5, one member) comes from `make_scenery_groups.py`; both objects are in
+  `MinimalPark`'s list, so every builder park loads and invents them and the m1 golden holds. The map view reads the tag
+  into `BarrierWall::isEncounterKiosk` (loaded wall object's `HasTag`). `EncounterKiosk::key` is `(pen tile, wall base z,
+  the pen tile's edge towards the path)`, not the wall's own tile, so one hatch has one key whichever tile it is attached
+  to; `ViewEdge`s are unique per path-tile edge, so a pen tile edge never yields two kiosks. Alternative: key on the wall's
+  own tile and dedupe both sides (the key would change if the wall were re-placed on the other tile).
+- **D-3325 (2026-11-19): Detection reuses the detector's ground band, and the spot is the trough rule.**
+  `BarriersOnEdge` (EnclosureDetector) returns the walls `IsEdgeBlocked` counts on an edge, so a hatch must stand where a
+  fence would hold animals. A door-class hatch and a hatch on an edge with no footpath are plain fences. `EdgeStandingSpot`
+  (Habitat) is the old trough drink-point offset (`CoordsDirectionDelta / 4` from the tile centre) and `TroughDrinkPoint`
+  now calls it. `IsEligibleServer` is exported from EncounterRules so the kiosk's open test and `PickServer` share one
+  definition. Open means `LeadingOffer` finds an eligible animal of a species with an encounter block; the lead is the
+  species with most eligible animals, then the lowest species index (`PenOffer(EnclosureId)` reads the live animals; it is
+  not cached, so it never goes stale and is not state). An aviary hatch is not special-cased here: placement refuses it
+  in step 6.
+- **D-3326 (2026-11-19): Committed parks and the title sequence re-pinned for the new objects.** The five starter parks and
+  `zoo.parkseq` were regenerated (`zoo scenarios`, `zoo title`) because their object lists and scenery-group research
+  lists now carry the encounters group and hatch (chunks 0x2 and 0x8 only). Nothing else moved: `ZooFormatPin`,
+  `kChecksumAtLoad` and the upstream parks are unchanged. Step 13 regenerates them again for schema 11.

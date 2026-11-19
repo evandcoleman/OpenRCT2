@@ -203,6 +203,25 @@ namespace OpenRCT2::Zoo
         return view.isValid(to) && AnyWallOnEdge(view.barriers(to), DirectionReverse(direction), band.low, band.high, minStrength);
     }
 
+    std::vector<BarrierWall> BarriersOnEdge(
+        const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction, int32_t animalClearance,
+        uint8_t minStrength)
+    {
+        const auto to = Neighbour(from, direction);
+        const auto band = BandOf(view, from, direction, animalClearance);
+        const auto required = std::max(minStrength, kMinAnimalBarrierStrength);
+        std::vector<BarrierWall> found;
+        const auto gather = [&](const TileCoordsXY& tile, Direction edge) {
+            for (const auto& wall : view.barriers(tile))
+                if (wall.strength >= required && WallOverlapsBand(wall, edge, band.low, band.high))
+                    found.push_back(wall);
+        };
+        gather(from, direction);
+        if (view.isValid(to))
+            gather(to, DirectionReverse(direction));
+        return found;
+    }
+
     // A region closed under unblocked edges would have to hold every tile a straight line from the seed walks across
     // before its first blocked edge, so a line that reaches a tile the detector rejects (the map edge, unowned land,
     // a path, ...) proves the flood would end in a rejection too. Four lines cost a fraction of the flood.

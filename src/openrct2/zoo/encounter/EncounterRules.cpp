@@ -15,18 +15,18 @@ namespace OpenRCT2::Zoo
 {
     namespace
     {
-        [[nodiscard]] bool IsEligible(const ServerCandidate& animal)
-        {
-            return animal.isHoused && !animal.hasCondition && !animal.isInCare && !animal.isFlying && !animal.isSwimming
-                && animal.welfare >= kServerMinWelfare;
-        }
-
         // Fewer sessions today first, then the lower id.
         [[nodiscard]] bool ServesBefore(const ServerCandidate& a, const ServerCandidate& b)
         {
             return a.encountersToday != b.encountersToday ? a.encountersToday < b.encountersToday : a.id < b.id;
         }
     } // namespace
+
+    bool IsEligibleServer(const ServerCandidate& animal)
+    {
+        return animal.isHoused && !animal.hasCondition && !animal.isInCare && !animal.isFlying && !animal.isSwimming
+            && animal.welfare >= kServerMinWelfare;
+    }
 
     bool IsWilling(const GuestOffer& guest, money64 price)
     {
@@ -39,7 +39,7 @@ namespace OpenRCT2::Zoo
         const ServerCandidate* best = nullptr;
         for (const auto& animal : animals)
         {
-            if (IsEligible(animal) && (best == nullptr || ServesBefore(animal, *best)))
+            if (IsEligibleServer(animal) && (best == nullptr || ServesBefore(animal, *best)))
                 best = &animal;
         }
         return best == nullptr ? std::nullopt : std::optional<uint32_t>(best->id);
