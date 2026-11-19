@@ -44,8 +44,8 @@ namespace OpenRCT2::Zoo
               "gate takings allow and house 18 animals by the end of October, Year 2.";
         constexpr std::string_view kHarebellHeightsName = "Harebell Heights";
         constexpr std::string_view kHarebellHeightsDetails
-            = "Capybaras and meerkats live on the hill. Fund research to bring in zebras and giant tortoises, and house "
-              "five species by the end of October, Year 2.";
+            = "Capybaras and meerkats live on the hill. Fund research to bring in zebras and scarlet macaws, and house "
+              "five species, one of them in an aviary, by the end of October, Year 2.";
         constexpr std::string_view kSlatefallQuarryName = "Slatefall Quarry";
         constexpr std::string_view kSlatefallQuarryDetails
             = "An old quarry zoo, deep in debt, whose pens were laid on the wrong ground and are short of logs. Put them "
@@ -68,6 +68,11 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kFlamingo = "zoo.animal.flamingo";
         constexpr std::string_view kZebra = "zoo.animal.zebra";
         constexpr std::string_view kTortoise = "zoo.animal.giant_tortoise";
+        constexpr std::string_view kMacaw = "zoo.animal.scarlet_macaw";
+        constexpr std::string_view kNetWallObject = "zoo.wall.net";
+        constexpr std::string_view kNetDoorObject = "zoo.wall.net_door";
+        constexpr std::string_view kPerchPostObject = "zoo.scenery_small.perch_post";
+        constexpr std::string_view kPerchBranchObject = "zoo.scenery_small.perch_branch";
 
         // ---- The shared spine park: the M6 layout, with six 4x6 pen slots off the spine (M12, D-2206). ----
         constexpr int32_t kMapSize = 32;
@@ -104,17 +109,41 @@ namespace OpenRCT2::Zoo
                 return { species, animals, 1, 1, 6, 0, {} };
             if (species == kTortoise)
                 return { species, animals, 1, 1, 8, 0, {} };
+            if (species == kMacaw)
+                return { species, animals, 1, 0, 0, 0, {} };
             return { species, animals, 1, 1, 10, 1, {} }; // capybara
         }
 
         std::string_view FenceFor(std::string_view species)
         {
+            if (species == kMacaw)
+                return kNetWallObject;
             return species == kZebra || species == kTortoise ? kSteelFenceObject : kWoodFenceObject;
+        }
+
+        // An aviary (M21, D-3112): the pen netted on every side, a net door on the spine, a trough, and two perches
+        // for the birds, a tall post and a low branch.
+        void Aviary(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
+        {
+            const auto& min = kPenSlots[slot];
+            const auto pen = LayOutPen(
+                min, kPenSide, kPenDepth, spec, SpineGate(min, kPenDepth, kSpineY));
+            const bool isNorth = min.y < kSpineY;
+            const auto gate = SpineGate(min, kPenDepth, kSpineY);
+            const Direction towardsSpine = isNorth ? 1 : 3;
+            builder.fenceRect(pen.min, pen.max, kNetWallObject);
+            PlaceHabitat(builder, pen, spec.surface);
+            PlaceAnimals(builder, pen, 0, spec.animals, spec.species);
+            builder.removeFence(gate, towardsSpine).fence(gate, towardsSpine, kNetDoorObject);
+            builder.scenery({ min.x + 1, min.y + 2 }, kPerchPostObject).scenery({ min.x + 2, min.y + 4 }, kPerchBranchObject);
         }
 
         void Pen(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
         {
-            BuildSpinePen(builder, kPenSlots[slot], kPenSide, kSpineY, spec, FenceFor(spec.species), kPenDepth);
+            if (spec.species == kMacaw)
+                Aviary(builder, slot, spec);
+            else
+                BuildSpinePen(builder, kPenSlots[slot], kPenSide, kSpineY, spec, FenceFor(spec.species), kPenDepth);
         }
 
         PenLayout SlotLayout(size_t slot, const PenSpec& spec)
@@ -204,7 +233,7 @@ namespace OpenRCT2::Zoo
         // Five species: three to buy now, two to research on a small budget, and a pen for each to pay for.
         constexpr uint32_t kS2Species = 5;
         constexpr std::array kS2Invented{ kCapybara, kMeerkat, kFlamingo };
-        constexpr std::array kS2Uninvented{ kZebra, kTortoise };
+        constexpr std::array kS2Uninvented{ kZebra, kMacaw };
 
         void BuildHarebellHeights(ScriptedParkBuilder& builder)
         {
@@ -220,13 +249,13 @@ namespace OpenRCT2::Zoo
                 Step("fund research", [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_MAXIMUM); }),
                 // M18 (D-2811): with both species found only the services are left, which this player has no use for: stop.
                 StepWhen(
-                    "stop research", [](const GameState_t& gs) { return Researched(gs, kZebra) && Researched(gs, kTortoise); },
+                    "stop research", [](const GameState_t& gs) { return Researched(gs, kZebra) && Researched(gs, kMacaw); },
                     [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_NONE); }),
                 BuildPenWhenAffordable("build a flamingo pen", 2, kFlamingo, kPair),
                 BuildPenWhenAffordable(
                     "build a zebra pen", 3, kZebra, kPair, [](const GameState_t& gs) { return Researched(gs, kZebra); }),
                 BuildPenWhenAffordable(
-                    "build a tortoise pen", 4, kTortoise, kPair, [](const GameState_t& gs) { return Researched(gs, kTortoise); }),
+                    "build an aviary", 4, kMacaw, kPair, [](const GameState_t& gs) { return Researched(gs, kMacaw); }),
             };
         }
 
@@ -520,7 +549,7 @@ namespace OpenRCT2::Zoo
                              DuckweedCommonPlayer, false, 2.75_GBP, {}, kStartingServices,
                              kServicedResearchable },
             StarterScenario{ "harebell-heights", kHarebellHeightsName, kHarebellHeightsDetails,
-                             Scenario::Category::challenging, ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 2, kS2Species, 0 },
+                             Scenario::Category::challenging, ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 2, kS2Species, 0, ExhibitKind::aviary },
                              1500.00_GBP, 5000.00_GBP, 5000.00_GBP, kS2Invented, kS2Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildHarebellHeights, HarebellHeightsPlayer, false, 5.00_GBP, {}, kStartingServices,
                              kServicedResearchable },

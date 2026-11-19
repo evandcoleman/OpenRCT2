@@ -32,6 +32,8 @@ namespace OpenRCT2::Zoo
     constexpr std::string_view kFoliageTag = "foliage";
     // M21: scenery that gives shade without being foliage (a shade rock); foliage gives shade too.
     constexpr std::string_view kShadeTag = "shade";
+    // A bird perches on small scenery tagged "perch": its top (clearance) is where the bird stands (M21, D-3109).
+    constexpr std::string_view kPerchTag = "perch";
     // M21 (D-3106): water this deep (two land steps, world z) is a swimming pool, not a wading pond. The M17 pond is one
     // step, so the flamingo's pond is shallow and its scoring does not change.
     constexpr int32_t kDeepWaterDepthZ = 4 * kCoordsZStep;
@@ -57,6 +59,14 @@ namespace OpenRCT2::Zoo
         bool operator==(const SurfaceTileCount&) const = default;
     };
 
+    struct Perch
+    {
+        TileCoordsXY tile;
+        int32_t z{}; // world z of the top of the perch
+
+        bool operator==(const Perch&) const = default;
+    };
+
     /**
      * What an enclosure offers its animals, read from the map: water (flooded tiles or scenery
      * tagged "water"), enrichment (scenery tagged "enrichment"), and since M5 its terrain and
@@ -76,6 +86,7 @@ namespace OpenRCT2::Zoo
         uint16_t troughs{};      // troughs holding water (M11: an empty one gives no water, D-2105)
         uint16_t emptyTroughs{}; // troughs that have run dry
         uint16_t enrichmentItems{};
+        std::vector<Perch> perches; // M21: enclosure tile order
         std::vector<DrinkPoint> drinkPoints; // enclosure tile order, water tiles before scenery on a tile; no dry troughs
         std::vector<TroughLevel> troughLevels; // every trough in the pen, enclosure tile order, level as scanned
 

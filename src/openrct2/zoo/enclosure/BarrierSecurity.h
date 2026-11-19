@@ -26,4 +26,13 @@ namespace OpenRCT2::Zoo
     [[nodiscard]] std::vector<EnclosureId> UnhouseWhereBarriersAreTooWeak(
         const IEnclosureMapView& view, const EnclosureRegistry& enclosures, std::span<const EnclosureId> assignment,
         std::span<const uint8_t> strengths, const DetectorOptions& options = {});
+
+    /**
+     * A bird is kept only by an aviary (M21, D-3109): its whole boundary is net. An enclosure of any other kind (a net
+     * panel swapped for a fence, a glass pane in the ring) no longer holds a flier, so its assignment becomes null and it
+     * escapes. A net panel taken away opens the region altogether, which the detector already reports as not enclosed.
+     * isFlier[i] is non-zero when the animal assigned assignment[i] flies.
+     */
+    [[nodiscard]] std::vector<EnclosureId> UnhouseFliersOutsideAviaries(
+        const EnclosureRegistry& enclosures, std::span<const EnclosureId> assignment, std::span<const uint8_t> isFlier);
 } // namespace OpenRCT2::Zoo

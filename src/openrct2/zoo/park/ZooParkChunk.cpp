@@ -353,6 +353,82 @@ namespace OpenRCT2::Zoo
             }
         }
 
+        struct AnimalFlightRecord
+        {
+            EntityId animal;
+            int32_t fromX{}, fromY{}, fromZ{};
+            int32_t toX{}, toY{}, toZ{};
+            int32_t ceiling{};
+            uint16_t step{};
+            uint16_t steps{};
+            int16_t arc{};
+            uint8_t purpose{};
+        };
+
+        // Schema 10 (D-3109): the flight segment of every bird in the air, in entity list (id) order. Only flying animals
+        // have a record, so a park without birds adds a count of zero.
+        std::vector<AnimalFlightRecord> ReadWriteAnimalFlight(OrcaStream::ChunkStream& cs, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaFlight)
+                return {};
+            std::vector<AnimalFlightRecord> records;
+            if (cs.getMode() != OrcaStream::Mode::reading)
+            {
+                for (const auto* animal : EntityList<Animal>())
+                {
+                    if (animal->state != AnimalState::flying)
+                        continue;
+                    records.push_back(
+                        { animal->id, animal->flightFrom.x, animal->flightFrom.y, animal->flightFrom.z, animal->flightTo.x,
+                          animal->flightTo.y, animal->flightTo.z, animal->flightCeiling, animal->flightStep,
+                          animal->flightSteps, animal->flightArc, static_cast<uint8_t>(animal->flightPurpose) });
+                }
+            }
+            cs.readWriteVector(records, [&cs](AnimalFlightRecord& r) {
+                cs.readWrite(r.animal);
+                cs.readWrite(r.fromX);
+                cs.readWrite(r.fromY);
+                cs.readWrite(r.fromZ);
+                cs.readWrite(r.toX);
+                cs.readWrite(r.toY);
+                cs.readWrite(r.toZ);
+                cs.readWrite(r.ceiling);
+                cs.readWrite(r.step);
+                cs.readWrite(r.steps);
+                cs.readWrite(r.arc);
+                cs.readWrite(r.purpose);
+            });
+            return records;
+        }
+
+        // Untrusted like the motion records. A record that does not describe a followable segment is dropped: the bird
+        // then stands where it is (Animal::updateFlying).
+        void ApplyAnimalFlight(GameState_t& gameState, const std::vector<AnimalFlightRecord>& records)
+        {
+            if (records.size() > kMaxAnimalsInPark)
+                throw std::runtime_error("Park file has corrupt zoo data: more flight records than animals allowed");
+            for (size_t i = 1; i < records.size(); i++)
+            {
+                if (!(records[i - 1].animal < records[i].animal))
+                    throw std::runtime_error("Park file has corrupt zoo data: flight records are not sorted by animal");
+            }
+            for (const auto& record : records)
+            {
+                auto* animal = gameState.entities.getEntity<Animal>(record.animal);
+                if (animal == nullptr || animal->state != AnimalState::flying)
+                    continue;
+                animal->flightFrom = { record.fromX, record.fromY, record.fromZ };
+                animal->flightTo = { record.toX, record.toY, record.toZ };
+                animal->flightCeiling = record.ceiling;
+                animal->flightStep = record.step;
+                animal->flightSteps = record.steps;
+                animal->flightArc = record.arc;
+                animal->flightPurpose = static_cast<AnimalState>(record.purpose);
+                if (!animal->hasValidFlight())
+                    animal->clearFlight();
+            }
+        }
+
         std::vector<TroughLevel> ReadWriteTroughLevels(
             OrcaStream::ChunkStream& cs, const std::vector<TroughLevel>& levels, uint32_t schemaVersion)
         {
@@ -568,6 +644,7 @@ namespace OpenRCT2::Zoo
             auto troughs = ReadWriteTroughLevels(cs, state.troughLevels, schemaVersion);
             const auto careTotals = ReadWriteCareTotals(cs, state.careTotals, schemaVersion);
             const auto motion = ReadWriteAnimalMotion(cs, schemaVersion);
+            const auto flight = ReadWriteAnimalFlight(cs, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -586,6 +663,7 @@ namespace OpenRCT2::Zoo
             ApplyLifecycle(gameState, lifecycle);
             ApplyAnimalCare(gameState, care, schemaVersion);
             ApplyAnimalMotion(gameState, motion);
+            ApplyAnimalFlight(gameState, flight);
             state.troughLevels = SanitiseTroughLevels(std::move(troughs));
             state.careTotals = careTotals;
             state.viewHistory = GuestViewHistory(SanitiseViewHistory(std::move(history)));

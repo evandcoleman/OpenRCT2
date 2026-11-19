@@ -33,7 +33,7 @@ namespace OpenRCT2::Zoo
         plan.ceiling = std::max({ ceiling, from.z, to.z });
         const auto distance = static_cast<int64_t>(std::abs(to.x - from.x)) + std::abs(to.y - from.y);
         const auto speed = std::max<int64_t>(speedQ16, 1);
-        const auto byDistance = static_cast<uint32_t>(std::min<int64_t>(((distance << 16) + speed - 1) / speed, 1 << 14));
+        const auto byDistance = static_cast<uint32_t>(std::min<int64_t>(((distance << 16) + speed - 1) / speed, kMaxFlightSteps));
         plan.steps = std::max(kMinFlightSteps, byDistance);
         // The parabola 4t(1-t) climbs fastest at its ends, 4 * arc / steps a tick, on top of the straight rise.
         const auto rise = std::abs(to.z - from.z);

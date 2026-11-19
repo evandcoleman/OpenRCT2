@@ -40,10 +40,11 @@ using namespace OpenRCT2::ZooTest;
 
 namespace
 {
-    constexpr std::array<std::string_view, 3> kZooGroups = {
+    constexpr std::array<std::string_view, 4> kZooGroups = {
         "zoo.scenery_group.plants",
         "zoo.scenery_group.fences",
         "zoo.scenery_group.care",
+        "zoo.scenery_group.exhibits",
     };
 
     // The scenery window's preview cell inside its border (Scenery.cpp: kSceneryButtonWidth/Height less 2).

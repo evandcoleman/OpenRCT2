@@ -31,6 +31,8 @@ namespace OpenRCT2::Zoo
     constexpr int32_t kRatingPerSatisfactionPoint = 4;
     // A view from a passing ride is worth this fraction of a view from the fence (D-2807).
     constexpr int32_t kRideViewShare = 2;
+    // A view across glass, or from a path inside an aviary, is worth a quarter more than one across a fence (M21, D-3111).
+    constexpr int32_t kShowcaseViewPercent = 125;
 
     // What guests see of one enclosure's animals.
     struct EnclosureAudience

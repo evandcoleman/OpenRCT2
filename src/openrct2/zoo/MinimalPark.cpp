@@ -28,7 +28,7 @@ namespace OpenRCT2::Zoo
     // OpenRCT2's open objects package or with the zoo; with no graphics none of their images are read.
     // The entertainer costumes give the staff window's entertainer tab someone to hire (M17, D-2712); without RCT2's
     // graphics they have no sprites, and the window hides the tab.
-    constexpr std::array<std::string_view, 33> kMinimalParkExtraObjects = {
+    constexpr std::array<std::string_view, 40> kMinimalParkExtraObjects = {
         kPathSurfaceObject,
         kPathRailingsObject,
         "rct2.peep_names.original",
@@ -64,6 +64,14 @@ namespace OpenRCT2::Zoo
         "zoo.wall.fence_rope",
         "zoo.wall.fence_stone",
         "zoo.wall.fence_bamboo",
+        // M21 (D-3112): the exhibits tab: glass and net walls, perches and the shade rock.
+        "zoo.scenery_group.exhibits",
+        "zoo.scenery_small.perch_branch",
+        "zoo.scenery_small.perch_post",
+        "zoo.scenery_small.shade_rock",
+        "zoo.wall.glass",
+        "zoo.wall.net",
+        "zoo.wall.net_door",
     };
 
     // Construction outside owned land is only free and unrestricted in the editor

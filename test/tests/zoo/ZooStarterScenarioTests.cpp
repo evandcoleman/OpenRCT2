@@ -482,7 +482,8 @@ TEST_F(ZooStarterScenarios, ScenariosOpenWithTheZooSceneryTabs)
         park.SetPosition(0);
         ASSERT_TRUE(context->LoadParkFromStream(&park, std::string(s.id) + ".park", false, true)) << s.id;
         auto& objects = context->GetObjectManager();
-        for (const auto group : { "zoo.scenery_group.plants", "zoo.scenery_group.fences", "zoo.scenery_group.care" })
+        for (const auto group : { "zoo.scenery_group.plants", "zoo.scenery_group.fences", "zoo.scenery_group.care",
+                                  "zoo.scenery_group.exhibits" })
         {
             const auto index = objects.GetLoadedObjectEntryIndex(group);
             ASSERT_NE(index, kObjectEntryIndexNull) << s.id << " " << group;

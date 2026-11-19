@@ -47,6 +47,7 @@ namespace OpenRCT2::Zoo
         sedated,      // M11: an escapee a keeper has darted; lies still where it was hit (D-2112)
         led,          // M11: an escapee walked home beside its keeper
         beingTreated, // M11: holds still while a vet treats it
+        flying,       // M21: a bird on a flight segment (flightFrom..flightTo); lands in its purpose state
         count,
     };
 
@@ -133,6 +134,15 @@ namespace OpenRCT2::Zoo
         // M17 motion (D-2701, D-2702). Saved by the zoo chunk (schema 9), not the entities chunk.
         uint16_t moveRemainder;  // Q16 fraction of a world unit carried to the next tick
         uint32_t strideProgress; // Q16 world units walked since the walk frame last stepped
+        // M21 flight (D-3109): the segment being flown while state == flying. Saved by the zoo chunk (schema 10), not the
+        // entities chunk, and out of the desync snapshot like the motion remainder (D-2706).
+        CoordsXYZ flightFrom;
+        CoordsXYZ flightTo;
+        int32_t flightCeiling;
+        uint16_t flightStep;  // ticks flown
+        uint16_t flightSteps; // ticks the segment takes; 0 when not flying
+        int16_t flightArc;
+        AnimalState flightPurpose; // what the bird does on landing: roaming, goingToFood or goingToWater
 
         // Spawns an idle, sated animal at `position`; nullptr when no entity slot is free.
         static Animal* create(
@@ -193,6 +203,11 @@ namespace OpenRCT2::Zoo
         // What the animal thinks right now, most pressing first. Null species: no hunger/thirst thresholds.
         [[nodiscard]] std::vector<AnimalThought> thoughts(const AnimalObject* species) const;
 
+        // Valid flight record: a flying bird has a segment to follow (a corrupt file may not).
+        [[nodiscard]] bool hasValidFlight() const;
+        // Flight is derived from the segment alone: nothing else decides where a flying bird is.
+        void clearFlight();
+
         // Image to draw for the given viewport-adjusted facing (0-31, as entity painting passes it).
         [[nodiscard]] ImageIndex getImage(const AnimalObject& species, int32_t imageDirection) const;
         // The same image relative to the species' first one (drawable without loaded images).
@@ -205,6 +220,14 @@ namespace OpenRCT2::Zoo
         void setAnimation(AnimalAnimation animation);
         void updateAnimation(const AnimalObject& species);
         void startIdle();
+        // M21 (D-3109): a bird crosses between perch, floor, trough and water by flight, never on foot, so no tick moves
+        // it up or down more than a bird climbs. Starts a segment to `target` that lands in `purpose`.
+        void beginFlight(const AnimalEnvironment& env, const CoordsXYZ& target, AnimalState purpose);
+        void startFlightRoam(const AnimalEnvironment& env);
+        void updateFlying(const AnimalEnvironment& env);
+        void landFlight(const AnimalEnvironment& env);
+        // Above the ground it would walk on: on a perch, or in the air.
+        [[nodiscard]] bool isAboveGround() const;
         // Picks the walk or swim animation for the tile it stands on (M21, D-3108).
         void settleLocomotion(const AnimalEnvironment& env);
         // After a wandering hop: stands or grazes (the eat animation, no food taken) for a while (D-2703).

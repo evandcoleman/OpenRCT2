@@ -1137,6 +1137,93 @@ TEST_F(ZooParkFile, Schema9RoundTripsMotion)
     EXPECT_EQ(loaded, expected);
 }
 
+namespace
+{
+    void StartFlight(Animal& animal)
+    {
+        animal.state = AnimalState::flying;
+        animal.anim = AnimalAnimation::fly;
+        animal.flightFrom = { 330, 530, 112 };
+        animal.flightTo = { 400, 560, 136 };
+        animal.flightCeiling = 208;
+        animal.flightStep = 17;
+        animal.flightSteps = 60;
+        animal.flightArc = 12;
+        animal.flightPurpose = AnimalState::goingToWater;
+    }
+} // namespace
+
+TEST_F(ZooParkFile, Schema10RoundTripsAFlightInProgress)
+{
+    buildZooPark();
+    tick(1);
+    auto* bird = animals().front();
+    StartFlight(*bird);
+    const auto id = bird->id;
+    auto ms = save();
+    bird->clearFlight();
+    bird->state = AnimalState::idle;
+
+    ASSERT_TRUE(load(ms));
+
+    const auto* loaded = gameState().entities.getEntity<Animal>(id);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ(loaded->state, AnimalState::flying);
+    EXPECT_EQ(loaded->flightFrom, CoordsXYZ(330, 530, 112));
+    EXPECT_EQ(loaded->flightTo, CoordsXYZ(400, 560, 136));
+    EXPECT_EQ(loaded->flightCeiling, 208);
+    EXPECT_EQ(loaded->flightStep, 17);
+    EXPECT_EQ(loaded->flightSteps, 60);
+    EXPECT_EQ(loaded->flightArc, 12);
+    EXPECT_EQ(loaded->flightPurpose, AnimalState::goingToWater);
+    for (const auto* other : animals())
+        if (other->id != id)
+            EXPECT_EQ(other->flightSteps, 0) << "only the flying animal has a record";
+}
+
+// A schema-9 park cannot hold a flight: whatever the entities chunk says, the bird stands where it is.
+TEST_F(ZooParkFile, Schema9LoadsNothingInFlight)
+{
+    buildZooPark();
+    tick(1);
+    auto* bird = animals().front();
+    StartFlight(*bird);
+    const auto id = bird->id;
+    auto ms = save(Compression::kNoCompressionLevel);
+    const auto chunk = FindChunkData(ms, kZooParkChunkId);
+    ASSERT_NE(chunk, 0u);
+    WriteWord(ms, chunk, 9);
+    ResealParkFile(ms);
+
+    ASSERT_TRUE(load(ms));
+
+    auto* loaded = gameState().entities.getEntity<Animal>(id);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ(loaded->flightSteps, 0);
+    tick(1);
+    EXPECT_NE(loaded->state, AnimalState::flying) << "a flying animal with no segment is let down, not sent nowhere";
+}
+
+TEST_F(ZooParkFile, ASegmentThatCannotBeFollowedIsNotAFlight)
+{
+    buildZooPark();
+    tick(1);
+    auto& bird = *animals().front();
+    StartFlight(bird);
+    ASSERT_TRUE(bird.hasValidFlight());
+    bird.flightStep = bird.flightSteps + 1;
+    EXPECT_FALSE(bird.hasValidFlight()) << "progress past the end";
+    StartFlight(bird);
+    bird.flightSteps = 0;
+    EXPECT_FALSE(bird.hasValidFlight()) << "no ticks";
+    StartFlight(bird);
+    bird.flightSteps = 60000;
+    EXPECT_FALSE(bird.hasValidFlight()) << "longer than the map";
+    StartFlight(bird);
+    bird.flightPurpose = AnimalState::eating;
+    EXPECT_FALSE(bird.hasValidFlight()) << "lands in a state it never plans";
+}
+
 // Older parks: healthy animals with no carer, a home where they stand when housed, troughs full, no totals.
 TEST_F(ZooParkFile, Schema7LoadsHealthyWithHomeTile)
 {

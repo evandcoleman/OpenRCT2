@@ -20,6 +20,7 @@ namespace OpenRCT2::ZooTest
     constexpr std::string_view kNetWallId = "zoo.wall.net";
     constexpr std::string_view kNetDoorId = "zoo.wall.net_door";
     constexpr std::string_view kPerchBranchId = "zoo.scenery_small.perch_branch";
+    constexpr std::string_view kPerchPostId = "zoo.scenery_small.perch_post";
     constexpr std::string_view kShadeRockId = "zoo.scenery_small.shade_rock";
     constexpr std::string_view kOtterId = "zoo.animal.otter";
     constexpr std::string_view kPenguinId = "zoo.animal.humboldt_penguin";
@@ -70,7 +71,11 @@ namespace OpenRCT2::ZooTest
             finish(builder);
         }
 
-        void buildAviary()
+        // Two perches, a low branch and a tall post, on tiles (5, 6) and (8, 7).
+        static constexpr TileCoordsXY kBranchTile{ 5, 6 };
+        static constexpr TileCoordsXY kPostTile{ 8, 7 };
+
+        void buildAviary(bool withPerches = false)
         {
             Zoo::ScriptedParkBuilder builder(gameState(), *context);
             StartPark(builder);
@@ -78,6 +83,8 @@ namespace OpenRCT2::ZooTest
                 .removeFence(kDoorTile, kPathSide)
                 .fence(kDoorTile, kPathSide, kNetDoorId)
                 .pathLine({ 6, 4 }, { 6, 6 });
+            if (withPerches)
+                builder.scenery(kBranchTile, kPerchBranchId).scenery(kPostTile, kPerchPostId);
             finish(builder);
         }
 

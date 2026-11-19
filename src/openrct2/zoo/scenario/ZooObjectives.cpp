@@ -35,6 +35,12 @@ namespace OpenRCT2::Zoo
                 return static_cast<uint32_t>(kPerMille);
             return static_cast<uint32_t>(std::min(kPerMille, value * kPerMille / target));
         }
+
+        // Species housed in the kind of exhibit the objective asks for; with none asked for, enough to count as one.
+        uint32_t SpeciesInRequiredKind(const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts)
+        {
+            return spec.requiredKind.has_value() ? facts.speciesInKind[static_cast<size_t>(*spec.requiredKind)] : 1;
+        }
     } // namespace
 
     std::string_view ZooObjectiveKindName(ZooObjectiveKind kind)
@@ -61,7 +67,9 @@ namespace OpenRCT2::Zoo
         objective.Type = Scenario::ObjectiveType::module;
         objective.Year = spec.year;
         objective.NumGuests = spec.target;
-        objective.Currency = Scenario::Objective::packModuleCurrency(static_cast<uint8_t>(spec.kind), spec.welfare);
+        const bool needsKind = spec.kind == ZooObjectiveKind::speciesCount && spec.requiredKind.has_value();
+        const auto argument = needsKind ? static_cast<uint8_t>(static_cast<uint8_t>(*spec.requiredKind) + 1) : spec.welfare;
+        objective.Currency = Scenario::Objective::packModuleCurrency(static_cast<uint8_t>(spec.kind), argument);
         return objective;
     }
 
@@ -72,8 +80,17 @@ namespace OpenRCT2::Zoo
         const auto kind = objective.moduleKind();
         if (kind == 0 || kind > kMaxKind)
             return std::nullopt;
-        return ZooObjectiveSpec{ static_cast<ZooObjectiveKind>(kind), objective.Year, objective.NumGuests,
-                                 objective.moduleArg() };
+        ZooObjectiveSpec spec{ static_cast<ZooObjectiveKind>(kind), objective.Year, objective.NumGuests,
+                               objective.moduleArg() };
+        if (spec.kind == ZooObjectiveKind::speciesCount)
+        {
+            // The argument is the required kind + 1; anything that names no kind asks for none.
+            const auto argument = spec.welfare;
+            spec.welfare = 0;
+            if (argument >= 1 && argument <= static_cast<uint8_t>(ExhibitKind::count))
+                spec.requiredKind = static_cast<ExhibitKind>(argument - 1);
+        }
+        return spec;
     }
 
     ZooObjectiveFacts CollectZooObjectiveFacts(const GameState_t& gameState)
@@ -82,6 +99,8 @@ namespace OpenRCT2::Zoo
         // Read only: getOrCreate creates the state only for a park that has none, which has had no births.
         facts.births = GetZooState(const_cast<GameState_t&>(gameState)).lifecycleTotals.births;
         std::vector<ObjectEntryIndex> species;
+        std::array<std::vector<ObjectEntryIndex>, static_cast<size_t>(ExhibitKind::count)> speciesInKind;
+        const auto& enclosures = GetZooState(const_cast<GameState_t&>(gameState)).enclosures;
         for (const auto* animal : EntityList<Animal>())
         {
             facts.animals++;
@@ -90,6 +109,14 @@ namespace OpenRCT2::Zoo
             facts.housedAnimals++;
             facts.welfareSum += animal->welfare;
             species.push_back(animal->speciesIndex);
+            if (const auto* home = enclosures.get(animal->enclosure); home != nullptr)
+                speciesInKind[static_cast<size_t>(home->kind)].push_back(animal->speciesIndex);
+        }
+        for (size_t kind = 0; kind < speciesInKind.size(); kind++)
+        {
+            auto& list = speciesInKind[kind];
+            std::sort(list.begin(), list.end());
+            facts.speciesInKind[kind] = static_cast<uint32_t>(std::unique(list.begin(), list.end()) - list.begin());
         }
         std::sort(species.begin(), species.end());
         facts.speciesHoused = static_cast<uint32_t>(std::unique(species.begin(), species.end()) - species.begin());
@@ -103,7 +130,7 @@ namespace OpenRCT2::Zoo
             case ZooObjectiveKind::animalsBy:
                 return facts.housedAnimals >= spec.target;
             case ZooObjectiveKind::speciesCount:
-                return facts.speciesHoused >= spec.target;
+                return facts.speciesHoused >= spec.target && SpeciesInRequiredKind(spec, facts) >= 1;
             case ZooObjectiveKind::avgWelfareBy:
                 // mean >= welfare, in integers: sum >= welfare * animals.
                 return facts.housedAnimals >= spec.target && facts.animals > 0
@@ -123,7 +150,7 @@ namespace OpenRCT2::Zoo
             case ZooObjectiveKind::animalsBy:
                 return PerMille(facts.housedAnimals, spec.target);
             case ZooObjectiveKind::speciesCount:
-                return PerMille(facts.speciesHoused, spec.target);
+                return std::min(PerMille(facts.speciesHoused, spec.target), PerMille(SpeciesInRequiredKind(spec, facts), 1));
             case ZooObjectiveKind::avgWelfareBy:
             {
                 if (facts.animals == 0)
@@ -169,7 +196,9 @@ namespace OpenRCT2::Zoo
                 ft.Add<int16_t>(deadline);
                 return true;
             case ZooObjectiveKind::speciesCount:
-                ft.Add<StringId>(STR_ZOO_OBJECTIVE_SPECIES_BY);
+                ft.Add<StringId>(
+                    spec->requiredKind == ExhibitKind::aviary ? STR_ZOO_OBJECTIVE_SPECIES_AVIARY_BY
+                                                              : STR_ZOO_OBJECTIVE_SPECIES_BY);
                 ft.Add<int32_t>(spec->target);
                 ft.Add<int16_t>(deadline);
                 return true;

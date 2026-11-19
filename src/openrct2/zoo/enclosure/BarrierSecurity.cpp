@@ -41,4 +41,19 @@ namespace OpenRCT2::Zoo
         }
         return result;
     }
+
+    std::vector<EnclosureId> UnhouseFliersOutsideAviaries(
+        const EnclosureRegistry& enclosures, std::span<const EnclosureId> assignment, std::span<const uint8_t> isFlier)
+    {
+        std::vector<EnclosureId> result(assignment.begin(), assignment.end());
+        for (size_t i = 0; i < result.size() && i < isFlier.size(); i++)
+        {
+            if (result[i].IsNull() || isFlier[i] == 0)
+                continue;
+            const auto* enclosure = enclosures.get(result[i]);
+            if (enclosure == nullptr || enclosure->kind != ExhibitKind::aviary)
+                result[i] = EnclosureId::GetNull();
+        }
+        return result;
+    }
 } // namespace OpenRCT2::Zoo

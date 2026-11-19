@@ -114,6 +114,8 @@ namespace OpenRCT2::Zoo
                     habitat.troughs++;
                     habitat.drinkPoints.push_back(TroughDrinkPoint(enclosure, map, tile, baseZ));
                 }
+                if (hasTag(entry, kPerchTag))
+                    habitat.perches.push_back({ tile, scenery->getClearanceZ() });
                 if (hasTag(entry, kEnrichmentTag))
                     habitat.enrichmentItems++;
             }

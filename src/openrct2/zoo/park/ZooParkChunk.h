@@ -36,7 +36,7 @@ namespace OpenRCT2::Zoo
     // 8: then per-animal care records (entity id, condition, condition days, carer, home x, home y, escaped days; sorted
     //    by id), trough levels (x, y, base z, level; sorted by tile and z) and the care totals, D-2104.
     // 9: then per-animal motion records (entity id, Q16 move remainder, Q16 stride progress; sorted by id), D-2706.
-    constexpr uint32_t kZooSchemaVersion = 9;
+    constexpr uint32_t kZooSchemaVersion = 10;
     constexpr uint32_t kZooSchemaViewCooldowns = 2;
     constexpr uint32_t kZooSchemaAnimalWelfare = 3;
     constexpr uint32_t kZooSchemaHabitatNeeds = 4;
@@ -45,6 +45,7 @@ namespace OpenRCT2::Zoo
     constexpr uint32_t kZooSchemaLifecycle = 7;
     constexpr uint32_t kZooSchemaCare = 8;
     constexpr uint32_t kZooSchemaMotion = 9;
+    constexpr uint32_t kZooSchemaFlight = 10;
     // More trough records than this refuses the file.
     constexpr size_t kMaxTroughRecords = 1000;
 

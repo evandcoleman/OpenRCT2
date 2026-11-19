@@ -63,14 +63,54 @@ namespace OpenRCT2::Zoo
             return !OpaqueWallOnEdge(from, edge, pathZ) && !OpaqueWallOnEdge(to, DirectionReverse(edge), pathZ);
         }
 
+        // A path inside an aviary looks at the birds on the open tiles beside it (M21, D-3111).
+        bool IsInteriorView(const Enclosure& enclosure, const ViewEdge& viewEdge)
+        {
+            if (enclosure.kind != ExhibitKind::aviary)
+                return false;
+            const auto& paths = enclosure.interiorPaths;
+            if (std::find(paths.begin(), paths.end(), viewEdge.pathTile) == paths.end())
+                return false;
+            const TileCoordsXY facing = TileCoordsXY{ viewEdge.pathTile.x, viewEdge.pathTile.y } + TileDirectionDelta[viewEdge.edge];
+            return std::binary_search(enclosure.tiles.begin(), enclosure.tiles.end(), facing, TileOrder{});
+        }
+
         const Enclosure* EnclosureFacing(const ZooState& zoo, const ViewEdge& viewEdge)
         {
             for (const auto& enclosure : zoo.enclosures.all())
             {
-                if (std::find(enclosure.viewEdges.begin(), enclosure.viewEdges.end(), viewEdge) != enclosure.viewEdges.end())
+                if (std::find(enclosure.viewEdges.begin(), enclosure.viewEdges.end(), viewEdge) != enclosure.viewEdges.end()
+                    || IsInteriorView(enclosure, viewEdge))
                     return &enclosure;
             }
             return nullptr;
+        }
+
+        bool GlassOnEdge(const TileCoordsXY& tile, Direction direction)
+        {
+            for (const auto* wall : TileElementsView<WallElement>(tile))
+            {
+                if (wall->isGhost() || wall->getDirection() != direction)
+                    continue;
+                const auto* entry = wall->getEntry();
+                if (entry != nullptr && entry->zooBarrier == BarrierClass::glass)
+                    return true;
+            }
+            return false;
+        }
+
+        // What the guest looks through or stands in, as GuestFinishViewing set it up: its path tile and view edge.
+        int32_t ViewPercentFor(const Enclosure& enclosure, const Guest& guest)
+        {
+            const TileCoordsXYZ pathTile{ guest.nextLoc };
+            const auto edge = static_cast<Direction>(guest.var37 & 3);
+            if (IsInteriorView(enclosure, { pathTile, edge }))
+                return kShowcaseViewPercent;
+            const TileCoordsXY from{ pathTile.x, pathTile.y };
+            if (enclosure.kind == ExhibitKind::water
+                && (GlassOnEdge(from, edge) || GlassOnEdge(from + TileDirectionDelta[edge], DirectionReverse(edge))))
+                return kShowcaseViewPercent;
+            return 100;
         }
 
         bool HasAnimal(EnclosureId enclosure)
@@ -154,9 +194,16 @@ namespace OpenRCT2::Zoo
         return RefTo(enclosure->id);
     }
 
-    int16_t EnclosureAttractionProvider::viewSatisfaction(const GameState_t&, Sim::AttractionRef ref, const Guest&) const
+    int16_t EnclosureAttractionProvider::viewSatisfaction(
+        const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const
     {
-        return ViewSatisfaction(audienceOf(EnclosureOf(ref)));
+        const auto satisfaction = ViewSatisfaction(audienceOf(EnclosureOf(ref)));
+        const auto* zoo = gameState.modules.find<ZooState>();
+        const auto* enclosure = zoo == nullptr ? nullptr : zoo->enclosures.get(EnclosureOf(ref));
+        // Only a pleasing view is made better: an unhappy animal behind glass is no more upsetting than behind a fence.
+        if (satisfaction <= 0 || enclosure == nullptr)
+            return satisfaction;
+        return static_cast<int16_t>(satisfaction * ViewPercentFor(*enclosure, guest) / 100);
     }
 
     bool EnclosureAttractionProvider::canView(const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const

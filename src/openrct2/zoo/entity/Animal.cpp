@@ -19,6 +19,7 @@
 #include "../enclosure/EnclosureRegistry.h"
 #include "../welfare/Habitat.h"
 #include "AnimalRoute.h"
+#include "FlightPath.h"
 #include "EscapeTerrain.h"
 #include "FootingLane.h"
 
@@ -64,6 +65,8 @@ namespace OpenRCT2::Zoo
                 return "led";
             case AnimalState::beingTreated:
                 return "beingTreated";
+            case AnimalState::flying:
+                return "flying";
             case AnimalState::count:
                 break;
         }
@@ -203,6 +206,7 @@ namespace OpenRCT2::Zoo
         animal->frameTimer = 0;
         animal->moveRemainder = 0;
         animal->strideProgress = 0;
+        animal->clearFlight();
         animal->destination = position;
         animal->fullness = kMaxNeed;
         animal->thirst = kMaxNeed;
@@ -372,6 +376,27 @@ namespace OpenRCT2::Zoo
             routeDirection = 0;
             routeFrom = kNoRoute;
         }
+        // Restored by the zoo chunk (schema 10); older parks have nothing in flight (D-3109).
+        clearFlight();
+    }
+
+    void Animal::clearFlight()
+    {
+        flightFrom = {};
+        flightTo = {};
+        flightCeiling = 0;
+        flightStep = 0;
+        flightSteps = 0;
+        flightArc = 0;
+        flightPurpose = AnimalState::idle;
+    }
+
+    bool Animal::hasValidFlight() const
+    {
+        return flightSteps > 0 && flightSteps <= kMaxFlightSteps && flightStep <= flightSteps && flightArc >= 0
+            && flightArc <= kMaxFlightArc
+            && (flightPurpose == AnimalState::roaming || flightPurpose == AnimalState::goingToFood
+                || flightPurpose == AnimalState::goingToWater || flightPurpose == AnimalState::idle);
     }
 
     // Juveniles draw with the species' juvenile set when it has one (D-1907); the frame index carries over.
@@ -476,8 +501,112 @@ namespace OpenRCT2::Zoo
         setAnimation(swims ? AnimalAnimation::swim : AnimalAnimation::walk);
     }
 
+    bool Animal::isAboveGround() const
+    {
+        return z > WalkingZ(CoordsXY{ x, y }) + kCoordsZStep / 2;
+    }
+
+    void Animal::beginFlight(const AnimalEnvironment& env, const CoordsXYZ& target, AnimalState purpose)
+    {
+        const TileCoordsXY here{ CoordsXY{ x, y } };
+        const TileCoordsXY there{ CoordsXY{ target.x, target.y } };
+        const auto ceiling = std::max(env.map.surfaceZ(here), env.map.surfaceZ(there)) + kAviaryCeilingRise;
+        const auto plan = PlanFlight(getLocation(), target, env.species->getSpecies().gaits.fly, ceiling);
+        flightFrom = plan.from;
+        flightTo = plan.to;
+        flightCeiling = plan.ceiling;
+        flightSteps = static_cast<uint16_t>(plan.steps);
+        flightArc = static_cast<int16_t>(plan.arc);
+        flightStep = 0;
+        flightPurpose = purpose;
+        destination = { target.x, target.y };
+        routeFrom = kNoRoute;
+        moveRemainder = 0;
+        setState(AnimalState::flying, 0);
+        setAnimation(AnimalAnimation::fly);
+    }
+
+    // Perch or floor, never a footpath the guests walk (D-3109): mostly a perch when the aviary has one.
+    void Animal::startFlightRoam(const AnimalEnvironment& env)
+    {
+        const auto* home = env.enclosures.get(enclosure);
+        const TileCoordsXY here{ CoordsXY{ x, y } };
+        std::vector<CoordsXYZ> perches;
+        std::vector<CoordsXYZ> floor;
+        if (env.habitat != nullptr)
+            for (const auto& perch : env.habitat->perches)
+                if (perch.tile != here)
+                    perches.push_back({ perch.tile.toCoordsXY().toTileCentre(), perch.z });
+        if (home != nullptr)
+        {
+            for (const auto& tile : home->tiles)
+            {
+                const auto contents = env.map.contents(tile);
+                if (tile == here || contents.lowestPathZ.has_value() || TrackBlocksAnimals(contents)
+                    || contents.waterDepth >= kDeepWaterDepthZ)
+                    continue;
+                const auto centre = tile.toCoordsXY().toTileCentre();
+                floor.push_back({ centre, WalkingZ(centre) });
+            }
+        }
+        const bool perch = !perches.empty() && (floor.empty() || ScenarioRandMax(4) != 0);
+        const auto& pool = perch ? perches : floor;
+        if (pool.empty())
+        {
+            startIdle();
+            return;
+        }
+        beginFlight(env, pool[ScenarioRandMax(static_cast<uint32_t>(pool.size()))], AnimalState::roaming);
+    }
+
+    void Animal::updateFlying(const AnimalEnvironment& env)
+    {
+        if (!hasValidFlight())
+        {
+            // A segment that cannot be followed: stand where it is rather than fly nowhere.
+            clearFlight();
+            startIdle();
+            return;
+        }
+        flightStep++;
+        const FlightPlan plan{ flightFrom, flightTo, flightSteps, flightArc, flightCeiling };
+        const auto next = FlightPosition(plan, flightStep);
+        const auto dx = next.x - x;
+        const auto dy = next.y - y;
+        if (dx != 0 || dy != 0)
+            orientation = (std::abs(dx) >= std::abs(dy) ? DirectionOfStep(dx, 0) : DirectionOfStep(0, dy)) << 3;
+        moveTo(next);
+        if (flightStep >= flightSteps)
+            landFlight(env);
+    }
+
+    void Animal::landFlight(const AnimalEnvironment& env)
+    {
+        const auto purpose = flightPurpose;
+        clearFlight();
+        // Its home went while it was in the air (or on the perch): it comes down first, then it is loose (D-3109).
+        if (enclosure.IsNull() || env.enclosures.get(enclosure) == nullptr)
+        {
+            setState(AnimalState::unhoused, 0);
+            setAnimation(AnimalAnimation::idle);
+            return;
+        }
+        if (purpose == AnimalState::goingToFood || purpose == AnimalState::goingToWater)
+        {
+            setState(purpose, 0);
+            setAnimation(AnimalAnimation::walk);
+            return;
+        }
+        startPause(*env.species);
+    }
+
     void Animal::startRoaming(const AnimalEnvironment& env)
     {
+        if (env.species->getSpecies().canFly())
+        {
+            startFlightRoam(env);
+            return;
+        }
         const auto* home = env.enclosures.get(enclosure);
         const TileCoordsXY here{ CoordsXY{ x, y } };
         // As far as the amble covers in kHopTicks, to the nearest tile (D-2703). An amble too slow to cover half a
@@ -674,6 +803,8 @@ namespace OpenRCT2::Zoo
         routeFrom = kNoRoute;
         setState(AnimalState::goingToWater, 0);
         setAnimation(AnimalAnimation::walk);
+        if (env.species->getSpecies().canFly())
+            beginFlight(env, { destination, WalkingZ(destination) }, AnimalState::goingToWater);
         return true;
     }
 
@@ -688,6 +819,8 @@ namespace OpenRCT2::Zoo
         routeFrom = kNoRoute;
         setState(AnimalState::goingToFood, 0);
         setAnimation(AnimalAnimation::walk);
+        if (env.species->getSpecies().canFly())
+            beginFlight(env, { destination, WalkingZ(destination) }, AnimalState::goingToFood);
         return true;
     }
 
@@ -844,8 +977,12 @@ namespace OpenRCT2::Zoo
             return;
 
         // A sedated or led animal is loose already, and its keeper decides where it goes (M11).
-        if ((enclosure.IsNull() || env.enclosures.get(enclosure) == nullptr) && state != AnimalState::sedated
-            && state != AnimalState::led)
+        const bool lostHome = enclosure.IsNull() || env.enclosures.get(enclosure) == nullptr;
+        // A bird in the air finishes its flight and one on a perch flies down first (landFlight unhouses it).
+        if (lostHome && state != AnimalState::flying && state != AnimalState::unhoused && state != AnimalState::sedated
+            && state != AnimalState::led && env.species->getSpecies().canFly() && isAboveGround())
+            beginFlight(env, { x, y, WalkingZ(CoordsXY{ x, y }) }, AnimalState::idle);
+        if (lostHome && state != AnimalState::sedated && state != AnimalState::led && state != AnimalState::flying)
         {
             if (state != AnimalState::unhoused)
             {
@@ -896,6 +1033,9 @@ namespace OpenRCT2::Zoo
                 break;
             case AnimalState::led:
                 updateLed(env);
+                break;
+            case AnimalState::flying:
+                updateFlying(env);
                 break;
             case AnimalState::sedated:
             case AnimalState::beingTreated:

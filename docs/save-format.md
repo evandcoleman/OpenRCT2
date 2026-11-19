@@ -298,6 +298,16 @@ records, trough levels and care totals follow the lifecycle totals (above). The 
 serialisation gains condition, condition days, carer, home tile and escaped days.
   The network stream version is 7.
 
+Zoo fork, M21 (park version stays 66; zoo chunk schema 10, D-3109). The entities chunk is unchanged; the animal state
+byte gains value 10 flying (older builds read it as idle). After the schema-9 motion records the zoo chunk holds the
+flight records, one per animal in the air in entity list (id) order: `uint16 count`, then per record the animal id
+(`uint16`), the segment's from and to positions (six `int32`: x, y, z each), the ceiling (`int32`), the ticks flown and
+the ticks of the segment (two `uint16`), the arc (`int16`) and the landing purpose (`uint8`: 1 roaming, 2 going to food,
+5 going to water). Records must be sorted by id and no more than the animals allowed; one that is not a followable
+segment is dropped and the bird stands where it is. A schema-9 or older park has none. Like the motion records, the
+flight fields stay out of the animal's desync serialisation, so the network stream version stays 7 (D-2706).
+Exhibit kind, swimming and perches are derived from the map and species and are never saved.
+
 
 ## Tile Element
 

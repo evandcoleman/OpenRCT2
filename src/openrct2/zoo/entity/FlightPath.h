@@ -25,6 +25,8 @@ namespace OpenRCT2::Zoo
     // above the floor is still a climb and not a jump.
     constexpr int32_t kMaxFlightZStep = 8;
     constexpr uint32_t kMinFlightSteps = 24;
+    // The longest leg PlanFlight plans (a leg of the whole map at the slowest bird).
+    constexpr uint32_t kMaxFlightSteps = 1u << 14;
     // How high over the straight line the middle of a long leg lifts, at most.
     constexpr int32_t kMaxFlightArc = 6 * kCoordsZStep;
 

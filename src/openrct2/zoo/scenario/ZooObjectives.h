@@ -12,6 +12,9 @@
 #include "../../scenario/ScenarioObjective.h"
 #include "../../sim/ObjectiveOption.h"
 
+#include "../enclosure/ExhibitKind.h"
+
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -52,6 +55,9 @@ namespace OpenRCT2::Zoo
         uint8_t year{};
         uint16_t target{};
         uint8_t welfare{}; // avgWelfareBy: mean welfare, 0-255; birthsBy: housed animals, 0-255
+        // M21 (D-3111): speciesCount only: at least one of the species lives in an exhibit of this kind (an aviary). It
+        // rides in the argument byte (0 none, else the kind + 1), which speciesCount does not otherwise use.
+        std::optional<ExhibitKind> requiredKind{};
 
         bool operator==(const ZooObjectiveSpec&) const = default;
     };
@@ -66,6 +72,8 @@ namespace OpenRCT2::Zoo
         uint64_t welfareSum{};
         // M12: animals born in the zoo (ZooState::lifecycleTotals.births).
         uint32_t births{};
+        // M21: species with an animal housed in an exhibit of each kind (indexed by ExhibitKind).
+        std::array<uint32_t, static_cast<size_t>(ExhibitKind::count)> speciesInKind{};
 
         bool operator==(const ZooObjectiveFacts&) const = default;
     };

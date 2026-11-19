@@ -2826,3 +2826,41 @@ recommended choice; D-2506 onward are the implementer's.
   The permanent checks are `AnimalMotionInvariants.h` (visible every tick, bounded xy and z steps, swim exactly where it is
   deep, no walk/swim switch away from the edge), proven first against a synthetic teleport trace. Alternative: a saved
   `swimming` flag (new save field, can disagree with the tile).
+- **D-3109 (2026-11-19): A bird flies every leg, on a pure integer arc, and lands exactly.** `entity/FlightPath` plans a
+  segment (perch, floor, trough or drink spot): ticks from distance over the fly gait (never fewer than 24), x/y a linear
+  lerp, z a lerp plus a parabola `4 arc t(1-t)` clamped under a constant aviary ceiling (12 land steps above the higher
+  end, the net's height, which the placeholder walls lack), and the last tick returns the target exactly. The arc is
+  chosen so no tick changes height by more than `kMaxFlightZStep` (8). `AnimalState::flying` (value 10) carries the
+  segment in the animal; a housed bird never walks (a perched bird walking would step z from perch to ground in one
+  tick): roaming, food and water trips all fly, landing in roaming (pause), going-to-food or going-to-water (which
+  arrives on the spot). Perches are small scenery tagged `perch`, their top (clearance) is the landing z; roam targets are
+  a perch three times in four, else a floor tile that is not a footpath, track or deep water, so a housed bird never
+  stands on the guest path through its aviary. Dung drops at the ground z. The segment is saved in zoo chunk schema 10 (one
+  record per bird in the air, see save-format.md) and stays out of the desync snapshot as D-2706 did, so
+  `kStreamVersion` stays 7 (the plan said 8). A flight in progress finishes when the home is lost, and a perched bird
+  flies down first, then it is unhoused (`landFlight`). Alternatives: walking along the perch to the floor (a z jump),
+  a saved ceiling per aviary (a roof that is not simulated, D-3109 keeps it a constant).
+- **D-3110 (2026-11-19): A flier is housed only in an aviary; an escaped bird is a ground walker.** The pure
+  `UnhouseFliersOutsideAviaries` (like `UnhouseWhereBarriersAreTooWeak`) nulls the home of a flier whose enclosure is not an
+  aviary, in `ZooModule::RecomputeEnclosures`. A net panel taken away opens the region, which the detector already reports
+  as not enclosed; a net door never opens it (animals blocked, guests pass). The plan let escaped fliers ignore
+  `CanEscapeeStep`'s climb and water limits: dropped, because a ground walker that ignores climb steps z by tens of
+  units between two ticks, which is the teleport the invariants forbid. A loose bird walks like any escapee.
+- **D-3111 (2026-11-19): A glass or aviary-interior view is worth a quarter more; "N species, one in an aviary" is a
+  `speciesCount` with a required kind.** `EnclosureAttractionProvider::viewSatisfaction` multiplies a pleasing view by
+  `kShowcaseViewPercent` (125) when the guest looks across a glass pane of a water exhibit (either side of the edge) or
+  stands on a path inside an aviary; an unhappy view is not amplified, and a fence view is unchanged. A path inside an aviary
+  is a view spot onto the open tiles beside it (`IsInteriorView`, from `Enclosure::interiorPaths`), so the existing "Watching
+  the macaws" label and the cooldown, history and goal machinery apply unchanged. The objective gains
+  `ZooObjectiveSpec::requiredKind`, packed in `speciesCount`'s unused argument byte (0 none, else kind + 1), so no objective
+  kind number or saved layout moves; `ZooObjectiveFacts::speciesInKind` counts housed species per kind and the string
+  `STR_ZOO_OBJECTIVE_SPECIES_AVIARY_BY` words it. Alternative (the plan): a field on the spec with its own byte; there is no
+  spare byte in the packed objective.
+- **D-3112 (2026-11-19): Exhibit objects are in every zoo park; Harebell swaps the tortoise for the macaw and an aviary.**
+  `MinimalPark` loads the Exhibits group and its six objects like the other three groups, so they are in every zoo park
+  from the start (research has no scenery API yet; making glass and net researchable is a follow-up, and no scenario's
+  balance depends on it). Harebell Heights' goal becomes "five species, one in an aviary": the research queue is zebra and
+  scarlet macaw (the tortoise leaves it), and the player builds an aviary (net ring, net door, trough, a perch post and a
+  branch) when the macaws are found. Same count of researched species and one pen each as before, so the difficulty
+  is meant to stay put; the balance gate decides. The five committed parks and the title sequence are regenerated:
+  their zoo chunk gains the schema-10 flight count and their object lists gain the exhibit objects.

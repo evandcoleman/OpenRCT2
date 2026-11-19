@@ -67,6 +67,39 @@ TEST(ZooObjectiveSpecs, RoundTripThroughTheModuleObjective)
     }
 }
 
+// M21 (D-3111): "N species, one of them in an aviary".
+TEST(ZooObjectiveSpecs, ARequiredExhibitKindRoundTrips)
+{
+    ZooObjectiveSpec spec{ ZooObjectiveKind::speciesCount, 2, 5, 0 };
+    spec.requiredKind = ExhibitKind::aviary;
+    EXPECT_EQ(ZooObjectiveFromObjective(MakeZooObjective(spec)), spec);
+    spec.requiredKind = ExhibitKind::pen;
+    EXPECT_EQ(ZooObjectiveFromObjective(MakeZooObjective(spec)), spec) << "pen is a kind too, not 'none'";
+    spec.requiredKind = std::nullopt;
+    EXPECT_FALSE(ZooObjectiveFromObjective(MakeZooObjective(spec))->requiredKind.has_value());
+
+    Objective odd = MakeZooObjective({ ZooObjectiveKind::speciesCount, 2, 5, 0 });
+    odd.Currency = Objective::packModuleCurrency(static_cast<uint8_t>(ZooObjectiveKind::speciesCount), 200);
+    EXPECT_FALSE(ZooObjectiveFromObjective(odd)->requiredKind.has_value()) << "a byte naming no kind asks for none";
+}
+
+TEST(ZooObjectiveRules, SpeciesInAnAviaryNeedsABirdInAnAviary)
+{
+    ZooObjectiveSpec spec{ ZooObjectiveKind::speciesCount, kYear, 3, 0 };
+    spec.requiredKind = ExhibitKind::aviary;
+    auto enough = facts(6, 6, 3, 0);
+    EXPECT_FALSE(IsZooObjectiveMet(spec, enough)) << "three species and no aviary";
+    EXPECT_EQ(ZooObjectiveProgress(spec, enough), 0u);
+    enough.speciesInKind[static_cast<size_t>(ExhibitKind::aviary)] = 1;
+    EXPECT_TRUE(IsZooObjectiveMet(spec, enough));
+    auto few = facts(4, 4, 2, 0);
+    few.speciesInKind[static_cast<size_t>(ExhibitKind::aviary)] = 1;
+    EXPECT_FALSE(IsZooObjectiveMet(spec, few)) << "an aviary but too few species";
+    EXPECT_EQ(ZooObjectiveProgress(spec, few), 666u);
+    spec.requiredKind = std::nullopt;
+    EXPECT_TRUE(IsZooObjectiveMet(spec, facts(6, 6, 3, 0))) << "no kind asked for";
+}
+
 TEST(ZooObjectiveSpecs, OtherObjectivesAreNotTheZoos)
 {
     Objective guests{};
@@ -244,7 +277,9 @@ protected:
 TEST_F(ZooObjective, FactsComeFromTheAnimals)
 {
     buildPark();
-    EXPECT_EQ(CollectZooObjectiveFacts(gameState()), facts(3, 3, 2, 600));
+    auto expected = facts(3, 3, 2, 600);
+    expected.speciesInKind[static_cast<size_t>(ExhibitKind::pen)] = 2; // both species live in ordinary pens
+    EXPECT_EQ(CollectZooObjectiveFacts(gameState()), expected);
     escapeOne();
     const auto escaped = CollectZooObjectiveFacts(gameState());
     EXPECT_EQ(escaped.animals, 3u);

@@ -93,6 +93,7 @@ namespace OpenRCT2::Zoo
             std::vector<Animal*> animals;
             std::vector<Occupant> occupants;
             std::vector<uint8_t> strengths;
+            std::vector<uint8_t> fliers;
             for (auto* animal : EntityList<Animal>())
             {
                 animals.push_back(animal);
@@ -106,6 +107,7 @@ namespace OpenRCT2::Zoo
                 const auto* species = speciesLookup(animal->speciesIndex);
                 strengths.push_back(
                     species == nullptr ? kMinAnimalBarrierStrength : species->getSpecies().habitat.barrierStrength);
+                fliers.push_back(species != nullptr && species->getSpecies().canFly() ? 1 : 0);
             }
             if (zoo.enclosures.all().empty() && occupants.empty())
             {
@@ -119,8 +121,9 @@ namespace OpenRCT2::Zoo
             }
 
             const EnclosureMapView map;
-            const auto assignment = UnhouseWhereBarriersAreTooWeak(
+            const auto kept = UnhouseWhereBarriersAreTooWeak(
                 map, zoo.enclosures, zoo.enclosures.recompute(map, occupants), strengths);
+            const auto assignment = UnhouseFliersOutsideAviaries(zoo.enclosures, kept, fliers);
             // Pens only change here: piles left outside every pen go with them (D-1413), and so do goals (D-1504).
             RemoveStrayDung(gameState, zoo.enclosures);
             zoo.attractionGoals.dropUnless([&zoo](Sim::AttractionRef ref) {
@@ -150,7 +153,8 @@ namespace OpenRCT2::Zoo
             const size_t piles = it != dung.end() && it->enclosure == home.id ? it->piles : 0u;
             if (piles >= home.tiles.size() || total >= kMaxDungInPark)
                 return;
-            if (Dung::create(gameState, animal.getLocation(), animal.speciesIndex, gameState.currentTicks) == nullptr)
+            if (Dung::create(
+                    gameState, { animal.x, animal.y, WalkingZ(CoordsXY{ animal.x, animal.y }) }, animal.speciesIndex, gameState.currentTicks) == nullptr)
                 return;
             total++;
             if (it != dung.end() && it->enclosure == home.id)
