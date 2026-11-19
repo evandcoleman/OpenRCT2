@@ -12,6 +12,8 @@
 #include "../../localisation/StringIds.h"
 #include "EnclosureDetector.h"
 
+#include <algorithm>
+
 namespace OpenRCT2::Zoo
 {
     namespace
@@ -65,17 +67,28 @@ namespace OpenRCT2::Zoo
         };
     } // namespace
 
-    bool IsInPen(const IEnclosureMapView& view, const TileCoordsXY& tile)
+    bool IsInPen(const IEnclosureMapView& view, const PenEvidence& evidence, const TileCoordsXY& tile)
     {
-        return DetectRegion(WithoutRideParts(view), tile).enclosed;
+        if (evidence.registered && evidence.registered(tile))
+            return true;
+        // No animal stands outside a registered pen, so no ring can be one: skip the flood.
+        if (evidence.looseAnimals.empty())
+            return false;
+        const auto region = DetectRegion(WithoutRideParts(view), tile);
+        if (!region.enclosed)
+            return false;
+        return std::any_of(evidence.looseAnimals.begin(), evidence.looseAnimals.end(), [&region](const TileCoordsXY& animal) {
+            return std::binary_search(region.tiles.begin(), region.tiles.end(), animal, TileOrder{});
+        });
     }
 
-    StringId RefuseBuildInPen(const IEnclosureMapView& view, BuildKind kind, const TileCoordsXY& tile, int32_t underside)
+    StringId RefuseBuildInPen(
+        const IEnclosureMapView& view, const PenEvidence& evidence, BuildKind kind, const TileCoordsXY& tile, int32_t underside)
     {
         // A track piece that clears the pen is not inside it, so the cheap comparison goes first.
         if (kind == BuildKind::track && underside >= view.trackClearanceZ(tile))
             return kStringIdNone;
-        if (!IsInPen(view, tile))
+        if (!IsInPen(view, evidence, tile))
             return kStringIdNone;
         switch (kind)
         {
@@ -89,8 +102,8 @@ namespace OpenRCT2::Zoo
         return kStringIdNone;
     }
 
-    bool IsFootingInPen(const IEnclosureMapView& view, const TileCoordsXY& tile)
+    bool IsFootingInPen(const IEnclosureMapView& view, const PenEvidence& evidence, const TileCoordsXY& tile)
     {
-        return view.isValid(tile) && view.contents(tile).onFooting && IsInPen(view, tile);
+        return view.isValid(tile) && view.contents(tile).onFooting && IsInPen(view, evidence, tile);
     }
 } // namespace OpenRCT2::Zoo

@@ -13,6 +13,7 @@
 #include "../object/ObjectTypes.h"
 #include "../sim/SimModule.h"
 #include "awards/ZooAwards.h"
+#include "enclosure/PenBuildCheck.h"
 #include "lifecycle/PopulationLimits.h"
 #include "guest/EnclosureAttractionProvider.h"
 #include "research/AnimalResearch.h"
@@ -24,6 +25,10 @@
 namespace OpenRCT2::Zoo
 {
     class AnimalObject;
+
+    // What says a barrier ring is a pen, read from synced state: the registered enclosures and the animals no enclosure
+    // houses (M19 review).
+    [[nodiscard]] PenEvidence PenEvidenceOf(const GameState_t& gameState);
 
     /**
      * The zoo's park-sim module: keeps ZooState up to date. It listens to every executed

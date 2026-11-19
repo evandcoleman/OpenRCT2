@@ -21,11 +21,12 @@ namespace OpenRCT2
 namespace OpenRCT2::Zoo
 {
     class IEnclosureMapView;
+    struct PenEvidence;
 
     /**
      * Tiles where a trough already stands on a ride support footing inside a pen: placed before M19 refused it, or
      * built before the track arrived (D-2908). Row-major. Read-only: an old save keeps what it has, and the load only
      * logs these.
      */
-    [[nodiscard]] std::vector<TileCoordsXY> FindServiceObjectsOnFootings(const GameState_t& gameState, const IEnclosureMapView& view);
+    [[nodiscard]] std::vector<TileCoordsXY> FindServiceObjectsOnFootings(const GameState_t& gameState, const IEnclosureMapView& view, const PenEvidence& evidence);
 } // namespace OpenRCT2::Zoo

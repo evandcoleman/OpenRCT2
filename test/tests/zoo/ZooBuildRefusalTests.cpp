@@ -25,6 +25,7 @@
 #include <openrct2/actions/ride/RideEntranceExitPlaceAction.h>
 #include <openrct2/actions/track/TrackPlaceAction.h>
 #include <openrct2/localisation/StringIds.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/TrackDesign.h>
@@ -34,7 +35,10 @@
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 
 #include <array>
+#include <chrono>
+#include <iostream>
 #include <variant>
+#include <vector>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -45,7 +49,8 @@ namespace
     constexpr std::string_view kMonorail = "rct2.ride.mono1";
     constexpr std::string_view kSuspendedMonorail = "rct2.ride.smono";
     constexpr std::string_view kHedgeMaze = "rct2.ride.hmaze";
-    constexpr std::string_view kFence = "zoo.wall.fence_wood";
+    constexpr std::string_view kFence = "zoo.wall.fence_steel"; // holds a zebra
+    constexpr TileCoordsXY kZebra{ 12, 12 };
     constexpr uint8_t kLandHeight = 14;
     constexpr int32_t kGroundZ = kLandHeight * kCoordsZStep;
     // The pen is x 8..13, y 8..13.
@@ -79,7 +84,8 @@ protected:
     }
 
     // A 24x24 park with the ride object `rideObject` created (no track) and a fenced 6x6 pen at x 8..13, y 8..13.
-    RideId buildPark(std::string_view rideObject, bool zoo = true, bool ridesOn = false)
+    // `animal`: a zebra stands in the ring, which is what makes the fenced area a pen (M19 review).
+    RideId buildPark(std::string_view rideObject, bool zoo = true, bool ridesOn = false, bool animal = true)
     {
         ScriptedParkBuilder builder(gameState(), *context);
         builder.map(24, 24).flatLand(kLandHeight).ownAll();
@@ -87,7 +93,10 @@ protected:
             builder.ridesEnabled(true);
         if (!zoo)
             builder.unloadSpecies(ScriptedParkBuilder::kSpeciesObjects);
-        builder.fenceRect(kPenFrom, kPenTo, kFence).ride(rideObject);
+        builder.fenceRect(kPenFrom, kPenTo, kFence);
+        if (zoo && animal)
+            builder.animal(kZebra, "zoo.animal.zebra");
+        builder.ride(rideObject);
         const auto result = builder.finish();
         EXPECT_TRUE(result.success) << result.error;
         return result.rides.empty() ? RideId::GetNull() : result.rides.front();
@@ -107,6 +116,15 @@ TEST_F(ZooBuildRefusal, LowTrackInAPenIsRefused)
     const auto result = queryTrack(ride, TrackElemType::flat, kInside, kGroundZ + 16);
     EXPECT_NE(result.error, GameActions::Status::ok);
     EXPECT_TRUE(messageIs(result, STR_ZOO_TRACK_TOO_LOW_IN_PEN)) << describe(result);
+}
+
+// M19 review P1: a decorative fence around a flat ride or a station is not a pen. The same ring refuses once a zebra
+// stands in it (LowTrackInAPenIsRefused).
+TEST_F(ZooBuildRefusal, ALowPieceInsideAFenceWithNoAnimalIsAllowed)
+{
+    const auto ride = buildPark(kMonorail, true, false, false);
+    const auto result = queryTrack(ride, TrackElemType::flat, kInside, kGroundZ);
+    EXPECT_EQ(result.error, GameActions::Status::ok) << describe(result);
 }
 
 TEST_F(ZooBuildRefusal, TrackOverAPenAtTheClearanceHeightIsAllowed)
@@ -238,8 +256,10 @@ TEST_F(ZooBuildRefusal, UpstreamParkAllowsAMazeInABarrierRing)
 class ZooBuildRefusalEntrance : public ZooBuildRefusal
 {
 protected:
-    // A monorail station on (9..11, 10) inside the pen's footprint, then the ring: returns the ride.
-    RideId buildStationThenFence(bool zoo)
+    // A monorail station on (9..11, 10) inside the pen's footprint, overhead so the pen holds, then the ring and its zebra.
+    static constexpr int32_t kStationZ = kGroundZ + 48;
+    // Returns the ride.
+    RideId buildStationThenFence(bool zoo, bool animal = true)
     {
         ScriptedParkBuilder builder(gameState(), *context);
         builder.map(24, 24).flatLand(kLandHeight).ownAll();
@@ -248,8 +268,10 @@ protected:
         builder.ride(kMonorail);
         const std::array<TrackElemType, 3> station = { TrackElemType::beginStation, TrackElemType::middleStation,
                                                        TrackElemType::endStation };
-        builder.trackRun(station, { 9, 10 }, kEast, kGroundZ);
+        builder.trackRun(station, { 9, 10 }, kEast, kStationZ);
         builder.fenceRect(kPenFrom, kPenTo, kFence);
+        if (zoo && animal)
+            builder.animal(kZebra, "zoo.animal.zebra");
         const auto result = builder.finish();
         EXPECT_TRUE(result.success) << result.error;
         return result.rides.empty() ? RideId::GetNull() : result.rides.front();
@@ -267,6 +289,13 @@ TEST_F(ZooBuildRefusalEntrance, AnEntranceInAPenIsRefused)
     const auto ride = buildStationThenFence(true);
     const auto result = queryEntranceExit(ride, { 10, 11 }, false);
     EXPECT_TRUE(messageIs(result, STR_ZOO_ENTRANCE_IN_PEN)) << describe(result);
+}
+
+TEST_F(ZooBuildRefusalEntrance, AnEntranceInsideAFenceWithNoAnimalIsAllowed)
+{
+    const auto ride = buildStationThenFence(true, false);
+    const auto result = queryEntranceExit(ride, { 10, 11 }, false);
+    EXPECT_EQ(result.error, GameActions::Status::ok) << describe(result);
 }
 
 TEST_F(ZooBuildRefusalEntrance, AnExitInAPenIsRefused)
@@ -334,11 +363,12 @@ TEST_F(ZooBuildRefusalFooting, ATroughBesideAFootingIsAllowed)
     EXPECT_EQ(result.error, GameActions::Status::ok) << describe(result);
 }
 
-TEST_F(ZooBuildRefusalFooting, ATroughOnAFootingInAPenWithNoAnimalsYetIsRefused)
+// A ring with no animal is a fence, not a pen (M19 review, D-2902): it has no footings to keep clear.
+TEST_F(ZooBuildRefusalFooting, ATroughInARingWithNoAnimalsIsAllowed)
 {
     buildExhibit(RideThroughPen::grassUnderTrack, true);
     const auto result = queryTrough(kFooting);
-    EXPECT_TRUE(messageIs(result, STR_ZOO_ON_FOOTING)) << describe(result) << " (D-2902: a pen is a closed ring)";
+    EXPECT_EQ(result.error, GameActions::Status::ok) << describe(result);
 }
 
 TEST_F(ZooBuildRefusalFooting, AnAnimalOnAFootingIsRefused)
@@ -360,4 +390,47 @@ TEST_F(ZooBuildRefusalFooting, UpstreamParkAllowsSceneryOnTheSameTile)
     buildExhibit(RideThroughPen::grassUnderTrack, false);
     const auto result = queryTrough(kFooting);
     EXPECT_EQ(result.error, GameActions::Status::ok) << describe(result);
+}
+
+// M19 review item 5: what a ghost update costs. A ghost update asks the refusal once per tile of the piece (a flat
+// ride) or of the whole design (a track design) before the build is allowed. Run by hand:
+//   --gtest_also_run_disabled_tests --gtest_filter='ZooBuildRefusalBench.*'
+class ZooBuildRefusalBench : public ZooBuildRefusal
+{
+protected:
+    // Mean milliseconds for one ghost update asking for `tiles` ground-level tiles in the open part of a 64x64 park.
+    double ghostUpdateMs(const std::vector<TileCoordsXY>& tiles)
+    {
+        constexpr int32_t kReps = 20;
+        const auto start = std::chrono::steady_clock::now();
+        for (int32_t rep = 0; rep < kReps; rep++)
+            for (const auto& tile : tiles)
+                (void)Sim::BuildRefusal(
+                    gameState(), { Sim::BuildAttemptKind::trackPiece, tile, kGroundZ, GetRide(rideId)->type });
+        const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
+        return elapsed.count() / kReps;
+    }
+
+    static std::vector<TileCoordsXY> block(int32_t x0, int32_t y0, int32_t w, int32_t h)
+    {
+        std::vector<TileCoordsXY> tiles;
+        for (int32_t y = y0; y < y0 + h; y++)
+            for (int32_t x = x0; x < x0 + w; x++)
+                tiles.push_back({ x, y });
+        return tiles;
+    }
+
+    RideId rideId{};
+};
+
+TEST_F(ZooBuildRefusalBench, DISABLED_GhostUpdateInAnOpenField)
+{
+    ScriptedParkBuilder builder(gameState(), *context);
+    builder.map(64, 64).flatLand(kLandHeight).ownAll().fenceRect({ 50, 50 }, { 55, 55 }, "zoo.wall.fence_steel").animal({ 52, 52 }, "zoo.animal.zebra");
+    builder.ride(kMonorail);
+    const auto result = builder.finish();
+    ASSERT_TRUE(result.success) << result.error;
+    rideId = result.rides.front();
+    std::cout << "flat ride, 16 tiles: " << ghostUpdateMs(block(10, 10, 4, 4)) << " ms per ghost update\n";
+    std::cout << "track design, 200 blocks: " << ghostUpdateMs(block(5, 20, 25, 8)) << " ms per ghost update\n";
 }

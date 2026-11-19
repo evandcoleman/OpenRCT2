@@ -22,6 +22,7 @@
 #include "SupportPaintCapture.h"
 #include "ZooTestFixture.h"
 
+#include <openrct2/zoo/ZooModule.h>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/object/ObjectRepository.h>
@@ -181,7 +182,7 @@ TEST_F(ZooFootings, ZooParkOutsideAPenPaintsEverySupport)
 TEST_F(ZooFootings, PostLoadFindsTroughOnFooting)
 {
     buildWithTroughs({ { 10, kTrackY }, { 11, kTrackY }, { 9, 9 } });
-    const auto found = FindServiceObjectsOnFootings(gameState(), EnclosureMapView{});
+    const auto found = FindServiceObjectsOnFootings(gameState(), EnclosureMapView{}, PenEvidenceOf(gameState()));
     EXPECT_EQ(found, std::vector<TileCoordsXY>({ { 10, kTrackY } })) << "the footing; a tile beside it and one off the run are fine";
 }
 
@@ -191,5 +192,5 @@ TEST_F(ZooFootings, PostLoadLeavesTroughInPlace)
     tick(1);
     ExpectReloadMatchesUnbroken(*context, 500);
     EXPECT_EQ(troughsOn({ 10, kTrackY }), 1u) << "the save loaded with its trough where it was";
-    EXPECT_EQ(FindServiceObjectsOnFootings(gameState(), EnclosureMapView{}).size(), 1u);
+    EXPECT_EQ(FindServiceObjectsOnFootings(gameState(), EnclosureMapView{}, PenEvidenceOf(gameState())).size(), 1u);
 }

@@ -369,25 +369,37 @@ namespace OpenRCT2::Zoo
         return IsZooRideAllowed(rideType, openArtOnly, rideObject != nullptr && HasOpenArt(*rideObject));
     }
 
+    PenEvidence PenEvidenceOf(const GameState_t& gameState)
+    {
+        PenEvidence evidence;
+        if (const auto* zoo = gameState.modules.find<ZooState>(); zoo != nullptr)
+            evidence.registered = [zoo](const TileCoordsXY& tile) { return zoo->enclosures.findByTile(tile).has_value(); };
+        for (const auto* animal : EntityList<Animal>())
+            if (!animal->isHoused() && animal->x != kLocationNull)
+                evidence.looseAnimals.push_back(TileCoordsXY{ CoordsXY{ animal->x, animal->y } });
+        return evidence;
+    }
+
     // Pure reads of the map and the loaded objects (D-2901): the server and every client refuse alike. The pens are
     // re-detected, not read from the registry, which can be stale in a Query (D-2902).
-    StringId ZooModule::refusesBuild(const GameState_t&, const Sim::BuildAttempt& attempt) const
+    StringId ZooModule::refusesBuild(const GameState_t& gameState, const Sim::BuildAttempt& attempt) const
     {
         if (!IsZooPark(_speciesLookup))
             return kStringIdNone;
         const EnclosureMapView view;
+        const auto evidence = PenEvidenceOf(gameState);
         switch (attempt.kind)
         {
             case Sim::BuildAttemptKind::trackPiece:
-                return RefuseBuildInPen(view, BuildKind::track, attempt.tile, attempt.z - HangingDropZ(attempt.rideType));
+                return RefuseBuildInPen(view, evidence, BuildKind::track, attempt.tile, attempt.z - HangingDropZ(attempt.rideType));
             case Sim::BuildAttemptKind::mazePiece:
-                return RefuseBuildInPen(view, BuildKind::maze, attempt.tile, attempt.z);
+                return RefuseBuildInPen(view, evidence, BuildKind::maze, attempt.tile, attempt.z);
             case Sim::BuildAttemptKind::rideEntranceExit:
-                return RefuseBuildInPen(view, BuildKind::entrance, attempt.tile, attempt.z);
+                return RefuseBuildInPen(view, evidence, BuildKind::entrance, attempt.tile, attempt.z);
             case Sim::BuildAttemptKind::smallScenery:
                 // The water trough is the one service object placed by hand: food is delivered by keepers to a feed
                 // point outside the pens, so it has no placement to refuse (D-2905).
-                if (LoadedSceneryHasTag(attempt.entry, kWaterTag) && IsFootingInPen(view, attempt.tile))
+                if (LoadedSceneryHasTag(attempt.entry, kWaterTag) && IsFootingInPen(view, evidence, attempt.tile))
                     return STR_ZOO_ON_FOOTING;
                 return kStringIdNone;
         }
@@ -416,7 +428,7 @@ namespace OpenRCT2::Zoo
         zoo.lifecycleFromLegacyPark = false;
         ReleaseAbandonedCare(gameState);
         // A trough already on a footing is left where it is (D-2908): nothing on the map changes, the log says where.
-        for (const auto& tile : FindServiceObjectsOnFootings(gameState, EnclosureMapView{}))
+        for (const auto& tile : FindServiceObjectsOnFootings(gameState, EnclosureMapView{}, PenEvidenceOf(gameState)))
             LOG_WARNING("Zoo: a trough stands on a ride support footing at (%d, %d)", tile.x, tile.y);
     }
 

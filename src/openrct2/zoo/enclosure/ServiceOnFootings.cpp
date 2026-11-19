@@ -18,7 +18,7 @@
 
 namespace OpenRCT2::Zoo
 {
-    std::vector<TileCoordsXY> FindServiceObjectsOnFootings(const GameState_t& gameState, const IEnclosureMapView& view)
+    std::vector<TileCoordsXY> FindServiceObjectsOnFootings(const GameState_t& gameState, const IEnclosureMapView& view, const PenEvidence& evidence)
     {
         std::vector<TileCoordsXY> found;
         for (int32_t y = 0; y < gameState.mapSize.y; y++)
@@ -29,7 +29,7 @@ namespace OpenRCT2::Zoo
                 bool hasTrough = false;
                 for (const auto* scenery : TileElementsView<SmallSceneryElement>(tile))
                     hasTrough = hasTrough || (!scenery->isGhost() && LoadedSceneryHasTag(scenery->getEntryIndex(), kWaterTag));
-                if (hasTrough && IsFootingInPen(view, tile))
+                if (hasTrough && IsFootingInPen(view, evidence, tile))
                     found.push_back(tile);
             }
         }
