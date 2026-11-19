@@ -2753,3 +2753,15 @@ recommended choice; D-2506 onward are the implementer's.
   `dither_intensity` 0 for stalls only; older assets keep their renders. `verify_sprites` now adds the anchor back to
   the anchor-relative ground contacts before the footprint checks: the stall anchor is the tile corner, where the old
   check (written for anchors within a unit of the centre) failed every contact.
+- **D-3012 (2026-11-19): A facility's door is its front sign, centred where guests walk in.** A guest enters a
+  facility from the path tile's centre straight to the stall tile's centre, crossing the front wall along y = 0. The
+  m20 tour's first toilets capture showed the guest walking through the sign beside a door at y 5.5..11.5 (first aid's
+  was at -11..-6). Toilets and first aid now carry a 10 x 12 door panel in a dark frame, centred on the front wall at
+  ground level, with the figure or cross on it; the other three walls keep their raised panels. Guarded by
+  `test_stall_guards.FacilityDoorIsWhereGuestsWalk` (door spans y within +-2.5 of the line). The guard numbers of
+  D-3010 did not move.
+- **D-3013 (2026-11-19): Graphics unloads clear each table's header.** `GfxUnloadG1` and
+  `GfxUnloadG2PalettesFontsTracks` emptied the elements but kept `header.numEntries`, which `GfxGetG1Element`
+  bounds-checks against, so after an unload it handed out pointers into the emptied tables (0x18, 0xf0). The full
+  `Zoo*` run crashed in `ZooStallAnchor` (the first test to load a ride object with graphics on after `ZooFont`'s
+  teardown). One helper now empties data, elements and header; guarded by `ZooFont.UnloadingTheGraphicsLeavesNoStaleElement`.

@@ -65,13 +65,17 @@ PANEL_DEPTH = 0.6   # the panel stands this far proud of its wall
 GLYPH_DEPTH = 0.4   # and the glyph this far proud of the panel
 
 
-def wall_panels(prefix, half_x, half_y, z0, size, field, glyph, glyph_colour, *tags):
-    """A sign panel centred on each of the four walls of a box building (half extents half_x, half_y), its base at
-    z0, `size` = (width u, height z), with the named glyph on it, facing outward."""
+ALL_FACES = ("nx", "px", "ny", "py")
+
+
+def wall_panels(prefix, half_x, half_y, z0, size, field, glyph, glyph_colour, *tags, faces=ALL_FACES):
+    """A sign panel centred on each of the named walls (all four by default) of a box building (half extents half_x,
+    half_y), its base at z0, `size` = (width u, height z), with the named glyph on it, facing outward."""
     width, height = size
     parts = []
-    faces = (("nx", -1, 0), ("px", 1, 0), ("ny", 0, -1), ("py", 0, 1))
-    for face, sx, sy in faces:
+    normals = {"nx": (-1, 0), "px": (1, 0), "ny": (0, -1), "py": (0, 1)}
+    for face in faces:
+        sx, sy = normals[face]
         wall = half_x if sx else half_y
         normal = sx or sy
         for layer, depth, colour, rects, tag in (
@@ -141,17 +145,32 @@ def drink():
     ]
 
 
+def facility_door(half_x, half_y, z0, field, glyph, frame):
+    """A facility's door is its front sign: a panel at ground level on the front wall (-x), centred where guests walk
+    in (they cross the front edge along y = 0, test_stall_guards.FacilityDoorIsWhereGuestsWalk), with the glyph on it
+    and a dark frame around it."""
+    width, height = DOOR_SIZE
+    frame_depth = PANEL_DEPTH - 0.2
+    return [box("door_frame", (frame_depth, width + 1.5, height + 1.0),
+                (-(half_x + frame_depth / 2.0), 0.0, z0 + (height + 1.0) / 2.0), frame)] + wall_panels(
+        "door", half_x, half_y, z0, DOOR_SIZE, field, glyph, "white", faces=("nx",))
+
+
+DOOR_SIZE = (10, 12)
+SIDE_FACES = ("px", "ny", "py")
+
+
 def toilets():
-    """A plastered block with a flat purple roof and a purple door, and a purple panel with a white figure on each
-    wall. A facility: the whole building is redrawn as the door overlay (D-3009)."""
+    """A plastered block with a flat purple roof; a purple door with a white figure on the front, and a purple panel with
+    the figure on each other wall. A facility: the whole building is redrawn as the door overlay (D-3009)."""
     parts = [
         box("plinth", (27, 28, 1.5), (0, 0, 0.75), "plinth"),
         box("walls", (24, 26, 18), (0, 0, 10.5), "plaster"),
         box("roof", (27, 29, 2.5), (0, 0, 20.75), "purple"),
         box("roof_top", (21, 23, 1.5), (0, 0, 22.75), "purple_dark"),
-        box("door", (0.8, 6, 11), (-12.3, 8.5, 7.0), "purple_dark"),
     ]
-    parts += wall_panels("sign", 12.0, 13.0, 6.0, (10, 12), "purple", "person", "white")
+    parts += facility_door(12.0, 13.0, 1.5, "purple", "person", "purple_dark")
+    parts += wall_panels("sign", 12.0, 13.0, 6.0, (10, 12), "purple", "person", "white", faces=SIDE_FACES)
     for part in parts:
         part["tags"].add("facade")
     return parts
@@ -173,14 +192,15 @@ def info():
 
 
 def first_aid():
-    """A white building under a green gable roof, with a green panel and a white cross on every wall (D-3003)."""
+    """A white building under a green gable roof; a green door with a white cross on the front, and a green panel with
+    the cross on each other wall (D-3003)."""
     parts = [
         box("plinth", (26, 26, 1.5), (0, 0, 0.75), "plinth"),
         box("walls", (22, 24, 16), (0, 0, 9.5), "white"),
         gable("roof", 27, 26, 17.5, 10.0, "green_roof"),
-        box("door", (0.8, 5, 10), (-11.3, -8.5, 6.5), "timber_dark"),
     ]
-    parts += wall_panels("sign", 11.0, 12.0, 4.0, (10, 12), "green", "cross", "white")
+    parts += facility_door(11.0, 12.0, 1.5, "green", "cross", "green_roof")
+    parts += wall_panels("sign", 11.0, 12.0, 4.0, (10, 12), "green", "cross", "white", faces=SIDE_FACES)
     for part in parts:
         part["tags"].add("facade")
     return parts
