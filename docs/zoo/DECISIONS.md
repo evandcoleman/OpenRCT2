@@ -3144,3 +3144,56 @@ recommendation; the plan's decision table keeps the alternatives.
   objects, art and code stay in the repo; the open-mode tests that need them stay (`RideThroughRide::zooMonorail`).
   From now on, new zoo things RCT2 lacks (animals, exhibits, kiosk, aquarium) still get original art, but open-mode-only
   work (open gates, open track art, open-mode audits and captures) is out of scope. Captures are made in RCT2 mode.
+
+## M23: paid animal encounters (plan `docs/plans/2026-11-19-zoo-m23.md`)
+
+D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is in RCT2 mode (D-3226): fixtures, tours and audits run with RCT2 data; the kiosk still gets original art in M23b.
+
+- **D-3301 (2026-11-19): Split.** M23a is simulation and content with a placeholder hatch. M23b is art, the tour and
+  the native review. Each gets its own review.
+- **D-3302 (2026-11-19): Representation.** B2, a tagged fence-class wall plus zoo-chunk state (table above). Rejected:
+  a facility ride (no pen link, guest hidden, wrong ledger row) and a new entity type (most new code).
+- **D-3303 (2026-11-19): Placement.** On a pen's fence edge, with a path at its base z on one side and no path on the
+  other. Never on an aviary. It does not have to touch the gate. The art is symmetric, so which way it faces never
+  matters.
+- **D-3304 (2026-11-19): Species.** Zebra: feed, £3, 6 a day. Flamingo: feed, £3, 4 a day. Capybara: meet, £2.50, 6 a
+  day. Giant tortoise: meet, £2, 3 a day (the optional one, taken because it is data only). Stored as
+  `properties.encounter`, optional and sanitised like D-2103.
+- **D-3305 (2026-11-19): Price.** Set by the species for M23. Letting the player set prices is a follow-up, since it
+  needs a game action and a window.
+- **D-3306 (2026-11-19): Demand.** Willing means cash ≥ price and satisfaction × 3 ≥ price; once a visit; no RNG.
+  Willing guests' goals target the kiosk's edge.
+- **D-3307 (2026-11-19): Queue.** 4 slots on the kiosk's path tile, FIFO, giving up after 2048 ticks. Queued guests
+  skip the leave check, and moving up is a walk.
+- **D-3308 (2026-11-19): Guest state.** Upstream `watching` plus `kSeatFlagEncounter`, held through the attraction
+  seam. No new guest `PeepState`.
+- **D-3309 (2026-11-19): Keeper.** A fence-side `PeepState::hostingEncounter`, appended after `feedingAnimals`.
+  Priority is recapture > feed > refill > host > clean. At most 6 sessions a stint, with a re-check between sessions.
+  Rejected: an abstract time budget (invisible to the player) and a `PenVisit` (it would put the keeper inside the
+  pen, away from the guest).
+- **D-3310 (2026-11-19): Session.** 384 ticks. The guest pays when the session starts. It is abandoned unpaid if no
+  animal arrives within 1024 ticks. No refund on teardown. Free in a park without money.
+- **D-3311 (2026-11-19): Serving animal.** Eligible: housed, no condition, not in care, not flying or swimming,
+  welfare ≥ 96. Pick the one used least today, then by id. It walks by the drink route.
+- **D-3312 (2026-11-19): Effect on the guest.** Happiness target +40. The thought `animalEncounter` names the species
+  through the D-2707 seam. Labels: "Waiting to feed/meet the X" and "Feeding/Meeting the X".
+- **D-3313 (2026-11-19): Pen attraction.** An open kiosk multiplies pleasing views by 110, applied after ×125.
+  Derived, not saved.
+- **D-3314 (2026-11-19): Overuse.** Daily count per animal. Stress +8 per encounter over the allowance, −8 a day,
+  capped at 32. Welfare = max(0, capped welfare − stress). Rejected: a ceiling of 255 − stress, which does nothing to
+  an animal at about 190.
+- **D-3315 (2026-11-19): Research.** A one-member scenery group `zoo.scenery_group.encounters`, researched as scenery
+  and shown as "Care & enrichment" through the remap and label seam, reusing a hidden category's priority bit (checked
+  at step 6; if that fails, show it under Habitats & scenery and log it). Invented by default in the builder, so the
+  m1 golden holds. Last on the uninvented list in the starter scenarios. Old saves find it uninvented (D-2713).
+  Placement is refused until it is invented.
+- **D-3316 (2026-11-19): Finances.** `ExpenditureType::animalEncounters`, appended after `animalTrade`. It counts
+  toward current expenditure, script name `animal_encounters`, row "Animal encounters", window +12 px.
+- **D-3317 (2026-11-19): Save.** Schema 11 with sorted records that are refused when corrupt. `kStreamVersion` stays 7
+  and the park version stays 66. Kept out of the desync snapshot (D-2706).
+- **D-3318 (2026-11-19): UI.** One line in the enclosure window: "Encounters today: N (comfortable: M)". No new
+  window.
+- **D-3319 (2026-11-19): Players.** Scenario players are unchanged and the balance gate decides. A player that builds
+  kiosks is a follow-up.
+- **D-3320 (2026-11-19): Review.** M23a goes to `review.concurrency` because it handles money and save integrity. M23b
+  goes to `review`. Both at the P0/P1 bar.
