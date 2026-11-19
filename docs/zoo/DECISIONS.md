@@ -2640,12 +2640,15 @@ recommended choice; D-2506 onward are the implementer's.
   design path through them), gated by `IsZooPark`, so the server validates it and peers agree. It reads only map state
   and loaded objects, never per-machine state. Supersedes D-2810, which left low track as a silent enclosure break.
   Upstream parks are untouched. — alternative: keep the break and warn in the UI only (not server-validated).
-- **D-2902 (2026-11-18): A pen is any closed barrier ring re-detected at Query time, as built.** It is not limited to
-  registered pens, matches the break rule, and also refuses in a ring that has no animals yet. The registry can be
-  stale in Query, so the predicate runs `DetectRegion` itself over a view that hides ride parts (track, footings and
-  entrances), so the placement being asked about cannot unmake the pen it is judged against. The would-be pen must be
-  on owned land, have no footpath inside and stay under the 1024-tile cap. — alternative: registered pens only (misses
-  empty rings).
+- **D-2902 (2026-11-18, amended after the M19 review): A pen is a closed barrier ring that holds an animal or is a
+  registered enclosure.** A decorative fence round a flat ride or a station is not a pen, so building inside it is
+  allowed until an animal stands in it (the ring then is one, and the break rule applies as always). The evidence is
+  synced state only: the registry (`findByTile`) and the tiles of loose, unhoused animals (`PenEvidence`). The ring
+  itself is still re-detected at Query time, because the registry can be stale: `DetectRegion` runs over a view that
+  hides ride parts (track, footings and entrances), so the placement being asked about cannot unmake the pen it is
+  judged against; `requireEmptyTiles` stays at its default (true), as built. The would-be pen must be on owned land,
+  have no footpath inside and stay under the 1024-tile cap. With no loose animal the flood is skipped altogether
+  (D-2912). — alternative: refuse in every ring (the review's P1: entrances refused with no animals).
 - **D-2903 (2026-11-18): Entrance and exit refusal uses the same predicate as the enclosure break.** Build-time and
   break-time share one comparison function, so they cannot disagree. If the break counts an entrance at any height,
   the refusal does too.
@@ -2671,6 +2674,11 @@ recommended choice; D-2506 onward are the implementer's.
   Effect: a zebra pen (32 + 16 headroom = 48) now needs a smono at +64 and a chairlift at +64 (whole 16 steps), where
   the M18 comment assumed the element base was already the underside; `ZooTrackOverPen` smono moved from +48/+32 to
   +64/+48 and gained a chairlift case.
+  - **No migration (Evan, 2026-11-18).** A suspended monorail or chairlift built at the old clearance (+48) used to pass
+    overhead and now sits 10 (smono) or 3 (chairlift) inside the pen, so such a pen breaks on load. M18 saves exist
+    only on this branch (Evan's build predates M18), so nothing is moved. `ZooTrackOverPen.AM18HangingRideAtTheOldClearanceBreaksNowByDesign`
+    pins the old +48 case as "breaks now, by design", and `onPostLoad` logs one warning per ride naming the ride and the tile of the pen (`FindHangingRidesInPens`, read
+    from the saved registry before it is recomputed; pinned by `TheLoadScanNamesAHangingRideInsideAPen`).
 - **D-2907 (2026-11-18): Chairlift footings take whatever `IsFootingTile` gives.** Thinning is added only if the
   reachability assertion in the chairlift fixture fails.
 - **D-2908 (2026-11-18): Existing saves keep what they have.** A trough or food item already on a footing tile, and
@@ -2689,3 +2697,13 @@ recommended choice; D-2506 onward are the implementer's.
   comparing excitement. A slow car's happiness decays between the view and the exit, so the happiness check is the
   rider's peak over the pass against the approach tile, not exit against entry. Footings under the chairlift leave
   every free pen tile routable (asserted), so D-2907 needs no thinning.
+- **D-2912 (2026-11-18): Pen flood cost, the quit watchdog, and the review's build rules.** (a) `IsInPen` is free in a
+  park with no registered pen and no loose animal (no flood). With either, it floods once per Query call. (b) A
+  scripted tour no longer blocks the `heavy` queue: `Context::Quit()` shows the save prompt once `gScreenAge` passes 3840,
+  which no scripted run answers, so every showcase now quits through `QuitShowcase()` (`GetContext()->Finish()`, which
+  skips the prompt) with a detached 30 s watchdog that `_Exit(0)`s after the done marker. (c) A stall piece
+  whose path side would cut a pen's fence is refused in `TrackPlaceAction::Query` (`BuildAttemptKind::pathSideWallCut`,
+  `STR_ZOO_STALL_OPENS_PEN`), mirroring the side loop of Execute (`ForEachPathSide`); a stall beside a decorative fence
+  still builds and opens it. (d) Overhead track whose footing (`IsFootingTile(type, sequence, tile)`) lands on a trough in
+  a pen is refused with `STR_ZOO_ON_FOOTING`. (e) A flat ride in a pen gets its own message (`STR_ZOO_FLAT_RIDE_IN_PEN`,
+  7701) since it cannot be raised.
