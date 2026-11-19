@@ -32,6 +32,7 @@
 #include "actions/EnclosureSetBreedingAction.h"
 #include "care/AnimalCare.h"
 #include "encounter/EncounterGuestQueue.h"
+#include "encounter/EncounterSession.h"
 #include "enclosure/BarrierSecurity.h"
 #include "enclosure/EnclosureMapView.h"
 #include "enclosure/PenBuildCheck.h"
@@ -215,12 +216,15 @@ namespace OpenRCT2::Zoo
         {
             zoo.viewHistory.pruneDeparted(gameState);
             zoo.attractionGoals.pruneDeparted(gameState);
+            PruneServedGuests(gameState);
         }
         // A carer fired or gone since the last tick lets its animal go before the animals move (D-2110).
         ReleaseAbandonedCare(gameState);
         updateAnimals(gameState);
         // Guests queued at encounter kiosks (M23, D-3307): their wait, their slots, and a hatch removed under them.
         TickGuestQueues(gameState);
+        // The sessions that keepers host at them (M23, D-3310, D-3338): the animal walks up, the guest pays, 384 ticks.
+        TickEncounterSessions(gameState);
         // The lifecycle's daily pass (D-1901) runs after the animals moved, so a newborn appears exactly where its
         // mother stands this tick. Pens and welfare targets follow the new population at once: an emptied pen
         // dissolves (D-102).

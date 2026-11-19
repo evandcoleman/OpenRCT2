@@ -23,6 +23,8 @@
 #include "../ZooState.h"
 #include "../encounter/EncounterGuestQueue.h"
 #include "../encounter/EncounterKiosk.h"
+#include "../encounter/EncounterQueue.h"
+#include "../encounter/EncounterSession.h"
 #include "../entity/Animal.h"
 #include "../welfare/DungLevel.h"
 #include "EnclosureChoice.h"
@@ -115,6 +117,21 @@ namespace OpenRCT2::Zoo
             return 100;
         }
 
+        // A pleasing view of a pen with an open kiosk is worth a tenth more, after the showcase multiplier (D-3313).
+        int32_t WithKioskPercent(int32_t percent, bool hasOpenKiosk)
+        {
+            return hasOpenKiosk ? percent * kKioskViewPercent / 100 : percent;
+        }
+
+        // The pen's satisfaction as the park rating and the guests' choice see it: the kiosk's tenth on a pleasing pen.
+        int16_t PenSatisfaction(const ZooState& zoo, const EnclosureId pen, const EnclosureAudience& audience)
+        {
+            const auto satisfaction = ViewSatisfaction(audience);
+            if (satisfaction <= 0)
+                return satisfaction;
+            return static_cast<int16_t>(WithKioskPercent(satisfaction, HasOpenKiosk(zoo, pen)));
+        }
+
         bool HasAnimal(EnclosureId enclosure)
         {
             for (const auto* animal : EntityList<Animal>())
@@ -205,7 +222,8 @@ namespace OpenRCT2::Zoo
         // Only a pleasing view is made better: an unhappy animal behind glass is no more upsetting than behind a fence.
         if (satisfaction <= 0 || enclosure == nullptr)
             return satisfaction;
-        return static_cast<int16_t>(satisfaction * ViewPercentFor(*enclosure, guest) / 100);
+        const auto percent = WithKioskPercent(ViewPercentFor(*enclosure, guest), HasOpenKiosk(*zoo, enclosure->id));
+        return static_cast<int16_t>(satisfaction * percent / 100);
     }
 
     bool EnclosureAttractionProvider::canView(const GameState_t& gameState, Sim::AttractionRef ref, const Guest& guest) const
@@ -264,6 +282,13 @@ namespace OpenRCT2::Zoo
         if (species == nullptr || species->getPluralStringId() == kStringIdNone)
             return std::nullopt;
         const bool isFeeding = offer->kind == EncounterKind::feed;
+        // The front guest of a running session is no longer waiting: it is feeding or meeting (D-3338).
+        const auto place = PlaceOf(zoo->encounters, guest.id);
+        const auto* record = place.has_value() ? FindRecord(zoo->encounters, place->kiosk) : nullptr;
+        if (place.has_value() && place->slot == 0 && record != nullptr && record->phase == EncounterPhase::inSession)
+            return Sim::ViewingText{ isFeeding ? STR_ZOO_FEEDING_SPECIES : STR_ZOO_MEETING_SPECIES,
+                                     isFeeding ? STR_ZOO_GUESTS_FEEDING_SPECIES : STR_ZOO_GUESTS_MEETING_SPECIES,
+                                     species->getPluralStringId() };
         return Sim::ViewingText{ isFeeding ? STR_ZOO_WAITING_TO_FEED_SPECIES : STR_ZOO_WAITING_TO_MEET_SPECIES,
                                  isFeeding ? STR_ZOO_GUESTS_WAITING_TO_FEED_SPECIES : STR_ZOO_GUESTS_WAITING_TO_MEET_SPECIES,
                                  species->getPluralStringId() };
@@ -350,7 +375,7 @@ namespace OpenRCT2::Zoo
         {
             if (record != nullptr && (record->hasViewed(enclosure.id) || record->hasGivenUp(enclosure.id)))
                 continue;
-            const auto satisfaction = ViewSatisfaction(audienceOf(enclosure.id));
+            const auto satisfaction = PenSatisfaction(*zoo, enclosure.id, audienceOf(enclosure.id));
             if (satisfaction <= 0)
                 continue;
             spots.clear();
@@ -510,7 +535,7 @@ namespace OpenRCT2::Zoo
             total.count++;
             total.guestCapacity += value;
             total.valueForMoney += value * kValueForMoneyPerPoint;
-            total.ratingPoints += kRatingPerSatisfactionPoint * ViewSatisfaction(audience);
+            total.ratingPoints += kRatingPerSatisfactionPoint * PenSatisfaction(*zoo, enclosure.id, audience);
         }
         return total;
     }

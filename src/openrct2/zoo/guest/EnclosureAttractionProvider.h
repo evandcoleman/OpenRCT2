@@ -33,6 +33,9 @@ namespace OpenRCT2::Zoo
     constexpr int32_t kRideViewShare = 2;
     // A view across glass, or from a path inside an aviary, is worth a quarter more than one across a fence (M21, D-3111).
     constexpr int32_t kShowcaseViewPercent = 125;
+    // A pen with an open encounter kiosk pleases a tenth more, on top of the showcase bonus (M23, D-3313). Derived: it
+    // follows the kiosk being open and is saved nowhere.
+    constexpr int32_t kKioskViewPercent = 110;
 
     // What guests see of one enclosure's animals.
     struct EnclosureAudience

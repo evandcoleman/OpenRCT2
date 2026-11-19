@@ -153,6 +153,7 @@ namespace OpenRCT2::Scripting
             { "animals_happy", PeepThoughtType::animalsHappy },
             { "animals_unhappy", PeepThoughtType::animalsUnhappy },
             { "scared_by_animal", PeepThoughtType::scaredByAnimal },
+            { "animal_encounter", PeepThoughtType::animalEncounter },
         });
 
     ScGuest gScGuest;

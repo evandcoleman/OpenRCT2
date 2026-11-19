@@ -180,6 +180,7 @@ namespace OpenRCT2
         animalsHappy = 174,       // zoo: "The animals here look happy"
         animalsUnhappy = 175,     // zoo: "The animals here look miserable"
         scaredByAnimal = 176,     // zoo: "Help! An animal has escaped!"
+        animalEncounter = 177,    // zoo: "I loved meeting the zebras" (M23)
 
         none = 255
     };
