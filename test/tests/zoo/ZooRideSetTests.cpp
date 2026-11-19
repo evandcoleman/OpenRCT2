@@ -147,11 +147,23 @@ TEST_F(ZooRideSet, OpenModeRefusesRideTypesAndStallsWithoutOpenArt)
     EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_MONORAIL, false, false));
     EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_FOOD_STALL, false, false));
     EXPECT_FALSE(IsZooRideAllowed(RIDE_TYPE_CORKSCREW_ROLLER_COASTER, false, true));
-    // Open graphics: no ride type, even with open art; a stall only with open art.
+    // Open graphics: a ride type whose track has no open art is refused even with an open object (M22a: the monorail);
+    // a stall only with open art.
     EXPECT_FALSE(IsZooRideAllowed(RIDE_TYPE_MONORAIL, true, false));
     EXPECT_FALSE(IsZooRideAllowed(RIDE_TYPE_MONORAIL, true, true));
     EXPECT_FALSE(IsZooRideAllowed(RIDE_TYPE_FOOD_STALL, true, false));
     EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_FOOD_STALL, true, true));
+}
+
+// M22 (D-3204): in open graphics a ride type is allowed when its track art is open (OpenTrackSet) and its object's
+// images are its own. M22a opens the carousel only.
+TEST_F(ZooRideSet, OpenModeAllowsOpenTrackTypesWithOpenArt)
+{
+    EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_MERRY_GO_ROUND, true, true));
+    EXPECT_FALSE(IsZooRideAllowed(RIDE_TYPE_MERRY_GO_ROUND, true, false)) << "RCT2's carousel object";
+    EXPECT_FALSE(IsZooRideAllowed(RIDE_TYPE_MONORAIL, true, true)) << "no open track art until M22b";
+    EXPECT_FALSE(IsZooRideAllowed(RIDE_TYPE_CHAIRLIFT, true, true)) << "no open art planned before M24";
+    EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_MERRY_GO_ROUND, false, false)) << "RCT2 graphics: the allow-list decides";
 }
 
 // Research skips only the ride items a zoo park may not build (D-1805 narrowed by D-2801).

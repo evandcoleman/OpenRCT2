@@ -14,6 +14,7 @@
 #include "../../object/Object.h"
 #include "../../ride/Ride.h"
 #include "../../ride/RideData.h"
+#include "OpenTrackSet.h"
 
 namespace OpenRCT2::Zoo
 {
@@ -60,7 +61,8 @@ namespace OpenRCT2::Zoo
             return false;
         if (!openMode)
             return true;
-        return IsShopOrFacility(rideType) && hasOpenArt;
+        // Open graphics (D-3204): the object's images must be its own, and a ride type's track art must be open too.
+        return hasOpenArt && (IsShopOrFacility(rideType) || IsOpenTrackRideType(rideType));
     }
 
     std::optional<ResearchCategory> ZooResearchCategory(ride_type_t rideType)

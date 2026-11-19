@@ -35,8 +35,9 @@ namespace OpenRCT2::Zoo
     // Whether an object's images are its own (D-2808): none come from RCT1/RCT2 data files.
     [[nodiscard]] bool HasOpenArt(const Object& object);
 
-    // The zoo's rule for one ride object. With RCT2 graphics, the allow-list decides. In open graphics mode no ride
-    // type is offered (rides have no open art yet, M19), and a shop or facility only when its object has open art.
+    // The zoo's rule for one ride object. With RCT2 graphics, the allow-list decides. In open graphics mode an object
+    // must have open art, and a ride type must also be a shop or facility or one whose track art is open
+    // (OpenTrackSet, M22, D-3204).
     [[nodiscard]] bool IsZooRideAllowed(ride_type_t rideType, bool openMode, bool hasOpenArt);
 
     // The research category a zoo park files a ride type under (D-2802): the junior coaster and boat hire are Family
