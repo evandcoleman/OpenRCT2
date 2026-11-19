@@ -12,8 +12,9 @@
 // art is open (OpenTrackSet). The data is the committed object.json, read headless with no images loaded.
 //
 // The carousel (MerryGoRound.cpp): 3 preview slots, then 32 rotation frames (base + (rotationOffset & 31)) and 68 rider
-// frames (base + 32 + ((riderOffset + rotationOffset) % 128 - 13), drawn only below 68). The monorail and the miniature
-// railway join this table in M22b and M22c.
+// frames (base + 32 + ((riderOffset + rotationOffset) % 128 - 13), drawn only below 68). The monorail (M22b, D-3209): 3
+// preview slots, then 104 images for each of its three cars (middle, front cab, rear cab): flat 32 yaws, gentle slopes
+// 4 + 4, steep-gentle 32 + 32 (RideObject.cpp:295-329). The miniature railway joins this table in M22c.
 
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
@@ -39,6 +40,8 @@ namespace
     constexpr size_t kPreviewSlots = 3;
     constexpr size_t kCarouselRotationFrames = 32;
     constexpr size_t kCarouselRiderFrames = 68;
+    constexpr size_t kVehicleImagesPerCar = 32 + 8 + 64;
+    constexpr size_t kMonorailCars = 3;
 
     struct RideSpec
     {
@@ -51,6 +54,7 @@ namespace
     {
         static const std::vector<RideSpec> kRides = {
             { "zoo.ride.carousel", RIDE_TYPE_MERRY_GO_ROUND, kPreviewSlots + kCarouselRotationFrames + kCarouselRiderFrames },
+            { "zoo.ride.monorail", RIDE_TYPE_MONORAIL, kPreviewSlots + kMonorailCars * kVehicleImagesPerCar },
         };
         return kRides;
     }
