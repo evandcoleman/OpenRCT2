@@ -23,3 +23,7 @@ stall_toilets
 stall_info
 stall_first_aid
 stall_gift
+otter
+humboldt_penguin
+glass_wall
+shade_rock

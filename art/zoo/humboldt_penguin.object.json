@@ -1,0 +1,94 @@
+{
+  "id": "zoo.animal.humboldt_penguin",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 68,
+    "price": 7500,
+    "gaits": {
+      "amble": 0.12,
+      "walk": 0.3,
+      "run": 0.5,
+      "swim": 1.1
+    },
+    "walkStride": 1.0,
+    "standingHeight": 14,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 110,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 2,
+    "enrichmentWanted": 0,
+    "feedCostPerRation": 24,
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.sand",
+      "foliageDensity": 0,
+      "needsWater": true,
+      "waterDepth": 1,
+      "barrierStrength": 1,
+      "compatibilityGroups": [
+        "bird",
+        "coast"
+      ],
+      "exhibitKinds": [
+        "water"
+      ],
+      "water": {
+        "minDeepTiles": 4,
+        "landShare": [
+          30,
+          60
+        ]
+      },
+      "shadeShare": 0.25,
+      "groupSize": {
+        "min": 4,
+        "max": 12
+      }
+    },
+    "footprint": [
+      1,
+      1
+    ],
+    "lifecycle": {
+      "maturityDays": 100,
+      "lifespanDays": 700,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        2
+      ],
+      "breedingIntervalDays": 90,
+      "conceptionChance": 24,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Humboldt penguin"
+    },
+    "plural": {
+      "en-GB": "penguins"
+    },
+    "description": {
+      "en-GB": "A colony bird that swims fast, waddles on land and wants shade and company."
+    }
+  }
+}

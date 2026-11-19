@@ -1,0 +1,31 @@
+{
+  "id": "zoo.wall.glass",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "properties": {
+    "price": 30,
+    "height": 3,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "barrierStrength": 3,
+    "zooBarrier": "glass",
+    "hasGlass": true,
+    "hasPrimaryColour": true,
+    "colourSettings": {
+      "defaultPrimary": "light_blue"
+    }
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Glass Viewing Wall"
+    }
+  }
+}

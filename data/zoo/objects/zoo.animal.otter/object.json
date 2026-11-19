@@ -8,7 +8,6 @@
     "custom"
   ],
   "objectType": "animal",
-  "placeholderArt": true,
   "properties": {
     "appeal": 72,
     "price": 7000,
@@ -81,43 +80,3641 @@
       "walk": {
         "offset": 0,
         "frameOffsets": [
-          0
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
         ]
       },
       "idle": {
-        "offset": 0,
+        "offset": 32,
         "frameOffsets": [
-          0
+          0,
+          1,
+          2,
+          3
         ]
       },
       "eat": {
-        "offset": 0,
+        "offset": 48,
         "frameOffsets": [
-          0
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "swim": {
+        "offset": 72,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
         ]
       }
-    }
+    },
+    "juvenileAnimations": {
+      "walk": {
+        "offset": 104,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "idle": {
+        "offset": 136,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "eat": {
+        "offset": 152,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "swim": {
+        "offset": 176,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    "dungImage": 208
   },
   "images": [
     {
-      "path": "images/otter_00.png",
-      "x": -4,
-      "y": -8
+      "path": "images/otter_walk_f00_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
     },
     {
-      "path": "images/otter_01.png",
-      "x": -4,
-      "y": -7
+      "path": "images/otter_walk_f00_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
     },
     {
-      "path": "images/otter_02.png",
+      "path": "images/otter_walk_f00_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f00_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f01_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f01_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f01_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f01_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f02_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f02_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f02_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f02_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f03_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f03_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f03_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f03_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f04_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f04_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f04_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f04_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f05_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f05_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f05_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f05_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f06_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f06_d1.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f06_d2.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f06_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f07_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f07_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f07_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_walk_f07_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f00_d0.png",
+      "x": -9,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f00_d1.png",
+      "x": -9,
+      "y": -10,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f00_d2.png",
+      "x": -2,
+      "y": -10,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f00_d3.png",
+      "x": -2,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f01_d0.png",
+      "x": -9,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f01_d1.png",
+      "x": -9,
+      "y": -10,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f01_d2.png",
+      "x": -2,
+      "y": -10,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f01_d3.png",
+      "x": -2,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f02_d0.png",
+      "x": -9,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f02_d1.png",
+      "x": -9,
+      "y": -10,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f02_d2.png",
+      "x": -2,
+      "y": -10,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f02_d3.png",
+      "x": -2,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f03_d0.png",
+      "x": -9,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f03_d1.png",
+      "x": -9,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f03_d2.png",
+      "x": -2,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_idle_f03_d3.png",
+      "x": -2,
+      "y": -9,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f00_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f00_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f00_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f00_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f01_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f01_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f01_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f01_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f02_d0.png",
+      "x": -9,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f02_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f02_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f02_d3.png",
+      "x": -6,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f03_d0.png",
+      "x": -9,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f03_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f03_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f03_d3.png",
+      "x": -6,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f04_d0.png",
+      "x": -9,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f04_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f04_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f04_d3.png",
+      "x": -6,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f05_d0.png",
+      "x": -9,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f05_d1.png",
+      "x": -9,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f05_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_eat_f05_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f00_d0.png",
       "x": -7,
-      "y": -7
+      "y": -5,
+      "zoom": -209
     },
     {
-      "path": "images/otter_03.png",
+      "path": "images/otter_swim_f00_d1.png",
       "x": -7,
-      "y": -8
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f00_d2.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f00_d3.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f01_d0.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f01_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f01_d2.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f01_d3.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f02_d0.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f02_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f02_d2.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f02_d3.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f03_d0.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f03_d1.png",
+      "x": -7,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f03_d2.png",
+      "x": -7,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f03_d3.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f04_d0.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f04_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f04_d2.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f04_d3.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f05_d0.png",
+      "x": -8,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f05_d1.png",
+      "x": -8,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f05_d2.png",
+      "x": -7,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f05_d3.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f06_d0.png",
+      "x": -8,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f06_d1.png",
+      "x": -8,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f06_d2.png",
+      "x": -8,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f06_d3.png",
+      "x": -8,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f07_d0.png",
+      "x": -8,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f07_d1.png",
+      "x": -8,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f07_d2.png",
+      "x": -7,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_swim_f07_d3.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f00_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f00_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f00_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f00_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f01_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f01_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f01_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f01_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f02_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f02_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f02_d2.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f02_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f03_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f03_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f03_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f03_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f04_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f04_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f04_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f04_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f05_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f05_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f05_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f05_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f06_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f06_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f06_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f06_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f07_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f07_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f07_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_walk_f07_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f00_d0.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f00_d1.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f00_d2.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f00_d3.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f01_d0.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f01_d1.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f01_d2.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f01_d3.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f02_d0.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f02_d1.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f02_d2.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f02_d3.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f03_d0.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f03_d1.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f03_d2.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_idle_f03_d3.png",
+      "x": -2,
+      "y": -6,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f00_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f00_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f00_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f00_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f01_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f01_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f01_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f01_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f02_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f02_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f02_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f02_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f03_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f03_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f03_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f03_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f04_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f04_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f04_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f04_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f05_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f05_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f05_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_eat_f05_d3.png",
+      "x": -4,
+      "y": -5,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f00_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f00_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f00_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f00_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f01_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f01_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f01_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f01_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f02_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f02_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f02_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f02_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f03_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f03_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f03_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f03_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f04_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f04_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f04_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f04_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f05_d0.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f05_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f05_d2.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f05_d3.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f06_d0.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f06_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f06_d2.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f06_d3.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f07_d0.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f07_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f07_d2.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_juvenile_swim_f07_d3.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -209
+    },
+    {
+      "path": "images/otter_dung.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z1_walk_f00_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f00_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f00_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f00_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f01_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f01_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f01_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f01_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f02_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f02_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f02_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f02_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f03_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f03_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f03_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f03_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f04_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f04_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f04_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f04_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f05_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f05_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f05_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f05_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f06_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f06_d1.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f06_d2.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f06_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f07_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f07_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f07_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_walk_f07_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f00_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f00_d1.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f00_d2.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f00_d3.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f01_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f01_d1.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f01_d2.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f01_d3.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f02_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f02_d1.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f02_d2.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f02_d3.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f03_d0.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f03_d1.png",
+      "x": -5,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f03_d2.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_idle_f03_d3.png",
+      "x": -1,
+      "y": -5,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f00_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f00_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f00_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f00_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f01_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f01_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f01_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f01_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f02_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f02_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f02_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f02_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f03_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f03_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f03_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f03_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f04_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f04_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f04_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f04_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f05_d0.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f05_d1.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f05_d2.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_eat_f05_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f00_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f00_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f00_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f00_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f01_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f01_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f01_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f01_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f02_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f02_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f02_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f02_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f03_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f03_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f03_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f03_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f04_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f04_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f04_d2.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f04_d3.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f05_d0.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f05_d1.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f05_d2.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f05_d3.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f06_d0.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f06_d1.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f06_d2.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f06_d3.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f07_d0.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f07_d1.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f07_d2.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_swim_f07_d3.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f00_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f00_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f00_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f00_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f01_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f01_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f01_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f01_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f02_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f02_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f02_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f02_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f03_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f03_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f03_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f03_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f04_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f04_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f04_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f04_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f05_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f05_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f05_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f05_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f06_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f06_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f06_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f06_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f07_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f07_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f07_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_walk_f07_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f00_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f00_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f00_d2.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f00_d3.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f01_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f01_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f01_d2.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f01_d3.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f02_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f02_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f02_d2.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f02_d3.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f03_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f03_d1.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f03_d2.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_idle_f03_d3.png",
+      "x": -1,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f00_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f00_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f00_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f00_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f01_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f01_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f01_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f01_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f02_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f02_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f02_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f02_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f03_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f03_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f03_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f03_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f04_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f04_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f04_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f04_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f05_d0.png",
+      "x": -3,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f05_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f05_d2.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_eat_f05_d3.png",
+      "x": -2,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f00_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f00_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f00_d2.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f00_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f01_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f01_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f01_d2.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f01_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f02_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f02_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f02_d2.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f02_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f03_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f03_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f03_d2.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f03_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f04_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f04_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f04_d2.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f04_d3.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f05_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f05_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f05_d2.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f05_d3.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f06_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f06_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f06_d2.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f06_d3.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f07_d0.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f07_d1.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f07_d2.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z1_juvenile_swim_f07_d3.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/otter_z2_walk_f00_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f00_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f00_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f00_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f01_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f01_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f01_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f01_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f02_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f02_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f02_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f02_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f03_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f03_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f03_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f03_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f04_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f04_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f04_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f04_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f05_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f05_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f05_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f05_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f06_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f06_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f06_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f06_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f07_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f07_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f07_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_walk_f07_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_idle_f00_d0.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f00_d1.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f00_d2.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f00_d3.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f01_d0.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f01_d1.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f01_d2.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f01_d3.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f02_d0.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f02_d1.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f02_d2.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f02_d3.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f03_d0.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f03_d1.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f03_d2.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_idle_f03_d3.png",
+      "x": -1,
+      "y": -3
+    },
+    {
+      "path": "images/otter_z2_eat_f00_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f00_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f00_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f00_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f01_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f01_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f01_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f01_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f02_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f02_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f02_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f02_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f03_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f03_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f03_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f03_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f04_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f04_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f04_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f04_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f05_d0.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f05_d1.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f05_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_eat_f05_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f00_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f00_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f00_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f00_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f01_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f01_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f01_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f02_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f02_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f02_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f02_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f03_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f03_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f03_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f03_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f04_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f04_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f04_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f04_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f05_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f05_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f05_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f05_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f06_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f06_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f06_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f06_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f07_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_swim_f07_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f07_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_swim_f07_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f00_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f00_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f00_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f00_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f01_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f01_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f01_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f02_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f02_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f02_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f02_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f03_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f03_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f03_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f03_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f04_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f04_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f04_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f04_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f05_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f05_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f05_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f05_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f06_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f06_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f06_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f06_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f07_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f07_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f07_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_walk_f07_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f00_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f00_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f00_d2.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f00_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f01_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f01_d2.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f01_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f02_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f02_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f02_d2.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f02_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f03_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f03_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f03_d2.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_idle_f03_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f00_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f00_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f00_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f00_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f01_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f01_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f01_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f02_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f02_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f02_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f02_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f03_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f03_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f03_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f03_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f04_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f04_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f04_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f04_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f05_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f05_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f05_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_eat_f05_d3.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f00_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f00_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f00_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f00_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f01_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f01_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f01_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f01_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f02_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f02_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f02_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f02_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f03_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f03_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f03_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f03_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f04_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f04_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f04_d2.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f04_d3.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f05_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f05_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f05_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f05_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f06_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f06_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f06_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f06_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f07_d0.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f07_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f07_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/otter_z2_juvenile_swim_f07_d3.png",
+      "x": -2,
+      "y": -1
     }
   ],
   "strings": {

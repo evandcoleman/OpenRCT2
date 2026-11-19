@@ -61,9 +61,13 @@ namespace
             stage = LifeStage::juvenile;
             name.remove_prefix(kJuvenilePrefix.size());
         }
-        constexpr std::array<std::pair<std::string_view, AnimalAnimation>, 3> kNames = {
-            { { "walk", AnimalAnimation::walk }, { "idle", AnimalAnimation::idle }, { "eat", AnimalAnimation::eat } }
-        };
+        constexpr std::array<std::pair<std::string_view, AnimalAnimation>, 5> kNames = { {
+            { "walk", AnimalAnimation::walk },
+            { "idle", AnimalAnimation::idle },
+            { "eat", AnimalAnimation::eat },
+            { "swim", AnimalAnimation::swim },
+            { "fly", AnimalAnimation::fly },
+        } };
         for (const auto& [text, animation] : kNames)
         {
             if (name == text)
@@ -252,6 +256,69 @@ TEST_P(ZooSpriteAnchor, FeetMatchGeometryAtEntityPosition)
     EXPECT_EQ(juvenileImages, adultImages);
     EXPECT_GE(juvenileIdleHeight, kJuvenileMinHeightPx) << "the juvenile is a speck";
 }
+
+// Swim frames (M21b, D-3117): the engine draws a swimmer at the water surface (Animal z = water height, D-3108), so each
+// swim image is the part of the animal above that plane: its geometry's lowest point is exactly z = 0 and its lowest
+// opaque row is where that point projects. The species' own frames are drawn, never the walk fallback.
+class ZooSwimSprite
+    : public ZooTestFixture
+    , public testing::WithParamInterface<std::string_view>
+{
+};
+
+TEST_P(ZooSwimSprite, SwimFramesAreCutAtTheWaterSurface)
+{
+    const auto truth = Json::ReadFromFile(SpriteTruthPath(GetParam()));
+    auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), true);
+    ASSERT_NE(object, nullptr);
+    auto& animal = static_cast<AnimalObject&>(*object);
+    ScopedGraphics graphics;
+    animal.Load();
+    struct UnloadOnExit
+    {
+        AnimalObject& object;
+        ~UnloadOnExit()
+        {
+            object.Unload();
+        }
+    } unloadOnExit{ animal };
+    const auto firstImage = animal.getImage(AnimalAnimation::walk, 0, 0);
+
+    for (const auto stage : { LifeStage::adult, LifeStage::juvenile })
+    {
+        EXPECT_NE(
+            animal.getRelativeImage(AnimalAnimation::swim, 0, 0, stage),
+            animal.getRelativeImage(AnimalAnimation::walk, 0, 0, stage))
+            << "the swim frames fall back to the walk frames";
+    }
+    size_t swimImages = 0;
+    for (size_t i = 0; i < truth.at("images").size(); i++)
+    {
+        const auto& expected = truth.at("images")[i];
+        const auto parsed = ParseTruthAnimation(expected["anim"].get<std::string>());
+        ASSERT_TRUE(parsed.has_value());
+        if (parsed->animation != AnimalAnimation::swim)
+        {
+            EXPECT_FALSE(expected.contains("waterline")) << "image " << i << " is cut but does not swim";
+            continue;
+        }
+        swimImages++;
+        SCOPED_TRACE("swim image " + std::to_string(i));
+        ASSERT_TRUE(expected.value("waterline", false));
+        EXPECT_EQ(expected["zMin"].get<double>(), 0.0) << "the lowest point is not on the water surface";
+        const auto extent = OpaqueExtent(DrawAtAnchor(firstImage + static_cast<ImageIndex>(i)));
+        ASSERT_FALSE(extent.empty());
+        EXPECT_NEAR(extent.y1, expected["bbox"][3].get<double>(), kTolerancePx) << "the waterline row";
+        EXPECT_FALSE(expected["contacts"].empty()) << "nothing touches the surface";
+    }
+    EXPECT_EQ(swimImages, 2u * 8 * 4) << "adult and juvenile, eight frames, four views";
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Swimmers, ZooSwimSprite, testing::ValuesIn(kSwimmerObjectIds),
+    [](const testing::TestParamInfo<std::string_view>& info) {
+        return std::string(info.param.substr(info.param.rfind('.') + 1));
+    });
 
 // The dung pile (D-1408) lies on the ground at the entity position: bottom row on the anchor row,
 // centred, inside the footprint diamond.

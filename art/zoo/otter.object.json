@@ -1,0 +1,93 @@
+{
+  "id": "zoo.animal.otter",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 72,
+    "price": 7000,
+    "gaits": {
+      "amble": 0.14,
+      "walk": 0.35,
+      "run": 0.6,
+      "swim": 0.8
+    },
+    "walkStride": 1.4,
+    "standingHeight": 12,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 110,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 3,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 24,
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.2,
+      "needsWater": true,
+      "waterDepth": 1,
+      "barrierStrength": 1,
+      "compatibilityGroups": [
+        "mammal",
+        "wetland"
+      ],
+      "exhibitKinds": [
+        "water"
+      ],
+      "water": {
+        "minDeepTiles": 3,
+        "landShare": [
+          30,
+          65
+        ]
+      },
+      "groupSize": {
+        "min": 3,
+        "max": 8
+      }
+    },
+    "footprint": [
+      1,
+      1
+    ],
+    "lifecycle": {
+      "maturityDays": 100,
+      "lifespanDays": 700,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        2
+      ],
+      "breedingIntervalDays": 90,
+      "conceptionChance": 24,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Asian small-clawed otter"
+    },
+    "plural": {
+      "en-GB": "otters"
+    },
+    "description": {
+      "en-GB": "A playful, social otter that dives for its dinner and wants a pool and company."
+    }
+  }
+}

@@ -1,6 +1,8 @@
 """Write the M21a placeholder objects (D-3101): the exhibit walls, perches, shade rock and four species.
 
-M21a is the simulation and content slice of the exhibit milestone, so the art it needs is a stand-in. Every object
+M21a is the simulation and content slice of the exhibit milestone, so the art it needs is a stand-in. M21b replaced the water
+exhibit's placeholders (glass wall, shade rock, otter, penguin) with real art in the Blender pipeline (art/zoo/assets.txt,
+D-3117..D-3119), so only the aviary's remain here until M21c. Every object
 here is a recoloured copy of an existing zoo sprite with a magenta corner mark, flagged `"placeholderArt": true` in its
 JSON, and none of it goes through the Blender pipeline (it is not in assets.txt). M21b (water exhibit art) and M21c
 (aviary art) replace the files with real renders under the same ids; nothing else needs to change.
@@ -86,7 +88,6 @@ def base_object(object_id, object_type, name_en, extra=None):
 
 WALLS = (
     # id, donor, name, tint, zooBarrier, barrierStrength
-    ("zoo.wall.glass", "zoo.wall.fence_steel", "Glass Viewing Wall", (150, 210, 235), "glass", 3),
     ("zoo.wall.net", "zoo.wall.fence_steel", "Aviary Netting", (235, 225, 190), "net", 2),
     ("zoo.wall.net_door", "zoo.wall.fence_gate", "Aviary Door", (235, 225, 190), "net", 2),
 )
@@ -114,7 +115,6 @@ SCENERY = (
      ["perch", "enrichment"], 24),
     ("zoo.scenery_small.perch_post", "zoo.scenery_small.enrichment_log", "Perch Post", (150, 120, 80),
      ["perch", "enrichment"], 40),
-    ("zoo.scenery_small.shade_rock", "zoo.scenery_small.rock", "Shade Rock", (95, 95, 105), ["rock", "shade"], 16),
 )
 
 
@@ -139,38 +139,6 @@ LIFECYCLE = {
 CARE = {"illnessChance": 30, "injuryChance": 64, "illnessHealthLoss": 3, "injuryHealthCap": 128}
 
 SPECIES = (
-    {
-        "id": "zoo.animal.otter", "donor": "capybara", "tint": (105, 72, 48), "name": "Asian small-clawed otter",
-        "plural": "otters", "description": "A playful, social otter that dives for its dinner and wants a pool and company.",
-        "properties": {
-            "appeal": 72, "price": 7000, "gaits": {"amble": 0.14, "walk": 0.35, "run": 0.6, "swim": 0.8},
-            "walkStride": 1.4, "standingHeight": 12, "foodDecayPer128Ticks": 2, "mealSize": 64, "hungryThreshold": 110,
-            "thirstDecayPer128Ticks": 2, "drinkSize": 192, "thirstyThreshold": 128, "spacePerAnimal": 3,
-            "enrichmentWanted": 1, "feedCostPerRation": 24,
-            "habitat": {
-                "preferredSurface": "rct2.terrain_surface.grass", "foliageDensity": 0.2, "needsWater": True,
-                "waterDepth": 1, "barrierStrength": 1, "compatibilityGroups": ["mammal", "wetland"],
-                "exhibitKinds": ["water"], "water": {"minDeepTiles": 3, "landShare": [30, 65]},
-                "groupSize": {"min": 3, "max": 8},
-            },
-        },
-    },
-    {
-        "id": "zoo.animal.humboldt_penguin", "donor": "flamingo", "tint": (40, 48, 70), "name": "Humboldt penguin",
-        "plural": "penguins", "description": "A colony bird that swims fast, waddles on land and wants shade and company.",
-        "properties": {
-            "appeal": 68, "price": 7500, "gaits": {"amble": 0.12, "walk": 0.3, "run": 0.5, "swim": 1.1},
-            "walkStride": 1.0, "standingHeight": 14, "foodDecayPer128Ticks": 2, "mealSize": 64, "hungryThreshold": 110,
-            "thirstDecayPer128Ticks": 2, "drinkSize": 192, "thirstyThreshold": 128, "spacePerAnimal": 2,
-            "enrichmentWanted": 0, "feedCostPerRation": 24,
-            "habitat": {
-                "preferredSurface": "rct2.terrain_surface.sand", "foliageDensity": 0, "needsWater": True,
-                "waterDepth": 1, "barrierStrength": 1, "compatibilityGroups": ["bird", "coast"],
-                "exhibitKinds": ["water"], "water": {"minDeepTiles": 4, "landShare": [30, 60]},
-                "shadeShare": 0.25, "groupSize": {"min": 4, "max": 12},
-            },
-        },
-    },
     {
         "id": "zoo.animal.scarlet_macaw", "donor": "flamingo", "tint": (200, 40, 35), "name": "Scarlet macaw",
         "plural": "macaws", "description": "A loud, bright parrot that flies between perches and needs an aviary.",

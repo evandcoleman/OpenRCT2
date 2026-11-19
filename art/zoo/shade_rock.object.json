@@ -1,0 +1,31 @@
+{
+  "id": "zoo.scenery_small.shade_rock",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_small",
+  "tags": [
+    "rock",
+    "shade"
+  ],
+  "properties": {
+    "price": 20,
+    "removalPrice": 10,
+    "cursor": "CURSOR_TREE_DOWN",
+    "height": 16,
+    "shape": "4/4",
+    "isRotatable": true,
+    "requiresFlatSurface": true,
+    "previewScale": 2
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Shade Rock"
+    }
+  }
+}

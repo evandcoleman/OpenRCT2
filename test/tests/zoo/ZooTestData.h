@@ -23,10 +23,14 @@
 namespace OpenRCT2::ZooTest
 {
     constexpr std::string_view kCapybaraObjectId = "zoo.animal.capybara";
-    // Every committed species (data/zoo/objects/zoo.animal.*).
-    constexpr std::array<std::string_view, 5> kSpeciesObjectIds = {
-        kCapybaraObjectId, "zoo.animal.flamingo", "zoo.animal.giant_tortoise", "zoo.animal.meerkat", "zoo.animal.zebra",
+    // Every committed species with pipeline art (data/zoo/objects/zoo.animal.*). The M21 aviary birds still carry
+    // placeholder art (D-3107) and join when M21c renders them.
+    constexpr std::array<std::string_view, 7> kSpeciesObjectIds = {
+        kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",     "zoo.animal.meerkat",
+        "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",
     };
+    // The species whose art has swim frames, cut at the water surface (M21b, D-3117).
+    constexpr std::array<std::string_view, 2> kSwimmerObjectIds = { "zoo.animal.otter", "zoo.animal.humboldt_penguin" };
 
     // The committed (source tree) object.json of a zoo object, as the art pipeline wrote it.
     inline std::string CommittedObjectJsonPath(std::string_view objectId)

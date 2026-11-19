@@ -8,7 +8,6 @@
     "custom"
   ],
   "objectType": "scenery_wall",
-  "placeholderArt": true,
   "properties": {
     "price": 30,
     "height": 3,
@@ -16,18 +15,53 @@
     "isAllowedOnSlope": false,
     "isTransparent": true,
     "barrierStrength": 3,
-    "zooBarrier": "glass"
+    "zooBarrier": "glass",
+    "hasGlass": true,
+    "hasPrimaryColour": true,
+    "colourSettings": {
+      "defaultPrimary": "light_blue"
+    }
   },
   "images": [
     {
-      "path": "images/glass_00.png",
+      "path": "images/glass_wall_panel_x_f00_d0.png",
       "x": -31,
       "y": -19
     },
     {
-      "path": "images/glass_01.png",
+      "path": "images/glass_wall_panel_y_f00_d0.png",
       "x": -2,
       "y": -18
+    },
+    {
+      "path": "images/glass_wall_slope_x_a_f00_d0.png",
+      "x": -31,
+      "y": -19
+    },
+    {
+      "path": "images/glass_wall_slope_y_a_f00_d0.png",
+      "x": -2,
+      "y": -18
+    },
+    {
+      "path": "images/glass_wall_slope_x_b_f00_d0.png",
+      "x": -31,
+      "y": -19
+    },
+    {
+      "path": "images/glass_wall_slope_y_b_f00_d0.png",
+      "x": -2,
+      "y": -18
+    },
+    {
+      "path": "images/glass_wall_glass_x_f00_d0.png",
+      "x": -28,
+      "y": -18
+    },
+    {
+      "path": "images/glass_wall_glass_y_f00_d0.png",
+      "x": 1,
+      "y": -17
     }
   ],
   "strings": {

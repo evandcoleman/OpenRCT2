@@ -10,6 +10,7 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -18,6 +19,9 @@
 #include <openrct2/object/ObjectFactory.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <string>
+#include <string_view>
+#include <vector>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -485,26 +489,30 @@ TEST_F(ZooAnimalObject, JuvenileFallsBackToAdult)
     ExpectJuvenileUsesAdultImages(animal);
 }
 
-// An art pass never moves an image the sim or the paint code indexes (D-2010): the adult set, the juvenile set and the
-// dung pile keep the indices and frame counts they had before M10, and new images only ever go after them.
-TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
+namespace
 {
-    struct Pinned
+    struct PinnedAnimation
     {
         const char* name;
         uint32_t offset;
         size_t frames;
     };
-    constexpr std::array<Pinned, 3> kAdult = { { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 } } };
-    constexpr std::array<Pinned, 3> kJuvenile = { { { "walk", 72, 8 }, { "idle", 104, 4 }, { "eat", 120, 6 } } };
-    constexpr uint32_t kDungImage = 144;
-    for (const auto id : kSpeciesObjectIds)
+
+    struct PinnedLayout
+    {
+        std::vector<PinnedAnimation> adult;
+        std::vector<PinnedAnimation> juvenile;
+        uint32_t dungImage;
+    };
+
+    void ExpectPinnedLayout(std::string_view id, const PinnedLayout& layout)
     {
         SCOPED_TRACE(std::string(id));
         const auto root = Json::ReadFromFile(CommittedObjectJsonPath(id));
         const auto& properties = root.at("properties");
         const auto asset = std::string(id.substr(id.rfind('.') + 1));
-        const auto checkSet = [&](const json_t& set, const std::array<Pinned, 3>& pinned, const std::string& prefix) {
+        const auto checkSet = [&](const json_t& set, const std::vector<PinnedAnimation>& pinned, const std::string& prefix) {
+            EXPECT_EQ(set.size(), pinned.size());
             for (const auto& [name, offset, frames] : pinned)
             {
                 const auto& animation = set.at(name);
@@ -525,9 +533,27 @@ TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
                 }
             }
         };
-        checkSet(properties.at("animations"), kAdult, "");
-        checkSet(properties.at("juvenileAnimations"), kJuvenile, "juvenile_");
-        EXPECT_EQ(properties.at("dungImage").get<uint32_t>(), kDungImage);
-        EXPECT_EQ(root.at("images")[kDungImage].at("path"), "images/" + asset + "_dung.png");
+        checkSet(properties.at("animations"), layout.adult, "");
+        checkSet(properties.at("juvenileAnimations"), layout.juvenile, "juvenile_");
+        EXPECT_EQ(properties.at("dungImage").get<uint32_t>(), layout.dungImage);
+        EXPECT_EQ(root.at("images")[layout.dungImage].at("path"), "images/" + asset + "_dung.png");
+    }
+} // namespace
+
+// An art pass never moves an image the sim or the paint code indexes (D-2010): the adult set, the juvenile set and the
+// dung pile keep the indices and frame counts they had before M10, and new images only ever go after them.
+TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
+{
+    const PinnedLayout land{ { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 } },
+                             { { "walk", 72, 8 }, { "idle", 104, 4 }, { "eat", 120, 6 } },
+                             144 };
+    // Swimmers (M21b, D-3117) were born with swim frames after eat, adult then juvenile, then the dung pile.
+    const PinnedLayout swimmer{ { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 }, { "swim", 72, 8 } },
+                                { { "walk", 104, 8 }, { "idle", 136, 4 }, { "eat", 152, 6 }, { "swim", 176, 8 } },
+                                208 };
+    for (const auto id : kSpeciesObjectIds)
+    {
+        const bool swims = std::find(kSwimmerObjectIds.begin(), kSwimmerObjectIds.end(), id) != kSwimmerObjectIds.end();
+        ExpectPinnedLayout(id, swims ? swimmer : land);
     }
 }
