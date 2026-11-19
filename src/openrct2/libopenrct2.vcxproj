@@ -422,6 +422,7 @@
     <ClInclude Include="paint\entity\Paint.SteamParticle.h" />
     <ClInclude Include="paint\entity\Paint.Vehicle.h" />
     <ClInclude Include="paint\entity\Paint.VehicleCrashParticle.h" />
+    <ClInclude Include="paint\PaintCallRecorder.h" />
     <ClInclude Include="paint\support\MetalSupports.h" />
     <ClInclude Include="paint\support\WoodenSupports.h" />
     <ClInclude Include="paint\tile_element\Paint.Banner.h" />
@@ -771,6 +772,7 @@
     <ClInclude Include="zoo\enclosure\EnclosureRegistry.h" />
     <ClInclude Include="zoo\enclosure\IEnclosureMapView.h" />
     <ClInclude Include="zoo\enclosure\PlacementCheck.h" />
+    <ClInclude Include="zoo\enclosure\TrackClearance.h" />
     <ClInclude Include="zoo\entity\Animal.h" />
     <ClInclude Include="zoo\entity\AnimalEntityType.h" />
     <ClInclude Include="zoo\entity\AnimalRoute.h" />
@@ -781,8 +783,10 @@
     <ClInclude Include="zoo\guest\EnclosureChoice.h" />
     <ClInclude Include="zoo\guest\GuestFear.h" />
     <ClInclude Include="zoo\guest\GuestViewHistory.h" />
+    <ClInclude Include="zoo\guest\PassengerViewing.h" />
     <ClInclude Include="zoo\guest\ViewCooldowns.h" />
     <ClInclude Include="zoo\harness\DemoPark.h" />
+    <ClInclude Include="zoo\harness\RideThroughExhibit.h" />
     <ClInclude Include="zoo\harness\Scenarios.h" />
     <ClInclude Include="zoo\harness\ScriptedParkBuilder.h" />
     <ClInclude Include="zoo\harness\ZooSim.h" />
@@ -799,6 +803,9 @@
     <ClInclude Include="zoo\presentation\EnclosureSummary.h" />
     <ClInclude Include="zoo\presentation\GateDoor.h" />
     <ClInclude Include="zoo\research\AnimalResearch.h" />
+    <ClInclude Include="zoo\rides\Footings.h" />
+    <ClInclude Include="zoo\rides\RideViewBonus.h" />
+    <ClInclude Include="zoo\rides\ZooRideSet.h" />
     <ClInclude Include="zoo\scenario\ScenarioPlayers.h" />
     <ClInclude Include="zoo\scenario\StarterScenarios.h" />
     <ClInclude Include="zoo\scenario\ZooObjectives.h" />
@@ -1435,6 +1442,7 @@
     <ClCompile Include="zoo\enclosure\EnclosureMapView.cpp" />
     <ClCompile Include="zoo\enclosure\EnclosureRegistry.cpp" />
     <ClCompile Include="zoo\enclosure\PlacementCheck.cpp" />
+    <ClCompile Include="zoo\enclosure\TrackClearance.cpp" />
     <ClCompile Include="zoo\entity\Animal.cpp" />
     <ClCompile Include="zoo\entity\AnimalEntityType.cpp" />
     <ClCompile Include="zoo\entity\AnimalRoute.cpp" />
@@ -1445,10 +1453,12 @@
     <ClCompile Include="zoo\guest\EnclosureChoice.cpp" />
     <ClCompile Include="zoo\guest\GuestFear.cpp" />
     <ClCompile Include="zoo\guest\GuestViewHistory.cpp" />
+    <ClCompile Include="zoo\guest\PassengerViewing.cpp" />
     <ClCompile Include="zoo\guest\ViewCooldowns.cpp" />
     <ClCompile Include="zoo\harness\DemoPark.cpp" />
     <ClCompile Include="zoo\harness\Scenarios.cpp" />
     <ClCompile Include="zoo\harness\ScriptedParkBuilder.cpp" />
+    <ClCompile Include="zoo\harness\ScriptedParkBuilderRides.cpp" />
     <ClCompile Include="zoo\harness\ZooSim.cpp" />
     <ClCompile Include="zoo\harness\ZooSimStats.cpp" />
     <ClCompile Include="zoo\lifecycle\AnimalLifecycle.cpp" />
@@ -1462,6 +1472,9 @@
     <ClCompile Include="zoo\presentation\EnclosureSummary.cpp" />
     <ClCompile Include="zoo\presentation\GateDoor.cpp" />
     <ClCompile Include="zoo\research\AnimalResearch.cpp" />
+    <ClCompile Include="zoo\rides\Footings.cpp" />
+    <ClCompile Include="zoo\rides\RideViewBonus.cpp" />
+    <ClCompile Include="zoo\rides\ZooRideSet.cpp" />
     <ClCompile Include="zoo\scenario\ScenarioPlayers.cpp" />
     <ClCompile Include="zoo\scenario\StarterScenarios.cpp" />
     <ClCompile Include="zoo\scenario\ZooObjectives.cpp" />

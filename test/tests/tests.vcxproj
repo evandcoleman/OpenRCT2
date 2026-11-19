@@ -164,6 +164,7 @@
     <ClCompile Include="zoo\RecaptureTests.cpp" />
     <ClCompile Include="zoo\ResearchSeamTests.cpp" />
     <ClCompile Include="zoo\RideChoiceTests.cpp" />
+    <ClCompile Include="zoo\ScriptedParkBuilderRideTests.cpp" />
     <ClCompile Include="zoo\ScriptedParkBuilderTests.cpp" />
     <ClCompile Include="zoo\SimModuleTests.cpp" />
     <ClCompile Include="zoo\SlopedFenceTests.cpp" />
@@ -178,6 +179,7 @@
     <ClCompile Include="zoo\WaterSupplyTests.cpp" />
     <ClCompile Include="zoo\WelfareTests.cpp" />
     <ClCompile Include="zoo\ZooAnimalFixture.cpp" />
+    <ClCompile Include="zoo\ZooAnimalTrackTests.cpp" />
     <ClCompile Include="zoo\ZooAttractionRatingTests.cpp" />
     <ClCompile Include="zoo\ZooAwardTests.cpp" />
     <ClCompile Include="zoo\ZooCareHarnessTests.cpp" />
@@ -187,6 +189,7 @@
     <ClCompile Include="zoo\ZooEditorResearchTests.cpp" />
     <ClCompile Include="zoo\ZooFenceLookTests.cpp" />
     <ClCompile Include="zoo\ZooFontTests.cpp" />
+    <ClCompile Include="zoo\ZooFootingsTests.cpp" />
     <ClCompile Include="zoo\ZooFormatPinTests.cpp" />
     <ClCompile Include="zoo\ZookeeperTests.cpp" />
     <ClCompile Include="zoo\ZooLegacyImportTests.cpp" />
@@ -195,8 +198,13 @@
     <ClCompile Include="zoo\ZooObjectiveTests.cpp" />
     <ClCompile Include="zoo\ZooParkChunks.cpp" />
     <ClCompile Include="zoo\ZooParkFileTests.cpp" />
+    <ClCompile Include="zoo\ZooPassengerViewingTests.cpp" />
+    <ClCompile Include="zoo\ZooResearchCategoryTests.cpp" />
     <ClCompile Include="zoo\ZooRideGateTests.cpp" />
+    <ClCompile Include="zoo\ZooRideSetTests.cpp" />
     <ClCompile Include="zoo\ZooRidesOffTests.cpp" />
+    <ClCompile Include="zoo\ZooRideThroughTests.cpp" />
+    <ClCompile Include="zoo\ZooRideViewBonusTests.cpp" />
     <ClCompile Include="zoo\ZooScenarioBalanceTests.cpp" />
     <ClCompile Include="zoo\ZooSimPlayerTests.cpp" />
     <ClCompile Include="zoo\ZooSimTests.cpp" />
@@ -206,6 +214,7 @@
     <ClCompile Include="zoo\ZooStarterScenarioTests.cpp" />
     <ClCompile Include="zoo\ZooTestFixture.cpp" />
     <ClCompile Include="zoo\ZooTitleTests.cpp" />
+    <ClCompile Include="zoo\ZooTrackOverPenTests.cpp" />
     <ClCompile Include="zoo\ZooUpstreamParityTests.cpp" />
     <ClCompile Include="ZooHeadlessTests.cpp" />
   </ItemGroup>

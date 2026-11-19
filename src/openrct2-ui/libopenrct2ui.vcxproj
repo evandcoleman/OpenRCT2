@@ -262,6 +262,7 @@
     <ClCompile Include="windows\ZooUiShowcaseM14.cpp" />
     <ClCompile Include="windows\ZooUiShowcaseM15.cpp" />
     <ClCompile Include="windows\ZooUiShowcaseM17.cpp" />
+    <ClCompile Include="windows\ZooUiShowcaseM18.cpp" />
     <ClCompile Include="windows\ZooUiShowcaseM8.cpp" />
     <ClCompile Include="windows\ZooUiShowcaseM9.cpp" />
     <ClCompile Include="ZooCursorData.cpp" />
