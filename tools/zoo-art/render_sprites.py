@@ -431,7 +431,7 @@ def render_vehicle(spec, spec_path, module, objs, root, authored_scale, model_sc
     scale = parse_model_scale(preview.get("modelScale", 1.0), spec_path)
     root.scale = tuple(c * k * p for c, k, p in zip(authored_scale, model_scale, scale))
     aim_camera(cam, (0.0, 0.0, preview.get("aimZ", 16.0) * Z_SCALE / 32.0))
-    module.pose_vehicle(objs, renders[0], preview_heading(preview, poses), 0.0)
+    module.pose_vehicle(objs, preview.get("car", renders[0]), preview_heading(preview, poses), 0.0)
     render_to(os.path.join(out, "preview_f00_d1.png"))
     manifest["images"].append({"file": "preview_f00_d1.png", "anim": "preview", "frame": 0, "dir": 1, "preview": True,
                                "previewScale": list(scale)})

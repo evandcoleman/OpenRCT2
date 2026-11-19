@@ -152,7 +152,9 @@ def sprite_checks(manifest_dir, manifest, img, tag):
     check(near(bb[0], gx0) and near(bb[1], gy0) and near(bb[2] + 1, gx1) and near(bb[3] + 1, gy1),
           f"{tag}: sprite bbox ({bb[0]},{bb[1]},{bb[2] + 1},{bb[3] + 1}) != analytic ({gx0:.1f},{gy0:.1f},{gx1:.1f},{gy1:.1f})")
     # feet on the ground: lowest model z within 0.6 units of the footprint plane (not floating, not sunk)
-    check(abs(geo["zMin"]) <= 0.6, f"{tag}: lowest model z {geo['zMin']:.2f} is not on the ground plane")
+    # (a vehicle pitched on a slope dips below its anchor; vehicle_guards.py checks its bogies on the pitched rail plane)
+    if manifest["kind"] != "vehicle":
+        check(abs(geo["zMin"]) <= 0.6, f"{tag}: lowest model z {geo['zMin']:.2f} is not on the ground plane")
     half_w, half_h = manifest["footprintTiles"][0] * 16.0, manifest["footprintTiles"][1] * 16.0
     if manifest["kind"] in ("animal", "peep", "scenery", "stall"):
         for cwx, cwy in geo["contactsWorld"]:
