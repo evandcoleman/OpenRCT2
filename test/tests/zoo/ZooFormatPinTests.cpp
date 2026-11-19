@@ -155,6 +155,7 @@ TEST(ZooFormatPinIds, StaffAndRelatedIdsAreFixed)
     EXPECT_EQ(EnumValue(AnimationPeepType::zookeeper), 5);
     EXPECT_EQ(EnumValue(AnimationPeepType::vet), 6);
     EXPECT_EQ(EnumValue(PeepState::feedingAnimals), 24);
+    EXPECT_EQ(EnumValue(PeepState::hostingEncounter), 26); // M23, D-3337: appended after tendingEnclosure
     EXPECT_EQ(EnumValue(ObjectType::animal), EnumValue(ObjectType::climate) + 1);
 }
 

@@ -42,6 +42,9 @@ namespace OpenRCT2::Zoo
     };
     [[nodiscard]] std::optional<QueuePlace> PlaceOf(const EncounterState& state, EntityId guest);
 
+    // A record with nobody queued, no host and no session left to run is nothing; it is not kept (D-3332).
+    [[nodiscard]] bool IsRecordEmpty(const KioskRecord& record);
+
     [[nodiscard]] bool IsQueued(const EncounterState& state, EntityId guest);
 
     // Whether the kiosk's line has a free slot (kMaxKioskQueue in all).

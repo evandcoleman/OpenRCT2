@@ -23,13 +23,12 @@ namespace OpenRCT2::Zoo
                     return record.key < k;
                 });
         }
-
-        // A record with nobody queued, no host and no session left to run is nothing; it is not kept (D-3332).
-        bool IsEmpty(const KioskRecord& record)
-        {
-            return record.queue.empty() && record.host.IsNull() && record.phase == EncounterPhase::idle;
-        }
     } // namespace
+
+    bool IsRecordEmpty(const KioskRecord& record)
+    {
+        return record.queue.empty() && record.host.IsNull() && record.phase == EncounterPhase::idle;
+    }
 
     bool HasQueueTimedOut(uint16_t ticksWaited)
     {
@@ -83,7 +82,7 @@ namespace OpenRCT2::Zoo
             if (at == it->queue.end())
                 continue;
             it->queue.erase(at);
-            if (IsEmpty(*it))
+            if (IsRecordEmpty(*it))
                 state.kiosks.erase(it);
             return state;
         }

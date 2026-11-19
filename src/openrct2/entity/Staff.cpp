@@ -1824,7 +1824,7 @@ namespace OpenRCT2
                     break;
                 default:
                 {
-                    // States a module's staff type owns (the zookeeper's feedingAnimals and tendingEnclosure).
+                    // States a module's staff type owns (the zookeeper's feedingAnimals, tendingEnclosure and hostingEncounter).
                     const auto* descriptor = FindStaffTypeDescriptor(assignedStaffType);
                     if (descriptor != nullptr && descriptor->updateState != nullptr && descriptor->updateState(*this))
                         break;

@@ -80,6 +80,15 @@ TEST_F(ZooStaffTaskText, FeedingKeeperShowsFeeding)
     EXPECT_EQ(ActionText(*staff), STR_ZOO_STAFF_TASK_FEEDING);
 }
 
+TEST_F(ZooStaffTaskText, HostingKeeperShowsHosting)
+{
+    auto* staff = keeper();
+    ASSERT_NE(staff, nullptr);
+    staff->setState(PeepState::hostingEncounter);
+
+    EXPECT_EQ(ActionText(*staff), STR_ZOO_STAFF_TASK_HOSTING);
+}
+
 TEST_F(ZooStaffTaskText, EachPenTaskShowsItsName)
 {
     auto* staff = keeper();

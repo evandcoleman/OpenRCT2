@@ -4081,3 +4081,4 @@ STR_7714    :Waiting to feed the {STRINGID}
 STR_7715    :Guests waiting to feed the {STRINGID}
 STR_7716    :Waiting to meet the {STRINGID}
 STR_7717    :Guests waiting to meet the {STRINGID}
+STR_7718    :Hosting an animal encounter
