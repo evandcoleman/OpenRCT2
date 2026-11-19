@@ -201,3 +201,37 @@ def ordered_manifest_images(manifest):
     for img in manifest["images"]:
         anims.setdefault(img["anim"], {}).setdefault(img["frame"], {})[img["dir"]] = img
     return [anims[a][f][d] for a in anims for f in sorted(anims[a]) for d in sorted(anims[a][f])]
+
+
+# ---- stalls (M20, D-3001) ---------------------------------------------------------------------------------------
+# A stall's image table is set by the paint code (RideObject.cpp, Shop.cpp, Facility.cpp): three preview slots (one
+# per ride_type[]), then the car images. A shop draws base + d; a facility draws base + ((d + 2) & 3), so its slots
+# hold directions 2, 3, 0, 1, then the door overlays it adds for direction 2 (base + 4) and direction 1 (base + 5).
+STALL_PREVIEW_SLOTS = 3
+STALL_PREVIEW_SIZE = 112  # NewRide.cpp: a 116 px list cell less its 2 px border on each side
+SHOP_BODY_DIRS = (0, 1, 2, 3)
+FACILITY_BODY_DIRS = (2, 3, 0, 1)
+FACILITY_DOOR_DIRS = (2, 1)
+
+
+def stall_slots(facility):
+    """The packaged table as (anim, dir) per slot, slot 0 first."""
+    body = FACILITY_BODY_DIRS if facility else SHOP_BODY_DIRS
+    doors = FACILITY_DOOR_DIRS if facility else ()
+    return ([("preview", None)] * STALL_PREVIEW_SLOTS + [("stall", d) for d in body] + [("door", d) for d in doors])
+
+
+def stall_packaged_images(manifest):
+    """The manifest images in packaged slot order (the one preview render fills every preview slot)."""
+    by_view = {(img["anim"], img["dir"]): img for img in manifest["images"] if img["frame"] == 0}
+    previews = [img for img in manifest["images"] if img["anim"] == "preview"]
+    if len(previews) != 1:
+        raise ValueError(f"{manifest['asset']}: a stall has exactly one preview render, found {len(previews)}")
+    out = []
+    for anim, d in stall_slots(bool(manifest.get("facility"))):
+        img = previews[0] if anim == "preview" else by_view.get((anim, d))
+        if img is None:
+            raise ValueError(f"{manifest['asset']}: no {anim} render for direction {d}")
+        out.append(img)
+    return out
+

@@ -146,7 +146,7 @@ def sprite_checks(manifest_dir, manifest, img, tag):
     # feet on the ground: lowest model z within 0.6 units of the footprint plane (not floating, not sunk)
     check(abs(geo["zMin"]) <= 0.6, f"{tag}: lowest model z {geo['zMin']:.2f} is not on the ground plane")
     half_w, half_h = manifest["footprintTiles"][0] * 16.0, manifest["footprintTiles"][1] * 16.0
-    if manifest["kind"] in ("animal", "peep", "scenery"):
+    if manifest["kind"] in ("animal", "peep", "scenery", "stall"):
         for cwx, cwy in geo["contactsWorld"]:
             cpx, cpy = ax + zc.project(cwx, cwy, 0.0)[0], ay + zc.project(cwx, cwy, 0.0)[1]
             # contact verts lie inside the footprint tile (world, centred on the tile)
@@ -156,7 +156,7 @@ def sprite_checks(manifest_dir, manifest, img, tag):
                       rows[int(cpy) + dy][(int(cpx) + dx) * 4 + 3] >= zc.ALPHA_OPAQUE_MIN
                       for dx in (-1, 0, 1) for dy in (-2, -1, 0, 1))
             check(hit, f"{tag}: no opaque pixel at projected ground contact ({cpx:.1f},{cpy:.1f})")
-    if manifest["kind"] == "scenery":
+    if manifest["kind"] in ("scenery", "stall"):
         scenery_checks(manifest, img, geo, tag)
     # weighted centroid, anchor relative
     sx = sy = n = 0
@@ -167,6 +167,17 @@ def sprite_checks(manifest_dir, manifest, img, tag):
                 sy += y + 0.5
                 n += 1
     return (sx / n - ax, sy / n - ay)
+
+
+def preview_checks(manifest_dir, img, tag):
+    """A stall preview render: drawn, unclipped and small enough for the 112 px new-ride cell."""
+    w, h, rows = zc.read_png(os.path.join(manifest_dir, img["file"]))
+    bb = zc.opaque_bbox(w, h, rows)
+    if not check(bb is not None, f"{tag}: empty preview"):
+        return
+    check(bb[0] > 0 and bb[1] > 0 and bb[2] < w - 1 and bb[3] < h - 1, f"{tag}: preview touches the canvas edge")
+    size = zc.STALL_PREVIEW_SIZE
+    check(bb[2] - bb[0] + 1 <= size and bb[3] - bb[1] + 1 <= size, f"{tag}: preview larger than {size}x{size}")
 
 
 def scenery_checks(manifest, img, geo, tag):
@@ -423,7 +434,7 @@ def verify_package(object_dir, render_dir, manifest):
     compare its footprint with the analytic projection of the model geometry (+-1 px)."""
     name = manifest["asset"]
     obj = json.load(open(os.path.join(object_dir, "object.json")))
-    imgs = zc.ordered_manifest_images(manifest)
+    imgs = zc.stall_packaged_images(manifest) if manifest["kind"] == "stall" else zc.ordered_manifest_images(manifest)
     # Images from properties.dungImage on are drawn by make_dung.py, not rendered: not checked here.
     rendered = [e for e in obj["images"][: obj.get("properties", {}).get("dungImage", len(obj["images"]))]
                 if not is_zoom_path(e["path"])]
@@ -434,6 +445,12 @@ def verify_package(object_dir, render_dir, manifest):
     masked_px = 0
     for entry, img in zip(obj["images"], imgs):
         w, h, rows = zc.read_png(os.path.join(object_dir, entry["path"]))
+        if img.get("preview"):
+            size = zc.STALL_PREVIEW_SIZE
+            check((w, h, entry["x"], entry["y"], entry.get("format")) == (size, size, 0, 0, "raw"),
+                  f"{name} package/{entry['path']}: preview is {w}x{h} at ({entry['x']},{entry['y']}) "
+                  f"format {entry.get('format')}, not {size}x{size} raw at (0,0)")
+            continue
         gx0, gy0, gx1, gy1 = (ax + img["geometry"]["bboxRel"][0], ay + img["geometry"]["bboxRel"][1],
                               ax + img["geometry"]["bboxRel"][2], ay + img["geometry"]["bboxRel"][3])
         # engine: image pixel (i, j) is drawn at anchor + (x + i, y + j) relative to the render's anchor pixel
@@ -461,6 +478,9 @@ def verify_manifest(path, object_dir=None):
     track = {}
     for img in manifest["images"]:
         tag = f"{name}/{img['file']}"
+        if img.get("preview"):  # a stall's new-ride preview is a close-up, not placed in the world (D-3007)
+            preview_checks(mdir, img, tag)
+            continue
         c = sprite_checks(mdir, manifest, img, tag)
         if c is not None:
             track.setdefault((img["anim"], img["dir"]), {})[img["frame"]] = c

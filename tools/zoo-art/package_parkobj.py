@@ -52,6 +52,39 @@ def crop(path, anchor, mask_path=None, ramps=None):
     return (x1 - x0 + 1, y1 - y0 + 1, cropped), (-(anchor[0] - x0), -(anchor[1] - y0))
 
 
+def place_preview(path, size, ramps=None):
+    """The preview render cropped, quantised and centred on a transparent `size` x `size` canvas (D-3007): the
+    new-ride window draws it at its cell corner with no offset, as a raw (not RLE) image so the cell mask applies."""
+    (w, h, rows), _ = crop(path, (0, 0), None, ramps)
+    if w > size or h > size:
+        raise SystemExit(f"{path}: preview {w}x{h} does not fit a {size}x{size} cell")
+    left, top = (size - w) // 2, (size - h) // 2
+    canvas = [bytearray(size * 4) for _ in range(size)]
+    for y, row in enumerate(rows):
+        canvas[top + y][left * 4:(left + w) * 4] = row
+    return canvas
+
+
+def package_stall(manifest, render_dir, img_dir):
+    """A stall's image entries in the slot order the paint code reads (zoo_common.stall_slots)."""
+    anchor, ramps = tuple(manifest["anchorPx"]), ramp_allowlist(manifest)
+    entries, written = [], {}
+    for img in zc.stall_packaged_images(manifest):
+        name = f"{manifest['asset']}_{img['anim']}_f{img['frame']:02d}_d{img['dir']}.png"
+        source = os.path.join(render_dir, img["file"])
+        if img["anim"] == "preview":
+            if name not in written:
+                size = zc.STALL_PREVIEW_SIZE
+                zc.write_png(os.path.join(img_dir, name), size, size, place_preview(source, size, ramps))
+                written[name] = {"path": f"images/{name}", "x": 0, "y": 0, "format": "raw"}
+        elif name not in written:
+            (w, h, rows), (x, y) = crop(source, anchor, None, ramps)
+            zc.write_png(os.path.join(img_dir, name), w, h, rows)
+            written[name] = {"path": f"images/{name}", "x": x, "y": y}
+        entries.append(dict(written[name]))
+    return entries
+
+
 def ordered_images(manifest):
     """Group images by animation preserving manifest order: {anim: {frame: {dir: img}}}."""
     anims = {}
@@ -78,6 +111,8 @@ def main():
     os.makedirs(img_dir)
 
     entries, offsets = [], {}
+    if manifest["kind"] == "stall":
+        entries, anims = package_stall(manifest, args.render_dir, img_dir), {}
     for anim, frames in anims.items():
         offsets[anim] = {"offset": len(entries), "frames": len(frames)}
         for frame in sorted(frames):

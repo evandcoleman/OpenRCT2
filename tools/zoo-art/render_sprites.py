@@ -243,6 +243,48 @@ def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, pre
                                            "geometry": geometry_stats(aw, anchor_px), **extra})
 
 
+FACADE_PROP = "zoo_facade"
+
+
+def render_stall_extras(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, yaw, aw, anchor_px,
+                        out, manifest):
+    """A stall's door overlays and new-ride preview (M20, D-3001, D-3007).
+
+    Facility.cpp draws, for directions 2 and 1 (the door facing the viewer), the facade again with a bounding box at
+    roof height, so a guest walking in sorts behind it: the door pass renders only the mesh objects a model tags
+    `zoo_facade`. The preview is one render at `preview.modelScale` times the asset scale, facing `preview.dir`,
+    aimed at the model's middle; the packager centres it in the 112 px list cell."""
+    if manifest["facility"]:
+        mesh = [o for o in bpy.data.objects if o.type == "MESH" and o.name != "marker"]
+        facade = [o for o in mesh if o.get(FACADE_PROP)]
+        if not facade:
+            raise SystemExit(f"{spec_path}: a facility needs mesh objects tagged {FACADE_PROP} for its door overlays")
+        hidden = [o for o in mesh if not o.get(FACADE_PROP)]
+        for o in hidden:
+            o.hide_render = True
+        for d in (2, 1):
+            module.pose(objs, "stall", 0, 1)
+            yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * d))
+            fname = f"door_f00_d{d}.png"
+            render_to(os.path.join(out, fname))
+            manifest["images"].append({"file": fname, "anim": "door", "frame": 0, "dir": d, "anchorWorld": list(aw),
+                                       "marker": 0, "geometry": geometry_stats(aw, anchor_px)})
+        for o in hidden:
+            o.hide_render = False
+    preview = spec.get("preview", {})
+    scale = parse_model_scale(preview.get("modelScale", 1.0), spec_path)
+    d = preview.get("dir", 1)
+    root.scale = tuple(c * k * p for c, k, p in zip(authored_scale, model_scale, scale))
+    yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * d))
+    aim_camera(cam, (0.0, 0.0, preview.get("aimZ", 16.0) * Z_SCALE / 32.0))
+    module.pose(objs, "stall", 0, 1)
+    render_to(os.path.join(out, f"preview_f00_d{d}.png"))
+    manifest["images"].append({"file": f"preview_f00_d{d}.png", "anim": "preview", "frame": 0, "dir": d,
+                               "preview": True, "previewScale": list(scale)})
+    root.scale = tuple(c * k for c, k in zip(authored_scale, model_scale))
+    aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
+
+
 def run_asset(spec_path, out):
     spec = json.load(open(spec_path))
     name = spec["asset"]
@@ -272,6 +314,9 @@ def run_asset(spec_path, out):
         manifest["centroidStepMax"] = spec["centroidStepMax"]  # per-animation override of the verifier frame-step limit
     if "paintOffset" in spec:
         manifest["paintOffset"] = spec["paintOffset"]  # engine tile-local paint offset the anchor mirrors
+    if spec["kind"] == "stall":
+        manifest["facility"] = bool(spec.get("facility", False))  # toilets and first aid (Facility.cpp)
+        manifest["paintOffset"] = [0, 0]  # Shop.cpp / Facility.cpp paint at the tile's own origin, offset (0, 0)
     if "rampAllowlist" in spec:
         manifest["rampAllowlist"] = spec["rampAllowlist"]  # palette ramps the quantiser may use (M14, D-2403)
     model_objs = [o for o in bpy.data.objects if o.name not in ("ZSCALE", "YAW", "zoo_cam")]
@@ -309,6 +354,9 @@ def run_asset(spec_path, out):
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
         aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
         render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix="")
+        if spec["kind"] == "stall":
+            render_stall_extras(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, yaw, aw,
+                                anchor_px, out, manifest)
         # Juveniles (M9, D-1907): the same animations and frames again at the authored juvenile size, named
         # `juvenile_<anim>`, packaged after the adult set.
         juvenile = spec.get("juvenile")
