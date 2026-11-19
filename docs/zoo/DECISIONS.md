@@ -2610,3 +2610,25 @@ recommended choice; D-2506 onward are the implementer's.
   uses, on a pen tile) an animal's sort box is its body only, the largest square inside the clearance, so it never
   takes in the anchor. Outside every pen each support stands but no lane is walked, so an escapee there keeps its
   footprint box as before.
+- **D-2828 (2026-11-18): M18 closed; accepted review risks.** The lane re-review of D-2827 passed and M18 is approved.
+  Accepted, not fixed:
+  - **A save made mid-squeeze can resume inside the clearance.** A pre-D-2827 save, or one made while the animal was
+    still stepping in from the tile edge, can load with the animal nearer the anchor than the clearance. The lane
+    then takes the path that keeps furthest from the anchor and walks out (it never repeats a position), but for a
+    few units the body overlaps the pole. No save field is added to prevent it (the park format and ZooFormatPin are
+    pinned).
+  - **ChooseWaypoint scans the whole tile on bad tiles.** Where none of the seven preferred waypoints keeps the
+    clearance (a start inside it, or an anchor the exit point cannot clear), each unit tries up to 1024 waypoints, each
+    scored along its path with an early exit once it cannot beat the best so far. The exhaustive test (317k units,
+    about 4% reaching the scan) runs in 131 ms, so a single animal costs well under a millisecond a tick even there,
+    and only while it is on such a tile.
+  - **StandsBesideFooting builds an EnclosureMapView per animal per frame.** Measured with a throwaway benchmark on
+    the m18 squeeze park plus a 10x20 pen: 215 zebras, all in pens (the expensive branch), RelWithDebInfo. The lookup
+    costs 0.109 ms a frame for all 215 (0.5 µs per animal), against 5.5 ms for a headless paint of the whole 24x24 map.
+    Below the 1 ms bar, so no per-frame cache: a cache would need invalidation on every track, fence and pen change for
+    a tenth of a millisecond. An animal drawn across several viewport columns is painted once per column, so the real
+    cost is that times about 2 at zoom 0.
+  Deferred to M19: open art for stalls and rides (open mode refuses rides without it, D-2808, so the ride-over-pen and
+  squeeze captures exist only in RCT2 mode and stay local, D-1701); refusing low track over a pen, and animal
+  placement on a footing tile, at build time; a per-frame fixture for the hanging drop on the suspended monorail and
+  chairlift.

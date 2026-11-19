@@ -1,6 +1,6 @@
 # Zoo fork: overnight run report
 
-Branch `zoo/foundation` is 279 commits ahead of `develop`. Milestones M1–M16 are done. Every milestone had a fresh-context review.
+Branch `zoo/foundation` is 331 commits ahead of `develop`. Milestones M1–M18 are done. Every milestone had a fresh-context review.
 Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIONS.md), [BLOCKERS](BLOCKERS.md),
 [BUILD](BUILD.md), [ARCHITECTURE](ARCHITECTURE.md), [M1-SIGNOFF](M1-SIGNOFF.md), `docs/plans/2026-11-17-zoo-m{6,7,8,9,10}.md`.
 
@@ -14,6 +14,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - Legacy RCT1/RCT2 import is off by default and the game starts on a zoo title sequence (D-1811, D-1812).
 - Since M10: animals fall ill and a vet treats them, escapees are recaptured (M11); five balanced scenarios (M12); animated park gate and zoo staff task names (M13); distinct juveniles, bold zebra stripes and a gate swing that reads at 1x (M14); every base sprite the zoo reaches has an open replacement, 808 missing in open mode down to 0 (M15).
 - Windows project files are checked against CMake by script, and the macOS app is universal (arm64 + x86_64), though only its arm64 half could be launched here (M16, BLOCKERS).
+- Playtest fixes: gaits with a distance-driven walk cycle, "Watching the zebras", sunken ponds, zoo scenery tabs (M17). Zoo parks offer an allow-list of transport and family rides plus guest services under zoo research labels with an Animals priority, and elevated track can cross a pen: animals walk round the support footings and riders enjoy the view (M18).
 - Zoo code is a module (`src/openrct2/zoo/`). Core reaches it through registries and seams (M3), and the park format is v66.
 
 ## 2. What got done, per milestone
@@ -40,7 +41,9 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 | M13 UI loose ends | The park gate is the pen gate door and animates (D-2301, D-2302); the staff window shows zoo task names (feeding, cleaning, recapturing, treating, refilling); title menu icons in open mode; a screenshot walk of every zoo window in both graphics modes with the sprite audit (D-2303, D-2314, D-2320). Screenshots: [title menu](screenshots/m13-title-menu.png), [staff idle](screenshots/m13-staff-idle.png), [feeding](screenshots/m13-staff-feeding.png), [treating](screenshots/m13-staff-treating.png), [animal window](screenshots/m13-window-animal.png), [enclosure window](screenshots/m13-window-enclosure.png), [gate sheet](screenshots/m13-gate-sheet.png). Plan: [m13](../plans/2026-11-18-zoo-m13.md), D-2301..D-2320 | `2c54a0323a..d590689100` |
 | M14 art polish | Art guards on the packaged objects (all-pairs distinctness with juveniles, zebra stripes, capybara silhouette, ramp allowlists, scenery readability), `check_import.py`; cream meerkat pup and olive tortoise hatchling, bold zebra stripes, a loaf-shaped capybara, warm grey stone wall, final bush/tall grass/tree/rock/log/trough models; the pen gate swings visibly in every camera rotation (paint fixes D-2417, 15/30/60/90 degree steps D-2418) with a staged capture and `gate_check.py`; an isolation sheet of every sprite set (`sprite_sheet.py`), and `showcase_crops.py` outlines crops that hold two animals. Closed with D-2419. Screenshots: [pen z0](screenshots/m14-pen-z0.png), [gate poses](screenshots/m14-gate-poses.png), [gate sheet](screenshots/m14-gate-sheet.png), [animal crops](screenshots/m14-crops-animals-z0.png), [sprite sheet](screenshots/m14-sprites-z0.png). Plan: [m14](../plans/2026-11-18-zoo-m14.md) | `d590689100..5fa4602e17` |
 | M15 open base graphics | Open terrain, edges, paths, bridges, water, UI icons, cursors (generated C++) and an original sprite font, all procedural; world art held to the M10 ramps; strict audit over every tour: 808 missing → 0, 0 blank; native-pixel review against RCT2 mode with three fixes (font fallback, bold diagonals, path seams). Screenshots: [stalls](screenshots/m15-stalls.png), [pen z0](screenshots/m15-m10-pen-z0.png), [main view](screenshots/m15-m2-main-view.png), [water frames](screenshots/m15-water-frames.png), [finances](screenshots/m15-m13-window-finances.png). Plan: [m15](../plans/2026-11-18-zoo-m15.md), review: [m15-review](audit/m15-review.md) | `5fa4602e17..8eabe0d43c` |
-| M16 platform and cleanup | `tools/zoo/check_msbuild_sync.py` gates the Windows projects against CMake (267 missing entries added, D-2601); `tools/zoo-package-mac.sh` builds a universal (arm64 + x86_64) `OpenRCT2.app` the way upstream does, one build per architecture merged with lipo (D-2602); the proposed-removals list in PLAN §3 is refreshed with evidence, nothing deleted; BUILD, README and this report updated. No screenshots: the output is a script result and a package. | `8eabe0d43c..HEAD` |
+| M16 platform and cleanup | `tools/zoo/check_msbuild_sync.py` gates the Windows projects against CMake (267 missing entries added, D-2601); `tools/zoo-package-mac.sh` builds a universal (arm64 + x86_64) `OpenRCT2.app` the way upstream does, one build per architecture merged with lipo (D-2602); the proposed-removals list in PLAN §3 is refreshed with evidence, nothing deleted; BUILD, README and this report updated. No screenshots: the output is a script result and a package. | `8eabe0d43c..0945d0f107` |
+| M17 playtest fixes | A gait per behaviour state with a walk cycle driven by distance (no foot slide) and calmer wandering, checked by per-frame motion invariants; guests at a pen say "Watching the zebras"; ponds sit in the ground; the entertainer tab draws its costume in RCT2 mode and is hidden in open mode; zoo scenery tabs with real fence colours; one sprite per ride-window tab (D-2701..D-2716). Screenshots: [zebra gait z0](screenshots/m17-zebra-gait-z0.png), [guest watching](screenshots/m17-guest-watching.png), [scenery fences](screenshots/m17-scenery-fences.png), [finances](screenshots/m17-finances.png), [new ride](screenshots/m17-new-ride.png). Plan: [m17](../plans/2026-11-18-zoo-m17.md) | `0945d0f107..cc748dd88b` |
+| M18 zoo rides, services, research | Zoo parks offer an allow-list of rides (miniature railway, monorail, suspended monorail, chairlift, carousel, observation tower, boat hire, one junior coaster) and guest services, filed under zoo research labels with an Animals priority checkbox; elevated track may cross a pen above its clearance, support footings are obstacles animals path round (D-2804, D-2826) and squeeze past on a precomputed waypoint lane that keeps clear of the pylon (D-2827); pen tiles beside a ride raise its excitement and riders watch the animals; Duckweed Common and Harebell Heights start with a carousel, food, drinks and toilets researched, and Fernley can research the miniature railway (D-2809). Upstream parks unchanged, ReplayTests green. Screenshots (open mode; the ride-over-pen and squeeze frames need RCT2 rides and stay local, D-1701): [new ride](screenshots/m18-new-ride.png), [research](screenshots/m18-research.png), [Animals tooltip](screenshots/m18-research-animals-tip.png), [finances research](screenshots/m18-finances-research.png). Spec: [m18](specs/2026-11-18-m18-zoo-rides.md), plan: [m18](../plans/2026-11-18-zoo-m18.md) | `cc748dd88b..HEAD` |
 
 ## 3. What works
 
@@ -136,7 +139,12 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - **Starter pens cannot breed**, so players cannot restock after year 2 (D-1912). D-1913 only stretches capybara and meerkat lifespans past the deadlines.
 - **Removals proposed in PLAN.md** are still pending.
 - **Secret to rotate:** `LEO_API_TOKEN` was printed by a subagent into its local transcript. Rotate it.
-- **Other deferred (D-1713):** an "Animals" research-priority checkbox, zoo objectives and animal research in the scenario editor, per-award icons.
+- **Other deferred (D-1713):** ~~an "Animals" research-priority checkbox~~ (done in M18), zoo objectives and animal research in the scenario editor, per-award icons.
+
+**Deferred to M19** (D-2828)
+- Open art for stalls and rides: open mode refuses rides without it (D-2808).
+- Refusing at build time low track over a pen and animal placement on a footing tile (today the walk routes round them).
+- A per-frame fixture for the hanging drop on the suspended monorail and chairlift.
 
 **Build and platform**
 - **Windows MSBuild and Xcode project files** do not list the new files; the build is CMake only, which globs (D-006). Windows is untested.
@@ -147,7 +155,7 @@ Sources: `git log develop..zoo/foundation`, [PLAN](PLAN.md), [DECISIONS](DECISIO
 - Core registries are process-global, so "no modules" parity holds only if nothing registered first.
 - `ScAnimal` setters bypass `AnimalRemoveAction`.
 - The scenario editor's `RemoveSelectedObjectsFromResearch` had no animal case (fixed in M8, D-1808).
-- M8, M9 and M10 review risks are logged in D-1815, D-1914 and D-2015.
+- M8, M9 and M10 review risks are logged in D-1815, D-1914 and D-2015; M18's (a mid-squeeze save, the whole-tile waypoint scan, the per-animal footing lookup at 0.109 ms a frame for 215 animals) in D-2828.
 
 ## 5. Key decisions
 

@@ -613,8 +613,8 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - The MSBuild project lists match CMake (scripted check).
   - The packaged app launches clean on both architectures.
 
-### M17 — Playtest fixes (implemented, 2026-11-18; awaiting review)
-- **Status:** implemented, awaiting code review. Decisions D-2701..D-2714; plan `docs/plans/2026-11-18-zoo-m17.md`.
+### M17 — Playtest fixes (done, 2026-11-18)
+- **Status:** done; reviewed, with the review follow-ups in D-2716. Decisions D-2701..D-2716; plan `docs/plans/2026-11-18-zoo-m17.md`.
   Gate: `Zoo*`, `*Zoo*` and `ReplayTests*` green (709), the `*Long.*` balance gate green, check_import and the
   MSBuild sync clean. `kChecksumAtLoad` unchanged; the 500-tick pin, the m1 golden, the starter parks and the title
   sequence re-recorded in step 9. Captures come from `ZOO_UI_SHOWCASE_TOUR=m17` in both graphics modes.
@@ -634,10 +634,11 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - The M12 balance gate (`*Long.*`) holds; `kChecksumAtLoad` and upstream `ReplayTests` don't move.
   - Native-pixel captures of each fix in both graphics modes where the fix is visual.
 
-### M18 — Zoo rides, guest services and research (implemented, 2026-11-18; awaiting review)
-- **Status:** implemented, awaiting review. Spec `docs/zoo/specs/2026-11-18-m18-zoo-rides.md` (approved by Evan, 2026-11-18); plan
-  `docs/plans/2026-11-18-zoo-m18.md`. Decisions D-2801..D-2823. Not done: animal placement on a footing tile is not
-  refused, and low track over a pen is not refused at build time (both proposed for M19).
+### M18 — Zoo rides, guest services and research (done, 2026-11-18)
+- **Status:** done; two review rounds and a lane re-review passed (D-2824..D-2828). Spec `docs/zoo/specs/2026-11-18-m18-zoo-rides.md` (approved by Evan, 2026-11-18); plan
+  `docs/plans/2026-11-18-zoo-m18.md`. Decisions D-2801..D-2828. Deferred to M19 (D-2828): open stall and ride art, refusing low
+  track over a pen and animal placement on a footing tile at build time, and a fixture for the hanging drop on the
+  suspended monorail and chairlift.
 - **Scope:**
   - Ride set (zoo parks only): an allow-list of ride types. Transport: miniature railway, monorail, suspended
     monorail, chairlift. Family rides: carousel, observation tower, boat hire, one junior coaster. Every other
