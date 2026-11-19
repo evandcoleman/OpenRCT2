@@ -519,7 +519,7 @@ committed result is `docs/zoo/audit/m13-final.json` (0 widget misses over the m2
 M15 gate (D-2506): play every tour, then check the world as well as the widgets.
 
 ```sh
-heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/gate"            # open mode, all tours incl. the m15 water frames
+heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/gate"            # open mode, all tours incl. the m15 water frames and m21b
 python3 -I tools/zoo-art/sprite_audit.py --widget-strict --world-strict \
   --out-of-scope docs/zoo/audit/m15-out-of-scope.json --g1-open data/zoo/g1-open \
   --world-out m15-final.json "$SCRATCH"/gate/audit/audit-*.json
@@ -566,6 +566,26 @@ door tile is a violation (exit 2). The sprite audit runs it with the other open 
 ```sh
 ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open" ZOO_USER_DATA_PATH="$SCRATCH/m20-user" \
   ZOO_UI_SHOWCASE="$SCRATCH/m20" ZOO_UI_SHOWCASE_TOUR=m20 heavy build/openrct2 data/zoo/scenarios/duckweed-common.park
+```
+
+### Water exhibits: the m21b tour (M21b)
+
+`ZOO_UI_SHOWCASE_TOUR=m21b` runs on the m10 base park (`zoo-sim scripted:m1-control --days 1`) in open mode. It
+builds two glass-fronted water exhibits with pools two steps deep, three otters (one a pup) and five Humboldt penguins
+(one first-year) with two shade rocks, then for each sends the animal on the first home tile across its pool and
+back. Every game tick it records the swimmer's position, z, ground and water height, deep, swim, anim, state and
+screen point (`m21b.json`), and saves a zoom-0 frame every second tick while it is in the pool
+(`<who>-swim/<who>-swim-NN.png`, up to 48); paused mid-pool it saves `<who>-r<R>.png` at rotations 0-3. A swimmer
+not drawn, z off the surface it is on (`max(ground, water)`), a swim pose not exactly where it is deep, a step over
+twice the gait's per-tick bound, a z change, or a move in a standing pose is a violation (exit 2).
+`tools/zoo-art/m21b_review.py <out dir>` re-checks the trace offline and writes the native-pixel review sheets
+(`docs/zoo/screenshots/m21b-*.png`). The sprite audit runs it with the other open tours.
+
+```sh
+build/openrct2-cli zoo-sim scripted:m1-control --days 1 --seed 1 --save-park "$SCRATCH/m10-base.park" --out /dev/null
+ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open" ZOO_USER_DATA_PATH="$SCRATCH/m21b-user" \
+  ZOO_UI_SHOWCASE="$SCRATCH/m21b" ZOO_UI_SHOWCASE_TOUR=m21b heavy build/openrct2 "$SCRATCH/m10-base.park"
+python3 -I tools/zoo-art/m21b_review.py "$SCRATCH/m21b"
 ```
 
 ## 9. Tests
