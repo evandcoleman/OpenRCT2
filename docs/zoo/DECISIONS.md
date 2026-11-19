@@ -2561,3 +2561,21 @@ recommended choice; D-2506 onward are the implementer's.
 - **D-2823 (2026-11-18): The title sequence is regenerated with the starter parks.** It is built from Duckweed
   Common (ZooTitleSequence.cpp), so step 12's research lists move `data/zoo/sequence/zoo.parkseq`;
   `ZooTitle.CommittedSequenceMatchesBuilder` is re-pinned by regenerating it, nothing else in the title changes.
+- **D-2824 (2026-11-18, M18 review): Accepted as is.** (a) A ride's excitement view bonus follows live pen welfare,
+  so a ride's rating drifts as its pens do; ratings recalculate anyway and the drift is the feature.
+  (b) TallestLoadedStandingHeight covers every loaded species, not only those in pens, so clearance is conservative.
+  (c) No fixture covers the suspended monorail or chairlift hanging drop over a pen; the clearance rule is the same
+  one the fixtures cover. (d) Riders waiting in the station count as seeing a pen next to it. (e) The D-2810 build
+  refusal and the D-2815 trough-on-footing refusal stay deferred to M19. (f) Open-art mode has no food stalls or
+  toilets until M19 adds open stall art; guests in an open park go without.
+- **D-2825 (2026-11-18, M18 review P1-B): The ride gate reads only synced state.** Whether the machine lacks RCT2
+  art is captured at scenario start into the zoo state's feature byte (`openArtOnly`, bit 1; unknown bits stay a
+  corrupt-file refusal) and saved with the park; `allowsRideType` reads that byte, never `IsNoRCT2Mode`, so every
+  peer in a game makes the same research and build decisions. Hiding entries a machine cannot draw stays in the
+  new-ride window (presentation only). The other `IsNoRCT2Mode` readers are rendering, fonts, cursors, image
+  loading, the staff list and the tour; none runs in a game action or the tick.
+- **D-2826 (2026-11-18, M18 review P1-C): Footings are where supports paint, and never cut animals off.** A tile is
+  a footing only where the piece's track sequence carries a support and, for an alternating one, where upstream's
+  parity rule paints it, then the straight-run thinning of D-2804; paint and pathing share that predicate. When
+  footings still wall a trip's goal off, routing retries with footings passable and the animal squeezes past one;
+  low track never becomes passable. An animal on a food or water trip may step onto a footing tile.
