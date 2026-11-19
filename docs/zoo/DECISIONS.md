@@ -3037,3 +3037,9 @@ recommended choice; D-2506 onward are the implementer's.
   with the window shifted 40 px, which fails) and cuts the native-pixel sheets. Final art: 0 violations over 1259
   samples. Rebuilding art means `ninja -C build install` and `check_import.py --index` before a capture (stale
   installed objects showed no nets or birds on the first run).
+- **D-3131 (2026-11-19): M21c review passed, below-bar items accepted.** Fresh-context review of
+  `47a36ecf83..4097b702ad` found no P0/P1. Accepted: `LoadWithShadowImage` comment names macaw but loads capybara and
+  uses a fixed temp dir (parallel ctest collision); `aviary_guards.py` hardcodes perch heights and the net height
+  (the C++ perch test pins perches, nothing pins the net to its object); the 1-unit shadow box may sort under a path
+  surface (the review script samples pixels only at its ticks); staff also cross net doors (`Staff.cpp:610`, likely
+  intended, untested); the kookaburra shares the macaw's flight code without its own flight-trace fixture.
