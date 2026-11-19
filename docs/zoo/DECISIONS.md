@@ -3377,3 +3377,70 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   step 11 owns the session clock and the total. Accepted risks: two keepers walking to one kiosk race at the tile, and
   the loser carries on as normal (`goToKiosk` re-checks); a hosting keeper that is picked up leaves a stale host id that
   the next `FindKioskToHost` ignores and `WithHost` overwrites.
+- **D-3338 (2026-11-19): The encounter session (`zoo/encounter/EncounterSession.{h,cpp}`, `TickEncounterSessions`).**
+  Runs from `ZooModule::onTick` right after `TickGuestQueues`, kiosks in key order, no RNG. Phases, with the state
+  rules as small pure functions over `EncounterState` (`WithPhase`, `WithGuestServed`, ...) and the world side in the
+  same file. **Start** (`idle`): the front guest is in place (watching, `kSeatFlagEncounter`, `subState` 1, `var37` on
+  slot 0), `IsHostReady`, the kiosk open (`FindOpenKiosk`: hatch on a pen with an offer) and the guest still willing
+  (`IsGuestWilling`, at the current offer's price; one who no longer is, is released in place). The serving animal is
+  `PickServer` over the pen's animals of the offered species that are eligible, not already booked for a session and
+  whose species cannot fly (a bird crosses between points by flight; none of the four encounter species flies, and the
+  hatch is refused on aviaries anyway). It goes to `goingToGuest`; the record becomes `waitingForAnimal`, `animal` set.
+  **Arrival** (animal `meeting`): the guest pays `spendMoney(price, ExpenditureType::animalEncounters)` (skipped in a
+  `noMoney` park, where `spendMoney` asserts), the animal faces `kiosk.facing` and plays eat (feed) or idle (meet),
+  the record is `inSession` with `phaseTicks` as the clock. **End** after `kSessionTicks` = 384 steps (see D-3339).
+  **Abort** (`AbortSession`): any part gone makes the next pass abort: no hatch on an open pen, empty queue, the host
+  not ready (keeper gone, picked up, moved on, or `updateHosting` released it), the animal not `goingToGuest`/`meeting`
+  or no longer housed or in care, the front guest not standing in place. The animal `endEncounter`s where it stands,
+  the front guest is `ReleaseGuestInPlace`d, the host `ReleaseHost`ed, the record goes idle; the rest of the queue
+  keeps waiting. No refund and nothing charged afterwards. A session without its animal after `kAnimalWaitTicks` = 1024
+  is abandoned the same way, unpaid (this includes an animal that gave up its walk: the pass sees it idle, so a
+  blocked animal aborts at once instead of being re-picked each tick). A hatch removed or a pen broken is caught by
+  `TickGuestQueues` first (it frees the queue) and the session pass then finds an empty queue.
+  **Animal side.** `AnimalState::goingToGuest` (11) and `meeting` (12) are appended before `count`; the byte is saved in
+  the entities chunk, so only parks saved mid-session hold them, and the committed parks, `ZooFormatPin` and
+  `kChecksumAtLoad` do not move. `goingToGuest` follows the drink route (`followRoute`, `canStep`'s trip rule) to
+  `kiosk.spot`, one tile of travel at a time at the walk gait (continuous; it passes `MotionViolations`). `meeting`
+  holds still; `startEncounter`, `endEncounter` (idle with `kMinIdleTicks`, no `ScenarioRand`) are the session's
+  handles. Animals in either state that no non-idle record names (a load that lost the record, a session that ended
+  some other way) are let go by `ReleaseOrphanAnimals` at the start of every pass. A blocked walk is `giveUpTrip`.
+- **D-3339 (2026-11-19): What a finished session does.** The guest's `happinessTarget` rises by
+  `kEncounterHappinessGain` = 40, clamped at 255 (`HappinessAfterEncounter`); it gets `PeepThoughtType::animalEncounter`
+  (177, appended; "I loved meeting the {STRINGID}", the species through the D-2707 seam of the serving animal; one
+  string for feed and meet) and joins `servedGuests` (sorted insert); the animal's `encountersToday` goes up
+  (saturating); `totals.sold` goes up; `CountHostedSession`; the guest is `ReleaseGuestInPlace`d (it walks off within two
+  ticks; those behind move up on the next queue pass); the animal `endEncounter`s. `totals.hostTicks` counts one per
+  session tick (aborted sessions count the ticks they ran). The session is exactly 384 passes in `inSession`: the first
+  is the tick after the payment. Labels: the queue seam's `queueingText` now returns "Feeding/Meeting the {STRINGID}"
+  (strings 7719-7722, with guest-list group forms) for the front guest of a running session and "Waiting to ..." for the
+  rest. The thought reaches the plugin API as `animal_encounter` and the thought table has its string. `servedGuests`
+  is pruned at day start next to `pruneDeparted` by whether the guest entity still exists (served is by id, not peep id:
+  accepted risk that an id reused within the same day inherits a departed guest's served mark).
+- **D-3340 (2026-11-19): Pen attraction.** `kKioskViewPercent` = 110. A pen with an open kiosk (`HasOpenKiosk`: a hatch
+  and an offer) multiplies a pleasing view by 110/100 after the showcase multiplier (`WithKioskPercent` on
+  `ViewPercentFor`, so glass x125 gives 137 in integer maths), and the same tenth is applied to the pen satisfaction
+  that the park rating (`contribution().ratingPoints`) and the guests' goal draw (`appendCandidates`) read
+  (`PenSatisfaction`). It applies only when satisfaction is above 0, as the showcase multiplier does. Guest capacity and
+  value for money (`AttractionValue`: appeal x welfare) do not use a view percentage for glass either, so they do not
+  change: "flows into rating/value/choice" is rating and choice. Derived from the animals each time, never saved.
+- **D-3341 (2026-11-19): Enclosure window line.** `EnclosureSummary` gains `hasKiosk`, `encountersToday` (the pen's
+  animals' counts) and `encountersComfortable` (each encounter species' daily allowance, summed over its animals). The
+  window shows STR_7726 "Encounters today: N (comfortable: M)" as a tenth summary line only for a pen with a hatch; the
+  breeding checkbox moved down a line and the window grew by 13 px (329 to 342). Deviation from D-3318's "no new
+  window" is none; the line is the only UI.
+- **D-3342 (2026-11-19): Fixtures and what they guarantee.** `ZooEncounterFlowTests.cpp` with the reusable
+  `ZooEncounterFixture.h` (`ZooEncounterFlowFixture`: pens at `west` 4, 12, ..., `queueGuests`, `hireKeeper`, `until`,
+  `StepWatch`). The six acceptance fixtures pass; all but the attraction ones were watched failing behaviourally with
+  the session pass disabled, and the x110 ones failing with `kKioskViewPercent` at 100 (the fixture asserts the literal
+  110 so it cannot follow the constant). `OveruseLowersWelfareInsideTheCap` sets the day's count on the pen's zebras
+  while its kiosk is open instead of playing 20 sessions a day: a day is about 530 ticks and a session 384 plus the
+  walk, so one kiosk serves at most one a day; the queue flow is covered by `GuestsQueuePayAndSmile`. (The stress and
+  welfare maths it checks existed since step 4, so this fixture did not fail first; it guards the `HasOpenKiosk`
+  driver and the recovery after the hatch is swapped for a fence.) **Save mid-session:** the reloaded run equals the
+  uninterrupted one exactly, entity checksum, finance row and encounter state tick for tick, both saved while the
+  animal walks (`waitingForAnimal`) and mid-`inSession` and run through the end of that session and into the next:
+  everything the session reads is saved (the animal's state, destination and facing in the entities chunk, its stride
+  remainder in the zoo chunk, the record's phase, clock, host, animal and queue, the served set and totals, guests and
+  keeper). Nothing had to be weakened to a "no teleport, no double charge" guarantee. Removing a hatch breaks the pen
+  (the wall is the gap), so the teardown fixtures use that as the pen-broken case too; the overuse fixture swaps the
+  hatch for a steel fence to keep the pen closed.
