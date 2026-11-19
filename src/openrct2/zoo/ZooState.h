@@ -41,6 +41,10 @@ namespace OpenRCT2::Zoo
         // Ride construction, ride research and ride objectives are offered (PLAN 3). Off by default, so a zoo
         // park hides them; existing rides keep running either way.
         bool ridesEnabled{};
+        // M18 review P1-B (D-2808, D-2825): only stalls with open art may be built or researched, because the machine
+        // that started the scenario had no RCT2 graphics. Captured once, when a scenario starts, and saved with the
+        // park, so the ride gate reads only synced state: every client and every replay decides as the host did.
+        bool openArtOnly{};
 
         bool operator==(const ZooFeatureFlags&) const = default;
     };

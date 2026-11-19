@@ -458,16 +458,20 @@ namespace OpenRCT2::Zoo
         }
 
         // Schema 6 (D-1802). Older files load with rides off; a flag byte other than 0 or 1 is corrupt.
+        constexpr uint8_t kFeatureRidesEnabled = 1 << 0;
+        constexpr uint8_t kFeatureOpenArtOnly = 1 << 1;
+
         ZooFeatureFlags ReadWriteFeatureFlags(
             OrcaStream::ChunkStream& cs, const ZooFeatureFlags& features, uint32_t schemaVersion)
         {
             if (schemaVersion < kZooSchemaFeatureFlags)
                 return {};
-            uint8_t ridesEnabled = features.ridesEnabled ? 1 : 0;
-            cs.readWrite(ridesEnabled);
-            if (ridesEnabled > 1)
-                throw std::runtime_error("Park file has corrupt zoo data: the rides-enabled flag is not 0 or 1");
-            return { ridesEnabled == 1 };
+            // Bit 0 rides enabled, bit 1 open art only (D-2825); a park without open-art-only writes the byte as before.
+            uint8_t flags = (features.ridesEnabled ? kFeatureRidesEnabled : 0) | (features.openArtOnly ? kFeatureOpenArtOnly : 0);
+            cs.readWrite(flags);
+            if ((flags & ~(kFeatureRidesEnabled | kFeatureOpenArtOnly)) != 0)
+                throw std::runtime_error("Park file has corrupt zoo data: unknown zoo feature flags");
+            return { (flags & kFeatureRidesEnabled) != 0, (flags & kFeatureOpenArtOnly) != 0 };
         }
 
         // The maps behind both lists rely on unique, sorted guest ids.

@@ -41,7 +41,10 @@ namespace OpenRCT2::Zoo
         // Looks species up in the context's object manager.
         ZooModule();
         explicit ZooModule(PopulationLimits limits);
-        explicit ZooModule(SpeciesLookup speciesLookup, PopulationLimits limits = {});
+        // Whether this machine lacks RCT2 graphics; read only when a scenario starts (onScenarioReset). Empty means
+        // OpenData::IsNoRCT2Mode.
+        using ArtProbe = std::function<bool()>;
+        explicit ZooModule(SpeciesLookup speciesLookup, PopulationLimits limits = {}, ArtProbe lacksRct2Art = {});
 
         [[nodiscard]] std::string_view id() const override
         {
@@ -115,6 +118,7 @@ namespace OpenRCT2::Zoo
         void updateAnimals(GameState_t& gameState);
 
         SpeciesLookup _speciesLookup;
+        ArtProbe _lacksRct2Art;
         PopulationLimits _limits;
         CareSettings _care;
         EnclosureAttractionProvider _attractions;

@@ -14,6 +14,7 @@
 // The ride objects come from OpenRCT2's objects package (build/data/object, JSON descriptors). The tests run
 // headless with no graphics, so no RCT2 image data is read; they skip when the package is not installed.
 
+#include "ScopedOpenMode.h"
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
@@ -30,6 +31,7 @@
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideData.h>
 #include <openrct2/sim/RideGate.h>
+#include <openrct2/zoo/ZooModule.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/rides/ZooRideSet.h>
@@ -181,4 +183,105 @@ TEST_F(ZooRideSet, MechanicHireableOnceAZooRideExists)
     ASSERT_EQ(GameActions::Execute(&action, gameState()).error, GameActions::Status::ok);
     tick(1); // a top-level action outside the update loop is queued for the next tick
     EXPECT_TRUE(Sim::IsStaffHireable(StaffType::mechanic, true, gameState()));
+}
+
+// M18 review P1-B: the gate feeds RideCreateAction and research, so it reads only synced state. A server with RCT2
+// data and a client without it, or a replay played in either mode, must decide the same.
+namespace
+{
+    struct GateDecisions
+    {
+        std::vector<GameActions::Status> creates;
+        std::vector<bool> offered;
+        uint8_t uncompletedCategories{};
+
+        bool operator==(const GateDecisions&) const = default;
+    };
+} // namespace
+
+class ZooRideGateSync : public ZooRideSet
+{
+protected:
+    void SetUp() override
+    {
+        ZooRideSet::SetUp();
+        if (IsSkipped())
+            return;
+        if (std::getenv("ZOO_NO_RCT2") != nullptr)
+            GTEST_SKIP() << "the test sets ZOO_NO_RCT2 itself";
+    }
+
+    ResearchItem itemFor(std::string_view id)
+    {
+        const auto entry = context->GetObjectManager().GetLoadedObjectEntryIndex(id);
+        const auto type = GetRideEntryByIndex(entry)->GetFirstNonNullRideType();
+        return ResearchItem(Research::EntryType::ride, entry, type, GetRideTypeDescriptor(type).GetResearchCategory(), 0);
+    }
+
+    GateDecisions decide()
+    {
+        GateDecisions d;
+        for (auto id : { kMonorail, kJuniorCoaster, kBurgerBar, kCorkscrewCoaster })
+        {
+            d.creates.push_back(queryCreate(id));
+            d.offered.push_back(Sim::IsResearchItemOffered(gameState(), itemFor(id)));
+        }
+        ResearchUpdateUncompletedTypes();
+        d.uncompletedCategories = gameState().researchUncompletedCategories;
+        return d;
+    }
+
+    void researchAll()
+    {
+        std::vector<std::string_view> ids{ kMonorail, kJuniorCoaster, kBurgerBar, kCorkscrewCoaster };
+        ScriptedParkBuilder builder(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+        ASSERT_TRUE(builder.researchRides({}, ids).finish().success);
+    }
+};
+
+TEST_F(ZooRideGateSync, MachineModeDoesNotChangeTheGate)
+{
+    buildZooPark(false);
+    researchAll();
+    const auto rct2Machine = decide();
+    GateDecisions openMachine;
+    {
+        ScopedOpenMode openMode;
+        openMachine = decide();
+    }
+    EXPECT_TRUE(rct2Machine == openMachine) << "create/research decisions differ with ZOO_NO_RCT2 on this machine";
+    EXPECT_EQ(rct2Machine.creates.front(), GameActions::Status::ok) << "an RCT2-art park builds the monorail";
+}
+
+// A park whose scenario started on a machine without RCT2 graphics refuses ride types and art-less stalls on every
+// machine, this one included while it has RCT2 data.
+TEST_F(ZooRideGateSync, OpenArtOnlyParkRefusesOnEveryMachine)
+{
+    buildZooPark(false);
+    researchAll();
+    GetZooState(gameState()).features.openArtOnly = true;
+    const auto rct2Machine = decide();
+    GateDecisions openMachine;
+    {
+        ScopedOpenMode openMode;
+        openMachine = decide();
+    }
+    EXPECT_TRUE(rct2Machine == openMachine);
+    EXPECT_EQ(rct2Machine.creates.front(), GameActions::Status::disallowed) << "monorail";
+    EXPECT_EQ(rct2Machine.creates[2], GameActions::Status::disallowed) << "burger bar (RCT2 art)";
+}
+
+// The flag is captured from the machine that starts the scenario, and only then.
+TEST_F(ZooRideGateSync, ScenarioStartCapturesTheMachinesArt)
+{
+    buildZooPark(false);
+    for (const bool lacksArt : { true, false })
+    {
+        ZooModule module(
+            [](ObjectEntryIndex) -> const AnimalObject* { return nullptr; }, {}, [lacksArt] { return lacksArt; });
+        module.onScenarioReset(gameState());
+        EXPECT_EQ(GetZooState(gameState()).features.openArtOnly, lacksArt);
+        module.onPostLoad(gameState());
+        EXPECT_EQ(GetZooState(gameState()).features.openArtOnly, lacksArt) << "a load does not recapture";
+    }
 }

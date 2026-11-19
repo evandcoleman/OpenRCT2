@@ -9,6 +9,7 @@
 
 // The starter scenarios (D-1712) and the M7 acceptance invariants A2-A6 (docs/plans/2026-11-17-zoo-m7.md).
 
+#include "ScopedOpenMode.h"
 #include "ZooParkChunks.h"
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
@@ -513,22 +514,6 @@ namespace
             return object != nullptr && object->GetIdentifier() == objectId;
         });
     }
-
-    // Open mode (ZOO_NO_RCT2) for one scope: read per call, so setting the variable is enough and leaves no trace.
-    class ScopedOpenMode
-    {
-    public:
-        ScopedOpenMode()
-        {
-            setenv("ZOO_NO_RCT2", "1", 1);
-        }
-        ~ScopedOpenMode()
-        {
-            unsetenv("ZOO_NO_RCT2");
-        }
-        ScopedOpenMode(const ScopedOpenMode&) = delete;
-        ScopedOpenMode& operator=(const ScopedOpenMode&) = delete;
-    };
 } // namespace
 
 class ZooStarterScenariosRides : public ZooStarterScenarios

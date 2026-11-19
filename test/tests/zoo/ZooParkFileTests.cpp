@@ -431,8 +431,23 @@ TEST_F(ZooParkFile, CorruptRidesEnabledRefused)
     // OrcaStream stores integers up to 32 bits as uint32; the flag is the field that moves when it is switched on.
     auto [ms, flag] = locateField([this](bool on) { GetZooState(gameState()).features.ridesEnabled = on; });
     ASSERT_EQ(ReadWord(ms, flag), 0u);
-    WriteWord(ms, flag, 2);
+    WriteWord(ms, flag, 4); // bits 0 and 1 are rides enabled and open art only (D-2825)
     expectCorrupt(ms);
+}
+
+// M18 review P1-B (D-2825): the open-art-only flag shares the feature byte, so the gate reads the same after a save.
+TEST_F(ZooParkFile, OpenArtOnlyRoundTrips)
+{
+    for (const bool openArtOnly : { true, false })
+    {
+        buildZooPark();
+        GetZooState(gameState()).features = { true, openArtOnly };
+        auto ms = save();
+        GetZooState(gameState()).features = { false, !openArtOnly };
+        ASSERT_TRUE(load(ms));
+        EXPECT_EQ(GetZooState(gameState()).features.openArtOnly, openArtOnly);
+        EXPECT_TRUE(GetZooState(gameState()).features.ridesEnabled);
+    }
 }
 
 // M9 (D-1903): lifecycle records, each pen's breeding flag and the lifecycle totals are saved in zoo chunk schema 7.

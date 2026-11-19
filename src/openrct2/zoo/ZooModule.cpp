@@ -169,8 +169,9 @@ namespace OpenRCT2::Zoo
     {
     }
 
-    ZooModule::ZooModule(SpeciesLookup speciesLookup, PopulationLimits limits)
+    ZooModule::ZooModule(SpeciesLookup speciesLookup, PopulationLimits limits, ArtProbe lacksRct2Art)
         : _speciesLookup(std::move(speciesLookup))
+        , _lacksRct2Art(lacksRct2Art ? std::move(lacksRct2Art) : ArtProbe(OpenData::IsNoRCT2Mode))
         , _limits(limits)
         , _attractions(_speciesLookup)
         , _research(_speciesLookup)
@@ -355,9 +356,13 @@ namespace OpenRCT2::Zoo
         return RidesHidden(gameState, _speciesLookup) ? ZooResearchCategoryLabel(category) : kStringIdNone;
     }
 
-    bool ZooModule::allowsRideType(const GameState_t&, ride_type_t rideType, const Object* rideObject) const
+    // Synced state only (the saved open-art flag and the loaded object's content), so a client and a replay decide as
+    // the host does whatever graphics they have (D-2825).
+    bool ZooModule::allowsRideType(const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const
     {
-        return IsZooRideAllowed(rideType, OpenData::IsNoRCT2Mode(), rideObject != nullptr && HasOpenArt(*rideObject));
+        const auto* zoo = gameState.modules.find<ZooState>();
+        const bool openArtOnly = zoo != nullptr && zoo->features.openArtOnly;
+        return IsZooRideAllowed(rideType, openArtOnly, rideObject != nullptr && HasOpenArt(*rideObject));
     }
 
     std::vector<Sim::ModuleObjectiveOption> ZooModule::objectiveOptions(const GameState_t&) const
@@ -390,5 +395,8 @@ namespace OpenRCT2::Zoo
         auto& zoo = GetZooState(gameState);
         zoo.lifecycleTotals = {};
         zoo.careTotals = {};
+        // The only read of this machine's graphics on the sim side: the host starting the scenario fixes it for the
+        // park (D-2825).
+        zoo.features.openArtOnly = _lacksRct2Art();
     }
 } // namespace OpenRCT2::Zoo

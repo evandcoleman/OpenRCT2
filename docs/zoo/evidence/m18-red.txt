@@ -67,3 +67,9 @@ duckweed-common can research rct2.ride.faid1
     Which is: 208
     Which is: 218
 [  FAILED  ] ZooResearchLayout.EnlargedUiMovesTheRowsWithTheGroup (0 ms)
+
+== review P1-B red ==
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooRideSetTests.cpp:251: Failure
+  Actual: false
+create/research decisions differ with ZOO_NO_RCT2 on this machine
+[  FAILED  ] ZooRideGateSync.MachineModeDoesNotChangeTheGate (81 ms)

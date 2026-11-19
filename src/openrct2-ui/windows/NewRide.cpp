@@ -17,6 +17,7 @@
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
+#include <openrct2/opendata/OpenDataRuntime.h>
 #include <openrct2/OpenRCT2.h>
 #include <openrct2/SpriteIds.h>
 #include <openrct2/audio/Audio.h>
@@ -318,12 +319,22 @@ namespace OpenRCT2::Ui::Windows
             return EnumValue(Sim::EffectiveResearchCategory(getGameState(), item));
         }
 
-        // Whether the build menu offers this ride object: invented (or research ignored) and allowed in this park.
+        // Whether the build menu offers this ride object: invented (or research ignored), allowed in this park and, in
+        // a zoo park on a machine without RCT2 graphics, drawable here. That last part is presentation only: the park's
+        // own rule (Sim::IsRideTypeAllowed) reads synced state (D-2825).
         static bool IsRideEntryOffered(ride_type_t rideType, ObjectEntryIndex rideEntryIndex)
         {
             const auto& gameState = getGameState();
             return (RideEntryIsInvented(rideEntryIndex) || gameState.cheats.ignoreResearchStatus)
-                && Sim::IsRideTypeAllowed(gameState, rideType, rideEntryIndex);
+                && Sim::IsRideTypeAllowed(gameState, rideType, rideEntryIndex) && IsDrawableHere(rideEntryIndex);
+        }
+
+        static bool IsDrawableHere(ObjectEntryIndex rideEntryIndex)
+        {
+            if (!OpenData::IsNoRCT2Mode() || !Sim::RidesHidden(getGameState()))
+                return true;
+            const auto* object = GetContext()->GetObjectManager().GetLoadedObject(ObjectType::ride, rideEntryIndex);
+            return object != nullptr && object->HasOwnImages();
         }
 
         static bool TabHasRides(NewRideTabId tab)
