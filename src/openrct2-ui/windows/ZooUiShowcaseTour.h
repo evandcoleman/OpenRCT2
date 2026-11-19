@@ -170,4 +170,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     // at zoom 0 to 2, then a guest entering and leaving the zoo toilets, frame by frame with a per-tick trace.
     std::unique_ptr<ITour> CreateM20Tour(std::filesystem::path outDir);
     std::unique_ptr<ITour> CreateM21bTour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=m21c (M21c): the walk-through aviary: a macaw flying perch to perch, a guest walking the path
+    // through both doors, a bird escaping through a missing net panel, frame by frame with a per-tick trace.
+    std::unique_ptr<ITour> CreateM21cTour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase
