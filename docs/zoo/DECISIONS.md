@@ -2993,8 +2993,9 @@ recommended choice; D-2506 onward are the implementer's.
 - **D-3127 (2026-11-19): A flier casts a ground shadow, drawn through the darken palette.** `make_shadow.py` appends a
   flat 2:1 ellipse mask to every species with a `fly` gait (macaw 11x5 px, kookaburra 9x5) and records it as
   `properties.shadowImage` (after the dung pile, before the zoom images, D-2010). The engine draws it only while the
-  bird is flying above the ground, at the ground z under the bird, through `paletteDarken1` (OpenRCT2's own
-  `palettes.dat`, so open mode has it): a translucent blot that ties the bird to the ground it is over, which is how
+  bird is flying above the ground, at the ground z under the bird, through `paletteDarken2` (OpenRCT2's own
+  `palettes.dat`, so open mode has it; `paletteDarken1` was too faint to find behind the front net in the m21c frames,
+  258ed5fe0d): a translucent blot that ties the bird to the ground it is over, which is how
   a player reads its height. The shadow is the body's size, not the wingspan, so it never reads as a second bird.
   Alternatives: an opaque stippled sprite (hides the path and the grass it falls on), a shadow at every height
   including perched (a blot on the perch top).
@@ -3011,3 +3012,28 @@ recommended choice; D-2506 onward are the implementer's.
   the whole file was red on the M21a placeholders (`871ae2ddb9`, 19 tests, 363 errors). The macaw's scarlet and the
   kookaburra's sky-blue are species accents, so the two birds stay out of `test_base_gfx`'s world-ramp coherence set
   (which the ground is held to).
+- **D-3129 (2026-11-19): A net door is walked through; every other wall still stops a footpath (upstream `Wall.cpp`).**
+  The first m21c tour found the guest path through the aviary cut at each door: the engine's `WallInTheWay` treats any
+  wall on an edge as blocking path connections and guest steps, so M21a's interior path (D-3103) was reachable only
+  in the detector, never on foot. `IsWalkThroughDoor` lets a wall through only when it is a door (`isDoor`) that holds
+  animals (`barrierStrength > 0`) and is netting (`zooBarrier == net`). Upstream doors have strength 0 and pen gates are
+  fence, so every upstream park and every pen behaves exactly as before (`AFootpathStillStopsAtAPenGate` failed
+  against a broader "any animal door" rule first; 140b0e7ed0). This is a logged change to an upstream file:
+  ReplayTests, `kChecksumAtLoad`, ZooFormatPin and the goldens are unchanged and the balance gate stays 7/7.
+  Alternatives: a zoo-only path flag on the door tile (a save change), or guests that skip the aviary (the spec's
+  walk-through would not exist).
+- **D-3130 (2026-11-19): The m21c tour scripts a flight, a walk-through and an escape, and checks every tick
+  absolutely.** `ZOO_UI_SHOWCASE_TOUR=m21c` builds an all-net aviary on the m10 base park (a net door at each end, a
+  footpath from door to door, perch posts and branches, a trough), houses two macaws and two kookaburras (one
+  juvenile each), and scripts, not ambient roaming: a macaw flying branch to post and back with the sim's own
+  `PlanFlight`, a guest spawned at one door walking the path out of the other, and a net panel removed and a kookaburra
+  steered out through the gap (the sim's escapee wanders at random). Every tick it checks the bird's z against the
+  plan and the ceiling, a landed bird exactly on the ground or the perch top (24, 40) of its tile, the fly pose
+  exactly while flying, bounded xy and z steps, the shadow at the bird's x,y and ground z, visibility, and that each
+  leg ends on its target tile; the aviary must dissolve a tick after the panel goes. The same pure checker
+  (`FlightInvariants.h`) runs in the gtests on the aviary fixture, red first on synthetic traces. The landing tick
+  moves the bird in its arrival pose, so the "moves only in a walk pose" check skips a tick whose previous sample was
+  flying. `m21c_review.py` re-checks the trace offline, checks the shadow's darkened pixels (25 on the best frame; 4
+  with the window shifted 40 px, which fails) and cuts the native-pixel sheets. Final art: 0 violations over 1259
+  samples. Rebuilding art means `ninja -C build install` and `check_import.py --index` before a capture (stale
+  installed objects showed no nets or birds on the first run).

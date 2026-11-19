@@ -519,7 +519,7 @@ committed result is `docs/zoo/audit/m13-final.json` (0 widget misses over the m2
 M15 gate (D-2506): play every tour, then check the world as well as the widgets.
 
 ```sh
-heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/gate"            # open mode, all tours incl. the m15 water frames and m21b
+heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/gate"            # open mode, all tours incl. the m15 water frames, m21b and m21c
 python3 -I tools/zoo-art/sprite_audit.py --widget-strict --world-strict \
   --out-of-scope docs/zoo/audit/m15-out-of-scope.json --g1-open data/zoo/g1-open \
   --world-out m15-final.json "$SCRATCH"/gate/audit/audit-*.json
@@ -612,7 +612,8 @@ The guards: all-pairs distinctness at zoom 0 with juveniles (D-2407), zebra stri
 gameplay values (D-2409), and the gate's swing images (`test_gate_art.py`, D-2418).
 
 `check_import.py` fails unless every committed object file is installed byte for byte and, with `--index`, the
-object index is newer than every installed `object.json`. Run it after any art rebuild and before any capture.
+object index is newer than every installed `object.json`. Run it after any art rebuild and before any capture. A rebuild of the art only reaches the game after `heavy ninja -C build install` (the m21c tour first showed
+no nets or birds from stale installed objects, D-3130).
 
 `ZooScenarioBalanceLong` (M12, D-2210) plays every scenario for 735 days with each player on seeds 1-3 (45 runs)
 and checks the balance: do-nothing loses, the competent player wins between day 300 and the deadline, medium wins
