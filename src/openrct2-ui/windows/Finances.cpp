@@ -91,9 +91,9 @@ namespace OpenRCT2::Ui::Windows
     static constexpr ScreenSize kWindowSizeResearch = { 320, 207 };
     static constexpr ScreenSize kTabContentSizeResearch = kWindowSizeResearch - ScreenSize(0, kTabBarHeight);
 
-    // Zoo: 36 px taller than upstream for the animal feed, donations and animal trade rows (ExpenditureType::animalFeed,
-    // donations, animalTrade).
-    static constexpr ScreenSize kWindowSizeSummary = { 530, 345 };
+    // Zoo: 48 px taller than upstream for the animal feed, donations, animal trade and animal encounters rows
+    // (ExpenditureType::animalFeed, donations, animalTrade, animalEncounters).
+    static constexpr ScreenSize kWindowSizeSummary = { 530, 357 };
     static constexpr ScreenSize kTabContentSizeSummary = kWindowSizeSummary - ScreenSize(0, kTabBarHeight);
 
     static constexpr ScreenSize kWindowSizeGraphsMarketing = { 530, 257 };
@@ -198,6 +198,7 @@ namespace OpenRCT2::Ui::Windows
         STR_ZOO_FINANCES_SUMMARY_ANIMAL_FEED,
         STR_ZOO_FINANCES_SUMMARY_DONATIONS,
         STR_ZOO_FINANCES_SUMMARY_ANIMAL_TRADE,
+        STR_ZOO_FINANCES_SUMMARY_ENCOUNTERS,
     };
 
     static constexpr int32_t _windowFinancesTabAnimationFrames[] = {

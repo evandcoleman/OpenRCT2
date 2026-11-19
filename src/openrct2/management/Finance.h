@@ -32,6 +32,7 @@ enum class ExpenditureType : int32_t
     animalFeed, // zoo: rations keepers deliver (appended, so older saves keep their columns)
     donations,  // zoo: guests' gifts at donation boxes (appended, D-1507)
     animalTrade, // zoo: buying and selling animals (appended, D-1908)
+    animalEncounters, // zoo: guests' paid animal encounters (appended, M23, D-3316)
     count
 };
 

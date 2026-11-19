@@ -169,3 +169,16 @@ TEST_F(ZooTrade, OldSaveFinanceColumnReadsZero)
     for (const auto& month : gameState().park.expenditureTable)
         EXPECT_EQ(month[EnumValue(ExpenditureType::animalTrade)], 0);
 }
+
+// M23 (D-3316): a park saved before the encounters row has fewer columns; the new one reads zero and nothing shifts.
+TEST_F(ZooTrade, OldSaveEncounterColumnReadsZero)
+{
+    buildPark();
+    for (auto& month : gameState().park.expenditureTable)
+        month[EnumValue(ExpenditureType::animalEncounters)] = 4321;
+
+    ASSERT_TRUE(context->LoadParkFromFile(TestData::GetParkPath("EverythingPark.park")));
+
+    for (const auto& month : gameState().park.expenditureTable)
+        EXPECT_EQ(month[EnumValue(ExpenditureType::animalEncounters)], 0);
+}

@@ -309,7 +309,7 @@ TEST_F(ZooUpstreamParity, FinanceUnchangedWithoutModule)
     {
         const auto column = static_cast<ExpenditureType>(i % kColumns);
         if (column == ExpenditureType::animalFeed || column == ExpenditureType::donations
-            || column == ExpenditureType::animalTrade)
+            || column == ExpenditureType::animalTrade || column == ExpenditureType::animalEncounters)
             EXPECT_EQ(upstream->table[i], 0) << "zoo column " << EnumValue(column);
         else
             anyMoney |= upstream->table[i] != 0;

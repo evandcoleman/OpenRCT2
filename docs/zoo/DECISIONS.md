@@ -3256,3 +3256,9 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   category the module labels as a row after the visible ones and before Animals; the Research window uses it. With
   rides on, or in an upstream park, nothing changes (water stays "Water rides"; tests cover both).
   `ZooEncounterResearch` checks the label, the remap, the row and that prioritising the bit researches the group.
+- **D-3329 (2026-11-19): The encounters finance row is appended, counts as current expenditure and adds 12 px to the window.**
+  `ExpenditureType::animalEncounters` follows `animalTrade`; income counts toward current expenditure like donations;
+  `STR_ZOO_FINANCES_SUMMARY_ENCOUNTERS` (7713) opens with `{WINDOW_COLOUR_2}` (D-2715, checked by the extended colour
+  test); script name `animal_encounters`; the summary window grows to 357 px. No park version bump: ParkFile reads
+  min(saved, current) columns, so an older save reads the new column as 0 (`ZooTrade.OldSaveEncounterColumnReadsZero`)
+  and `ZooUpstreamParity.FinanceUnchangedWithoutModule` also asserts the column is 0 in an upstream park.
