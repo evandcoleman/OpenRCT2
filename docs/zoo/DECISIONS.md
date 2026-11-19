@@ -2765,3 +2765,10 @@ recommended choice; D-2506 onward are the implementer's.
   bounds-checks against, so after an unload it handed out pointers into the emptied tables (0x18, 0xf0). The full
   `Zoo*` run crashed in `ZooStallAnchor` (the first test to load a ride object with graphics on after `ZooFont`'s
   teardown). One helper now empties data, elements and header; guarded by `ZooFont.UnloadingTheGraphicsLeavesNoStaleElement`.
+- **D-3014 (2026-11-19): M20 review below-bar items, accepted as risks.** The fresh-context review of
+  `08f504183f..3c36e390cc` found no P0/P1. Accepted: (1) `ZooStallOpenMode` skips when the zoo objects aren't
+  installed, like the other zoo tests; (2) its toilets-tile check also accepts `falling`, a loosening, not a false
+  pass on the visit; (3) painting stays off (D-3002), so gift-shop t-shirts and kiosk umbrellas use the default
+  preset colour; (4) Slatefall, Fernley and Marshlight keep the rct2 services, so open mode has no food there yet
+  (D-3005 follow-up); (5) `test_stall_guards` reads the committed sign-truth masks, which a re-render without a
+  re-export would leave stale (it fails loudly).
