@@ -608,40 +608,35 @@ bool GfxLoadG1(const IPlatformEnvironment& env)
     }
 }
 
+// Empties a table. Its header goes too: GfxGetG1Element bounds-checks against header.numEntries, so a count left
+// behind hands out pointers into the emptied table (zoo fork, M20).
+static void GfxUnloadGx(Gx& gx)
+{
+    gx.data.reset();
+    gx.elements.clear();
+    gx.elements.shrink_to_fit();
+    gx.header = {};
+}
+
 void GfxUnloadG1()
 {
     SpriteAudit::Flush();
     SpriteAudit::Stop();
     OpenData::ClearOpenBaseGraphics();
-    _g1.data.reset();
-    _g1.elements.clear();
-    _g1.elements.shrink_to_fit();
+    GfxUnloadGx(_g1);
 }
 
 void GfxUnloadG2PalettesFontsTracks()
 {
-    _g2.data.reset();
-    _g2.elements.clear();
-    _g2.elements.shrink_to_fit();
-
-    _palettes.data.reset();
-    _palettes.elements.clear();
-    _palettes.elements.shrink_to_fit();
-
-    _fonts.data.reset();
-    _fonts.elements.clear();
-    _fonts.elements.shrink_to_fit();
-
-    _tracks.data.reset();
-    _tracks.elements.clear();
-    _tracks.elements.shrink_to_fit();
+    GfxUnloadGx(_g2);
+    GfxUnloadGx(_palettes);
+    GfxUnloadGx(_fonts);
+    GfxUnloadGx(_tracks);
 }
 
 void GfxUnloadCsg()
 {
-    _csg.data.reset();
-    _csg.elements.clear();
-    _csg.elements.shrink_to_fit();
+    GfxUnloadGx(_csg);
     _csgLoaded = false;
 }
 
