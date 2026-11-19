@@ -2,6 +2,7 @@
  "asset": "stall_first_aid",
  "slots": {
   "3": {
+   "anim": "stall",
    "dir": 2,
    "field": [
     [
@@ -416,9 +417,15 @@
      37,
      37
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.0,
+    "left": -26.5,
+    "right": 26.5
+   }
   },
   "4": {
+   "anim": "stall",
    "dir": 3,
    "field": [
     [
@@ -823,9 +830,15 @@
      14,
      14
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.0,
+    "left": -26.5,
+    "right": 26.5
+   }
   },
   "5": {
+   "anim": "stall",
    "dir": 0,
    "field": [
     [
@@ -1240,9 +1253,15 @@
      37,
      37
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.0,
+    "left": -26.5,
+    "right": 26.5
+   }
   },
   "6": {
+   "anim": "stall",
    "dir": 1,
    "field": [
     [
@@ -1647,7 +1666,30 @@
      14,
      14
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.0,
+    "left": -26.5,
+    "right": 26.5
+   }
+  },
+  "7": {
+   "anim": "door",
+   "dir": 2,
+   "ground": {
+    "bottom": 29.0,
+    "left": -26.5,
+    "right": 26.5
+   }
+  },
+  "8": {
+   "anim": "door",
+   "dir": 1,
+   "ground": {
+    "bottom": 29.0,
+    "left": -26.5,
+    "right": 26.5
+   }
   }
  }
 }

@@ -2,6 +2,7 @@
  "asset": "stall_toilets",
  "slots": {
   "3": {
+   "anim": "stall",
    "dir": 2,
    "field": [
     [
@@ -396,9 +397,15 @@
      40,
      40
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.75,
+    "left": -28.0,
+    "right": 28.0
+   }
   },
   "4": {
+   "anim": "stall",
    "dir": 3,
    "field": [
     [
@@ -793,9 +800,15 @@
      15,
      15
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.75,
+    "left": -28.0,
+    "right": 28.0
+   }
   },
   "5": {
+   "anim": "stall",
    "dir": 0,
    "field": [
     [
@@ -1190,9 +1203,15 @@
      40,
      40
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.75,
+    "left": -28.0,
+    "right": 28.0
+   }
   },
   "6": {
+   "anim": "stall",
    "dir": 1,
    "field": [
     [
@@ -1587,7 +1606,30 @@
      15,
      15
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 29.75,
+    "left": -28.0,
+    "right": 28.0
+   }
+  },
+  "7": {
+   "anim": "door",
+   "dir": 2,
+   "ground": {
+    "bottom": 29.75,
+    "left": -28.0,
+    "right": 28.0
+   }
+  },
+  "8": {
+   "anim": "door",
+   "dir": 1,
+   "ground": {
+    "bottom": 29.75,
+    "left": -28.0,
+    "right": 28.0
+   }
   }
  }
 }

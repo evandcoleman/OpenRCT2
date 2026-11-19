@@ -2,6 +2,7 @@
  "asset": "stall_gift",
  "slots": {
   "3": {
+   "anim": "stall",
    "dir": 0,
    "field": [
     [
@@ -426,9 +427,15 @@
      28,
      29
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -26.0,
+    "right": 26.0
+   }
   },
   "4": {
+   "anim": "stall",
    "dir": 1,
    "field": [
     [
@@ -853,9 +860,15 @@
      28,
      29
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -26.0,
+    "right": 26.0
+   }
   },
   "5": {
+   "anim": "stall",
    "dir": 2,
    "field": [
     [
@@ -1280,9 +1293,15 @@
      34,
      35
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -26.0,
+    "right": 26.0
+   }
   },
   "6": {
+   "anim": "stall",
    "dir": 3,
    "field": [
     [
@@ -1707,7 +1726,12 @@
      34,
      35
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -26.0,
+    "right": 26.0
+   }
   }
  }
 }

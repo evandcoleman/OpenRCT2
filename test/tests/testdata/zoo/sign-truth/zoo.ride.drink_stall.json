@@ -2,6 +2,7 @@
  "asset": "stall_drink",
  "slots": {
   "3": {
+   "anim": "stall",
    "dir": 0,
    "field": [
     [
@@ -121,9 +122,15 @@
      17,
      17
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 24.839,
+    "left": -18.385,
+    "right": 19.0
+   }
   },
   "4": {
+   "anim": "stall",
    "dir": 1,
    "field": [
     [
@@ -243,9 +250,15 @@
      18,
      18
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 24.839,
+    "left": -18.385,
+    "right": 19.0
+   }
   },
   "5": {
+   "anim": "stall",
    "dir": 2,
    "field": [
     [
@@ -365,9 +378,15 @@
      18,
      18
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 24.839,
+    "left": -19.0,
+    "right": 18.385
+   }
   },
   "6": {
+   "anim": "stall",
    "dir": 3,
    "field": [
     [
@@ -487,7 +506,12 @@
      19,
      19
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 24.839,
+    "left": -19.0,
+    "right": 18.385
+   }
   }
  }
 }

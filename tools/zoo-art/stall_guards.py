@@ -51,11 +51,25 @@ def points(run_list):
     return [(x, y) for y, x0, x1 in run_list for x in range(x0, x1 + 1)]
 
 
+def ground_truth(img):
+    """Where the model projects, relative to the paint origin (the tile's top corner), from the model's vertices in
+    this view (render_sprites.geometry_stats), not from the sprite: the bottom of the lowest ground contact, and the
+    left and right extremes of every vertex (an awning overhangs the contacts), in px (ZooStallAnchorTests.cpp)."""
+    pts = [zc.project(cx, cy, 0.0) for cx, cy in img["geometry"]["contactsWorld"]]
+    x0, _, x1, _ = img["geometry"]["bboxRel"]
+    return {"bottom": round(max(y for _, y in pts), 3), "left": round(x0, 3), "right": round(x1, 3)}
+
+
 def sign_truth(render_dir, manifest):
-    """{slot: {"dir", "field", "glyph"}} for each packaged body slot, in the packaged image's pixel coordinates."""
+    """{slot: {"dir", "anim", "field", "glyph", "ground"}} per packaged body and door slot; field and glyph (body slots
+    only) in the packaged image's pixel coordinates."""
     slots = {}
     for slot, img in enumerate(zc.stall_packaged_images(manifest)):
-        if img["anim"] != "stall":
+        if img["anim"] == "preview":
+            continue
+        ground = ground_truth(img)
+        if img["anim"] == "door":
+            slots[str(slot)] = {"dir": img["dir"], "anim": "door", "ground": ground}
             continue
         w, h, rows = zc.read_png(os.path.join(render_dir, img["file"]))
         x0, y0, _, _ = zc.opaque_bbox(w, h, rows)  # the crop package_parkobj.py makes
@@ -68,7 +82,8 @@ def sign_truth(render_dir, manifest):
                 kind = mask_class(*mask[y][x * 4:x * 4 + 3])
                 if kind:
                     found[kind].append((x - x0, y - y0))
-        slots[str(slot)] = {"dir": img["dir"], "field": runs(found["field"]), "glyph": runs(found["glyph"])}
+        slots[str(slot)] = {"dir": img["dir"], "anim": "stall", "field": runs(found["field"]),
+                            "glyph": runs(found["glyph"]), "ground": ground}
     return slots
 
 

@@ -2,6 +2,7 @@
  "asset": "stall_food",
  "slots": {
   "3": {
+   "anim": "stall",
    "dir": 0,
    "field": [
     [
@@ -156,9 +157,15 @@
      14,
      25
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -25.0,
+    "right": 27.5
+   }
   },
   "4": {
+   "anim": "stall",
    "dir": 1,
    "field": [
     [
@@ -313,9 +320,15 @@
      14,
      25
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -25.0,
+    "right": 27.5
+   }
   },
   "5": {
+   "anim": "stall",
    "dir": 2,
    "field": [
     [
@@ -470,9 +483,15 @@
      27,
      38
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -27.5,
+    "right": 25.0
+   }
   },
   "6": {
+   "anim": "stall",
    "dir": 3,
    "field": [
     [
@@ -627,7 +646,12 @@
      27,
      38
     ]
-   ]
+   ],
+   "ground": {
+    "bottom": 28.0,
+    "left": -27.5,
+    "right": 25.0
+   }
   }
  }
 }
