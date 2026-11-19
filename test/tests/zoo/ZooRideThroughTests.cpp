@@ -30,7 +30,9 @@
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/Vehicle.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/TrackClearance.h>
+#include <openrct2/zoo/entity/AnimalRoute.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/object/AnimalObject.h>
@@ -155,6 +157,20 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
             << "the pen's two footings are painted";
     else
         ASSERT_FALSE(trackTiles.pylons.empty()) << "the ride paints supports";
+
+    // The footings under the ride must not cut the pen: every free tile routes to every other (D-2907).
+    {
+        const EnclosureMapView view;
+        const auto* pen = pens.get(penId);
+        std::vector<TileCoordsXY> free;
+        for (const auto& tile : pen->tiles)
+            if (!view.contents(tile).hasFooting)
+                free.push_back(tile);
+        ASSERT_FALSE(free.empty());
+        for (const auto& goal : free)
+            EXPECT_TRUE(goal == free.front() || NextStepToward(*pen, view, free.front(), goal).has_value())
+                << "no route to " << goal.x << "," << goal.y << " round the footings";
+    }
 
     std::map<EntityId, AnimalMotionTrace> zebras;
     std::vector<TrainSample> train;
