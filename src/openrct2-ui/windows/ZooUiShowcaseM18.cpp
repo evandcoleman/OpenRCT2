@@ -18,36 +18,51 @@
  *    loop whose high side crosses a 6x6 zebra pen, six riders sent to it) and, once a train nears the pen, saves
  *    kFrames frames kEveryTicks apart at zoom 0 over the pen, writing every car's and zebra's world and screen position
  *    per frame to ride/m18-ride-frames.csv, so the train's pass, the zebras under it and the footings on (12, 20) and
- *    (12, 24) can be checked at native pixels.
+ *    (12, 24) can be checked at native pixels;
+ *  - m18-research-animals-tip.png: the funding page with the pointer resting on the Animals priority checkbox and its
+ *    tooltip open;
+ *  - squeeze/m18-squeeze-f<n>.png: then it replaces the park with a one-tile-wide zebra corridor (x 9, y 8..14) that a
+ *    junior coaster climb crosses along y = 11, so the climb's one footing on the corridor, (9, 11), walls the trough
+ *    on (9, 13) off from the zebra on (9, 9). It makes the zebra thirsty and, from the moment it sets off, saves a
+ *    frame every kEveryTicks at zoom 0 until a few frames after it drinks, writing its world and screen position,
+ *    tile and state per frame to squeeze/m18-squeeze-frames.csv: the squeeze past the pylon (D-2826) and the sort
+ *    order under the climb can be checked at native pixels.
  * In open mode (ZOO_NO_RCT2) no ride has open art, so the park refuses the monorail (D-2808): the tour stops after
  * the research captures.
- * It exits 2 on a violation: a window that does not open, a tab problem, the exhibit failing to build, or no train
- * reaching the pen within kTrainWaitTicks.
+ * It exits 2 on a violation: a window that does not open, a tab problem, the exhibit failing to build, no train
+ * reaching the pen within kTrainWaitTicks, no Animals tooltip, a corridor whose crossing is not a footing, or a zebra
+ * that does not set off, cross the footing tile and drink within the squeeze limits.
  */
 
 #include "ZooUiShowcaseTour.h"
 #include "ZooWindows.h"
 
+#include <SDL.h>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <openrct2-ui/interface/Widget.h>
 #include <openrct2-ui/interface/Window.h>
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/Context.h>
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
+#include <openrct2/config/Config.h>
 #include <openrct2/drawing/Drawing.Screen.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/interface/Window.h>
+#include <openrct2/localisation/StringIds.h>
 #include <openrct2/opendata/OpenDataRuntime.h>
 #include <openrct2/ride/Vehicle.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/RideThroughExhibit.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
@@ -59,6 +74,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     namespace
     {
         constexpr uint32_t kSettleTicks = 30;
+        constexpr uint32_t kHoverTicks = 60; // past the hover delay before a tooltip opens
         constexpr uint32_t kViewSettleTicks = 60;
         constexpr uint32_t kFrames = 90;
         constexpr uint32_t kEveryTicks = 4;
@@ -68,6 +84,20 @@ namespace OpenRCT2::Ui::Windows::Showcase
         // tiles of the pen's south fence (it climbs toward -y).
         constexpr TileCoordsXY kViewTile{ 12, 21 };
         constexpr int32_t kNearRows = 2;
+
+        // The squeeze stage: a one-tile-wide corridor crossed by a junior coaster climb along y = 11 (as the
+        // ZooAnimalTrackNarrow fixture lays it, narrowed so the one footing walls the corridor).
+        constexpr uint8_t kSqueezeLand = 14;
+        constexpr int32_t kSqueezeGroundZ = kSqueezeLand * kCoordsZStep;
+        constexpr TileCoordsXY kCorridorFrom{ 9, 8 };
+        constexpr TileCoordsXY kCorridorTo{ 9, 14 };
+        constexpr TileCoordsXY kClimbStart{ 7, 11 };
+        constexpr TileCoordsXY kSqueezeFooting{ 9, 11 };
+        constexpr TileCoordsXY kSqueezeTrough{ 9, 13 };
+        constexpr TileCoordsXY kSqueezeZebra{ 9, 9 };
+        constexpr uint32_t kSetOffTicks = 4000;
+        constexpr uint32_t kSqueezeMaxFrames = 600;
+        constexpr uint32_t kFramesAfterDrinking = 8;
 
         [[noreturn]] void Violation(const std::string& message)
         {
@@ -88,6 +118,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 _steps.push_back([this] { capture(WindowClass::research, "m18-research.png"); });
                 _steps.push_back([this] { researchFunding(); });
                 _steps.push_back([this] { capture(WindowClass::research, "m18-research-funding.png"); });
+                _steps.push_back([this] { hoverAnimalsCheckbox(); });
+                _steps.push_back([this] { capture(WindowClass::tooltip, "m18-research-animals-tip.png"); });
                 _steps.push_back([this] { openFinancesResearch(); });
                 _steps.push_back([this] { capture(WindowClass::finances, "m18-finances-research.png"); });
                 _steps.push_back([this] { buildExhibit(); });
@@ -112,6 +144,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
             uint32_t _wait{ 120 };
             uint32_t _trainWaited{};
             std::ofstream _frames;
+            uint32_t _setOffWaited{};
+            uint32_t _squeezeFrame{};
+            std::optional<uint32_t> _drankAt;
+            bool _crossedFooting{};
 
             void settle(uint32_t ticks = kSettleTicks)
             {
@@ -174,6 +210,33 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 Violation("the research window has no funding tab");
             }
 
+            // Moves the pointer onto the Animals priority checkbox with a mouse-motion event, as the host's mouse
+            // would, and leaves it there: the game's own hover (InputUpdateTooltip) opens the tooltip.
+            void hoverAnimalsCheckbox()
+            {
+                auto* w = GetWindowManager()->FindByClass(WindowClass::research);
+                if (w == nullptr)
+                    Violation("the research window closed");
+                for (WidgetIndex i = 0; i < static_cast<WidgetIndex>(w->widgets.size()); i++)
+                {
+                    const auto& widget = w->widgets[i];
+                    if (widget.tooltip != STR_ZOO_RESEARCH_CATEGORY_ANIMALS_TIP || !widget.isVisible())
+                        continue;
+                    const auto at = w->windowPos + ScreenCoordsXY{ widget.left + 20, (widget.top + widget.bottom) / 2 };
+                    const auto scale = Config::Get().general.windowScale;
+                    SDL_Event motion{};
+                    motion.type = SDL_MOUSEMOTION;
+                    motion.motion.x = static_cast<int32_t>(at.x * scale);
+                    motion.motion.y = static_cast<int32_t>(at.y * scale);
+                    if (SDL_PushEvent(&motion) < 0)
+                        Violation(std::string("could not move the pointer: ") + SDL_GetError());
+                    Log("pointer on the Animals checkbox at " + std::to_string(at.x) + "," + std::to_string(at.y));
+                    settle(kHoverTicks);
+                    return;
+                }
+                Violation("the funding page shows no Animals checkbox with its tooltip");
+            }
+
             void buildExhibit()
             {
                 if (OpenData::IsNoRCT2Mode())
@@ -225,7 +288,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         _steps.push_back([this, frame] { captureFrame(frame); });
                     _steps.push_back([this] {
                         _frames.close();
-                        ContextQuit();
+                        buildSqueeze();
                     });
                     return;
                 }
@@ -251,6 +314,113 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 for (const auto* animal : EntityList<Zoo::Animal>())
                     logPosition(frame, "zebra", zebra++, animal->getLocation(), static_cast<int32_t>(animal->state));
                 SaveScreenshot(_outDir / "ride", "m18-ride-f" + std::to_string(frame) + ".png");
+                Drawing::GfxInvalidateScreen();
+                _wait = kEveryTicks - 1;
+            }
+
+            static Zoo::Animal* squeezeZebra()
+            {
+                for (auto* animal : EntityList<Zoo::Animal>())
+                    return animal;
+                return nullptr;
+            }
+
+            void buildSqueeze()
+            {
+                using T = TrackElemType;
+                GetWindowManager()->CloseAll();
+                Zoo::ScriptedParkBuilder builder(getGameState(), *GetContext());
+                builder.map(24, 24)
+                    .flatLand(kSqueezeLand)
+                    .ownAll()
+                    .fenceRect(kCorridorFrom, kCorridorTo, "zoo.wall.fence_steel")
+                    .pathLine({ kCorridorFrom.x - 1, kCorridorTo.y + 1 }, { kCorridorTo.x + 1, kCorridorTo.y + 1 })
+                    .ride("rct2.ride.zldb")
+                    .trackRun(
+                        std::vector<T>{ T::flatToUp25, T::up25, T::up25, T::up25, T::up25ToFlat }, kClimbStart, 2,
+                        kSqueezeGroundZ + Zoo::kClimbZ)
+                    .scenery(kSqueezeTrough, "zoo.scenery_small.water_trough")
+                    .animal(kSqueezeZebra, "zoo.animal.zebra");
+                const auto result = builder.finish();
+                if (!result.success)
+                    Violation("the squeeze corridor: " + result.error);
+                GameCreateWindows();
+                ZooUiShowcaseMaybeStart();
+                _steps.push_back([this] { startSqueeze(); });
+                settle(2);
+            }
+
+            // The corridor is one pen and its crossing is a footing, so only the squeeze reaches the trough.
+            void startSqueeze()
+            {
+                const auto& pens = Zoo::GetZooState(getGameState()).enclosures.all();
+                const auto corridorTiles = static_cast<size_t>(kCorridorTo.y - kCorridorFrom.y + 1);
+                if (pens.size() != 1 || pens.front().tiles.size() != corridorTiles)
+                    Violation("the corridor is not one " + std::to_string(corridorTiles) + "-tile pen");
+                if (!Zoo::EnclosureMapView().contents(kSqueezeFooting).hasFooting)
+                    Violation("the climb has no footing on 9,11: nothing to squeeze past");
+                auto* zebra = squeezeZebra();
+                if (zebra == nullptr)
+                    Violation("the corridor has no zebra");
+                zebra->fullness = Zoo::Animal::kMaxNeed;
+                zebra->thirst = 0;
+                Log("squeeze corridor built: footing on 9,11 walls the trough on 9,13 off from the zebra on 9,9");
+                if (auto* main = WindowGetMain(); main != nullptr)
+                {
+                    WindowZoomSet(*main, ZoomLevel{ 0 }, false);
+                    const auto centre = kSqueezeFooting.toCoordsXY().toTileCentre();
+                    WindowScrollToLocation(*main, { centre, kSqueezeGroundZ + Zoo::kClimbZ / 2 });
+                }
+                std::filesystem::create_directories(_outDir / "squeeze");
+                _frames.open(_outDir / "squeeze" / "m18-squeeze-frames.csv");
+                _frames << "frame,tick,tileX,tileY,x,y,z,screenX,screenY,state\n";
+                _steps.push_back([this] { waitForSetOff(); });
+                settle(kViewSettleTicks);
+            }
+
+            void waitForSetOff()
+            {
+                const auto* zebra = squeezeZebra();
+                if (zebra != nullptr && zebra->state == Zoo::AnimalState::goingToWater)
+                {
+                    Log("the zebra sets off for the trough");
+                    _steps.push_back([this] { captureSqueezeFrame(); });
+                    return;
+                }
+                if (++_setOffWaited > kSetOffTicks)
+                    Violation("the thirsty zebra did not set off within " + std::to_string(kSetOffTicks) + " ticks");
+                _steps.push_back([this] { waitForSetOff(); });
+            }
+
+            void captureSqueezeFrame()
+            {
+                const auto* zebra = squeezeZebra();
+                if (zebra == nullptr)
+                    Violation("the zebra left the corridor");
+                const auto at = zebra->getLocation();
+                const TileCoordsXY tile{ CoordsXY{ at.x, at.y } };
+                const auto screen = WorldToScreen(at);
+                _crossedFooting = _crossedFooting || tile == kSqueezeFooting;
+                if (zebra->state == Zoo::AnimalState::drinking && !_drankAt.has_value())
+                    _drankAt = _squeezeFrame;
+                _frames << _squeezeFrame << ',' << getGameState().currentTicks << ',' << tile.x << ',' << tile.y << ','
+                        << at.x << ',' << at.y << ',' << at.z << ',' << (screen.has_value() ? std::to_string(screen->x) : "")
+                        << ',' << (screen.has_value() ? std::to_string(screen->y) : "") << ','
+                        << static_cast<int32_t>(zebra->state) << '\n';
+                SaveScreenshot(_outDir / "squeeze", "m18-squeeze-f" + std::to_string(_squeezeFrame) + ".png");
+                _squeezeFrame++;
+                if (_drankAt.has_value() && _squeezeFrame > *_drankAt + kFramesAfterDrinking)
+                {
+                    _frames.close();
+                    if (!_crossedFooting)
+                        Violation("the zebra drank without crossing the footing tile 9,11");
+                    Log("the zebra squeezed past the footing on 9,11 and drank at frame " + std::to_string(*_drankAt));
+                    ContextQuit();
+                    return;
+                }
+                if (_squeezeFrame >= kSqueezeMaxFrames)
+                    Violation("the zebra did not drink within " + std::to_string(kSqueezeMaxFrames) + " frames");
+                _steps.push_back([this] { captureSqueezeFrame(); });
                 Drawing::GfxInvalidateScreen();
                 _wait = kEveryTicks - 1;
             }

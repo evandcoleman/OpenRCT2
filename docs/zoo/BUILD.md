@@ -484,9 +484,14 @@ pen) for `ZooRideThrough.MonorailOverZebras` and the tour. Tests that need `rct2
 package headless and skip when it is missing (D-2812).
 
 `ZOO_UI_SHOWCASE_TOUR=m18` runs on Duckweed Common. It saves `m18-new-ride.png` (the zoo build tabs, checked by the
-M17 tab invariant), `m18-research.png` and `m18-research-funding.png`, then builds the exhibit and, once a train
-nears the pen, saves 90 frames 4 ticks apart at zoom 0 to `ride/m18-ride-f<n>.png` with every car's and zebra's
-world and screen position in `ride/m18-ride-frames.csv`. In open mode the park refuses rides without open art
+M17 tab invariant), `m18-research.png`, `m18-research-funding.png`, `m18-research-animals-tip.png` (a mouse-motion
+event rests the pointer on the Animals checkbox and the game's own hover opens its tooltip) and
+`m18-finances-research.png`, then builds the exhibit and, once a train nears the pen, saves 90 frames 4 ticks apart at
+zoom 0 to `ride/m18-ride-f<n>.png` with every car's and zebra's world and screen position in
+`ride/m18-ride-frames.csv`. Last it builds a one-tile zebra corridor that a junior coaster climb crosses, so the
+climb's footing on (9, 11) walls the trough off (D-2826), makes the zebra thirsty and saves a frame every 4 ticks from
+the moment it sets off until it drinks to `squeeze/m18-squeeze-f<n>.png`, with its position, tile and state in
+`squeeze/m18-squeeze-frames.csv`; it is a violation if the zebra drinks without crossing the footing tile. In open mode the park refuses rides without open art
 (D-2808), so the tour stops after the research captures. It needs RCT2 data for the frames; exit 2 is a violation.
 
 ```sh
