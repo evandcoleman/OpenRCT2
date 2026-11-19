@@ -3114,3 +3114,12 @@ recommendation; the plan's decision table keeps the alternatives.
   check (D-1814) predates the starting carousel (D-2809), which open mode could not build until M22a. The walk now
   requires the Family (gentle) tab, where the zoo carousel is offered, and still fails on the transport, coaster, thrill
   and water tabs.
+- **D-3223 (2026-11-19): M22a review passed; D-3221 reclassified as a known defect.** Fresh-context review of
+  `0dff28a70c..e4ec27d93d` found no P0/P1. D-3221 (a boarding guest vanishes at the deck edge and its rider appears up
+  to half a turn away) is upstream behaviour on every flat ride, but the presentation rules call it a bug, so it is a
+  known defect, not an accepted artefact. A fix needs per-seat boarding waypoints in the engine (zoo object data has
+  only 4 per-segment waypoints); it is proposed to Evan as a follow-up. Accepted below bar: the `rides.png` LICENSES row
+  lacks author and date (source recorded); the new suites `GTEST_SKIP` without installed objects and the coverage test
+  falls back to `mgr1`; the fixture's painted-index check is relative (the art guards are absolute); the paint recorder
+  misses `PaintAttachToPrevious*` images (to handle in M22b if track uses them); the m8 walk does not check the Family
+  tab offers only the carousel (the gate guarantees it today).
