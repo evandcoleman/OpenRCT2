@@ -55,6 +55,9 @@ GROUPS = (
            "zoo.wall.glass", "zoo.wall.net", "zoo.wall.net_door"),
           (Piece("zoo.wall.glass", 0, 0, crop=True), Piece("zoo.scenery_small.perch_branch", 9, 3),
            Piece("zoo.scenery_small.shade_rock", 0, 8))),
+    # M23 (D-3315): the paid-encounter hatch, researched on its own (shown as Care & enrichment).
+    Group("zoo.scenery_group.encounters", "Encounters", 5, ("zoo.wall.encounter_kiosk",),
+          (Piece("zoo.wall.encounter_kiosk", 0, 0, crop=True),)),
 )
 
 

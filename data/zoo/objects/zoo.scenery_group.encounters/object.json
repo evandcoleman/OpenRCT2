@@ -1,0 +1,34 @@
+{
+  "id": "zoo.scenery_group.encounters",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_group",
+  "properties": {
+    "priority": 5,
+    "entries": [
+      "zoo.wall.encounter_kiosk"
+    ]
+  },
+  "images": [
+    {
+      "path": "images/tab.png",
+      "x": 5,
+      "y": 4
+    },
+    {
+      "path": "images/tab.png",
+      "x": 5,
+      "y": 4
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Encounters"
+    }
+  }
+}

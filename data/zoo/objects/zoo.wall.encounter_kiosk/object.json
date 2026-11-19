@@ -1,0 +1,41 @@
+{
+  "id": "zoo.wall.encounter_kiosk",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "placeholderArt": true,
+  "tags": [
+    "encounter"
+  ],
+  "properties": {
+    "price": 30,
+    "height": 3,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "barrierStrength": 3,
+    "zooBarrier": "fence"
+  },
+  "images": [
+    {
+      "path": "images/encounter_kiosk_00.png",
+      "x": -31,
+      "y": -19
+    },
+    {
+      "path": "images/encounter_kiosk_01.png",
+      "x": -2,
+      "y": -18
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Encounter Hatch"
+    }
+  }
+}
