@@ -31,7 +31,9 @@ namespace OpenRCT2::Zoo
     constexpr Direction kLoopDirection = 2;
     constexpr TileCoordsXY kOutside{ 0, 1 };
 
-    inline std::vector<TrackElemType> MonorailLoopPieces(int32_t flatsA, int32_t overFlats)
+    // `extraRamp` more up25 (and down25) pieces on each ramp lift the high flats 16 per piece, and lengthen sides B and D
+    // to match (the hanging rides need it: their cars hang below the track, M19 D-2906).
+    inline std::vector<TrackElemType> MonorailLoopPieces(int32_t flatsA, int32_t overFlats, int32_t extraRamp = 0)
     {
         using T = TrackElemType;
         std::vector<T> pieces = { T::beginStation, T::middleStation, T::endStation };
@@ -41,13 +43,17 @@ namespace OpenRCT2::Zoo
         };
         flats(flatsA);
         pieces.push_back(T::rightQuarterTurn3Tiles);
-        pieces.insert(pieces.end(), { T::flatToUp25, T::up25, T::up25, T::up25ToFlat });
+        pieces.push_back(T::flatToUp25);
+        pieces.insert(pieces.end(), 2 + extraRamp, T::up25);
+        pieces.push_back(T::up25ToFlat);
         flats(overFlats);
-        pieces.insert(pieces.end(), { T::flatToDown25, T::down25, T::down25, T::down25ToFlat });
+        pieces.push_back(T::flatToDown25);
+        pieces.insert(pieces.end(), 2 + extraRamp, T::down25);
+        pieces.push_back(T::down25ToFlat);
         pieces.push_back(T::rightQuarterTurn3Tiles);
         flats(3 + flatsA);
         pieces.push_back(T::rightQuarterTurn3Tiles);
-        flats(8 + overFlats);
+        flats(8 + overFlats + 2 * extraRamp);
         pieces.push_back(T::rightQuarterTurn3Tiles);
         return pieces;
     }
@@ -72,33 +78,118 @@ namespace OpenRCT2::Zoo
 
     enum class RideThroughPen : uint8_t
     {
-        zebrasUnderTrack, // the zebras live under the monorail
-        grassUnderTrack,  // the same fence under the monorail, no animals: no enclosure
+        zebrasUnderTrack, // the zebras live under the ride
+        grassUnderTrack,  // the same fence under the ride, no animals: no enclosure
         zebrasFarAway,    // the zebras live in a pen nothing on the ride sees
     };
 
-    // Lays out the ride-through park on `builder` (land, fence, paths, the open monorail and the zebras) and sends
-    // `riders` guests to the monorail. The caller finishes it.
-    inline ScriptedParkBuilder& BuildRideThrough(ScriptedParkBuilder& builder, RideThroughPen pen, uint32_t riders)
+    // The rides that cross the pen (M19). The suspended monorail runs the monorail's loop; the chairlift is a straight
+    // line over the pen with a station at each end.
+    enum class RideThroughRide : uint8_t
+    {
+        monorail,
+        suspendedMonorail,
+        chairlift,
+    };
+
+    constexpr std::string_view RideObjectOf(RideThroughRide ride)
+    {
+        switch (ride)
+        {
+            case RideThroughRide::suspendedMonorail:
+                return "rct2.ride.smono";
+            case RideThroughRide::chairlift:
+                return "rct2.ride.clift1";
+            case RideThroughRide::monorail:
+                break;
+        }
+        return "rct2.ride.mono1";
+    }
+
+    // The suspended monorail's loop is the monorail's with a steeper climb: its car hangs 10 below the track, so the high
+    // flats go to ground + 64 (a zebra's 32 plus 16 of headroom, plus the drop, in 16s). Its station is a tile nearer the
+    // bottom of the map to keep the pen where it is.
+    constexpr int32_t kHangingClimbZ = kClimbZ + 16;
+    constexpr int32_t kHangingStationShift = 1;
+    inline std::vector<TrackElemType> SuspendedMonorailLoopPieces(int32_t flatsA, int32_t overFlats)
+    {
+        return MonorailLoopPieces(flatsA, overFlats, 1);
+    }
+
+    // The chairlift line (M19): a three-piece station, the climb (to ground + 64, the chair hangs 3 below), `kRideThroughOverFlats` high flats over the pen,
+    // the descent and a second station, laid heading -y from `kChairliftStationA` along x = 12 so its high flats
+    // cover the pen's y 19..24 as the monorail's side B does. Each station takes an entrance and an exit on either side
+    // of its middle piece.
+    constexpr Direction kChairliftDirection = 3;
+    constexpr TileCoordsXY kChairliftStationA{ 12, 32 }; // the near station's first piece; its middle is on y 31
+    constexpr TileCoordsXY kChairliftStationBMiddle{ 12, 12 };
+    constexpr TileCoordsXY kChairliftStationAMiddle{ 12, 31 };
+    constexpr TileCoordsXY kChairliftRidersFrom{ 10, 34 };
+
+    inline std::vector<TrackElemType> ChairliftLinePieces()
+    {
+        using T = TrackElemType;
+        std::vector<T> pieces = { T::beginStation, T::middleStation, T::endStation, T::flatToUp25,
+                                  T::up25,         T::up25,          T::up25,       T::up25ToFlat };
+        for (int32_t i = 0; i < kRideThroughOverFlats; i++)
+            pieces.push_back(T::flat);
+        pieces.insert(
+            pieces.end(),
+            { T::flatToDown25, T::down25, T::down25, T::down25, T::down25ToFlat, T::beginStation, T::middleStation,
+              T::endStation });
+        return pieces;
+    }
+
+    // Lays out the ride-through park on `builder` (land, fence, paths, the open ride and the zebras) and sends
+    // `riders` guests to the ride. The caller finishes it.
+    inline ScriptedParkBuilder& BuildRideThrough(
+        ScriptedParkBuilder& builder, RideThroughPen pen, uint32_t riders, RideThroughRide ride = RideThroughRide::monorail)
     {
         constexpr uint8_t kLandHeight = 14;
         const bool far = pen == RideThroughPen::zebrasFarAway;
-        builder.map(kRideThroughMapSize, kRideThroughMapSize)
+        const int32_t mapSize = kRideThroughMapSize + (ride == RideThroughRide::suspendedMonorail ? kHangingStationShift : 0);
+        builder.map(mapSize, mapSize)
             .flatLand(kLandHeight)
             .ownAll()
-            .fenceRect(far ? kFarPenFrom : kRideThroughPenFrom, far ? kFarPenTo : kRideThroughPenTo, "zoo.wall.fence_steel")
-            .pathLine({ 6, 32 }, { 8, 32 })
-            .pathLine({ 6, 33 }, kRideThroughRidersFrom)
-            .ride("rct2.ride.mono1")
-            .trackRun(
-                MonorailLoopPieces(kRideThroughFlatsA, kRideThroughOverFlats), kRideThroughStation, kLoopDirection,
-                kLandHeight * kCoordsZStep)
-            .rideEntrance(kRideThroughStation + kOutside)
-            .rideExit({ kRideThroughStation.x + 2, kRideThroughStation.y + kOutside.y })
-            .openRide();
+            .fenceRect(far ? kFarPenFrom : kRideThroughPenFrom, far ? kFarPenTo : kRideThroughPenTo, "zoo.wall.fence_steel");
+        constexpr int32_t kGroundZ = kLandHeight * kCoordsZStep;
+        TileCoordsXY ridersFrom = kRideThroughRidersFrom;
+        if (ride == RideThroughRide::chairlift)
+        {
+            ridersFrom = kChairliftRidersFrom;
+            builder.pathLine({ 10, 31 }, kChairliftRidersFrom)
+                .pathLine({ 11, 33 }, { 14, 33 })
+                .pathLine({ 14, 31 }, { 14, 32 })
+                .pathLine({ 10, 12 }, { 10, 12 })
+                .pathLine({ 14, 12 }, { 14, 12 })
+                .ride(RideObjectOf(ride))
+                .trackRun(ChairliftLinePieces(), kChairliftStationA, kChairliftDirection, kGroundZ)
+                .rideEntrance({ kChairliftStationAMiddle.x - 1, kChairliftStationAMiddle.y })
+                .rideExit({ kChairliftStationAMiddle.x + 1, kChairliftStationAMiddle.y })
+                .rideEntrance({ kChairliftStationBMiddle.x - 1, kChairliftStationBMiddle.y })
+                .rideExit({ kChairliftStationBMiddle.x + 1, kChairliftStationBMiddle.y })
+                .openRide();
+        }
+        else
+        {
+            const bool hangs = ride == RideThroughRide::suspendedMonorail;
+            const int32_t shift = hangs ? kHangingStationShift : 0;
+            const TileCoordsXY station{ kRideThroughStation.x, kRideThroughStation.y + shift };
+            ridersFrom = { kRideThroughRidersFrom.x, kRideThroughRidersFrom.y + shift };
+            builder.pathLine({ 6, 32 + shift }, { 8, 32 + shift })
+                .pathLine({ 6, 33 + shift }, ridersFrom)
+                .ride(RideObjectOf(ride))
+                .trackRun(
+                    hangs ? SuspendedMonorailLoopPieces(kRideThroughFlatsA, kRideThroughOverFlats)
+                          : MonorailLoopPieces(kRideThroughFlatsA, kRideThroughOverFlats),
+                    station, kLoopDirection, kGroundZ)
+                .rideEntrance(station + kOutside)
+                .rideExit({ station.x + 2, station.y + kOutside.y })
+                .openRide();
+        }
         if (pen != RideThroughPen::grassUnderTrack)
             for (const auto& tile : far ? kFarPenZebras : kRideThroughZebras)
                 builder.animal(tile, "zoo.animal.zebra");
-        return builder.boardRiders(kRideThroughRidersFrom, riders);
+        return builder.boardRiders(ridersFrom, riders);
     }
 } // namespace OpenRCT2::Zoo

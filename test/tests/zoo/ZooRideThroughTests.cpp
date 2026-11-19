@@ -14,7 +14,8 @@
 //   3. the ride rates above its twin over an empty fenced field;
 //   4. riders gain happiness while the train is over the pen;
 //   5. no zebra teleports.
-// ZOO_MOTION_TRACE_DIR keeps the zebra traces and the train's (m18-ride-through-*.csv).
+// ZOO_MOTION_TRACE_DIR keeps the zebra traces and the train's (m18-ride-through-*.csv). M19 runs the same checks for
+// the suspended monorail and the chairlift, whose cars hang below their track (m19-<ride>-*.csv).
 
 #include "AnimalTrackInvariant.h"
 #include "ZooRideFixture.h"
@@ -29,12 +30,14 @@
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/Vehicle.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/TrackClearance.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
 #include <cstdlib>
 #include <fstream>
+#include <limits>
 #include <map>
 
 using namespace OpenRCT2;
@@ -46,7 +49,26 @@ namespace
     constexpr std::string_view kMonorail = "rct2.ride.mono1";
     constexpr uint32_t kRiders = 6;
     constexpr uint32_t kTicks = 4800;
+    // The chairlift is rated once a train has run its stations, which takes longer than a circuit.
+    constexpr uint32_t kRateTicks = 12000;
     constexpr size_t kPenTiles = 36;
+    constexpr int32_t kGroundZ = 14 * kCoordsZStep;
+    // A zebra (32) and headroom: the lowest underside that clears the pen (the steel fence, 24, is lower).
+    constexpr int32_t kPenClearance = kGroundZ + 32 + kRideHeadroom;
+    // The vehicle origin above the flat track element's base, read from the headless run (D-2906).
+    int32_t OriginAboveBase(RideThroughRide ride)
+    {
+        switch (ride)
+        {
+            case RideThroughRide::suspendedMonorail:
+                return 32;
+            case RideThroughRide::chairlift:
+                return 28;
+            case RideThroughRide::monorail:
+                break;
+        }
+        return 8;
+    }
     // Side B climbs toward -y: the train meets the pen past the ramp on y 25 and leaves it at y 18.
     constexpr TileCoordsXY kPenEntry{ 12, kRideThroughPenTo.y + 1 };
     constexpr TileCoordsXY kPenExit{ 12, kRideThroughPenFrom.y - 1 };
@@ -71,19 +93,22 @@ protected:
         seed();
     }
 
-    ScriptedParkResult build(RideThroughPen pen)
+    ScriptedParkResult build(RideThroughPen pen, RideThroughRide ride = RideThroughRide::monorail)
     {
         ScriptedParkBuilder builder(gameState(), *context);
-        auto result = BuildRideThrough(builder, pen, kRiders).finish();
+        auto result = BuildRideThrough(builder, pen, kRiders, ride).finish();
         EXPECT_TRUE(result.success) << result.error;
         return result;
     }
+
+    // The checks below, for any ride over the pen.
+    void checkRideOverZebras(RideThroughRide ride, const std::string& label);
 
     // Ticks until the ride is rated, feeding the animals; returns its excitement.
     int32_t ratedExcitement(const ScriptedParkResult& result)
     {
         auto* ride = GetRide(result.rides.front());
-        for (uint32_t t = 0; t < kTicks && (ride->ratings.isNull() || !ride->flags.has(RideFlag::tested)); t++)
+        for (uint32_t t = 0; t < kRateTicks && (ride->ratings.isNull() || !ride->flags.has(RideFlag::tested)); t++)
             tick(1);
         return ride->ratings.isNull() ? -1 : ride->ratings.excitement;
     }
@@ -113,24 +138,31 @@ protected:
     }
 };
 
-TEST_F(ZooRideThrough, MonorailOverZebras)
+void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string& label)
 {
+    if (context->GetObjectRepository().FindObject(RideObjectOf(ride)) == nullptr)
+        GTEST_SKIP() << RideObjectOf(ride) << " is not installed in build/data/object";
     // 3. The grass twin first, then the exhibit.
-    const auto grassExcitement = ratedExcitement(build(RideThroughPen::grassUnderTrack));
-    const auto result = build(RideThroughPen::zebrasUnderTrack);
+    const auto grassExcitement = ratedExcitement(build(RideThroughPen::grassUnderTrack, ride));
+    const auto result = build(RideThroughPen::zebrasUnderTrack, ride);
     tick(1);
     const auto& pens = GetZooState(gameState()).enclosures;
     ASSERT_EQ(pens.all().size(), 1u);
     const auto penId = pens.all().front().id;
     const auto trackTiles = CaptureTrackTiles({ 4, 10 }, { 16, 32 });
-    ASSERT_TRUE(trackTiles.pylons.contains({ 12, 20 }) && trackTiles.pylons.contains({ 12, 24 }))
-        << "the pen's two footings are painted";
+    if (ride == RideThroughRide::monorail)
+        ASSERT_TRUE(trackTiles.pylons.contains({ 12, 20 }) && trackTiles.pylons.contains({ 12, 24 }))
+            << "the pen's two footings are painted";
+    else
+        ASSERT_FALSE(trackTiles.pylons.empty()) << "the ride paints supports";
 
     std::map<EntityId, AnimalMotionTrace> zebras;
     std::vector<TrainSample> train;
     std::vector<std::string> penBreaks;
-    std::map<EntityId, int32_t> boardedAtEntry;
+    std::map<EntityId, int32_t> baseline;
+    std::map<EntityId, int32_t> peak;
     int32_t gainOverPen = 0;
+    int32_t lowestUnderside = std::numeric_limits<int32_t>::max();
     bool entered = false;
     bool left = false;
     uint32_t maxGaitStep = 1;
@@ -141,7 +173,9 @@ TEST_F(ZooRideThrough, MonorailOverZebras)
             maxGaitStep = std::max(maxGaitStep, (object->getSpecies().gaits.run >> 16) + 1);
     }
 
-    for (uint32_t t = 1; t <= kTicks; t++)
+    // The chairlift is rated only after a train has run its stations.
+    const uint32_t ticks = ride == RideThroughRide::chairlift ? kRateTicks : kTicks;
+    for (uint32_t t = 1; t <= ticks; t++)
     {
         feed();
         tick(1);
@@ -155,36 +189,53 @@ TEST_F(ZooRideThrough, MonorailOverZebras)
             if (!animal->isHoused())
                 penBreaks.push_back("tick " + std::to_string(t) + ": animal " + std::to_string(animal->id.ToUnderlying()) + " loose");
         }
-        // 4. The first loaded pass over the pen: each rider's happiness from entry to exit.
+        // 4. The first loaded pass over the pen: each rider's happiness peak over the pen against the approach.
         uint16_t car = 0;
+        const bool passDone = left; // the first pass only
         for (const auto* vehicle : EntityList<Vehicle>())
         {
             train.push_back({ t, car++, vehicle->getLocation(), vehicle->num_peeps });
-            if (vehicle->num_peeps == 0)
+            // The car's underside over the pen, from its origin: the element base it rides on less the hanging drop.
+            const TileCoordsXY here{ CoordsXY{ vehicle->x, vehicle->y } };
+            if (here.x >= kRideThroughPenFrom.x && here.x <= kRideThroughPenTo.x && here.y >= kRideThroughPenFrom.y
+                && here.y <= kRideThroughPenTo.y)
+                lowestUnderside = std::min(
+                    lowestUnderside, vehicle->z - OriginAboveBase(ride) - HangingDropZ(GetRide(result.rides.front())->type));
+            if (passDone || vehicle->num_peeps == 0)
                 continue;
             const TileCoordsXY tile{ CoordsXY{ vehicle->x, vehicle->y } };
-            if (!entered && tile == kPenEntry)
-            {
+            if (tile.x != kPenEntry.x)
+                continue;
+            // The approach tile is the baseline; the peak over the pass is what the view added. A slow car decays
+            // between the view and the exit, so entry-to-exit would measure the ride, not the view.
+            const bool approaching = tile.y == kPenEntry.y + 1;
+            const bool over = tile.y <= kPenEntry.y && tile.y >= kPenExit.y;
+            if (over)
                 entered = true;
-                for (uint8_t seat = 0; seat < vehicle->num_peeps; seat++)
-                    if (const auto* guest = gameState().entities.getEntity<Guest>(vehicle->peep[seat]))
-                        boardedAtEntry[guest->id] = guest->happinessTarget;
-            }
-            if (entered && !left && tile == kPenExit)
-            {
+            if (entered && tile == kPenExit)
                 left = true;
-                for (const auto& [id, happiness] : boardedAtEntry)
-                    gainOverPen += gameState().entities.getEntity<Guest>(id)->happinessTarget - happiness;
+            for (uint8_t seat = 0; seat < vehicle->num_peeps; seat++)
+            {
+                const auto* guest = gameState().entities.getEntity<Guest>(vehicle->peep[seat]);
+                if (guest == nullptr)
+                    continue;
+                if (approaching && !baseline.contains(guest->id))
+                    baseline[guest->id] = guest->happinessTarget;
+                if (over && baseline.contains(guest->id))
+                    peak[guest->id] = std::max<int32_t>(peak.contains(guest->id) ? peak[guest->id] : 0, guest->happinessTarget);
             }
         }
     }
 
+    for (const auto& [id, top] : peak)
+        gainOverPen += top - baseline[id];
     const auto excitement = GetRide(result.rides.front())->ratings.excitement;
     RecordProperty("excitementGrass", grassExcitement);
     RecordProperty("excitementZebras", excitement);
     RecordProperty("riderGainOverPen", gainOverPen);
     RecordProperty("penViews", static_cast<int32_t>(pens.get(penId) == nullptr ? 0 : pens.get(penId)->stats.views));
 
+    EXPECT_GE(lowestUnderside, kPenClearance) << "the car's underside clears the zebras and their headroom over the pen";
     EXPECT_TRUE(penBreaks.empty()) << "1. pen broken: " << penBreaks.size() << " times, first " << penBreaks.front();
     std::string trackViolations;
     std::string teleports;
@@ -195,14 +246,30 @@ TEST_F(ZooRideThrough, MonorailOverZebras)
         if (const auto v = TeleportViolations(trace, static_cast<int32_t>(maxGaitStep)); !v.empty())
             teleports += v.front() + "; ";
         if (const auto dir = traceDir(); !dir.empty())
-            WriteTraceCsv(trace, dir + "/m18-ride-through-zebra-" + std::to_string(id.ToUnderlying()) + ".csv");
+            WriteTraceCsv(trace, dir + "/" + label + "-zebra-" + std::to_string(id.ToUnderlying()) + ".csv");
     }
     if (const auto dir = traceDir(); !dir.empty())
-        writeTrain(train, dir + "/m18-ride-through-train.csv");
+        writeTrain(train, dir + "/" + label + "-train.csv");
     EXPECT_EQ(trackViolations, "") << "2. zebras on track tiles";
     ASSERT_GT(grassExcitement, 0) << "the grass twin was rated";
     EXPECT_GT(excitement, grassExcitement) << "3. the view adds excitement";
     ASSERT_TRUE(entered && left) << "4. a loaded train crossed the pen";
     EXPECT_GT(gainOverPen, 0) << "4. riders gained happiness over the pen";
     EXPECT_EQ(teleports, "") << "5. no zebra teleports";
+}
+
+TEST_F(ZooRideThrough, MonorailOverZebras)
+{
+    checkRideOverZebras(RideThroughRide::monorail, "m18-ride-through");
+}
+
+// M19: the same checks for the hanging rides (D-2906).
+TEST_F(ZooRideThrough, SuspendedMonorailOverZebras)
+{
+    checkRideOverZebras(RideThroughRide::suspendedMonorail, "m19-smono");
+}
+
+TEST_F(ZooRideThrough, ChairliftOverZebras)
+{
+    checkRideOverZebras(RideThroughRide::chairlift, "m19-chairlift");
 }
