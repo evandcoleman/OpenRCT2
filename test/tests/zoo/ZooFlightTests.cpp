@@ -194,6 +194,39 @@ TEST_F(ZooMacawFlight, ABirdKeptByAFenceInsteadOfNetEscapesButOnlyAfterComingDow
     EXPECT_TRUE(std::any_of(trace.begin(), trace.end(), [](const auto& s) { return s.state == AnimalState::flying; }));
 }
 
+TEST_F(ZooMacawFlight, LosingTheNetWhileFlyingToAPerchComesDownFromThePerchWithoutADrop)
+{
+    buildAviary(true);
+    housed({ 5, 5 });
+    // Wait for a flight to a perch top (a roam picks a perch three times in four), well before it lands.
+    bool aimedAtAPerch = false;
+    for (uint32_t i = 0; i < kRoamTicks && !aimedAtAPerch; i++)
+    {
+        keepFed();
+        tick(1);
+        const auto& bird = animal();
+        aimedAtAPerch = bird.state == AnimalState::flying && bird.flightTo.z > kGroundZ + kCoordsZStep
+            && bird.flightStep + 4 < bird.flightSteps;
+    }
+    ASSERT_TRUE(aimedAtAPerch) << "no flight to a perch in " << kRoamTicks << " ticks";
+    ASSERT_TRUE(ScriptedParkBuilder(gameState(), *context, ScriptedParkBuilder::Mode::attach)
+                    .removeFence({ 4, 6 }, 0)
+                    .fence({ 4, 6 }, 0, kSteelFenceId)
+                    .finish()
+                    .success);
+    AnimalMotionTrace trace{ SampleOf(0, animal()) };
+    for (uint32_t i = 1; i <= 800; i++)
+    {
+        keepFed();
+        tick(1);
+        trace.push_back(SampleOf(i, animal()));
+    }
+    EXPECT_EQ(animal().state, AnimalState::unhoused);
+    EXPECT_EQ(animal().getLocation().z, kGroundZ) << "it is loose on the ground";
+    EXPECT_EQ(FirstOf(MotionViolations(trace, bounds())), "") << "it flew down from the perch, it did not drop";
+    EXPECT_TRUE(std::any_of(trace.begin(), trace.end(), [](const auto& s) { return s.state == AnimalState::flying; }));
+}
+
 TEST_F(ZooMacawFlight, ATakenAwayNetPanelLetsTheBirdOutButTheNetDoorNeverDoes)
 {
     buildAviary(true);

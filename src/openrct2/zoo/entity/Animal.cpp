@@ -587,6 +587,13 @@ namespace OpenRCT2::Zoo
         // Its home went while it was in the air (or on the perch): it comes down first, then it is loose (D-3109).
         if (enclosure.IsNull() || env.enclosures.get(enclosure) == nullptr)
         {
+            // On a perch top it flies down first: the loose bird is a ground walker and would step from the perch to
+            // the ground in one tick.
+            if (isAboveGround())
+            {
+                beginFlight(env, { x, y, WalkingZ(CoordsXY{ x, y }) }, AnimalState::idle);
+                return;
+            }
             setState(AnimalState::unhoused, 0);
             setAnimation(AnimalAnimation::idle);
             return;
