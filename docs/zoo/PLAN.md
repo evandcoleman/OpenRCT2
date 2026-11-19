@@ -672,8 +672,8 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - Upstream parks behave exactly as before.
 - **Acceptance:** each refusal has a red-first test and an RCT2-mode capture of the error window; both hanging rides pass the ride-through invariants and are captured over the zebra pen; `kChecksumAtLoad`, the park format, ZooFormatPin, ReplayTests and ZooUpstreamParity do not move.
 
-### M20 — Open art for guest services (planned)
-- **Status:** planned. Spec `docs/zoo/specs/2026-11-18-m19-m22-overnight.md` §M20.
+### M20 — Open art for guest services (built, review pending)
+- **Status:** built 2026-11-19; fresh-context review pending. Spec `docs/zoo/specs/2026-11-18-m19-m22-overnight.md` §M20; plan `docs/plans/2026-11-18-zoo-m20.md`. Decisions D-3001..D-3013. Tour `m20` (BUILD.md); concept sheet `art/zoo/concepts/stalls/sheet.svg`.
 - **Scope:** original art in the M10 style for the food stall, drink stall, toilets, information kiosk, first aid and gift shop, each with four rotations and its own zoo id. Starter scenarios use them in open mode (D-2808 allows stalls with open art).
 - **Acceptance:** art guards for readability and distinctness; sprite audit at 0 misses; a guest buys food and uses the toilets in open mode (scripted fixture); native-pixel review of the new-ride window and placed stalls.
 
