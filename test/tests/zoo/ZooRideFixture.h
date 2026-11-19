@@ -9,8 +9,10 @@
 
 #pragma once
 
+#include <array>
 #include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/world/Location.hpp>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <vector>
 
 // M18: the monorail loop the ride fixtures build. Four sides joined by four right-hand 3-tile quarter turns:
@@ -61,4 +63,38 @@ namespace OpenRCT2::ZooTest
     // A pen of the same size well clear of the loop: nothing on the ride sees it.
     constexpr TileCoordsXY kFarPenFrom{ 22, 19 };
     constexpr TileCoordsXY kFarPenTo{ 27, 24 };
+    constexpr std::array<TileCoordsXY, 4> kRideThroughZebras = { TileCoordsXY{ 10, 20 }, { 13, 23 }, { 14, 21 }, { 10, 23 } };
+    constexpr std::array<TileCoordsXY, 4> kFarPenZebras = { TileCoordsXY{ 23, 20 }, { 26, 23 }, { 27, 21 }, { 23, 23 } };
+
+    enum class RideThroughPen : uint8_t
+    {
+        zebrasUnderTrack, // the zebras live under the monorail
+        grassUnderTrack,  // the same fence under the monorail, no animals: no enclosure
+        zebrasFarAway,    // the zebras live in a pen nothing on the ride sees
+    };
+
+    // Lays out the ride-through park on `builder` (land, fence, paths, the open monorail and the zebras) and sends
+    // `riders` guests to the monorail. The caller finishes it.
+    inline Zoo::ScriptedParkBuilder& BuildRideThrough(Zoo::ScriptedParkBuilder& builder, RideThroughPen pen, uint32_t riders)
+    {
+        constexpr uint8_t kLandHeight = 14;
+        const bool far = pen == RideThroughPen::zebrasFarAway;
+        builder.map(kRideThroughMapSize, kRideThroughMapSize)
+            .flatLand(kLandHeight)
+            .ownAll()
+            .fenceRect(far ? kFarPenFrom : kRideThroughPenFrom, far ? kFarPenTo : kRideThroughPenTo, "zoo.wall.fence_steel")
+            .pathLine({ 6, 32 }, { 8, 32 })
+            .pathLine({ 6, 33 }, kRideThroughRidersFrom)
+            .ride("rct2.ride.mono1")
+            .trackRun(
+                MonorailLoopPieces(kRideThroughFlatsA, kRideThroughOverFlats), kRideThroughStation, kLoopDirection,
+                kLandHeight * kCoordsZStep)
+            .rideEntrance(kRideThroughStation + kOutside)
+            .rideExit({ kRideThroughStation.x + 2, kRideThroughStation.y + kOutside.y })
+            .openRide();
+        if (pen != RideThroughPen::grassUnderTrack)
+            for (const auto& tile : far ? kFarPenZebras : kRideThroughZebras)
+                builder.animal(tile, "zoo.animal.zebra");
+        return builder.boardRiders(kRideThroughRidersFrom, riders);
+    }
 } // namespace OpenRCT2::ZooTest

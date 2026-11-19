@@ -38,21 +38,9 @@ using namespace OpenRCT2::ZooTest;
 namespace
 {
     constexpr std::string_view kMonorail = "rct2.ride.mono1";
-    constexpr std::string_view kZebra = "zoo.animal.zebra";
-    constexpr std::string_view kSteelFence = "zoo.wall.fence_steel";
-    constexpr uint8_t kLandHeight = 14;
-    constexpr int32_t kGroundZ = kLandHeight * kCoordsZStep;
     constexpr uint32_t kRiders = 6;
     constexpr uint32_t kRideTicks = 4800;
-    constexpr std::array<TileCoordsXY, 4> kOverPenZebras = { TileCoordsXY{ 10, 20 }, { 13, 23 }, { 14, 21 }, { 10, 23 } };
-    constexpr std::array<TileCoordsXY, 4> kFarPenZebras = { TileCoordsXY{ 23, 20 }, { 26, 23 }, { 27, 21 }, { 23, 23 } };
-
-    enum class Pen : uint8_t
-    {
-        zebrasUnderTrack,
-        grassUnderTrack,
-        zebrasFarAway,
-    };
+    using Pen = RideThroughPen;
 } // namespace
 
 class ZooPassengerViewing : public ZooTestFixture
@@ -68,25 +56,8 @@ protected:
 
     ScriptedParkResult build(Pen pen)
     {
-        const bool far = pen == Pen::zebrasFarAway;
         ScriptedParkBuilder builder(gameState(), *context);
-        builder.map(kRideThroughMapSize, kRideThroughMapSize)
-            .flatLand(kLandHeight)
-            .ownAll()
-            .fenceRect(far ? kFarPenFrom : kRideThroughPenFrom, far ? kFarPenTo : kRideThroughPenTo, kSteelFence)
-            .pathLine({ 6, 32 }, { 8, 32 })
-            .pathLine({ 6, 33 }, kRideThroughRidersFrom)
-            .ride(kMonorail)
-            .trackRun(
-                MonorailLoopPieces(kRideThroughFlatsA, kRideThroughOverFlats), kRideThroughStation, kLoopDirection, kGroundZ)
-            .rideEntrance(kRideThroughStation + kOutside)
-            .rideExit({ kRideThroughStation.x + 2, kRideThroughStation.y + kOutside.y })
-            .openRide();
-        if (pen != Pen::grassUnderTrack)
-            for (const auto& tile : far ? kFarPenZebras : kOverPenZebras)
-                builder.animal(tile, kZebra);
-        builder.boardRiders(kRideThroughRidersFrom, kRiders);
-        auto result = builder.finish();
+        auto result = BuildRideThrough(builder, pen, kRiders).finish();
         EXPECT_TRUE(result.success) << result.error;
         return result;
     }
