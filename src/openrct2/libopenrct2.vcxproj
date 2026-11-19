@@ -780,6 +780,7 @@
     <ClInclude Include="zoo\entity\AnimalRoute.h" />
     <ClInclude Include="zoo\entity\Dung.h" />
     <ClInclude Include="zoo\entity\EscapeTerrain.h" />
+    <ClInclude Include="zoo\entity\FlightPath.h" />
     <ClInclude Include="zoo\entity\FootingLane.h" />
     <ClInclude Include="zoo\guest\AttractionGoals.h" />
     <ClInclude Include="zoo\guest\EnclosureAttractionProvider.h" />
@@ -1454,6 +1455,7 @@
     <ClCompile Include="zoo\entity\AnimalRoute.cpp" />
     <ClCompile Include="zoo\entity\Dung.cpp" />
     <ClCompile Include="zoo\entity\EscapeTerrain.cpp" />
+    <ClCompile Include="zoo\entity\FlightPath.cpp" />
     <ClCompile Include="zoo\entity\FootingLane.cpp" />
     <ClCompile Include="zoo\guest\AttractionGoals.cpp" />
     <ClCompile Include="zoo\guest\EnclosureAttractionProvider.cpp" />
