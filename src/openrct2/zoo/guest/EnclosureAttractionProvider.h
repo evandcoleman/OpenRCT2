@@ -29,6 +29,8 @@ namespace OpenRCT2::Zoo
     // Park rating points per point of view satisfaction, per occupied enclosure (D-1506): a full-welfare
     // appeal-40 pen (+20) adds 80; a neglected one takes points away.
     constexpr int32_t kRatingPerSatisfactionPoint = 4;
+    // A view from a passing ride is worth this fraction of a view from the fence (D-2807).
+    constexpr int32_t kRideViewShare = 2;
 
     // What guests see of one enclosure's animals.
     struct EnclosureAudience
@@ -71,6 +73,9 @@ namespace OpenRCT2::Zoo
         // Records the view, starts the guest's cooldown for this enclosure, adds the pen and its species to
         // the guest's history and updates its favourite species (D-1505).
         void onViewed(GameState_t& gameState, Sim::AttractionRef ref, Guest& guest, int16_t satisfaction) override;
+        // A rider passing the enclosure views it (M18, D-2807): half a fence view's satisfaction, then onViewed. False,
+        // with nothing changed, while the guest's cooldown runs or the pen holds no animals.
+        bool viewFromRide(GameState_t& gameState, EnclosureId enclosure, Guest& guest);
 
         // Occupied pens the guest hasn't viewed this visit, that would please it and that it can see from a path
         // edge it knows of (D-1503), each with its nearest such edge as the goal. Draws no ScenarioRand.

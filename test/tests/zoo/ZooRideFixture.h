@@ -45,4 +45,20 @@ namespace OpenRCT2::ZooTest
         pieces.push_back(T::rightQuarterTurn3Tiles);
         return pieces;
     }
+
+    // The ride-through layout (M18 steps 10 and 11) on a 36x36 map: MonorailLoopPieces(2, 6) from the station on
+    // (6, 30). Side B runs along x = 12; its six high flats (ground + kClimbZ) cover y 19..24 (the ramps end at
+    // ground + 40 on y 18 and 25), over a 6x6 pen at x 9..14, y 19..24 whose footings are (12, 20) and (12, 24). The
+    // entrance and exit are on (6, 31) and (8, 31), with a path from (6, 32) to (8, 32) and on down to (6, 34), where
+    // riders start.
+    constexpr int32_t kRideThroughMapSize = 36;
+    constexpr int32_t kRideThroughFlatsA = 2;
+    constexpr int32_t kRideThroughOverFlats = 6;
+    constexpr TileCoordsXY kRideThroughStation{ 6, 30 };
+    constexpr TileCoordsXY kRideThroughPenFrom{ 9, 19 };
+    constexpr TileCoordsXY kRideThroughPenTo{ 14, 24 };
+    constexpr TileCoordsXY kRideThroughRidersFrom{ 6, 34 };
+    // A pen of the same size well clear of the loop: nothing on the ride sees it.
+    constexpr TileCoordsXY kFarPenFrom{ 22, 19 };
+    constexpr TileCoordsXY kFarPenTo{ 27, 24 };
 } // namespace OpenRCT2::ZooTest

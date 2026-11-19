@@ -36,6 +36,7 @@
 #include "object/AnimalObject.h"
 #include "presentation/GateDoor.h"
 #include "guest/GuestFear.h"
+#include "guest/PassengerViewing.h"
 #include "lifecycle/AnimalLifecycle.h"
 #include "park/ZooParkChunk.h"
 #include "scenario/ZooObjectives.h"
@@ -214,6 +215,8 @@ namespace OpenRCT2::Zoo
                 RecomputeEnclosures(gameState, _speciesLookup);
         }
         ScareGuestsNearEscapedAnimals(gameState);
+        if (gameState.currentTicks % kPassengerViewInterval == 0)
+            UpdatePassengerViewing(gameState, _attractions);
     }
 
     void ZooModule::updateAnimals(GameState_t& gameState)

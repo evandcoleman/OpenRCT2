@@ -194,6 +194,21 @@ namespace OpenRCT2::Zoo
         }
     }
 
+    bool EnclosureAttractionProvider::viewFromRide(GameState_t& gameState, EnclosureId enclosure, Guest& guest)
+    {
+        const auto ref = RefTo(enclosure);
+        if (!canView(gameState, ref, guest))
+            return false;
+        const auto audience = audienceOf(enclosure);
+        if (audience.animals == 0)
+            return false;
+        const auto satisfaction = static_cast<int16_t>(ViewSatisfaction(audience) / kRideViewShare);
+        guest.happinessTarget = static_cast<uint8_t>(
+            std::clamp<int32_t>(guest.happinessTarget + satisfaction, 0, kPeepMaxHappiness));
+        onViewed(gameState, ref, guest, satisfaction);
+        return true;
+    }
+
     void EnclosureAttractionProvider::recordInHistory(
         GuestViewRecord& record, EnclosureId enclosure, const Guest& guest, int16_t satisfaction) const
     {
