@@ -663,6 +663,44 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
   - Scenario balance (`*Long.*`) still holds.
   - Goldens and ZooFormatPin move only with a logged reason.
 
+### M19 — Build rules and hanging rides (in progress, 2026-11-18)
+- **Status:** in progress. Spec `docs/zoo/specs/2026-11-18-m19-m22-overnight.md` §M19; plan `docs/plans/2026-11-18-zoo-m19.md`. Decisions from D-2901.
+- **Scope:**
+  - Refuse ground-level track, maze pieces and ride entrances or exits inside a pen at build time, in the game action's Query so the server validates it. Covers track place, track design place and maze actions. Supersedes D-2810.
+  - Refuse a trough, food or animal on a footing tile inside a pen; old saves keep what they have and the load logs it.
+  - Hanging rides: a hanging drop per ride type in the clearance rule, plus ride-through fixtures for the suspended monorail and chairlift.
+  - Upstream parks behave exactly as before.
+- **Acceptance:** each refusal has a red-first test and an RCT2-mode capture of the error window; both hanging rides pass the ride-through invariants and are captured over the zebra pen; `kChecksumAtLoad`, the park format, ZooFormatPin, ReplayTests and ZooUpstreamParity do not move.
+
+### M20 — Open art for guest services (planned)
+- **Status:** planned. Spec `docs/zoo/specs/2026-11-18-m19-m22-overnight.md` §M20.
+- **Scope:** original art in the M10 style for the food stall, drink stall, toilets, information kiosk, first aid and gift shop, each with four rotations and its own zoo id. Starter scenarios use them in open mode (D-2808 allows stalls with open art).
+- **Acceptance:** art guards for readability and distinctness; sprite audit at 0 misses; a guest buys food and uses the toilets in open mode (scripted fixture); native-pixel review of the new-ride window and placed stalls.
+
+### M21 — New exhibit types (planned)
+- **Status:** planned. Spec §M21. Evan asked for it on 2026-11-18; it moves ahead of ride art and encounters.
+- **Scope:**
+  - Water exhibit: a deep-water pool with a glass viewing wall, land and water zones, habitat scoring for water depth and land-to-water ratio. Species: Asian small-clawed otter and Humboldt penguin.
+  - Walk-through aviary: a netted enclosure guests walk inside, doors at each end, perching and flying birds that escape through a net gap. Species: scarlet macaw and kookaburra. Flamingos stay in pond pens.
+  - Exhibit kind is a new enclosure kind over the pen detector, decided by the barrier type; each species states which kinds it accepts and a wrong-kind placement is refused with a message.
+  - Original Blender art in the M10/M14 pipeline for the four species, glass walls, nets and perches. Research under Animals and Habitats. Marshlight gets otters; Harebell gets an aviary goal.
+- **Acceptance:** per species, a fixture for placement in the right kind, welfare responding to needs, refusal in the wrong kind, swim or fly traces with no teleports, and guests viewing it; distinctness and readability guards; staged captures of an otter swimming and a macaw flying; sprite audit clean in both modes; balance gate 7/7.
+
+### M22 — Open art for zoo rides, first set (planned)
+- **Status:** planned. Spec §M22.
+- **Scope:** original art for the carousel (animated), miniature railway and monorail (track, supports, train, station). Draw track art only for the pieces the zoo track designer offers; hide the rest in open mode. These ride types become allowed in open mode once their objects have open art. Chairlift, suspended monorail, observation tower, boat hire and junior coaster art go to M24 unless M22 finishes early.
+- **Acceptance:** the monorail-over-zebras fixture and capture work in open mode; audit clean; native-pixel review passes.
+
+### M23 — Paid animal encounters (planned)
+- **Status:** planned. Spec §M23.
+- **Scope:** a pen add-on placed like a gate-side kiosk, sold as feeding or meeting encounters for zebra, flamingo and capybara (tortoise optional). Raises guest happiness and pen attraction, costs keeper time, stresses animals a little when overused (welfare cap). Researched under Care & enrichment, with its own income row in finances.
+- **Acceptance:** a fixture where guests queue, pay, happiness rises and the finances row fills; overuse lowers welfare inside the cap; balance gate 7/7; kiosk art follows the M20 style.
+
+### M24 — Aquarium house (planned)
+- **Status:** planned. Spec §M24. Evan asked for it on 2026-11-18.
+- **Scope:** a walk-in multi-tile building with a drawn exterior and a simulated interior. The player adds reef, jellyfish, shark tunnel and octopus den tanks from its window, each holding species with capacity, water quality and temperature needs. A new aquarist keeper task cleans and feeds; water quality decays and lowers welfare and guest rating. Guests walk through ("Watching the jellyfish"), with optional ticket price or donations. Species: clownfish, moon jelly, blacktip reef shark, giant Pacific octopus. Original exterior art and tank and species icons in the M10 style. One scenario gets an aquarium goal.
+- **Acceptance:** a fixture builds an aquarium, adds tanks and species and runs guests through; ratings and income rise, neglected water quality lowers welfare, a wrong tank is refused; balance gate 7/7; sprite audit clean; native-pixel review of exterior and window.
+
 ---
 
 ## 7. M1 implementation steps (hand to implementers in order)

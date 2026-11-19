@@ -2632,3 +2632,30 @@ recommended choice; D-2506 onward are the implementer's.
   squeeze captures exist only in RCT2 mode and stay local, D-1701); refusing low track over a pen, and animal
   placement on a footing tile, at build time; a per-frame fixture for the hanging drop on the suspended monorail and
   chairlift.
+
+## M19: build rules and hanging rides (2026-11-18)
+
+- **D-2901 (2026-11-18): Low track, maze pieces and ride entrances or exits inside a pen are refused in Query.** The
+  refusal sits in the game actions' Query (track place, maze set and place, ride entrance/exit place, and the track
+  design path through them), gated by `IsZooPark`, so the server validates it and peers agree. It reads only map state
+  and loaded objects, never per-machine state. Supersedes D-2810, which left low track as a silent enclosure break.
+  Upstream parks are untouched. — alternative: keep the break and warn in the UI only (not server-validated).
+- **D-2902 (2026-11-18): A pen is any closed barrier ring re-detected at Query time.** It is not limited to registered
+  pens, matches the break rule, and also refuses in a ring that has no animals yet. The registry can be stale in Query,
+  so the predicate runs `DetectRegion` itself. — alternative: registered pens only (misses empty rings).
+- **D-2903 (2026-11-18): Entrance and exit refusal uses the same predicate as the enclosure break.** Build-time and
+  break-time share one comparison function, so they cannot disagree. If the break counts an entrance at any height,
+  the refusal does too.
+- **D-2904 (2026-11-18): The footing refusal applies only inside a pen.** A trough or animal next to a footing outside
+  any pen is harmless and stays allowed.
+- **D-2905 (2026-11-18): "Food" means food-tagged scenery.** There is no player-placed food action; keepers drop food
+  themselves. Keepers choosing a non-footing drop tile is a proposed follow-up, not M19 scope.
+- **D-2906 (2026-11-18): The hanging drop is per ride type and measured from vehicle data.** Clearance compares the
+  car's underside, track base minus `HangingDropZ(rideType)`, against the pen clearance, in both the enclosure
+  contents rule and the build refusal. The value is measured from the vehicle entity and sprite in the fixture, not
+  hard-coded. Moves existing suspended monorail clearance results; changes are listed with their numbers below.
+- **D-2907 (2026-11-18): Chairlift footings take whatever `IsFootingTile` gives.** Thinning is added only if the
+  reachability assertion in the chairlift fixture fails.
+- **D-2908 (2026-11-18): Existing saves keep what they have.** A trough or food item already on a footing tile, and
+  low track already in a pen, stay in place. Load logs one warning per footing tile and changes nothing, so the park
+  format, `kChecksumAtLoad` and ZooFormatPin are unaffected.
