@@ -22,7 +22,8 @@ enum class PaintCallSource : uint8_t
 };
 
 // One image a painter asked for: the tile being painted, the image, its z, and its bounding box as the painter gave
-// it (unrotated, relative to the tile's origin; M18, D-2827).
+// it (unrotated, relative to the tile's origin; M18, D-2827). `offset` is the paint point the painter gave (M22): the
+// world point, relative to the tile's origin, that the image's anchor is drawn at; its z equals `z`.
 struct PaintCall
 {
     CoordsXY tile;
@@ -31,6 +32,7 @@ struct PaintCall
     PaintCallSource source{ PaintCallSource::other };
     CoordsXYZ boundOffset;
     CoordsXYZ boundLength;
+    CoordsXYZ offset;
 };
 
 /**
@@ -43,9 +45,9 @@ class PaintCallRecorder
 public:
     void record(
         const CoordsXY& tile, uint32_t imageIndex, int32_t z, const CoordsXYZ& boundOffset = {},
-        const CoordsXYZ& boundLength = {})
+        const CoordsXYZ& boundLength = {}, const CoordsXY& offsetXY = {})
     {
-        _calls.push_back({ tile, imageIndex, z, _source, boundOffset, boundLength });
+        _calls.push_back({ tile, imageIndex, z, _source, boundOffset, boundLength, { offsetXY, z } });
     }
 
     [[nodiscard]] const std::vector<PaintCall>& calls() const

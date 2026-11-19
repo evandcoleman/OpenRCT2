@@ -76,14 +76,17 @@ namespace OpenRCT2::Zoo
             return RideObjectInfo{ entry, rideEntry->GetFirstNonNullRideType() };
         }
 
-        // The track element of `ride` on `tile` at a station, if any.
+        // The track element of `ride` on `tile` at a station, if any. Every tile of a flat ride is its station (M22a:
+        // the carousel's entrance stands beside any of its 9 tiles).
         const TrackElement* StationTrackAt(const TileCoordsXY& tile, RideId ride)
         {
             if (!MapIsLocationValid(tile.toCoordsXY()))
                 return nullptr;
+            const auto* owner = GetRide(ride);
+            const bool flatRide = owner != nullptr && owner->getRideTypeDescriptor().flags.has(RtdFlag::isFlatRide);
             for (const auto* el : TileElementsView<TrackElement>(tile))
             {
-                if (el->getRideIndex() == ride && el->isStation())
+                if (el->getRideIndex() == ride && (el->isStation() || flatRide))
                     return el;
             }
             return nullptr;

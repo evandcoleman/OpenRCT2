@@ -810,6 +810,7 @@
     <ClInclude Include="zoo\research\AnimalResearch.h" />
     <ClInclude Include="zoo\rides\Footings.h" />
     <ClInclude Include="zoo\rides\RideViewBonus.h" />
+    <ClInclude Include="zoo\rides\OpenTrackSet.h" />
     <ClInclude Include="zoo\rides\ZooRideSet.h" />
     <ClInclude Include="zoo\scenario\ScenarioPlayers.h" />
     <ClInclude Include="zoo\scenario\StarterScenarios.h" />
@@ -1483,6 +1484,7 @@
     <ClCompile Include="zoo\research\AnimalResearch.cpp" />
     <ClCompile Include="zoo\rides\Footings.cpp" />
     <ClCompile Include="zoo\rides\RideViewBonus.cpp" />
+    <ClCompile Include="zoo\rides\OpenTrackSet.cpp" />
     <ClCompile Include="zoo\rides\ZooRideSet.cpp" />
     <ClCompile Include="zoo\scenario\ScenarioPlayers.cpp" />
     <ClCompile Include="zoo\scenario\StarterScenarios.cpp" />
