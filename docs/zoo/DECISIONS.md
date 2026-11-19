@@ -3123,3 +3123,16 @@ recommendation; the plan's decision table keeps the alternatives.
   falls back to `mgr1`; the fixture's painted-index check is relative (the art guards are absolute); the paint recorder
   misses `PaintAttachToPrevious*` images (to handle in M22b if track uses them); the m8 walk does not check the Family
   tab offers only the carousel (the gate guarantees it today).
+- **D-3224 (2026-11-19): Monorail track, boxed supports and station base b are procedural, in `base_gfx`, like the
+  carousel's ground slots (D-3217); D-3215's Blender `track` kind is not used.** The `track` kind is a procedural
+  renderer driven by the paint truth (`docs/plans/2026-11-19-zoo-m22b-truth.md`): every image is drawn from the
+  engine's own projected path, tile edges and land corners, so beam tops and piece ends are absolute by construction
+  and the guards check them in the same screen terms. The box beam, steel columns and platforms are the same kind of
+  art as the M15 shop supports. The car stays a Blender `vehicle` render. The paint recorder's known gap (images
+  painted with `PaintAttachToPrevious*`, D-3223) does not reach the monorail: `Monorail.cpp`, `MetalSupports.cpp`,
+  the station and the entrance paint only through `PaintAddImageAsParent`/`AsChild` (the attach callers are the
+  surface, large scenery and dodgems).
+- **D-3225 (2026-11-19): The monorail's running surface is one constant below the car's engine path.** The car's
+  reference point is track base + subposition z + the ride type's `VehicleZOffset` (8). The beam top is
+  `RAIL_TOP_BELOW_PATH` under it, a single constant both the track renderer and the car renderer import; each guard
+  checks its own art against the engine path, never track art against car art.
