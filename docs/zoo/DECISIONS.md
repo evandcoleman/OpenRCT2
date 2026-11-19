@@ -3293,3 +3293,47 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   `zoo.parkseq` were regenerated (`zoo scenarios`, `zoo title`) because the zoo chunk now ends with the encounter
   records (a count of 0 each) and starts with schema 11. `ZooFormatPin`, `kChecksumAtLoad` and the ReplayTests are
   unchanged; `CommittedParksMatchTheBuilder` and `CommittedSequenceMatchesBuilder` pass again.
+- **D-3334 (2026-11-19): The queue seam: three provider hooks, a spare `currentSeat` bit and three core touches.**
+  `IAttractionProvider` gains `queueAfterView` (a guest whose view just ended may stay in the attraction's queue),
+  `holdsViewer` (a marked guest still waits in a queue; false frees it) and `queueingText` (what a queued guest is
+  doing); `AttractionRegistry` forwards `holdsViewer` and `queueingText`. The mark is `kSeatFlagEncounter` = bit 3 of
+  `currentSeat` (the byte shared with `standingFlags`; bits 0, 1, 2 and 7 were taken, 3-6 unused), set while the guest
+  stays `PeepState::watching` with `kSeatFlagAttraction` cleared. It is an existing saved byte, so no serialised layout
+  changes. `GuestFinishViewing` now returns whether the guest stays; `GuestHeldInQueue` is the per-tick question. Core
+  hooks, logged as the plan asked (more than one): (1) `Guest::updateWatching` holds a flagged guest just before the
+  stand timer counts down, and does not send a guest on that `GuestFinishViewing` kept; (2) `Peep::getActionDescription`
+  counts the new flag as watching an attraction; (3) `formatViewingTo` asks `queueingText` first. Nothing else in
+  `Guest.cpp` is touched. The plan's "queued guests skip the leave check" needed no code: the park's leave rolls
+  (`GuestDecideWhetherToLeavePark`, the five-day wander) run only for walking, entering and leaving guests, never for
+  watching ones, so a queued guest cannot be sent home by them; a guest made to leave by other means (the park closing,
+  `leavingPark`) is released in place by the tick pass. No `PeepState` was added (D-3308) and `Peep::State` is untouched.
+- **D-3335: Queue state, slots and the tick pass.** The pure rules are `zoo/encounter/EncounterQueue.{h,cpp}` (value in,
+  value out over `EncounterState`: `WithGuestQueued`, `WithoutGuest`, `PlaceOf`, `HasQueueRoom`, `QueueSlotVar37`,
+  `HasQueueTimedOut`); the guest-facing side is `zoo/encounter/EncounterGuestQueue.{h,cpp}`. The four slots are the four
+  watching positions of the kiosk's path-tile edge, front first (position = slot), so queued guests also block those
+  positions from ordinary viewers (`FreePositions`). A guest's wait is counted in the existing saved `Guest::timeInQueue`
+  (a ride-queue counter that nothing reads while watching), so it survives a save with no new field and is reset to 0 on
+  join and release. `TickGuestQueues` runs in `ZooModule::onTick` right after the animals, in kiosk key order: it counts
+  the wait, releases whoever reached 2048, whoever stopped standing in the queue (removed, picked up, not watching,
+  `leavingPark`) and everyone at a kiosk whose hatch or pen is gone, then aims each remaining guest at its slot. Moving up
+  or joining is a walk: the guest's `var37` becomes the new slot's, `subState` goes back to 0 and the destination is the
+  slot's watching offset, so `updateWatching` walks it there with the ordinary walking action and then stands facing the
+  edge. The front guest of a kiosk whose phase is not idle is exempt from the timeout (the session owns it; steps 10-11).
+  `ReleaseGuestInPlace(gameState, guestId)` is the primitive step 11's teardown calls: it removes the guest from its queue
+  (those behind move up at the next tick pass), clears the flag and `timeInQueue`, and, for a watching guest, sets
+  `subState` 1 and `timeToStand` 1 with the destination at its own position, so it stops where it is (even mid-walk to a
+  slot) and walks off from there within two ticks; no refund, no effect. `ReleaseKioskQueue(gameState, key)` does it for a
+  whole line. A flagged guest that no queue lists (a load's sanitise, a bug) is freed the same way by the seam.
+- **D-3336: Who joins and who heads for the kiosk.** Join happens in `TryQueueGuest`, called by the zoo provider's
+  `queueAfterView` after the view's own effects (so the guest has still had the pen's satisfaction): the guest's tile and
+  view edge must be a kiosk's (`FindKioskAt`), the pen's kiosk open (`PenOffer`), the guest willing (`IsGuestWilling`:
+  `IsWilling` on its cash, its `happiness` and the served set; in a park without money the cash condition passes), the
+  line not full, the guest not already queued and not leaving the park. A willing guest's goal edge for a pen with an
+  open kiosk that has room is the kiosk's edge instead of the nearest fence (`KioskGoalEdges`, applied to the provider's
+  `spots`; the existing draw, the viewed-pen filter and the goal timeout are unchanged). The label is "Waiting to feed
+  the zebras" or "Waiting to meet the capybaras" (strings 7714-7717 with their guest-list group forms), from the pen's
+  leading offer through the D-2707 species seam; a closed pen falls back to "Watching the ...". Accepted risks: an
+  ordinary viewer standing on a position a queue slot later takes shares it for the few ticks until it walks on (cosmetic;
+  guests are not blocked); a guest whose patience ran out may stop at the kiosk edge again once its view cooldown ends and
+  queue again if still willing; a kiosk that closes while guests wait (no eligible animal) keeps its line until the 2048-tick
+  timeout, because closing and reopening is step 11's session logic.
