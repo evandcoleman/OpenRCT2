@@ -20,11 +20,14 @@
 // With ZOO_WRITE_PAINT_TRUTH=<path> the test writes, per g1 id, every distinct paint point and bounding box it was
 // drawn with (relative to the tile and the image's own z): the ground truth the art guards check against.
 
+#include "MonorailPaintTruth.h"
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
 #include <cstdlib>
 #include <fstream>
+#include <iostream>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <memory>
@@ -33,8 +36,14 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/GameState.h>
 #include <openrct2/SpriteIds.h>
+#include <openrct2/interface/Viewport.h>
+#include <openrct2/ride/RideData.h>
+#include <openrct2/ride/TrackData.h>
+#include <openrct2/ride/ted/TrackElementDescriptor.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/object/StationObject.h>
+#include <openrct2/object/ObjectLimits.h>
+#include <openrct2/object/TerrainEdgeObject.h>
 #include <openrct2/opendata/BaseGraphics.h>
 #include <openrct2/paint/Paint.h>
 #include <openrct2/paint/PaintCallRecorder.h>
@@ -43,9 +52,11 @@
 #include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/tile_element/Slope.h>
+#include <openrct2/world/tile_element/TrackElement.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/rides/OpenTrackSet.h>
+#include <algorithm>
 #include <set>
 #include <sstream>
 #include <string>
@@ -310,4 +321,514 @@ TEST_F(ZooOpenTrackCoverage, EveryG1ImageTheCarouselPaintsIsOpen)
         list << id << ' ';
     EXPECT_TRUE(missing.empty()) << missing.size() << " of " << coverage.steps.size()
                                  << " painted g1 images have no open art: " << list.str();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// M22b step 12: the monorail. Every piece of the D-3202 set, each way round, with stations beside an entrance and an
+// exit, on land lowered 0..12 steps and set to every surface slope, painted in the 4 view rotations. Red until the open
+// art covers every id it paints; the missing ids are printed by kind.
+// ---------------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+    constexpr std::string_view kMonorailObject = "zoo.ride.monorail";
+    constexpr std::string_view kMonorailFallback = "rct2.ride.mono1";
+    constexpr int32_t kTrackLift = 6 * kLandStepZ; // the track floats this far over the starting land
+    constexpr int32_t kCell = 9;                   // tiles between piece origins
+    constexpr int32_t kMonorailTrackFirstG1 = 23231; // SPR_MONORAIL_FLAT_SW_NE
+    constexpr int32_t kMonorailTrackLastG1 = 23340;  // SPR_MONORAIL_DIAG_25_DEG_UP_S_N
+
+    // The path's points are about a unit apart on straights and a few on turns; a midpoint within this reach of one is
+    // where the path leaves the tile.
+    constexpr int32_t kEdgeReach = 3;
+    constexpr std::array<std::pair<int32_t, int32_t>, 4> kEdgeMidpoints = { { { 16, 0 }, { 32, 16 }, { 16, 32 }, { 0, 16 } } };
+
+    struct MonoPiece
+    {
+        TrackElemType piece;
+        std::string_view name;
+        bool isStation;
+    };
+    constexpr std::array<MonoPiece, 12> kMonoPieces = { {
+        { TrackElemType::beginStation, "beginStation", true },
+        { TrackElemType::middleStation, "middleStation", true },
+        { TrackElemType::endStation, "endStation", true },
+        { TrackElemType::flat, "flat", false },
+        { TrackElemType::leftQuarterTurn3Tiles, "leftQuarterTurn3Tiles", false },
+        { TrackElemType::rightQuarterTurn3Tiles, "rightQuarterTurn3Tiles", false },
+        { TrackElemType::flatToUp25, "flatToUp25", false },
+        { TrackElemType::up25, "up25", false },
+        { TrackElemType::up25ToFlat, "up25ToFlat", false },
+        { TrackElemType::flatToDown25, "flatToDown25", false },
+        { TrackElemType::down25, "down25", false },
+        { TrackElemType::down25ToFlat, "down25ToFlat", false },
+    } };
+
+    // One tile a placed piece paints: its track blocks and, for a station, the entrance and exit beside it.
+    struct PieceTile
+    {
+        TileCoordsXY tile;
+        uint8_t sequence;
+        bool isEntranceOrExit;
+    };
+
+    struct Placement
+    {
+        size_t pieceIndex;
+        Direction direction;
+        TileCoordsXY origin;
+        int32_t z;
+        std::vector<PieceTile> tiles;
+    };
+
+    struct MonorailMap
+    {
+        std::vector<Placement> placements;
+        std::map<std::pair<int32_t, int32_t>, std::pair<size_t, size_t>> byTile; // tile -> (placement, tile index)
+    };
+
+    using UseMap = std::map<uint32_t, std::map<decltype(PaintUse{}.key()), PaintUse>>;
+
+    std::string Ranges(const std::set<uint32_t>& ids)
+    {
+        std::ostringstream out;
+        for (auto it = ids.begin(); it != ids.end();)
+        {
+            auto last = it;
+            for (auto next = std::next(it); next != ids.end() && *next == *last + 1; ++next)
+                last = next;
+            out << (it == ids.begin() ? "" : ", ") << *it;
+            if (*last != *it)
+                out << "-" << *last;
+            it = std::next(last);
+        }
+        return out.str();
+    }
+
+    void WriteScreens(std::ostream& out, const std::vector<Screen>& points)
+    {
+        out << "[";
+        for (size_t i = 0; i < points.size(); i++)
+            out << (i == 0 ? "" : ", ") << "[" << points[i].x << ", " << points[i].y << "]";
+        out << "]";
+    }
+
+    void WriteTriple(std::ostream& out, const CoordsXYZ& c)
+    {
+        out << "[" << c.x << ", " << c.y << ", " << c.z << "]";
+    }
+
+    // Keys alphabetical, like json.dumps(sort_keys=True), so a rerun is a no-op diff.
+    void WriteUse(std::ostream& out, const PaintUse& u)
+    {
+        const auto name = std::ranges::find(kMonoPieces, u.piece, &MonoPiece::piece)->name;
+        out << "{\"anchor\": [" << u.anchor.x << ", " << u.anchor.y << "], \"boundLength\": ";
+        WriteTriple(out, u.boundLength);
+        out << ", \"boundOffset\": ";
+        WriteTriple(out, u.boundOffset);
+        out << ", \"direction\": " << int(u.direction) << ", \"ends\": ";
+        WriteScreens(out, u.ends);
+        out << ", \"kind\": \"" << PaintKindName(u.kind) << "\", \"landSteps\": " << u.landSteps << ", \"paint\": ";
+        WriteTriple(out, u.paint);
+        out << ", \"piece\": \"" << name << "\", \"rail\": ";
+        WriteScreens(out, u.rail);
+        out << ", \"rotation\": " << int(u.rotation) << ", \"sequence\": " << int(u.sequence) << ", \"slope\": " << u.slope
+            << ", \"surface\": ";
+        WriteScreens(out, u.surface);
+        out << "}";
+    }
+} // namespace
+
+// The elements of one tile in base height order, as TileElementInsert keeps them.
+static void SortTileByBaseZ(const TileCoordsXY& tile)
+{
+    auto* first = MapGetFirstElementAt(tile);
+    std::vector<TileElement> elements;
+    for (auto* e = first;; e++)
+    {
+        elements.push_back(*e);
+        if (e->isLastForTile())
+            break;
+    }
+    std::ranges::stable_sort(elements, {}, [](const TileElement& e) { return e.getBaseZ(); });
+    for (size_t i = 0; i < elements.size(); i++)
+    {
+        first[i] = elements[i];
+        first[i].setLastForTile(i + 1 == elements.size());
+    }
+}
+
+class ZooMonorailCoverage : public ZooOpenTrackCoverage
+{
+protected:
+    MonorailMap layout;
+    std::vector<std::vector<PathPoint>> paths; // [pieceIndex * 4 + direction]
+    int32_t vehicleZOffset{};
+
+    // One ride per piece and direction, each in its own cell, so the tiles around a piece belong to it alone.
+    void buildMonorail(std::string_view object)
+    {
+        const auto cols = static_cast<int32_t>(kMonoPieces.size());
+        // The monorail may stand 8 steps over land; the coverage goes to 12 and the land is lowered after the build.
+        ScriptedParkBuilder builder(gameState(), *context);
+        builder.map(kCell * cols + 4, kCell * 4 + 4).flatLand(kLandHeight).ownAll().loadObject(ScriptedParkBuilder::kDefaultSpecies);
+        gameState().cheats.disableSupportLimits = true; // after map(), which resets the cheats
+        const auto groundZ = kLandHeight * kCoordsZStep;
+        for (size_t pieceIndex = 0; pieceIndex < kMonoPieces.size(); pieceIndex++)
+        {
+            for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+            {
+                const auto& ted = TrackMetadata::GetTrackElementDescriptor(kMonoPieces[pieceIndex].piece);
+                // A piece that starts at half height (the 25 degree slopes) is placed 8 units up.
+                const int32_t halfStep = ted.flags.has(TrackMetadata::TrackElementFlag::startsAtHalfHeight) ? 8 : 0;
+                Placement placed{ pieceIndex, d, { 5 + kCell * static_cast<int32_t>(pieceIndex), 5 + kCell * d },
+                                  groundZ + kTrackLift + halfStep, {} };
+                for (uint8_t seq = 0; seq < ted.sequenceData.numSequences; seq++)
+                {
+                    const auto& block = ted.sequenceData.sequences[seq].clearance;
+                    const auto offset = CoordsXY{ block.x, block.y }.rotate(d);
+                    placed.tiles.push_back({ TileCoordsXY(placed.origin.toCoordsXY() + offset), seq, false });
+                }
+                builder.ride(object).track(kMonoPieces[pieceIndex].piece, placed.origin, d, placed.z);
+                if (kMonoPieces[pieceIndex].isStation)
+                {
+                    // Beside the station, off the track's axis: sides are +-y for directions 0 and 2, +-x for 1 and 3.
+                    const TileCoordsXY side = (d & 1) ? TileCoordsXY{ 1, 0 } : TileCoordsXY{ 0, 1 };
+                    const TileCoordsXY entrance{ placed.origin.x - side.x, placed.origin.y - side.y };
+                    const TileCoordsXY exit{ placed.origin.x + side.x, placed.origin.y + side.y };
+                    builder.rideEntrance(entrance).rideExit(exit);
+                    placed.tiles.push_back({ entrance, 0, true });
+                    placed.tiles.push_back({ exit, 0, true });
+                }
+                layout.placements.push_back(std::move(placed));
+            }
+        }
+        auto result = builder.finish();
+        gameState().cheats.disableSupportLimits = false;
+        ASSERT_TRUE(result.success) << result.error;
+        for (size_t p = 0; p < layout.placements.size(); p++)
+            for (size_t t = 0; t < layout.placements[p].tiles.size(); t++)
+            {
+                const auto& tile = layout.placements[p].tiles[t].tile;
+                layout.byTile[{ tile.x, tile.y }] = { p, t };
+            }
+        vehicleZOffset = GetRideTypeDescriptor(RIDE_TYPE_MONORAIL).Heights.VehicleZOffset;
+        for (const auto& mono : kMonoPieces)
+            for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+                paths.push_back(EnginePath(mono.piece, d, vehicleZOffset));
+    }
+
+    void reshape(int32_t steps, uint8_t slope)
+    {
+        for (const auto& [xy, owner] : layout.byTile)
+        {
+            const auto& placement = layout.placements[owner.first];
+            auto* surface = MapGetSurfaceElementAt(TileCoordsXY{ xy.first, xy.second });
+            ASSERT_NE(surface, nullptr);
+            const int32_t raise = (slope & kTileSlopeDiagonalFlag) ? 2 * kLandStepZ : (slope != 0 ? kLandStepZ : 0);
+            const int32_t baseZ = std::max(kLandStepZ, placement.z - steps * kLandStepZ - raise);
+            surface->setBaseZ(baseZ);
+            surface->setClearanceZ(baseZ + raise);
+            surface->setSlope(slope);
+        }
+    }
+
+    static ScreenCoordsXY Project(uint8_t rotation, const CoordsXYZ& world)
+    {
+        return Translate3DTo2DWithZ(rotation, world);
+    }
+
+    // Folds one painted call into `uses`, with the engine's own screen math.
+    void record(const PaintCall& call, uint32_t id, PaintKind kind, uint8_t rotation, int32_t steps, UseMap& uses) const
+    {
+        const auto tileXY = TileCoordsXY(call.tile);
+        const auto owner = layout.byTile.at({ tileXY.x, tileXY.y });
+        const auto& placement = layout.placements[owner.first];
+        const auto& pieceTile = placement.tiles[owner.second];
+        const auto& path = paths[placement.pieceIndex * 4 + placement.direction];
+        const auto* surface = MapGetSurfaceElementAt(tileXY);
+
+        PaintUse use;
+        use.kind = kind;
+        use.piece = kMonoPieces[placement.pieceIndex].piece;
+        use.direction = placement.direction;
+        use.sequence = pieceTile.sequence;
+        use.rotation = rotation;
+        use.paint = { call.offset.x, call.offset.y, call.z - placement.z };
+        use.boundOffset = { call.boundOffset.x, call.boundOffset.y, call.boundOffset.z - placement.z };
+        use.boundLength = call.boundLength;
+        // Paint.cpp: the offset is turned by the swapped view rotation, then projected with the tile.
+        const auto swapped = DirectionFlipXAxis(rotation);
+        const CoordsXYZ anchorWorld{ CoordsXY{ call.offset.x, call.offset.y }.rotate(swapped) + call.tile, call.z };
+        const auto anchor = Project(rotation, anchorWorld);
+        const auto tileRef = Project(rotation, { call.tile.x, call.tile.y, placement.z });
+        use.anchor = { anchor.x - tileRef.x, anchor.y - tileRef.y };
+        const auto rel = [&](const CoordsXYZ& world) {
+            const auto p = Project(rotation, world);
+            return Screen{ p.x - anchor.x, p.y - anchor.y };
+        };
+
+        // The car's path on this tile, and where it crosses the tile's edges.
+        const auto originXY = placement.origin.toCoordsXY();
+        const int32_t tx = tileXY.x - placement.origin.x, ty = tileXY.y - placement.origin.y;
+        if (!pieceTile.isEntranceOrExit)
+        {
+            for (const auto& p : path)
+                if (p.x >= tx * 32 && p.x < tx * 32 + 32 && p.y >= ty * 32 && p.y < ty * 32 + 32)
+                    use.rail.push_back(rel({ originXY.x + p.x, originXY.y + p.y, placement.z + p.z }));
+            // Where the path meets the tile's edges: each edge midpoint a path point on this tile stands within
+            // kEdgeReach of, at that point's height.
+            for (const auto& mid : kEdgeMidpoints)
+            {
+                const PathPoint* nearest = nullptr;
+                int32_t best = kEdgeReach * kEdgeReach + 1;
+                for (const auto& p : path)
+                {
+                    const int32_t dx = p.x - (tx * 32 + mid.first), dy = p.y - (ty * 32 + mid.second);
+                    if (dx * dx + dy * dy < best)
+                    {
+                        best = dx * dx + dy * dy;
+                        nearest = &p;
+                    }
+                }
+                if (nearest != nullptr)
+                    use.ends.push_back(rel({ originXY.x + tx * 32 + mid.first, originXY.y + ty * 32 + mid.second,
+                                             placement.z + nearest->z }));
+            }
+        }
+        // The land corners, N, E, S, W: the engine's order for a tile's corners.
+        const auto z = GetSlopeCornerHeights(surface->getBaseZ(), surface->getSlope());
+        const CoordsXY tile = call.tile;
+        use.surface = { rel({ tile.x + 32, tile.y + 32, z.north }), rel({ tile.x + 32, tile.y, z.east }),
+                        rel({ tile.x, tile.y, z.south }), rel({ tile.x, tile.y + 32, z.west }) };
+        if (kind == PaintKind::support)
+        {
+            use.landSteps = steps;
+            use.slope = surface->getSlope();
+        }
+        uses[id].emplace(use.key(), std::move(use));
+    }
+
+    // Paints every placed tile in `rotation`. Entrance images are copies of g1 slots made at load, mapped back here.
+    void paintMonorail(uint8_t rotation, int32_t steps, const StationObject* station, UseMap& uses) const
+    {
+        auto session = std::make_unique<PaintSession>();
+        session->rt.y = -100000;
+        session->rt.height = 200000;
+        session->rt.width = 200000;
+        session->CurrentRotation = rotation;
+        session->QuadrantBackIndex = std::numeric_limits<uint32_t>::max();
+        PaintCallRecorder recorder;
+        session->Recorder = &recorder;
+        for (const auto& [xy, owner] : layout.byTile)
+            TileElementPaintSetup(*session, TileCoordsXY{ xy.first, xy.second }.toCoordsXY());
+        for (const auto& call : recorder.calls())
+        {
+            uint32_t id = call.imageIndex;
+            auto kind = PaintKind::track;
+            const auto tileXY = TileCoordsXY(call.tile);
+            const auto owner = layout.byTile.at({ tileXY.x, tileXY.y });
+            const auto& placement = layout.placements[owner.first];
+            if (station != nullptr && id >= station->entranceBackIndex
+                && id < station->entranceBackIndex + kStationEntranceImages)
+            {
+                id = kPlainStationG1 + (id - station->entranceBackIndex);
+                kind = PaintKind::entrance;
+            }
+            else if (id >= SPR_G2_BEGIN)
+                continue;
+            else if (placement.tiles[owner.second].isEntranceOrExit)
+                kind = PaintKind::entrance;
+            else if (call.source == PaintCallSource::supports)
+                kind = PaintKind::support;
+            else if (kMonoPieces[placement.pieceIndex].isStation && (id < kMonorailTrackFirstG1 || id > kMonorailTrackLastG1))
+                kind = PaintKind::station;
+            record(call, id, kind, rotation, steps, uses);
+        }
+    }
+
+    UseMap coverMonorail(const StationObject* station)
+    {
+        UseMap uses;
+        for (int32_t steps = 0; steps <= kMaxLandSteps; steps++)
+            for (const auto slope : SurfaceSlopes())
+            {
+                if (steps == 0 && slope != 0)
+                    continue;
+                reshape(steps, slope);
+                for (uint8_t rotation = 0; rotation < kNumOrthogonalDirections; rotation++)
+                    paintMonorail(rotation, steps, station, uses);
+            }
+        reshape(0, 0);
+        return uses;
+    }
+
+    void writeTruth(const UseMap& uses) const
+    {
+        const char* dir = std::getenv("ZOO_WRITE_PAINT_TRUTH_DIR");
+        if (dir == nullptr)
+            return;
+        std::ofstream out(std::string(dir) + "/m22b-monorail-paint-truth.json");
+        out << "{\n  \"g1\": {";
+        // Keys as json.dumps(sort_keys=True) orders them: as text.
+        std::map<std::string, const std::map<decltype(PaintUse{}.key()), PaintUse>*> byText;
+        for (const auto& [id, list] : uses)
+            byText[std::to_string(id)] = &list;
+        bool firstId = true;
+        for (const auto& [text, list] : byText)
+        {
+            out << (firstId ? "\n" : ",\n") << "    \"" << text << "\": [";
+            firstId = false;
+            bool first = true;
+            for (const auto& [key, use] : *list)
+            {
+                out << (first ? "\n      " : ",\n      ");
+                WriteUse(out, use);
+                first = false;
+            }
+            out << "\n    ]";
+        }
+        out << "\n  },\n  \"paths\": {";
+        std::map<std::string, size_t> pathKeys;
+        for (size_t p = 0; p < kMonoPieces.size(); p++)
+            for (size_t d = 0; d < 4; d++)
+                pathKeys[std::string(kMonoPieces[p].name) + "/" + std::to_string(d)] = p * 4 + d;
+        bool firstPath = true;
+        for (const auto& [key, index] : pathKeys)
+        {
+            out << (firstPath ? "\n" : ",\n") << "    \"" << key << "\": [";
+            firstPath = false;
+            for (size_t i = 0; i < paths[index].size(); i++)
+            {
+                const auto& p = paths[index][i];
+                out << (i == 0 ? "" : ", ") << "[" << p.x << ", " << p.y << ", " << p.z << ", " << p.yaw << ", " << p.pitch << "]";
+            }
+            out << "]";
+        }
+        out << "\n  },\n  \"pieces\": [";
+        for (size_t i = 0; i < kMonoPieces.size(); i++)
+            out << (i == 0 ? "" : ", ") << "\"" << kMonoPieces[i].name << "\"";
+        out << "],\n  \"rideType\": " << static_cast<int>(RIDE_TYPE_MONORAIL) << ",\n  \"vehicleZOffset\": " << vehicleZOffset
+            << "\n}\n";
+    }
+};
+
+TEST_F(ZooMonorailCoverage, EveryG1ImageTheMonorailPaintsIsOpen)
+{
+    auto& repository = context->GetObjectRepository();
+    const auto object = repository.FindObject(kMonorailObject) != nullptr ? kMonorailObject : kMonorailFallback;
+    if (repository.FindObject(object) == nullptr)
+        GTEST_SKIP() << "neither " << kMonorailObject << " nor " << kMonorailFallback << " is installed";
+
+    buildMonorail(object);
+    ASSERT_FALSE(layout.placements.empty());
+    const auto* station = GetRide(RideId::FromUnderlying(0))->getStationObject();
+    ASSERT_NE(station, nullptr);
+    std::cout << "monorail object " << object << ", station object " << station->GetIdentifier() << "\n";
+    ASSERT_EQ(station->GetIdentifier(), kPlainStation) << "the entrance mapping is for the plain station's g1 slots";
+
+    const auto uses = coverMonorail(station);
+    ASSERT_FALSE(uses.empty());
+    writeTruth(uses);
+
+    // Saturation: ids reached with up to 10 land steps equal those up to 12.
+    std::set<uint32_t> upTo10, upTo12;
+    std::map<PaintKind, std::set<uint32_t>> byKind;
+    size_t useCount = 0;
+    for (const auto& [id, list] : uses)
+    {
+        for (const auto& [key, use] : list)
+        {
+            useCount++;
+            byKind[use.kind].insert(id);
+            if (use.kind != PaintKind::support || use.landSteps <= kSaturationSteps)
+                upTo10.insert(id);
+            upTo12.insert(id);
+        }
+    }
+    EXPECT_EQ(upTo10, upTo12) << "supports repeat per land step: more steps must add no new image";
+
+    const auto graphics = std::make_shared<const OpenData::OpenBaseGraphics>(
+        OpenData::LoadOpenBaseGraphics(std::string(ZOO_SOURCE_DATA_DIR) + "/g1-open"));
+    OpenData::InstallOpenBaseGraphics(graphics);
+    std::map<PaintKind, std::set<uint32_t>> missing;
+    size_t missingTotal = 0;
+    for (const auto& [kind, ids] : byKind)
+        for (const auto id : ids)
+            if (!OpenData::IsOpenG1(id))
+            {
+                missing[kind].insert(id);
+                missingTotal++;
+            }
+    OpenData::ClearOpenBaseGraphics();
+
+    std::cout << "monorail paints " << uses.size() << " g1 ids in " << useCount << " distinct uses\n";
+    for (const auto kind : { PaintKind::track, PaintKind::support, PaintKind::station, PaintKind::entrance })
+        std::cout << "  " << PaintKindName(kind) << ": " << byKind[kind].size() << " ids, " << missing[kind].size()
+                  << " missing" << (missing[kind].empty() ? "" : " (" + Ranges(missing[kind]) + ")") << "\n";
+    EXPECT_EQ(missingTotal, 0u) << missingTotal << " painted g1 images have no open art; by kind above";
+}
+
+// Diagnostic for M22b: track laid into a hillside makes the surface draw tunnel mouths. They are the land edge
+// object's images (TerrainEdgeObject::BaseImageId + offset), not fixed g1 slots; this prints which ids, and whether the
+// edge object's images are g1 (the fallback edge) or the object's own.
+TEST_F(ZooMonorailCoverage, TunnelMouthsComeFromTheLandEdgeObject)
+{
+    auto& repository = context->GetObjectRepository();
+    const auto object = repository.FindObject(kMonorailObject) != nullptr ? kMonorailObject : kMonorailFallback;
+    if (repository.FindObject(object) == nullptr)
+        GTEST_SKIP() << "no monorail object is installed";
+    const auto paintIds = [&](int32_t steps, bool sortTiles = false) {
+        reshape(steps, 0);
+        for (const auto& [xy, owner] : layout.byTile)
+            if (sortTiles)
+                SortTileByBaseZ(TileCoordsXY{ xy.first, xy.second });
+        std::set<uint32_t> ids;
+        for (uint8_t rotation = 0; rotation < kNumOrthogonalDirections; rotation++)
+        {
+            auto session = std::make_unique<PaintSession>();
+            session->rt.y = -100000;
+            session->rt.height = 200000;
+            session->rt.width = 200000;
+            session->CurrentRotation = rotation;
+            session->QuadrantBackIndex = std::numeric_limits<uint32_t>::max();
+            PaintCallRecorder recorder;
+            session->Recorder = &recorder;
+            for (const auto& [xy, owner] : layout.byTile)
+                TileElementPaintSetup(*session, TileCoordsXY{ xy.first, xy.second }.toCoordsXY());
+            for (const auto& call : recorder.calls())
+                ids.insert(call.imageIndex);
+        }
+        return ids;
+    };
+    buildMonorail(object);
+    const auto level = paintIds(0);
+    // The land four steps over the track, with every tile's elements back in base height order: the track is under the
+    // surface and sorts before it, as when laid into a hillside.
+    const auto hillside = paintIds(-4, true);
+    std::set<uint32_t> tunnel;
+    std::ranges::set_difference(hillside, level, std::inserter(tunnel, tunnel.end()));
+
+    const auto* surface = MapGetSurfaceElementAt(TileCoordsXY{ 2, 2 });
+    const auto* edge = surface->getEdgeObject();
+    ASSERT_NE(edge, nullptr);
+    std::cout << "tunnel images: " << tunnel.size() << " new ids (" << (tunnel.empty() ? "" : Ranges(tunnel)) << "); edge object "
+              << edge->GetIdentifier() << " BaseImageId " << edge->BaseImageId << ", fallback images "
+              << (edge->UsesFallbackImages() ? "yes" : "no") << ", SPR_G2_BEGIN " << SPR_G2_BEGIN << "\n";
+    // Which loaded edge object each new image belongs to, and its offset (tunnels are +36..+83, cliffs +0..+10).
+    auto& objects = context->GetObjectManager();
+    for (const auto id : tunnel)
+        for (ObjectEntryIndex i = 0; i < kMaxTerrainEdgeObjects; i++)
+        {
+            const auto* edgeObject = static_cast<const TerrainEdgeObject*>(objects.GetLoadedObject(ObjectType::terrainEdge, i));
+            if (edgeObject != nullptr && id >= edgeObject->BaseImageId && id < edgeObject->BaseImageId + 100)
+                std::cout << "  image " << id << " = " << edgeObject->GetIdentifier() << " + " << (id - edgeObject->BaseImageId)
+                          << "\n";
+        }
+    std::set<uint32_t> g1Tunnel;
+    for (const auto id : tunnel)
+        if (id < SPR_G2_BEGIN)
+            g1Tunnel.insert(id);
+    std::cout << "  of which g1 slots: " << (g1Tunnel.empty() ? "none" : Ranges(g1Tunnel)) << "\n";
+    EXPECT_FALSE(tunnel.empty());
 }
