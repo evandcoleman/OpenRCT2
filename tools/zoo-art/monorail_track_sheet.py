@@ -129,6 +129,16 @@ def project(rotation, x, y, z):
     return (ry - rx, ((rx + ry) >> 1) - z)
 
 
+def open_side_only(gid, use):
+    """Station slots the loop's station (no entrance beside it: both sides fenced, the light red) does not paint: the
+    green light, the open first platform and the end pieces drawn only beside an entrance or exit."""
+    green = {**monorail.PLATFORM_GREEN_LIGHT, **monorail.PLATFORM_FENCED_GREEN_LIGHT}
+    open_first = {**monorail.PLATFORM, **monorail.PLATFORM_BEGIN, **monorail.PLATFORM_RED_LIGHT}
+    open_end = {**monorail.FENCE_SMALL, **monorail.LIGHT_BACK}
+    return (gid in green or (gid in open_first and use.paint[:2] == (0, 0))
+            or (gid in open_end and use.bbox_offset[:2] in ((31, 23), (23, 31))))
+
+
 def loop_draws(truth, art, placed, rotation):
     """[(depth, order, screen x, screen y, pixels)] for every track and station image of the loop in `rotation`."""
     by_key = {}
@@ -143,6 +153,8 @@ def loop_draws(truth, art, placed, rotation):
     for piece, direction, (ox, oy), z in placed:
         seen = set()
         for gid, u in by_key.get((piece, direction), []):
+            if u.kind == "station" and open_side_only(gid, u):
+                continue
             located = track_kind.locate(truth, u)
             if located is None:
                 continue
@@ -154,8 +166,9 @@ def loop_draws(truth, art, placed, rotation):
             cx, cy = track_kind.VIEW_TOP_CORNER[rotation]
             sx, sy = project(rotation, ox + tx + cx, oy + ty + cy, z)
             wx, wy = track_kind.rotate_xy(ox + tx, oy + ty, rotation)
+            # within a tile, as the engine's bounding boxes sort them: the slab, the beam, then what stands higher
             order = {22428: 0, 22429: 0}.get(gid, 1 if u.kind == "track" else 2)
-            draws.append(((wx + wy, order), sx + u.anchor[0], sy + u.anchor[1], art[gid]))
+            draws.append(((wx + wy, order, u.bbox_offset[2]), sx + u.anchor[0], sy + u.anchor[1], art[gid]))
     return sorted(draws, key=lambda d: d[0])
 
 
