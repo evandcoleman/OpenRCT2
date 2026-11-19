@@ -562,11 +562,11 @@ namespace OpenRCT2::Zoo
         }
 
         // ---- Rides and services (M18, D-2809; M20, D-3005) ----
-        // A carousel, food, drink and toilets from the start where the scenario is about growing visitors. The stalls
-        // are the zoo's own open-art objects, so an open-mode park has them too (D-2808); the same ids in both modes
-        // keep every peer deterministic (D-2825).
+        // A carousel, food, drink and toilets from the start where the scenario is about growing visitors. The rides
+        // are the zoo's own open-art objects (the carousel since M22a, D-3207), so an open-mode park has them too
+        // (D-2808); the same ids in both modes keep every peer deterministic (D-2825).
         constexpr std::array<std::string_view, 4> kStartingServices{
-            "rct2.ride.mgr1", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
+            "zoo.ride.carousel", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
         };
         constexpr std::array<std::string_view, 3> kServicedResearchable{ "zoo.ride.info_kiosk", "zoo.ride.first_aid",
                                                                          "zoo.ride.gift_shop" };
