@@ -3262,3 +3262,7 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   test); script name `animal_encounters`; the summary window grows to 357 px. No park version bump: ParkFile reads
   min(saved, current) columns, so an older save reads the new column as 0 (`ZooTrade.OldSaveEncounterColumnReadsZero`)
   and `ZooUpstreamParity.FinanceUnchangedWithoutModule` also asserts the column is 0 in an upstream park.
+- **D-3330 (2026-11-19): Committed parks and the title sequence re-pinned for the extra finance column.** The five starter
+  parks and `zoo.parkseq` were regenerated (`zoo scenarios`, `zoo title`) because the park chunk (0x6) writes the
+  expenditure table with the new `animalEncounters` column. `ZooFormatPin`, `kChecksumAtLoad` and the ReplayTests are
+  unchanged and pass; `CommittedParksMatchTheBuilder` and `CommittedSequenceMatchesBuilder` pass again.
