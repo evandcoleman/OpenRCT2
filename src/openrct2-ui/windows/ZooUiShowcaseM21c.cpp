@@ -74,6 +74,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kFrameEveryTicks = 2;
         constexpr uint32_t kMaxLegTicks = 4000;
         constexpr uint32_t kPerchedHoldTicks = 24; // samples taken on the perch after a landing
+        constexpr uint32_t kGapCheckTick = 3;       // tour ticks after the panel goes, enough for a game tick to have run
         constexpr uint16_t kHoldTimer = 60000;     // a scripted bird stays put until the script moves it
         constexpr uint16_t kJuvenileAgeDays = 10;
         // The most a guest moves in one game tick, in world units (|dx| + |dy|): a walking peep covers a few.
@@ -553,8 +554,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     finish();
                     return;
                 }
-                if (Zoo::GetZooState(gameState).enclosures.get(a->enclosure) != nullptr)
-                    violation("gap", "the aviary is still an enclosure with a panel missing");
                 // Loose, as the sim leaves it, and sent through the gap.
                 a->state = Zoo::AnimalState::unhoused;
                 a->subState = 1;
@@ -581,6 +580,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         return true;
                     }
                     sample(escapee, *a);
+                    // The zoo recomputes enclosures at the start of the next game tick: by now the panel's absence must
+                    // have dissolved the aviary (D-3110), whatever the script did to the bird.
+                    if (_legTicks == kGapCheckTick && Zoo::GetZooState(getGameState()).enclosures.get(a->enclosure) != nullptr)
+                        violation("gap", "the aviary is still an enclosure with a panel missing");
                     if (++_legTicks > kMaxLegTicks)
                     {
                         violation("trace", "the kookaburra did not get out");
