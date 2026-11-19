@@ -14,6 +14,8 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
+#include <array>
+
 #include <cstdlib>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -260,4 +262,24 @@ TEST_F(ZooFont, LoadingTheOpenSetRepicksTheFontTheLanguageChoseWithoutIt)
 TEST_F(ZooFont, StandardModeKeepsTheLanguageFamily)
 {
     EXPECT_EQ(FontFamilyForLanguage(kFamilyOpenRCT2Sprite, "ru-RU"), kFamilyOpenRCT2Sprite);
+}
+
+// M20: unloading the graphics leaves no element behind. The unload functions cleared each table's elements but kept its
+// header's entry count, and GfxGetG1Element bounds-checks against that count, so after an unload it handed back a
+// pointer into an empty table: the next ride object loaded with graphics on (RideObject::Load measures its car sprites,
+// reading remap palette 0) crashed on it, in whichever test came after this suite.
+TEST_F(ZooFont, UnloadingTheGraphicsLeavesNoStaleElement)
+{
+    ScopedEnv noRct2(kEnvNoRCT2, "1");
+    ScopedEnv open(kEnvG1OpenPath, G1OpenPath());
+    LoadOpenMode();
+    // Not a table's first entry: &elements[0] of an emptied table is null anyway, so only a later one shows the fault.
+    const std::array<ImageIndex, 4> images = { SPR_G2_BEGIN + 1, SPR_PALETTE_BLACK, SPR_FONTS_BEGIN + 1, SPR_TRACKS_BEGIN + 1 };
+    for (const auto image : images)
+        ASSERT_NE(GfxGetG1Element(image), nullptr) << "loaded: " << image;
+    GfxUnloadG2PalettesFontsTracks();
+    GfxUnloadG1();
+    for (const auto image : images)
+        EXPECT_EQ(GfxGetG1Element(image), nullptr) << "unloaded: " << image;
+    EXPECT_EQ(GfxGetG1Element(1), nullptr);
 }
