@@ -444,6 +444,9 @@ namespace OpenRCT2::Zoo
 
     uint32_t Animal::gaitSpeed(const AnimalSpecies& species) const
     {
+        // In deep water a swimmer moves at its swim gait whatever it is doing (M21, D-3108).
+        if (anim == AnimalAnimation::swim && species.canSwim())
+            return species.gaits.swim;
         switch (state)
         {
             case AnimalState::roaming:
@@ -453,6 +456,24 @@ namespace OpenRCT2::Zoo
             default:
                 return species.gaits.walk;
         }
+    }
+
+    namespace
+    {
+        bool IsDeepWater(const AnimalEnvironment& env, const TileCoordsXY& tile)
+        {
+            return env.map.contents(tile).waterDepth >= kDeepWaterDepthZ;
+        }
+    } // namespace
+
+    // The medium is derived, never saved: a swimmer in deep water swims, anything else on its feet walks. Runs after the
+    // state logic so the pose a tick ends in always matches the tile it ends on (M21, D-3108).
+    void Animal::settleLocomotion(const AnimalEnvironment& env)
+    {
+        if (anim != AnimalAnimation::walk && anim != AnimalAnimation::swim)
+            return;
+        const bool swims = env.species->getSpecies().canSwim() && IsDeepWater(env, TileCoordsXY{ CoordsXY{ x, y } });
+        setAnimation(swims ? AnimalAnimation::swim : AnimalAnimation::walk);
     }
 
     void Animal::startRoaming(const AnimalEnvironment& env)
@@ -500,6 +521,9 @@ namespace OpenRCT2::Zoo
             return canStepFree(env, fromTile, toTile, direction);
         const auto* home = env.enclosures.get(enclosure);
         if (home == nullptr || !TileInEnclosure(*home, toTile) || IsEdgeBlocked(env.map, fromTile, direction))
+            return false;
+        // A housed walker keeps out of the deep end (M21, D-3108); escapees have their own limits (CanEscapeeStep).
+        if (!env.species->getSpecies().canSwim() && IsDeepWater(env, toTile))
             return false;
         // Round a track support (D-2804). On a trip to food or water the route (NextStepToward) goes round supports
         // when it can and squeezes past one when they wall the goal off (M18 review P1-C); low track still blocks.
@@ -882,6 +906,7 @@ namespace OpenRCT2::Zoo
                 break;
         }
         // Sedated, it holds idle frame 0 (D-2112).
+        settleLocomotion(env);
         if (state != AnimalState::sedated)
             updateAnimation(*env.species);
     }

@@ -78,15 +78,14 @@ namespace OpenRCT2::ZooTest
     // Invariant (a): over every walking run in the gait, ground speed is within 10 % of the gait (plus two units for the
     // sub-unit remainder carried in and out). Runs too short to measure (under 16 units expected) are skipped.
     inline std::vector<std::string> GaitSpeedViolations(
-        const AnimalMotionTrace& trace, const std::function<bool(const AnimalMotionSample&)>& inGait, double unitsPerTick)
+        const AnimalMotionTrace& trace, const std::function<bool(const AnimalMotionSample&)>& inGait, double unitsPerTick,
+        Zoo::AnimalAnimation gait = Zoo::AnimalAnimation::walk)
     {
         constexpr double kTolerance = 0.10;
         constexpr double kQuantisation = 2.0;
         constexpr double kMinMeasurable = 16.0;
         std::vector<std::string> violations;
-        const auto runs = RunsOf(trace, [&inGait](const AnimalMotionSample& s) {
-            return inGait(s) && s.anim == Zoo::AnimalAnimation::walk;
-        });
+        const auto runs = RunsOf(trace, [&inGait, gait](const AnimalMotionSample& s) { return inGait(s) && s.anim == gait; });
         for (const auto& run : runs)
         {
             const auto ticks = static_cast<double>(run.second - run.first + 1);

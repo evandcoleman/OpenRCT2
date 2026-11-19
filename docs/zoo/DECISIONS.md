@@ -2818,3 +2818,11 @@ recommended choice; D-2506 onward are the implementer's.
   `["pen","water"]` as the plan proposed: a non-swimmer cannot drink from a deep pool without shore drink points, which is
   M21b work, so accepting water exhibits would let them thirst beside water they cannot reach. Alternative: accept the
   kind now and let them drink from the edge tile; rejected as a behaviour change the captures could not yet show.
+- **D-3108 (2026-11-19): Swimming is a derived medium; housed walkers refuse the deep end.** No saved state: after the state
+  logic each tick `settleLocomotion` shows the swim animation exactly when a species with `gaits.swim` stands on a deep tile
+  (`kDeepWaterDepthZ`), the walk animation otherwise, and `gaitSpeed` uses the swim gait while it shows. `WalkingZ` already
+  returns the higher of ground and water surface and a dug pool's surface is the ground around it, so z never moves.
+  `canStep` refuses a deep tile for a housed species that cannot swim. Escapees keep their own limits (`CanEscapeeStep`).
+  The permanent checks are `AnimalMotionInvariants.h` (visible every tick, bounded xy and z steps, swim exactly where it is
+  deep, no walk/swim switch away from the edge), proven first against a synthetic teleport trace. Alternative: a saved
+  `swimming` flag (new save field, can disagree with the tile).

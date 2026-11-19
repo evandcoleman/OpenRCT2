@@ -205,6 +205,8 @@ namespace OpenRCT2::Zoo
         void setAnimation(AnimalAnimation animation);
         void updateAnimation(const AnimalObject& species);
         void startIdle();
+        // Picks the walk or swim animation for the tile it stands on (M21, D-3108).
+        void settleLocomotion(const AnimalEnvironment& env);
         // After a wandering hop: stands or grazes (the eat animation, no food taken) for a while (D-2703).
         void startPause(const AnimalObject& species);
         // A short hop to somewhere near, inside the pen (D-2703).
