@@ -95,6 +95,13 @@ namespace OpenRCT2::ZooTest
             return *this;
         }
 
+        // A support of overhead track stands here (TileContents::hasFooting).
+        FakeEnclosureMapView& footing(const TileCoordsXY& tile)
+        {
+            _footings.insert(key(tile));
+            return *this;
+        }
+
         FakeEnclosureMapView& entrance(const TileCoordsXY& tile)
         {
             _entrances.insert(key(tile));
@@ -145,6 +152,7 @@ namespace OpenRCT2::ZooTest
             if (const auto path = _paths.find(key(tile)); path != _paths.end())
                 result.lowestPathZ = path->second;
             result.hasTrack = _tracks.contains(key(tile));
+            result.hasFooting = _footings.contains(key(tile));
             result.hasEntrance = _entrances.contains(key(tile));
             result.hasLargeScenery = _largeScenery.contains(key(tile));
             const auto water = _waterDepth.find(key(tile));
@@ -170,6 +178,7 @@ namespace OpenRCT2::ZooTest
         std::map<Key, std::vector<Zoo::BarrierWall>> _walls;
         std::map<Key, int32_t> _paths;
         std::set<Key> _tracks;
+        std::set<Key> _footings;
         std::set<Key> _entrances;
         std::set<Key> _unowned;
         std::set<Key> _largeScenery;

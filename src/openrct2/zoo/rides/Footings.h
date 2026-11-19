@@ -24,10 +24,11 @@ namespace OpenRCT2::Zoo
 }
 
 /**
- * Where overhead track keeps its supports over a pen (M18, D-2804): on every `kPylonSpacing`-th tile of a straight
- * run, and on every tile of a turn, slope, bank or longer piece. The tiles between are open ground the animals walk
- * under. Upstream paints a straight run's supports on the tiles whose x and y share a parity, so the spacing is taken
- * on x - y: footings fall on every other one of upstream's supports, on runs along either axis.
+ * Where overhead track keeps its supports over a pen (M18, D-2804, D-2826): where the piece's track sequence carries a
+ * support and, for a support that alternates, where upstream's parity rule paints it (x and y share a parity); a
+ * straight level run is thinned further to every `kPylonSpacing`-th tile, taken on x - y so footings fall on every
+ * other one of upstream's supports along either axis. The tiles between are open ground the animals walk under. The
+ * support paint gate and animal pathing share this predicate, so every footing is a pylon and no pylon is skipped.
  */
 namespace OpenRCT2::Zoo
 {

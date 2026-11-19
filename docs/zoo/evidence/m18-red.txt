@@ -73,3 +73,25 @@ duckweed-common can research rct2.ride.faid1
   Actual: false
 create/research decisions differ with ZOO_NO_RCT2 on this machine
 [  FAILED  ] ZooRideGateSync.MachineModeDoesNotChangeTheGate (81 ms)
+
+== review P1-C red ==
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooAnimalTrackTests.cpp:297: Failure
+  Actual: false
+no route from the north side to 9,14
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooAnimalTrackTests.cpp:297: Failure
+  Actual: false
+no route from the north side to 9,13
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooAnimalTrackTests.cpp:308: Failure
+    Which is: 1-byte object <00>
+    Which is: 1-byte object <06>
+[  FAILED  ] ZooAnimalTrackNarrow.ZebraReachesWaterAcrossAClimb (115 ms)
+/Users/evan/.leo/agents/OpenRCT2/test/tests/zoo/ZooAnimalTrackTests.cpp:336: Failure
+    Which is: { (8, 11), (9, 11), (10, 11) }
+    Which is: { (9, 11) }
+climb
+[  FAILED  ] ZooAnimalTrackNarrow.FootingsAreWhereSupportsPaint (116 ms)
+
+P1-C squeeze fallback (fallback stubbed to `return std::nullopt`):
+  AnimalRouteTests.cpp:101: Value of: step.has_value()  Actual: false  Expected: true
+  [  FAILED  ] ZooAnimalRoute.SqueezesPastFootingsThatWallOffTheGoal
+  (ZooAnimalRoute.LowTrackStillWallsOffTheGoal passes both ways: low track blocks the strict and the squeeze search.)

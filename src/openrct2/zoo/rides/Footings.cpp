@@ -9,7 +9,10 @@
 
 #include "Footings.h"
 
+#include "../../paint/support/MetalSupports.h"
+#include "../../paint/support/WoodenSupports.h"
 #include "../../ride/TrackData.h"
+#include "../../ride/TrackPaint.h"
 #include "../enclosure/EnclosureRegistry.h"
 #include "../../ride/ted/TrackElementDescriptor.h"
 #include "../../world/tile_element/TrackElement.h"
@@ -31,8 +34,22 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    // Where the piece's support paints (M18 review P1-C): its track sequence carries one, and a support that
+    // alternates paints only where upstream's parity rule puts it. A straight level run is thinned further to every
+    // kPylonSpacing-th tile of that phase. Pathing and the support paint gate both use this, so a footing is a pylon.
     bool IsFootingTile(const TrackElement& track, const TileCoordsXY& tile)
     {
+        const auto& ted = TrackMetadata::GetTrackElementDescriptor(track.getTrackType());
+        const auto sequence = track.getSequenceIndex();
+        if (sequence >= ted.sequenceData.numSequences)
+            return false;
+        const auto& descriptor = ted.sequenceData.sequences[sequence];
+        const bool hasSupport = descriptor.metalSupports.place != MetalSupportPlace::none
+            || descriptor.woodenSupports.subType != WoodenSupportSubType::null;
+        if (!hasSupport)
+            return false;
+        if (descriptor.metalSupports.alternates && !TrackPaintUtilShouldPaintSupports(tile.toCoordsXY()))
+            return false;
         if (!IsStraightLevelPiece(track))
             return true;
         const int32_t phase = (tile.x - tile.y) % kPylonSpacing;

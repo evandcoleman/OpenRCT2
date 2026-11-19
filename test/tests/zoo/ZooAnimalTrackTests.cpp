@@ -30,6 +30,7 @@
 
 #include <cstdlib>
 #include <map>
+#include <set>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -225,5 +226,113 @@ TEST_F(ZooAnimalTrack, FoodAndWaterReachableFromBothSides)
             }
             EXPECT_EQ(here, goal);
         }
+    }
+}
+
+// ---- M18 review P1-C: a climb across a narrow pen ----
+namespace
+{
+    constexpr std::string_view kJuniorCoaster = "rct2.ride.zldb";
+    // A 3-wide pen (x 8..10, y 8..14); a junior coaster climbs across it along y = 11, every pen tile of the line a
+    // slope piece with a support. The feed point's path runs along the south fence and the trough is south too; the
+    // thirsty zebra starts north of the line.
+    constexpr TileCoordsXY kNarrowFrom{ 8, 8 };
+    constexpr TileCoordsXY kNarrowTo{ 10, 14 };
+    constexpr size_t kNarrowTiles = 21;
+    constexpr int32_t kClimbY = 11;
+    constexpr TileCoordsXY kClimbStart{ 7, kClimbY };
+    constexpr std::array<TrackElemType, 5> kClimb = { TrackElemType::flatToUp25, TrackElemType::up25, TrackElemType::up25,
+                                                      TrackElemType::up25, TrackElemType::up25ToFlat };
+    constexpr TileCoordsXY kFarTrough{ 9, 13 };
+    constexpr TileCoordsXY kNearZebra{ 9, 9 };
+    constexpr TileCoordsXY kNarrowAreaFrom{ 6, 7 };
+    constexpr TileCoordsXY kNarrowAreaTo{ 13, 16 };
+} // namespace
+
+class ZooAnimalTrackNarrow : public ZooAnimalTrack
+{
+protected:
+    void buildNarrow()
+    {
+        ScriptedParkBuilder builder(gameState(), *context);
+        builder.map(24, 24)
+            .flatLand(kLandHeight)
+            .ownAll()
+            .fenceRect(kNarrowFrom, kNarrowTo, kSteelFence)
+            .pathLine({ kNarrowFrom.x, kNarrowTo.y + 1 }, { kNarrowTo.x, kNarrowTo.y + 1 })
+            .ride(kJuniorCoaster)
+            .trackRun(kClimb, kClimbStart, 2, kTrackZ)
+            .scenery(kFarTrough, kTroughObject)
+            .animal(kNearZebra, kZebra);
+        auto result = builder.finish();
+        ASSERT_TRUE(result.success) << result.error;
+        tick(1);
+        trackTiles = CaptureTrackTiles(kNarrowAreaFrom, kNarrowAreaTo);
+        const auto& pens = GetZooState(gameState()).enclosures.all();
+        ASSERT_EQ(pens.size(), 1u);
+        ASSERT_EQ(pens.front().tiles.size(), kNarrowTiles) << "the climb clears the pen, so it stays one pen";
+    }
+
+    static std::string lowTrackViolations(const std::map<EntityId, AnimalMotionTrace>& traces, const TrackTileMap& map)
+    {
+        std::string report;
+        for (const auto& [id, trace] : traces)
+            for (const auto& v : TrackTileViolations(trace, map))
+                if (v.find("low track") != std::string::npos)
+                    report += v + "; ";
+        return report;
+    }
+};
+
+// The climb's supports stand on every pen tile of the line, so a route round them does not exist; the zebra squeezes
+// past a pylon to drink rather than going without, and never stands under low track.
+TEST_F(ZooAnimalTrackNarrow, ZebraReachesWaterAcrossAClimb)
+{
+    buildNarrow();
+    const auto* home = &GetZooState(gameState()).enclosures.all().front();
+    ASSERT_TRUE(home->feedPoint.has_value());
+    const auto feedTile = TileCoordsXY(home->feedPoint->pathTile) + TileCoordsXY{ CoordsDirectionDelta[home->feedPoint->edge] };
+    const EnclosureMapView map;
+    for (const auto& goal : { feedTile, kFarTrough })
+        EXPECT_TRUE(NextStepToward(*home, map, kNearZebra, goal).has_value())
+            << "no route from the north side to " << goal.x << "," << goal.y;
+
+    const auto id = zebras().front()->id;
+    const auto traces = record(
+        kMaxTicksToWater, [this, id] { return gameState().entities.getEntity<Animal>(id)->state == AnimalState::drinking; },
+        [this, id] {
+            auto* animal = gameState().entities.getEntity<Animal>(id);
+            animal->fullness = Animal::kMaxNeed;
+            animal->thirst = 0;
+        });
+    EXPECT_EQ(gameState().entities.getEntity<Animal>(id)->state, AnimalState::drinking) << "reached the trough";
+    EXPECT_EQ(lowTrackViolations(traces, trackTiles), "");
+    if (const char* dir = std::getenv("ZOO_MOTION_TRACE_DIR"); dir != nullptr)
+        WriteTraceCsv(traces.at(id), std::string(dir) + "/m18-narrow-climb.csv");
+}
+
+// Footings are where supports paint: on the pen, every recorded support tile is a footing the animals route round
+// and every footing tile has a support painted (no invisible obstacles), for the monorail run and for the climb.
+TEST_F(ZooAnimalTrackNarrow, FootingsAreWhereSupportsPaint)
+{
+    for (const bool climb : { false, true })
+    {
+        if (climb)
+            buildNarrow();
+        else
+            build();
+        const auto& pen = GetZooState(gameState()).enclosures.all().front();
+        const EnclosureMapView map;
+        std::set<std::pair<int32_t, int32_t>> footings;
+        std::set<std::pair<int32_t, int32_t>> painted;
+        for (const auto& tile : pen.tiles)
+        {
+            if (map.contents(tile).hasFooting)
+                footings.insert({ tile.x, tile.y });
+            if (trackTiles.pylons.contains({ tile.x, tile.y }))
+                painted.insert({ tile.x, tile.y });
+        }
+        EXPECT_FALSE(painted.empty()) << (climb ? "climb" : "monorail");
+        EXPECT_EQ(footings, painted) << (climb ? "climb" : "monorail");
     }
 }

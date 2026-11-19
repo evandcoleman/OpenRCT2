@@ -70,3 +70,41 @@ TEST(ZooAnimalRoute, UnreachableGoalHasNoStep)
     // Goals outside the enclosure are unreachable too.
     EXPECT_FALSE(NextStepToward(*registry.get(*id), view, { 6, 4 }, { 5, 5 }).has_value());
 }
+
+namespace
+{
+    // The first step from (5, 4) to (5, 8) in a 3 x 5 pen (x 4..6, y 4..8) whose middle row y = 6 is all `block`ed.
+    template<typename TBlock>
+    std::optional<Direction> StepAcrossAWall(TBlock&& block)
+    {
+        FakeEnclosureMapView view(12, 12);
+        view.fenceRect({ 4, 4 }, { 6, 8 });
+        EnclosureRegistry registry;
+        const auto id = registry.createForRegion(view, { 5, 4 });
+        if (!id.has_value())
+        {
+            ADD_FAILURE() << "pen not detected";
+            return std::nullopt;
+        }
+        // Laid after the pen is registered: low track inside a pen fails detection (trackInside), but pathing reads
+        // the live map.
+        for (int32_t x = 4; x <= 6; x++)
+            block(view, TileCoordsXY{ x, 6 });
+        return NextStepToward(*registry.get(*id), view, { 5, 4 }, { 5, 8 });
+    }
+} // namespace
+
+// M18 review P1-C: a row of track supports across a pen must not cut an animal off from food or water.
+TEST(ZooAnimalRoute, SqueezesPastFootingsThatWallOffTheGoal)
+{
+    const auto step = StepAcrossAWall([](FakeEnclosureMapView& view, const TileCoordsXY& tile) { view.footing(tile); });
+    ASSERT_TRUE(step.has_value());
+    EXPECT_EQ(*step, kNorth); // straight on, toward y 8
+}
+
+// Track too low to walk under still walls the goal off: the animal never stands on it.
+TEST(ZooAnimalRoute, LowTrackStillWallsOffTheGoal)
+{
+    EXPECT_FALSE(
+        StepAcrossAWall([](FakeEnclosureMapView& view, const TileCoordsXY& tile) { view.track(tile); }).has_value());
+}
