@@ -191,6 +191,9 @@
     <ClCompile Include="zoo\ZooFontTests.cpp" />
     <ClCompile Include="zoo\ZooFootingLaneTests.cpp" />
     <ClCompile Include="zoo\ZooFootingsTests.cpp" />
+    <ClCompile Include="zoo\ZooHangingDropTests.cpp" />
+    <ClCompile Include="zoo\ZooBuildRefusalTests.cpp" />
+    <ClCompile Include="zoo\PenBuildCheckTests.cpp" />
     <ClCompile Include="zoo\ZooFormatPinTests.cpp" />
     <ClCompile Include="zoo\ZookeeperTests.cpp" />
     <ClCompile Include="zoo\ZooLegacyImportTests.cpp" />
