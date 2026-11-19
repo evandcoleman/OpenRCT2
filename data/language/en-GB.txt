@@ -4059,3 +4059,7 @@ STR_7692    :Research new family rides
 STR_7693    :Research new guest services
 STR_7694    :Research new habitats and scenery
 STR_7695    :Research new animals
+STR_7696    :Track inside a pen must be raised above the animals
+STR_7697    :Ride entrances and exits can’t be built inside a pen
+STR_7698    :Mazes can’t be built inside a pen
+STR_7699    :Can’t be placed on a ride support footing

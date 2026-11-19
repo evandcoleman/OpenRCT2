@@ -120,6 +120,11 @@ namespace OpenRCT2::Zoo
         return top;
     }
 
+    int32_t EnclosureMapView::trackClearanceZ(const TileCoordsXY& tile) const
+    {
+        return PenClearanceZ(surfaceZ(tile), tallestBarrierTopZ(tile), _tallestStanding);
+    }
+
     TileContents EnclosureMapView::contents(const TileCoordsXY& tile) const
     {
         TileContents result;
@@ -139,13 +144,16 @@ namespace OpenRCT2::Zoo
                 {
                     // Track that clears the fence and the animals passes overhead (D-2805). Over a pen a support stands
                     // only on a footing (D-2804) and the animals walk under the rest; elsewhere every support stands.
-                    const auto clearance = PenClearanceZ(surfaceZ(tile), tallestBarrierTopZ(tile), _tallestStanding);
-                    if (element->getBaseZ() < clearance)
+                    if (element->getBaseZ() < trackClearanceZ(tile))
                         result.hasTrack = true;
-                    else if (TrackSupportStands(*element->asTrack(), tile, _pens))
+                    else
                     {
-                        result.hasFooting = true;
-                        result.footingAnchor = FootingAnchor(*element->asTrack());
+                        result.onFooting = result.onFooting || IsFootingTile(*element->asTrack(), tile);
+                        if (TrackSupportStands(*element->asTrack(), tile, _pens))
+                        {
+                            result.hasFooting = true;
+                            result.footingAnchor = FootingAnchor(*element->asTrack());
+                        }
                     }
                     break;
                 }

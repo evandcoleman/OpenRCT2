@@ -10,7 +10,9 @@
 #pragma once
 
 #include <map>
+#include <algorithm>
 #include <openrct2/zoo/enclosure/IEnclosureMapView.h>
+#include <openrct2/zoo/enclosure/TrackClearance.h>
 #include <set>
 #include <utility>
 
@@ -153,11 +155,21 @@ namespace OpenRCT2::ZooTest
                 result.lowestPathZ = path->second;
             result.hasTrack = _tracks.contains(key(tile));
             result.hasFooting = _footings.contains(key(tile));
+            result.onFooting = result.hasFooting;
             result.hasEntrance = _entrances.contains(key(tile));
             result.hasLargeScenery = _largeScenery.contains(key(tile));
             const auto water = _waterDepth.find(key(tile));
             result.waterDepth = water == _waterDepth.end() ? 0 : water->second;
             return result;
+        }
+
+        // As the game's view: the tallest barrier on the tile or the default standing height, plus headroom.
+        int32_t trackClearanceZ(const TileCoordsXY& tile) const override
+        {
+            int32_t top = 0;
+            for (const auto& wall : barriers(tile))
+                top = std::max(top, wall.clearanceZ);
+            return Zoo::PenClearanceZ(surfaceZ(tile), top, Zoo::kDefaultStandingHeight);
         }
 
         std::vector<Zoo::BarrierWall> barriers(const TileCoordsXY& tile) const override

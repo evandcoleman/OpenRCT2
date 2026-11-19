@@ -34,6 +34,9 @@ namespace OpenRCT2::Zoo
         std::optional<int32_t> lowestPathZ; // world z of the lowest footpath, if any
         bool hasTrack{};   // ride track below the pen's clearance: inside the pen (D-2805)
         bool hasFooting{}; // a support of overhead track stands here: animals walk around it (D-2804)
+        // Overhead track has a footing on this tile (the pylon grid, D-2826), whether or not the pens' registry currently
+        // keeps its support. Build rules read it (M19): nothing is placed where a pylon stands or may stand.
+        bool onFooting{};
         CoordsXY footingAnchor{ kCoordsXYHalfTile, kCoordsXYHalfTile }; // where that support stands, from the tile's origin
         bool hasEntrance{};
         bool hasLargeScenery{};
@@ -67,6 +70,9 @@ namespace OpenRCT2::Zoo
         // slope: +16 for a raised or sloped edge, +32 at a steep corner). Valid tiles only.
         [[nodiscard]] virtual int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const = 0;
         [[nodiscard]] virtual TileContents contents(const TileCoordsXY& tile) const = 0;
+        // The lowest ride-track underside that passes over a pen tile without being inside it (PenClearanceZ). The one
+        // comparison the enclosure break and the build refusal share (M19, D-2901).
+        [[nodiscard]] virtual int32_t trackClearanceZ(const TileCoordsXY& tile) const = 0;
         // Walls with a barrier strength of at least 1 on the tile.
         [[nodiscard]] virtual std::vector<BarrierWall> barriers(const TileCoordsXY& tile) const = 0;
     };

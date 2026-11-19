@@ -55,6 +55,7 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] int32_t surfaceZ(const TileCoordsXY& tile) const override;
         [[nodiscard]] int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const override;
         [[nodiscard]] TileContents contents(const TileCoordsXY& tile) const override;
+        [[nodiscard]] int32_t trackClearanceZ(const TileCoordsXY& tile) const override;
         [[nodiscard]] std::vector<BarrierWall> barriers(const TileCoordsXY& tile) const override;
 
     private:
