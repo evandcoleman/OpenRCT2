@@ -18,6 +18,7 @@
 #include "../../object/ObjectEntryManager.h"
 #include "../../object/SmallSceneryEntry.h"
 #include "../../ride/TrackDesign.h"
+#include "../../sim/RideGate.h"
 #include "../../world/ConstructionClearance.h"
 #include "../../world/Footpath.h"
 #include "../../world/Map.h"
@@ -104,6 +105,14 @@ namespace OpenRCT2::GameActions
         if (!LocationValid(_loc))
         {
             return Result(Status::invalidParameters, STR_CANT_POSITION_THIS_HERE, STR_OFF_EDGE_OF_MAP);
+        }
+
+        // A sim module may refuse this object where it stands (the zoo keeps troughs off ride footings, M19, D-2904).
+        if (const auto refusal = Sim::BuildRefusal(
+                gameState, { Sim::BuildAttemptKind::smallScenery, TileCoordsXY(_loc), _loc.z, kRideTypeNull, _sceneryType });
+            refusal != kStringIdNone)
+        {
+            return Result(Status::disallowed, STR_CANT_POSITION_THIS_HERE, refusal);
         }
 
         if (!MapCheckCapacityAndReorganise(_loc))

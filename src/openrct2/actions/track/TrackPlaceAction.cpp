@@ -21,6 +21,7 @@
 #include "../../ride/TrackData.h"
 #include "../../ride/TrackDesign.h"
 #include "../../ride/ted/TrackElementDescriptor.h"
+#include "../../sim/RideGate.h"
 #include "../../world/ConstructionClearance.h"
 #include "../../world/Footpath.h"
 #include "../../world/Map.h"
@@ -278,6 +279,17 @@ namespace OpenRCT2::GameActions
                 return canBuild;
             }
             costs += canBuild.cost;
+
+            // A sim module may refuse the piece where it stands (the zoo's pens, M19, D-2901). The preview a track
+            // design draws on a scratch map is not a build.
+            if (!_trackDesignDrawingPreview)
+            {
+                const auto refusal = Sim::BuildRefusal(
+                    gameState,
+                    { Sim::BuildAttemptKind::trackPiece, TileCoordsXY(mapLoc), baseZ, _rideType });
+                if (refusal != kStringIdNone)
+                    return Result(Status::disallowed, STR_RIDE_CONSTRUCTION_CANT_CONSTRUCT_THIS_HERE, refusal);
+            }
 
             const auto clearanceData = canBuild.getData<ConstructClearResult>();
             uint8_t mapGroundFlags = clearanceData.GroundFlags & (ELEMENT_IS_ABOVE_GROUND | ELEMENT_IS_UNDERGROUND);

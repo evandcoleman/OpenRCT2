@@ -15,6 +15,7 @@
 #include "../../management/Finance.h"
 #include "../../ride/Ride.h"
 #include "../../ride/Station.h"
+#include "../../sim/RideGate.h"
 #include "../../world/ConstructionClearance.h"
 #include "../../world/Entrance.h"
 #include "../../world/Map.h"
@@ -124,6 +125,14 @@ namespace OpenRCT2::GameActions
         {
             canBuild.errorTitle = errorTitle;
             return canBuild;
+        }
+
+        // A sim module may refuse an entrance or exit where it stands (the zoo's pens, M19, D-2901).
+        if (const auto refusal = Sim::BuildRefusal(
+                gameState, { Sim::BuildAttemptKind::rideEntranceExit, TileCoordsXY(_loc), z, kRideTypeNull });
+            refusal != kStringIdNone)
+        {
+            return Result(Status::disallowed, errorTitle, refusal);
         }
 
         const auto clearanceData = canBuild.getData<ConstructClearResult>();
@@ -259,6 +268,13 @@ namespace OpenRCT2::GameActions
         {
             canBuild.errorTitle = errorTitle;
             return canBuild;
+        }
+
+        if (const auto refusal = Sim::BuildRefusal(
+                gameState, { Sim::BuildAttemptKind::rideEntranceExit, TileCoordsXY(loc), baseZ, kRideTypeNull });
+            refusal != kStringIdNone)
+        {
+            return Result(Status::disallowed, errorTitle, refusal);
         }
 
         const auto clearanceData = canBuild.getData<ConstructClearResult>();

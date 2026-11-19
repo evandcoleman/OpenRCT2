@@ -98,6 +98,9 @@ namespace OpenRCT2::Zoo
             map, tile, {}, SpeciesPlacementAt(GetZooState(gameState), tile, _species, lookup));
         if (!placement.enclosed)
             return Error(Status::disallowed, placement.error);
+        // A pylon of overhead track stands here, or may (D-2815, M19): an animal is not put on it.
+        if (map.contents(tile).onFooting)
+            return Error(Status::disallowed, STR_ZOO_ON_FOOTING);
 
         Result result;
         result.expenditure = ExpenditureType::animalTrade; // D-1908

@@ -12,6 +12,7 @@
 #include "../object/ObjectTypes.h"
 #include "../localisation/StringIdType.h"
 #include "../ride/RideTypes.h"
+#include "SimModule.h"
 #include "../world/Location.hpp"
 
 #include <cstdint>
@@ -57,6 +58,9 @@ namespace OpenRCT2::Sim
     // Whether support painting draws the supports of `element` on the tile at `position` (M18, D-2804). True for
     // anything but track, with no context, and in a park no module owns. Read-only: support painting calls it.
     [[nodiscard]] bool IsTrackSupportPainted(const GameState_t& gameState, const TileElement* element, const CoordsXY& position);
+    // The message refusing this build in a park a module owns (M19, D-2901), or kStringIdNone. kStringIdNone with no
+    // context and in a park no module owns. Game actions' Query call it, so the server decides for every peer.
+    [[nodiscard]] StringId BuildRefusal(const GameState_t& gameState, const BuildAttempt& attempt);
     // Excitement (hundredths) the sim modules add to this ride's ratings (M18, D-2806); 0 with no context.
     [[nodiscard]] int32_t RideExcitementBonus(const GameState_t& gameState, const Ride& ride);
 

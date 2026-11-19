@@ -17,6 +17,7 @@
 #include "../../management/Finance.h"
 #include "../../ride/MazeCost.h"
 #include "../../ride/RideData.h"
+#include "../../sim/RideGate.h"
 #include "../../world/ConstructionClearance.h"
 #include "../../world/Footpath.h"
 #include "../../world/Map.h"
@@ -155,6 +156,16 @@ namespace OpenRCT2::GameActions
             {
                 constructResult.errorTitle = STR_RIDE_CONSTRUCTION_CANT_CONSTRUCT_THIS_HERE;
                 return constructResult;
+            }
+
+            // A sim module may refuse a maze piece where it stands (the zoo's pens, M19, D-2901).
+            if (const auto refusal = Sim::BuildRefusal(
+                    gameState, { Sim::BuildAttemptKind::mazePiece, TileCoordsXY(_loc), baseHeight, kRideTypeNull });
+                refusal != kStringIdNone)
+            {
+                res.error = Status::disallowed;
+                res.errorMessage = refusal;
+                return res;
             }
 
             const auto clearanceData = constructResult.getData<ConstructClearResult>();

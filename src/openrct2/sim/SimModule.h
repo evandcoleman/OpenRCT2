@@ -13,6 +13,8 @@
 #include "AwardProvider.h"
 #include "ObjectiveOption.h"
 #include "ResearchProvider.h"
+#include "../localisation/StringIdType.h"
+#include "../object/ObjectTypes.h"
 #include "../ride/RideTypes.h"
 #include "../world/Location.hpp"
 
@@ -68,6 +70,27 @@ namespace OpenRCT2
  */
 namespace OpenRCT2::Sim
 {
+    /**
+     * A build a game action is about to allow (M19, D-2901): the actions' Query asks the sim modules whether one
+     * refuses it. A module reads map state and loaded objects only, so a server and its clients decide alike.
+     */
+    enum class BuildAttemptKind : uint8_t
+    {
+        trackPiece,       // one tile of a track piece; `z` is the piece's base z (its underside)
+        mazePiece,        // a maze piece
+        rideEntranceExit, // a ride entrance or exit
+        smallScenery,     // small scenery of object `entry`
+    };
+
+    struct BuildAttempt
+    {
+        BuildAttemptKind kind{};
+        TileCoordsXY tile;
+        int32_t z{};
+        ride_type_t rideType{ kRideTypeNull };           // the ride being built, for the ride kinds
+        ObjectEntryIndex entry{ kObjectEntryIndexNull }; // the scenery object, for smallScenery
+    };
+
     // Base for any per-game state a module keeps in GameState_t::modules.
     class IModuleState
     {
@@ -253,6 +276,13 @@ namespace OpenRCT2::Sim
             return 0;
         }
 
+        // The message refusing this build, or kStringIdNone (M19, D-2901). Called from game actions' Query, on the server
+        // and on every client, so it reads only synced state: the map and the loaded objects.
+        [[nodiscard]] virtual StringId refusesBuild(const GameState_t&, const BuildAttempt&) const
+        {
+            return kStringIdNone;
+        }
+
         // The module's objectives the scenario editor offers for this park, after upstream's (D-1809). Empty in a
         // park the module does not own.
         [[nodiscard]] virtual std::vector<ModuleObjectiveOption> objectiveOptions(const GameState_t&) const
@@ -293,6 +323,8 @@ namespace OpenRCT2::Sim
         // Upstream's answer (true) unless rides are hidden; then true when a module hiding them still allows the type.
         [[nodiscard]] bool rideTypeAllowed(
             const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const;
+        // The first module's refusal, in registration order; kStringIdNone when none refuses.
+        [[nodiscard]] StringId buildRefusal(const GameState_t& gameState, const BuildAttempt& attempt) const;
         // Every module's ride excitement bonus, summed.
         [[nodiscard]] int32_t rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const;
         // True unless a module drops this element's supports on this tile.

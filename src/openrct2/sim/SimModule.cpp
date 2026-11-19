@@ -134,6 +134,16 @@ namespace OpenRCT2::Sim
         return kStringIdNone;
     }
 
+    StringId SimModuleRegistry::buildRefusal(const GameState_t& gameState, const BuildAttempt& attempt) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (const auto message = module->refusesBuild(gameState, attempt); message != kStringIdNone)
+                return message;
+        }
+        return kStringIdNone;
+    }
+
     int32_t SimModuleRegistry::rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const
     {
         int32_t total = 0;
