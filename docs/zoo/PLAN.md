@@ -636,7 +636,7 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 
 ### M18 — Zoo rides, guest services and research (implemented, 2026-11-18; awaiting review)
 - **Status:** implemented, awaiting review. Spec `docs/zoo/specs/2026-11-18-m18-zoo-rides.md` (approved by Evan, 2026-11-18); plan
-  `docs/plans/2026-11-18-zoo-m18.md`. Decisions D-2801..D-2822. Not done: animal placement on a footing tile is not
+  `docs/plans/2026-11-18-zoo-m18.md`. Decisions D-2801..D-2823. Not done: animal placement on a footing tile is not
   refused, and low track over a pen is not refused at build time (both proposed for M19).
 - **Scope:**
   - Ride set (zoo parks only): an allow-list of ride types. Transport: miniature railway, monorail, suspended

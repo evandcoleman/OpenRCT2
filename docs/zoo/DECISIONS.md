@@ -2558,3 +2558,6 @@ recommended choice; D-2506 onward are the implementer's.
   zoo-specific rule.
 - **D-2822 (2026-11-18): The ride-through exhibit lives in zoo/harness/RideThroughExhibit.h,** shared by the
   step 11 fixture and the m18 UI tour, so both run the same layout.
+- **D-2823 (2026-11-18): The title sequence is regenerated with the starter parks.** It is built from Duckweed
+  Common (ZooTitleSequence.cpp), so step 12's research lists move `data/zoo/sequence/zoo.parkseq`;
+  `ZooTitle.CommittedSequenceMatchesBuilder` is re-pinned by regenerating it, nothing else in the title changes.
