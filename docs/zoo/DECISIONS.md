@@ -3136,3 +3136,11 @@ recommendation; the plan's decision table keeps the alternatives.
   reference point is track base + subposition z + the ride type's `VehicleZOffset` (8). The beam top is
   `RAIL_TOP_BELOW_PATH` under it, a single constant both the track renderer and the car renderer import; each guard
   checks its own art against the engine path, never track art against car art.
+- **D-3226 (2026-11-19, Evan): Open-art mode is no longer a goal.** Evan plays with RCT2 data. M22b (the zoo monorail art)
+  is parked at its current commits (through the m22b tour and its review script), M22c (the miniature railway) is
+  dropped, and Duckweed and Harebell start with `rct2.ride.mgr1` again; the ride-through exhibit and the M18 tour ride
+  `rct2.ride.mono1` again (this reverses D-3207 for the starters and the fixture). The five parks and the title sequence
+  are regenerated and re-pinned with this reason; the MGR1 audit exemption is back. The zoo carousel and monorail
+  objects, art and code stay in the repo; the open-mode tests that need them stay (`RideThroughRide::zooMonorail`).
+  From now on, new zoo things RCT2 lacks (animals, exhibits, kiosk, aquarium) still get original art, but open-mode-only
+  work (open gates, open track art, open-mode audits and captures) is out of scope. Captures are made in RCT2 mode.
