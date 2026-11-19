@@ -1,0 +1,36 @@
+{
+  "asset": "stall_food",
+  "kind": "stall",
+  "facility": false,
+  "renderSize": [
+    128,
+    128
+  ],
+  "footprintTiles": [
+    1,
+    1
+  ],
+  "anchorWorld": [
+    -16,
+    -16,
+    0
+  ],
+  "animations": {
+    "stall": {
+      "frames": 1,
+      "directions": 4
+    }
+  },
+  "preview": {
+    "modelScale": 1.6,
+    "dir": 1,
+    "aimZ": 20
+  },
+  "rampAllowlist": [
+    2,
+    17,
+    14,
+    5,
+    8
+  ]
+}

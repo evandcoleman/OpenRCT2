@@ -1,0 +1,88 @@
+{
+  "id": "zoo.ride.first_aid",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "first_aid",
+    "category": "stall",
+    "clearance": 40,
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [
+    {
+      "path": "images/stall_first_aid_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_first_aid_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_first_aid_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_first_aid_stall_f00_d2.png",
+      "x": -26,
+      "y": -18
+    },
+    {
+      "path": "images/stall_first_aid_stall_f00_d3.png",
+      "x": -26,
+      "y": -18
+    },
+    {
+      "path": "images/stall_first_aid_stall_f00_d0.png",
+      "x": -26,
+      "y": -18
+    },
+    {
+      "path": "images/stall_first_aid_stall_f00_d1.png",
+      "x": -26,
+      "y": -18
+    },
+    {
+      "path": "images/stall_first_aid_door_f00_d2.png",
+      "x": -26,
+      "y": -18
+    },
+    {
+      "path": "images/stall_first_aid_door_f00_d1.png",
+      "x": -26,
+      "y": -18
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "First Aid"
+    },
+    "description": {
+      "en-GB": "Visitors who feel unwell can rest and recover here."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "zoo.ride.gift_shop",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "shop",
+    "category": "stall",
+    "clearance": 40,
+    "sells": [
+      "toy",
+      "tshirt"
+    ],
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Gift Shop"
+    },
+    "description": {
+      "en-GB": "Sells plush toys and zoo t-shirts."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

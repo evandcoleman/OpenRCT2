@@ -17,3 +17,9 @@ fence_steel
 fence_rope
 fence_stone
 fence_bamboo
+stall_food
+stall_drink
+stall_toilets
+stall_info
+stall_first_aid
+stall_gift

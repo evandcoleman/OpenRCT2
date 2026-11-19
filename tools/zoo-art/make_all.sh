@@ -57,6 +57,9 @@ for asset in $ASSETS; do
       python3 -I tools/zoo-art/export_sprite_truth.py "$BUILD/$asset/manifest.json" --out "$TRUTH/$id.json"
       # the dung pile is drawn, not rendered: appended after the rendered frames (D-1408)
       python3 -I tools/zoo-art/make_dung.py "$OBJECTS/$id/" ;;
+    zoo.ride.*)
+      # where each view's sign glyph and field land, for the readability guard (test_stall_guards.py, M20)
+      python3 -I tools/zoo-art/stall_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json" ;;
   esac
   # zoom images go after everything else, the dung pile included (D-2010)
   python3 -I tools/zoo-art/zoom_sprites.py package "$BUILD/$asset/" --out "$OBJECTS/$id/"
@@ -82,6 +85,8 @@ python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD
   --only capybara zookeeper vet fence_wood water_trough enrichment_log
 python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/m5-art-contact-sheet.png --compact \
   --only flamingo giant_tortoise meerkat zebra bush tall_grass rock tree fence_gate fence_steel fence_rope fence_stone fence_bamboo
+python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/m20-stall-contact-sheet.png --compact \
+  --only stall_food stall_drink stall_toilets stall_info stall_first_aid stall_gift
 
 if grep -r --include='*.json' '"\$' "$OBJECTS"; then
   echo "FAIL: \$-prefixed reference in open objects" >&2

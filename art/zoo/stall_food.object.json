@@ -1,0 +1,43 @@
+{
+  "id": "zoo.ride.food_stall",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "food_stall",
+    "category": "stall",
+    "clearance": 40,
+    "sells": [
+      "burger",
+      "chips"
+    ],
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Food Stall"
+    },
+    "description": {
+      "en-GB": "A timber hut selling burgers and chips under a striped awning."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "zoo.ride.first_aid",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "first_aid",
+    "category": "stall",
+    "clearance": 40,
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "First Aid"
+    },
+    "description": {
+      "en-GB": "Visitors who feel unwell can rest and recover here."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "id": "zoo.ride.gift_shop",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "shop",
+    "category": "stall",
+    "clearance": 40,
+    "sells": [
+      "toy",
+      "tshirt"
+    ],
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [
+    {
+      "path": "images/stall_gift_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_gift_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_gift_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_gift_stall_f00_d0.png",
+      "x": -26,
+      "y": -18
+    },
+    {
+      "path": "images/stall_gift_stall_f00_d1.png",
+      "x": -26,
+      "y": -21
+    },
+    {
+      "path": "images/stall_gift_stall_f00_d2.png",
+      "x": -26,
+      "y": -21
+    },
+    {
+      "path": "images/stall_gift_stall_f00_d3.png",
+      "x": -26,
+      "y": -18
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Gift Shop"
+    },
+    "description": {
+      "en-GB": "Sells plush toys and zoo t-shirts."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

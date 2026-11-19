@@ -1,0 +1,88 @@
+{
+  "id": "zoo.ride.toilets",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "toilets",
+    "category": "stall",
+    "clearance": 32,
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [
+    {
+      "path": "images/stall_toilets_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_toilets_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_toilets_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_toilets_stall_f00_d2.png",
+      "x": -28,
+      "y": -20
+    },
+    {
+      "path": "images/stall_toilets_stall_f00_d3.png",
+      "x": -28,
+      "y": -20
+    },
+    {
+      "path": "images/stall_toilets_stall_f00_d0.png",
+      "x": -28,
+      "y": -20
+    },
+    {
+      "path": "images/stall_toilets_stall_f00_d1.png",
+      "x": -28,
+      "y": -20
+    },
+    {
+      "path": "images/stall_toilets_door_f00_d2.png",
+      "x": -28,
+      "y": -20
+    },
+    {
+      "path": "images/stall_toilets_door_f00_d1.png",
+      "x": -28,
+      "y": -20
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Toilets"
+    },
+    "description": {
+      "en-GB": "A small plastered block with toilets for visitors."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

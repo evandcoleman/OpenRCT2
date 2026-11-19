@@ -338,6 +338,10 @@ def run_asset(spec_path, out):
     if isinstance(exposure, bool) or not isinstance(exposure, (int, float)) or not 0.0 <= exposure <= 2.0:
         raise SystemExit(f"{spec_path}: exposure must be a number of stops in [0, 2], got {exposure!r}")
     sc = setup_scene(size, flat=False, exposure=float(exposure))
+    # Stalls (M20) render without Blender's 8-bit output dither: on a large flat face whose colour falls between two
+    # palette entries the dither noise speckles the face after quantising. Older assets keep their renders.
+    if spec["kind"] == "stall":
+        sc.render.dither_intensity = 0.0
     cam = make_camera(size)
     zs, yaw = build_rig(root)
     os.makedirs(out, exist_ok=True)

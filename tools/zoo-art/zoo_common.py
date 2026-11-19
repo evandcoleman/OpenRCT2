@@ -37,6 +37,12 @@ ASSET_IDS = {
     "tall_grass": "zoo.scenery_small.tall_grass",
     "rock": "zoo.scenery_small.rock",
     "tree": "zoo.scenery_small.tree",
+    "stall_food": "zoo.ride.food_stall",
+    "stall_drink": "zoo.ride.drink_stall",
+    "stall_toilets": "zoo.ride.toilets",
+    "stall_info": "zoo.ride.info_kiosk",
+    "stall_first_aid": "zoo.ride.first_aid",
+    "stall_gift": "zoo.ride.gift_shop",
 }
 
 

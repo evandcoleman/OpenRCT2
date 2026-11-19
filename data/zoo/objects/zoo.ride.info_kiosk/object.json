@@ -1,0 +1,82 @@
+{
+  "id": "zoo.ride.info_kiosk",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "information_kiosk",
+    "category": "stall",
+    "clearance": 40,
+    "sells": [
+      "map",
+      "umbrella"
+    ],
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [
+    {
+      "path": "images/stall_info_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_info_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_info_preview_f00_d1.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/stall_info_stall_f00_d0.png",
+      "x": -17,
+      "y": -21
+    },
+    {
+      "path": "images/stall_info_stall_f00_d1.png",
+      "x": -17,
+      "y": -21
+    },
+    {
+      "path": "images/stall_info_stall_f00_d2.png",
+      "x": -17,
+      "y": -21
+    },
+    {
+      "path": "images/stall_info_stall_f00_d3.png",
+      "x": -17,
+      "y": -21
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Information Kiosk"
+    },
+    "description": {
+      "en-GB": "Sells zoo maps and umbrellas, and answers visitors' questions."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

@@ -22,7 +22,7 @@ COLOURS = {
     "cream": (0.80, 0.72, 0.52),        # awning stripes, cup
     "white": (0.92, 0.90, 0.84),        # glyphs
     "hatch": (0.05, 0.035, 0.02),       # the dark serving opening
-    "orange": (0.80, 0.22, 0.02),       # food (ramp 14)
+    "orange": (1.00, 0.30, 0.01),       # food (ramp 14)
     "bun": (0.62, 0.34, 0.09),
     "patty": (0.10, 0.035, 0.015),
     "lettuce": (0.12, 0.38, 0.04),
@@ -31,7 +31,7 @@ COLOURS = {
     "purple": (0.20, 0.06, 0.42),       # toilets (ramp 12)
     "purple_dark": (0.08, 0.02, 0.17),
     "green": (0.05, 0.36, 0.06),        # first aid (ramp 7)
-    "green_roof": (0.04, 0.16, 0.07),
+    "green_roof": (0.03, 0.17, 0.03),
     "teal": (0.01, 0.26, 0.24),         # information (ramp 15)
     "teal_dark": (0.005, 0.10, 0.10),
     "red": (0.62, 0.03, 0.02),          # gift shop (ramp 13)
@@ -187,11 +187,12 @@ def first_aid():
 
 
 def gift():
-    """A timber shop with a red and cream striped awning and a red gift box with a cream ribbon on the roof: the gift
+    """A plastered shop with a red skirting, a red and cream striped awning and a red gift box with a cream ribbon on the roof: the gift
     box is the sign (ribbon on red), a cube every view sees two faces of."""
     parts = [
         box("plinth", (24, 24, 1.0), (0, 0, 0.5), "plinth"),
-        box("body", (18, 22, 16), (2, 0, 9), "timber"),
+        box("body", (18, 22, 16), (2, 0, 9), "plaster"),
+        box("skirt", (18.4, 22.4, 3), (2, 0, 2.5), "red"),
         box("counter", (5, 22, 1.5), (-8.5, 0, 9.75), "timber_dark"),
         box("window", (0.6, 16, 5), (-7.2, 0, 13.0), "hatch"),
     ]

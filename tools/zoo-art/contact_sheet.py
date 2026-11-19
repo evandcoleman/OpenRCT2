@@ -39,9 +39,14 @@ def line(canvas, p0, p1, colour):
         put(canvas, int(round(x0 + (x1 - x0) * t)), int(round(y0 + (y1 - y0) * t)), colour)
 
 
-def draw_tile(obj_dir, entry, anchor_world, tiles, wall_anchor_tile=None):
+# A stall is painted from its tile's top corner (Shop.cpp, offset 0, 0), so its sprite hangs below the anchor by the
+# whole tile and rises above it by the building: the anchor sits higher in the cell (M20).
+STALL_ANCHOR_IN_TILE = (TILE_W // 2, 43)
+
+
+def draw_tile(obj_dir, entry, anchor_world, tiles, wall_anchor_tile=None, anchor_in_tile=ANCHOR_IN_TILE):
     canvas = new_canvas(TILE_W, TILE_H, BG)
-    ax, ay = ANCHOR_IN_TILE
+    ax, ay = anchor_in_tile
     corners = zc.footprint_corners_px((ax, ay), tuple(anchor_world), tuple(tiles))
     for a, b in zip(corners, corners[1:] + corners[:1]):
         line(canvas, a, b, DIAMOND)
@@ -76,9 +81,11 @@ def blit(dst, src, ox, oy):
 
 def asset_blocks(obj_dir, manifest):
     obj = json.load(open(os.path.join(obj_dir, "object.json")))
-    imgs = zc.ordered_manifest_images(manifest)
+    imgs = zc.stall_packaged_images(manifest) if manifest["kind"] == "stall" else zc.ordered_manifest_images(manifest)
     blocks = {}
     for entry, img in zip(obj["images"], imgs):
+        if img.get("preview"):  # the new-ride close-up is not drawn in the world
+            continue
         blocks.setdefault(img["anim"], {}).setdefault(img["dir"], {})[img["frame"]] = (entry, img)
     return blocks
 
@@ -118,7 +125,9 @@ def main():
         for (asset, manifest, _blocks, obj_dir), rows in zip(sections, layouts):
             for row in rows:
                 for i, (entry, img) in enumerate(row):
-                    tile = draw_tile(obj_dir, entry, img["anchorWorld"], manifest["footprintTiles"])
+                    anchor = STALL_ANCHOR_IN_TILE if manifest["kind"] == "stall" else ANCHOR_IN_TILE
+                    tile = draw_tile(obj_dir, entry, img["anchorWorld"], manifest["footprintTiles"],
+                                     anchor_in_tile=anchor)
                     blit(sheet, zoom(tile, ZOOM), i * tw, y)
                 y += th
             y += gap

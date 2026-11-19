@@ -149,8 +149,10 @@ def sprite_checks(manifest_dir, manifest, img, tag):
     if manifest["kind"] in ("animal", "peep", "scenery", "stall"):
         for cwx, cwy in geo["contactsWorld"]:
             cpx, cpy = ax + zc.project(cwx, cwy, 0.0)[0], ay + zc.project(cwx, cwy, 0.0)[1]
-            # contact verts lie inside the footprint tile (world, centred on the tile)
-            check(abs(cwx) <= half_w + 0.01 and abs(cwy) <= half_h + 0.01, f"{tag}: contact ({cwx:.1f},{cwy:.1f}) outside footprint")
+            # contact verts lie inside the footprint tile (contacts are anchor-relative; the footprint is centred on
+            # the tile, so add the anchor back)
+            tx, ty = cwx + img["anchorWorld"][0], cwy + img["anchorWorld"][1]
+            check(abs(tx) <= half_w + 0.01 and abs(ty) <= half_h + 0.01, f"{tag}: contact ({tx:.1f},{ty:.1f}) outside footprint")
             # ... and the sprite has opaque pixels where those contacts project (within 1 px)
             hit = any(0 <= int(cpx) + dx < w and 0 <= int(cpy) + dy < h and
                       rows[int(cpy) + dy][(int(cpx) + dx) * 4 + 3] >= zc.ALPHA_OPAQUE_MIN
@@ -190,8 +192,9 @@ def scenery_checks(manifest, img, geo, tag):
     cs = geo["contactsWorld"]
     check(bool(cs), f"{tag}: no ground-contact vertices")
     if cs:
-        cx = (min(c[0] for c in cs) + max(c[0] for c in cs)) / 2.0
-        cy = (min(c[1] for c in cs) + max(c[1] for c in cs)) / 2.0
+        # anchor-relative contacts, back on the tile centre
+        cx = (min(c[0] for c in cs) + max(c[0] for c in cs)) / 2.0 + img["anchorWorld"][0]
+        cy = (min(c[1] for c in cs) + max(c[1] for c in cs)) / 2.0 + img["anchorWorld"][1]
         check(near(cx, 0.0) and near(cy, 0.0), f"{tag}: ground contacts centred at ({cx:.2f},{cy:.2f}), not the tile centre")
 
 

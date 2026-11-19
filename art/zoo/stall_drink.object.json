@@ -1,0 +1,40 @@
+{
+  "id": "zoo.ride.drink_stall",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "drink_stall",
+    "category": "stall",
+    "clearance": 40,
+    "sells": "drink",
+    "disablePainting": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "black",
+          "black",
+          "black"
+        ]
+      ]
+    ]
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Drink Stall"
+    },
+    "description": {
+      "en-GB": "A round kiosk selling cold drinks, topped by a giant cup."
+    },
+    "capacity": {
+      "en-GB": ""
+    }
+  }
+}

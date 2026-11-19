@@ -30,14 +30,19 @@ STALL_IDS = {
 }
 RED_RAMPS = (4, 13)
 
-# Thresholds (calibration in the M20 report and D-3010).
-GLYPH_MIN_PX = 12
-FIELD_MIN_PX = 20
-CONTRAST_MIN = 60.0
-GLYPH_MIN_PX_ZOOM1 = 2
-HUE_GAP_MIN = 20.0
+# Thresholds (D-3010), calibrated on the first committed art (2026-11-19), every view of every stall at zoom 0:
+#   glyph px min 39 (info kiosk, dir 2), field px min 83 (drink cup), contrast min 58.1 (first aid's cream cross on
+#   green), zoom-1 glyph min 9 (info kiosk); hue gap min 20.9 (food orange vs gift red), ramp distance min 0.28 (food
+#   vs gift, dir 0), IoU max 0.854 (first aid vs gift); toilets vs first aid IoU 0.838, food vs drink 0.61..0.64.
+# Each threshold sits below (above, for IoU) the measured value with room for a small repaint, and far from what the
+# synthetic bad art scores (identical silhouettes IoU 1.0, one colour ramp distance 0, a two-red hue gap under 3).
+GLYPH_MIN_PX = 24
+FIELD_MIN_PX = 50
+CONTRAST_MIN = 50.0
+GLYPH_MIN_PX_ZOOM1 = 6
+HUE_GAP_MIN = 18.0
 RAMP_DISTANCE_MIN = 0.25
-IOU_MAX = 0.85
+IOU_MAX = 0.90
 
 
 def ramp_colour(ramp, shade=6):
