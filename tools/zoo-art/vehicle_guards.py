@@ -42,13 +42,20 @@ X_ORIGIN = -1024                   # bit 0 of a row mask is this screen column
 
 # ---- posing and rasterising the parts ------------------------------------------------------------------------------
 
-def pose_point(point, heading_deg, pitch_deg):
-    """A car-frame point (x forward, y left, z up) in anchor-relative world units: pitched nose up by `pitch_deg`
+def pose_points(points, heading_deg, pitch_deg):
+    """Car-frame points (x forward, y left, z up) in anchor-relative world units: pitched nose up by `pitch_deg`
     about the car's y axis, then turned to `heading_deg` (world atan2(y, x)) about z."""
-    x, y, z = point
     p, h = math.radians(pitch_deg), math.radians(heading_deg)
-    x, z = x * math.cos(p) - z * math.sin(p), x * math.sin(p) + z * math.cos(p)
-    return x * math.cos(h) - y * math.sin(h), x * math.sin(h) + y * math.cos(h), z
+    cp, sp, ch, sh = math.cos(p), math.sin(p), math.cos(h), math.sin(h)
+    out = []
+    for x, y, z in points:
+        x, z = x * cp - z * sp, x * sp + z * cp
+        out.append((x * ch - y * sh, x * sh + y * ch, z))
+    return out
+
+
+def pose_point(point, heading_deg, pitch_deg):
+    return pose_points([point], heading_deg, pitch_deg)[0]
 
 
 def _hull(points):
@@ -95,7 +102,7 @@ def raster(parts, heading_deg, pitch_deg):
     [x, x + 1) x [y, y + 1) and is set when its centre is inside a part's projected hull, as the renderer fills)."""
     rows = {}
     for _name, _colour, verts in parts:
-        _fill(_hull([zc.project(*pose_point(v, heading_deg, pitch_deg)) for v in verts]), rows)
+        _fill(_hull([zc.project(*v) for v in pose_points(verts, heading_deg, pitch_deg)]), rows)
     return rows
 
 
@@ -113,6 +120,41 @@ def columns(bits):
 def reversed_parts(parts):
     """The parts turned half a revolution about z: the front cab running backwards, as the rear cab (D-3209)."""
     return [(name, colour, tuple((-x, -y, z) for x, y, z in verts)) for name, colour, verts in parts]
+
+
+def depth(point):
+    """Nearness to the viewer of an anchor-relative world point: (1, 1, 1) projects to no screen offset
+    (zc.project), so it is the view axis, and the camera looks down it from +z."""
+    return point[0] + point[1] + point[2]
+
+
+def front_depth(verts, q):
+    """The nearest depth of the convex solid with posed vertices `verts` along the view ray through screen point `q`,
+    or None when the ray misses it: the upper envelope of the vertices lifted by depth, evaluated at q (the best
+    triangle of vertices whose projection contains q)."""
+    lifted = [(*zc.project(*v), depth(v)) for v in verts]
+    best = None
+    n = len(lifted)
+    for i in range(n):
+        ax, ay, ad = lifted[i]
+        for j in range(i + 1, n):
+            bx, by, bd = lifted[j]
+            for k in range(j + 1, n):
+                cx, cy, cd = lifted[k]
+                det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+                if abs(det) < 1e-9:
+                    continue
+                u = ((by - cy) * (q[0] - cx) + (cx - bx) * (q[1] - cy)) / det
+                v = ((cy - ay) * (q[0] - cx) + (ax - cx) * (q[1] - cy)) / det
+                if u < -1e-9 or v < -1e-9 or u + v > 1 + 1e-9:
+                    continue
+                d = u * ad + v * bd + (1 - u - v) * cd
+                best = d if best is None else max(best, d)
+    return best
+
+
+def posed(parts, heading_deg, pitch_deg):
+    return [(name, colour, pose_points(verts, heading_deg, pitch_deg)) for name, colour, verts in parts]
 
 
 # ---- the packaged images -------------------------------------------------------------------------------------------
@@ -161,21 +203,48 @@ def _lowest(rows):
 
 # ---- bogie contacts on the rail plane -------------------------------------------------------------------------------
 
+def visible_bottoms(parts, heading_deg, pitch_deg, bogie_rows=None):
+    """{column: row} of the posed bogies' lowest pixel in each column where nothing nearer the viewer covers it (a
+    car tipped toward the camera can hide its bogies under the coachwork). `bogie_rows`: the bogies' raster, when
+    the caller has it."""
+    if bogie_rows is None:
+        bogie_rows = raster([p for p in parts if p[1] == "bogie"], heading_deg, pitch_deg)
+    expected = _lowest(bogie_rows)
+    solids = [(colour, verts, raster([part], heading_deg, pitch_deg))
+              for part, (_n, colour, verts) in zip(parts, posed(parts, heading_deg, pitch_deg))]
+    out = {}
+    for x, y in expected.items():
+        q = (x + 0.5, y + 0.5)
+        covering = [(c, v) for c, v, rows in solids if (rows.get(y, 0) >> (x - X_ORIGIN)) & 1]
+        bogie = max((d for c, v in covering if c == "bogie" for d in (front_depth(v, q),) if d is not None),
+                    default=None)
+        other = max((d for c, v in covering if c != "bogie" for d in (front_depth(v, q),) if d is not None),
+                    default=None)
+        if bogie is not None and (other is None or bogie >= other - 1e-6):
+            out[x] = y
+    return out
+
+
 def contact_errors(pixels, parts, heading_deg, pitch_deg):
-    """(per-column row errors of the lowest bogie pixel, uncovered column count, posed column count, stray pixels)."""
-    bogies = [p for p in parts if p[1] == "bogie"]
-    expected = _lowest(raster(bogies, heading_deg, pitch_deg))
+    """(per-column row errors of the lowest bogie pixel, uncovered column count, visible column count, stray
+    pixels), over the columns where the posed bogies' bottom is in view."""
+    near = raster([p for p in parts if p[1] == "bogie"], heading_deg, pitch_deg)
+    expected = visible_bottoms(parts, heading_deg, pitch_deg, near)
     drawn = [(x, y) for (x, y), c in pixels.items() if ramp_of(c) == mcp.BOGIE_RAMP]
     measured = _lowest(_mask(drawn))
     errors = {x: measured[x] - expected[x] for x in expected if x in measured}
-    near = raster(bogies, heading_deg, pitch_deg)
     stray = [(x, y) for x, y in drawn
              if not any((near.get(y + dy, 0) >> (x + dx - X_ORIGIN)) & 1 for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
     return errors, len(expected) - len(errors), len(expected), stray
 
 
 def contact_problems(pixels, parts, heading_deg, pitch_deg, tag):
-    errors, uncovered, total, stray = contact_errors(pixels, parts, heading_deg, pitch_deg)
+    return contact_report(contact_errors(pixels, parts, heading_deg, pitch_deg), tag)
+
+
+def contact_report(result, tag):
+    """Problems from a contact_errors result."""
+    errors, uncovered, total, stray = result
     out = []
     worst = max(errors.items(), key=lambda e: abs(e[1]), default=None)
     if worst is not None and abs(worst[1]) > TOLERANCE_PX:
@@ -210,8 +279,16 @@ def measure_heading(pixels, parts, guess_deg, pitch_deg):
 
 
 def heading_problems(pixels, parts, heading_deg, pitch_deg, tag):
-    measured, mismatch = measure_heading(pixels, parts, heading_deg, pitch_deg)
-    off = (measured - heading_deg + 180.0) % 360.0 - 180.0
+    return heading_report(*measure_heading(pixels, parts, heading_deg, pitch_deg), heading_deg, tag)
+
+
+def heading_off(measured, heading_deg):
+    return (measured - heading_deg + 180.0) % 360.0 - 180.0
+
+
+def heading_report(measured, mismatch, heading_deg, tag):
+    """Problems from a measure_heading result for a slot posed at `heading_deg`."""
+    off = heading_off(measured, heading_deg)
     out = []
     if abs(off) > HEADING_TOLERANCE_DEG:
         out.append(f"{tag}: heading measures {off:+.2f} degrees off its yaw")
@@ -248,13 +325,13 @@ def check(directory=OBJECT_DIR, spec_path=SPEC, truth=TRUTH):
             slot = pose.slot
             tag = f"car {car} ({spec['cars'][car]['render']}{' reversed' if spec['cars'][car].get('reversed') else ''})" \
                   f" {slot.group} r{slot.rank} y{slot.yaw}"
-            errors, _uncovered, _total, _stray = contact_errors(pixels, parts, pose.heading_deg, pose.pitch_deg)
-            worst_contact = max([worst_contact] + [abs(e) for e in errors.values()])
+            contact = contact_errors(pixels, parts, pose.heading_deg, pose.pitch_deg)
+            worst_contact = max([worst_contact] + [abs(e) for e in contact[0].values()])
             measured, mismatch = measure_heading(pixels, parts, pose.heading_deg, pose.pitch_deg)
-            worst_heading = max(worst_heading, abs((measured - pose.heading_deg + 180.0) % 360.0 - 180.0))
+            worst_heading = max(worst_heading, abs(heading_off(measured, pose.heading_deg)))
             worst_mismatch = max(worst_mismatch, mismatch)
-            out += contact_problems(pixels, parts, pose.heading_deg, pose.pitch_deg, tag)
-            out += heading_problems(pixels, parts, pose.heading_deg, pose.pitch_deg, tag)
+            out += contact_report(contact, tag)
+            out += heading_report(measured, mismatch, pose.heading_deg, tag)
     return out, worst_contact, worst_heading, worst_mismatch
 
 

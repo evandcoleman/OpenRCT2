@@ -132,6 +132,15 @@ class RearCab(Poses, unittest.TestCase):
         self.assertTrue(self.rear_problems(turn_only))
 
 
+class Spec(unittest.TestCase):
+    def test_the_sprite_spec_quantises_to_the_parts_ramps_and_lists_mono1s_cars(self):
+        with open(vg.SPEC) as fh:
+            spec = json.load(fh)
+        self.assertEqual(tuple(spec["rampAllowlist"]), mcp.RAMP_ALLOWLIST)
+        # rct2.ride.mono1's order: the default (middle) car, then the head car (index 1) and the tail car (index 2)
+        self.assertEqual(spec["cars"], [{"render": "middle"}, {"render": "front"}, {"render": "front", "reversed": True}])
+
+
 @unittest.skipUnless(os.path.exists(os.path.join(vg.OBJECT_DIR, "object.json")), "zoo.ride.monorail not packaged")
 class CommittedMonorail(unittest.TestCase):
     def test_the_committed_monorail_passes(self):
