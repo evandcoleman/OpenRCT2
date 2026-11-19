@@ -287,6 +287,40 @@ namespace OpenRCT2::Zoo
         }
 
         /**
+         * `properties.encounter` (M23, D-3304). Optional: a species without it has no paid encounters. A `kind` that is
+         * missing or not "feed" or "meet" drops the block with a warning; the price and the daily allowance fall back
+         * to the defaults or are clamped, like the care block. The allowance is at least 1.
+         */
+        std::optional<EncounterSpec> ReadEncounter(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto* member = FindMember(properties, "encounter");
+            if (member == nullptr)
+                return std::nullopt;
+            if (!member->is_object())
+            {
+                LogSectionWarning(context, "encounter", "'encounter' is not an object; the species has no encounters.");
+                return std::nullopt;
+            }
+            const auto* kindMember = FindMember(*member, "kind");
+            const auto kind = kindMember != nullptr && kindMember->is_string()
+                ? EncounterKindFromName(kindMember->get<std::string>())
+                : std::nullopt;
+            if (!kind.has_value())
+            {
+                LogSectionWarning(context, "encounter", "'kind' must be \"feed\" or \"meet\"; the species has no encounters.");
+                return std::nullopt;
+            }
+            const EncounterSpec defaults;
+            EncounterSpec spec;
+            spec.kind = *kind;
+            spec.price = static_cast<money64>(
+                ReadClampedInteger(context, *member, "price", 0, kMaxEncounterPrice, defaults.price, "encounter"));
+            spec.dailyPerAnimal = static_cast<uint8_t>(ReadClampedInteger(
+                context, *member, "dailyPerAnimal", 1, kMaxEncounterDailyPerAnimal, defaults.dailyPerAnimal, "encounter"));
+            return spec;
+        }
+
+        /**
          * `properties.habitat` (M5). Optional, unlike the M4 needs: species written before M5 load with
          * the defaults, and bad values are clamped or dropped with a warning instead of rejecting the object.
          * Sim state stays integral: foliageDensity (0-1) is stored as a whole percentage.
@@ -536,6 +570,7 @@ namespace OpenRCT2::Zoo
         _species.habitat = ReadHabitat(context, properties);
         _species.lifecycle = ReadLifecycle(context, properties);
         _species.care = ReadCare(context, properties);
+        _species.encounter = ReadEncounter(context, properties);
         if (const auto* dung = FindMember(properties, "dungImage"); dung != nullptr)
         {
             if (dung->is_number_unsigned() && dung->get<uint64_t>() <= kMaxDungImage)

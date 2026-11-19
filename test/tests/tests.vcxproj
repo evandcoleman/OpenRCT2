@@ -143,6 +143,7 @@
     <ClCompile Include="zoo\BaseGraphicsTests.cpp" />
     <ClCompile Include="zoo\BreedingTests.cpp" />
     <ClCompile Include="zoo\CareRulesTests.cpp" />
+    <ClCompile Include="zoo\ZooEncounterSpecTests.cpp" />
     <ClCompile Include="zoo\CoreSeamTests.cpp" />
     <ClCompile Include="zoo\DonationTests.cpp" />
     <ClCompile Include="zoo\DungTests.cpp" />

@@ -13,6 +13,7 @@
 #include "../../object/Object.h"
 #include "../care/Care.h"
 #include "../enclosure/ExhibitKind.h"
+#include "../encounter/EncounterSpec.h"
 #include "../lifecycle/Lifecycle.h"
 
 #include <algorithm>
@@ -153,6 +154,8 @@ namespace OpenRCT2::Zoo
         std::optional<LifecycleParams> lifecycle;
         // `properties.care` (M11, D-2103); none: the species never falls ill or gets hurt.
         std::optional<CareParams> care;
+        // `properties.encounter` (M23, D-3304); none: the species has no paid encounters.
+        std::optional<EncounterSpec> encounter;
     };
 
     using AnimalAnimationSet = std::array<AnimalAnimationFrames, static_cast<size_t>(AnimalAnimation::count)>;

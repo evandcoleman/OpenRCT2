@@ -61,6 +61,11 @@
       "illnessHealthLoss": 3,
       "injuryHealthCap": 128
     },
+    "encounter": {
+      "kind": "feed",
+      "price": 30,
+      "dailyPerAnimal": 4
+    },
     "animations": {
       "walk": {
         "offset": 0,
