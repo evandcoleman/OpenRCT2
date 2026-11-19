@@ -15,6 +15,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import vehicle_kind  # noqa: E402
 import zoo_common as zc  # noqa: E402
 import zoo_palette as zp  # noqa: E402
 
@@ -446,6 +447,7 @@ def verify_package(object_dir, render_dir, manifest):
     obj = json.load(open(os.path.join(object_dir, "object.json")))
     imgs = (zc.stall_packaged_images(manifest) if manifest["kind"] == "stall"
             else zc.flatride_packaged_images(manifest) if manifest["kind"] == "flatride"
+            else vehicle_kind.packaged_images(manifest) if manifest["kind"] == "vehicle"
             else zc.ordered_manifest_images(manifest))
     # Images from properties.dungImage on are drawn by make_dung.py, not rendered: not checked here.
     rendered = [e for e in obj["images"][: obj.get("properties", {}).get("dungImage", len(obj["images"]))]
@@ -507,7 +509,7 @@ def verify_manifest(path, object_dir=None):
             track.setdefault((img["anim"], img["dir"]), {})[img["frame"]] = c
     # (c) per-animation centroid stability per direction; a juvenile animation has its adult one's limit
     for (anim, d), frames in track.items():
-        if manifest["kind"] == "wall":
+        if manifest["kind"] in ("wall", "vehicle"):  # a vehicle's slots are poses, not an animation
             continue
         order = sorted(frames)
         base = anim[len(JUVENILE_PREFIX):] if anim.startswith(JUVENILE_PREFIX) else anim

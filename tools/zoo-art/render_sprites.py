@@ -20,6 +20,7 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import vehicle_kind as vk  # noqa: E402
 import zoo_common as zc  # noqa: E402
 
 Z_SCALE = math.sqrt(2.0 / 3.0)
@@ -402,6 +403,48 @@ def render_flatride(spec, spec_path, module, objs, root, authored_scale, model_s
     aim_camera(cam, anchor_aim(aw))
 
 
+def render_vehicle(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, aw, anchor_px, out, manifest):
+    """A vehicle (M22b): every car the spec names with `render` (not the reversed rear cab, which reuses the front's
+    frames, D-3209) at each of the 104 slots (vehicle_kind.car_slots). The truth's `paths` give the poses: the heading
+    of each yaw (vehicle_kind.measure_yaw_frame) and the measured pitch of each slope group (measure_pitch_deg). The
+    model poses itself: `module.pose_vehicle(objs, car, heading_deg, pitch_deg)` points the car along `heading_deg`
+    (world atan2(y, x), game axes) and tilts it nose up by `pitch_deg` (negative is nose down) about its reference
+    point, the anchor (the car's engine path point, z included), and sits its wheels `zc.RAIL_TOP_BELOW_PATH` under it."""
+    with open(spec["truth"], encoding="utf-8") as handle:
+        paths = json.load(handle)["paths"]
+    poses = vk.render_poses(paths, *vk.measure_yaw_frame(paths))
+    manifest["cars"] = spec["cars"]
+    manifest["pitchDeg"] = {group: vk.measure_pitch_deg(paths, pitch) for group, pitch in vk.GROUP_PITCH.items()
+                            if pitch != vk.PITCH_FLAT}
+    masked = has_remap_materials()
+    renders = [c["render"] for c in spec["cars"] if not c.get("reversed")]
+    for car in dict.fromkeys(renders):
+        for index, pose in enumerate(poses):
+            slot = pose.slot
+            module.pose_vehicle(objs, car, pose.heading_deg, pose.pitch_deg)
+            fname = f"{car}_{slot.group}_r{slot.rank}_y{slot.yaw:02d}.png"
+            extra = render_image(out, fname, masked)
+            manifest["images"].append({"file": fname, "anim": car, "group": slot.group, "rank": slot.rank,
+                                       "yaw": slot.yaw, "frame": index, "dir": 0, "anchorWorld": list(aw),
+                                       "marker": 0, "geometry": geometry_stats(aw, anchor_px), **extra})
+    preview = spec.get("preview", {})
+    scale = parse_model_scale(preview.get("modelScale", 1.0), spec_path)
+    root.scale = tuple(c * k * p for c, k, p in zip(authored_scale, model_scale, scale))
+    aim_camera(cam, (0.0, 0.0, preview.get("aimZ", 16.0) * Z_SCALE / 32.0))
+    module.pose_vehicle(objs, renders[0], preview_heading(preview, poses), 0.0)
+    render_to(os.path.join(out, "preview_f00_d1.png"))
+    manifest["images"].append({"file": "preview_f00_d1.png", "anim": "preview", "frame": 0, "dir": 1, "preview": True,
+                               "previewScale": list(scale)})
+    root.scale = tuple(c * k for c, k in zip(authored_scale, model_scale))
+    aim_camera(cam, anchor_aim(aw))
+
+
+def preview_heading(preview, poses):
+    """The heading the new-ride preview shows the car at: the spec's `yaw` (an engine yaw, default 4), as posed."""
+    yaw = preview.get("yaw", 4)
+    return next(p.heading_deg for p in poses if p.slot.group == "slopeFlat" and p.slot.yaw == yaw)
+
+
 def run_asset(spec_path, out):
     spec = json.load(open(spec_path))
     name = spec["asset"]
@@ -423,7 +466,7 @@ def run_asset(spec_path, out):
     sc = setup_scene(size, flat=False, exposure=float(exposure))
     # Stalls (M20) render without Blender's 8-bit output dither: on a large flat face whose colour falls between two
     # palette entries the dither noise speckles the face after quantising. Older assets keep their renders.
-    if spec["kind"] in ("stall", "flatride"):
+    if spec["kind"] in ("stall", "flatride", "vehicle"):
         sc.render.dither_intensity = 0.0
     cam = make_camera(size)
     zs, yaw = build_rig(root)
@@ -476,6 +519,11 @@ def run_asset(spec_path, out):
         aim_camera(cam, anchor_aim(aw))
         render_flatride(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, aw, anchor_px, out,
                         manifest)
+    elif spec["kind"] == "vehicle":
+        aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
+        aim_camera(cam, anchor_aim(aw))
+        render_vehicle(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, aw, anchor_px, out,
+                       manifest)
     else:
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
         aim_camera(cam, anchor_aim(aw))

@@ -19,6 +19,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vehicle_kind as vk  # noqa: E402
 import zoo_common as zc  # noqa: E402
 import zoo_palette as zp  # noqa: E402
 
@@ -134,6 +135,46 @@ def package_flatride(manifest, render_dir, img_dir):
     return entries
 
 
+def package_vehicle(manifest, render_dir, img_dir):
+    """A vehicle's image entries in the order RideObject.cpp allocates them (vehicle_kind.packaged_images): three
+    previews, then each car's 104 images. A rear cab's entries point at the front cab's PNGs (D-3209)."""
+    anchor, ramps = tuple(manifest["anchorPx"]), ramp_allowlist(manifest)
+    try:
+        images = vk.packaged_images(manifest)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    entries, written = [], {}
+    for img in images:
+        if img["file"] not in written:
+            source = os.path.join(render_dir, img["file"])
+            if img["anim"] == "preview":
+                name = f"{manifest['asset']}_preview.png"
+                size = zc.STALL_PREVIEW_SIZE
+                zc.write_png(os.path.join(img_dir, name), size, size, place_preview(source, size, ramps))
+                written[img["file"]] = {"path": f"images/{name}", "x": 0, "y": 0, "format": "raw"}
+            else:
+                mask = os.path.join(render_dir, img["mask"]) if "mask" in img else None
+                (w, h, rows), (x, y) = crop(source, anchor, mask, ramps)
+                name = f"{manifest['asset']}_{img['anim']}_{img['group']}_r{img['rank']}_y{img['yaw']:02d}.png"
+                zc.write_png(os.path.join(img_dir, name), w, h, rows)
+                written[img["file"]] = {"path": f"images/{name}", "x": x, "y": y}
+        entries.append(dict(written[img["file"]]))
+    return entries
+
+
+def apply_sprite_groups(props, car_count, asset):
+    """Give each of the template's cars the new-style `spriteGroups` and drop the legacy `frames` (RideObject.cpp:
+    927-941 reads `spriteGroups` only when `frames` is absent). `cars` may be one object or a list of `car_count`."""
+    cars = props.get("cars")
+    listed = isinstance(cars, list)
+    if cars is None or (listed and len(cars) != car_count) or (not listed and car_count != 1):
+        raise SystemExit(f"{asset}: the template has {len(cars) if listed else 'no' if cars is None else 1} car "
+                         f"entries but the render has {car_count} cars")
+    for car in (cars if listed else [cars]):
+        car.pop("frames", None)
+        car["spriteGroups"] = dict(vk.SPRITE_GROUPS)
+
+
 def ordered_images(manifest):
     """Group images by animation preserving manifest order: {anim: {frame: {dir: img}}}."""
     anims = {}
@@ -191,6 +232,8 @@ def main():
         entries, anims = package_stall(manifest, args.render_dir, img_dir), {}
     elif manifest["kind"] == "flatride":
         entries, anims = package_flatride(manifest, args.render_dir, img_dir), {}
+    elif manifest["kind"] == "vehicle":
+        entries, anims = package_vehicle(manifest, args.render_dir, img_dir), {}
     for anim, frames in anims.items():
         offsets[anim] = {"offset": len(entries), "frames": len(frames)}
         for frame in sorted(frames):
@@ -212,6 +255,8 @@ def main():
         props.pop("juvenileAnimations", None)
         if juvenile is not None:
             props["juvenileAnimations"] = juvenile
+    elif kind == "vehicle":
+        apply_sprite_groups(props, len(manifest["cars"]), manifest["asset"])
     elif kind == "peep":
         group = obj["animationGroups"][0]["animations"]
         for anim, info in offsets.items():

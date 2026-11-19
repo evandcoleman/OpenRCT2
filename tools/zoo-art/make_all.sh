@@ -51,16 +51,19 @@ for asset in $ASSETS; do
   # zoom-1 and zoom-2 sprites from the zoom-0 renders (D-2004); a no-op for assets without `zoomSprites`
   python3 -I tools/zoo-art/zoom_sprites.py render "$BUILD/$asset/" --spec "$ART/$asset.sprite.json"
   python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object "$ART/$asset.object.json" --out "$OBJECTS/$id/"
-  case "$id" in
-    zoo.animal.*)
+  # the pipeline kind (animal, peep, flatride, vehicle, ...) from the spec; a flat ride or a vehicle (M22) has its own
+  # image table and no sign truth
+  kind=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["kind"])' "$ART/$asset.sprite.json")
+  case "$kind:$id" in
+    *:zoo.animal.*)
       # ground truth for the in-engine anchor test (test/tests/zoo/ZooSpriteAnchorTests.cpp)
       python3 -I tools/zoo-art/export_sprite_truth.py "$BUILD/$asset/manifest.json" --out "$TRUTH/$id.json"
       # the dung pile is drawn, not rendered: appended after the rendered frames (D-1408)
       python3 -I tools/zoo-art/make_dung.py "$OBJECTS/$id/"
       # fliers get a ground-shadow mask after the dung pile (M21c, D-3127); a no-op for every other species
       python3 -I tools/zoo-art/make_shadow.py "$OBJECTS/$id/" ;;
-    zoo.ride.carousel) ;;  # a flat ride (M22a): no sign truth, its guards read the packaged object
-    zoo.ride.*)
+    flatride:*|vehicle:*) ;;  # M22a carousel, M22b monorail cars: the guards read the packaged object
+    *:zoo.ride.*)
       # where each view's sign glyph and field land, for the readability guard (test_stall_guards.py, M20)
       python3 -I tools/zoo-art/stall_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json" ;;
   esac
