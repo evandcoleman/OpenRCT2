@@ -71,6 +71,21 @@ namespace
         }
         return 8;
     }
+    // How far the car hangs below the element base, measured from the headless run: the test's own constants, so a
+    // change to the production `HangingDropZ` table fails here instead of moving the expectation with it (D-2906).
+    int32_t MeasuredHangingDrop(RideThroughRide ride)
+    {
+        switch (ride)
+        {
+            case RideThroughRide::suspendedMonorail:
+                return 10;
+            case RideThroughRide::chairlift:
+                return 3;
+            case RideThroughRide::monorail:
+                break;
+        }
+        return 0;
+    }
     // Side B climbs toward -y: the train meets the pen past the ramp on y 25 and leaves it at y 18.
     constexpr TileCoordsXY kPenEntry{ 12, kRideThroughPenTo.y + 1 };
     constexpr TileCoordsXY kPenExit{ 12, kRideThroughPenFrom.y - 1 };
@@ -81,6 +96,53 @@ namespace
         uint16_t car{};
         CoordsXYZ position;
         uint8_t riders{};
+    };
+    // Each loaded rider's happiness peak over the pen against the approach tile, for the first pass of a loaded train.
+    // A slow car decays between the view and the exit, so entry-to-exit would measure the ride, not the view.
+    struct RiderGainProbe
+    {
+        std::map<EntityId, int32_t> baseline;
+        std::map<EntityId, int32_t> peak;
+        bool entered = false;
+        bool left = false;
+
+        void observe(GameState_t& gameState)
+        {
+            if (left)
+                return; // the first pass only
+            for (const auto* vehicle : EntityList<Vehicle>())
+            {
+                if (vehicle->num_peeps == 0)
+                    continue;
+                const TileCoordsXY tile{ CoordsXY{ vehicle->x, vehicle->y } };
+                if (tile.x != kPenEntry.x)
+                    continue;
+                const bool approaching = tile.y == kPenEntry.y + 1;
+                const bool over = tile.y <= kPenEntry.y && tile.y >= kPenExit.y;
+                if (over)
+                    entered = true;
+                if (entered && tile == kPenExit)
+                    left = true;
+                for (uint8_t seat = 0; seat < vehicle->num_peeps; seat++)
+                {
+                    const auto* guest = gameState.entities.getEntity<Guest>(vehicle->peep[seat]);
+                    if (guest == nullptr)
+                        continue;
+                    if (approaching && !baseline.contains(guest->id))
+                        baseline[guest->id] = guest->happinessTarget;
+                    if (over && baseline.contains(guest->id))
+                        peak[guest->id] = std::max<int32_t>(peak.contains(guest->id) ? peak[guest->id] : 0, guest->happinessTarget);
+                }
+            }
+        }
+
+        int32_t gain() const
+        {
+            int32_t total = 0;
+            for (const auto& [id, top] : peak)
+                total += top - baseline.at(id);
+            return total;
+        }
     };
 } // namespace
 
@@ -107,11 +169,16 @@ protected:
     void checkRideOverZebras(RideThroughRide ride, const std::string& label);
 
     // Ticks until the ride is rated, feeding the animals; returns its excitement.
-    int32_t ratedExcitement(const ScriptedParkResult& result)
+    // `probe`, when given, watches the riders over the same ticks: a train can pass the pen while the ride is rated.
+    int32_t ratedExcitement(const ScriptedParkResult& result, RiderGainProbe* probe = nullptr)
     {
         auto* ride = GetRide(result.rides.front());
         for (uint32_t t = 0; t < kRateTicks && (ride->ratings.isNull() || !ride->flags.has(RideFlag::tested)); t++)
+        {
             tick(1);
+            if (probe != nullptr)
+                probe->observe(gameState());
+        }
         return ride->ratings.isNull() ? -1 : ride->ratings.excitement;
     }
 
@@ -145,7 +212,15 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
     if (context->GetObjectRepository().FindObject(RideObjectOf(ride)) == nullptr)
         GTEST_SKIP() << RideObjectOf(ride) << " is not installed in build/data/object";
     // 3. The grass twin first, then the exhibit.
-    const auto grassExcitement = ratedExcitement(build(RideThroughPen::grassUnderTrack, ride));
+    const auto grass = build(RideThroughPen::grassUnderTrack, ride);
+    // With nothing to look at, a loaded train crossing the same tiles must add no happiness (the view is the gain).
+    RiderGainProbe grassProbe;
+    const auto grassExcitement = ratedExcitement(grass, &grassProbe);
+    for (uint32_t t = 0; t < (ride == RideThroughRide::chairlift ? kRateTicks : kTicks) && !grassProbe.left; t++)
+    {
+        tick(1);
+        grassProbe.observe(gameState());
+    }
     const auto result = build(RideThroughPen::zebrasUnderTrack, ride);
     tick(1);
     const auto& pens = GetZooState(gameState()).enclosures;
@@ -175,12 +250,8 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
     std::map<EntityId, AnimalMotionTrace> zebras;
     std::vector<TrainSample> train;
     std::vector<std::string> penBreaks;
-    std::map<EntityId, int32_t> baseline;
-    std::map<EntityId, int32_t> peak;
-    int32_t gainOverPen = 0;
+    RiderGainProbe probe;
     int32_t lowestUnderside = std::numeric_limits<int32_t>::max();
-    bool entered = false;
-    bool left = false;
     uint32_t maxGaitStep = 1;
     for (auto* animal : EntityList<Animal>())
     {
@@ -205,9 +276,9 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
             if (!animal->isHoused())
                 penBreaks.push_back("tick " + std::to_string(t) + ": animal " + std::to_string(animal->id.ToUnderlying()) + " loose");
         }
-        // 4. The first loaded pass over the pen: each rider's happiness peak over the pen against the approach.
+        // 4. The first loaded pass over the pen.
+        probe.observe(gameState());
         uint16_t car = 0;
-        const bool passDone = left; // the first pass only
         for (const auto* vehicle : EntityList<Vehicle>())
         {
             train.push_back({ t, car++, vehicle->getLocation(), vehicle->num_peeps });
@@ -215,36 +286,11 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
             const TileCoordsXY here{ CoordsXY{ vehicle->x, vehicle->y } };
             if (here.x >= kRideThroughPenFrom.x && here.x <= kRideThroughPenTo.x && here.y >= kRideThroughPenFrom.y
                 && here.y <= kRideThroughPenTo.y)
-                lowestUnderside = std::min(
-                    lowestUnderside, vehicle->z - OriginAboveBase(ride) - HangingDropZ(GetRide(result.rides.front())->type));
-            if (passDone || vehicle->num_peeps == 0)
-                continue;
-            const TileCoordsXY tile{ CoordsXY{ vehicle->x, vehicle->y } };
-            if (tile.x != kPenEntry.x)
-                continue;
-            // The approach tile is the baseline; the peak over the pass is what the view added. A slow car decays
-            // between the view and the exit, so entry-to-exit would measure the ride, not the view.
-            const bool approaching = tile.y == kPenEntry.y + 1;
-            const bool over = tile.y <= kPenEntry.y && tile.y >= kPenExit.y;
-            if (over)
-                entered = true;
-            if (entered && tile == kPenExit)
-                left = true;
-            for (uint8_t seat = 0; seat < vehicle->num_peeps; seat++)
-            {
-                const auto* guest = gameState().entities.getEntity<Guest>(vehicle->peep[seat]);
-                if (guest == nullptr)
-                    continue;
-                if (approaching && !baseline.contains(guest->id))
-                    baseline[guest->id] = guest->happinessTarget;
-                if (over && baseline.contains(guest->id))
-                    peak[guest->id] = std::max<int32_t>(peak.contains(guest->id) ? peak[guest->id] : 0, guest->happinessTarget);
-            }
+                lowestUnderside = std::min(lowestUnderside, vehicle->z - OriginAboveBase(ride) - MeasuredHangingDrop(ride));
         }
     }
 
-    for (const auto& [id, top] : peak)
-        gainOverPen += top - baseline[id];
+    const int32_t gainOverPen = probe.gain();
     const auto excitement = GetRide(result.rides.front())->ratings.excitement;
     RecordProperty("excitementGrass", grassExcitement);
     RecordProperty("excitementZebras", excitement);
@@ -269,7 +315,9 @@ void ZooRideThrough::checkRideOverZebras(RideThroughRide ride, const std::string
     EXPECT_EQ(trackViolations, "") << "2. zebras on track tiles";
     ASSERT_GT(grassExcitement, 0) << "the grass twin was rated";
     EXPECT_GT(excitement, grassExcitement) << "3. the view adds excitement";
-    ASSERT_TRUE(entered && left) << "4. a loaded train crossed the pen";
+    ASSERT_TRUE(grassProbe.entered && grassProbe.left) << "4. a loaded train crossed the grass twin";
+    EXPECT_EQ(grassProbe.gain(), 0) << "4. riders gain nothing over the grass twin";
+    ASSERT_TRUE(probe.entered && probe.left) << "4. a loaded train crossed the pen";
     EXPECT_GT(gainOverPen, 0) << "4. riders gained happiness over the pen";
     EXPECT_EQ(teleports, "") << "5. no zebra teleports";
 }
