@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../../ride/ted/TrackElemType.h"
 #include "../../world/Location.hpp"
 
 #include <cstdint>
@@ -35,6 +36,9 @@ namespace OpenRCT2::Zoo
     constexpr int32_t kPylonSpacing = 4;
 
     [[nodiscard]] bool IsFootingTile(const TrackElement& track, const TileCoordsXY& tile);
+
+    // The same, for block `sequence` of a `type` piece that is not built yet (a Query's view of it, M19 review).
+    [[nodiscard]] bool IsFootingTile(TrackElemType type, uint8_t sequence, const TileCoordsXY& tile);
 
     // Whether a support of `track` stands on `tile`: on a footing tile, and on every tile outside the pens in `pens`
     // (null: no pens), where upstream's supports all paint. The paint gate and the animals' map both read this.

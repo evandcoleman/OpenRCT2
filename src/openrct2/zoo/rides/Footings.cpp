@@ -22,9 +22,9 @@ namespace OpenRCT2::Zoo
     namespace
     {
         // A one-tile piece that neither turns, climbs nor banks: the only kind a run thins out.
-        bool IsStraightLevelPiece(const TrackElement& track)
+        bool IsStraightLevelPiece(TrackElemType type)
         {
-            const auto& ted = TrackMetadata::GetTrackElementDescriptor(track.getTrackType());
+            const auto& ted = TrackMetadata::GetTrackElementDescriptor(type);
             const auto& coordinates = ted.coordinates;
             const auto& definition = ted.definition;
             return coordinates.rotationBegin == coordinates.rotationEnd && coordinates.x == 0 && coordinates.y == 0
@@ -39,8 +39,12 @@ namespace OpenRCT2::Zoo
     // kPylonSpacing-th tile of that phase. Pathing and the support paint gate both use this, so a footing is a pylon.
     bool IsFootingTile(const TrackElement& track, const TileCoordsXY& tile)
     {
-        const auto& ted = TrackMetadata::GetTrackElementDescriptor(track.getTrackType());
-        const auto sequence = track.getSequenceIndex();
+        return IsFootingTile(track.getTrackType(), track.getSequenceIndex(), tile);
+    }
+
+    bool IsFootingTile(TrackElemType type, uint8_t sequence, const TileCoordsXY& tile)
+    {
+        const auto& ted = TrackMetadata::GetTrackElementDescriptor(type);
         if (sequence >= ted.sequenceData.numSequences)
             return false;
         const auto& descriptor = ted.sequenceData.sequences[sequence];
@@ -50,7 +54,7 @@ namespace OpenRCT2::Zoo
             return false;
         if (descriptor.metalSupports.alternates && !TrackPaintUtilShouldPaintSupports(tile.toCoordsXY()))
             return false;
-        if (!IsStraightLevelPiece(track))
+        if (!IsStraightLevelPiece(type))
             return true;
         const int32_t phase = (tile.x - tile.y) % kPylonSpacing;
         return phase == 0;

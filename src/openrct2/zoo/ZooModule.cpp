@@ -52,6 +52,8 @@
 #include "welfare/WelfareTargets.h"
 #include "../management/Research.h"
 #include "../ride/Ride.h"
+#include "../ride/RideData.h"
+#include "../world/Map.h"
 #include "rides/Footings.h"
 #include "rides/RideViewBonus.h"
 #include "rides/ZooRideSet.h"
@@ -380,6 +382,40 @@ namespace OpenRCT2::Zoo
         return evidence;
     }
 
+    namespace
+    {
+        // A piece overhead may not put a support on a trough; one low in a pen is refused outright, with a message that
+        // fits the ride (a flat ride cannot be raised).
+        StringId RefuseTrackPiece(const IEnclosureMapView& view, const PenEvidence& evidence, const Sim::BuildAttempt& attempt)
+        {
+            const auto lowRefusal = RefuseBuildInPen(
+                view, evidence, BuildKind::track, attempt.tile, attempt.z - HangingDropZ(attempt.rideType));
+            if (lowRefusal != kStringIdNone)
+                return GetRideTypeDescriptor(attempt.rideType).flags.has(RtdFlag::isFlatRide) ? STR_ZOO_FLAT_RIDE_IN_PEN
+                                                                                               : lowRefusal;
+            if (HasTroughAt(attempt.tile) && IsFootingTile(attempt.trackType, attempt.sequence, attempt.tile)
+                && IsInPen(view, evidence, attempt.tile))
+                return STR_ZOO_ON_FOOTING;
+            return kStringIdNone;
+        }
+
+        // The piece's path side removes the walls on `attempt.tile` that face it (WallRemoveIntersectingWalls). A pen's
+        // fence is one: refused when either side of the wall is in a pen.
+        StringId RefuseWallCut(const IEnclosureMapView& view, const PenEvidence& evidence, const Sim::BuildAttempt& attempt)
+        {
+            const auto walls = view.barriers(attempt.tile);
+            const bool cutsABarrier = std::any_of(walls.begin(), walls.end(), [&attempt](const BarrierWall& wall) {
+                return wall.edge == attempt.direction && wall.clearanceZ > attempt.z && wall.baseZ < attempt.topZ;
+            });
+            if (!cutsABarrier)
+                return kStringIdNone;
+            const TileCoordsXY across{ attempt.tile.x + CoordsDirectionDelta[attempt.direction].x / kCoordsXYStep,
+                                       attempt.tile.y + CoordsDirectionDelta[attempt.direction].y / kCoordsXYStep };
+            return IsInPen(view, evidence, attempt.tile) || IsInPen(view, evidence, across) ? STR_ZOO_STALL_OPENS_PEN
+                                                                                          : kStringIdNone;
+        }
+    } // namespace
+
     // Pure reads of the map and the loaded objects (D-2901): the server and every client refuse alike. The pens are
     // re-detected, not read from the registry, which can be stale in a Query (D-2902).
     StringId ZooModule::refusesBuild(const GameState_t& gameState, const Sim::BuildAttempt& attempt) const
@@ -391,7 +427,9 @@ namespace OpenRCT2::Zoo
         switch (attempt.kind)
         {
             case Sim::BuildAttemptKind::trackPiece:
-                return RefuseBuildInPen(view, evidence, BuildKind::track, attempt.tile, attempt.z - HangingDropZ(attempt.rideType));
+                return RefuseTrackPiece(view, evidence, attempt);
+            case Sim::BuildAttemptKind::pathSideWallCut:
+                return RefuseWallCut(view, evidence, attempt);
             case Sim::BuildAttemptKind::mazePiece:
                 return RefuseBuildInPen(view, evidence, BuildKind::maze, attempt.tile, attempt.z);
             case Sim::BuildAttemptKind::rideEntranceExit:
@@ -422,13 +460,28 @@ namespace OpenRCT2::Zoo
 
     void ZooModule::onPostLoad(GameState_t& gameState)
     {
+        const EnclosureMapView view;
+        // Read before RecomputeEnclosures drops a pen the saved registry still holds. A hanging ride built to the M18
+        // clearance now has its car inside the pen (D-2906); there is no migration, the log says which ride and pen.
+        if (IsZooPark(_speciesLookup))
+        {
+            for (const auto& found : FindHangingRidesInPens(gameState, view, PenEvidenceOf(gameState)))
+            {
+                const auto* ride = GetRide(found.ride);
+                LOG_WARNING(
+                    "Zoo: ride \"%s\" hangs into the pen at (%d, %d): its car is below the pen's clearance, so the pen "
+                    "is open",
+                    ride != nullptr ? ride->getName().c_str() : "?", found.tile.x, found.tile.y);
+            }
+        }
         RecomputeEnclosures(gameState, _speciesLookup);
         auto& zoo = GetZooState(gameState);
         SanitiseLifecycleOnLoad(gameState, _speciesLookup, zoo.lifecycleFromLegacyPark);
         zoo.lifecycleFromLegacyPark = false;
         ReleaseAbandonedCare(gameState);
         // A trough already on a footing is left where it is (D-2908): nothing on the map changes, the log says where.
-        for (const auto& tile : FindServiceObjectsOnFootings(gameState, EnclosureMapView{}, PenEvidenceOf(gameState)))
+        const auto evidence = PenEvidenceOf(gameState);
+        for (const auto& tile : FindServiceObjectsOnFootings(gameState, view, evidence))
             LOG_WARNING("Zoo: a trough stands on a ride support footing at (%d, %d)", tile.x, tile.y);
     }
 

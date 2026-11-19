@@ -16,6 +16,7 @@
 #include "../localisation/StringIdType.h"
 #include "../object/ObjectTypes.h"
 #include "../ride/RideTypes.h"
+#include "../ride/ted/TrackElemType.h"
 #include "../world/Location.hpp"
 
 #include <memory>
@@ -80,6 +81,7 @@ namespace OpenRCT2::Sim
         mazePiece,        // a maze piece
         rideEntranceExit, // a ride entrance or exit
         smallScenery,     // small scenery of object `entry`
+        pathSideWallCut,  // a piece's path side would remove the walls on `tile` that face `direction`, between z and topZ
     };
 
     struct BuildAttempt
@@ -89,6 +91,10 @@ namespace OpenRCT2::Sim
         int32_t z{};
         ride_type_t rideType{ kRideTypeNull };           // the ride being built, for the ride kinds
         ObjectEntryIndex entry{ kObjectEntryIndexNull }; // the scenery object, for smallScenery
+        TrackElemType trackType{};                        // the piece and the block of it on `tile`, for trackPiece
+        uint8_t sequence{};
+        Direction direction{};                            // the edge of `tile`, for pathSideWallCut
+        int32_t topZ{};                                   // the top of the piece, for pathSideWallCut
     };
 
     // Base for any per-game state a module keeps in GameState_t::modules.

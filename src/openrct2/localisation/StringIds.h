@@ -1926,6 +1926,8 @@ enum : StringId
     STR_ZOO_ENTRANCE_IN_PEN = 7697,
     STR_ZOO_MAZE_IN_PEN = 7698,
     STR_ZOO_ON_FOOTING = 7699,
+    STR_ZOO_STALL_OPENS_PEN = 7700,
+    STR_ZOO_FLAT_RIDE_IN_PEN = 7701,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

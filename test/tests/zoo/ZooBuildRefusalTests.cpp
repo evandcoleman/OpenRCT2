@@ -32,6 +32,8 @@
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/TrackDesign.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/WallElement.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
@@ -50,6 +52,7 @@ namespace
 {
     constexpr std::string_view kMonorail = "rct2.ride.mono1";
     constexpr std::string_view kSuspendedMonorail = "rct2.ride.smono";
+    constexpr std::string_view kBurgerBar = "rct2.ride.burgb";
     constexpr std::string_view kHedgeMaze = "rct2.ride.hmaze";
     constexpr std::string_view kFence = "zoo.wall.fence_steel"; // holds a zebra
     constexpr TileCoordsXY kZebra{ 12, 12 };
@@ -144,6 +147,61 @@ TEST_F(ZooBuildRefusal, HangingTrackIsMeasuredFromItsCar)
     EXPECT_TRUE(messageIs(low, STR_ZOO_TRACK_TOO_LOW_IN_PEN)) << describe(low);
     const auto high = queryTrack(ride, TrackElemType::flat, kInside, kGroundZ + 64);
     EXPECT_EQ(high.error, GameActions::Status::ok) << describe(high);
+}
+
+// M19 review P1: a stall's path side removes the walls on the tile it meets (WallRemoveIntersectingWalls, for every
+// flat-track piece that connects to a path), which would silently open a pen's fence. Every side and direction is
+// tried: whichever way a stall faces, no wall of the pen's ring may go, and some placement must be refused (else this
+// proves nothing).
+TEST_F(ZooBuildRefusal, AStallBesideAPenNeverCutsItsFence)
+{
+    if (context->GetObjectRepository().FindObject(kBurgerBar) == nullptr)
+        GTEST_SKIP() << "the burger bar object is not installed";
+    const auto ringWalls = [] {
+        size_t walls = 0;
+        for (int32_t y = kPenFrom.y - 1; y <= kPenTo.y + 1; y++)
+            for (int32_t x = kPenFrom.x - 1; x <= kPenTo.x + 1; x++)
+                for (const auto* wall : TileElementsView<WallElement>(TileCoordsXY{ x, y }))
+                    walls += wall->isGhost() ? 0 : 1;
+        return walls;
+    };
+    std::string cut;
+    size_t refused = 0;
+    const std::array<TileCoordsXY, 4> spots = { TileCoordsXY{ 10, kPenTo.y + 1 }, TileCoordsXY{ 10, kPenFrom.y - 1 },
+                                                TileCoordsXY{ kPenTo.x + 1, 10 }, TileCoordsXY{ kPenFrom.x - 1, 10 } };
+    for (const auto& spot : spots)
+    {
+        for (Direction direction = 0; direction < 4; direction++)
+        {
+            const auto ride = buildPark(kBurgerBar, true, true);
+            const auto before = ringWalls();
+            ASSERT_GT(before, 0u);
+            const GameActions::TrackPlaceAction place(
+                ride, TrackElemType::flatTrack1x1A, GetRide(ride)->type, { spot.toCoordsXY(), kGroundZ, direction }, 0, 0, 0, {},
+                false);
+            const auto result = GameActions::Execute(&place, gameState());
+            tick(1); // an executed action is queued and applied on the next tick
+            refused += result.error == GameActions::Status::ok ? 0 : 1;
+            if (ringWalls() != before)
+                cut += " (" + std::to_string(spot.x) + "," + std::to_string(spot.y) + ") dir " + std::to_string(direction) + ";";
+        }
+    }
+    EXPECT_EQ(cut, "") << "placements that removed a fence wall";
+    EXPECT_GT(refused, 0u) << "some placement faces the fence and is refused";
+}
+
+TEST_F(ZooBuildRefusal, AStallBesideADecorativeFenceStillBuildsAndOpensIt)
+{
+    if (context->GetObjectRepository().FindObject(kBurgerBar) == nullptr)
+        GTEST_SKIP() << "the burger bar object is not installed";
+    const auto ride = buildPark(kBurgerBar, true, true, false);
+    for (Direction direction = 0; direction < 4; direction++)
+    {
+        const GameActions::TrackPlaceAction place(
+            ride, TrackElemType::flatTrack1x1A, GetRide(ride)->type, { TileCoordsXY{ 10, 14 }.toCoordsXY(), kGroundZ, direction },
+            0, 0, 0, {}, false);
+        EXPECT_EQ(GameActions::Query(&place, gameState()).error, GameActions::Status::ok) << "dir " << int32_t{ direction };
+    }
 }
 
 TEST_F(ZooBuildRefusal, LowTrackElsewhereAPenIsAllowed)
@@ -356,6 +414,26 @@ TEST_F(ZooBuildRefusalFooting, ATroughOnAFootingIsRefused)
     buildExhibit(RideThroughPen::zebrasUnderTrack, true);
     const auto result = queryTrough(kFooting);
     EXPECT_TRUE(messageIs(result, STR_ZOO_ON_FOOTING)) << describe(result);
+}
+
+// M19 review P1: a trough already standing where overhead track would put a support is not walled in by the build.
+TEST_F(ZooBuildRefusalFooting, OverheadTrackWhoseFootingLandsOnATroughIsRefused)
+{
+    const auto ride = buildPark(kMonorail);
+    ASSERT_NE(context->GetObjectManager().LoadObject(kTrough), nullptr);
+    const TileCoordsXY footing{ 10, 10 };
+    const TileCoordsXY beside{ 11, 10 };
+    const auto troughIndex = context->GetObjectManager().GetLoadedObjectEntryIndex(kTrough);
+    const GameActions::SmallSceneryPlaceAction trough(
+        { footing.toCoordsXY(), MapGetSurfaceElementAt(footing)->getBaseZ(), 0 }, 0, troughIndex, Drawing::Colour::black,
+        Drawing::Colour::black, Drawing::Colour::black);
+    ASSERT_EQ(GameActions::Execute(&trough, gameState()).error, GameActions::Status::ok);
+    tick(1); // an executed action is queued and applied on the next tick
+
+    const auto refused = queryTrack(ride, TrackElemType::flat, footing, kGroundZ + 48);
+    EXPECT_NE(refused.error, GameActions::Status::ok) << "the support would land on the trough";
+    const auto allowed = queryTrack(ride, TrackElemType::flat, beside, kGroundZ + 48);
+    EXPECT_EQ(allowed.error, GameActions::Status::ok) << "a tile that carries no support is fine: " << describe(allowed);
 }
 
 TEST_F(ZooBuildRefusalFooting, ATroughBesideAFootingIsAllowed)

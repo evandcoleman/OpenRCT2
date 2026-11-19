@@ -38,6 +38,45 @@
 
 namespace OpenRCT2::GameActions
 {
+    namespace
+    {
+        // Calls `visit` with each neighbour tile a piece's path side opens onto and the edge of it that faces the piece:
+        // the tiles whose walls WallRemoveIntersectingWalls cuts.
+        template<typename Visit>
+        void ForEachPathSide(
+            const TrackMetadata::TrackElementDescriptor& ted, const CoordsXY& mapLoc, Direction pieceDirection, Visit&& visit)
+        {
+            if (!ted.sequenceData.sequences[0].flags.has(TrackMetadata::SequenceFlag::connectsToPath))
+                return;
+            uint32_t connectionSides = ted.sequenceData.sequences[0].getEntranceConnectionSides();
+            for (int32_t chosenDirection = Numerics::bitScanForward(connectionSides); chosenDirection != -1;
+                 chosenDirection = Numerics::bitScanForward(connectionSides))
+            {
+                connectionSides &= ~(1 << chosenDirection);
+                const int32_t direction = (pieceDirection + chosenDirection) & 3;
+                const CoordsXY neighbour{ mapLoc.x + CoordsDirectionDelta[direction].x, mapLoc.y + CoordsDirectionDelta[direction].y };
+                visit(neighbour, static_cast<Direction>(DirectionReverse(direction) & 3));
+            }
+        }
+
+        // The first refusal a sim module has for the walls the piece's path side would cut.
+        StringId RefusePathSideWallCuts(
+            GameState_t& gameState, const TrackMetadata::TrackElementDescriptor& ted, const CoordsXY& mapLoc,
+            Direction pieceDirection, int32_t baseZ, int32_t clearanceZ)
+        {
+            StringId refusal = kStringIdNone;
+            ForEachPathSide(ted, mapLoc, pieceDirection, [&](const CoordsXY& neighbour, Direction edge) {
+                if (refusal != kStringIdNone)
+                    return;
+                Sim::BuildAttempt attempt{ Sim::BuildAttemptKind::pathSideWallCut, TileCoordsXY(neighbour), baseZ };
+                attempt.direction = edge;
+                attempt.topZ = clearanceZ;
+                refusal = Sim::BuildRefusal(gameState, attempt);
+            });
+            return refusal;
+        }
+    } // namespace
+
     using namespace OpenRCT2::Numerics;
     using namespace OpenRCT2::TrackMetadata;
 
@@ -284,11 +323,20 @@ namespace OpenRCT2::GameActions
             // design draws on a scratch map is not a build.
             if (!_trackDesignDrawingPreview)
             {
-                const auto refusal = Sim::BuildRefusal(
-                    gameState,
-                    { Sim::BuildAttemptKind::trackPiece, TileCoordsXY(mapLoc), baseZ, _rideType });
+                Sim::BuildAttempt attempt{ Sim::BuildAttemptKind::trackPiece, TileCoordsXY(mapLoc), baseZ, _rideType };
+                attempt.trackType = _trackType;
+                attempt.sequence = static_cast<uint8_t>(blockIndex);
+                const auto refusal = Sim::BuildRefusal(gameState, attempt);
                 if (refusal != kStringIdNone)
                     return Result(Status::disallowed, STR_RIDE_CONSTRUCTION_CANT_CONSTRUCT_THIS_HERE, refusal);
+
+                // Execute cuts the walls on the path side of a stall; a pen's fence is one (M19 review P1).
+                if (!GetFlags().has(CommandFlag::ghost) && !gameState.cheats.disableClearanceChecks)
+                {
+                    const auto cutRefusal = RefusePathSideWallCuts(gameState, ted, mapLoc, _origin.direction, baseZ, clearanceZ);
+                    if (cutRefusal != kStringIdNone)
+                        return Result(Status::disallowed, STR_RIDE_CONSTRUCTION_CANT_CONSTRUCT_THIS_HERE, cutRefusal);
+                }
             }
 
             const auto clearanceData = canBuild.getData<ConstructClearResult>();
@@ -632,26 +680,11 @@ namespace OpenRCT2::GameActions
             }
             trackElement->setColourScheme(static_cast<RideColourScheme>(_colour));
 
-            if (ted.sequenceData.sequences[0].flags.has(SequenceFlag::connectsToPath))
+            if (!GetFlags().has(CommandFlag::ghost) && !gameState.cheats.disableClearanceChecks)
             {
-                uint32_t connectionSides = ted.sequenceData.sequences[0].getEntranceConnectionSides();
-                if (connectionSides != 0)
-                {
-                    if (!GetFlags().has(CommandFlag::ghost) && !gameState.cheats.disableClearanceChecks)
-                    {
-                        for (int32_t chosenDirection = bitScanForward(connectionSides); chosenDirection != -1;
-                             chosenDirection = bitScanForward(connectionSides))
-                        {
-                            connectionSides &= ~(1 << chosenDirection);
-                            CoordsXY tempLoc{ mapLoc.x, mapLoc.y };
-                            int32_t tempDirection = (_origin.direction + chosenDirection) & 3;
-                            tempLoc.x += CoordsDirectionDelta[tempDirection].x;
-                            tempLoc.y += CoordsDirectionDelta[tempDirection].y;
-                            tempDirection = DirectionReverse(tempDirection);
-                            WallRemoveIntersectingWalls({ tempLoc, baseZ, clearanceZ }, tempDirection & 3);
-                        }
-                    }
-                }
+                ForEachPathSide(ted, mapLoc, _origin.direction, [baseZ, clearanceZ](const CoordsXY& tempLoc, Direction edge) {
+                    WallRemoveIntersectingWalls({ tempLoc, baseZ, clearanceZ }, edge);
+                });
             }
 
             // If the placed tile is a station modify station properties.
