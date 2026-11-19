@@ -20,6 +20,7 @@
 #include "../welfare/Habitat.h"
 #include "AnimalRoute.h"
 #include "EscapeTerrain.h"
+#include "FootingLane.h"
 
 #include <algorithm>
 #include <array>
@@ -507,6 +508,31 @@ namespace OpenRCT2::Zoo
         return CanEscapeeStep(env.map, from, to, direction, env.species->getSpecies().habitat.barrierStrength);
     }
 
+    WalkResult Animal::walkLane(const AnimalEnvironment& env, const TileCoordsXY& footing, const CoordsXY& anchor)
+    {
+        // The gait's budget as stepToward spends it (D-2701), every unit along the lane, facing the way it goes.
+        const auto& species = env.species->getSpecies();
+        const auto speed = gaitSpeed(species);
+        const uint32_t budget = uint32_t{ moveRemainder } + speed;
+        const auto units = static_cast<int32_t>(budget >> 16);
+        const CoordsXY position{ x, y };
+        const auto next = LaneStep(
+            position, footing, anchor, routeDirection, FootingClearance(species.standingHeight), units);
+        if (TileCoordsXY(next) != footing && !canStep(env, position, next, routeDirection))
+        {
+            moveRemainder = 0;
+            return WalkResult::blocked;
+        }
+        orientation = routeDirection << 3;
+        moveRemainder = static_cast<uint16_t>(budget & 0xFFFF);
+        if (next != position)
+            moveTo({ next, WalkingZ(next) });
+        else
+            invalidate();
+        advanceStride(*env.species, speed);
+        return WalkResult::moving;
+    }
+
     WalkResult Animal::walkToward(const AnimalEnvironment& env, const CoordsXY& target)
     {
         return stepToward(env, target, true);
@@ -657,6 +683,9 @@ namespace OpenRCT2::Zoo
                 routeFrom = tile;
                 routeDirection = *step;
             }
+            // Squeezing past a support (D-2826): round it on the lane, never through it (D-2827).
+            if (const auto contents = env.map.contents(tile); contents.hasFooting)
+                return walkLane(env, tile, tile.toCoordsXY() + contents.footingAnchor);
             target = (tile.toCoordsXY() + CoordsDirectionDelta[routeDirection]).toTileCentre();
         }
         const auto result = walkToward(env, target);

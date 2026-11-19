@@ -23,15 +23,16 @@
  *    tooltip open;
  *  - squeeze/m18-squeeze-f<n>.png: then it replaces the park with a one-tile-wide zebra corridor (x 9, y 8..14) that a
  *    junior coaster climb crosses along y = 11, so the climb's one footing on the corridor, (9, 11), walls the trough
- *    on (9, 13) off from the zebra on (9, 9). It makes the zebra thirsty and, from the moment it sets off, saves a
- *    frame every kEveryTicks at zoom 0 until a few frames after it drinks, writing its world and screen position,
- *    tile and state per frame to squeeze/m18-squeeze-frames.csv: the squeeze past the pylon (D-2826) and the sort
- *    order under the climb can be checked at native pixels.
+ *    on (9, 13) off from the zebra on (9, 9) (SqueezeCorridor.h). It makes the zebra thirsty and, from the moment it
+ *    sets off, saves a frame every kEveryTicks at zoom 0 until a few frames after it drinks, writing its world and
+ *    screen position, tile and state per frame to squeeze/m18-squeeze-frames.csv: the squeeze round the pylon
+ *    (D-2826, D-2827) and the sort order under the climb can be checked at native pixels.
  * In open mode (ZOO_NO_RCT2) no ride has open art, so the park refuses the monorail (D-2808): the tour stops after
  * the research captures.
  * It exits 2 on a violation: a window that does not open, a tab problem, the exhibit failing to build, no train
  * reaching the pen within kTrainWaitTicks, no Animals tooltip, a corridor whose crossing is not a footing, or a zebra
- * that does not set off, cross the footing tile and drink within the squeeze limits.
+ * that does not set off, cross the footing tile and drink within the squeeze limits, or comes within its lane clearance
+ * of the pylon (D-2827).
  */
 
 #include "ZooUiShowcaseTour.h"
@@ -66,6 +67,10 @@
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/RideThroughExhibit.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/harness/SqueezeCorridor.h>
+#include <openrct2/zoo/entity/FootingLane.h>
+#include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/object/ObjectManager.h>
 #include <string>
 #include <vector>
 
@@ -85,16 +90,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr TileCoordsXY kViewTile{ 12, 21 };
         constexpr int32_t kNearRows = 2;
 
-        // The squeeze stage: a one-tile-wide corridor crossed by a junior coaster climb along y = 11 (as the
-        // ZooAnimalTrackNarrow fixture lays it, narrowed so the one footing walls the corridor).
-        constexpr uint8_t kSqueezeLand = 14;
-        constexpr int32_t kSqueezeGroundZ = kSqueezeLand * kCoordsZStep;
-        constexpr TileCoordsXY kCorridorFrom{ 9, 8 };
-        constexpr TileCoordsXY kCorridorTo{ 9, 14 };
-        constexpr TileCoordsXY kClimbStart{ 7, 11 };
-        constexpr TileCoordsXY kSqueezeFooting{ 9, 11 };
-        constexpr TileCoordsXY kSqueezeTrough{ 9, 13 };
-        constexpr TileCoordsXY kSqueezeZebra{ 9, 9 };
         constexpr uint32_t kSetOffTicks = 4000;
         constexpr uint32_t kSqueezeMaxFrames = 600;
         constexpr uint32_t kFramesAfterDrinking = 8;
@@ -327,20 +322,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
             void buildSqueeze()
             {
-                using T = TrackElemType;
                 GetWindowManager()->CloseAll();
                 Zoo::ScriptedParkBuilder builder(getGameState(), *GetContext());
-                builder.map(24, 24)
-                    .flatLand(kSqueezeLand)
-                    .ownAll()
-                    .fenceRect(kCorridorFrom, kCorridorTo, "zoo.wall.fence_steel")
-                    .pathLine({ kCorridorFrom.x - 1, kCorridorTo.y + 1 }, { kCorridorTo.x + 1, kCorridorTo.y + 1 })
-                    .ride("rct2.ride.zldb")
-                    .trackRun(
-                        std::vector<T>{ T::flatToUp25, T::up25, T::up25, T::up25, T::up25ToFlat }, kClimbStart, 2,
-                        kSqueezeGroundZ + Zoo::kClimbZ)
-                    .scenery(kSqueezeTrough, "zoo.scenery_small.water_trough")
-                    .animal(kSqueezeZebra, "zoo.animal.zebra");
+                Zoo::BuildSqueezeCorridor(builder);
                 const auto result = builder.finish();
                 if (!result.success)
                     Violation("the squeeze corridor: " + result.error);
@@ -354,10 +338,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
             void startSqueeze()
             {
                 const auto& pens = Zoo::GetZooState(getGameState()).enclosures.all();
-                const auto corridorTiles = static_cast<size_t>(kCorridorTo.y - kCorridorFrom.y + 1);
+                const auto corridorTiles = static_cast<size_t>(Zoo::kCorridorTo.y - Zoo::kCorridorFrom.y + 1);
                 if (pens.size() != 1 || pens.front().tiles.size() != corridorTiles)
                     Violation("the corridor is not one " + std::to_string(corridorTiles) + "-tile pen");
-                if (!Zoo::EnclosureMapView().contents(kSqueezeFooting).hasFooting)
+                if (!Zoo::EnclosureMapView().contents(Zoo::kSqueezeFooting).hasFooting)
                     Violation("the climb has no footing on 9,11: nothing to squeeze past");
                 auto* zebra = squeezeZebra();
                 if (zebra == nullptr)
@@ -368,8 +352,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (auto* main = WindowGetMain(); main != nullptr)
                 {
                     WindowZoomSet(*main, ZoomLevel{ 0 }, false);
-                    const auto centre = kSqueezeFooting.toCoordsXY().toTileCentre();
-                    WindowScrollToLocation(*main, { centre, kSqueezeGroundZ + Zoo::kClimbZ / 2 });
+                    const auto centre = Zoo::kSqueezeFooting.toCoordsXY().toTileCentre();
+                    WindowScrollToLocation(*main, { centre, Zoo::kSqueezeGroundZ + Zoo::kClimbZ / 2 });
                 }
                 std::filesystem::create_directories(_outDir / "squeeze");
                 _frames.open(_outDir / "squeeze" / "m18-squeeze-frames.csv");
@@ -392,6 +376,26 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 _steps.push_back([this] { waitForSetOff(); });
             }
 
+            // D-2827: on a footing tile the zebra keeps the lane's clearance from the support's anchor.
+            void checkClearance(const Zoo::Animal& zebra, const TileCoordsXY& tile)
+            {
+                const auto contents = Zoo::EnclosureMapView().contents(tile);
+                if (!contents.hasFooting)
+                    return;
+                const auto* species = GetContext()->GetObjectManager().GetLoadedObject<Zoo::AnimalObject>(zebra.speciesIndex);
+                if (species == nullptr)
+                    Violation("the zebra has no species");
+                const auto anchor = tile.toCoordsXY() + contents.footingAnchor;
+                const auto dx = zebra.x - anchor.x;
+                const auto dy = zebra.y - anchor.y;
+                const auto needed = Zoo::FootingClearance(species->getSpecies().standingHeight);
+                if (dx * dx + dy * dy < needed * needed)
+                    Violation(
+                        "frame " + std::to_string(_squeezeFrame) + ": the zebra on " + std::to_string(zebra.x) + ","
+                        + std::to_string(zebra.y) + " is within " + std::to_string(needed) + " of the pylon at "
+                        + std::to_string(anchor.x) + "," + std::to_string(anchor.y));
+            }
+
             void captureSqueezeFrame()
             {
                 const auto* zebra = squeezeZebra();
@@ -400,7 +404,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 const auto at = zebra->getLocation();
                 const TileCoordsXY tile{ CoordsXY{ at.x, at.y } };
                 const auto screen = WorldToScreen(at);
-                _crossedFooting = _crossedFooting || tile == kSqueezeFooting;
+                _crossedFooting = _crossedFooting || tile == Zoo::kSqueezeFooting;
+                checkClearance(*zebra, tile);
                 if (zebra->state == Zoo::AnimalState::drinking && !_drankAt.has_value())
                     _drankAt = _squeezeFrame;
                 _frames << _squeezeFrame << ',' << getGameState().currentTicks << ',' << tile.x << ',' << tile.y << ','

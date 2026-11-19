@@ -21,13 +21,16 @@ enum class PaintCallSource : uint8_t
     supports,
 };
 
-// One image a painter asked for: the tile being painted, the image, and its z.
+// One image a painter asked for: the tile being painted, the image, its z, and its bounding box as the painter gave
+// it (unrotated, relative to the tile's origin; M18, D-2827).
 struct PaintCall
 {
     CoordsXY tile;
     uint32_t imageIndex{};
     int32_t z{};
     PaintCallSource source{ PaintCallSource::other };
+    CoordsXYZ boundOffset;
+    CoordsXYZ boundLength;
 };
 
 /**
@@ -38,9 +41,11 @@ struct PaintCall
 class PaintCallRecorder
 {
 public:
-    void record(const CoordsXY& tile, uint32_t imageIndex, int32_t z)
+    void record(
+        const CoordsXY& tile, uint32_t imageIndex, int32_t z, const CoordsXYZ& boundOffset = {},
+        const CoordsXYZ& boundLength = {})
     {
-        _calls.push_back({ tile, imageIndex, z, _source });
+        _calls.push_back({ tile, imageIndex, z, _source, boundOffset, boundLength });
     }
 
     [[nodiscard]] const std::vector<PaintCall>& calls() const

@@ -62,4 +62,17 @@ namespace OpenRCT2::Zoo
         // first so a park without pens (every upstream park) never reaches the track metadata.
         return pens == nullptr || pens->all().empty() || !pens->findByTile(tile).has_value() || IsFootingTile(track, tile);
     }
+
+    CoordsXY FootingAnchor(const TrackElement& track)
+    {
+        const auto& ted = TrackMetadata::GetTrackElementDescriptor(track.getTrackType());
+        const auto sequence = track.getSequenceIndex();
+        if (sequence < ted.sequenceData.numSequences)
+        {
+            const auto place = ted.sequenceData.sequences[sequence].metalSupports.place;
+            if (place != MetalSupportPlace::none)
+                return MetalSupportAnchor(place, track.getDirection());
+        }
+        return { kCoordsXYHalfTile, kCoordsXYHalfTile };
+    }
 } // namespace OpenRCT2::Zoo

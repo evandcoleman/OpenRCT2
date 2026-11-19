@@ -189,6 +189,7 @@
     <ClCompile Include="zoo\ZooEditorResearchTests.cpp" />
     <ClCompile Include="zoo\ZooFenceLookTests.cpp" />
     <ClCompile Include="zoo\ZooFontTests.cpp" />
+    <ClCompile Include="zoo\ZooFootingLaneTests.cpp" />
     <ClCompile Include="zoo\ZooFootingsTests.cpp" />
     <ClCompile Include="zoo\ZooFormatPinTests.cpp" />
     <ClCompile Include="zoo\ZookeeperTests.cpp" />

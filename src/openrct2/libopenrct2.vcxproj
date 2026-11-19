@@ -778,6 +778,7 @@
     <ClInclude Include="zoo\entity\AnimalRoute.h" />
     <ClInclude Include="zoo\entity\Dung.h" />
     <ClInclude Include="zoo\entity\EscapeTerrain.h" />
+    <ClInclude Include="zoo\entity\FootingLane.h" />
     <ClInclude Include="zoo\guest\AttractionGoals.h" />
     <ClInclude Include="zoo\guest\EnclosureAttractionProvider.h" />
     <ClInclude Include="zoo\guest\EnclosureChoice.h" />
@@ -789,6 +790,7 @@
     <ClInclude Include="zoo\harness\RideThroughExhibit.h" />
     <ClInclude Include="zoo\harness\Scenarios.h" />
     <ClInclude Include="zoo\harness\ScriptedParkBuilder.h" />
+    <ClInclude Include="zoo\harness\SqueezeCorridor.h" />
     <ClInclude Include="zoo\harness\ZooSim.h" />
     <ClInclude Include="zoo\harness\ZooSimStats.h" />
     <ClInclude Include="zoo\lifecycle\AnimalLifecycle.h" />
@@ -1448,6 +1450,7 @@
     <ClCompile Include="zoo\entity\AnimalRoute.cpp" />
     <ClCompile Include="zoo\entity\Dung.cpp" />
     <ClCompile Include="zoo\entity\EscapeTerrain.cpp" />
+    <ClCompile Include="zoo\entity\FootingLane.cpp" />
     <ClCompile Include="zoo\guest\AttractionGoals.cpp" />
     <ClCompile Include="zoo\guest\EnclosureAttractionProvider.cpp" />
     <ClCompile Include="zoo\guest\EnclosureChoice.cpp" />

@@ -230,6 +230,8 @@ namespace OpenRCT2::Zoo
         void giveUpTrip();
         // Walks the breadth-first route through `home` to `destination`.
         WalkResult followRoute(const AnimalEnvironment& env, const Enclosure& home);
+        // One tick across a footing tile on the lane round its support anchored at `anchor` (D-2827).
+        WalkResult walkLane(const AnimalEnvironment& env, const TileCoordsXY& footing, const CoordsXY& anchor);
         // Moves toward `target` at the state's gait, one axis per tick (x first), checking barriers.
         WalkResult walkToward(const AnimalEnvironment& env, const CoordsXY& target);
         // The same; `checkBarriers` false when a keeper picks the way (led).

@@ -39,4 +39,8 @@ namespace OpenRCT2::Zoo
     // Whether a support of `track` stands on `tile`: on a footing tile, and on every tile outside the pens in `pens`
     // (null: no pens), where upstream's supports all paint. The paint gate and the animals' map both read this.
     [[nodiscard]] bool TrackSupportStands(const TrackElement& track, const TileCoordsXY& tile, const EnclosureRegistry* pens);
+
+    // Where `track`'s support stands on its tile, from the tile's origin (D-2827): a metal support's anchor as painted,
+    // the tile's centre for a wooden one.
+    [[nodiscard]] CoordsXY FootingAnchor(const TrackElement& track);
 } // namespace OpenRCT2::Zoo

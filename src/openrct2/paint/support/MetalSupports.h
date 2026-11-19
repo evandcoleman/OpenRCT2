@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "../../world/Location.hpp"
+
 #include <cstdint>
 
 using Direction = uint8_t;
@@ -93,6 +95,10 @@ namespace OpenRCT2
 }
 
 struct PaintSession;
+
+// Where a metal support placed at `placement` on a piece facing `direction` stands, relative to the tile's origin: the
+// anchor of its images and their bounding box (zoo fork, M18 D-2827).
+CoordsXY MetalSupportAnchor(MetalSupportPlace placement, Direction direction);
 
 /** @deprecated */
 bool MetalASupportsPaintSetup(

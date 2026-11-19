@@ -20,14 +20,19 @@
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/entity/EntityList.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/entity/AnimalRoute.h>
+#include <openrct2/zoo/entity/FootingLane.h>
+#include <openrct2/zoo/harness/SqueezeCorridor.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <map>
 #include <set>
@@ -335,4 +340,60 @@ TEST_F(ZooAnimalTrackNarrow, FootingsAreWhereSupportsPaint)
         EXPECT_FALSE(painted.empty()) << (climb ? "climb" : "monorail");
         EXPECT_EQ(footings, painted) << (climb ? "climb" : "monorail");
     }
+}
+
+// D-2827: squeezing past a footing, the zebra walks round the pylon, never through it. Ground truth is the support's
+// painted bounding box; the zebra keeps its footprint plus half its body from it, and still drinks.
+class ZooAnimalSqueeze : public ZooAnimalTrackNarrow
+{
+protected:
+    void buildCorridor()
+    {
+        ScriptedParkBuilder builder(gameState(), *context);
+        auto result = BuildSqueezeCorridor(builder).finish();
+        ASSERT_TRUE(result.success) << result.error;
+        tick(1);
+        anchors = CaptureSupportAnchors({ kCorridorFrom.x - 2, kCorridorFrom.y }, { kCorridorTo.x + 2, kCorridorTo.y });
+        trackTiles = CaptureTrackTiles({ kCorridorFrom.x - 2, kCorridorFrom.y }, { kCorridorTo.x + 2, kCorridorTo.y });
+        ASSERT_TRUE(anchors.contains({ kSqueezeFooting.x, kSqueezeFooting.y })) << "the climb paints a pylon on 9,11";
+        ASSERT_TRUE(EnclosureMapView().contents(kSqueezeFooting).hasFooting);
+    }
+
+    SupportAnchors anchors;
+};
+
+TEST_F(ZooAnimalSqueeze, ZebraWalksRoundThePylonToDrink)
+{
+    buildCorridor();
+    const auto& pylon = anchors.at({ kSqueezeFooting.x, kSqueezeFooting.y });
+    EXPECT_LE(pylon.halfExtent, kPylonHalfExtent) << "the lane's pylon half-width covers the painted footprint";
+    EXPECT_EQ(
+        CoordsXY(pylon.position - kSqueezeFooting.toCoordsXY()),
+        EnclosureMapView().contents(kSqueezeFooting).footingAnchor)
+        << "the walk avoids the anchor the support paints at";
+
+    auto* zebra = zebras().front();
+    const auto id = zebra->id;
+    const auto* species = context->GetObjectManager().GetLoadedObject<AnimalObject>(zebra->speciesIndex);
+    ASSERT_NE(species, nullptr);
+    const auto traces = record(
+        kMaxTicksToWater, [this, id] { return gameState().entities.getEntity<Animal>(id)->state == AnimalState::drinking; },
+        [this, id] {
+            auto* animal = gameState().entities.getEntity<Animal>(id);
+            animal->fullness = Animal::kMaxNeed;
+            animal->thirst = 0;
+        });
+    const auto& trace = traces.at(id);
+    if (const char* dir = std::getenv("ZOO_MOTION_TRACE_DIR"); dir != nullptr)
+        WriteTraceCsv(trace, std::string(dir) + "/m18-squeeze.csv");
+    EXPECT_EQ(gameState().entities.getEntity<Animal>(id)->state, AnimalState::drinking) << "reached the trough";
+    const bool crossed = std::any_of(trace.begin(), trace.end(), [](const AnimalMotionSample& s) {
+        return TileCoordsXY(CoordsXY{ s.position.x, s.position.y }) == kSqueezeFooting;
+    });
+    EXPECT_TRUE(crossed) << "crossed the footing tile";
+    std::string report;
+    for (const auto& v : FootingClearanceViolations(trace, anchors, BodyHalfWidth(species->getSpecies().standingHeight)))
+        report += v + "; ";
+    EXPECT_EQ(report, "");
+    EXPECT_EQ(lowTrackViolations(traces, trackTiles), "");
 }

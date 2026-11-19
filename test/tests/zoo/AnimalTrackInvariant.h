@@ -21,6 +21,7 @@
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/world/tile_element/TrackElement.h>
 
+#include <cmath>
 #include <set>
 #include <string>
 #include <vector>
@@ -79,6 +80,35 @@ namespace OpenRCT2::ZooTest
                 violations.push_back(
                     "tick " + std::to_string(sample.tick) + " on " + std::to_string(tile.x) + "," + std::to_string(tile.y)
                     + ": " + why);
+        }
+        return violations;
+    }
+
+    // D-2827: on a tile where a support is painted, an animal keeps clear of it: at least the support's painted
+    // footprint (half-extent of its bounding boxes) plus half the animal's body from the boxes' centre. Every visible
+    // sample too close, as "tick N on x,y: d units from the pylon at ax,ay, needs r".
+    inline std::vector<std::string> FootingClearanceViolations(
+        const AnimalMotionTrace& trace, const SupportAnchors& anchors, int32_t bodyHalfWidth)
+    {
+        std::vector<std::string> violations;
+        for (const auto& sample : trace)
+        {
+            if (!sample.visible)
+                continue;
+            const TileCoordsXY tile{ CoordsXY{ sample.position.x, sample.position.y } };
+            const auto it = anchors.find({ tile.x, tile.y });
+            if (it == anchors.end())
+                continue;
+            const auto& anchor = it->second;
+            const auto dx = sample.position.x - anchor.position.x;
+            const auto dy = sample.position.y - anchor.position.y;
+            const auto needed = anchor.halfExtent + bodyHalfWidth;
+            if (dx * dx + dy * dy < needed * needed)
+                violations.push_back(
+                    "tick " + std::to_string(sample.tick) + " on " + std::to_string(tile.x) + "," + std::to_string(tile.y)
+                    + ": " + std::to_string(static_cast<int32_t>(std::sqrt(dx * dx + dy * dy))) + " units from the pylon at "
+                    + std::to_string(anchor.position.x) + "," + std::to_string(anchor.position.y) + ", needs "
+                    + std::to_string(needed));
         }
         return violations;
     }

@@ -520,6 +520,11 @@ bool MetalASupportsPaintSetup(
     return MetalSupportsPaintSetupCommon<false>(session, supportGraphic, placement, heightExtra, height, imageTemplate);
 }
 
+CoordsXY MetalSupportAnchor(MetalSupportPlace placement, Direction direction)
+{
+    return kMetalSupportBoundBoxOffsets[EnumValue(kMetalSupportPlacementRotated[EnumValue(placement)][direction & 3])];
+}
+
 bool MetalASupportsPaintSetupRotated(
     PaintSession& session, MetalSupportType supportType, MetalSupportPlace placement, Direction direction,
     const int32_t heightExtra, int32_t height, ImageId imageTemplate)

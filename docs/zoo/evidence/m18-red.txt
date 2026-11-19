@@ -98,3 +98,11 @@ P1-C squeeze fallback (fallback stubbed to `return std::nullopt`):
 
 Research priority tooltips (ResearchPriorityTooltip stubbed to kStringIdNone):
   [  FAILED  ] ZooResearchLayout.EveryPriorityLabelHasAMatchingTooltip (12 failures: every upstream and zoo label)
+
+D-2827 squeeze clearance (LaneStep stubbed to return the position; walk unchanged):
+  ZooAnimalSqueeze.ZebraWalksRoundThePylonToDrink: "tick 192 on 9,11: 0 units from the pylon at 304,368, needs 4" (ticks 183-203)
+  ZooFootingLane.{StraightCrossingKeepsClearAndRejoinsTheCentreLine, PassesOnTheRight..., TurningOnTheFootingKeepsClear}: never left the footing tile
+  m18 tour squeeze stage: VIOLATION frame 29: the zebra on 304,363 is within 6 of the pylon at 304,368
+After the lane, before the sort box: frames 47-48 drew a far fence segment over the pole (37 pole pixels overdrawn
+  with the zebra in front, depth +7/+9); ZooFootingLane.SortBoxBesideASupportNeverTakesInTheAnchor red (box stubbed
+  to the footprint's ±12): anchor inside the box.

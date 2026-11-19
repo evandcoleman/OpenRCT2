@@ -180,7 +180,7 @@ static PaintStruct* CreateNormalPaintStruct(
 {
     if (session.Recorder != nullptr)
     {
-        session.Recorder->record(session.MapPosition, image_id.GetIndex(), offset.z);
+        session.Recorder->record(session.MapPosition, image_id.GetIndex(), offset.z, boundBox.offset, boundBox.length);
         return nullptr;
     }
     auto* const g1 = GfxGetG1Element(image_id);
@@ -233,7 +233,9 @@ static PaintStruct* CreateNormalPaintStructHeight(
 {
     if (session.Recorder != nullptr)
     {
-        session.Recorder->record(session.MapPosition, imageId.GetIndex(), offset.z + height);
+        session.Recorder->record(
+            session.MapPosition, imageId.GetIndex(), offset.z + height,
+            { boundBox.offset.x, boundBox.offset.y, boundBox.offset.z + height }, boundBox.length);
         return nullptr;
     }
     auto* const g1 = GfxGetG1Element(imageId);

@@ -491,7 +491,8 @@ zoom 0 to `ride/m18-ride-f<n>.png` with every car's and zebra's world and screen
 `ride/m18-ride-frames.csv`. Last it builds a one-tile zebra corridor that a junior coaster climb crosses, so the
 climb's footing on (9, 11) walls the trough off (D-2826), makes the zebra thirsty and saves a frame every 4 ticks from
 the moment it sets off until it drinks to `squeeze/m18-squeeze-f<n>.png`, with its position, tile and state in
-`squeeze/m18-squeeze-frames.csv`; it is a violation if the zebra drinks without crossing the footing tile. In open mode the park refuses rides without open art
+`squeeze/m18-squeeze-frames.csv`; it is a violation if the zebra drinks without crossing the footing tile or comes
+within its lane clearance of the pylon (D-2827). In open mode the park refuses rides without open art
 (D-2808), so the tour stops after the research captures. It needs RCT2 data for the frames; exit 2 is a violation.
 
 ```sh

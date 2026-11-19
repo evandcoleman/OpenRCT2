@@ -143,7 +143,10 @@ namespace OpenRCT2::Zoo
                     if (element->getBaseZ() < clearance)
                         result.hasTrack = true;
                     else if (TrackSupportStands(*element->asTrack(), tile, _pens))
+                    {
                         result.hasFooting = true;
+                        result.footingAnchor = FootingAnchor(*element->asTrack());
+                    }
                     break;
                 }
                 case TileElementType::entrance:
