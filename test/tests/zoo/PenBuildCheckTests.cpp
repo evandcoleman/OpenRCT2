@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 #include <openrct2/localisation/StringIds.h>
+#include <openrct2/zoo/enclosure/EnclosureDetector.h>
 #include <openrct2/zoo/enclosure/PenBuildCheck.h>
 
 using namespace OpenRCT2;
@@ -148,4 +149,32 @@ TEST(ZooPenBuildCheck, ARegisteredPenIsAPenWhetherOrNotAnimalsAreLoose)
                                   .looseAnimals = {} };
     EXPECT_TRUE(IsInPen(view, registered, kInside));
     EXPECT_FALSE(IsInPen(view, registered, kOutside));
+}
+
+// The cheap probe a ghost update runs before it floods (M19 review P1 perf): a tile it rules out is never a region.
+TEST(ZooPenBuildCheck, ATileInTheOpenIsRuledOutWithoutAFlood)
+{
+    const auto view = fencedPen();
+    EXPECT_TRUE(ProvablyOpen(view, kOutside));
+}
+
+TEST(ZooPenBuildCheck, ATileInsideAClosedRingIsNotRuledOut)
+{
+    const auto view = fencedPen();
+    EXPECT_FALSE(ProvablyOpen(view, kInside));
+}
+
+TEST(ZooPenBuildCheck, TheProbeNeverRulesOutATileTheFloodWouldEnclose)
+{
+    auto view = fencedPen();
+    view.clearWalls({ 2, 3 });
+    for (int32_t y = 0; y < 12; y++)
+        for (int32_t x = 0; x < 12; x++)
+            if (ProvablyOpen(view, { x, y }))
+                EXPECT_FALSE(DetectRegion(view, { x, y }).enclosed) << x << "," << y;
+    const auto closed = fencedPen();
+    for (int32_t y = 0; y < 12; y++)
+        for (int32_t x = 0; x < 12; x++)
+            if (ProvablyOpen(closed, { x, y }))
+                EXPECT_FALSE(DetectRegion(closed, { x, y }).enclosed) << x << "," << y;
 }

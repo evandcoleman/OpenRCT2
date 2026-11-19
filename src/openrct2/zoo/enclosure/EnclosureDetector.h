@@ -96,4 +96,10 @@ namespace OpenRCT2::Zoo
      * entrance, and has at most maxTiles tiles. Pure: depends only on the view.
      */
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options = {});
+
+    /**
+     * True when four straight lines from `seed` prove no region contains it, without flooding; false means undecided
+     * (DetectRegion has the answer). Never true for a tile DetectRegion would enclose.
+     */
+    [[nodiscard]] bool ProvablyOpen(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options = {});
 } // namespace OpenRCT2::Zoo

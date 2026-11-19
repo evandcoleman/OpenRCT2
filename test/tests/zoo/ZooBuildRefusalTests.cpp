@@ -17,7 +17,9 @@
 #include <openrct2/GameState.h>
 #include <openrct2/actions/scenery/SmallSceneryPlaceAction.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/entity/EntityList.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
+#include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/RideThroughExhibit.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/ride/MazePlaceTrackAction.h>
@@ -433,4 +435,23 @@ TEST_F(ZooBuildRefusalBench, DISABLED_GhostUpdateInAnOpenField)
     rideId = result.rides.front();
     std::cout << "flat ride, 16 tiles: " << ghostUpdateMs(block(10, 10, 4, 4)) << " ms per ghost update\n";
     std::cout << "track design, 200 blocks: " << ghostUpdateMs(block(5, 20, 25, 8)) << " ms per ghost update\n";
+}
+
+// The worst case for the flood: a loose animal in the park makes every ground tile ask where its ring ends.
+TEST_F(ZooBuildRefusalBench, DISABLED_GhostUpdateWithALooseAnimalAbout)
+{
+    ScriptedParkBuilder builder(gameState(), *context);
+    builder.map(64, 64).flatLand(kLandHeight).ownAll().fenceRect({ 50, 50 }, { 55, 55 }, "zoo.wall.fence_steel").animal({ 52, 52 }, "zoo.animal.zebra");
+    builder.ride(kMonorail);
+    const auto result = builder.finish();
+    ASSERT_TRUE(result.success) << result.error;
+    for (auto* animal : EntityList<Animal>()) // it has got out: loose, in the open field
+    {
+        animal->state = AnimalState::unhoused;
+        animal->x = 40 * kCoordsXYStep + kCoordsXYHalfTile;
+        animal->y = 40 * kCoordsXYStep + kCoordsXYHalfTile;
+    }
+    rideId = result.rides.front();
+    std::cout << "loose animal, flat ride, 16 tiles: " << ghostUpdateMs(block(10, 10, 4, 4)) << " ms per ghost update\n";
+    std::cout << "loose animal, track design, 200 blocks: " << ghostUpdateMs(block(5, 20, 25, 8)) << " ms per ghost update\n";
 }

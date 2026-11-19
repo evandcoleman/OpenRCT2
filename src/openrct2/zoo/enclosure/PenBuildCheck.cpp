@@ -74,7 +74,10 @@ namespace OpenRCT2::Zoo
         // No animal stands outside a registered pen, so no ring can be one: skip the flood.
         if (evidence.looseAnimals.empty())
             return false;
-        const auto region = DetectRegion(WithoutRideParts(view), tile);
+        const WithoutRideParts ride{ view };
+        if (ProvablyOpen(ride, tile))
+            return false;
+        const auto region = DetectRegion(ride, tile);
         if (!region.enclosed)
             return false;
         return std::any_of(evidence.looseAnimals.begin(), evidence.looseAnimals.end(), [&region](const TileCoordsXY& animal) {

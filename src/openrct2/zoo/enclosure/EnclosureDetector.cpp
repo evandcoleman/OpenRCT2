@@ -162,6 +162,27 @@ namespace OpenRCT2::Zoo
         return view.isValid(to) && AnyWallOnEdge(view.barriers(to), DirectionReverse(direction), band.low, band.high, minStrength);
     }
 
+    // A region closed under unblocked edges would have to hold every tile a straight line from the seed walks across
+    // before its first blocked edge, so a line that reaches a tile the detector rejects (the map edge, unowned land,
+    // a path, ...) proves the flood would end in a rejection too. Four lines cost a fraction of the flood.
+    bool ProvablyOpen(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
+    {
+        if (options.requireEmptyTiles && TileReason(view, seed) != RegionReason::enclosed)
+            return true;
+        for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+        {
+            for (auto tile = seed; !IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength);)
+            {
+                tile = Neighbour(tile, d);
+                const auto reason = options.requireEmptyTiles ? TileReason(view, tile)
+                                                              : (view.isValid(tile) ? RegionReason::enclosed : RegionReason::leak);
+                if (reason != RegionReason::enclosed)
+                    return true;
+            }
+        }
+        return false;
+    }
+
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
     {
         const auto reasonAt = [&](const TileCoordsXY& tile) {
