@@ -492,13 +492,16 @@ namespace OpenRCT2::Zoo
     } // namespace
 
     // The medium is derived, never saved: a swimmer in deep water swims, anything else on its feet walks. Runs after the
-    // state logic so the pose a tick ends in always matches the tile it ends on (M21, D-3108).
+    // state logic so the pose a tick ends in always matches the tile it ends on (M21, D-3108). In the deep every pose is
+    // the swim pose, a pause or a drink included: a land pose there would stand on the water surface (M21b, D-3121). A
+    // sedated or treated animal keeps the pose its carer gave it.
     void Animal::settleLocomotion(const AnimalEnvironment& env)
     {
-        if (anim != AnimalAnimation::walk && anim != AnimalAnimation::swim)
-            return;
-        const bool swims = env.species->getSpecies().canSwim() && IsDeepWater(env, TileCoordsXY{ CoordsXY{ x, y } });
-        setAnimation(swims ? AnimalAnimation::swim : AnimalAnimation::walk);
+        const bool inDeep = env.species->getSpecies().canSwim() && IsDeepWater(env, TileCoordsXY{ CoordsXY{ x, y } });
+        if (inDeep && anim != AnimalAnimation::fly && state != AnimalState::sedated && state != AnimalState::beingTreated)
+            setAnimation(AnimalAnimation::swim);
+        else if (!inDeep && anim == AnimalAnimation::swim)
+            setAnimation(AnimalAnimation::walk);
     }
 
     bool Animal::isAboveGround() const

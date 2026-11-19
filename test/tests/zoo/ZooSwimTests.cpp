@@ -61,6 +61,10 @@ TEST(ZooMotionInvariants, ASyntheticTeleportBreaksEveryCheck)
 
     const auto deep = [](const AnimalMotionSample& s) { return s.position.x >= 100; };
     EXPECT_FALSE(MediumViolations(clean, deep).empty()) << "walking in deep water";
+    auto idleInDeep = clean;
+    for (auto& s : idleInDeep)
+        s.anim = AnimalAnimation::idle;
+    EXPECT_FALSE(MediumViolations(idleInDeep, deep).empty()) << "standing idle on deep water";
     auto swimOnLand = clean;
     for (auto& s : swimOnLand)
         s.anim = AnimalAnimation::swim;
@@ -160,6 +164,26 @@ TEST_F(ZooOtterSwim, SwimsAcrossTheDeepPoolAndWalksBackOutWithoutATeleport)
     EXPECT_EQ(animal().state, AnimalState::idle) << "the second leg ended on land and it paused";
     const TileCoordsXY end{ CoordsXY{ animal().x, animal().y } };
     EXPECT_EQ(end, TileCoordsXY(4, 6));
+}
+
+// A roam can end in mid-pool, and the otter pauses there: it treads water in its swim pose rather than standing on
+// the surface in a land pose (M21b, D-3121).
+TEST_F(ZooOtterSwim, AnOtterThatStopsInThePoolTreadsWater)
+{
+    housed(kOtterId, { 4, 6 });
+    AnimalMotionTrace trace;
+    leg({ 6, 6 }, trace);
+    ASSERT_NE(animal().state, AnimalState::roaming) << "the leg ended";
+    ASSERT_TRUE(inPool(trace.back())) << "it stopped in the pool";
+    for (uint32_t i = 1; i <= 64; i++)
+    {
+        animal().fullness = Animal::kMaxNeed;
+        animal().thirst = Animal::kMaxNeed;
+        tick(1);
+        trace.push_back(SampleOf(trace.back().tick + 1, animal()));
+    }
+    EXPECT_EQ(FirstOf(MediumViolations(trace, [this](const AnimalMotionSample& s) { return inPool(s); })), "");
+    EXPECT_EQ(FirstOf(MotionViolations(trace, { FastestStep(species()) })), "");
 }
 
 TEST_F(ZooOtterSwim, SwimsAtItsSwimGait)

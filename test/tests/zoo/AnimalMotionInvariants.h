@@ -49,7 +49,8 @@ namespace OpenRCT2::ZooTest
     }
 
     // The swim animation shows exactly where the water is deep, and walk and swim only change at the water's edge:
-    // never a swim frame on dry ground, never a swimmer walking in the deep, never a switch in mid-pool.
+    // never a swim frame on dry ground, never a land pose (walk, idle, eat) in the deep, where it would stand on the
+    // water surface (M21b, D-3121), never a switch in mid-pool.
     inline std::vector<std::string> MediumViolations(
         const AnimalMotionTrace& trace, const std::function<bool(const AnimalMotionSample&)>& isDeep)
     {
@@ -61,8 +62,8 @@ namespace OpenRCT2::ZooTest
             const bool deep = isDeep(trace[i]);
             if (trace[i].anim == AnimalAnimation::swim && !deep)
                 violations.push_back("swimming on dry ground at tick " + tick);
-            if (trace[i].anim == AnimalAnimation::walk && deep)
-                violations.push_back("walking in deep water at tick " + tick);
+            if (trace[i].anim != AnimalAnimation::swim && deep)
+                violations.push_back("standing on deep water at tick " + tick);
             if (i == 0)
                 continue;
             const auto before = trace[i - 1].anim;
