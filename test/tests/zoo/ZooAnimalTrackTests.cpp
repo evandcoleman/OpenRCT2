@@ -27,6 +27,7 @@
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/paint/Paint.Animal.h>
 #include <openrct2/zoo/entity/AnimalRoute.h>
 #include <openrct2/zoo/entity/FootingLane.h>
 #include <openrct2/zoo/harness/SqueezeCorridor.h>
@@ -396,4 +397,29 @@ TEST_F(ZooAnimalSqueeze, ZebraWalksRoundThePylonToDrink)
         report += v + "; ";
     EXPECT_EQ(report, "");
     EXPECT_EQ(lowTrackViolations(traces, trackTiles), "");
+}
+
+// M18 review of D-2827: the body-only sort box is for a pen's footings, where the lane keeps the animal clear of the
+// pylon. An escapee beside track outside a pen keeps its footprint box.
+TEST_F(ZooAnimalSqueeze, EscapeeBesideTrackOutsideAPenKeepsItsFootprintBox)
+{
+    constexpr TileCoordsXY kOutside{ 8, 11 }; // the climb's up25, west of the corridor
+    ScriptedParkBuilder builder(gameState(), *context);
+    // A second zebra, the newest, is the one let loose; the first keeps the corridor a pen.
+    auto result = BuildSqueezeCorridor(builder).animal({ 9, 14 }, kZebra).escapee(kZebra, kOutside).finish();
+    ASSERT_TRUE(result.success) << result.error;
+    tick(1);
+    ASSERT_FALSE(GetZooState(gameState()).enclosures.findByTile(kOutside).has_value());
+    EXPECT_TRUE(StandsBesideFooting(kSqueezeFooting)) << "the corridor's footing";
+    EXPECT_FALSE(StandsBesideFooting(kOutside)) << "track outside the pen";
+    for (auto* animal : EntityList<Animal>())
+    {
+        if (animal->isHoused())
+            continue;
+        const TileCoordsXY tile{ CoordsXY{ animal->x, animal->y } };
+        const auto* species = context->GetObjectManager().GetLoadedObject<AnimalObject>(animal->speciesIndex);
+        ASSERT_NE(species, nullptr);
+        const auto box = AnimalBoundBox(species->getSpecies(), animal->z, StandsBesideFooting(tile));
+        EXPECT_EQ(box.length.x, 24) << "the escapee on " << tile.x << "," << tile.y << " keeps its footprint box";
+    }
 }

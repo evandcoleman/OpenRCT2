@@ -2579,17 +2579,34 @@ recommended choice; D-2506 onward are the implementer's.
   parity rule paints it, then the straight-run thinning of D-2804; paint and pathing share that predicate. When
   footings still wall a trip's goal off, routing retries with footings passable and the animal squeezes past one;
   low track never becomes passable. An animal on a food or water trip may step onto a footing tile.
-- **D-2827 (2026-11-18): Squeezing past a footing walks round the pylon, never through it.** On a footing tile that
-  is not the trip's goal the walk follows a lane (zoo/entity/FootingLane): it ramps out one unit aside per two ahead
-  to run beside the support's anchor (the metal support's painted anchor, MetalSupportAnchor; the tile centre for a
-  wooden one), passes on the side away from it or, when the anchor is on the centre line, on the travel direction's
-  right, and comes back diagonally to the next tile's entry point on the centre line. Every unit is checked against
-  the clearance, so it holds by construction; the step spends the gait's budget one unit per axis move, so the
-  per-tick step bound holds. Integer and stateless (no saved field, no random draw). Clearance = kPylonHalfExtent 2
-  (the drawn pole and base plate; their paint box is a point) + half the body, taken as standingHeight / 8 (zebra 4,
-  so 6), capped at 8. The trace invariant (FootingClearanceViolations) measures from the support's painted bounding
-  boxes, recorded by PaintCallRecorder, which now keeps each call's box. The lane alone did not fix the sort: the
-  animal's ±12 sort box still took in the pylon's point box, and in front of the pylon a far fence segment drew over
-  the pole. Beside a support (a track support standing on its tile) an animal's sort box is now its body only, the
-  largest square inside the clearance, so it never takes in the anchor. Known limit: an anchor within the clearance
-  of the tile's entry edge (an off-centre corner support) cannot be ramped round inside one tile.
+- **D-2827 (2026-11-18, revised after the M18 review): Squeezing past a footing walks round the pylon, never through
+  it.** On a footing tile that is not the trip's goal the walk follows a path round the support's anchor (the metal
+  support's painted anchor, MetalSupportAnchor; the tile centre for a wooden one), in zoo/entity/FootingLane. The
+  first version steered by reactive rules (ramp away, cut back diagonally); the review found they could cancel out (a
+  zebra jittering between two points for ever) and step out through a side edge, so they were replaced by a path that
+  is correct by construction. The path runs from where the animal is, to a waypoint, to the exit point, then one unit
+  into the next tile. The exit point is the middle of the route's exit edge, or the nearest point along that edge a
+  unit beyond the clearance, toward the side with more room. The first leg runs at 45 degrees and then along an axis,
+  the second along an axis and then at 45 degrees; each depends only on what is left of its leg, so from any point on
+  a path the rest is the same path. The waypoint is the first of a fixed list whose path keeps the clearance: straight
+  on, then beside, before and after the anchor (clamped two units inside the tile) on the side with more room, ties to
+  the travel direction's right, then the other side, then every point of the tile nearest the first lane point
+  first. A step never makes the best path's clearance worse, its place in the list later or what is left of it
+  longer, so the walk never repeats a position and always arrives (at most 51 units across a tile in the exhaustive
+  test); every path point is inside the tile, so the only step that leaves is the exit point's, through the exit
+  edge. Integer and stateless: the next position follows from the position, the planned route and the anchor, so
+  nothing new is saved and a save made mid-squeeze just carries on. Accepted limit: where no path inside the tile
+  keeps the clearance (a start already inside it, or an exit point the shift along the edge cannot clear), the walk
+  takes the path that keeps furthest from the anchor; the exhaustive test (9 anchors, 4 directions, straight and
+  turning entries, clearances 3 to 8, every centre-line start) finds no case where a clear two-segment route existed
+  and the walk came closer. Barriers are now checked on the edge a step actually crosses (canStep derives it from the
+  two tiles and refuses a step that is not into a neighbouring one), not on the route's direction. Clearance =
+  kPylonHalfExtent 2 (the drawn pole and base plate; their paint box is a point) + half the body, taken as
+  standingHeight / 8 (zebra 4, so 6), capped at 8. The trace invariant (FootingClearanceViolations) measures from the
+  support's painted bounding boxes, recorded by PaintCallRecorder, which now keeps each call's box. The walk alone did
+  not fix the sort: the animal's ±12 sort box still took in the pylon's point box, and in front of the pylon a far
+  fence segment drew over the pole. Where the animals' own map view stands a footing in a pen (overhead track above
+  the pen's clearance on a tile that keeps its support: StandsBesideFooting, the same contents().hasFooting the walk
+  uses, on a pen tile) an animal's sort box is its body only, the largest square inside the clearance, so it never
+  takes in the anchor. Outside every pen each support stands but no lane is walked, so an escapee there keeps its
+  footprint box as before.

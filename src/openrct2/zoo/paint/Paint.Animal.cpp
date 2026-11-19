@@ -11,15 +11,12 @@
 
 #include "../../Context.h"
 #include "../../object/ObjectManager.h"
-#include "../../GameState.h"
 #include "../../paint/Paint.h"
-#include "../../world/TileElementsView.h"
-#include "../../world/tile_element/TrackElement.h"
-#include "../ZooState.h"
-#include "../entity/FootingLane.h"
-#include "../rides/Footings.h"
 #include "../../profiling/Profiling.h"
+#include "../enclosure/EnclosureMapView.h"
+#include "../enclosure/EnclosureRegistry.h"
 #include "../entity/Animal.h"
+#include "../entity/FootingLane.h"
 #include "../object/AnimalObject.h"
 
 namespace OpenRCT2::Zoo
@@ -49,23 +46,15 @@ namespace OpenRCT2::Zoo
         return { offset, length };
     }
 
-    namespace
+    bool StandsBesideFooting(const TileCoordsXY& tile)
     {
-        // Whether a track support stands on the animal's tile (D-2804, D-2827). Reads only, as support paint does.
-        bool BesideSupport(const Animal& animal)
-        {
-            const auto* zoo = getGameState().modules.find<ZooState>();
-            if (zoo == nullptr || zoo->enclosures.all().empty())
-                return false;
-            const TileCoordsXY tile{ CoordsXY{ animal.x, animal.y } };
-            for (const auto* track : TileElementsView<TrackElement>(tile))
-            {
-                if (!track->isGhost() && TrackSupportStands(*track, tile, &zoo->enclosures))
-                    return true;
-            }
+        // Where the animals' own map view stands a footing in a pen (D-2827): overhead track above the pen's clearance,
+        // on a tile that keeps its support. Elsewhere every support stands, and an escapee beside one keeps its box.
+        const auto* pens = CurrentPens();
+        if (pens == nullptr || pens->all().empty() || !pens->findByTile(tile).has_value())
             return false;
-        }
-    } // namespace
+        return EnclosureMapView().contents(tile).hasFooting;
+    }
 
     void PaintAnimal(PaintSession& session, const Animal& animal, int32_t imageDirection)
     {
@@ -81,7 +70,8 @@ namespace OpenRCT2::Zoo
         if (image == kImageIndexUndefined)
             return;
 
-        const auto box = AnimalBoundBox(species->getSpecies(), animal.z, BesideSupport(animal));
+        const auto box = AnimalBoundBox(
+            species->getSpecies(), animal.z, StandsBesideFooting(TileCoordsXY{ CoordsXY{ animal.x, animal.y } }));
         PaintAddImageAsParent(session, ImageId(image), { 0, 0, animal.z }, { box.offset, box.length });
     }
 } // namespace OpenRCT2::Zoo

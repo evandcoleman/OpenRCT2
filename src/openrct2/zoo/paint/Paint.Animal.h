@@ -32,6 +32,9 @@ namespace OpenRCT2::Zoo
     // to draw the pylon, or a fence behind it, over an animal in front.
     [[nodiscard]] AnimalBox AnimalBoundBox(const AnimalSpecies& species, int32_t z, bool besideSupport);
 
+    // Whether an animal on `tile` stands beside a footing: a pen tile the map view gives a footing (D-2804, D-2827).
+    [[nodiscard]] bool StandsBesideFooting(const TileCoordsXY& tile);
+
     // Draws an animal at its entity position (feet = anchor), like PaintDuck.
     void PaintAnimal(PaintSession& session, const Animal& animal, int32_t imageDirection);
 } // namespace OpenRCT2::Zoo

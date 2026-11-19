@@ -236,7 +236,8 @@ namespace OpenRCT2::Zoo
         WalkResult walkToward(const AnimalEnvironment& env, const CoordsXY& target);
         // The same; `checkBarriers` false when a keeper picks the way (led).
         WalkResult stepToward(const AnimalEnvironment& env, const CoordsXY& target, bool checkBarriers);
-        bool canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to, Direction direction) const;
+        // Whether a step from `from` to `to` may cross the edge between their tiles (any step within one tile may).
+        bool canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to) const;
         // An escaped animal may go anywhere in the park that no barrier or cliff blocks.
         bool canStepFree(const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const;
     };

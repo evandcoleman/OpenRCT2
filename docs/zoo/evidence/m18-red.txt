@@ -106,3 +106,11 @@ D-2827 squeeze clearance (LaneStep stubbed to return the position; walk unchange
 After the lane, before the sort box: frames 47-48 drew a far fence segment over the pole (37 pole pixels overdrawn
   with the zebra in front, depth +7/+9); ZooFootingLane.SortBoxBesideASupportNeverTakesInTheAnchor red (box stubbed
   to the footprint's ±12): anchor inside the box.
+
+M18 review of D-2827 (the reactive lane, 17baac9d0c, before the rewrite):
+  ZooFootingLane.EveryAnchorDirectionAndEntryLeavesThroughTheExitWithoutOscillating: 1379 failures, first
+    "anchor 4,4 travel 0 clearance 3 turn from 16,0: repeats 302,353"
+  ZooFootingLane.ReviewCasesLeaveThroughTheExit: "repeats 309,352" (anchor 16,4 going -y, from 21,0) and
+    "left sideways at 320,366" (anchor 28,4 entered from the east going -y)
+  ZooAnimalSqueeze.EscapeeBesideTrackOutsideAPenKeepsItsFootprintBox: StandsBesideFooting(8,11) true outside every
+    pen; box.length.x 8, expected 24

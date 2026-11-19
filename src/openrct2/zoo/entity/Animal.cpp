@@ -484,12 +484,18 @@ namespace OpenRCT2::Zoo
         setAnimation(AnimalAnimation::walk);
     }
 
-    bool Animal::canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to, Direction direction) const
+    bool Animal::canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to) const
     {
         const TileCoordsXY fromTile{ from };
         const TileCoordsXY toTile{ to };
         if (fromTile == toTile)
             return true;
+        // Barriers are checked on the edge the step crosses, so only into a tile beside this one (M18 review, D-2827).
+        const auto dx = toTile.x - fromTile.x;
+        const auto dy = toTile.y - fromTile.y;
+        if (std::abs(dx) + std::abs(dy) != 1)
+            return false;
+        const auto direction = DirectionOfStep(dx, dy);
         if (!isHoused())
             return canStepFree(env, fromTile, toTile, direction);
         const auto* home = env.enclosures.get(enclosure);
@@ -518,7 +524,7 @@ namespace OpenRCT2::Zoo
         const CoordsXY position{ x, y };
         const auto next = LaneStep(
             position, footing, anchor, routeDirection, FootingClearance(species.standingHeight), units);
-        if (TileCoordsXY(next) != footing && !canStep(env, position, next, routeDirection))
+        if (!canStep(env, position, next))
         {
             moveRemainder = 0;
             return WalkResult::blocked;
@@ -563,7 +569,7 @@ namespace OpenRCT2::Zoo
                 continue;
             const auto direction = DirectionOfStep(step.x, step.y);
             const auto next = position + step;
-            if (checkBarriers && !canStep(env, position, next, direction))
+            if (checkBarriers && !canStep(env, position, next))
                 continue;
             orientation = direction << 3;
             moveRemainder = static_cast<uint16_t>(budget & 0xFFFF);
