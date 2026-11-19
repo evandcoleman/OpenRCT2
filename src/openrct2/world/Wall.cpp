@@ -122,13 +122,14 @@ uint8_t GetWallSlopeFromEdgeSlope(uint8_t Slope, uint8_t Edge)
  *
  *  rct2: 0x006E59DC
  */
-// Zoo fork (M21c): a door that holds animals (the aviary's net door, a pen gate) is one people walk through, so it is
-// never in the way of a footpath or of a guest. Upstream doors have barrierStrength 0 and stay walls, so every
-// upstream park connects its paths as before.
+// Zoo fork (M21c): the aviary's net door (a door that holds animals and is a net) is one people walk through, so it is
+// never in the way of a footpath or of a guest. Every other door stays a wall: upstream doors have barrierStrength 0,
+// and a pen gate keeps its path behaviour (pens have no guest path inside).
 static bool IsWalkThroughDoor(const WallElement& wall)
 {
     const auto* entry = wall.getEntry();
-    return entry != nullptr && entry->flags.has(WallSceneryFlag::isDoor) && entry->barrierStrength > 0;
+    return entry != nullptr && entry->flags.has(WallSceneryFlag::isDoor) && entry->barrierStrength > 0
+        && entry->zooBarrier == Zoo::BarrierClass::net;
 }
 
 bool WallInTheWay(const CoordsXYRangedZ& fencePos, Direction direction)

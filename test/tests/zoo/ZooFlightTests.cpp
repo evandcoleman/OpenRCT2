@@ -519,3 +519,17 @@ TEST_F(ZooAviaryGuestPath, AFootpathStillStopsAtAPlainFence)
     EXPECT_FALSE(HasPathEdge({ 3, 3 }, 1));
     EXPECT_FALSE(HasPathEdge({ 3, 4 }, kPathSide));
 }
+
+// Only the aviary's net door is walked through: a pen gate is also a door that holds animals, but pens have no guest
+// path inside, and its path edge stays blocked as before (M21c).
+TEST_F(ZooAviaryGuestPath, AFootpathStillStopsAtAPenGate)
+{
+    buildAviary(true);
+    ASSERT_TRUE(ScriptedParkBuilder(gameState(), *context, ScriptedParkBuilder::Mode::attach)
+                    .fence({ 3, 4 }, kPathSide, "zoo.wall.fence_gate")
+                    .pathLine({ 3, 4 }, { 3, 5 })
+                    .finish()
+                    .success);
+    EXPECT_FALSE(HasPathEdge({ 3, 3 }, 1));
+    EXPECT_FALSE(HasPathEdge({ 3, 4 }, kPathSide));
+}
