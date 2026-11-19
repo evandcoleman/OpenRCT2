@@ -2698,7 +2698,7 @@ recommended choice; D-2506 onward are the implementer's.
   rider's peak over the pass against the approach tile, not exit against entry. Footings under the chairlift leave
   every free pen tile routable (asserted), so D-2907 needs no thinning.
 - **D-2912 (2026-11-18): Pen flood cost, the quit watchdog, and the review's build rules.** (a) `IsInPen` is free in a
-  park with no registered pen and no loose animal (no flood). With either, it floods once per Query call. (b) A
+  park with no registered pen and no loose animal (no flood). With either, `ProvablyOpen` (four straight lines from the tile) rules out any tile whose lines reach a rejected tile before a wall, and only the rest flood; a loose zebra in a 64x64 field went from 0.88 / 28.5 ms to 0.015 / 0.23 ms per ghost update (flat ride / 200-block design). A per-Query memo was not added: a Query asks about one tile, so there is nothing to share. (b) A
   scripted tour no longer blocks the `heavy` queue: `Context::Quit()` shows the save prompt once `gScreenAge` passes 3840,
   which no scripted run answers, so every showcase now quits through `QuitShowcase()` (`GetContext()->Finish()`, which
   skips the prompt) with a detached 30 s watchdog that `_Exit(0)`s after the done marker. (c) A stall piece
