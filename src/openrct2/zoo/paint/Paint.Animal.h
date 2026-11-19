@@ -12,6 +12,7 @@
 #include "../../world/Location.hpp"
 
 #include <cstdint>
+#include <optional>
 
 struct PaintSession;
 
@@ -34,6 +35,13 @@ namespace OpenRCT2::Zoo
 
     // Whether an animal on `tile` stands beside a footing: a pen tile the map view gives a footing (D-2804, D-2827).
     [[nodiscard]] bool StandsBesideFooting(const TileCoordsXY& tile);
+
+    // Where the ground shadow of a flier is drawn (M21c): under it at the ground z of its tile, only while it is in the
+    // air (state flying, above `groundZ`). A perched or landed bird, a walker, and a flier that has not left the ground
+    // cast none: a bird on a perch is in contact with its own sprite.
+    [[nodiscard]] std::optional<CoordsXYZ> FlierShadowPosition(const Animal& animal, int32_t groundZ);
+    // The same with the ground z the sim uses (WalkingZ at the animal's x, y).
+    [[nodiscard]] std::optional<CoordsXYZ> FlierShadowPosition(const Animal& animal);
 
     // Draws an animal at its entity position (feet = anchor), like PaintDuck.
     void PaintAnimal(PaintSession& session, const Animal& animal, int32_t imageDirection);

@@ -147,6 +147,8 @@ namespace OpenRCT2::Zoo
             return gaits.fly > 0;
         }
         std::optional<uint32_t> dungImage; // relative image of a dung pile (D-1408); none draws nothing
+        // Relative image of the ground shadow a flier casts (M21c); none: no shadow. Drawn through the darken palette.
+        std::optional<uint32_t> shadowImage;
         // `properties.lifecycle` (M9, D-1902); none: the species neither ages nor breeds.
         std::optional<LifecycleParams> lifecycle;
         // `properties.care` (M11, D-2103); none: the species never falls ill or gets hurt.
@@ -195,6 +197,8 @@ namespace OpenRCT2::Zoo
             AnimalAnimation animation, uint8_t frame, uint8_t view, LifeStage stage = LifeStage::adult) const;
         // Absolute image of the species' dung pile, or kImageIndexUndefined.
         [[nodiscard]] ImageIndex getDungImage() const;
+        // Absolute image of the species' flier shadow, or kImageIndexUndefined.
+        [[nodiscard]] ImageIndex getShadowImage() const;
         // The species name as a string id while loaded (research items and news name it; D-1704).
         [[nodiscard]] StringId getNameStringId() const
         {

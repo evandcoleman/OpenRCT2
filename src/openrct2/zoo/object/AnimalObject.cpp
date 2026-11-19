@@ -544,6 +544,14 @@ namespace OpenRCT2::Zoo
                 context->LogWarning(ObjectError::invalidProperty, "Animal property 'dungImage' must be an image index.");
         }
 
+        if (const auto* shadow = FindMember(properties, "shadowImage"); shadow != nullptr)
+        {
+            if (shadow->is_number_unsigned() && shadow->get<uint64_t>() <= kMaxDungImage)
+                _species.shadowImage = shadow->get<uint32_t>();
+            else
+                context->LogWarning(ObjectError::invalidProperty, "Animal property 'shadowImage' must be an image index.");
+        }
+
         const auto* footprint = FindMember(properties, "footprint");
         if (footprint != nullptr && footprint->is_array() && footprint->size() == 2 && footprint->at(0).is_number_unsigned()
             && footprint->at(1).is_number_unsigned() && footprint->at(0).get<uint32_t>() >= 1
@@ -582,6 +590,11 @@ namespace OpenRCT2::Zoo
         {
             context->LogWarning(ObjectError::invalidProperty, "Animal property 'dungImage' is past the last image.");
             _species.dungImage.reset();
+        }
+        if (context->ShouldLoadImages() && _species.shadowImage.has_value() && *_species.shadowImage >= GetImageTable().GetCount())
+        {
+            context->LogWarning(ObjectError::invalidProperty, "Animal property 'shadowImage' is past the last image.");
+            _species.shadowImage.reset();
         }
     }
 
@@ -656,6 +669,13 @@ namespace OpenRCT2::Zoo
         if (_baseImageIndex == kImageIndexUndefined || !_species.dungImage.has_value())
             return kImageIndexUndefined;
         return _baseImageIndex + *_species.dungImage;
+    }
+
+    ImageIndex AnimalObject::getShadowImage() const
+    {
+        if (_baseImageIndex == kImageIndexUndefined || !_species.shadowImage.has_value())
+            return kImageIndexUndefined;
+        return _baseImageIndex + *_species.shadowImage;
     }
 
     ImageIndex AnimalObject::getImage(AnimalAnimation animation, uint8_t frame, uint8_t view, LifeStage stage) const

@@ -10,6 +10,7 @@
 #include "Paint.Animal.h"
 
 #include "../../Context.h"
+#include "../../drawing/FilterPaletteIds.h"
 #include "../../object/ObjectManager.h"
 #include "../../paint/Paint.h"
 #include "../../profiling/Profiling.h"
@@ -27,6 +28,7 @@ namespace OpenRCT2::Zoo
         // Half-extent of the bounding box per footprint tile, in world units.
         constexpr int32_t kTileHalfExtent = 12;
         constexpr int32_t kBoundingHeight = 16;
+        constexpr int32_t kShadowBoundingHeight = 1; // a shadow is flat
     } // namespace
 
     AnimalBox AnimalBoundBox(const AnimalSpecies& species, int32_t z, bool besideSupport)
@@ -56,6 +58,34 @@ namespace OpenRCT2::Zoo
         return EnclosureMapView().contents(tile).hasFooting;
     }
 
+    std::optional<CoordsXYZ> FlierShadowPosition(const Animal& animal, int32_t groundZ)
+    {
+        if (animal.state != AnimalState::flying || animal.z <= groundZ)
+            return std::nullopt;
+        return CoordsXYZ{ animal.x, animal.y, groundZ };
+    }
+
+    std::optional<CoordsXYZ> FlierShadowPosition(const Animal& animal)
+    {
+        return FlierShadowPosition(animal, WalkingZ(CoordsXY{ animal.x, animal.y }));
+    }
+
+    static void PaintFlierShadow(PaintSession& session, const AnimalObject& species, const Animal& animal)
+    {
+        const auto shadowImage = species.getShadowImage();
+        if (shadowImage == kImageIndexUndefined)
+            return;
+        const auto shadow = FlierShadowPosition(animal);
+        if (!shadow.has_value())
+            return;
+        // A flat box on the ground, so the shadow sorts with the floor and under the net, not with the bird above it.
+        auto box = AnimalBoundBox(species.getSpecies(), shadow->z, false);
+        box.length.z = kShadowBoundingHeight;
+        PaintAddImageAsParent(
+            session, ImageId(shadowImage).WithTransparency(Drawing::FilterPaletteID::paletteDarken1), { 0, 0, shadow->z },
+            { box.offset, box.length });
+    }
+
     void PaintAnimal(PaintSession& session, const Animal& animal, int32_t imageDirection)
     {
         PROFILED_FUNCTION();
@@ -73,5 +103,6 @@ namespace OpenRCT2::Zoo
         const auto box = AnimalBoundBox(
             species->getSpecies(), animal.z, StandsBesideFooting(TileCoordsXY{ CoordsXY{ animal.x, animal.y } }));
         PaintAddImageAsParent(session, ImageId(image), { 0, 0, animal.z }, { box.offset, box.length });
+        PaintFlierShadow(session, *species, animal);
     }
 } // namespace OpenRCT2::Zoo

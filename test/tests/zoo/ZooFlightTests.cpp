@@ -12,17 +12,25 @@
 // the net) and the permanent motion invariants. Losing the aviary mid-flight or on a perch brings the bird down first.
 
 #include "AnimalMotionInvariants.h"
+#include "FlightInvariants.h"
+#include "ZooTestData.h"
+#include "ZooTestFixture.h"
 #include "ZooExhibitFixture.h"
 
+#include <filesystem>
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/core/Json.hpp>
+#include <openrct2/object/ObjectFactory.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/enclosure/BarrierSecurity.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/entity/FlightPath.h>
+#include <openrct2/zoo/paint/Paint.Animal.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/welfare/Habitat.h>
 
@@ -87,6 +95,36 @@ protected:
         animal().thirst = Animal::kMaxNeed;
     }
 
+    // The per-tick absolute facts: where the plan puts a flier, how high it may go, the ground and the perch under it.
+    FlightSample absoluteSampleOf(uint32_t tick)
+    {
+        const auto& bird = animal();
+        FlightSample sample{ SampleOf(tick, bird), std::nullopt, 0, WalkingZ(CoordsXY{ bird.x, bird.y }), std::nullopt };
+        if (bird.state == AnimalState::flying)
+        {
+            const FlightPlan plan{ bird.flightFrom, bird.flightTo, bird.flightSteps, bird.flightArc, bird.flightCeiling };
+            sample.planZ = FlightPosition(plan, bird.flightStep).z;
+            sample.limitZ = std::max({ plan.ceiling, plan.from.z, plan.to.z });
+        }
+        const TileCoordsXY tile{ CoordsXY{ bird.x, bird.y } };
+        for (const auto& perch : perches())
+            if (perch.tile == tile)
+                sample.perchTop = perch.z;
+        return sample;
+    }
+
+    FlightTrace recordAbsolute(uint32_t ticks)
+    {
+        FlightTrace trace{ absoluteSampleOf(0) };
+        for (uint32_t i = 1; i <= ticks; i++)
+        {
+            keepFed();
+            tick(1);
+            trace.push_back(absoluteSampleOf(i));
+        }
+        return trace;
+    }
+
     AnimalMotionTrace record(uint32_t ticks)
     {
         AnimalMotionTrace trace{ SampleOf(0, animal()) };
@@ -138,6 +176,60 @@ TEST_F(ZooMacawFlight, FliesPerchToPerchWithoutATeleportAndLandsOnTheirTops)
         }
     }
     EXPECT_EQ(topsOnTiles.size(), 2u) << "it perched on both over the run";
+}
+
+TEST_F(ZooMacawFlight, EveryTickOfAScriptedFlightIsAbsolutelyOnThePlanAndOnItsTile)
+{
+    buildAviary(true);
+    housed({ 4, 5 });
+    const auto trace = recordAbsolute(kRoamTicks);
+
+    EXPECT_EQ(FirstOf(FlightViolations(trace)), "");
+    AnimalMotionTrace motion;
+    for (const auto& s : trace)
+        motion.push_back(s.motion);
+    EXPECT_EQ(FirstOf(MotionViolations(motion, bounds())), "") << "visible every tick, no teleports";
+
+    std::set<int32_t> perchedAt;
+    for (const auto& s : trace)
+    {
+        // Its tile is the tile that contains its x, y, and that tile is in the aviary.
+        const auto tile = TileOf(s.motion);
+        EXPECT_EQ(tile.toCoordsXY().x, s.motion.position.x & ~31) << s.motion.tick;
+        EXPECT_EQ(tile.toCoordsXY().y, s.motion.position.y & ~31) << s.motion.tick;
+        EXPECT_TRUE(tile.x >= kExhibitMin.x && tile.x <= kExhibitMax.x && tile.y >= kExhibitMin.y && tile.y <= kExhibitMax.y)
+            << "left the aviary at tick " << s.motion.tick;
+        if (s.perchTop.has_value() && s.motion.state != AnimalState::flying && s.motion.position.z == *s.perchTop)
+            perchedAt.insert(*s.perchTop);
+    }
+    // The clearances in the objects: the branch is 24 above the ground, the post 40.
+    EXPECT_EQ(perchedAt, (std::set<int32_t>{ kGroundZ + 24, kGroundZ + 40 }));
+}
+
+TEST_F(ZooMacawFlight, TheShadowIsUnderTheBirdAtTheGroundOfItsTileOnlyWhileFlying)
+{
+    buildAviary(true);
+    housed({ 4, 5 });
+    uint32_t shadowed = 0;
+    for (uint32_t i = 0; i < kRoamTicks; i++)
+    {
+        keepFed();
+        tick(1);
+        const auto& bird = animal();
+        const auto shadow = FlierShadowPosition(bird);
+        const auto ground = WalkingZ(CoordsXY{ bird.x, bird.y });
+        if (bird.state == AnimalState::flying && bird.z > ground)
+        {
+            ASSERT_TRUE(shadow.has_value()) << "no shadow in the air at tick " << i;
+            EXPECT_EQ(*shadow, (CoordsXYZ{ bird.x, bird.y, ground })) << "tick " << i;
+            shadowed++;
+        }
+        else
+        {
+            EXPECT_FALSE(shadow.has_value()) << "a shadow on the perch or the floor at tick " << i;
+        }
+    }
+    EXPECT_GT(shadowed, 100u);
 }
 
 TEST_F(ZooMacawFlight, NeverStandsOnTheGuestFootpathThroughTheAviary)
@@ -269,4 +361,116 @@ TEST(ZooFliersUnhoused, OnlyAFlierOutsideAnAviaryLosesItsHome)
     EXPECT_TRUE(kept[2].IsNull()) << "and in a water exhibit";
     EXPECT_EQ(kept[3], homes[1]) << "a walker in a pen stays";
     EXPECT_TRUE(kept[4].IsNull());
+}
+
+namespace
+{
+    FlightSample Flying(uint32_t tick, int32_t x, int32_t z)
+    {
+        FlightSample s;
+        s.motion = { tick, { x, 40, z }, true, AnimalState::flying, AnimalAnimation::fly, 0 };
+        s.planZ = z;
+        s.limitZ = 300;
+        s.groundZ = 100;
+        return s;
+    }
+} // namespace
+
+// The checks must fail where they should before they are trusted on a real trace.
+TEST(ZooFlightInvariants, ASyntheticBadFlightBreaksEveryCheck)
+{
+    const FlightTrace clean{ Flying(0, 100, 130), Flying(1, 101, 134), Flying(2, 102, 138) };
+    EXPECT_TRUE(FlightViolations(clean).empty());
+
+    auto offPlan = clean;
+    offPlan[1].motion.position.z += 2;
+    EXPECT_EQ(FlightViolations(offPlan).size(), 1u) << "z off the plan";
+
+    auto tooHigh = clean;
+    tooHigh[1].limitZ = 120;
+    EXPECT_FALSE(FlightViolations(tooHigh).empty()) << "above the net";
+
+    auto wrongAnim = clean;
+    wrongAnim[1].motion.anim = AnimalAnimation::walk;
+    EXPECT_EQ(FlightViolations(wrongAnim).size(), 1u) << "flying with a walk pose";
+
+    FlightTrace landed{ Flying(0, 100, 124) };
+    landed[0].motion.state = AnimalState::roaming;
+    landed[0].motion.anim = AnimalAnimation::idle;
+    landed[0].planZ.reset();
+    landed[0].perchTop = 124;
+    EXPECT_TRUE(FlightViolations(landed).empty()) << "perched exactly on the top";
+    landed[0].motion.position.z = 126;
+    EXPECT_EQ(FlightViolations(landed).size(), 1u) << "hovering above the perch";
+    landed[0].motion.position.z = 124;
+    landed[0].motion.anim = AnimalAnimation::fly;
+    EXPECT_EQ(FlightViolations(landed).size(), 1u) << "the fly pose on a perch";
+    landed[0].motion.anim = AnimalAnimation::idle;
+    landed[0].perchTop.reset();
+    EXPECT_EQ(FlightViolations(landed).size(), 1u) << "in mid-air with no perch under it";
+    landed[0].motion.position.z = 100;
+    EXPECT_TRUE(FlightViolations(landed).empty()) << "on the ground";
+}
+
+TEST(ZooFlierShadow, FallsUnderAFlierInTheAirAtTheGroundOfItsTileAndNowhereElse)
+{
+    Animal bird{};
+    bird.x = 170;
+    bird.y = 245;
+    bird.z = 160;
+    bird.state = AnimalState::flying;
+    EXPECT_EQ(FlierShadowPosition(bird, 112), (std::optional<CoordsXYZ>{ CoordsXYZ{ 170, 245, 112 } }));
+
+    bird.z = 112;
+    EXPECT_FALSE(FlierShadowPosition(bird, 112).has_value()) << "a flier on the ground casts none";
+    bird.z = 160;
+    bird.state = AnimalState::roaming;
+    EXPECT_FALSE(FlierShadowPosition(bird, 112).has_value()) << "a perched bird casts none";
+    bird.state = AnimalState::unhoused;
+    EXPECT_FALSE(FlierShadowPosition(bird, 112).has_value()) << "an escapee walks";
+}
+
+namespace
+{
+    // The macaw's object.json with `shadowImage` set to `value`, loaded with its images; the loaded species.
+    std::optional<AnimalSpecies> LoadWithShadowImage(const json_t& value)
+    {
+        auto root = Json::ReadFromFile(CommittedObjectJsonPath(kCapybaraObjectId));
+        root["properties"]["shadowImage"] = value;
+        const auto dir = std::filesystem::temp_directory_path() / "zoo-shadow-image";
+        std::filesystem::create_directories(dir);
+        Json::WriteToFile((dir / "object.json").string(), root);
+        std::filesystem::create_directories(dir / "images");
+        for (const auto& entry : std::filesystem::directory_iterator(
+                 std::filesystem::path(CommittedObjectJsonPath(kCapybaraObjectId)).parent_path() / "images"))
+            std::filesystem::copy_file(
+                entry.path(), dir / "images" / entry.path().filename(), std::filesystem::copy_options::overwrite_existing);
+        auto object = ObjectFactory::CreateObjectFromJsonFile((dir / "object.json").string(), true);
+        std::filesystem::remove_all(dir);
+        if (object == nullptr)
+            return std::nullopt;
+        return static_cast<AnimalObject*>(object.get())->getSpecies();
+    }
+} // namespace
+
+class ZooShadowImage : public ZooTestFixture
+{
+};
+
+TEST_F(ZooShadowImage, AnImageIndexInTheTableIsKept)
+{
+    const auto species = LoadWithShadowImage(json_t(3));
+    ASSERT_TRUE(species.has_value());
+    ASSERT_TRUE(species->shadowImage.has_value());
+    EXPECT_EQ(*species->shadowImage, 3u);
+}
+
+TEST_F(ZooShadowImage, AnOutOfRangeOrMistypedShadowImageIsIgnored)
+{
+    for (const auto& value : { json_t(9999), json_t("shadow"), json_t(-1) })
+    {
+        const auto species = LoadWithShadowImage(value);
+        ASSERT_TRUE(species.has_value()) << value.dump();
+        EXPECT_FALSE(species->shadowImage.has_value()) << value.dump();
+    }
 }
