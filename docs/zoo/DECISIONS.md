@@ -2640,22 +2640,52 @@ recommended choice; D-2506 onward are the implementer's.
   design path through them), gated by `IsZooPark`, so the server validates it and peers agree. It reads only map state
   and loaded objects, never per-machine state. Supersedes D-2810, which left low track as a silent enclosure break.
   Upstream parks are untouched. — alternative: keep the break and warn in the UI only (not server-validated).
-- **D-2902 (2026-11-18): A pen is any closed barrier ring re-detected at Query time.** It is not limited to registered
-  pens, matches the break rule, and also refuses in a ring that has no animals yet. The registry can be stale in Query,
-  so the predicate runs `DetectRegion` itself. — alternative: registered pens only (misses empty rings).
+- **D-2902 (2026-11-18): A pen is any closed barrier ring re-detected at Query time, as built.** It is not limited to
+  registered pens, matches the break rule, and also refuses in a ring that has no animals yet. The registry can be
+  stale in Query, so the predicate runs `DetectRegion` itself over a view that hides ride parts (track, footings and
+  entrances), so the placement being asked about cannot unmake the pen it is judged against. The would-be pen must be
+  on owned land, have no footpath inside and stay under the 1024-tile cap. — alternative: registered pens only (misses
+  empty rings).
 - **D-2903 (2026-11-18): Entrance and exit refusal uses the same predicate as the enclosure break.** Build-time and
   break-time share one comparison function, so they cannot disagree. If the break counts an entrance at any height,
   the refusal does too.
 - **D-2904 (2026-11-18): The footing refusal applies only inside a pen.** A trough or animal next to a footing outside
   any pen is harmless and stays allowed.
-- **D-2905 (2026-11-18): "Food" means food-tagged scenery.** There is no player-placed food action; keepers drop food
-  themselves. Keepers choosing a non-footing drop tile is a proposed follow-up, not M19 scope.
-- **D-2906 (2026-11-18): The hanging drop is per ride type and measured from vehicle data.** Clearance compares the
-  car's underside, track base minus `HangingDropZ(rideType)`, against the pen clearance, in both the enclosure
-  contents rule and the build refusal. The value is measured from the vehicle entity and sprite in the fixture, not
-  hard-coded. Moves existing suspended monorail clearance results; changes are listed with their numbers below.
+- **D-2905 (2026-11-18): Of the service objects only the water trough is placed by hand, so only it is refused on a
+  footing.** The plan guessed "food-tagged scenery", but food is a keeper-delivered ration with no placed object, so
+  there is nothing to refuse. A trough is `kWaterTag` small scenery; the check is `LoadedSceneryHasTag` plus
+  `IsFootingInPen`. Keepers choosing a non-footing drop tile stays a proposed follow-up, not M19 scope.
+- **D-2906 (2026-11-18): The hanging drop is per ride type, measured, and sits in `HangingDropZ(rideType)`.** Clearance
+  compares the car's underside, track base minus the drop, against the pen clearance, in both the enclosure contents
+  rule and the build refusal (one comparison). Measured in the RCT2-mode capture tour (`ZOO_UI_SHOWCASE_TOUR=m19`),
+  zoom 0, 1 z = 1 px: the car's lowest changed pixel (the empty frame diffed against a car over flat track) against
+  the vehicle origin, whose height above the flat element's base the headless fixture reads
+  (`ZooHangingDrop.VehicleOriginSitsAFixedHeightAboveTheTrackBase`: mono1 +8, smono +32, clift1 +28).
+  - suspended monorail: lowest pixel 42 below the origin, origin base+32, so the car hangs **10** below its base;
+  - chairlift: chair 31 below the origin, origin base+28, so **3**;
+  - other `isSuspended` types are unmeasured and take 10, the deeper of the two; the zoo offers neither;
+  - mono1 and every non-suspended ride: 0.
+  The object JSON carries no sprite extents (they read 0 headless), so the number cannot come from vehicle data at
+  runtime; the plan's "not hard-coded" became "measured, one table, guarded by the origin test". The pixel bound
+  includes the car's footprint under perspective, so the true drop is a little smaller: the error is on the safe side.
+  Effect: a zebra pen (32 + 16 headroom = 48) now needs a smono at +64 and a chairlift at +64 (whole 16 steps), where
+  the M18 comment assumed the element base was already the underside; `ZooTrackOverPen` smono moved from +48/+32 to
+  +64/+48 and gained a chairlift case.
 - **D-2907 (2026-11-18): Chairlift footings take whatever `IsFootingTile` gives.** Thinning is added only if the
   reachability assertion in the chairlift fixture fails.
 - **D-2908 (2026-11-18): Existing saves keep what they have.** A trough or food item already on a footing tile, and
   low track already in a pen, stay in place. Load logs one warning per footing tile and changes nothing, so the park
   format, `kChecksumAtLoad` and ZooFormatPin are unaffected.
+- **D-2909 (2026-11-18): The maze message is its own string.** The plan listed three strings; mazes got
+  `STR_ZOO_MAZE_IN_PEN` (7698) so the window says "Mazes can't be built inside a pen" and not an entrance message.
+  `STR_ZOO_ON_FOOTING` is 7699, in the same block as 7696 and 7697.
+- **D-2910 (2026-11-18): The hanging fixtures are taller than the monorail's.** The suspended monorail loop adds one up25
+  and one down25 per ramp (`MonorailLoopPieces(..., extraRamp)`: side B and D grow 2 tiles, the station sits a tile
+  lower on a 37x37 map so the pen stays at y 19..24) and climbs to ground + 64. The chairlift is two 3-piece stations
+  (a single end station gave "Station not long enough"), a four-piece climb to +64, six high flats and the descent,
+  with an entrance and an exit by each station. mono1 is unchanged.
+- **D-2911 (2026-11-18): Chairlift ratings take about 12000 ticks and its riders see the pen slowly.** The chairlift
+  needs that long to set `RideFlag::tested`, so its fixture runs `kRateTicks` = 12000 (the grass twin too) before
+  comparing excitement. A slow car's happiness decays between the view and the exit, so the happiness check is the
+  rider's peak over the pass against the approach tile, not exit against entry. Footings under the chairlift leave
+  every free pen tile routable (asserted), so D-2907 needs no thinning.
