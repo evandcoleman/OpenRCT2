@@ -3043,3 +3043,48 @@ recommended choice; D-2506 onward are the implementer's.
   (the C++ perch test pins perches, nothing pins the net to its object); the 1-unit shadow box may sort under a path
   surface (the review script samples pixels only at its ticks); staff also cross net doors (`Staff.cpp:610`, likely
   intended, untested); the kookaburra shares the macaw's flight code without its own flight-trace fixture.
+
+## M22: open art for zoo rides, first set (2026-11-19)
+
+Plan: `docs/plans/2026-11-19-zoo-m22.md`, approved with every recommended option. Each entry below is the plan's
+recommendation; the plan's decision table keeps the alternatives.
+
+- **D-3201 (2026-11-19): "The zoo's track designer" is the construction window in a zoo park, in open mode.** No zoo
+  designer exists in code and `PLAN.md` hides upstream's track designer and manager in zoo parks. Alternative: build a
+  zoo designer (far more scope than art).
+- **D-3202 (2026-11-19): Open track pieces are the same 12 element types for the monorail and the railway.**
+  `beginStation`, `middleStation`, `endStation`, `flat`, `leftQuarterTurn3Tiles`, `rightQuarterTurn3Tiles`,
+  `flatToUp25`, `up25`, `up25ToFlat`, `flatToDown25`, `down25`, `down25ToFlat`: the M18 fixture's set plus the mirrored
+  turn. Alternative: add 5-tile curves for the railway (follow-up).
+- **D-3203 (2026-11-19): Track, support, station and entrance art lives in `data/zoo/g1-open` at the g1 slots the paint
+  code already names.** Upstream paint code is untouched and RCT2 mode still draws RCT2 track. Alternative: a zoo track
+  image object plus redirected paint (edits two upstream paint files for the same pixels).
+- **D-3204 (2026-11-19): A ride type is open when it is in the compiled `kOpenTrackRideTypes` list and its object has
+  open art.** A type joins the list in the commit whose paint-coverage test passes. Alternative: derive it from the
+  installed manifest (machine-local, breaks D-2825).
+- **D-3205 (2026-11-19): Pieces outside the set are hidden in the construction window and refused by
+  `TrackPlaceAction::Query` when `openArtOnly` is set.** The refusal covers track designs, plugins and peers.
+  Alternative: UI-only hiding.
+- **D-3206 (2026-11-19): New ids `zoo.ride.carousel`, `zoo.ride.monorail` and `zoo.ride.miniature_railway`, with
+  gameplay numbers copied from `mgr1`, `mono1` and `nrl` and every image original.** Alternative: objdata replacements
+  for the RCT2 objects (they fail the strict `HasOwnImages` check).
+- **D-3207 (2026-11-19): The ids swap in both modes.** Starters, Fernley research, `RideThroughExhibit` and the m18 tour
+  use the zoo objects; the parks and the title sequence are re-pinned with this reason; the MGR1 audit exemption
+  (D-3115) is deleted. Alternative: swap per mode (two id sets, nondeterministic peers).
+- **D-3208 (2026-11-19): Fixed ride colours.** `disablePainting` and one preset, no remap ranges in track art; the ride
+  window's track colours have no visible effect in open mode. Alternative: remap ramps through D-2012 masks (follow-up).
+- **D-3209 (2026-11-19): Vehicles draw flat plus gentle slopes only (104 images per car).** No diagonals or banking; the
+  monorail has no riders, like `mono1`; the rear cab reuses the front cab's frames by index mapping.
+- **D-3210 (2026-11-19): Carousel mounts are the zoo's own species (zebra, capybara, flamingo, tortoise), as art only.**
+  Riders reuse the open peep figure with the `build_peeps` shirt treatment. Alternative: horses.
+- **D-3211 (2026-11-19): Open art for the default station style's entrance and exit slots.** Tours join entrances
+  straight to a path; an open queue surface is a follow-up unless the coverage harness shows it is already covered.
+- **D-3212 (2026-11-19): Support coverage enumerates every surface slope × heights 1-12 and asserts saturation.**
+- **D-3213 (2026-11-19): Railway level crossings are refused in open mode.** Draw the crossing sprites instead only if
+  M22c finds 4 or fewer images.
+- **D-3214 (2026-11-19): M22 splits into M22a (framework and carousel), M22b (monorail, acceptance) and M22c
+  (miniature railway), each reviewed.** M22c is the descoping lever.
+- **D-3215 (2026-11-19): Track art is rendered by a Blender `track` kind anchored at the paint points the recorder
+  captured.** Alternative: procedural Python like `make_base_gfx` (cheaper, off the M10 style).
+- **D-3216 (2026-11-19): Tours `m22a`, `m22b` (the m18 layout in open mode) and `m22c`, each writing a per-tick trace
+  JSON checked by its own review script.**
