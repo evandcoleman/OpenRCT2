@@ -2931,8 +2931,10 @@ recommended choice; D-2506 onward are the implementer's.
   standing on the pool's surface: an ambient roam hop that ends on a deep tile starts a pause (idle or eat), a drink
   in the pool uses eat, and `settleLocomotion` only rewrote walk and swim, so a full land sprite stood at the water
   surface for hundreds of ticks. Now every pose a swimmer ends a tick in on a deep tile is `swim` (treading water),
-  except `fly` and a sedated or treated animal (its carer's pose, D-2112); off the deep a `swim` pose becomes `walk`
-  as before. State timers are unchanged (a drink still lasts its eat-frame count). The permanent invariant
+  except `fly`; off the deep a `swim` pose becomes `walk` as before. Care is included: a vet treats from the next
+  tile, so a swimmer can be treated or sedated where it swims (the review's P1); sedated, it holds swim frame 0
+  (`ZooOtterSwim.AnOtterInCareInThePoolKeepsItsSwimPose`, red first through the vet's own `holdForTreatment` and
+  `sedate`). State timers are unchanged (a drink still lasts its eat-frame count). The permanent invariant
   (`MediumViolations`) now refuses any non-swim pose in the deep, not only walk; it failed first on the synthetic
   idle-in-the-deep case, on the existing crossing and drinking fixtures (their legs end in the pool) and on the new
   `ZooOtterSwim.AnOtterThatStopsInThePoolTreadsWater`. Alternatives: stop a roam from ending in the deep (the pause
@@ -2950,5 +2952,6 @@ recommended choice; D-2506 onward are the implementer's.
   continuity (bounded step, no z change, no move in a standing pose); a violation exits 2. The first two runs caught
   real faults: the land pose in the deep (fixed in the sim, D-3121), and the tour's own leg starting in an idle pose
   that then slid (the leg now starts in walk, as the sim's roam does); the slide check was added and failed on that
-  trace before the fix. `m21b_review.py` re-checks the trace offline and cuts native-pixel sheets (3x by
+  trace before the fix. A leg must also end on the tile it was sent to (a swimmer that stops short or turns back
+  fails). `m21b_review.py` re-checks the trace offline and cuts native-pixel sheets (3x by
   replication). The tour joins `run_audit_tours.sh`. Alternative: stills only (they would not have caught either).
