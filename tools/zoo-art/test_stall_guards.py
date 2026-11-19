@@ -18,6 +18,8 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import stall_guards as sg  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "models"))
+import stall_parts  # noqa: E402
 import zoo_palette as zp  # noqa: E402
 
 STALL_IDS = {
@@ -97,6 +99,35 @@ class GuardsCatchBadArt(unittest.TestCase):
 
     def test_neighbouring_hues_are_too_close(self):
         self.assertLess(sg.hue_gap(13, 4), HUE_GAP_MIN)  # two reds
+
+
+class FacilityDoorIsWhereGuestsWalk(unittest.TestCase):
+    """A guest enters a facility straight from the path tile's centre to the stall tile's centre (Peep.cpp
+    PeepInteractWithShop: setDestination(tile centre)), so in model units it crosses the front wall (-x) along y = 0.
+    The door must span that line with a guest's width to spare, or the guest is seen walking through the wall beside
+    it (the M20 tour's first capture: a door at y 5.5..11.5, the guest through the sign)."""
+
+    GUEST_HALF_WIDTH = 2.5  # world units: a guest's body at zoom 0 is about 5 px across
+
+    def door_parts(self, asset):
+        builder = stall_parts.STALLS[asset][0]
+        return [p for p in builder() if p["kind"] == "box" and p["name"].startswith("door")]
+
+    def test_the_door_spans_the_guests_entry_line(self):
+        for asset in ("stall_toilets", "stall_first_aid"):
+            doors = self.door_parts(asset)
+            with self.subTest(asset=asset):
+                self.assertTrue(doors, "no door part")
+                y0 = min(p["loc"][1] - p["size"][1] / 2.0 for p in doors)
+                y1 = max(p["loc"][1] + p["size"][1] / 2.0 for p in doors)
+                self.assertLessEqual(y0, -self.GUEST_HALF_WIDTH, f"door y {y0}..{y1}")
+                self.assertGreaterEqual(y1, self.GUEST_HALF_WIDTH, f"door y {y0}..{y1}")
+                # and on the front wall: every door part sits in front of the building's centre, toward -x
+                self.assertTrue(all(p["loc"][0] < -8.0 for p in doors))
+
+    def test_a_door_beside_the_line_fails(self):
+        door = stall_parts.box("door", (0.8, 6, 11), (-12.3, 8.5, 7.0), "purple_dark")
+        self.assertGreater(door["loc"][1] - door["size"][1] / 2.0, -self.GUEST_HALF_WIDTH)
 
 
 class StallReadability(unittest.TestCase):
