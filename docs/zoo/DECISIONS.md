@@ -3946,3 +3946,10 @@ host encounter > tanks > clean.
   recolour. (2) The flat-ride boarding defect (D-3221, D-3223: a boarding guest vanishes at the deck edge and its rider
   appears up on a mount) is dropped as a known defect to fix. It is upstream behaviour on every flat ride, including
   the RCT2 carousel the zoo now uses (D-3226), so it is not a zoo regression and nothing will change for it.
+- **D-3457 (2026-11-20): accepted below-bar risks from the D-3455 review** (PASS at P0/P1). (1) P2: in the scenario
+  editor, changing a `birthsBy` objective's housed floor repacks Currency with `packModuleCurrency` and clears the
+  required kind (bits 16-23), so editing Fernley's floor drops its tank requirement silently
+  (`ObjectiveOption.cpp:46`). Only an editor user who changes that number can hit it; shipped parks are unaffected.
+  (2) P3: only the tank kind has its own objective wording; a plugin-made `birthsBy` objective requiring another kind
+  is enforced but shows the plain births text. (3) P3: a plugin that writes Currency directly could leave stray bits
+  that read as a required kind. All three are follow-up candidates, not fixed now.
