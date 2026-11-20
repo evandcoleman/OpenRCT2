@@ -3789,3 +3789,53 @@ host encounter > tanks > clean.
   type id 103 will collide with a future upstream ride type, and renumbering it would need a zoo schema migration.
   Appending the aquarium items to every starter's research list raises research spending for human players who leave
   funding on.
+- **D-3441 (2026-11-19): The aquarium icon guards ran red on the M24a placeholders first.** Plan step 14's guards
+  (`test_aquarium_icon_guards.py`, read through `aquarium_icon_guards.py`) failed on commit `9e5c0cb430`. The aquarium had
+  no tank icons in its last four images, and the four species were still flagged `placeholderArt`. They check that each
+  icon is in its slot, fits and fills its window cell (24 x 24 tanks, 20 x 20 species, at least 75% of the longer side),
+  has distinct identity ramps and silhouettes within its group, and stands out from the ride window's page colour.
+- **D-3442 (2026-11-19): Eight original icons from one parts list, with their measured margins.** `aquarium_icon_parts.py`
+  holds the parts and colours of the eight icons, and it also draws the concept sheet
+  (`art/zoo/concepts/aquarium_icons/sheet.svg`).
+  - Tanks: a reef tank, a jellyfish column, a rock den and a shark tunnel, drawn from the game camera (30, 135).
+  - Species: a clownfish, a moon jelly, an octopus and a shark, drawn side on.
+  - Identity ramps: reef 15, jellyfish 12, tunnel 10, den 9, clownfish 14, moon jelly 12, shark 9, octopus 4.
+  Measured on the committed PNGs:
+  - tank hue gap at least 25.5 degrees and IoU at most 0.83;
+  - species hue gap at least 22.8 degrees and IoU at most 0.69;
+  - page contrast at least 58.7 of luma, and at least 7 colours.
+  The thresholds stay at 18 degrees, 0.90 and 50 (D-3010, D-3349). An icon has a dark outline (23, 35, 35) so it reads on
+  the bordeaux page.
+- **D-3443 (2026-11-19): The icons are their own `icon` asset, merged into their target objects (a change from plan step
+  19).** Plan step 19 had the building's asset render the tank icons. Instead, `aquarium_icons` is an asset of a new kind,
+  `icon`. It renders each icon with a camera fitted to that icon alone, and the packager merges each one into its target:
+  - the aquarium's last four images, in `TankKind` order (D-3419);
+  - each species object's image 0. Only that slot clears `placeholderArt`, so the aquarium keeps its flag until its
+    building art lands.
+  This lets M24b ship the icons before the building exists. In `assets.txt`, the building asset must come before
+  `aquarium_icons`, so the icons merge after the building's images.
+- **D-3444 (2026-11-19): The Tanks page is an 11th ride-window tab, 420 x 358, shown only for aquariums.** The page
+  (`ZooAquariumTanks.cpp`) is laid out from the pure `AquariumView` model:
+  - one row per tank: icon, temperature and load, water, food and den bars (red when low), up to two stock icons with
+    counts, and welfare;
+  - the selected tank's stock lines with - and +. A refused line is greyed and says why, in the stock action's order;
+  - add tank (a dropdown of the four kinds with prices), remove, and the footer.
+  It is wider than the other ride pages, so that a row fits. Its resize moves a window opened near the right edge back
+  on screen, as Land Rights does. Native review of the m24 capture found the bar labels ("Water") clipped by their bars,
+  so the bars moved 4 px right and lost 4 px of width. The other tabs keep their order, and every ride window code path
+  that lists tabs now includes `WIDX_TAB_11`.
+- **D-3445 (2026-11-19): The donations footer shows all-time totals.** The spec's footer reads "donations this month",
+  but the record keeps only all-time visits and donations (`AquariumTotals`, D-3413), and there is no monthly figure per
+  aquarium. A free aquarium therefore shows "Free entry: $X donated by N visitors" over its lifetime. A priced one shows
+  its ticket price, and a park without money shows neither. Adding a monthly column would mean a save schema change for
+  one line of text.
+- **D-3446 (2026-11-19): Tank species are left out of the map animal-placement list.** `MapPlacementSpecies` (pure,
+  tested) skips any species with an aquarium block. The placement window and its toolbar icon both use it, so neither
+  offers a fish for a pen. This closes M24a's accepted risk.
+- **D-3447 (2026-11-19): The m24 tour starts in M24b, with the Tanks page legs.** In RCT2 mode on the m10 base park, it:
+  1. builds the aquarium south of a new path (centre 22, 23);
+  2. stocks four tanks through the game actions;
+  3. opens the ride window on its Tanks tab;
+  4. selects the jellyfish tank and presses the page's own + on the moon jelly line.
+  It exits 2 if the window runs off screen, if the page shows the wrong number of lines, or if + does not add exactly one
+  jelly. It writes the page text to `m24.json`. M24c adds the exterior gallery, guests, neglect, service and finances.
