@@ -1,0 +1,148 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "AquariumView.h"
+
+#include "../../localisation/StringIds.h"
+#include "AquariumCare.h"
+#include "AquariumRide.h"
+
+#include <algorithm>
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        TankSpeciesLookup LookupOf(std::span<const TankSpeciesEntry> species)
+        {
+            return [species](ObjectEntryIndex index) -> const TankSpeciesTraits* {
+                const auto it = std::find_if(
+                    species.begin(), species.end(), [index](const TankSpeciesEntry& entry) { return entry.index == index; });
+                return it == species.end() ? nullptr : &it->traits;
+            };
+        }
+
+        // The line for one species under a tank: the same checks, in the same order, as AquariumStockAction::Query.
+        StockLineView LineFor(const AquariumTank& tank, uint32_t load, const TankSpeciesEntry& species)
+        {
+            StockLineView line;
+            line.species = species.index;
+            line.count = CountOf(tank, species.index);
+            line.price = species.price;
+            line.canRemove = line.count > 0;
+            if (!species.invented)
+            {
+                line.addRefusal = STR_ZOO_SPECIES_NOT_RESEARCHED;
+                return line;
+            }
+            line.addRefusal = StockRefusalMessage(CanStock(tank.kind, load, line.count, species.traits, 1));
+            line.canAdd = line.addRefusal == kStringIdNone;
+            return line;
+        }
+
+        TankRowView RowFor(
+            const AquariumTank& tank, std::span<const TankSpeciesEntry> species, const TankSpeciesLookup& lookup)
+        {
+            const auto& spec = GetTankSpec(tank.kind);
+            TankRowView row;
+            row.kind = tank.kind;
+            row.name = TankKindNameString(tank.kind);
+            row.temperature = WaterTemperatureString(spec.temperature);
+            row.load = TankLoad(tank, lookup);
+            row.capacity = spec.capacity;
+            row.water = { tank.water, tank.water < kServiceWaterBelow };
+            row.food = { tank.food, tank.food < kServiceFoodBelow };
+            if (tank.kind == TankKind::octopusDen)
+                row.den = TankBarView{ tank.denSecurity, tank.denSecurity < kServiceDenBelow };
+            row.welfare = TankWelfare(tank, lookup);
+            row.stock = tank.stock;
+            row.lines.reserve(species.size());
+            for (const auto& entry : species)
+                row.lines.push_back(LineFor(tank, row.load, entry));
+            return row;
+        }
+
+        AquariumFooterView FooterFor(const AquariumRecord* record, const AquariumMoneyInput& money)
+        {
+            AquariumFooterView footer;
+            if (!money.parkHasMoney)
+                return footer;
+            if (money.ticketPrice > 0)
+            {
+                footer.kind = AquariumFooter::ticket;
+                footer.ticketPrice = money.ticketPrice;
+                return footer;
+            }
+            footer.kind = AquariumFooter::donations;
+            if (record != nullptr)
+            {
+                footer.donations = record->totals.donations;
+                footer.visits = record->totals.visits;
+            }
+            return footer;
+        }
+    } // namespace
+
+    AquariumView BuildAquariumView(
+        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money)
+    {
+        AquariumView view;
+        const auto lookup = LookupOf(species);
+        if (record != nullptr)
+        {
+            view.rows.reserve(record->tanks.size());
+            for (const auto& tank : record->tanks)
+                view.rows.push_back(RowFor(tank, species, lookup));
+        }
+        view.canAddTank = view.rows.size() < kMaxTanksPerAquarium;
+        view.addRefusal = view.canAddTank ? kStringIdNone : STR_ZOO_AQUARIUM_NO_ROOM;
+        for (uint8_t i = 0; i < kTankKindCount; i++)
+        {
+            const auto kind = static_cast<TankKind>(i);
+            const auto cost = GetTankSpec(kind).cost;
+            view.addOptions[i] = { kind, TankKindNameString(kind), cost, !money.parkHasMoney || money.cash >= cost };
+        }
+        view.footer = FooterFor(record, money);
+        return view;
+    }
+
+    StringId TankKindNameString(TankKind kind)
+    {
+        switch (kind)
+        {
+            case TankKind::reef:
+                return STR_ZOO_TANK_REEF;
+            case TankKind::jellyfish:
+                return STR_ZOO_TANK_JELLYFISH;
+            case TankKind::sharkTunnel:
+                return STR_ZOO_TANK_SHARK_TUNNEL;
+            case TankKind::octopusDen:
+                return STR_ZOO_TANK_OCTOPUS_DEN;
+            case TankKind::count:
+                break;
+        }
+        return kStringIdNone;
+    }
+
+    StringId WaterTemperatureString(WaterTemperature temperature)
+    {
+        switch (temperature)
+        {
+            case WaterTemperature::tropical:
+                return STR_ZOO_WATER_TROPICAL;
+            case WaterTemperature::temperate:
+                return STR_ZOO_WATER_TEMPERATE;
+            case WaterTemperature::cold:
+                return STR_ZOO_WATER_COLD;
+            case WaterTemperature::count:
+                break;
+        }
+        return kStringIdNone;
+    }
+} // namespace OpenRCT2::Zoo

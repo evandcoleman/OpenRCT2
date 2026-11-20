@@ -4108,3 +4108,10 @@ STR_7741    :This tank doesn't hold that many
 STR_7742    :Your {STRINGID} escaped from {STRINGID}
 STR_7743    :Servicing aquarium tanks
 STR_7744    :To have at least {COMMA32} species in the zoo, one of them in an aquarium tank, at the end of {MONTHYEAR_SENTENCE}
+STR_7745    :Reef tank
+STR_7746    :Jellyfish tank
+STR_7747    :Shark tunnel
+STR_7748    :Octopus den
+STR_7749    :Tropical
+STR_7750    :Temperate
+STR_7751    :Cold

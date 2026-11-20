@@ -1,0 +1,280 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// The aquarium's Tanks page (M24b, D-3418): what each row says, how full its bars are and which buttons work, built
+// from the record with no game context.
+
+#include <array>
+#include <gtest/gtest.h>
+#include <openrct2/localisation/StringIds.h>
+#include <openrct2/zoo/aquarium/AquariumCare.h>
+#include <openrct2/zoo/aquarium/AquariumView.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+
+namespace
+{
+    constexpr ObjectEntryIndex kClownfish = 10;
+    constexpr ObjectEntryIndex kJelly = 11;
+    constexpr ObjectEntryIndex kOctopus = 12;
+    constexpr ObjectEntryIndex kShark = 13;
+
+    // D-3405's four species, all researched.
+    std::vector<TankSpeciesEntry> Species()
+    {
+        return {
+            { kClownfish,
+              { .tankKinds = TankKindBit(TankKind::reef),
+                .size = 2,
+                .temperature = TemperatureBit(WaterTemperature::tropical),
+                .groupMin = 2 },
+              true,
+              400 },
+            { kJelly,
+              { .tankKinds = TankKindBit(TankKind::jellyfish),
+                .size = 2,
+                .temperature = static_cast<TemperatureBands>(
+                    TemperatureBit(WaterTemperature::temperate) | TemperatureBit(WaterTemperature::cold)),
+                .groupMin = 4 },
+              true,
+              300 },
+            { kOctopus,
+              { .tankKinds = TankKindBit(TankKind::octopusDen),
+                .size = 4,
+                .temperature = TemperatureBit(WaterTemperature::cold),
+                .groupMin = 1,
+                .maxPerTank = 1,
+                .escapeArtist = true },
+              true,
+              15000 },
+            { kShark,
+              { .tankKinds = TankKindBit(TankKind::sharkTunnel),
+                .size = 10,
+                .temperature = TemperatureBit(WaterTemperature::tropical),
+                .groupMin = 1 },
+              true,
+              30000 },
+        };
+    }
+
+    AquariumTank Tank(TankKind kind, std::vector<TankStockRow> stock = {})
+    {
+        AquariumTank tank;
+        tank.kind = kind;
+        tank.stock = std::move(stock);
+        return tank;
+    }
+
+    AquariumRecord Record(std::vector<AquariumTank> tanks)
+    {
+        AquariumRecord record;
+        record.ride = RideId::FromUnderlying(3);
+        record.tanks = std::move(tanks);
+        return record;
+    }
+
+    StockLineView Line(const TankRowView& row, ObjectEntryIndex species)
+    {
+        for (const auto& line : row.lines)
+        {
+            if (line.species == species)
+                return line;
+        }
+        throw std::runtime_error("no line for the species");
+    }
+
+    constexpr AquariumMoneyInput kRich{ .parkHasMoney = true, .cash = 1'000'000, .ticketPrice = 0 };
+} // namespace
+
+TEST(ZooAquariumView, AnAquariumWithNoRecordHasNoRowsAndOffersEveryTank)
+{
+    const auto species = Species();
+    const auto view = BuildAquariumView(nullptr, species, kRich);
+
+    EXPECT_TRUE(view.rows.empty());
+    EXPECT_TRUE(view.canAddTank);
+    EXPECT_EQ(view.addRefusal, kStringIdNone);
+    EXPECT_EQ(view.addOptions[0].kind, TankKind::reef);
+    EXPECT_EQ(view.addOptions[0].cost, GetTankSpec(TankKind::reef).cost);
+    EXPECT_EQ(view.addOptions[2].kind, TankKind::sharkTunnel);
+    EXPECT_EQ(view.addOptions[2].name, STR_ZOO_TANK_SHARK_TUNNEL);
+    for (const auto& option : view.addOptions)
+        EXPECT_TRUE(option.affordable);
+}
+
+TEST(ZooAquariumView, ARowNamesItsTankItsWaterAndWhatLivesInIt)
+{
+    const auto species = Species();
+    auto reef = Tank(TankKind::reef, { { kClownfish, 6 } });
+    reef.water = 200;
+    reef.food = 100;
+    const auto record = Record({ reef });
+
+    const auto view = BuildAquariumView(&record, species, kRich);
+
+    ASSERT_EQ(view.rows.size(), 1u);
+    const auto& row = view.rows[0];
+    EXPECT_EQ(row.kind, TankKind::reef);
+    EXPECT_EQ(row.name, STR_ZOO_TANK_REEF);
+    EXPECT_EQ(row.temperature, STR_ZOO_WATER_TROPICAL);
+    EXPECT_EQ(row.load, 12u);
+    EXPECT_EQ(row.capacity, 24);
+    ASSERT_EQ(row.stock.size(), 1u);
+    EXPECT_EQ(row.stock[0].species, kClownfish);
+    EXPECT_EQ(row.stock[0].count, 6);
+    ASSERT_TRUE(row.welfare.has_value());
+    // Food below the service line drags welfare under a fully cared-for tank's.
+    auto fed = reef;
+    fed.food = kTankFull;
+    fed.water = kTankFull;
+    const auto fedRecord = Record({ fed });
+    EXPECT_LT(*row.welfare, *BuildAquariumView(&fedRecord, species, kRich).rows[0].welfare);
+}
+
+TEST(ZooAquariumView, BarsShowTheLevelsAndCallAKeeperWhenLow)
+{
+    const auto species = Species();
+    auto den = Tank(TankKind::octopusDen, { { kOctopus, 1 } });
+    den.water = kServiceWaterBelow;
+    den.food = kServiceFoodBelow - 1;
+    den.denSecurity = 40;
+    const auto record = Record({ Tank(TankKind::reef), den });
+
+    const auto view = BuildAquariumView(&record, species, kRich);
+
+    const auto& reefRow = view.rows[0];
+    EXPECT_EQ(reefRow.water.level, kTankFull);
+    EXPECT_FALSE(reefRow.water.low);
+    EXPECT_FALSE(reefRow.den.has_value()) << "only the octopus den has a security bar";
+    EXPECT_FALSE(reefRow.welfare.has_value()) << "an empty tank has no welfare";
+
+    const auto& denRow = view.rows[1];
+    EXPECT_EQ(denRow.water.level, kServiceWaterBelow);
+    EXPECT_FALSE(denRow.water.low) << "at the line itself the keeper does not come yet";
+    EXPECT_EQ(denRow.food.level, kServiceFoodBelow - 1);
+    EXPECT_TRUE(denRow.food.low);
+    ASSERT_TRUE(denRow.den.has_value());
+    EXPECT_EQ(denRow.den->level, 40);
+    EXPECT_TRUE(denRow.den->low);
+}
+
+TEST(ZooAquariumView, EveryTankListsEverySpeciesAndAWrongTankSaysWhy)
+{
+    const auto species = Species();
+    const auto record = Record({ Tank(TankKind::reef) });
+
+    const auto row = BuildAquariumView(&record, species, kRich).rows[0];
+
+    ASSERT_EQ(row.lines.size(), species.size());
+    EXPECT_TRUE(Line(row, kClownfish).canAdd);
+    EXPECT_EQ(Line(row, kClownfish).price, 400);
+    EXPECT_FALSE(Line(row, kClownfish).canRemove) << "nothing to take out yet";
+    EXPECT_FALSE(Line(row, kJelly).canAdd);
+    EXPECT_EQ(Line(row, kJelly).addRefusal, STR_ZOO_WRONG_TANK_KIND);
+    EXPECT_FALSE(Line(row, kShark).canAdd);
+    EXPECT_EQ(Line(row, kShark).addRefusal, STR_ZOO_WRONG_TANK_KIND);
+}
+
+TEST(ZooAquariumView, AWrongTemperatureIsRefusedWithItsOwnReason)
+{
+    // A jelly that only takes tropical water, in a jellyfish tank (temperate): the kind fits, the water does not.
+    auto species = Species();
+    species[1].traits.temperature = TemperatureBit(WaterTemperature::tropical);
+    const auto record = Record({ Tank(TankKind::jellyfish) });
+
+    const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kJelly);
+
+    EXPECT_FALSE(line.canAdd);
+    EXPECT_EQ(line.addRefusal, STR_ZOO_WRONG_WATER_TEMPERATURE);
+}
+
+TEST(ZooAquariumView, AFullTankRefusesMoreButLetsThemOut)
+{
+    const auto species = Species();
+    // 12 clownfish of size 2 fill a reef tank's 24.
+    const auto record = Record({ Tank(TankKind::reef, { { kClownfish, 12 } }) });
+
+    const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kClownfish);
+
+    EXPECT_EQ(line.count, 12);
+    EXPECT_FALSE(line.canAdd);
+    EXPECT_EQ(line.addRefusal, STR_ZOO_TANK_FULL);
+    EXPECT_TRUE(line.canRemove);
+}
+
+TEST(ZooAquariumView, ASecondOctopusIsRefused)
+{
+    const auto species = Species();
+    const auto record = Record({ Tank(TankKind::octopusDen, { { kOctopus, 1 } }) });
+
+    const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kOctopus);
+
+    EXPECT_FALSE(line.canAdd);
+    EXPECT_EQ(line.addRefusal, STR_ZOO_TOO_MANY_OF_SPECIES);
+}
+
+TEST(ZooAquariumView, AnUninventedSpeciesCantGoInEvenWhereItFits)
+{
+    auto species = Species();
+    species[0].invented = false;
+    const auto record = Record({ Tank(TankKind::reef) });
+
+    const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kClownfish);
+
+    EXPECT_FALSE(line.canAdd);
+    EXPECT_EQ(line.addRefusal, STR_ZOO_SPECIES_NOT_RESEARCHED);
+}
+
+TEST(ZooAquariumView, AFullBuildingOffersNoMoreTanks)
+{
+    const auto species = Species();
+    std::vector<AquariumTank> tanks(kMaxTanksPerAquarium, Tank(TankKind::reef));
+    const auto record = Record(tanks);
+
+    const auto view = BuildAquariumView(&record, species, kRich);
+
+    EXPECT_EQ(view.rows.size(), kMaxTanksPerAquarium);
+    EXPECT_FALSE(view.canAddTank);
+    EXPECT_EQ(view.addRefusal, STR_ZOO_AQUARIUM_NO_ROOM);
+}
+
+TEST(ZooAquariumView, ATankThePlayerCantAffordIsMarked)
+{
+    const auto species = Species();
+    const AquariumMoneyInput poor{ .parkHasMoney = true, .cash = GetTankSpec(TankKind::reef).cost, .ticketPrice = 0 };
+    const AquariumMoneyInput noMoney{ .parkHasMoney = false, .cash = 0, .ticketPrice = 0 };
+
+    const auto view = BuildAquariumView(nullptr, species, poor);
+    const auto free = BuildAquariumView(nullptr, species, noMoney);
+
+    EXPECT_TRUE(view.addOptions[0].affordable) << "exactly the cost is enough";
+    EXPECT_FALSE(view.addOptions[2].affordable);
+    for (const auto& option : free.addOptions)
+        EXPECT_TRUE(option.affordable) << "a park without money builds anything";
+}
+
+TEST(ZooAquariumView, TheFooterShowsTheTicketOrTheDonations)
+{
+    const auto species = Species();
+    auto record = Record({ Tank(TankKind::reef) });
+    record.totals.donations = 1234;
+    record.totals.visits = 56;
+
+    const auto free = BuildAquariumView(&record, species, kRich).footer;
+    const auto paid = BuildAquariumView(&record, species, { .parkHasMoney = true, .cash = 0, .ticketPrice = 20 }).footer;
+    const auto none = BuildAquariumView(&record, species, { .parkHasMoney = false, .cash = 0, .ticketPrice = 0 }).footer;
+
+    EXPECT_EQ(free.kind, AquariumFooter::donations);
+    EXPECT_EQ(free.donations, 1234);
+    EXPECT_EQ(free.visits, 56u);
+    EXPECT_EQ(paid.kind, AquariumFooter::ticket);
+    EXPECT_EQ(paid.ticketPrice, 20);
+    EXPECT_EQ(none.kind, AquariumFooter::noMoney);
+}
