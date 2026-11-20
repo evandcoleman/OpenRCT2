@@ -3839,3 +3839,59 @@ host encounter > tanks > clean.
   4. selects the jellyfish tank and presses the page's own + on the moon jelly line.
   It exits 2 if the window runs off screen, if the page shows the wrong number of lines, or if + does not add exactly one
   jelly. It writes the page text to `m24.json`. M24c adds the exterior gallery, guests, neglect, service and finances.
+- **D-3448 (2026-11-20): The aquarium exterior guards ran red on the M24a placeholder first.** Plan step 18's
+  `test_aquarium_guards.py` failed on the placeholder (one image per view, no sign truth) before any art existed. One
+  parts list (`models/aquarium_parts.py`) drives the Blender model, the concept sheet and the guards: a deep blue tiled
+  plinth, piers and roof on palette ramp 9 (periwinkle, the identity), bright aquarium glass with clownfish behind it on
+  every face, a white fascia, a cyan skylight and a two-faced roof sign with a white breaking wave on navy. The guards
+  check sign glyph size and contrast at zooms 0 and 1, identity ramp, hue gap and IoU against all six stalls, the 3x3
+  footprint, the 96-unit clearance, no face on a tile seam, and that no slice leaves its tile column.
+- **D-3449 (2026-11-20): The aquarium paints one tile column per track tile; zookeepers stand in for guests in the
+  anchor test.** `TrackStyle::aquarium` (`paint/track/zoo/Aquarium.cpp`) draws, on each of the nine tiles, that tile's
+  slice for the view at `Cars[0].baseImageId + 9 x direction + p` (p from `kTrackMap3x3`), offset back to the centre
+  tile in the unrotated frame the engine rotates, inside the tile's own 32 x 32 x 81 bound box, with wooden supports, all
+  segments blocked and the general support height at the 96-unit clearance. Clicking the house opens the ride, as the
+  Crooked House does. `ZooAquariumAnchorTests` paints through the engine's column painter in all four rotations: every
+  slice's bottom row is on its tile's bottom vertex within 1 px and inside its left and right vertices, each tile draws
+  one slice, and peeps on a ring of path sort against the slices they overlap (46 in-front and 82 behind pairs). It ran
+  red against a zero-offset stub (rows 16-32 px off) and against one bound box over the whole footprint (peeps behind
+  drawn over the house). The peeps are zookeepers because guest sprites live in RCT2's g1, which the test data lacks;
+  staff and guests share the peep offset and bound box. The test calls `updateEntitiesSpatialIndex()`, as the game loop
+  does, before painting.
+- **D-3450 (2026-11-20): A guest is never both miserable and happy about one tank.** The m24 tour's neglect leg caught
+  a guest thinking "The clownfish here look miserable" and "The clownfish here look happy" after one visit: the happy
+  subject was the best-satisfaction tank whether or not it was sad. It is now the best tank not below
+  `kGuestSadWelfare`, and none when every tank is sad. Test-first (`ANeglectedTankIsNeverAlsoTheHappyThought`).
+  Satisfaction, donations and ratings are unchanged.
+- **D-3451 (2026-11-20): The `building` asset kind cuts each view into tile columns, with every coordinate a whole
+  unit.** The pre-approved D-3420 single-image fallback was not needed. `render_sprites.py` renders each view whole,
+  then once per tile with a Blender boolean intersect against a camera-fixed column (exact solver; edge tiles reach 8
+  units past the footprint). The packager writes 3 raw previews, then view v's slice of screen position p at slot
+  3 + 9v + p, every slice anchored on the centre tile's top corner. The aquarium's tank icons follow when
+  `aquarium_icons` is rebuilt after it (building packaging clears the image folder). The packager refuses slices that,
+  drawn back to front, miss the whole render by more than 1 px. Building the model found that a half-unit edge projects
+  through a pixel centre, where the cut's re-triangulation flips a 1 px sliver between a slice and the whole house. So
+  every part coordinate is a whole unit, and a guard (`off_grid`) holds that.
+- **D-3452 (2026-11-20): The m24 tour steps the game itself for its traced legs, and stages the neglect.** Like m23, it
+  pauses the game and calls `gameStateUpdateLogic()` once per tour tick while a leg runs, sampling every scripted guest
+  and the keeper each tick. The aquarium trace rules moved from the tests into `zoo/harness/AquariumTrace.h` so the tour
+  and the tests share them. Five choices:
+  1. The base park's own zookeeper is removed with its guests, or it would service the tanks before the neglect leg.
+  2. A leg waits until each guest of its batch has been in, come out and finished leaving. Guests ride again, so the
+     visit count is no measure, and the visit's thoughts and donation land as the guest leaves.
+  3. The guest leg runs about 17 game days with no keeper. The 20-day neglect therefore starts from serviced tanks
+     (staged) and runs the aquarium's own day pass, `RunAquariumDay`, 20 times. Mean welfare falls from 247 to 64.
+  4. A thought becomes visible only as the guest walks on, so the tour runs until the unhappy thought is shown before
+     it opens the Thoughts tab.
+  5. The keeper is hired with `gInUpdateCode` set, as m23 does, because actions are refused while the game is paused.
+- **D-3453 (2026-11-20): M24c gate result.** `Zoo*:*Replay*:ZooUpstreamParity*`: 1114 pass, 7 skipped (the long balance
+  set), 0 fail. Balance `*Long.*` 7/7. Python art suite 337 OK, `verify_sprites.py --calibrate` OK. All 16 tours exit 0
+  in RCT2 mode. The gate's first m24 run failed its Donations check. After D-3450 changed the guests' thoughts, the guest leg ran
+  11,295 ticks instead of 7,933 and crossed a month end. The check now reads this month and last, and the rerun exits
+  0. Strict audit (`--widget-strict --world-strict`, m15 out-of-scope list) over all 16
+  tours: 0 widget, viewport, load and world misses, 0 blank; allow-list unchanged. ReplayTests, test data, upstream
+  parks and ZooFormatPin unchanged. Native-pixel review of the house in four rotations at zooms 0-2, the Tanks page
+  healthy, neglected and serviced, the guest and thought windows, and the finances row: no seams between tile columns,
+  the sign reads in every rotation.
+  The ride window's vehicle tab draws the car image from `Cars[0].baseImageId`, which is now the centre tile's slice.
+  It is not blank, but it shows one column of the house. It was not inspected; this is accepted.

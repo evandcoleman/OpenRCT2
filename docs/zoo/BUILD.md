@@ -817,3 +817,26 @@ animal against the encounter invariants (`zoo/harness/EncounterTrace.h`), checks
 encounters finances row, and compares paint order at the hatch with every person in the line by shared pixels in all
 four rotations (D-3352, D-3353). It exits 2 on any violation and writes `m23/m23.json`. The kiosk art rebuilds with
 `tools/zoo-art/make_all.sh encounter_kiosk`, which also exports its sign truth for `test_kiosk_guards.py`.
+
+### The aquarium house: the m24 tour (M24b, M24c)
+
+```sh
+ZOO_TOUR_RCT2="/path/to/RCT2 install" heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/rct2" m24
+```
+
+RCT2 mode only (D-3226), on the m10 base park. The tour builds and stocks the aquarium, photographs the house in
+rotations 0-3 at zooms 0-2 (`m24-house-r<r>-z<z>.png`), drives the Tanks page, then pauses the game and steps it one tick
+per tour tick through the guest, neglect, keeper and finances legs, tracing every scripted peep against
+`zoo/harness/AquariumTrace.h` (D-3452). It exits 2 on any violation and writes `m24/m24.json`.
+
+The house is a `building` asset (D-3451): rebuild it with its icons, which its packaging drops, then reimport:
+
+```sh
+REBUILD=1 heavy tools/zoo-art/make_all.sh aquarium aquarium_icons
+git checkout art/zoo/aquarium_icons.blend   # timestamp-only churn
+heavy ninja -C build install && build/openrct2-cli scan-objects
+python3 -I tools/zoo-art/check_import.py --index "$ZOO_USER_DATA_PATH/objects.idx"
+```
+
+`make_all.sh` exports the sign truth for `test_aquarium_guards.py`; the packager refuses slices that do not recompose
+the whole render within 1 px. `ZooAquariumAnchorTests` checks the paint in the engine (D-3449).
