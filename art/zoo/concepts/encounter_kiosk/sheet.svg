@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520" role="img" aria-labelledby="title desc"><title id="title">Encounter kiosk - Zoo M23b concept</title><desc id="desc">Original flat-colour study of the encounter kiosk, a booth front in the plane of a pen fence, drawn from the parts list the Blender model is built from.</desc>
+<rect width="760" height="520" fill="#F5EFDF"/>
+<g font-family="sans-serif"><text x="20" y="34" font-size="22" fill="#393C29">Encounter kiosk - Zoo M23b concept</text>
+<text x="20" y="56" font-size="12" fill="#625C46">A wall on a pen's fence edge (D-3302): the same image serves both faces,</text><text x="20" y="72" font-size="12" fill="#625C46">so the booth is symmetric and stays in the fence's 2-unit plane. 6 px per game unit.</text></g>
+<path d="M30 248 L242 248" stroke="#625C46" stroke-dasharray="5 4" stroke-width="1"/>
+<text x="246" y="252" font-family="sans-serif" font-size="10" fill="#625C46">steel fence top (32)</text>
+<polygon points="94.0,254.0 106.0,254.0 106.0,245.0 94.0,245.0" fill="#E7DDBF"/>
+<polygon points="100.0,248.0 121.0,248.0 121.0,236.0 100.0,236.0" fill="#E7DDBF"/>
+<polygon points="106.0,239.0 130.0,239.0 130.0,227.0 106.0,227.0" fill="#E7DDBF"/>
+<polygon points="115.0,230.0 136.0,230.0 136.0,218.0 115.0,218.0" fill="#E7DDBF"/>
+<polygon points="142.0,272.0 175.0,272.0 175.0,251.0 142.0,251.0" fill="#E7DDBF"/>
+<polygon points="139.0,251.0 149.8,251.0 149.8,230.0 139.0,230.0" fill="#E7DDBF"/>
+<polygon points="152.8,251.0 163.6,251.0 163.6,225.2 152.8,225.2" fill="#E7DDBF"/>
+<polygon points="166.0,251.0 176.8,251.0 176.8,231.2 166.0,231.2" fill="#E7DDBF"/>
+<polygon points="130.0,266.0 142.0,266.0 142.0,254.0 130.0,254.0" fill="#E7DDBF"/>
+<polygon points="88.0,278.0 184.0,278.0 184.0,212.0 88.0,212.0" fill="#30613F"/>
+<polygon points="52.0,278.0 220.0,278.0 220.0,206.0 52.0,206.0" fill="#B5AD3F"/>
+<polygon points="76.0,344.0 196.0,344.0 196.0,284.0 76.0,284.0" fill="#3F3527"/>
+<polygon points="88.0,278.0 184.0,278.0 184.0,212.0 88.0,212.0" fill="#30613F"/>
+<polygon points="52.0,440.0 220.0,440.0 220.0,356.0 52.0,356.0" fill="#B5AD3F"/>
+<polygon points="52.0,344.0 76.0,344.0 76.0,284.0 52.0,284.0" fill="#B5AD3F"/>
+<polygon points="196.0,344.0 220.0,344.0 220.0,284.0 196.0,284.0" fill="#B5AD3F"/>
+<polygon points="46.0,194.0 226.0,194.0 136.0,128.0" fill="#B5AD3F"/>
+<polygon points="40.0,440.0 52.0,440.0 52.0,206.0 40.0,206.0" fill="#654B30"/>
+<polygon points="220.0,440.0 232.0,440.0 232.0,206.0 220.0,206.0" fill="#654B30"/>
+<polygon points="52.0,410.0 220.0,410.0 220.0,398.0 52.0,398.0" fill="#817C27"/>
+<polygon points="52.0,356.0 220.0,356.0 220.0,344.0 52.0,344.0" fill="#95734B"/>
+<polygon points="52.0,284.0 220.0,284.0 220.0,278.0 52.0,278.0" fill="#95734B"/>
+<polygon points="40.0,206.0 232.0,206.0 232.0,194.0 40.0,194.0" fill="#654B30"/>
+<polygon points="46.0,194.0 226.0,194.0 136.0,170.0" fill="#817C27"/>
+<polygon points="94.0,254.0 106.0,254.0 106.0,245.0 94.0,245.0" fill="#E7DDBF"/>
+<polygon points="100.0,248.0 121.0,248.0 121.0,236.0 100.0,236.0" fill="#E7DDBF"/>
+<polygon points="106.0,239.0 130.0,239.0 130.0,227.0 106.0,227.0" fill="#E7DDBF"/>
+<polygon points="115.0,230.0 136.0,230.0 136.0,218.0 115.0,218.0" fill="#E7DDBF"/>
+<polygon points="142.0,272.0 175.0,272.0 175.0,251.0 142.0,251.0" fill="#E7DDBF"/>
+<polygon points="139.0,251.0 149.8,251.0 149.8,230.0 139.0,230.0" fill="#E7DDBF"/>
+<polygon points="152.8,251.0 163.6,251.0 163.6,225.2 152.8,225.2" fill="#E7DDBF"/>
+<polygon points="166.0,251.0 176.8,251.0 176.8,231.2 166.0,231.2" fill="#E7DDBF"/>
+<polygon points="130.0,266.0 142.0,266.0 142.0,254.0 130.0,254.0" fill="#E7DDBF"/>
+<path d="M20 440 L252 440" stroke="#393C29"/>
+<text x="40" y="462" font-family="sans-serif" font-size="12" fill="#393C29">FRONT (either face)</text>
+<text x="40" y="478" font-family="sans-serif" font-size="10" fill="#625C46">1 tile edge = 32 units, ridge 52</text>
+<rect x="360.0" y="206.0" width="48.0" height="234.0" fill="#654B30"/>
+<rect x="360.0" y="206.0" width="48.0" height="234.0" fill="#654B30"/>
+<rect x="364.8" y="356.0" width="38.4" height="84.0" fill="#B5AD3F"/>
+<rect x="360.0" y="398.0" width="48.0" height="12.0" fill="#817C27"/>
+<rect x="360.0" y="344.0" width="48.0" height="12.0" fill="#95734B"/>
+<rect x="374.4" y="284.0" width="19.2" height="60.0" fill="#3F3527"/>
+<rect x="364.8" y="284.0" width="38.4" height="60.0" fill="#B5AD3F"/>
+<rect x="364.8" y="284.0" width="38.4" height="60.0" fill="#B5AD3F"/>
+<rect x="360.0" y="278.0" width="48.0" height="6.0" fill="#95734B"/>
+<rect x="376.8" y="206.0" width="14.4" height="72.0" fill="#B5AD3F"/>
+<rect x="360.0" y="194.0" width="48.0" height="12.0" fill="#654B30"/>
+<rect x="362.4" y="128.0" width="43.2" height="66.0" fill="#B5AD3F"/>
+<rect x="360.0" y="170.0" width="48.0" height="24.0" fill="#817C27"/>
+<rect x="367.2" y="212.0" width="9.6" height="66.0" fill="#30613F"/>
+<rect x="360.0" y="245.0" width="7.2" height="9.0" fill="#E7DDBF"/>
+<rect x="360.0" y="236.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<rect x="360.0" y="227.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<rect x="360.0" y="218.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<rect x="360.0" y="251.0" width="7.2" height="21.0" fill="#E7DDBF"/>
+<rect x="360.0" y="230.0" width="7.2" height="21.0" fill="#E7DDBF"/>
+<rect x="360.0" y="225.2" width="7.2" height="25.8" fill="#E7DDBF"/>
+<rect x="360.0" y="231.2" width="7.2" height="19.8" fill="#E7DDBF"/>
+<rect x="360.0" y="254.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<rect x="391.2" y="212.0" width="9.6" height="66.0" fill="#30613F"/>
+<rect x="400.8" y="245.0" width="7.2" height="9.0" fill="#E7DDBF"/>
+<rect x="400.8" y="236.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<rect x="400.8" y="227.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<rect x="400.8" y="218.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<rect x="400.8" y="251.0" width="7.2" height="21.0" fill="#E7DDBF"/>
+<rect x="400.8" y="230.0" width="7.2" height="21.0" fill="#E7DDBF"/>
+<rect x="400.8" y="225.2" width="7.2" height="25.8" fill="#E7DDBF"/>
+<rect x="400.8" y="231.2" width="7.2" height="19.8" fill="#E7DDBF"/>
+<rect x="400.8" y="254.0" width="7.2" height="12.0" fill="#E7DDBF"/>
+<path d="M350 440 L430 440" stroke="#393C29"/>
+<rect x="360" y="122" width="48" height="318" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<text x="350" y="462" font-family="sans-serif" font-size="12" fill="#393C29">SECTION (x4 across)</text>
+<text x="350" y="478" font-family="sans-serif" font-size="10" fill="#625C46">dashed: the fence plane, c 0..2</text>
+<rect x="470.0" y="120.0" width="224.0" height="154.0" fill="#30613F"/>
+<rect x="484.0" y="197.0" width="28.0" height="21.0" fill="#E7DDBF"/>
+<rect x="498.0" y="176.0" width="49.0" height="28.0" fill="#E7DDBF"/>
+<rect x="512.0" y="155.0" width="56.0" height="28.0" fill="#E7DDBF"/>
+<rect x="533.0" y="134.0" width="49.0" height="28.0" fill="#E7DDBF"/>
+<rect x="596.0" y="211.0" width="77.0" height="49.0" fill="#E7DDBF"/>
+<rect x="589.0" y="162.0" width="25.2" height="49.0" fill="#E7DDBF"/>
+<rect x="621.2" y="150.8" width="25.2" height="60.2" fill="#E7DDBF"/>
+<rect x="652.0" y="164.8" width="25.2" height="46.2" fill="#E7DDBF"/>
+<rect x="568.0" y="218.0" width="28.0" height="28.0" fill="#E7DDBF"/>
+<text x="470" y="294" font-family="sans-serif" font-size="12" fill="#393C29">SIGN: a hand reaching for a leaf (x14)</text>
+<rect x="470" y="380" width="44" height="24" fill="#B5AD3F"/>
+<text x="470" y="418" font-family="sans-serif" font-size="9" fill="#625C46">mustard</text>
+<rect x="522" y="380" width="44" height="24" fill="#817C27"/>
+<text x="522" y="418" font-family="sans-serif" font-size="9" fill="#625C46">mustard_dark</text>
+<rect x="574" y="380" width="44" height="24" fill="#95734B"/>
+<text x="574" y="418" font-family="sans-serif" font-size="9" fill="#625C46">timber</text>
+<rect x="626" y="380" width="44" height="24" fill="#30613F"/>
+<text x="626" y="418" font-family="sans-serif" font-size="9" fill="#625C46">sign_green</text>
+<rect x="678" y="380" width="44" height="24" fill="#E7DDBF"/>
+<text x="678" y="418" font-family="sans-serif" font-size="9" fill="#625C46">cream</text>
+<text x="470" y="372" font-family="sans-serif" font-size="12" fill="#393C29">Identity: mustard (palette ramp 1)</text>
+<text x="20" y="506" font-family="sans-serif" font-size="10" fill="#625C46">Generated by tools/zoo-art/kiosk_concepts.py from models/kiosk_parts.py.</text>
+</svg>
