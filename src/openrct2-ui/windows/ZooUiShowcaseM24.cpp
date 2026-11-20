@@ -823,9 +823,12 @@ namespace OpenRCT2::Ui::Windows::Showcase
             void openFinances()
             {
                 GetWindowManager()->CloseAll();
-                const auto donations = getGameState().park.expenditureTable[0][EnumValue(ExpenditureType::donations)];
+                // this month and last, as the window shows them: the traced legs can run over a month end
+                const auto& table = getGameState().park.expenditureTable;
+                const auto row = EnumValue(ExpenditureType::donations);
+                const auto donations = table[0][row] + table[1][row];
                 if (donations <= 0)
-                    violation("finances", "the Donations row is empty");
+                    violation("finances", "the Donations row is empty this month and last");
                 if (FinancesOpen() == nullptr)
                     violation("finances", "the finances window did not open");
                 stage("finances: Donations " + std::to_string(donations));
