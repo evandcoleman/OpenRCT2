@@ -65,6 +65,19 @@ constexpr RideTypeDescriptor kAquariumRTD =
         false,
         { { RatingsModifierType::noModifier, 0, 0, 0, 0 } }
     },
+    .UpdateRotating = UpdateRotatingDefault,
+    .LightFXAddLightsMagicVehicle = nullptr,
+    .StartRideMusic = RideAudio::DefaultStartRideMusicChannel,
+    .DesignCreateMode = TrackDesignCreateMode::standard,
+    .MusicUpdateFunction = DefaultMusicUpdate,
+    .Classification = RideClassification::ride,
+    .UpdateLeaveEntrance = PeepUpdateRideLeaveEntranceDefault,
+    .SpecialElementRatingAdjustment = SpecialTrackElementRatingsAdjustment_Default,
+    .GetGuestWaypointLocation = GetGuestWaypointLocationDefault,
+    .ConstructionWindowContext = RideConstructionWindowContext::standard,
+    .RideUpdate = nullptr,
+    .UpdateMeasurementsSpecialElements = RideUpdateMeasurementsSpecialElements_Default,
+    .specialType = RtdSpecialType::walkIn,
 };
 } // namespace OpenRCT2
 // clang-format on

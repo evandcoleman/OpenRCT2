@@ -93,6 +93,14 @@ namespace OpenRCT2::Sim
         return context == nullptr ? 0 : context->GetSimModules().rideExcitementBonus(gameState, ride);
     }
 
+    uint16_t RideVisitTicks(const GameState_t& gameState, const Ride& ride, uint16_t fallback)
+    {
+        auto* context = GetContext();
+        if (context == nullptr)
+            return fallback;
+        return context->GetSimModules().rideVisitTicks(gameState, ride).value_or(fallback);
+    }
+
     ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item)
     {
         auto* context = GetContext();

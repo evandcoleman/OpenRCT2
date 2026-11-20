@@ -3637,3 +3637,14 @@ host encounter > tanks > clean.
   `zoo.ride.aquarium` (`make_m24_placeholders.py`, `"placeholderArt": true`) is a blue isometric box over the 3x3
   footprint, 32 seats, the Crooked House's walk-in waypoints. The gate is `IsZooRideType` alone: with rides off the zoo
   allows it; in a park whose rides are on, every type is allowed as before.
+- **D-3425 (2026-11-19): The visit-length seam and the aquarium's doors.** `ISimModule::rideVisitTicks` (first module's
+  answer, `Sim::RideVisitTicks(gameState, ride, fallback)`) sets the Crooked House operating cycle in
+  `Vehicle::UpdateCrookedHouseOperating`; the zoo answers only for `RIDE_TYPE_AQUARIUM` (`VisitTicks`), so the
+  Crooked House keeps 600 (`ZooAquariumVisit.TheCrookedHouseKeepsItsSixHundredTicks`, 601 operating ticks). The plan
+  assumed boarding hides a guest at the entrance and leaving puts it back at the exit; in fact the Crooked House's
+  loading waypoints walk guests visibly across the footprint to and from the vehicle, which inside a closed building
+  is walking through walls. `RtdSpecialType::walkIn` (appended, aquarium only) skips the waypoints in two places in
+  `Guest.cpp`: entering, the guest walks from the entrance tile's centre to its door (15 units towards the station,
+  still on the entrance tile) and boards there out of sight; leaving, it appears at the exit's door and walks straight
+  on out of the exit. Hidden only between the two doors, continuous at both (D-3006); every other ride type is
+  untouched.

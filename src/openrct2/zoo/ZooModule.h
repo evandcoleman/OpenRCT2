@@ -95,6 +95,8 @@ namespace OpenRCT2::Zoo
             const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const override;
         // A ride that passes a pen gains excitement from the view (D-2806).
         [[nodiscard]] int32_t rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const override;
+        // An aquarium's batch visit (M24, D-3403), from its tanks; nullopt for every other ride.
+        [[nodiscard]] std::optional<uint16_t> rideVisitTicks(const GameState_t& gameState, const Ride& ride) const override;
         // Ride building and trough placement inside a pen (M19, D-2901).
         [[nodiscard]] bool offersTrackPiece(
             const GameState_t& gameState, ride_type_t rideType, TrackElemType piece) const override;

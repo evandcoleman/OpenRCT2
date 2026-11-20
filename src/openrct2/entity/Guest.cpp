@@ -3502,6 +3502,25 @@ namespace OpenRCT2
         }
     }
 
+    namespace
+    {
+        // Zoo fork (M24, D-3425): a walk-in building (RtdSpecialType::walkIn) hides its guests between two doors, the
+        // edges its entrance and exit share with its station tiles. The low bits of var37 pick the waypoint: boarding
+        // happens on reaching waypoint 2, and step 3 of the exit walk heads on out of the exit.
+        constexpr uint8_t kWalkInLastWaypoint = 2;
+        constexpr uint8_t kWalkInExitStep = 3;
+        // Units from the entrance or exit tile's centre towards the building: the last point still on that tile.
+        constexpr int32_t kWalkInDoorInset = 15;
+
+        CoordsXY WalkInDoor(const TileCoordsXYZD& entranceOrExit)
+        {
+            const auto centre = entranceOrExit.toCoordsXY().toTileCentre();
+            const auto& toStation = CoordsDirectionDelta[entranceOrExit.direction & 3];
+            return { centre.x + toStation.x * kWalkInDoorInset / kCoordsXYStep,
+                     centre.y + toStation.y * kWalkInDoorInset / kCoordsXYStep };
+        }
+    } // namespace
+
     uint8_t Guest::getWaypointedSeatLocation(const Ride& ride, const CarEntry* vehicle_type, uint8_t track_direction) const
     {
         // The seatlocation can be split into segments around the ride base
@@ -3552,6 +3571,14 @@ namespace OpenRCT2
         var37 = (direction_entrance | getWaypointedSeatLocation(ride, carEntry, direction_track) * 4) * 4;
 
         const auto& rtd = ride.getRideTypeDescriptor();
+        if (rtd.specialType == RtdSpecialType::walkIn)
+        {
+            // Zoo fork (M24, D-3425): straight to the door, the last waypoint, where the guest boards out of sight.
+            var37 |= kWalkInLastWaypoint;
+            setDestination(WalkInDoor(station.entrance));
+            rideSubState = PeepRideSubState::approachVehicleWaypoints;
+            return;
+        }
         CoordsXY waypoint = rtd.GetGuestWaypointLocation(*vehicle, ride, currentRideStation);
 
         const auto waypointIndex = var37 / 4u;
@@ -4227,6 +4254,17 @@ namespace OpenRCT2
             return;
 
         var37 = ((exitLocation.direction | getWaypointedSeatLocation(*ride, carEntry, station_direction) * 4) * 4) | 1;
+
+        if (rtd.specialType == RtdSpecialType::walkIn)
+        {
+            // Zoo fork (M24, D-3425): the guest comes out at the exit's door and walks straight on to the exit.
+            const CoordsXY door = WalkInDoor(station.exit);
+            moveTo({ door, waypointLoc.z });
+            var37 |= kWalkInExitStep;
+            setDestination(door, 2);
+            rideSubState = PeepRideSubState::approachExitWaypoints;
+            return;
+        }
 
         CoordsXYZ exitWaypointLoc = waypointLoc;
 

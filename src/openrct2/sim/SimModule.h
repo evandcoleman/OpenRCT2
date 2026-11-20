@@ -283,6 +283,13 @@ namespace OpenRCT2::Sim
             return 0;
         }
 
+        // The batch visit, in ticks, of a walk-in ride this module runs (M24, D-3403): its Crooked House operating cycle
+        // lasts this long instead of 600. Must be deterministic. nullopt keeps upstream's.
+        [[nodiscard]] virtual std::optional<uint16_t> rideVisitTicks(const GameState_t&, const Ride&) const
+        {
+            return std::nullopt;
+        }
+
         // Whether the construction window offers `piece` of a ride of `rideType` (M22b, D-3205). Presentation only: the
         // Query refusal is refusesBuild. Reads synced state, so a window agrees with the server.
         [[nodiscard]] virtual bool offersTrackPiece(const GameState_t&, ride_type_t, TrackElemType) const
@@ -343,6 +350,8 @@ namespace OpenRCT2::Sim
         [[nodiscard]] StringId buildRefusal(const GameState_t& gameState, const BuildAttempt& attempt) const;
         // Every module's ride excitement bonus, summed.
         [[nodiscard]] int32_t rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const;
+        // The first module's visit length, in registration order; nullopt when none sets one.
+        [[nodiscard]] std::optional<uint16_t> rideVisitTicks(const GameState_t& gameState, const Ride& ride) const;
         // True unless a module drops this element's supports on this tile.
         [[nodiscard]] bool trackSupportsPainted(
             const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const;

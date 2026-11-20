@@ -470,6 +470,9 @@ namespace OpenRCT2
         motionSimulator,
         spaceRings,
         boatHire,
+        // Zoo fork (M24, D-3425): a building guests walk into. They are hidden from the entrance's door to the exit's
+        // door; the loading waypoints are skipped.
+        walkIn,
     };
 
     // Set on ride types that have a main colour, additional colour and support colour.

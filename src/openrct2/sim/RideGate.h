@@ -65,6 +65,8 @@ namespace OpenRCT2::Sim
     [[nodiscard]] StringId BuildRefusal(const GameState_t& gameState, const BuildAttempt& attempt);
     // Excitement (hundredths) the sim modules add to this ride's ratings (M18, D-2806); 0 with no context.
     [[nodiscard]] int32_t RideExcitementBonus(const GameState_t& gameState, const Ride& ride);
+    // How long a Crooked House style cycle of this ride lasts (M24, D-3403): a module's visit length, else `fallback`.
+    [[nodiscard]] uint16_t RideVisitTicks(const GameState_t& gameState, const Ride& ride, uint16_t fallback);
 
     // The category research files this item under (M18, D-2802): a module may remap a ride item in a park it owns
     // (the zoo files its junior coaster and boat hire under gentle). Computed when read; the saved byte never moves.

@@ -14,6 +14,7 @@
 #include "../entity/Particle.h"
 #include "../entity/Yaw.hpp"
 #include "../math/Trigonometry.hpp"
+#include "../sim/RideGate.h"
 #include "../world/Map.h"
 #include "../world/tile_element/TileElement.h"
 #include "../world/tile_element/TrackElement.h"
@@ -418,7 +419,12 @@ namespace OpenRCT2
             return;
 
         // Originally used an array of size 1 at 0x009A0AC4 and passed the sub state into it.
-        if (static_cast<uint16_t>(current_time + 1) > 600)
+        // Zoo fork (M24, D-3403): a module may set the cycle of a walk-in ride it runs (the aquarium); 600 otherwise.
+        constexpr uint16_t kCrookedHouseCycle = 600;
+        const auto* curRide = ::OpenRCT2::GetRide(ride);
+        const auto cycle = curRide == nullptr ? kCrookedHouseCycle
+                                              : Sim::RideVisitTicks(getGameState(), *curRide, kCrookedHouseCycle);
+        if (static_cast<uint16_t>(current_time + 1) > cycle)
         {
             SetState(Status::arriving);
             var_C0 = 0;

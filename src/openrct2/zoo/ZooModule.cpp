@@ -376,6 +376,13 @@ namespace OpenRCT2::Zoo
         return TrackSupportStands(track, tile, zoo == nullptr ? nullptr : &zoo->enclosures);
     }
 
+    std::optional<uint16_t> ZooModule::rideVisitTicks(const GameState_t&, const Ride& ride) const
+    {
+        if (ride.type != RIDE_TYPE_AQUARIUM)
+            return std::nullopt;
+        return VisitTicks(0, 0);
+    }
+
     int32_t ZooModule::rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const
     {
         const auto* zoo = gameState.modules.find<ZooState>();

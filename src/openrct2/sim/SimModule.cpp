@@ -150,6 +150,16 @@ namespace OpenRCT2::Sim
         return kStringIdNone;
     }
 
+    std::optional<uint16_t> SimModuleRegistry::rideVisitTicks(const GameState_t& gameState, const Ride& ride) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (auto ticks = module->rideVisitTicks(gameState, ride))
+                return ticks;
+        }
+        return std::nullopt;
+    }
+
     int32_t SimModuleRegistry::rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const
     {
         int32_t total = 0;
