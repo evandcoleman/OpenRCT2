@@ -511,6 +511,10 @@ def run_asset(spec_path, out):
             module.pose(objs, vname, 0, 1)
             fname = f"{vname}.png"
             extra = render_image(out, fname, has_remap_materials())
+            if spec.get("signMask"):
+                # a wall with a sign (M23b encounter kiosk): where its glyph and field land, for kiosk_guards.py
+                extra["signMask"] = f"sign_{fname}"
+                render_sign_mask_to(os.path.join(out, extra["signMask"]))
             manifest["images"].append({"file": fname, "anim": vname, "frame": 0, "dir": 0,
                                        "anchorWorld": list(aw), "marker": vi,
                                        "geometry": geometry_stats(aw, anchor_px), **extra})

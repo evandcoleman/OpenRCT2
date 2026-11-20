@@ -17,13 +17,13 @@
   "images": [
     {
       "path": "images/tab.png",
-      "x": 5,
-      "y": 4
+      "x": 2,
+      "y": 1
     },
     {
       "path": "images/tab.png",
-      "x": 5,
-      "y": 4
+      "x": 2,
+      "y": 1
     }
   ],
   "strings": {

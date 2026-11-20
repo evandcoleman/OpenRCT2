@@ -1,0 +1,29 @@
+{
+  "id": "zoo.wall.encounter_kiosk",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "scenery_wall",
+  "tags": [
+    "encounter"
+  ],
+  "properties": {
+    "price": 30,
+    "height": 7,
+    "cursor": "fence_down",
+    "isAllowedOnSlope": false,
+    "isTransparent": true,
+    "barrierStrength": 3,
+    "zooBarrier": "fence"
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Encounter Kiosk"
+    }
+  }
+}

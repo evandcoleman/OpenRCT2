@@ -8,13 +8,12 @@
     "custom"
   ],
   "objectType": "scenery_wall",
-  "placeholderArt": true,
   "tags": [
     "encounter"
   ],
   "properties": {
     "price": 30,
-    "height": 3,
+    "height": 7,
     "cursor": "fence_down",
     "isAllowedOnSlope": false,
     "isTransparent": true,
@@ -23,19 +22,19 @@
   },
   "images": [
     {
-      "path": "images/encounter_kiosk_00.png",
+      "path": "images/encounter_kiosk_panel_x_f00_d0.png",
       "x": -31,
-      "y": -19
+      "y": -45
     },
     {
-      "path": "images/encounter_kiosk_01.png",
+      "path": "images/encounter_kiosk_panel_y_f00_d0.png",
       "x": -2,
-      "y": -18
+      "y": -44
     }
   ],
   "strings": {
     "name": {
-      "en-GB": "Encounter Hatch"
+      "en-GB": "Encounter Kiosk"
     }
   }
 }

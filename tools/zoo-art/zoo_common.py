@@ -38,6 +38,7 @@ ASSET_IDS = {
     "glass_wall": "zoo.wall.glass",
     "net_wall": "zoo.wall.net",
     "net_door": "zoo.wall.net_door",
+    "encounter_kiosk": "zoo.wall.encounter_kiosk",
     "water_trough": "zoo.scenery_small.water_trough",
     "enrichment_log": "zoo.scenery_small.enrichment_log",
     "bush": "zoo.scenery_small.bush",

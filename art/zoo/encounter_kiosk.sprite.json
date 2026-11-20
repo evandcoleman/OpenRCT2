@@ -1,0 +1,41 @@
+{
+  "asset": "encounter_kiosk",
+  "kind": "wall",
+  "renderSize": [
+    128,
+    192
+  ],
+  "footprintTiles": [
+    1,
+    1
+  ],
+  "modelScale": [
+    1,
+    1,
+    1
+  ],
+  "signMask": true,
+  "rampAllowlist": [
+    1,
+    2,
+    11,
+    17
+  ],
+  "variants": [
+    {
+      "name": "panel_x",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "panel_y",
+      "anchorTile": [
+        0,
+        0
+      ]
+    }
+  ],
+  "exposure": 0.4
+}

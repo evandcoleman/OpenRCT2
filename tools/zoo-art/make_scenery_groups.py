@@ -26,6 +26,8 @@ class Piece:
     x: int  # where the sprite's top-left goes on the icon canvas
     y: int
     crop: bool = False
+    crop_size: int = 20  # the square kept by a crop
+    crop_top: bool = False  # keep the top of the sprite (the kiosk's roof and sign) rather than its middle
 
 
 @dataclass(frozen=True)
@@ -57,7 +59,7 @@ GROUPS = (
            Piece("zoo.scenery_small.shade_rock", 0, 8))),
     # M23 (D-3315): the paid-encounter hatch, researched on its own (shown as Care & enrichment).
     Group("zoo.scenery_group.encounters", "Encounters", 5, ("zoo.wall.encounter_kiosk",),
-          (Piece("zoo.wall.encounter_kiosk", 0, 0, crop=True),)),
+          (Piece("zoo.wall.encounter_kiosk", 0, 0, crop=True, crop_size=26, crop_top=True),)),
 )
 
 
@@ -67,11 +69,11 @@ def first_sprite(objects_root: str, object_id: str) -> tuple:
     return zc.read_png(os.path.join(path, image["path"]))
 
 
-def crop_middle(width: int, height: int, rows: list) -> tuple:
+def crop_middle(width: int, height: int, rows: list, size: int = CROP, top: bool = False) -> tuple:
     bbox = zc.opaque_bbox(width, height, rows)
-    x0 = max(0, (bbox[0] + bbox[2] + 1 - CROP) // 2)
-    y0 = max(0, (bbox[1] + bbox[3] + 1 - CROP) // 2)
-    w, h = min(CROP, width - x0), min(CROP, height - y0)
+    x0 = max(0, (bbox[0] + bbox[2] + 1 - size) // 2)
+    y0 = bbox[1] if top else max(0, (bbox[1] + bbox[3] + 1 - size) // 2)
+    w, h = min(size, width - x0), min(size, height - y0)
     return w, h, [bytes(r[x0 * 4:(x0 + w) * 4]) for r in rows[y0:y0 + h]]
 
 
@@ -81,7 +83,7 @@ def compose(objects_root: str, pieces: tuple) -> tuple:
     for piece in pieces:
         w, h, rows = first_sprite(objects_root, piece.object_id)
         if piece.crop:
-            w, h, rows = crop_middle(w, h, rows)
+            w, h, rows = crop_middle(w, h, rows, piece.crop_size, piece.crop_top)
         for y in range(h):
             for x in range(w):
                 px = rows[y][x * 4:x * 4 + 4]

@@ -35,3 +35,4 @@ perch_post
 perch_branch
 carousel
 monorail
+encounter_kiosk
