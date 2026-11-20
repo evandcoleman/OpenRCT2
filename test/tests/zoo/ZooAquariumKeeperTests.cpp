@@ -16,10 +16,12 @@
 
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
+#include <openrct2/actions/peep/PeepPickupAction.h>
 #include <openrct2/actions/peep/StaffHireNewAction.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/management/Finance.h>
+#include <openrct2/network/Network.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/aquarium/AquariumCare.h>
@@ -277,4 +279,38 @@ TEST_F(ZooAquariumKeeper, AKeeperComesOutWhereItCanStillWalkOntoATileCentre)
     }
     EXPECT_TRUE(arrived) << "out at (" << from.x << ", " << from.y << "), the keeper never lands on (" << centre.x << ", "
                          << centre.y << ")";
+}
+
+// D-3440: a keeper inside an aquarium is hidden (x is kLocationNull) and cannot be picked up, like a guest on a ride. A
+// pickup cancelled with Esc puts the peep back at the x it was lifted from, so a keeper lifted from inside stayed
+// lifted: invisible, out of work and still paid.
+TEST_F(ZooAquariumKeeper, AKeeperInsideCannotBeLiftedOutAndStranded)
+{
+    buildDirtyAquarium();
+    auto* hired = hireKeeper();
+    ASSERT_NE(hired, nullptr);
+    const auto keeperId = hired->id;
+    traceKeeper(keeperId, [this, keeperId] {
+        const auto* staff = gameState().entities.getEntity<Staff>(keeperId);
+        return staff == nullptr || staff->x == kLocationNull;
+    });
+    const auto* inside = gameState().entities.getEntity<Staff>(keeperId);
+    ASSERT_NE(inside, nullptr);
+    ASSERT_EQ(inside->x, kLocationNull) << "the keeper never went in";
+    ASSERT_EQ(inside->state, PeepState::servicingTanks);
+
+    // The player lifts it, then cancels: the cancel carries the x the pickup recorded.
+    const auto owner = Network::GetCurrentPlayerId();
+    run(GameActions::PeepPickupAction(GameActions::PeepPickupType::pickup, keeperId, inside->getLocation(), owner));
+    run(GameActions::PeepPickupAction(
+        GameActions::PeepPickupType::cancel, keeperId, { Network::GetPickupPeepOldX(owner), 0, 0 }, owner));
+
+    traceKeeper(keeperId, [this, keeperId] {
+        const auto* staff = gameState().entities.getEntity<Staff>(keeperId);
+        return staff == nullptr || staff->x != kLocationNull;
+    });
+    const auto* after = gameState().entities.getEntity<Staff>(keeperId);
+    ASSERT_NE(after, nullptr);
+    EXPECT_NE(after->state, PeepState::picked) << "the keeper is still held";
+    EXPECT_NE(after->x, kLocationNull) << "the keeper never came back into view";
 }

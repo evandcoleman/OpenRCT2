@@ -160,6 +160,8 @@ namespace OpenRCT2
             case PeepState::fixing:
             case PeepState::buying:
             case PeepState::inspecting:
+            // zoo fork (D-3440): hidden inside an aquarium, like a guest on a ride; a cancelled pickup would strand it.
+            case PeepState::servicingTanks:
                 return false;
             case PeepState::falling:
             case PeepState::walking:
@@ -178,7 +180,6 @@ namespace OpenRCT2
             case PeepState::feedingAnimals:
             case PeepState::tendingEnclosure:
             case PeepState::hostingEncounter:
-            case PeepState::servicingTanks:
                 return true;
         }
         return false;

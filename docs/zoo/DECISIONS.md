@@ -3780,3 +3780,12 @@ host encounter > tanks > clean.
   research" step after the zebra-pen repair, as Marshlight's (D-2811), waits for flamingos and tortoises (day 148). The
   player then wins on days 448/418/405 for seeds 1-3, against 672/663 for seeds 1-2 before M24. Duckweed and Harebell still win
   with the longer lists. Their research runs on into the aquarium, which their goals don't need, and the gate passes.
+- **D-3440 (2026-11-19): A keeper inside an aquarium can't be picked up (review P1), and two accepted risks.** A
+  servicing keeper is hidden (x = `kLocationNull`). A pickup cancelled with Esc or a right-click puts the peep back at
+  the x it was lifted from, so it stayed in `PeepState::picked`: invisible, out of work and still paid.
+  `canBePickedUp` now refuses `servicingTanks`, as upstream refuses `onRide` and `enteringRide`. `hostingEncounter`
+  stays pickable, because that keeper stands visible on the path and is never placed directly. The test is
+  `ZooAquariumKeeper.AKeeperInsideCannotBeLiftedOutAndStranded`, which failed first. Accepted risks: the fork-wide ride
+  type id 103 will collide with a future upstream ride type, and renumbering it would need a zoo schema migration.
+  Appending the aquarium items to every starter's research list raises research spending for human players who leave
+  funding on.
