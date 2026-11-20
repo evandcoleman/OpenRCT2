@@ -43,8 +43,10 @@ namespace OpenRCT2::Sim
                 objective.Year = static_cast<uint8_t>(next);
                 break;
             case ObjectiveField::moduleArg:
-                objective.Currency = Scenario::Objective::packModuleCurrency(
-                    objective.moduleKind(), static_cast<uint8_t>(next));
+                // Only bits 8-15 change; a module may keep more in the higher bits (the births kind's required
+                // exhibit kind, D-3455), which an edit of the argument must not drop (D-3458).
+                objective.Currency = (objective.Currency & ~static_cast<money64>(0xFF00))
+                    | Scenario::Objective::packModuleCurrency(0, static_cast<uint8_t>(next));
                 break;
         }
         return true;

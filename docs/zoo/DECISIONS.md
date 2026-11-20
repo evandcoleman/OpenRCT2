@@ -3953,3 +3953,7 @@ host encounter > tanks > clean.
   (2) P3: only the tank kind has its own objective wording; a plugin-made `birthsBy` objective requiring another kind
   is enforced but shows the plain births text. (3) P3: a plugin that writes Currency directly could leave stray bits
   that read as a required kind. All three are follow-up candidates, not fixed now.
+- **D-3458 (2026-11-20): item 1 of D-3457 is fixed.** Changing a `birthsBy` objective's housed floor in the scenario
+  editor now keeps the required exhibit kind: `ApplyObjectiveArg` rewrites only Currency bits 8-15 and leaves the
+  higher bits alone (`ObjectiveOption.cpp`). The `speciesCount` kind rides in the argument byte and its editor has no
+  argument row, so no other edit path repacked Currency. No park regeneration: the change touches editor edits only.

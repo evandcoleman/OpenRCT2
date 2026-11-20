@@ -121,6 +121,30 @@ TEST_F(ZooEditorObjective, OptionsDescribeEachKind)
     EXPECT_EQ(FindObjectiveOption(options, upstream), nullptr);
 }
 
+TEST_F(ZooEditorObjective, BirthsFloorEditKeepsTheRequiredKind)
+{
+    const ObjectiveArgSpec floor{ 1, ObjectiveField::moduleArg, ObjectiveArgDisplay::count, 0, 255, 1 };
+    ZooObjectiveSpec spec{ ZooObjectiveKind::birthsBy, 3, 10, 2 };
+    spec.requiredKind = ExhibitKind::tank;
+    auto objective = MakeZooObjective(spec);
+    EXPECT_TRUE(ApplyObjectiveArg(objective, floor, 4));
+    const auto edited = ZooObjectiveFromObjective(objective);
+    ASSERT_TRUE(edited.has_value());
+    EXPECT_EQ(edited->welfare, 6);
+    EXPECT_EQ(edited->requiredKind, std::optional<ExhibitKind>{ ExhibitKind::tank }) << "the floor edit keeps the tank";
+}
+
+TEST_F(ZooEditorObjective, BirthsFloorEditWithNoKindStaysNoKind)
+{
+    const ObjectiveArgSpec floor{ 1, ObjectiveField::moduleArg, ObjectiveArgDisplay::count, 0, 255, 1 };
+    auto objective = MakeZooObjective({ ZooObjectiveKind::birthsBy, 3, 10, 2 });
+    EXPECT_TRUE(ApplyObjectiveArg(objective, floor, 4));
+    const auto edited = ZooObjectiveFromObjective(objective);
+    ASSERT_TRUE(edited.has_value());
+    EXPECT_EQ(edited->welfare, 6);
+    EXPECT_FALSE(edited->requiredKind.has_value());
+}
+
 TEST_F(ZooEditorObjective, ApplyArgClampsToSpec)
 {
     const ObjectiveArgSpec welfare{ 1, ObjectiveField::moduleArg, ObjectiveArgDisplay::percentOfUnit8, 0, 255, 8 };
