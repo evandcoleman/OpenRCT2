@@ -260,6 +260,33 @@ TEST_F(ZooAquariumGuests, ADirtyTankMakesGuestsUnhappyAboutItsAnimals)
     EXPECT_LT(dirty.satisfaction, clean.satisfaction);
 }
 
+// M24c (D-3450): the m24 tour's neglect leg caught a guest thinking both "The clownfish here look miserable" and "The
+// clownfish here look happy". A sad tank's animals are never also the happy thought.
+TEST_F(ZooAquariumGuests, ANeglectedTankIsNeverAlsoTheHappyThought)
+{
+    build();
+    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
+    ASSERT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
+    auto& tanks = GetZooState(gameState()).aquariums.aquariums.front().tanks;
+
+    for (auto& tank : tanks)
+    {
+        tank.water = 20;
+        tank.food = 0;
+    }
+    const auto allSad = VisitOutcome(*record(), species());
+    ASSERT_GT(allSad.satisfaction, 0) << "two species still please a little";
+    EXPECT_NE(allSad.unhappySubject, kObjectEntryIndexNull);
+    EXPECT_EQ(allSad.happySubject, kObjectEntryIndexNull) << "no tank is fit to be happy about";
+
+    tanks[1] = Serviced(tanks[1]);
+    const auto oneSad = VisitOutcome(*record(), species());
+    EXPECT_EQ(oneSad.unhappySubject, loadedIndex(kClownfish));
+    EXPECT_EQ(oneSad.happySubject, loadedIndex(kMoonJelly)) << "the healthy tank is the happy one";
+}
+
 TEST_F(ZooAquariumGuests, ExcitementFollowsTheTanksAndTheirWelfare)
 {
     build();

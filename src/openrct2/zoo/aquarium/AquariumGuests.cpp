@@ -25,6 +25,7 @@
 #include "AquariumRules.h"
 
 #include <algorithm>
+#include <functional>
 
 namespace OpenRCT2::Zoo
 {
@@ -157,9 +158,13 @@ namespace OpenRCT2::Zoo
 
         AquariumVisitOutcome outcome;
         outcome.satisfaction = VisitSatisfaction(satisfactions, DistinctSpecies(record));
-        if (outcome.satisfaction > 0 && !views.empty())
-            outcome.happySubject = std::ranges::max_element(views, std::less{}, &TankView::satisfaction)->leader;
-        const auto sad = std::ranges::find_if(views, [](const TankView& v) { return v.welfare < kGuestSadWelfare; });
+        const auto isSad = [](const TankView& v) { return v.welfare < kGuestSadWelfare; };
+        // the happy thought is about the best tank that is not sad (D-3450): never miserable and happy about one tank
+        std::vector<TankView> fit;
+        std::ranges::copy_if(views, std::back_inserter(fit), std::not_fn(isSad));
+        if (outcome.satisfaction > 0 && !fit.empty())
+            outcome.happySubject = std::ranges::max_element(fit, std::less{}, &TankView::satisfaction)->leader;
+        const auto sad = std::ranges::find_if(views, isSad);
         if (sad != views.end())
             outcome.unhappySubject = sad->leader;
         for (const auto& tank : record.tanks)

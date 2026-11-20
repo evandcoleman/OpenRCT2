@@ -44,7 +44,7 @@ namespace OpenRCT2::Zoo
     struct AquariumVisitOutcome
     {
         int32_t satisfaction{}; // VisitSatisfaction (D-3411)
-        // The best tank's leader when the visit pleased (animalsHappy), else null.
+        // The best tank's leader among those not sad (D-3450) when the visit pleased (animalsHappy), else null.
         ObjectEntryIndex happySubject{ kObjectEntryIndexNull };
         // The leader of the first tank whose welfare is below kGuestSadWelfare (animalsUnhappy), else null.
         ObjectEntryIndex unhappySubject{ kObjectEntryIndexNull };
