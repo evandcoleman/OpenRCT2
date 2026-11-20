@@ -11,6 +11,7 @@
 
 #include "../../world/Location.hpp"
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -33,6 +34,10 @@ namespace OpenRCT2::Zoo
     // to draw the pylon, or a fence behind it, over an animal in front.
     [[nodiscard]] AnimalBox AnimalBoundBox(const AnimalSpecies& species, int32_t z, bool besideSupport);
 
+    // The box kept out of the fence plane on each edge of the animal's tile that holds a barrier (`walled`, by
+    // direction): a box reaching across a wall's own box leaves the sort free to draw the wall over an animal in front
+    // of it (M23b, D-3353: the zebra at a kiosk hatch stands 8 units in from the edge, inside its 12-unit half box).
+    [[nodiscard]] AnimalBox ClearOfWalls(const AnimalBox& box, const CoordsXY& position, const std::array<bool, 4>& walled);
     // Whether an animal on `tile` stands beside a footing: a pen tile the map view gives a footing (D-2804, D-2827).
     [[nodiscard]] bool StandsBesideFooting(const TileCoordsXY& tile);
 

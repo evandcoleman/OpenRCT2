@@ -14,11 +14,14 @@
 #include "../../object/ObjectManager.h"
 #include "../../paint/Paint.h"
 #include "../../profiling/Profiling.h"
+#include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
 #include "../enclosure/EnclosureRegistry.h"
 #include "../entity/Animal.h"
 #include "../entity/FootingLane.h"
 #include "../object/AnimalObject.h"
+
+#include <algorithm>
 
 namespace OpenRCT2::Zoo
 {
@@ -29,6 +32,7 @@ namespace OpenRCT2::Zoo
         constexpr int32_t kTileHalfExtent = 12;
         constexpr int32_t kBoundingHeight = 16;
         constexpr int32_t kShadowBoundingHeight = 1; // a shadow is flat
+        constexpr int32_t kWallClear = 3;            // tile-local units a box keeps from a walled edge
     } // namespace
 
     AnimalBox AnimalBoundBox(const AnimalSpecies& species, int32_t z, bool besideSupport)
@@ -46,6 +50,40 @@ namespace OpenRCT2::Zoo
         const CoordsXYZ length{ 2 * kTileHalfExtent * species.footprintX, 2 * kTileHalfExtent * species.footprintY,
                                 kBoundingHeight };
         return { offset, length };
+    }
+
+    AnimalBox ClearOfWalls(const AnimalBox& box, const CoordsXY& position, const std::array<bool, 4>& walled)
+    {
+        // Paint.Wall.cpp gives a flat wall a 1-unit box 1 unit in from its edge on its own tile (30 on the neighbour's
+        // side of the same edge), so a box that stops 3 units short of a walled edge is clear of either. The paint code
+        // rotates a box's offset into the view, so the shrunk box stays a square centred on the animal.
+        const auto tile = position.toTileStart();
+        const std::array<int32_t, 4> toEdge = { position.x - tile.x, tile.y + kCoordsXYStep - position.y,
+                                                tile.x + kCoordsXYStep - position.x, position.y - tile.y };
+        auto half = std::max(-box.offset.x, -box.offset.y);
+        bool reaches = false;
+        for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+        {
+            if (walled[d] && toEdge[d] - kWallClear < half)
+            {
+                half = toEdge[d] - kWallClear;
+                reaches = true;
+            }
+        }
+        if (!reaches)
+            return box;
+        half = std::max(half, 1);
+        return { { -half, -half, box.offset.z }, { 2 * half, 2 * half, box.length.z } };
+    }
+
+    // Which edges of `tile` hold a barrier, from either side, by direction.
+    static std::array<bool, 4> WalledEdges(const TileCoordsXY& tile)
+    {
+        const EnclosureMapView view;
+        std::array<bool, 4> walled{};
+        for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+            walled[d] = IsEdgeBlocked(view, tile, d);
+        return walled;
     }
 
     bool StandsBesideFooting(const TileCoordsXY& tile)
@@ -100,8 +138,10 @@ namespace OpenRCT2::Zoo
         if (image == kImageIndexUndefined)
             return;
 
-        const auto box = AnimalBoundBox(
-            species->getSpecies(), animal.z, StandsBesideFooting(TileCoordsXY{ CoordsXY{ animal.x, animal.y } }));
+        const auto position = CoordsXY{ animal.x, animal.y };
+        const auto tile = TileCoordsXY{ position };
+        const auto box = ClearOfWalls(
+            AnimalBoundBox(species->getSpecies(), animal.z, StandsBesideFooting(tile)), position, WalledEdges(tile));
         PaintAddImageAsParent(session, ImageId(image), { 0, 0, animal.z }, { box.offset, box.length });
         PaintFlierShadow(session, *species, animal);
     }
