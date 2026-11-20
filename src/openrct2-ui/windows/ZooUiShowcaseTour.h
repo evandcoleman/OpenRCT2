@@ -179,4 +179,5 @@ namespace OpenRCT2::Ui::Windows::Showcase
     // ZOO_UI_SHOWCASE_TOUR=m22b (M22b step 17): the m18 ride-through exhibit in open mode: the zoo monorail over the
     // zebras at every rotation and zoom 0 to 2, and standing at the station, with a per-tick train trace.
     std::unique_ptr<ITour> CreateM22bTour(std::filesystem::path outDir);
+    std::unique_ptr<ITour> CreateM23Tour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

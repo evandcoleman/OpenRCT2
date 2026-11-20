@@ -3475,3 +3475,65 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   served mark for under a day (pruned at day start, D-3339); a closed but still-built kiosk holds its line up to 2048
   ticks; x110 attraction reaches rating and guest choice, not park value or capacity (D-3340); sanitise drops a resting
   kiosk with no host and no queue, so a reload skips the stint rest; `ReleaseOrphanAnimals` scans every animal each tick.
+
+## M23b: kiosk art, the m23 tour, native review (2026-11-19)
+
+- **D-3348 (2026-11-19): The kiosk is a booth front in the fence's plane.** `zoo.wall.encounter_kiosk` stays a wall
+  (D-3302), so the engine draws one image per edge axis for both faces of an edge (not double-sided). The booth is
+  therefore symmetric front to back and everything stays in the panel fences' 2-unit plane (no counter or awning
+  sticking out over the path tile, which would draw over or under a queued guest): timber posts, a mustard counter with
+  a timber shelf, the dark serving opening between mustard jambs, a dark green sign with a cream hand reaching for a
+  leaf on both faces, and a mustard peaked roof, ridge 52 units (wall height 7, the steel fence is 32). One parts list
+  (`models/kiosk_parts.py`) feeds the Blender model and the concept sheet (`art/zoo/concepts/encounter_kiosk/sheet.svg`),
+  as the M20 stalls do. Render: ramp allowlist 1, 2, 11, 17 and exposure 0.4; without the exposure the darker face
+  quantised to ramp 17 (82 % of its pixels) and lost the mustard identity, and without ramp 17 the cream glyph fell
+  into pale green. The object is renamed "Encounter Kiosk". `make_m23_placeholders.py` is deleted: re-running it would
+  overwrite the art under the same id. The Encounters tab icon is the kiosk's top 26 px (roof and sign) instead of the
+  20 px middle crop (`Piece.crop_size`, `crop_top`). Rejected: a 1x1 decorative booth on the path side (the plan's
+  fallback; not needed, the in-plane booth reads as a kiosk).
+- **D-3349 (2026-11-19): Kiosk guards (`kiosk_guards.py`, `test_kiosk_guards.py`).** "Every view and both faces" is
+  the four screen directions: a hatch on world edge e in rotation r, attached to either tile, paints in direction
+  (e - r) & 3 or (e + 2 - r) & 3, and PaintWallWall picks image 0 for directions 1 and 3 and image 1 for 0 and 2
+  (plus 6 for 1 and 2 if double-sided, which the guard asserts it is not). Silhouettes are placed on the tile with the
+  engine's paint offsets and integer projection, so the IoU against the fence, the gate (closed leaf plus lintel,
+  DirectionToDoorImageOffset frame 0) and the stalls is absolute. Hue is against each stall's identity ramp and the
+  fence's and gate's default colours: grey is achromatic (no hue to clash), saturated brown is ramp 2. Thresholds:
+  D-3010's readability numbers, hue 18 degrees, IoU 0.90 (the spec's). Shape: taller than the steel fence in parts and
+  pixels, every part inside c 0..2 and u 0..32, and no image wider than the fence's for the same direction. Red first
+  on the M23a placeholder: no sign truth, identity ramp None, IoU 0.98-1.0 against the steel fence, image no taller
+  than the fence. Walls gain an optional sign-mask pass (`"signMask": true` in the sprite spec); `make_all.sh`
+  exports the kiosk's sign truth.
+- **D-3350 (2026-11-19): Kiosk guard measurements (first committed art).** Glyph 75 px (image 0) and 81 px (image 1),
+  field 112 and 106, contrast 63.6 and 90.7, zoom-1 glyph 17 and 19. Identity ramp 1 on both images (51 %). IoU 0.31
+  against the steel fence, 0.27 against the gate, at most 0.40 against any stall. Hue gaps: 40 to the food stall's
+  orange, 29 to the gate's brown, 43 to first aid's green; the rest are wider.
+- **D-3351 (2026-11-19): `ZooKioskAnchor`, the absolute anchor rule.** For all 4 edges x 4 rotations x 2 attaching
+  tiles, the image PaintWallWall draws, at its paint offset, must cover the projection of the fence plane on that edge
+  (the edge and the line 2 units in, from the ground up) within 1 px at its bottom row, left and right. The expected
+  numbers come from the tile geometry alone. Watched failing on a stub shifted 2 px down (bottom 19 != 17, 34 != 32).
+  The art sits up to 1 px off the geometric plane in directions 1 and 2, exactly as the steel fence does (same
+  anchors), so the self-test shifts 3 px along each axis both ways (a 2 px shift towards that side lands inside the
+  tolerance) and also passes the steel fence through the same rule.
+- **D-3352 (2026-11-19): The m23 tour (RCT2 mode).** The M23a trace invariants move from the test header to
+  `zoo/harness/EncounterTrace.h` (`EncounterTraceRecorder`), so the tour checks exactly what the tests guard. The tour
+  pauses the game and runs `gameStateUpdateLogic()` once per tour tick, so every game tick of the encounter is traced;
+  any invariant break, a missing money effect or finances row, or a sort violation exits 2. Scene: a steel pen
+  (19,21)-(24,25) with the kiosk hatch at (21,21) facing the path at y = 20, two zebras and a trough. Legs: queue forms
+  (4 guests sent to the kiosk with GuestTryViewAttraction), keeper arrives (hired by StaffHireNewAction under
+  `gInUpdateCode`, since game actions are refused while paused), zebra to the hatch, guest pays (one MoneyEffect,
+  Animal encounters row > 0), feeding, session ends, queue moves up, all served, then the finances window and the
+  front guest's thoughts tab. Stills at rotations 0-3 x zooms 0-2 during a session. Base park: m1-control, like the
+  other scripted tours.
+- **D-3353 (2026-11-19): Sort at the hatch, and an animal's box near a wall.** The tour paints the columns around the
+  hatch in each rotation as ViewportPaint does (32 px columns, PaintSessionGenerate + Arrange) and, for every guest in
+  the line, the keeper and the serving animal, compares their paint order with the hatch's. Order only shows where
+  both draw the same pixel, so each pair is drawn alone in software and a wrong order is a violation only over shared
+  pixels. (Entity paint structs are matched by InteractionItem too: a tile's struct keeps the last entity drawn in
+  `CurrentlyDrawnEntity`.) It found a real overdraw: in rotations 0 and 1 the hatch was drawn over 22 and 25 px of the
+  serving zebra's head. Root cause: the zebra serves from EdgeStandingSpot, 8 units in from the edge, and its 1x1
+  sort box is +-12, so the box reached across the wall's (1 unit thick, 1 unit in) and the sort was free to put
+  either first. Fix: `ClearOfWalls` shrinks an animal's box, as a square centred on it (CreateNormalPaintStruct
+  rotates a box's offset into the view, so only a centred square is the same in every rotation), to stop 3 units
+  short of any edge of its tile holding a barrier (IsEdgeBlocked, either side). Test-first
+  (`ZooAnimalWallBox`, red at 668 vs 675). Not the guests: in rotations 0 and 1 the line is behind the booth and
+  hidden by it, as behind any stall; in 2 and 3 it is in front and drawn after it.
