@@ -30,6 +30,15 @@ namespace OpenRCT2::Zoo
     {
         constexpr uint8_t kWalkingIn = 0;
         constexpr uint8_t kInside = 1;
+        // Where the keeper goes in and comes out, by the entrance's edge of the path tile: the fence spots (D-1405)
+        // moved onto the walking grid. Walking is 2 units a step from a tile centre, and stepping through a pen gate
+        // needs an exact arrival, so a keeper put out on an odd spot could never reach one (D-3438).
+        constexpr CoordsXY kDoorSpotOffsets[kNumOrthogonalDirections] = {
+            { 4, 16 },
+            { 16, 28 },
+            { 28, 16 },
+            { 16, 4 },
+        };
 
         const AquariumRecord* RecordServicedBy(const AquariumState& state, EntityId keeper)
         {
@@ -40,7 +49,7 @@ namespace OpenRCT2::Zoo
         // The spot on the path tile by the entrance where the keeper goes in and comes out.
         CoordsXYZ DoorSpot(const Staff& keeper)
         {
-            const auto spot = CoordsXY{ keeper.nextLoc } + kFenceSpotOffsets[keeper.var37 & 3];
+            const auto spot = CoordsXY{ keeper.nextLoc } + kDoorSpotOffsets[keeper.var37 & 3];
             return { spot, keeper.nextLoc.z };
         }
 
@@ -121,7 +130,7 @@ namespace OpenRCT2::Zoo
         keeper.setState(PeepState::servicingTanks);
         keeper.subState = kWalkingIn;
         keeper.var37 = door->edge;
-        keeper.setDestination(CoordsXY{ keeper.nextLoc } + kFenceSpotOffsets[door->edge], kFenceSpotTolerance);
+        keeper.setDestination(CoordsXY{ keeper.nextLoc } + kDoorSpotOffsets[door->edge], kFenceSpotTolerance);
         return false;
     }
 

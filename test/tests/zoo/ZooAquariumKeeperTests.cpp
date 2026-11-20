@@ -239,3 +239,42 @@ TEST_F(ZooAquariumKeeper, FeedingAPenComesBeforeTheTanks)
     ASSERT_FALSE(trace.empty());
     EXPECT_EQ(trace.back().state, PeepState::feedingAnimals) << "the keeper went to the tanks before the hungry pen";
 }
+
+// D-3438: a keeper comes out where walking, 2 units a step, can still land exactly on a tile centre, as stepping through
+// a pen gate needs (PenVisit::Start, no tolerance). Out on an odd spot, Fernley's four keepers once stood at a gate
+// for good and the pens starved.
+TEST_F(ZooAquariumKeeper, AKeeperComesOutWhereItCanStillWalkOntoATileCentre)
+{
+    buildDirtyAquarium();
+    auto* hired = hireKeeper();
+    ASSERT_NE(hired, nullptr);
+    const auto keeperId = hired->id;
+    bool wentIn = false;
+    traceKeeper(keeperId, [this, keeperId, &wentIn] {
+        const auto* staff = gameState().entities.getEntity<Staff>(keeperId);
+        if (staff == nullptr)
+            return true;
+        wentIn = wentIn || staff->x == kLocationNull;
+        return wentIn && staff->x != kLocationNull;
+    });
+    auto* keeper = gameState().entities.getEntity<Staff>(keeperId);
+    ASSERT_TRUE(wentIn);
+    ASSERT_NE(keeper, nullptr);
+    ASSERT_NE(keeper->x, kLocationNull) << "the keeper never came out";
+
+    const CoordsXY from{ keeper->x, keeper->y };
+    const auto centre = from.toTileCentre();
+    keeper->setDestination(centre, 0);
+    // A tile is 32 units across: 16 steps reach its centre from anywhere on it.
+    constexpr int kMaxSteps = 32;
+    bool arrived = false;
+    for (int step = 0; step < kMaxSteps && !arrived; step++)
+    {
+        const auto next = keeper->updateAction();
+        arrived = !next.has_value();
+        if (next.has_value())
+            keeper->moveTo({ *next, keeper->z });
+    }
+    EXPECT_TRUE(arrived) << "out at (" << from.x << ", " << from.y << "), the keeper never lands on (" << centre.x << ", "
+                         << centre.y << ")";
+}
