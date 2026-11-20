@@ -3544,3 +3544,76 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   of a walled edge falls back to a 2x2 box still overlapping the wall (the pen may keep them out); no trace guards fence
   sorting at pen corners or aviaries; in rotations 0 and 1 the queue stands behind the booth and is hidden by it
   (correct depth).
+
+## M24: aquarium house (plan `docs/plans/2026-11-19-zoo-m24.md`)
+
+D-3401..D-3422 approved with every recommended option (2026-11-19). M24 work is in RCT2 mode only (D-3226): the
+plan's open-mode items are dropped, fixtures and tours run with RCT2 data, and the aquarium still gets original art
+(M24c). Values the plan left to "the next free one" are taken after M23: zoo schema 12, `PeepState` 27, the next
+thought id, and `kStreamVersion` +1 only if new game actions need it. Keeper priority is recapture > feed > refill >
+host encounter > tanks > clean.
+
+- **D-3401 (2026-11-19): Split.** M24a simulation and content with placeholder art, then M24b the Tanks window page
+  and icons, then M24c the exterior art, the m24 tour and the native review. Each gets its own review.
+- **D-3402 (2026-11-19): Host.** A new `aquarium` ride type appended before `RIDE_TYPE_COUNT`: a 3x3 flat walk-in ride
+  with an entrance and exit, an integral vehicle, the Crooked House operating mode with a module-set cycle, no
+  breakdowns and `describeAsInside`. Rejected: a zoo object on the Crooked House type (inherits breakdowns, its paint
+  boxes and the fixed 600-tick cycle, and changes an upstream type), a multi-tile shop or facility (1x1-shaped code,
+  every tile a door) and large scenery plus zoo entities (guests cannot path in). Tanks, care and the guest
+  experience live in zoo state keyed by `RideId`; the interior is never drawn.
+- **D-3403 (2026-11-19): Visit length.** A batch cycle of clamp(384 + 128 x tanks + 96 x distinct species, 384, 1536)
+  ticks, departure on any load with a maximum wait of 256 ticks. Read through a seam in the Crooked House operating
+  update only for ride types flagged for it; every other type keeps 600. The fixture asserts no `getOut` thought and
+  no boredom penalty.
+- **D-3404 (2026-11-19): Tanks.** Up to 6 per aquarium, any mix: reef (£2,000, capacity 24, tropical), jellyfish
+  (£2,500, 24, temperate), shark tunnel (£12,000, 40, tropical), octopus den (£3,000, 4, cold). Load is the sum of
+  species size x count and overstocking is refused. No refund on removal; stock is released.
+- **D-3405 (2026-11-19): Species.** An `AnimalObject` with an `aquarium` block (`tankKinds`, `size`, `temperature`,
+  `groupMin`, `maxPerTank`, `escapeArtist`): tank-only, never an entity, `habitat.exhibitKinds: ["tank"]`, image 0 is
+  its window icon. Clownfish (reef, size 2, tropical, group 2, £40), moon jelly (jellyfish, 2, temperate and cold,
+  group 4, £30, viewing name "jellyfish"), blacktip reef shark (shark tunnel, 10, tropical, 1, £3,000) and giant
+  Pacific octopus (octopus den, 4, cold, at most 1, £1,500, escape artist).
+- **D-3406 (2026-11-19): Temperature.** Fixed per tank kind. A species outside its bands is refused as a wrong tank. A
+  player-set temperature is a follow-up.
+- **D-3407 (2026-11-19): Care.** Daily decay of water by the table rate and food by the sum of size x 2, from 255.
+  Tank needs: food, water, habitat (fit or not), social (count over group), space 255, enrichment 192, health (from
+  water below 64). Welfare is `ComputeWelfare(needs)`, derived, never saved. No deaths.
+- **D-3408 (2026-11-19): Octopus.** Den security falls 16 a day; at 0 the octopus escapes at day start, with no RNG,
+  is removed, posts a news item and counts in the care totals. Only a keeper's service resets it.
+- **D-3409 (2026-11-19): Aquarist.** A keeper task, not a new staff type. `PeepState::servicingTanks` hidden at the
+  entrance tile, 160 ticks per tank in need, service cost to `animalFeed`, the claim saved as `serviceKeeperId`.
+- **D-3410 (2026-11-19): Status.** A derived tank index per seat walks a guest through the tanks; the leading species'
+  viewing name goes into "Watching the {STRINGID}". An empty aquarium reads "In <name>" (upstream).
+- **D-3411 (2026-11-19): Guest outcome.** On leaving, glass-view satisfaction (mean of the tanks' `ViewSatisfaction`
+  x 125/100) plus 2 per distinct species goes into the happiness target; `animalsHappy` names the best tank's species,
+  `animalsUnhappy` any tank with welfare below 96; the species seen go into the view history; the module adds the
+  tanks' satisfaction to its rating points.
+- **D-3412 (2026-11-19): Ratings.** Excitement = (150 + 60 x tanks + 40 x species + 80 if a shark is stocked) x
+  clamp(mean tank welfare, 96, 230) / 192, intensity 0.30, nausea 0, value from the RTD multipliers. Tank changes mark
+  the ride for re-rating.
+- **D-3413 (2026-11-19): Price.** Upstream ride-price rules: a paid ticket books to `parkRideTickets` and is settable
+  only when ride prices are unlocked. Price 0 means the guest donates (`Donate`, D-1507). Default price 0. Rejected:
+  always priceable (needs a core `RideGetPrice` branch).
+- **D-3414 (2026-11-19): Gate.** `aquarium` is in the zoo allow-list and exempt from "rides off". RCT2 mode only
+  (D-3226): no open-mode or open-art clause. Object category `stall`, so it shows on the Shops & stalls tab.
+- **D-3415 (2026-11-19): Research.** The building and the four species under Animals, uninvented order aquarium,
+  clownfish, moon jelly, octopus, shark. All five objects are in every zoo park; the builder invents them and the
+  starters leave them uninvented.
+- **D-3416 (2026-11-19): Scenario.** Marshlight's goal becomes "N species, one in an aquarium" (`speciesCount` with
+  `requiredKind` = tank) and `MarshlightPlayer` builds an aquarium with one reef tank of clownfish. Tank species count
+  toward `speciesCount`, not `animalsBy`, `avgWelfareBy` or awards. If seeds 1-3 fail, the goal moves to the starter
+  with the most cash headroom, logged.
+- **D-3417 (2026-11-19): Save.** The next zoo schema (12) with aquarium records sorted by ride id, refused when corrupt
+  and sanitised after load; `kStreamVersion` +1 only if new game actions need it; park version 66; `ZooFormatPin`
+  unchanged; out of the desync checksum. A ride-removed seam prunes a record at once, so a reused `RideId` never
+  inherits tanks.
+- **D-3418 (2026-11-19): Window.** A "Tanks" page appended to the ride window, enabled only for `aquarium`, its body
+  in a zoo file (M24b). Fallback: a separate zoo window opened from the main tab.
+- **D-3419 (2026-11-19): Icons.** Tank icons in the aquarium object after the body images; species icons are image 0
+  of each species object (M24b).
+- **D-3420 (2026-11-19): Exterior paint.** Per-tile column slices (9 per rotation) with tile bounding boxes (M24c).
+  Fallback: one image on the centre tile with a 3x3 box.
+- **D-3421 (2026-11-19): Entrance and exit.** RCT2's normal station entrance and exit (D-3226 resolves the plan's
+  open-mode choice). A dedicated aquarium door is a follow-up.
+- **D-3422 (2026-11-19): Review.** M24a goes to `review.concurrency` (money, save, staff); M24b and M24c to `review`.
+  All at the P0/P1 bar.
