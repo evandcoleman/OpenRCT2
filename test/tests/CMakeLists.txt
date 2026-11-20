@@ -126,6 +126,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/CareRulesTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterSpecTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterRulesTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumRulesTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterGuestTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterFlowTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EncounterTraceInvariantTests.cpp"

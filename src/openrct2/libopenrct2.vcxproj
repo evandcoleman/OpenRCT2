@@ -780,6 +780,8 @@
     <ClInclude Include="zoo\encounter\EncounterKiosk.h" />
     <ClInclude Include="zoo\encounter\EncounterHost.h" />
     <ClInclude Include="zoo\encounter\EncounterQueue.h" />
+    <ClInclude Include="zoo\aquarium\AquariumRules.h" />
+    <ClInclude Include="zoo\aquarium\TankKind.h" />
     <ClInclude Include="zoo\encounter\EncounterRules.h" />
     <ClInclude Include="zoo\encounter\EncounterResearch.h" />
     <ClInclude Include="zoo\encounter\EncounterSpec.h" />
@@ -1468,6 +1470,8 @@
     <ClCompile Include="zoo\encounter\EncounterHost.cpp" />
     <ClCompile Include="zoo\encounter\EncounterQueue.cpp" />
     <ClCompile Include="zoo\encounter\EncounterResearch.cpp" />
+    <ClCompile Include="zoo\aquarium\AquariumRules.cpp" />
+    <ClCompile Include="zoo\aquarium\TankKind.cpp" />
     <ClCompile Include="zoo\encounter\EncounterRules.cpp" />
     <ClCompile Include="zoo\encounter\EncounterState.cpp" />
     <ClCompile Include="zoo\encounter\HatchPlacement.cpp" />
