@@ -805,3 +805,15 @@ python3 -m unittest discover -s tools/zoo -p 'test_check_msbuild_sync.py'  # its
 
 Adding a file under those folders (or to the test list) means adding it to the matching `.vcxproj`, or the check
 fails. Upstream's own gaps are named in the script. Upstream keeps no `.filters` files.
+
+### Encounters: the m23 tour (M23b)
+
+```sh
+ZOO_TOUR_RCT2="/path/to/RCT2 install" heavy tools/zoo-art/run_audit_tours.sh "$SCRATCH/rct2" m23
+```
+
+RCT2 mode only (D-3226). The tour steps the game one tick per tour tick and traces guests, keeper and the serving
+animal against the encounter invariants (`zoo/harness/EncounterTrace.h`), checks the money effect and the Animal
+encounters finances row, and compares paint order at the hatch with every person in the line by shared pixels in all
+four rotations (D-3352, D-3353). It exits 2 on any violation and writes `m23/m23.json`. The kiosk art rebuilds with
+`tools/zoo-art/make_all.sh encounter_kiosk`, which also exports its sign truth for `test_kiosk_guards.py`.

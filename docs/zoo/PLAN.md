@@ -691,8 +691,8 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 - **Scope:** original art for the carousel (animated), miniature railway and monorail (track, supports, train, station). Draw track art only for the pieces the zoo track designer offers; hide the rest in open mode. These ride types become allowed in open mode once their objects have open art. Chairlift, suspended monorail, observation tower, boat hire and junior coaster art go to M24 unless M22 finishes early.
 - **Acceptance:** the monorail-over-zebras fixture and capture work in open mode; audit clean; native-pixel review passes.
 
-### M23 — Paid animal encounters (M23a built, review pending)
-- **Status:** M23a built, review pending; M23b (kiosk art, m23 tour, native review) next. Plan `docs/plans/2026-11-19-zoo-m23.md` approved with every recommended option (D-3301..D-3320). Split into M23a (simulation and content, placeholder hatch) and M23b (kiosk art, m23 tour, native review). Work is in RCT2 mode (D-3226). Spec §M23.
+### M23 — Paid animal encounters (M23a and M23b built, M23b review pending)
+- **Status:** M23a built and reviewed (D-3347); M23b built, review pending: original kiosk art `zoo.wall.encounter_kiosk` with its guards and the Encounters tab icon (D-3348..D-3350), `ZooKioskAnchor` (D-3351), the m23 tour in RCT2 mode (D-3352) and the sort fix for an animal beside a wall (D-3353). Plan `docs/plans/2026-11-19-zoo-m23.md` approved with every recommended option (D-3301..D-3320). Split into M23a (simulation and content, placeholder hatch) and M23b (kiosk art, m23 tour, native review). Work is in RCT2 mode (D-3226). Spec §M23.
 - **Scope:** a pen add-on placed like a gate-side kiosk, sold as feeding or meeting encounters for zebra, flamingo and capybara (tortoise optional). Raises guest happiness and pen attraction, costs keeper time, stresses animals a little when overused (welfare cap). Researched under Care & enrichment, with its own income row in finances.
 - **Acceptance:** a fixture where guests queue, pay, happiness rises and the finances row fills; overuse lowers welfare inside the cap; balance gate 7/7; kiosk art follows the M20 style.
 
