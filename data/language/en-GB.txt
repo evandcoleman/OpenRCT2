@@ -4115,3 +4115,27 @@ STR_7748    :Octopus den
 STR_7749    :Tropical
 STR_7750    :Temperate
 STR_7751    :Cold
+STR_7752    :Aquarium tanks
+STR_7753    :{STRINGID}, {COMMA32}/{COMMA16} full
+STR_7754    :Water
+STR_7755    :Food
+STR_7756    :Den
+STR_7757    :Welfare
+STR_7758    :{COMMA16}%
+STR_7759    :x{COMMA16}
+STR_7760    :Animals in tank {COMMA16}, the {STRINGID}:
+STR_7761    :{STRINGID}: {COMMA16} here, {CURRENCY2DP} each
+STR_7762    :Add tank
+STR_7763    :Remove tank
+STR_7764    :{STRINGID}: {CURRENCY2DP}
+STR_7765    :Free entry: {CURRENCY2DP} donated by {COMMA32} visitors
+STR_7766    :Ticket price: {CURRENCY2DP}
+STR_7767    :No tanks yet: add one below
+STR_7768    :Add a tank to this aquarium
+STR_7769    :Remove the selected tank and release its animals (no refund)
+STR_7770    :Select this tank to stock it
+STR_7771    :Buy one more for the selected tank
+STR_7772    :Take one out of the selected tank
+STR_7773    :{STRINGID}: {STRINGID}
+STR_7774    :-
+STR_7775    :+

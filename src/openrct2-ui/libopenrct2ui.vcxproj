@@ -107,6 +107,7 @@
     <ClInclude Include="windows\ResearchPriorityLayout.h" />
     <ClInclude Include="windows\Windows.h" />
     <ClInclude Include="windows\ZooUiShowcaseTour.h" />
+    <ClInclude Include="windows\ZooAquariumTanks.h" />
     <ClInclude Include="windows\ZooWindows.h" />
     <ClInclude Include="zoo\ZooUiStringIds.h" />
     <ClInclude Include="ZooCursorData.h" />
@@ -255,6 +256,7 @@
     <ClCompile Include="windows\ZooAnimal.cpp" />
     <ClCompile Include="windows\ZooAnimalPlace.cpp" />
     <ClCompile Include="windows\ZooEnclosure.cpp" />
+    <ClCompile Include="windows\ZooAquariumTanks.cpp" />
     <ClCompile Include="windows\ZooUiShowcase.cpp" />
     <ClCompile Include="windows\ZooUiShowcaseM10.cpp" />
     <ClCompile Include="windows\ZooUiShowcaseM11.cpp" />

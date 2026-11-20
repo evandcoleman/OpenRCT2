@@ -18,6 +18,7 @@
 #include <openrct2-ui/interface/Widget.h>
 #include <openrct2-ui/interface/Window.h>
 #include <openrct2-ui/windows/Windows.h>
+#include <openrct2-ui/windows/ZooAquariumTanks.h>
 #include <openrct2/Cheats.h>
 #include <openrct2/Context.h>
 #include <openrct2/Diagnostic.h>
@@ -103,6 +104,7 @@ namespace OpenRCT2::Ui::Windows
         WINDOW_RIDE_PAGE_GRAPHS,
         WINDOW_RIDE_PAGE_INCOME,
         WINDOW_RIDE_PAGE_CUSTOMER,
+        WINDOW_RIDE_PAGE_TANKS, // zoo: an aquarium's tanks (M24b, D-3418)
         WINDOW_RIDE_PAGE_COUNT
     };
 
@@ -124,8 +126,9 @@ namespace OpenRCT2::Ui::Windows
         WIDX_TAB_8,
         WIDX_TAB_9,
         WIDX_TAB_10,
+        WIDX_TAB_11,
 
-        WIDX_VIEWPORT = 14,
+        WIDX_VIEWPORT = 15,
         WIDX_VIEW,
         WIDX_VIEW_DROPDOWN,
         WIDX_STATUS,
@@ -139,7 +142,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_TEST_LIGHT,
         WIDX_OPEN_LIGHT,
 
-        WIDX_VEHICLE_TYPE = 14,
+        WIDX_VEHICLE_TYPE = 15,
         WIDX_VEHICLE_TYPE_DROPDOWN,
         WIDX_VEHICLE_REVERSED_TRAINS_CHECKBOX,
         WIDX_VEHICLE_TRAINS_PREVIEW,
@@ -150,7 +153,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_VEHICLE_CARS_PER_TRAIN_INCREASE,
         WIDX_VEHICLE_CARS_PER_TRAIN_DECREASE,
 
-        WIDX_MODE_GROUP = 14,
+        WIDX_MODE_GROUP = 15,
         WIDX_MODE,
         WIDX_MODE_DROPDOWN,
         WIDX_MODE_TWEAK_LABEL,
@@ -183,7 +186,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_RIDE_TYPE,
         WIDX_RIDE_TYPE_DROPDOWN,
 
-        WIDX_RELIABILITY_BAR = 14,
+        WIDX_RELIABILITY_BAR = 15,
         WIDX_DOWN_TIME_BAR,
         WIDX_INSPECTION_INTERVAL,
         WIDX_INSPECTION_INTERVAL_DROPDOWN,
@@ -191,7 +194,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_REFURBISH_RIDE,
         WIDX_FORCE_BREAKDOWN,
 
-        WIDX_PRIMARY_PREVIEW_GROUP = 14,
+        WIDX_PRIMARY_PREVIEW_GROUP = 15,
         WIDX_PRIMARY_PREVIEW,
         WIDX_TRACK_COLOUR_SCHEME,
         WIDX_TRACK_COLOUR_SCHEME_DROPDOWN,
@@ -220,25 +223,25 @@ namespace OpenRCT2::Ui::Windows
         WIDX_VEHICLE_TERTIARY_COLOUR,
         WIDX_RANDOMISE_VEHICLE_COLOURS,
 
-        WIDX_PLAY_MUSIC = 14,
+        WIDX_PLAY_MUSIC = 15,
         WIDX_MUSIC,
         WIDX_MUSIC_DROPDOWN,
         WIDX_MUSIC_IMAGE,
         WIDX_MUSIC_DATA,
 
-        WIDX_SAVE_TRACK_DESIGN = 14,
+        WIDX_SAVE_TRACK_DESIGN = 15,
         WIDX_SELECT_NEARBY_SCENERY,
         WIDX_RESET_SELECTION,
         WIDX_SAVE_DESIGN,
         WIDX_CANCEL_DESIGN,
 
-        WIDX_GRAPH = 14,
+        WIDX_GRAPH = 15,
         WIDX_GRAPH_VELOCITY,
         WIDX_GRAPH_ALTITUDE,
         WIDX_GRAPH_VERTICAL,
         WIDX_GRAPH_LATERAL,
 
-        WIDX_PRIMARY_PRICE_LABEL = 14,
+        WIDX_PRIMARY_PRICE_LABEL = 15,
         WIDX_PRIMARY_PRICE,
         WIDX_PRIMARY_PRICE_INCREASE,
         WIDX_PRIMARY_PRICE_DECREASE,
@@ -249,7 +252,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_SECONDARY_PRICE_DECREASE,
         WIDX_SECONDARY_PRICE_SAME_THROUGHOUT_PARK,
 
-        WIDX_SHOW_GUESTS_THOUGHTS = 14,
+        WIDX_SHOW_GUESTS_THOUGHTS = 15,
         WIDX_SHOW_GUESTS_ON_RIDE,
         WIDX_SHOW_GUESTS_QUEUING
     };
@@ -269,7 +272,8 @@ namespace OpenRCT2::Ui::Windows
         makeTab({ 189, 17 }, STR_MEASUREMENTS_AND_TEST_DATA_TIP),
         makeTab({ 220, 17 }, STR_GRAPHS_TIP),
         makeTab({ 251, 17 }, STR_INCOME_AND_COSTS_TIP),
-        makeTab({ 282, 17 }, STR_CUSTOMER_INFORMATION_TIP)
+        makeTab({ 282, 17 }, STR_CUSTOMER_INFORMATION_TIP),
+        makeTab({ 313, 17 }, STR_ZOO_TANKS_TAB_TIP)
     );
 
     // 0x009ADC34
@@ -438,6 +442,13 @@ namespace OpenRCT2::Ui::Windows
         makeWidget({289, 102}, {24, 24}, WidgetType::flatBtn, WindowColour::secondary, ImageId(SPR_SHOW_GUESTS_QUEUING_FOR_THIS_RIDE_ATTRACTION),    STR_SHOW_GUESTS_QUEUING_FOR_THIS_RIDE_ATTRACTION_TIP   )
     );
 
+    // The aquarium's tanks (M24b): the page body lives in ZooAquariumTanks.
+    static constexpr auto _tanksWidgets = makeWidgets(
+        kMainRideWidgets,
+        ZooTanks::kWidgets
+    );
+    static constexpr WidgetIndex kTanksFirstWidget = WIDX_TAB_11 + 1;
+
     static constexpr std::span<const Widget> PageWidgets[] = {
         _mainWidgets,
         _vehicleWidgets,
@@ -449,6 +460,7 @@ namespace OpenRCT2::Ui::Windows
         _graphsWidgets,
         _incomeWidgets,
         _customerWidgets,
+        _tanksWidgets,
     };
     static_assert(std::size(PageWidgets) == WINDOW_RIDE_PAGE_COUNT);
 
@@ -484,6 +496,7 @@ namespace OpenRCT2::Ui::Windows
         8, // WINDOW_RIDE_PAGE_GRAPHS
         2, // WINDOW_RIDE_PAGE_INCOME
         0, // WINDOW_RIDE_PAGE_CUSTOMER
+        0, // WINDOW_RIDE_PAGE_TANKS
     };
     static_assert(std::size(PageTabAnimationDivisor) == WINDOW_RIDE_PAGE_COUNT);
 
@@ -498,6 +511,7 @@ namespace OpenRCT2::Ui::Windows
         8,  // WINDOW_RIDE_PAGE_GRAPHS
         8,  // WINDOW_RIDE_PAGE_INCOME
         0,  // WINDOW_RIDE_PAGE_CUSTOMER
+        0,  // WINDOW_RIDE_PAGE_TANKS
     };
     static_assert(std::size(PageTabAnimationNumFrames) == WINDOW_RIDE_PAGE_COUNT);
 
@@ -655,6 +669,7 @@ namespace OpenRCT2::Ui::Windows
     class RideWindow final : public Window
     {
         int16_t _viewIndex;
+        ZooTanks::PageState _tanksPage{};
         std::vector<RideTypeLabel> _rideDropdownData;
         int32_t _rideDropdownDataLanguage = LANGUAGE_UNDEFINED;
         int32_t _vehicleDropdownDataLanguage = LANGUAGE_UNDEFINED;
@@ -860,6 +875,9 @@ namespace OpenRCT2::Ui::Windows
                 case WINDOW_RIDE_PAGE_CUSTOMER:
                     CustomerResize();
                     break;
+                case WINDOW_RIDE_PAGE_TANKS:
+                    TanksResize();
+                    break;
             }
         }
 
@@ -896,6 +914,9 @@ namespace OpenRCT2::Ui::Windows
                     break;
                 case WINDOW_RIDE_PAGE_CUSTOMER:
                     CustomerUpdate();
+                    break;
+                case WINDOW_RIDE_PAGE_TANKS:
+                    TanksUpdate();
                     break;
             }
         }
@@ -941,6 +962,9 @@ namespace OpenRCT2::Ui::Windows
                 case WINDOW_RIDE_PAGE_CUSTOMER:
                     CustomerOnPrepareDraw();
                     break;
+                case WINDOW_RIDE_PAGE_TANKS:
+                    TanksOnPrepareDraw();
+                    break;
             }
         }
         void onDraw(RenderTarget& rt) override
@@ -976,6 +1000,9 @@ namespace OpenRCT2::Ui::Windows
                     break;
                 case WINDOW_RIDE_PAGE_CUSTOMER:
                     CustomerOnDraw(rt);
+                    break;
+                case WINDOW_RIDE_PAGE_TANKS:
+                    TanksOnDraw(rt);
                     break;
             }
         }
@@ -1022,6 +1049,9 @@ namespace OpenRCT2::Ui::Windows
                 case WINDOW_RIDE_PAGE_INCOME:
                     IncomeOnMouseDown(widgetIndex);
                     break;
+                case WINDOW_RIDE_PAGE_TANKS:
+                    ZooTanks::OnMouseDown(*this, rideId, _tanksPage, widgetIndex, kTanksFirstWidget);
+                    break;
             }
         }
         void onMouseUp(WidgetIndex widgetIndex) override
@@ -1058,6 +1088,9 @@ namespace OpenRCT2::Ui::Windows
                 case WINDOW_RIDE_PAGE_CUSTOMER:
                     CustomerOnMouseUp(widgetIndex);
                     break;
+                case WINDOW_RIDE_PAGE_TANKS:
+                    TanksOnMouseUp(widgetIndex);
+                    break;
             }
         }
         void onDropdown(WidgetIndex widgetIndex, int32_t selectedIndex) override
@@ -1084,6 +1117,9 @@ namespace OpenRCT2::Ui::Windows
                     break;
                 case WINDOW_RIDE_PAGE_MEASUREMENTS:
                     MeasurementsOnDropdown(widgetIndex, selectedIndex);
+                    break;
+                case WINDOW_RIDE_PAGE_TANKS:
+                    ZooTanks::OnDropdown(*this, rideId, _tanksPage, widgetIndex, selectedIndex, kTanksFirstWidget);
                     break;
             }
         }
@@ -1227,7 +1263,7 @@ namespace OpenRCT2::Ui::Windows
             widgetSetPressedExclusive(
                 *this,
                 { WIDX_TAB_1, WIDX_TAB_2, WIDX_TAB_3, WIDX_TAB_4, WIDX_TAB_5, WIDX_TAB_6, WIDX_TAB_7, WIDX_TAB_8, WIDX_TAB_9,
-                  WIDX_TAB_10 },
+                  WIDX_TAB_10, WIDX_TAB_11 },
                 WIDX_TAB_1 + page);
             DisableTabs();
             invalidate();
@@ -1419,6 +1455,19 @@ namespace OpenRCT2::Ui::Windows
             drawTabImage(rt, WINDOW_RIDE_PAGE_GRAPHS, SPR_TAB_GRAPH_A_0);
             DrawTabCustomer(rt);
             drawTabImage(rt, WINDOW_RIDE_PAGE_MUSIC, SPR_TAB_MUSIC_0);
+            DrawTabTanks(rt);
+        }
+
+        void DrawTabTanks(RenderTarget& rt)
+        {
+            if (widgetIsDisabled(*this, WIDX_TAB_11))
+                return;
+            const auto image = ZooTanks::TabImage(rideId);
+            if (image.HasValue())
+            {
+                const auto& widget = widgets[WIDX_TAB_11];
+                GfxDrawSprite(rt, image, windowPos + ScreenCoordsXY{ widget.left + 3, widget.top + 1 });
+            }
         }
 
         void DisableTabs()
@@ -1460,6 +1509,8 @@ namespace OpenRCT2::Ui::Windows
             setWidgetDisabled(WIDX_TAB_8, disableTab8);
             setWidgetDisabled(WIDX_TAB_9, disableTab9);
             setWidgetDisabled(WIDX_TAB_10, disableTab10);
+            // zoo: only an aquarium has tanks (M24b, D-3418)
+            setWidgetDisabled(WIDX_TAB_11, !ZooTanks::HasTanksPage(rideId));
 
             if (getGameState().cheats.allowArbitraryRideTypeChanges)
             {
@@ -1667,6 +1718,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_CONSTRUCTION:
@@ -2450,7 +2502,7 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_VIEW_DROPDOWN].right = width - 61;
             widgets[WIDX_VIEW_DROPDOWN].left = width - 71;
 
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
 
             if (ThemeGetFlags() & UITHEME_FLAG_USE_LIGHTS_RIDE)
             {
@@ -2709,6 +2761,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
             }
@@ -2876,7 +2929,7 @@ namespace OpenRCT2::Ui::Windows
             _windowTitle = ride->getName();
             widgets[WIDX_TITLE].setString(_windowTitle.c_str());
 
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
 
             auto carsPerTrainStringId = abs(carsPerTrain) == 1 ? STR_1_CAR_PER_TRAIN : STR_X_CARS_PER_TRAIN;
             _spinnerCaption1 = FormatStringID(carsPerTrainStringId, carsPerTrain);
@@ -3205,6 +3258,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_LOAD_CHECKBOX:
@@ -3814,7 +3868,7 @@ namespace OpenRCT2::Ui::Windows
 
         void OperatingOnPrepareDraw()
         {
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
 
             auto ride = GetRide(rideId);
             if (ride == nullptr)
@@ -3900,6 +3954,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_LOCATE_MECHANIC:
@@ -4138,7 +4193,7 @@ namespace OpenRCT2::Ui::Windows
 
             widgets[WIDX_INSPECTION_INTERVAL].text = kRideInspectionIntervalNames[EnumValue(ride->inspectionInterval)];
 
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
 
             if (Config::Get().general.debuggingTools && Network::GetMode() == Network::Mode::none)
             {
@@ -4357,6 +4412,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_PAINT_INDIVIDUAL_AREA:
@@ -4734,7 +4790,7 @@ namespace OpenRCT2::Ui::Windows
 
         void ColourOnPrepareDraw()
         {
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
 
             auto ride = GetRide(rideId);
             if (ride == nullptr)
@@ -5352,6 +5408,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_PLAY_MUSIC:
@@ -5581,7 +5638,7 @@ namespace OpenRCT2::Ui::Windows
                 setWidgetDisabled(WIDX_MUSIC_DATA, true);
             }
 
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
         }
 
         void MusicOnDraw(RenderTarget& rt)
@@ -5792,6 +5849,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_SELECT_NEARBY_SCENERY:
@@ -5946,7 +6004,7 @@ namespace OpenRCT2::Ui::Windows
                     widgets[WIDX_SAVE_TRACK_DESIGN].tooltip = STR_SAVE_TRACK_DESIGN_NOT_POSSIBLE;
             }
 
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
         }
 
         void MeasurementsOnDraw(RenderTarget& rt)
@@ -6228,6 +6286,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
             }
@@ -6372,7 +6431,7 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_GRAPH_VERTICAL].bottom = y;
             widgets[WIDX_GRAPH_LATERAL].bottom = y;
 
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
         }
 
         void GraphsOnDraw(RenderTarget& rt)
@@ -6738,6 +6797,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_PRIMARY_PRICE:
@@ -6926,7 +6986,7 @@ namespace OpenRCT2::Ui::Windows
                 }
             }
 
-            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
         }
 
         void IncomeOnDraw(RenderTarget& rt)
@@ -7032,6 +7092,63 @@ namespace OpenRCT2::Ui::Windows
 
 #pragma region Customer
 
+#pragma region Tanks
+
+        // The aquarium's Tanks page (M24b, D-3418): the tabs and close button here, the body in ZooAquariumTanks.
+        void TanksOnMouseUp(WidgetIndex widgetIndex)
+        {
+            switch (widgetIndex)
+            {
+                case WIDX_CLOSE:
+                    close();
+                    return;
+                case WIDX_TAB_1:
+                case WIDX_TAB_2:
+                case WIDX_TAB_3:
+                case WIDX_TAB_4:
+                case WIDX_TAB_5:
+                case WIDX_TAB_6:
+                case WIDX_TAB_7:
+                case WIDX_TAB_8:
+                case WIDX_TAB_9:
+                case WIDX_TAB_10:
+                case WIDX_TAB_11:
+                    setPage(widgetIndex - WIDX_TAB_1);
+                    return;
+            }
+            ZooTanks::OnMouseUp(*this, rideId, _tanksPage, widgetIndex, kTanksFirstWidget);
+        }
+
+        void TanksResize()
+        {
+            flags |= WindowFlag::resizable;
+            WindowSetResize(*this, ZooTanks::kPageSize, ZooTanks::kPageSize);
+            // The page is wider than the others: keep a window opened near the right edge on screen.
+            if (windowPos.x + width > ContextGetWidth())
+                windowPos.x = std::max(0, ContextGetWidth() - width);
+        }
+
+        void TanksUpdate()
+        {
+            currentFrame++;
+            invalidate();
+        }
+
+        void TanksOnPrepareDraw()
+        {
+            ZooTanks::OnPrepareDraw(*this, rideId, _tanksPage, kTanksFirstWidget);
+            WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
+        }
+
+        void TanksOnDraw(RenderTarget& rt)
+        {
+            drawWidgets(rt);
+            drawTabImages(rt);
+            ZooTanks::OnDraw(*this, rt, rideId, _tanksPage, kTanksFirstWidget);
+        }
+
+#pragma endregion
+
         void CustomerOnMouseUp(WidgetIndex widgetIndex)
         {
             switch (widgetIndex)
@@ -7049,6 +7166,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_8:
                 case WIDX_TAB_9:
                 case WIDX_TAB_10:
+                case WIDX_TAB_11:
                     setPage(widgetIndex - WIDX_TAB_1);
                     break;
                 case WIDX_SHOW_GUESTS_THOUGHTS:
@@ -7113,7 +7231,7 @@ namespace OpenRCT2::Ui::Windows
                 widgets[WIDX_SHOW_GUESTS_ON_RIDE].setHidden(isShopOrFacility);
                 widgets[WIDX_SHOW_GUESTS_QUEUING].setHidden(isShopOrFacility);
 
-                WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_10);
+                WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_11);
             }
         }
 
