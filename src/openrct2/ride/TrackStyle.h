@@ -96,6 +96,7 @@ enum class TrackStyle : uint8_t
     waterCoaster,
     woodenRollerCoaster,
     woodenWildMouse,
+    aquarium, // Zoo fork (M24c, D-3420)
 
     null = 255,
 };

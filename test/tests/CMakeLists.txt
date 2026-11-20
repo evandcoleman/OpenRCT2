@@ -141,6 +141,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AquariumTraceInvariants.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumKeeperTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumViewTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumAnchorTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterGuestTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterFlowTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EncounterTraceInvariantTests.cpp"

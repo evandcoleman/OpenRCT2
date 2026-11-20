@@ -18,14 +18,14 @@ namespace OpenRCT2
 {
 // Zoo fork (M24, D-3402): the aquarium house. A 3x3 walk-in flat ride run in the Crooked House operating mode, whose
 // batch visit length the zoo module sets (D-3403); no breakdowns, no music, free entry by default (D-3413). Listed with
-// the shops and stalls (D-3414). Until M24c's own paint (D-3420) it draws with the Crooked House's track style: the
-// object's image for the view's direction on the centre tile, a mulch floor and rope fences.
+// the shops and stalls (D-3414). M24c paints it as a building (D-3420, paint/track/zoo/Aquarium.cpp): each of the nine
+// tiles draws its own column of the house from Cars[0].baseImageId (= the object's images offset + 3 preview slots).
 constexpr RideTypeDescriptor kAquariumRTD =
 {
     .Category = RideCategory::shop,
     .StartTrackPiece = TrackElemType::flatTrack3x3,
     .TrackPaintFunctions = TrackDrawerDescriptor({
-        .trackStyle = TrackStyle::crookedHouse,
+        .trackStyle = TrackStyle::aquarium,
         .enabledTrackGroups = {},
         .extraTrackGroups = {},
     }),

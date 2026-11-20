@@ -1214,6 +1214,7 @@
     <ClCompile Include="paint\track\gentle\CarRide.cpp" />
     <ClCompile Include="paint\track\gentle\Circus.cpp" />
     <ClCompile Include="paint\track\gentle\CrookedHouse.cpp" />
+    <ClCompile Include="paint\track\zoo\Aquarium.cpp" />
     <ClCompile Include="paint\track\gentle\Dodgems.cpp" />
     <ClCompile Include="paint\track\gentle\FerrisWheel.cpp" />
     <ClCompile Include="paint\track\gentle\FlyingSaucers.cpp" />

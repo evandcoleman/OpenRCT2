@@ -99,8 +99,8 @@ static constexpr TrackPaintFunctionGetter kPaintFunctionMap[] = {
     GetTrackPaintFunctionWaterRC,                  // waterCoaster
     GetTrackPaintFunctionWoodenRC,                 // woodenRollerCoaster
     GetTrackPaintFunctionWoodenWildMouse,          // woodenWildMouse
+    GetTrackPaintFunctionAquarium,                 // aquarium (zoo fork, M24c)
 
-    DummyGetter,
     DummyGetter,
     DummyGetter,
     DummyGetter,
