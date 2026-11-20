@@ -58,6 +58,7 @@ ASSET_IDS = {
     "monorail": "zoo.ride.monorail",
     # M24b: the aquarium's window icons, merged into the aquarium (tank icons, its last images) and the four tank
     # species (image 0); the id is the primary target (package_parkobj.package_icons).
+    "aquarium": "zoo.ride.aquarium",
     "aquarium_icons": "zoo.ride.aquarium",
 }
 
@@ -382,7 +383,7 @@ def building_tile_column(tile):
     """(x0, x1, bottom) of a tile's diamond in screen px relative to the centre tile's top corner: its left and right
     vertices' x and its bottom vertex's y."""
     ox, oy = BUILDING_TILE_OFFSETS[tile]
-    sx, sy = project(ox, oy)
+    sx, sy = (int(v) for v in project(ox, oy))  # exact: the offsets are whole tiles
     return sx - TILE_UNITS, sx + TILE_UNITS, sy + TILE_UNITS
 
 

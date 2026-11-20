@@ -514,6 +514,51 @@ def verify_icons(mdir, manifest, objects_root):
     print(f"{name}: {len(manifest['images'])} icons checked")
 
 
+def verify_building(mdir, manifest, object_dir):
+    """A building (M24c): each whole view against the model's analytic projection like any sprite; each slice inside
+    its tile's screen column with its lowest row on the tile's bottom vertex (+-1 px); packaged, the previews raw at
+    the cell corner and every slice where its render put it (aquarium_guards measures the rest)."""
+    name = manifest["asset"]
+    ax, ay = manifest["anchorPx"]
+    for mi, marker in enumerate(manifest["markers"]):
+        marker_ok(mdir, manifest, marker, f"{name} marker{mi}")
+    for img in manifest["images"]:
+        tag = f"{name}/{img['file']}"
+        if img.get("preview"):
+            preview_checks(mdir, img, tag)
+        elif img["anim"] == "whole":
+            sprite_checks(mdir, manifest, {**img, "marker": 0}, tag)
+        else:
+            w, h, rows = zc.read_png(os.path.join(mdir, img["file"]))
+            bb = zc.opaque_bbox(w, h, rows)
+            if not check(bb is not None, f"{tag}: empty slice"):
+                continue
+            x0, x1, bottom = zc.building_tile_column(img["tile"])
+            check(bb[0] - ax >= x0 and bb[2] + 1 - ax <= x1, f"{tag}: x {bb[0] - ax}..{bb[2] + 1 - ax} leaves the "
+                  f"tile column {x0}..{x1}")
+            check(near(bb[3] + 1 - ay, bottom), f"{tag}: bottom row {bb[3] + 1 - ay} is not the tile's bottom vertex "
+                  f"{bottom}")
+    print(f"{name}: {len(manifest['images'])} images, {len(manifest['markers'])} markers checked")
+    if not object_dir:
+        return
+    obj = json.load(open(os.path.join(object_dir, "object.json")))
+    imgs = zc.building_packaged_images(manifest)
+    check(len(obj["images"]) >= len(imgs), f"{name} package: {len(obj['images'])} images < {len(imgs)} rendered")
+    for entry, img in zip(obj["images"], imgs):
+        w, h, rows = zc.read_png(os.path.join(object_dir, entry["path"]))
+        tag = f"{name} package/{entry['path']}"
+        if img.get("preview"):
+            size = zc.STALL_PREVIEW_SIZE
+            check((w, h, entry["x"], entry["y"], entry.get("format")) == (size, size, 0, 0, "raw"),
+                  f"{tag}: preview is {w}x{h} at ({entry['x']},{entry['y']}), not {size}x{size} raw at (0,0)")
+            continue
+        rw, rh, rrows = zc.read_png(os.path.join(mdir, img["file"]))
+        bx0, by0, bx1, by1 = zc.opaque_bbox(rw, rh, rrows)
+        check((entry["x"], entry["y"], w, h) == (bx0 - ax, by0 - ay, bx1 - bx0 + 1, by1 - by0 + 1),
+              f"{tag}: packaged at ({entry['x']},{entry['y']}) {w}x{h}, not where its render put it")
+    print(f"{name}: package {object_dir}: {len(imgs)} building images checked")
+
+
 def verify_manifest(path, object_dir=None):
     manifest = json.load(open(path))
     if manifest.get("kind") == "calibration":
@@ -521,6 +566,9 @@ def verify_manifest(path, object_dir=None):
         return
     if manifest.get("kind") == "icon":
         verify_icons(os.path.dirname(path), manifest, None if object_dir is None else os.path.dirname(object_dir))
+        return
+    if manifest.get("kind") == "building":
+        verify_building(os.path.dirname(path), manifest, object_dir)
         return
     mdir = os.path.dirname(path)
     name = manifest["asset"]

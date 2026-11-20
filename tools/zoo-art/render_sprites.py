@@ -439,6 +439,80 @@ def render_vehicle(spec, spec_path, module, objs, root, authored_scale, model_sc
     aim_camera(cam, anchor_aim(aw))
 
 
+TILE_CUTTER = "tile_cutter"
+TILE_MODIFIER = "zoo_tile_column"
+CUT_REACH_BU = 8.0  # an edge tile's column reaches this far out, and every column this far up and down
+
+
+def cut_to_tile_column(tile):
+    """A building's slice (M24c, D-3420): every visible mesh keeps only what lies in one tile's column, by a boolean
+    intersect with a box fixed to the camera (not the yawed model), so the column is the tile at that screen position
+    whatever the view. An edge tile's column reaches past the footprint, so only the seams inside it cut. None clears
+    the cut."""
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in ("marker", TILE_CUTTER)]
+    for o in meshes:
+        modifier = o.modifiers.get(TILE_MODIFIER)
+        if modifier is not None:
+            o.modifiers.remove(modifier)
+    if tile is None:
+        return
+    ox, oy = zc.BUILDING_TILE_OFFSETS[tile]
+    half = zc.TILE_UNITS / 2.0
+    bounds = []
+    for o in (ox, oy):  # the tile's corner offset from the centre tile's corner, the model origin at that tile's centre
+        lo, hi = (o - half) / 32.0, (o + half) / 32.0
+        bounds.append((lo if o >= 0 else -CUT_REACH_BU, hi if o <= 0 else CUT_REACH_BU))
+    (x0, x1), (y0, y1) = bounds
+    cutter = bpy.data.objects.get(TILE_CUTTER)
+    if cutter is None:
+        bpy.ops.mesh.primitive_cube_add(size=1.0)
+        cutter = bpy.context.active_object
+        cutter.name = TILE_CUTTER
+        cutter.hide_render = True
+    cutter.location = ((x0 + x1) / 2.0, (y0 + y1) / 2.0, 0.0)
+    cutter.scale = (x1 - x0, y1 - y0, 2.0 * CUT_REACH_BU)
+    bpy.context.view_layer.update()
+    for o in meshes:
+        modifier = o.modifiers.new(TILE_MODIFIER, "BOOLEAN")
+        modifier.operation = "INTERSECT"
+        modifier.solver = "EXACT"
+        modifier.object = cutter
+
+
+def render_building(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, yaw, aw, anchor_px, out,
+                    manifest):
+    """A building (M24c, the aquarium house): for each view, the whole house and its sign mask, then the house cut to
+    each tile's column (render_sprites.cut_to_tile_column), all anchored on the centre tile's top corner; then one
+    preview. The packager checks the slices drawn back to front give back the whole render."""
+    module.pose(objs, "building", 0, 1)
+    for view in range(zc.BUILDING_VIEWS):
+        yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * view))
+        cut_to_tile_column(None)
+        whole = f"whole_v{view}.png"
+        render_to(os.path.join(out, whole))
+        sign = f"sign_{whole}"
+        render_sign_mask_to(os.path.join(out, sign))
+        manifest["images"].append({"file": whole, "anim": "whole", "frame": 0, "dir": view, "anchorWorld": list(aw),
+                                   "signMask": sign, "geometry": geometry_stats(aw, anchor_px)})
+        for tile in range(zc.BUILDING_TILES):
+            cut_to_tile_column(tile)
+            fname = f"slice_v{view}_t{tile}.png"
+            render_to(os.path.join(out, fname))
+            manifest["images"].append({"file": fname, "anim": "slice", "frame": 0, "dir": view, "tile": tile,
+                                       "anchorWorld": list(aw)})
+    cut_to_tile_column(None)
+    preview = spec.get("preview", {})
+    scale = parse_model_scale(preview.get("modelScale", 1.0), spec_path)
+    root.scale = tuple(c * k * p for c, k, p in zip(authored_scale, model_scale, scale))
+    yaw.rotation_euler = (0.0, 0.0, math.radians(-90.0 * preview.get("dir", 0)))
+    aim_camera(cam, (0.0, 0.0, preview.get("aimZ", 16.0) * Z_SCALE / 32.0))
+    render_to(os.path.join(out, "preview.png"))
+    manifest["images"].append({"file": "preview.png", "anim": "preview", "frame": 0, "dir": preview.get("dir", 0),
+                               "preview": True, "previewScale": list(scale)})
+    root.scale = tuple(c * k for c, k in zip(authored_scale, model_scale))
+    aim_camera(cam, anchor_aim(aw))
+
+
 def icon_camera(cell, elevation_deg, azimuth_deg):
     """An orthographic camera for one window icon (M24b): the cell's resolution, looking from `elevation_deg` above the
     horizon at azimuth `azimuth_deg` (the game's own view is 135), with no z squash: an icon is a picture, not a
@@ -523,7 +597,7 @@ def run_asset(spec_path, out):
     sc = setup_scene(size, flat=False, exposure=float(exposure))
     # Stalls (M20) render without Blender's 8-bit output dither: on a large flat face whose colour falls between two
     # palette entries the dither noise speckles the face after quantising. Older assets keep their renders.
-    if spec["kind"] in ("stall", "flatride", "vehicle", "icon"):
+    if spec["kind"] in ("stall", "flatride", "vehicle", "icon", "building"):
         sc.render.dither_intensity = 0.0
     if spec["kind"] == "icon":
         os.makedirs(out, exist_ok=True)
@@ -588,6 +662,11 @@ def run_asset(spec_path, out):
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
         aim_camera(cam, anchor_aim(aw))
         render_flatride(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, aw, anchor_px, out,
+                        manifest)
+    elif spec["kind"] == "building":
+        aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
+        aim_camera(cam, anchor_aim(aw))
+        render_building(spec, spec_path, module, objs, root, authored_scale, model_scale, cam, yaw, aw, anchor_px, out,
                         manifest)
     elif spec["kind"] == "vehicle":
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))

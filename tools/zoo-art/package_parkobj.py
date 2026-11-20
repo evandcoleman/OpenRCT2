@@ -135,6 +135,66 @@ def package_flatride(manifest, render_dir, img_dir):
     return entries
 
 
+def opaque_pixels(path, anchor):
+    """{anchor-relative (x, y): rgb} of a render's pixels the importer keeps."""
+    w, h, rows = zc.read_png(path)
+    return {(x - anchor[0], y - anchor[1]): bytes(rows[y][x * 4:x * 4 + 3])
+            for y in range(h) for x in range(w) if rows[y][x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN}
+
+
+def union_misses(whole, slices):
+    """Pixels where the slices drawn back to front (`slices` in draw order) differ from the whole render with no match
+    within 1 px either way: a seam's or an edge's off-by-one is tolerated, a slice out of place is not."""
+    drawn = {}
+    for pixels in slices:
+        drawn.update(pixels)
+    misses = []
+    for k in set(whole) | set(drawn):
+        want, got = whole.get(k), drawn.get(k)
+        if want == got:
+            continue
+        near = [(k[0] + dx, k[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+        if not any(whole.get(n) == got or drawn.get(n) == want for n in near):
+            misses.append(k)
+    return misses
+
+
+def package_building(manifest, render_dir, img_dir):
+    """A building's image entries (M24c, D-3420) in the slot order the aquarium's paint reads
+    (zoo_common.building_slots): the preview three times, then each view's nine tile slices, every slice anchored on
+    the centre tile's top corner. Refuses slices that do not give back each view's whole render."""
+    anchor, ramps = tuple(manifest["anchorPx"]), ramp_allowlist(manifest)
+    try:
+        images = zc.building_packaged_images(manifest)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    order = zc.building_draw_order()
+    for whole in (img for img in manifest["images"] if img["anim"] == "whole"):
+        view = whole["dir"]
+        by_tile = {img["tile"]: img for img in manifest["images"] if img["anim"] == "slice" and img["dir"] == view}
+        slices = [opaque_pixels(os.path.join(render_dir, by_tile[t]["file"]), anchor) for t in order]
+        misses = union_misses(opaque_pixels(os.path.join(render_dir, whole["file"]), anchor), slices)
+        if misses:
+            raise SystemExit(f"{manifest['asset']}: view {view}'s slices miss the whole render at {len(misses)} px, "
+                             f"e.g. {sorted(misses)[:3]}")
+    entries, preview_entry = [], None
+    for img in images:
+        if img["anim"] == "preview":
+            if preview_entry is None:
+                name = f"{manifest['asset']}_preview.png"
+                size = zc.STALL_PREVIEW_SIZE
+                zc.write_png(os.path.join(img_dir, name), size, size,
+                             place_preview(os.path.join(render_dir, img["file"]), size, ramps))
+                preview_entry = {"path": f"images/{name}", "x": 0, "y": 0, "format": "raw"}
+            entries.append(dict(preview_entry))
+            continue
+        (w, h, rows), (x, y) = crop(os.path.join(render_dir, img["file"]), anchor, None, ramps)
+        name = f"{manifest['asset']}_v{img['dir']}_t{img['tile']}.png"
+        zc.write_png(os.path.join(img_dir, name), w, h, rows)
+        entries.append({"path": f"images/{name}", "x": x, "y": y})
+    return entries
+
+
 def package_vehicle(manifest, render_dir, img_dir):
     """A vehicle's image entries in the order RideObject.cpp allocates them (vehicle_kind.packaged_images): three
     previews, then each car's 104 images. A rear cab's entries point at the front cab's PNGs (D-3209)."""
@@ -315,6 +375,8 @@ def main():
         entries, anims = package_stall(manifest, args.render_dir, img_dir), {}
     elif manifest["kind"] == "flatride":
         entries, anims = package_flatride(manifest, args.render_dir, img_dir), {}
+    elif manifest["kind"] == "building":
+        entries, anims = package_building(manifest, args.render_dir, img_dir), {}
     elif manifest["kind"] == "vehicle":
         entries, anims = package_vehicle(manifest, args.render_dir, img_dir), {}
     for anim, frames in anims.items():

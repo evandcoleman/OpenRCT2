@@ -70,6 +70,10 @@ for asset in $ASSETS; do
     wall:zoo.wall.encounter_kiosk)
       # where each image's sign glyph and field land, for the readability guard (test_kiosk_guards.py, M23b)
       python3 -I tools/zoo-art/kiosk_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json" ;;
+    building:*)
+      # where each view's sign glyph and field land, for the readability guard (test_aquarium_guards.py, M24c); the
+      # building's packaging drops the tank icons, so `aquarium_icons` (after it in assets.txt) merges them back
+      python3 -I tools/zoo-art/aquarium_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json" ;;
     flatride:*|vehicle:*) ;;  # M22a carousel, M22b monorail cars: the guards read the packaged object
     *:zoo.ride.*)
       # where each view's sign glyph and field land, for the readability guard (test_stall_guards.py, M20)
