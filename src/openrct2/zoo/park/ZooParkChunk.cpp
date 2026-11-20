@@ -506,6 +506,7 @@ namespace OpenRCT2::Zoo
             cs.readWriteVector(result.aquariums, [&cs](AquariumRecord& record) {
                 cs.readWrite(record.ride);
                 cs.readWrite(record.serviceKeeper);
+                cs.readWrite(record.serviceTick);
                 cs.readWrite(record.totals.visits);
                 cs.readWrite(record.totals.donations);
                 cs.readWrite(record.totals.escapes);

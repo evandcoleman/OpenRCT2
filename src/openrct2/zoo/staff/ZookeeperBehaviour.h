@@ -122,6 +122,19 @@ namespace OpenRCT2::Zoo
         GameState_t& gameState, const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol,
         const std::function<bool(const TileCoordsXYZ&)>& canReach);
 
+    // A keeper takes this long over each tank that needs service (M24, D-3409).
+    constexpr uint32_t kServiceTicksPerTank = 160;
+
+    /**
+     * The aquarium a keeper standing on `keeperTile` should service (M24, D-3409): one with a tank that NeedsService, no
+     * keeper already inside servicing it, an entrance whose path tile `inPatrol` accepts. Nearest by tile distance to
+     * that path tile, the lowest ride id on a tie; the first of those `canReach` accepts. nullopt when none qualifies.
+     * Draws no ScenarioRand.
+     */
+    std::optional<RideId> FindAquariumToService(
+        GameState_t& gameState, const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol,
+        const std::function<bool(const TileCoordsXYZ&)>& canReach);
+
     /**
      * Whether the record's host is a living keeper in PeepState::hostingEncounter standing at its keeper spot, and its
      * stint has a session left. The condition for step 11 to start a session.
@@ -161,12 +174,19 @@ namespace OpenRCT2::Zoo
         // Update for PeepState::hostingEncounter (D-3309): walks to the keeper spot, holds it facing the pen, and
         // leaves cleanly when the kiosk loses its queue, hatch or pen or something outranks hosting.
         static void updateHosting(Staff& keeper);
+        // Update for PeepState::servicingTanks (M24, D-3409): walks to the entrance side of the path tile, goes in
+        // (hidden), services each tank in need in kServiceTicksPerTank, and comes out where it went in. A keeper no
+        // record lists comes out at once.
+        static void updateServicing(Staff& keeper);
 
     private:
         static void startFeeding(Staff& keeper, Direction edge);
         // Off toward a kiosk to host, or into hostingEncounter when already on its path tile. Same contract as
         // doPathFinding.
         static bool goToKiosk(Staff& keeper, const TileCoordsXYZ& here, const KioskKey& key);
+        // Off toward an aquarium's entrance, or into servicingTanks when already on its path tile. Same contract as
+        // doPathFinding.
+        static bool goToAquarium(Staff& keeper, const TileCoordsXYZ& here, RideId ride);
         // Whether anything that outranks hosting (recapture, feed, refill) is waiting for this keeper.
         static bool hasHigherPriorityWork(Staff& keeper);
         // The escapee this keeper would recapture from where it stands, if it could start now.

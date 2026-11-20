@@ -40,7 +40,7 @@ namespace OpenRCT2::Zoo
     // 11: then per-animal encounter records (entity id, encounters today, stress; non-zero rows, sorted by id), the
     //     encounter kiosk records (key, queue, phase, phase ticks, host, animal, stint; sorted by key), the guests
     //     served this visit (sorted) and the encounter totals, D-3331.
-    // 12: then the aquarium records (ride id, service keeper, visits, donations, escapes, then up to six tanks of kind,
+    // 12: then the aquarium records (ride id, service keeper, service tick, visits, donations, escapes, then up to six tanks of kind,
     //     water, food, den security and stock rows of species and count sorted by species; records sorted by ride id),
     //     D-3417.
     constexpr uint32_t kZooSchemaVersion = 12;

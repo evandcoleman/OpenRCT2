@@ -1539,6 +1539,7 @@
     <ClCompile Include="zoo\staff\VetBehaviour.cpp" />
     <ClCompile Include="zoo\staff\VetStaffType.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperBehaviour.cpp" />
+    <ClCompile Include="zoo\staff\ZookeeperAquarium.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperEncounter.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperRecapture.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperRefill.cpp" />

@@ -97,11 +97,11 @@ namespace OpenRCT2::Zoo
     bool ZookeeperBehaviour::doPathFinding(Staff& keeper)
     {
         // At the feed spot the feeding update owns the keeper; don't pick a new destination.
-        if (keeper.state == PeepState::feedingAnimals)
+        if (keeper.state == PeepState::feedingAnimals || keeper.state == PeepState::servicingTanks)
             return true;
         if (keeper.getNextIsSurface())
             return keeper.doMiscPathFinding();
-        // Priority: recapture > feed > refill > host > clean (M11, D-2107; M23, D-3309).
+        // Priority: recapture > feed > refill > host > tanks > clean (M11, D-2107; M23, D-3309; M24, D-3409).
         if (tryStartRecapture(keeper))
             return false;
 
@@ -128,6 +128,9 @@ namespace OpenRCT2::Zoo
             };
             if (const auto kiosk = FindKioskToHost(getGameState(), { here.x, here.y }, inPatrol, canReach))
                 return goToKiosk(keeper, here, *kiosk);
+            // Then an aquarium's tanks (M24, D-3409), ahead of cleaning.
+            if (const auto aquarium = FindAquariumToService(getGameState(), { here.x, here.y }, inPatrol, canReach))
+                return goToAquarium(keeper, here, *aquarium);
             const auto dung = CountDungByEnclosure(zoo.enclosures);
             const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol);
             if (!gate.has_value())

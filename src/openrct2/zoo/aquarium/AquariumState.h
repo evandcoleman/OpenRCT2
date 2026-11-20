@@ -59,6 +59,8 @@ namespace OpenRCT2::Zoo
         RideId ride{ RideId::GetNull() };
         // The keeper servicing the tanks (D-3409), null when none.
         EntityId serviceKeeper{ EntityId::GetNull() };
+        // The tick the keeper's current tank started (it takes kServiceTicksPerTank); meaningless with no keeper.
+        uint32_t serviceTick{};
         std::vector<AquariumTank> tanks;
         AquariumTotals totals;
 
@@ -98,6 +100,8 @@ namespace OpenRCT2::Zoo
     // change is allowed: a negative delta never takes a row below 0.
     [[nodiscard]] AquariumState WithStockChanged(
         AquariumState state, RideId ride, size_t index, ObjectEntryIndex species, int32_t delta);
+    // `record` in place of the record for its ride (added when missing).
+    [[nodiscard]] AquariumState WithRecord(AquariumState state, AquariumRecord record);
     // The aquarium's record gone, as when the building is demolished.
     [[nodiscard]] AquariumState WithoutAquarium(AquariumState state, RideId ride);
 } // namespace OpenRCT2::Zoo

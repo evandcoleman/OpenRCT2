@@ -72,6 +72,7 @@ namespace OpenRCT2
         feedingAnimals = 24, // zoo fork: a zookeeper dropping food at an enclosure's feed point
         tendingEnclosure = 25, // zoo fork: a module's staff working off the path inside a module area (D-1409)
         hostingEncounter = 26, // zoo fork: a zookeeper standing at an encounter kiosk's path tile, hosting its sessions (D-3309)
+        servicingTanks = 27,   // zoo fork: a zookeeper inside an aquarium servicing its tanks, hidden like a riding guest (D-3409)
     };
 
     enum class PeepSittingSubState : uint8_t

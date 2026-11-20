@@ -28,7 +28,8 @@ namespace OpenRCT2::Zoo
     /**
      * Brings loaded records back in line with the park: a record whose ride is gone or is no longer an aquarium is
      * dropped, stock rows naming anything but a loaded tank species are dropped, and a service keeper that is not a
-     * zookeeper is released. Then refuses a tank stocked past its capacity (std::runtime_error).
+     * zookeeper in PeepState::servicingTanks is released. Then refuses a tank stocked past its capacity
+     * (std::runtime_error).
      */
     [[nodiscard]] AquariumState SanitiseAquariumState(
         AquariumState state, GameState_t& gameState, const TankSpeciesLookup& lookup);

@@ -11,8 +11,6 @@
 
 #include "../../GameState.h"
 #include "../../Limits.h"
-#include "../../entity/EntityRegistry.h"
-#include "../../entity/Staff.h"
 #include "AquariumRide.h"
 
 #include <algorithm>
@@ -35,11 +33,6 @@ namespace OpenRCT2::Zoo
                 == list.end();
         }
 
-        bool IsZookeeper(GameState_t& gameState, EntityId id)
-        {
-            const auto* staff = gameState.entities.getEntity<Staff>(id);
-            return staff != nullptr && staff->assignedStaffType == StaffType::zookeeper;
-        }
 
         void ValidateTank(const AquariumTank& tank)
         {
@@ -71,7 +64,7 @@ namespace OpenRCT2::Zoo
         std::erase_if(state.aquariums, [](const AquariumRecord& record) { return GetAquarium(record.ride) == nullptr; });
         for (auto& record : state.aquariums)
         {
-            if (!IsZookeeper(gameState, record.serviceKeeper))
+            if (!IsServicingKeeper(gameState, record.serviceKeeper))
                 record.serviceKeeper = EntityId::GetNull();
             for (auto& tank : record.tanks)
             {

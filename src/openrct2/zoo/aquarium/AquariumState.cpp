@@ -100,6 +100,16 @@ namespace OpenRCT2::Zoo
         return state;
     }
 
+    AquariumState WithRecord(AquariumState state, AquariumRecord record)
+    {
+        auto it = LowerBound(state.aquariums, record.ride);
+        if (it != state.aquariums.end() && it->ride == record.ride)
+            *it = std::move(record);
+        else
+            state.aquariums.insert(it, std::move(record));
+        return state;
+    }
+
     AquariumState WithoutAquarium(AquariumState state, RideId ride)
     {
         std::erase_if(state.aquariums, [ride](const AquariumRecord& record) { return record.ride == ride; });

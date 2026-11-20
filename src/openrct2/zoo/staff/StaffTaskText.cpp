@@ -42,6 +42,8 @@ namespace OpenRCT2::Zoo
                 return STR_ZOO_STAFF_TASK_FEEDING;
             case PeepState::hostingEncounter:
                 return STR_ZOO_STAFF_TASK_HOSTING;
+            case PeepState::servicingTanks:
+                return STR_ZOO_STAFF_TASK_SERVICING_TANKS;
             case PeepState::tendingEnclosure:
                 return PenTaskText(PenVisit::KindOf(staff));
             default:

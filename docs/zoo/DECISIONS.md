@@ -3689,3 +3689,17 @@ host encounter > tanks > clean.
   {species} escaped from {aquarium}" (STR 7742, `News::ItemType::ride`). An emptied den has nothing left to escape.
   Security stays at 0 until a keeper services the den (step 9). `TankWelfare` is the mean over the stocked species of
   `ComputeWelfare(TankNeeds)`, where `fits` is the kind and temperature check. It is computed, never saved.
+- **D-3431 (2026-11-19): The aquarist.** `PeepState::servicingTanks` = 27 is appended. The keeper's priority is now
+  recapture > feed > refill > host > tanks > clean. `FindAquariumToService` picks an aquarium with a tank that
+  `NeedsService` (water < 160, food < 128 or den security < 128) and no keeper already inside, whose entrance path tile
+  (`AquariumServiceDoor`: the tile before the entrance, opposite its station direction) is in the keeper's patrol. It
+  takes the nearest, with the lowest ride id on a tie, and the first one reachable. The claim (`serviceKeeper`) is made
+  on arrival. The keeper then walks to the entrance side of that path tile (`kFenceSpotOffsets[edge]`) and moves to
+  `kLocationNull`, as a riding guest does; if nothing needs service by then, it never goes in. Staff states update only
+  on step ticks, so the 160 ticks per tank run from the record's saved `serviceTick` (a schema-12 field, added before
+  any file with a record was written): each tank in need, in tank order, is reset to full and its service cost goes to
+  `animalFeed`. When none is left, the claim clears and the keeper reappears on the spot where it went in. A keeper
+  that no record lists (the aquarium was demolished, or a load released it) comes out at once. On load, a service keeper
+  that is not a zookeeper in `servicingTanks` is released. The staff task text is "Servicing aquarium tanks" (STR 7743).
+  A test's trace shows the keeper hidden only in `servicingTanks`, only between visible samples on the service tile, for
+  at least 320 ticks across two tanks, and with no step longer than a tile (`AquariumTraceInvariants.h`).

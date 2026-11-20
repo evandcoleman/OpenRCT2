@@ -178,6 +178,7 @@ namespace OpenRCT2
             case PeepState::feedingAnimals:
             case PeepState::tendingEnclosure:
             case PeepState::hostingEncounter:
+            case PeepState::servicingTanks:
                 return true;
         }
         return false;
@@ -1383,6 +1384,7 @@ namespace OpenRCT2
             case PeepState::feedingAnimals:
             case PeepState::tendingEnclosure:
             case PeepState::hostingEncounter:
+            case PeepState::servicingTanks:
                 // Zoo fork: dedicated "Feeding animals" / "Cleaning enclosure" descriptions come with the staff window.
                 return { PeepActionDescriptionType::walking };
         }

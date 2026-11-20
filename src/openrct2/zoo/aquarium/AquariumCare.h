@@ -48,6 +48,16 @@ namespace OpenRCT2::Zoo
     // for a tank with nothing in it.
     [[nodiscard]] std::optional<uint8_t> TankWelfare(const AquariumTank& tank, const TankSpeciesLookup& lookup);
 
+    // A keeper services a tank whose water is below kServiceWaterBelow, food below kServiceFoodBelow or den security
+    // below kServiceDenBelow (D-3409).
+    constexpr uint8_t kServiceWaterBelow = 160;
+    constexpr uint8_t kServiceFoodBelow = 128;
+    constexpr uint8_t kServiceDenBelow = 128;
+    [[nodiscard]] bool NeedsService(const AquariumTank& tank);
+    [[nodiscard]] bool AnyTankNeedsService(const AquariumRecord& record);
+    // The tank after a service: water, food and den security full, stock unchanged.
+    [[nodiscard]] AquariumTank Serviced(AquariumTank tank);
+
     // The day pass on the park: AdvanceAquariumDay, then a news item and a care-total count for each escape.
     void RunAquariumDay(GameState_t& gameState, const SpeciesLookup& species);
 } // namespace OpenRCT2::Zoo

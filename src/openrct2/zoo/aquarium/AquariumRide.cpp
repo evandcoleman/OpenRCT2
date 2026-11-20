@@ -9,8 +9,12 @@
 
 #include "AquariumRide.h"
 
+#include "../../GameState.h"
+#include "../../entity/EntityRegistry.h"
+#include "../../entity/Staff.h"
 #include "../../localisation/StringIds.h"
 #include "../../ride/Ride.h"
+#include "../../world/Map.h"
 
 #include <utility>
 
@@ -20,6 +24,25 @@ namespace OpenRCT2::Zoo
     {
         auto* found = GetRide(ride);
         return found != nullptr && found->type == RIDE_TYPE_AQUARIUM ? found : nullptr;
+    }
+
+    std::optional<ServiceDoor> AquariumServiceDoor(const Ride& ride)
+    {
+        const auto& entrance = ride.getStation().entrance;
+        if (entrance.isNull())
+            return std::nullopt;
+        // The entrance faces its station; the path it opens onto is on the other side.
+        const auto edge = static_cast<Direction>(entrance.direction & 3);
+        const auto& toStation = CoordsDirectionDelta[edge];
+        const TileCoordsXYZ path{ entrance.x - toStation.x / kCoordsXYStep, entrance.y - toStation.y / kCoordsXYStep, entrance.z };
+        return ServiceDoor{ path, edge };
+    }
+
+    bool IsServicingKeeper(GameState_t& gameState, EntityId keeper)
+    {
+        const auto* staff = gameState.entities.getEntity<Staff>(keeper);
+        return staff != nullptr && staff->assignedStaffType == StaffType::zookeeper
+            && staff->state == PeepState::servicingTanks;
     }
 
     TankSpeciesLookup TankSpeciesFrom(SpeciesLookup species)

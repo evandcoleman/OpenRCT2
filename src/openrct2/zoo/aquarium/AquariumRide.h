@@ -15,8 +15,13 @@
 #include "AquariumRules.h"
 #include "AquariumState.h"
 
+#include "../../world/Location.hpp"
+
+#include <optional>
+
 namespace OpenRCT2
 {
+    struct GameState_t;
     struct Ride;
 }
 
@@ -26,6 +31,18 @@ namespace OpenRCT2::Zoo
     [[nodiscard]] Ride* GetAquarium(RideId ride);
     // Tank species traits from the animal objects `species` finds; null for a land species or an unloaded index.
     [[nodiscard]] TankSpeciesLookup TankSpeciesFrom(SpeciesLookup species);
+    // Where a keeper goes in to service the tanks (D-3409): the path tile before the entrance, and the edge of that tile
+    // the entrance is on.
+    struct ServiceDoor
+    {
+        TileCoordsXYZ pathTile;
+        Direction edge{};
+    };
+    // Null when the aquarium has no entrance.
+    [[nodiscard]] std::optional<ServiceDoor> AquariumServiceDoor(const Ride& ride);
+    // Whether `keeper` is a living zookeeper inside an aquarium servicing it (PeepState::servicingTanks).
+    [[nodiscard]] bool IsServicingKeeper(GameState_t& gameState, EntityId keeper);
+
     // The message a stocking refusal shows (kStringIdNone for none).
     [[nodiscard]] StringId StockRefusalMessage(StockRefusal refusal);
 } // namespace OpenRCT2::Zoo

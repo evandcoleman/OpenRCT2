@@ -108,7 +108,14 @@ protected:
 TEST_F(ZooAquariumSave, TanksStockAndAMidServiceKeeperSurviveARoundTrip)
 {
     buildWithKeeper();
-    aquariums().aquariums = { seededRecord() };
+    // Inside the building, hidden, 70 ticks into a tank (D-3409).
+    auto* staff = gameState().entities.getEntity<Staff>(keeper);
+    staff->setState(PeepState::servicingTanks);
+    staff->subState = 1;
+    staff->moveTo({ kLocationNull, 0, 0 });
+    auto seeded = seededRecord();
+    seeded.serviceTick = gameState().currentTicks - 70;
+    aquariums().aquariums = { seeded };
     const auto before = aquariums();
     auto ms = save();
     aquariums() = {};
@@ -119,6 +126,11 @@ TEST_F(ZooAquariumSave, TanksStockAndAMidServiceKeeperSurviveARoundTrip)
     ASSERT_NE(aquariums().find(ride), nullptr);
     EXPECT_EQ(aquariums().find(ride)->serviceKeeper, keeper);
     EXPECT_EQ(aquariums().find(ride)->totals.donations, 4567);
+    EXPECT_EQ(aquariums().find(ride)->serviceTick, seeded.serviceTick);
+    const auto* loaded = gameState().entities.getEntity<Staff>(keeper);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ(loaded->state, PeepState::servicingTanks);
+    EXPECT_EQ(loaded->x, kLocationNull);
 }
 
 TEST_F(ZooAquariumSave, SchemaElevenParkLoadsWithNoAquariumState)
@@ -181,7 +193,8 @@ TEST_F(ZooAquariumSave, RecordsTheParkNoLongerBacksAreDroppedOnLoad)
     valid.tanks[0].stock.push_back({ loadedIndex(kCapybara), 2 });
     valid.tanks[0].stock.push_back({ static_cast<ObjectEntryIndex>(kObjectEntryIndexNull - 1), 1 });
     std::ranges::sort(valid.tanks[0].stock, {}, &TankStockRow::species);
-    // The keeper is gone: a guest id, not a staff member.
+    // The keeper is gone: an id that is not a staff member. (The live keeper is walking, not servicing, so it would be
+    // released too.)
     valid.serviceKeeper = EntityId::FromUnderlying(keeper.ToUnderlying() + 400);
     auto orphan = seededRecord();
     orphan.ride = missingRide;

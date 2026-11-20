@@ -42,6 +42,9 @@ namespace OpenRCT2::Zoo
                 case PeepState::hostingEncounter:
                     ZookeeperBehaviour::updateHosting(keeper);
                     return true;
+                case PeepState::servicingTanks:
+                    ZookeeperBehaviour::updateServicing(keeper);
+                    return true;
                 default:
                     return false;
             }

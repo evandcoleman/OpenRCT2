@@ -117,6 +117,24 @@ namespace OpenRCT2::Zoo
         return static_cast<uint8_t>(total / tank.stock.size());
     }
 
+    bool NeedsService(const AquariumTank& tank)
+    {
+        return tank.water < kServiceWaterBelow || tank.food < kServiceFoodBelow || tank.denSecurity < kServiceDenBelow;
+    }
+
+    bool AnyTankNeedsService(const AquariumRecord& record)
+    {
+        return std::ranges::any_of(record.tanks, NeedsService);
+    }
+
+    AquariumTank Serviced(AquariumTank tank)
+    {
+        tank.water = kTankFull;
+        tank.food = kTankFull;
+        tank.denSecurity = kTankFull;
+        return tank;
+    }
+
     void RunAquariumDay(GameState_t& gameState, const SpeciesLookup& species)
     {
         auto& zoo = GetZooState(gameState);
