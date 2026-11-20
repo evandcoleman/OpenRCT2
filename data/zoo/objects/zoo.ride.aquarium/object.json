@@ -305,6 +305,26 @@
       "path": "images/building.png",
       "x": -96,
       "y": -72
+    },
+    {
+      "path": "images/icon_tank_reef.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "path": "images/icon_tank_jellyfish.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "path": "images/icon_tank_shark_tunnel.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "path": "images/icon_tank_octopus_den.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {

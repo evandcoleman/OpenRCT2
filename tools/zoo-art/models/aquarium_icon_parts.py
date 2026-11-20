@@ -30,12 +30,12 @@ COLOURS = {
     "plinth": (0.36, 0.24, 0.10),
     "sand": (0.90, 0.80, 0.56),
     "reef_water": (0.10, 0.62, 0.60),
-    "coral_pink": (0.92, 0.30, 0.60),
+    "coral_pink": (0.94, 0.52, 0.44),
     "coral_orange": (1.0, 0.50, 0.12),
     "jelly_water": (0.32, 0.06, 0.50),
     "tunnel_water": (0.20, 0.48, 0.92),
     "walkway": (0.55, 0.58, 0.58),
-    "den_water": (0.42, 0.42, 0.66),
+    "den_water": (0.30, 0.30, 0.62),
     "rock": (0.50, 0.54, 0.54),
     "gravel": (0.40, 0.44, 0.44),
 }
@@ -59,12 +59,12 @@ SIDE_ON = (12.0, 15.0)    # a species' camera: a little above and ahead of side 
 GAME_VIEW = (30.0, 135.0)  # a tank's camera: the game's projection
 
 ICONS = (
-    Icon("tank_reef", "tank", "zoo.ride.aquarium", "tail", TANK_CELL, *GAME_VIEW, (15, 16, 14, 2, 0)),
+    Icon("tank_reef", "tank", "zoo.ride.aquarium", "tail", TANK_CELL, *GAME_VIEW, (15, 8, 14, 2, 0)),
     Icon("tank_jellyfish", "tank", "zoo.ride.aquarium", "tail", TANK_CELL, *GAME_VIEW, (12, 0)),
-    Icon("tank_shark_tunnel", "tank", "zoo.ride.aquarium", "tail", TANK_CELL, *GAME_VIEW, (10, 9, 0)),
+    Icon("tank_shark_tunnel", "tank", "zoo.ride.aquarium", "tail", TANK_CELL, *GAME_VIEW, (10,)),
     Icon("tank_octopus_den", "tank", "zoo.ride.aquarium", "tail", TANK_CELL, *GAME_VIEW, (9, 0, 4)),
     Icon("clownfish", "species", "zoo.animal.clownfish", "image0", SPECIES_CELL, *SIDE_ON, (14, 0)),
-    Icon("moon_jelly", "species", "zoo.animal.moon_jelly", "image0", SPECIES_CELL, 24.0, 15.0, (12, 0)),
+    Icon("moon_jelly", "species", "zoo.animal.moon_jelly", "image0", SPECIES_CELL, 24.0, 15.0, (12,)),
     Icon("blacktip_reef_shark", "species", "zoo.animal.blacktip_reef_shark", "image0", SPECIES_CELL, *SIDE_ON, (9, 0)),
     Icon("giant_pacific_octopus", "species", "zoo.animal.giant_pacific_octopus", "image0", SPECIES_CELL, 20.0, 15.0,
          (4, 0)),
@@ -98,9 +98,9 @@ def fin(name, points, y, thickness, colour):
     return {"kind": "prism", "name": name, "points": points, "y": y, "thickness": thickness, "colour": colour}
 
 
-def arch(name, inner, outer, length, z, colour, segments=12):
-    """Half an annulus about the x axis, standing on z: a tunnel `length` long."""
-    return {"kind": "arch", "name": name, "inner": inner, "outer": outer, "length": length, "z": z,
+def arch(name, inner, outer, length, z, colour, x=0.0, segments=12):
+    """Half an annulus about the x axis, standing on z: a tunnel `length` long centred at x."""
+    return {"kind": "arch", "name": name, "inner": inner, "outer": outer, "length": length, "z": z, "x": x,
             "colour": colour, "segments": segments}
 
 
@@ -110,9 +110,9 @@ def clownfish():
     parts = [ell("body", (10.0, 3.5, 6.0), (0.0, 0.0, 0.0), "clown_orange"),
              fin("tail", [(-8.5, 0.0), (-14.0, 5.0), (-12.5, 0.0), (-14.0, -5.0)], 0.0, 1.0, "clown_orange"),
              fin("dorsal", [(-6.0, 4.5), (-2.0, 7.5), (3.0, 7.0), (5.0, 4.0)], 0.0, 1.0, "clown_orange"),
-             ell("eye", (1.1, 0.6, 1.1), (6.8, -2.6, 1.6), "black")]
+             ell("eye", (1.2, 0.7, 1.2), (7.6, -2.3, 1.4), "black")]
     # Three white bands with black edges: the black disc a little wider than the white one shows as an edge.
-    for i, (x, scale) in enumerate(((5.0, 0.86), (0.0, 1.0), (-6.0, 0.70))):
+    for i, (x, scale) in enumerate(((4.2, 0.9), (-0.5, 1.0), (-6.2, 0.70))):
         parts.append(ell(f"band{i}_edge", (2.0, 3.65 * scale + 0.15, 6.05 * scale + 0.15), (x, 0.0, 0.0), "black"))
         parts.append(ell(f"band{i}", (1.3, 3.75 * scale + 0.2, 6.1 * scale + 0.2), (x, 0.0, 0.0), "white"))
     return parts
@@ -145,18 +145,23 @@ def blacktip_reef_shark():
 
 
 def giant_pacific_octopus():
-    parts = [ell("mantle", (5.0, 5.0, 7.0), (-2.5, 0.0, 6.5), "octopus_red", rot=(0.0, -0.45, 0.0)),
-             ell("head", (5.0, 5.2, 4.0), (1.0, 0.0, 1.0), "octopus_red"),
-             ell("eye", (1.3, 1.0, 1.3), (3.6, -3.4, 2.4), "eye_gold"),
-             ell("pupil", (0.9, 0.6, 0.5), (3.9, -4.0, 2.4), "black")]
-    # Six arms spread on the ground, each curling up at its tip; the near three are lighter underneath.
-    for i in range(6):
-        a = math.radians(-150.0 + 60.0 * i)
-        for j, (r, z, size) in enumerate(((5.5, -1.5, 1.8), (8.5, -2.4, 1.4), (11.0, -2.0, 1.1), (12.2, -0.3, 0.9))):
-            curl = a + 0.18 * j
-            colour = "octopus_light" if j == 3 else "octopus_red"
-            parts.append(ell(f"arm{i}_{j}", (size, size, size * 0.8),
-                             (1.0 + r * math.cos(curl), r * math.sin(curl) * 0.7, z), colour))
+    parts = [ell("mantle", (5.0, 5.0, 6.5), (-1.5, 0.0, 8.0), "octopus_red", rot=(0.0, -0.35, 0.0)),
+             ell("head", (4.6, 4.8, 3.8), (1.2, 0.0, 3.2), "octopus_red"),
+             ell("eye", (1.3, 1.0, 1.3), (3.8, -3.3, 4.4), "eye_gold"),
+             ell("pupil", (0.9, 0.6, 0.5), (4.1, -3.9, 4.4), "black")]
+    # Six arms hanging below the head and curling out to either side, seen side on: a chain of overlapping beads
+    # that thins to the tip. The near arms (y < 0) have light tips, the suckers' colour.
+    for i, (side, depth, reach) in enumerate(((1, -2.5, 1.0), (-1, -2.5, 0.9), (1, 0.0, 0.8), (-1, 0.0, 1.05),
+                                              (1, 2.5, 0.7), (-1, 2.5, 0.75))):
+        for j in range(8):
+            t = j / 7.0
+            angle = math.radians(-100.0 + 230.0 * t)  # down, out, then curling back up at the tip
+            radius = 3.0 + 5.5 * t * reach
+            x = 1.0 + side * (2.0 + radius * (0.5 + 0.5 * math.cos(angle))) * reach
+            z = 0.5 + radius * 0.55 * math.sin(angle) - 1.5 * (1 - t)
+            size = 1.7 - 1.0 * t
+            colour = "octopus_light" if j >= 6 and depth < 0 else "octopus_red"
+            parts.append(ell(f"arm{i}_{j}", (size, size, size), (x, depth, z), colour))
     return parts
 
 
@@ -203,19 +208,21 @@ def tank_jellyfish():
 def tank_shark_tunnel():
     return [box("walkway", (18.0, 9.0, 1.0), (0.0, 0.0, 0.5), "walkway"),
             arch("tunnel", 6.0, 7.6, 18.0, 1.0, "tunnel_water"),
-            arch("ring_front", 5.8, 7.9, 0.8, 1.0, "frame"),
-            ell("shark", (4.6, 1.4, 1.1), (1.0, 3.6, 8.0), "shark_slate", rot=(-0.9, 0.0, 0.0)),
-            fin("shark_fin", [(-0.5, 8.6), (0.5, 10.6), (2.0, 8.6)], 4.2, 0.8, "shark_slate")]
+            arch("ring_near", 5.8, 7.9, 1.0, 1.0, "frame", x=8.6),
+            arch("ring_far", 5.8, 7.9, 1.0, 1.0, "frame", x=-8.6),
+            ell("shark", (5.0, 2.0, 1.4), (0.5, 0.0, 8.9), "black"),
+            fin("shark_fin", [(-0.5, 9.8), (0.5, 12.6), (2.4, 9.8)], 0.0, 1.0, "black"),
+            fin("shark_tail", [(-4.0, 8.9), (-6.8, 11.2), (-6.0, 8.9)], 0.0, 1.0, "black")]
 
 
 def tank_octopus_den():
     return _glass_box(16.0, 12.0, 7.0, "den_water", "gravel") + [
         ell("rock", (5.5, 4.5, 6.0), (-2.5, -2.0, 4.0), "rock"),
         ell("hole", (2.0, 2.0, 2.4), (1.6, 1.0, 4.0), "black"),
-        ell("arm0", (1.2, 1.2, 1.0), (3.0, 2.4, 2.6), "octopus_red"),
-        ell("arm1", (1.1, 1.1, 0.9), (4.4, 3.4, 2.1), "octopus_red"),
-        ell("arm2", (1.0, 1.0, 0.9), (5.6, 4.0, 2.5), "octopus_red"),
-        ell("arm3", (0.8, 0.8, 0.8), (6.1, 4.3, 3.4), "octopus_light"),
+        ell("arm0", (1.6, 1.6, 1.3), (3.0, 2.4, 2.8), "octopus_red"),
+        ell("arm1", (1.5, 1.5, 1.2), (4.6, 3.6, 2.4), "octopus_red"),
+        ell("arm2", (1.3, 1.3, 1.2), (5.9, 4.3, 3.0), "octopus_red"),
+        ell("arm3", (1.1, 1.1, 1.1), (6.5, 4.6, 4.3), "octopus_light"),
     ]
 
 

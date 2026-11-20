@@ -488,10 +488,39 @@ def verify_package(object_dir, render_dir, manifest):
     print(f"{name}: package {object_dir}: {len(obj['images'])} images checked{masks}")
 
 
+def verify_icons(mdir, manifest, objects_root):
+    """Window icons (M24b): each render is its cell, opaque somewhere and clear of the 1 px outline margin; packaged, each
+    is in its target object at (0, 0), the cell's size, with an outline (aquarium_icon_guards measures the rest)."""
+    name = manifest["asset"]
+    for img in manifest["images"]:
+        tag = f"{name}/{img['file']}"
+        w, h, rows = zc.read_png(os.path.join(mdir, img["file"]))
+        check([w, h] == img["cell"], f"{tag}: render {w}x{h} is not its {img['cell']} cell")
+        bb = zc.opaque_bbox(w, h, rows)
+        check(bb is not None, f"{tag}: blank")
+        if bb is not None:
+            check(bb[0] >= 1 and bb[1] >= 1 and bb[2] <= w - 2 and bb[3] <= h - 2, f"{tag}: touches the outline margin")
+        if objects_root is None:
+            continue
+        folder = os.path.join(objects_root, img["target"])
+        obj = json.load(open(os.path.join(folder, "object.json")))
+        entry = next((e for e in obj["images"] if e["path"] == f"images/{img['file']}"), None)
+        check(entry is not None, f"{tag}: not packaged in {img['target']}")
+        if entry is None:
+            continue
+        pw, ph, _ = zc.read_png(os.path.join(folder, entry["path"]))
+        check((entry["x"], entry["y"], [pw, ph]) == (0, 0, img["cell"]), f"{tag}: packaged at ({entry['x']},"
+              f"{entry['y']}) {pw}x{ph}, not its cell at (0, 0)")
+    print(f"{name}: {len(manifest['images'])} icons checked")
+
+
 def verify_manifest(path, object_dir=None):
     manifest = json.load(open(path))
     if manifest.get("kind") == "calibration":
         check_calibration(os.path.join(os.path.dirname(path), manifest["cube"]))
+        return
+    if manifest.get("kind") == "icon":
+        verify_icons(os.path.dirname(path), manifest, None if object_dir is None else os.path.dirname(object_dir))
         return
     mdir = os.path.dirname(path)
     name = manifest["asset"]

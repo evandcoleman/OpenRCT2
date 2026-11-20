@@ -48,12 +48,17 @@ for asset in $ASSETS; do
   rm -rf "${BUILD:?}/$asset"
   "$BLENDER" -b "$ART/$asset.blend" -P tools/zoo-art/render_sprites.py -- \
     --spec "$ART/$asset.sprite.json" --out "$BUILD/$asset/" >/dev/null
-  # zoom-1 and zoom-2 sprites from the zoom-0 renders (D-2004); a no-op for assets without `zoomSprites`
-  python3 -I tools/zoo-art/zoom_sprites.py render "$BUILD/$asset/" --spec "$ART/$asset.sprite.json"
-  python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object "$ART/$asset.object.json" --out "$OBJECTS/$id/"
   # the pipeline kind (animal, peep, flatride, vehicle, ...) from the spec; a flat ride or a vehicle (M22) has its own
   # image table and no sign truth
   kind=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["kind"])' "$ART/$asset.sprite.json")
+  if [ "$kind" = icon ]; then
+    # window icons (M24b) are merged into their target objects, which keep everything else: no template, no zooms
+    python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object /dev/null --out "$OBJECTS/$id/"
+    continue
+  fi
+  # zoom-1 and zoom-2 sprites from the zoom-0 renders (D-2004); a no-op for assets without `zoomSprites`
+  python3 -I tools/zoo-art/zoom_sprites.py render "$BUILD/$asset/" --spec "$ART/$asset.sprite.json"
+  python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object "$ART/$asset.object.json" --out "$OBJECTS/$id/"
   case "$kind:$id" in
     *:zoo.animal.*)
       # ground truth for the in-engine anchor test (test/tests/zoo/ZooSpriteAnchorTests.cpp)

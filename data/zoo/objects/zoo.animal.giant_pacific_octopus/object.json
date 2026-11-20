@@ -8,7 +8,6 @@
     "custom"
   ],
   "objectType": "animal",
-  "placeholderArt": true,
   "properties": {
     "appeal": 70,
     "price": 15000,
@@ -32,7 +31,7 @@
   },
   "images": [
     {
-      "path": "images/icon.png",
+      "path": "images/icon_giant_pacific_octopus.png",
       "x": 0,
       "y": 0
     }

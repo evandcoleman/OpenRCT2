@@ -162,6 +162,85 @@ def package_vehicle(manifest, render_dir, img_dir):
     return entries
 
 
+# The outline round a window icon (M24b): palette index 10, the darkest grey, so the icon reads on any window colour.
+ICON_OUTLINE = (23, 35, 35, 255)
+ICON_PREFIX = "images/icon_"
+
+
+def outlined_icon(path, ramps):
+    """An icon render quantised to its ramps, with a 1 px outline on every transparent pixel that touches it (4-way).
+    The render is the cell; the renderer left the margin the outline takes."""
+    w, h, rows = zc.read_png(path)
+    quantised = [bytearray(zp.quantise_row(bytes(row), ramps)) for row in rows]
+
+    def opaque(x, y):
+        return 0 <= x < w and 0 <= y < h and quantised[y][x * 4 + 3] >= zc.ALPHA_OPAQUE_MIN
+
+    if not any(opaque(x, y) for y in range(h) for x in range(w)):
+        raise SystemExit(f"{path}: fully transparent icon")
+    out = [bytearray(row) for row in quantised]
+    for y in range(h):
+        for x in range(w):
+            if opaque(x, y):
+                continue
+            out[y][x * 4:x * 4 + 4] = (bytes(ICON_OUTLINE) if any(opaque(x + dx, y + dy) for dx, dy in
+                                                                  ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                                       else b"\x00\x00\x00\x00")
+    return w, h, out
+
+
+def merge_icon_entries(obj, slot, entries):
+    """`obj` with its icon images set: a species' only image (image 0), or the aquarium's tail (after its own images,
+    replacing any earlier icons). An object whose only image is the icon is final art, so its placeholder flag goes;
+    the aquarium keeps its own (its building is another asset's)."""
+    merged = dict(obj)
+    if slot == "image0":
+        if len(entries) != 1:
+            raise SystemExit(f"{obj['id']}: {len(entries)} icons for image 0")
+        merged.pop("placeholderArt", None)
+        merged["images"] = entries
+    elif slot == "tail":
+        merged["images"] = [e for e in obj.get("images", []) if not e.get("path", "").startswith(ICON_PREFIX)] + entries
+    else:
+        raise SystemExit(f"{obj['id']}: unknown icon slot {slot!r}")
+    return merged
+
+
+def package_icons(manifest, render_dir, objects_root):
+    """Window icons (M24b, D-3419), merged into their target objects in render order: each target keeps its other
+    images and every other field; its old icon PNGs are replaced."""
+    by_target = {}
+    for img in manifest["images"]:
+        by_target.setdefault(img["target"], []).append(img)
+    for target, imgs in by_target.items():
+        folder = os.path.join(objects_root, target)
+        with open(os.path.join(folder, "object.json"), encoding="utf-8") as fh:
+            obj = json.load(fh)
+        img_dir = os.path.join(folder, "images")
+        os.makedirs(img_dir, exist_ok=True)
+        slots = {img["slot"] for img in imgs}
+        if len(slots) != 1:
+            raise SystemExit(f"{target}: icons for more than one slot {sorted(slots)}")
+        if slots == {"image0"}:
+            for old in obj.get("images", []):
+                stale = os.path.join(folder, old["path"])
+                if os.path.isfile(stale):
+                    os.remove(stale)
+        entries = []
+        for img in imgs:
+            w, h, rows = outlined_icon(os.path.join(render_dir, img["file"]), tuple(img["rampAllowlist"]))
+            name = f"icon_{img['anim']}.png"
+            zc.write_png(os.path.join(img_dir, name), w, h, rows)
+            entries.append({"path": f"images/{name}", "x": 0, "y": 0})
+        merged = merge_icon_entries(obj, slots.pop(), entries)
+        text = json.dumps(merged, indent=2) + "\n"
+        if '"$' in text:
+            raise SystemExit(f"{target}: contains a '$' reference")
+        with open(os.path.join(folder, "object.json"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print(f"packaged {len(entries)} icons -> {folder}")
+
+
 def apply_sprite_groups(props, car_count, asset):
     """Give each of the template's cars the new-style `spriteGroups` and drop the legacy `frames` (RideObject.cpp:
     927-941 reads `spriteGroups` only when `frames` is absent). `cars` may be one object or a list of `car_count`."""
@@ -219,6 +298,10 @@ def main():
     args = ap.parse_args()
 
     manifest = json.load(open(os.path.join(args.render_dir, "manifest.json")))
+    if manifest["kind"] == "icon":
+        # merged into existing objects, not packaged from a template (M24b): --out is any object dir under the root
+        package_icons(manifest, args.render_dir, os.path.dirname(os.path.normpath(args.out)))
+        return
     obj = json.load(open(args.object))
     anchor = tuple(manifest["anchorPx"])
     anims = ordered_images(manifest)

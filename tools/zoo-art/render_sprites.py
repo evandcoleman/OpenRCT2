@@ -439,6 +439,63 @@ def render_vehicle(spec, spec_path, module, objs, root, authored_scale, model_sc
     aim_camera(cam, anchor_aim(aw))
 
 
+def icon_camera(cell, elevation_deg, azimuth_deg):
+    """An orthographic camera for one window icon (M24b): the cell's resolution, looking from `elevation_deg` above the
+    horizon at azimuth `azimuth_deg` (the game's own view is 135), with no z squash: an icon is a picture, not a
+    world sprite."""
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = cell
+    cam = sc.camera
+    el, az = math.radians(elevation_deg), math.radians(azimuth_deg)
+    cam.rotation_euler = (math.radians(90.0) - el, 0.0, az)
+    return cam
+
+
+def fit_icon_camera(cam, meshes, cell, margin_px):
+    """Centre the camera on the visible meshes and scale it so they fill the cell less `margin_px` on every side (the
+    packager's outline goes there)."""
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    rot = cam.rotation_euler.to_matrix()
+    inv = rot.inverted()
+    pts = []
+    for o in meshes:
+        evaluated = o.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        mw = evaluated.matrix_world
+        pts += [inv @ (mw @ v.co) for v in mesh.vertices]
+        evaluated.to_mesh_clear()
+    x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
+    y0, y1 = min(p.y for p in pts), max(p.y for p in pts)
+    z_near = max(p.z for p in pts)
+    w, h = cell
+    # Blender fits ortho_scale to the larger render side.
+    scale = max((x1 - x0) / (w - 2 * margin_px) * max(w, h), (y1 - y0) / (h - 2 * margin_px) * max(w, h))
+    cam.data.ortho_scale = scale
+    centre = rot @ type(pts[0])(((x0 + x1) / 2.0, (y0 + y1) / 2.0, z_near + 10.0))
+    cam.location = centre
+    cam.data.clip_start, cam.data.clip_end = 0.01, 10.0 + (z_near - min(p.z for p in pts)) + 10.0
+
+
+ICON_MARGIN_PX = 1
+
+
+def render_icons(spec, module, objs, out, manifest):
+    """Window icons (M24b, D-3419): each of the model's icons (module.icons()) alone, at its own cell size and camera,
+    fitted to fill the cell less a 1 px margin. The packager quantises each to its ramps, outlines it and merges it into
+    its target object (package_parkobj.package_icons)."""
+    cam = make_camera(tuple(spec["renderSize"]))
+    for index, icon in enumerate(module.icons()):
+        module.pose(objs, icon.name, 0, 1)
+        icon_camera(icon.cell, icon.elevation, icon.azimuth)
+        fit_icon_camera(cam, module.icon_objects(objs, icon.name), icon.cell, ICON_MARGIN_PX)
+        fname = f"icon_{icon.name}.png"
+        render_to(os.path.join(out, fname))
+        manifest["images"].append({"file": fname, "anim": icon.name, "frame": index, "dir": 0, "icon": True,
+                                   "cell": list(icon.cell), "target": icon.target, "slot": icon.slot,
+                                   "group": icon.group, "rampAllowlist": list(icon.ramps)})
+
+
 def preview_heading(preview, poses):
     """The heading the new-ride preview shows the car at: the spec's `yaw` (an engine yaw, default 4), as posed."""
     yaw = preview.get("yaw", 4)
@@ -466,8 +523,17 @@ def run_asset(spec_path, out):
     sc = setup_scene(size, flat=False, exposure=float(exposure))
     # Stalls (M20) render without Blender's 8-bit output dither: on a large flat face whose colour falls between two
     # palette entries the dither noise speckles the face after quantising. Older assets keep their renders.
-    if spec["kind"] in ("stall", "flatride", "vehicle"):
+    if spec["kind"] in ("stall", "flatride", "vehicle", "icon"):
         sc.render.dither_intensity = 0.0
+    if spec["kind"] == "icon":
+        os.makedirs(out, exist_ok=True)
+        manifest = {"asset": name, "kind": "icon", "renderSize": list(size), "anchorPx": [0, 0],
+                    "footprintTiles": [1, 1], "images": [], "markers": []}
+        render_icons(spec, module, objs, out, manifest)
+        with open(os.path.join(out, "manifest.json"), "w") as fh:
+            json.dump(manifest, fh, indent=2)
+        print(f"rendered {len(manifest['images'])} icons for {name}")
+        return
     cam = make_camera(size)
     zs, yaw = build_rig(root)
     os.makedirs(out, exist_ok=True)

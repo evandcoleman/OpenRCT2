@@ -56,6 +56,9 @@ ASSET_IDS = {
     "stall_gift": "zoo.ride.gift_shop",
     "carousel": "zoo.ride.carousel",
     "monorail": "zoo.ride.monorail",
+    # M24b: the aquarium's window icons, merged into the aquarium (tank icons, its last images) and the four tank
+    # species (image 0); the id is the primary target (package_parkobj.package_icons).
+    "aquarium_icons": "zoo.ride.aquarium",
 }
 
 

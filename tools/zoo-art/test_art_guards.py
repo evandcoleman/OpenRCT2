@@ -158,6 +158,8 @@ class TemplateTests(unittest.TestCase):
         """D-2409: packaging copies art/zoo/<asset>.object.json over the shipped object, so a value tuned only in
         data/zoo/objects (M12's illnessChance) would silently revert on the next art rebuild."""
         for asset, object_id in ag.zc.ASSET_IDS.items():
+            if ag.sprite_spec(asset)["kind"] == "icon":
+                continue  # window icons are merged into their targets, never packaged from a template (M24b)
             with self.subTest(asset=asset):
                 with open(os.path.join(ag.ART, f"{asset}.object.json"), encoding="utf-8") as handle:
                     template = json.load(handle)

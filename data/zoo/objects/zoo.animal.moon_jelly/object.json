@@ -8,7 +8,6 @@
     "custom"
   ],
   "objectType": "animal",
-  "placeholderArt": true,
   "properties": {
     "appeal": 55,
     "price": 300,
@@ -33,7 +32,7 @@
   },
   "images": [
     {
-      "path": "images/icon.png",
+      "path": "images/icon_moon_jelly.png",
       "x": 0,
       "y": 0
     }
