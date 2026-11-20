@@ -625,21 +625,44 @@ namespace OpenRCT2::Zoo
                 SurveyAndRestock());
         }
 
-        // ---- Rides and services (M18, D-2809; M20, D-3005) ----
-        // A carousel, food, drink and toilets from the start where the scenario is about growing visitors. The rides
-        // are RCT2's carousel (D-3226 restored it over the M22a zoo carousel) and the zoo's own stalls (D-3005); the
-        // same ids in both modes keep every peer deterministic (D-2825).
+        // ---- Rides and services (M18, D-2809; D-3226; D-3459, D-3460) ----
+        // A carousel, food, drink and toilets from the start where the scenario is about growing visitors. Every one is
+        // RCT2's own (D-3226 restored the carousel over the M22a zoo carousel; D-3459 did the same for the stalls the
+        // M20 art had replaced). The same ids in both modes keep every peer deterministic (D-2825).
         constexpr std::array<std::string_view, 4> kStartingServices{
-            "rct2.ride.mgr1", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
+            "rct2.ride.mgr1", "rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1"
         };
-        constexpr std::array<std::string_view, 3> kServicedResearchable{ "zoo.ride.info_kiosk", "zoo.ride.first_aid",
-                                                                         "zoo.ride.gift_shop" };
-        // Slatefall, Fernley and Marshlight keep the rct2 services until they move to the zoo's (D-3005 follow-up).
-        constexpr std::array<std::string_view, 3> kResearchableServices{ "rct2.ride.infok", "rct2.ride.faid1",
-                                                                         "rct2.ride.souvs" };
-        // Fernley's grounds are big enough to want transport.
-        constexpr std::array<std::string_view, 4> kFernleyResearchable{ "rct2.ride.infok", "rct2.ride.faid1",
-                                                                        "rct2.ride.souvs", "rct2.ride.nrl" };
+        // RCT2's full run of services, in the order a park finds them (D-3460). The first three are the starting stalls,
+        // so a scenario that opens without them researches them first and one that opens with them skips them
+        // (`kServicedResearchable`). Research takes the animals and the aquarium first (their
+        // category has the priority), then these in list order, a handful at a time.
+        constexpr size_t kStartingStalls = 3;
+        constexpr std::array kStallResearchOrder = std::to_array<std::string_view>({
+            // The stalls the starters open with.
+            "rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1",
+            // Basics: where to go, what to do when someone is ill, a first snack and a keepsake.
+            "rct2.ride.infok", "rct2.ride.faid1", "rct2.ride.souvs", "rct2.ride.popcs", "rct2.ride.lemst",
+            // Fairground favourites, and a cash machine for the day-trippers.
+            "rct2.ride.cndyf", "rct2.ride.icecr2", "rct2.ride.hotds", "rct2.ride.chpsh", "rct2.ride.dough",
+            "rct2.ride.atm1",
+            // Hot meals, warm drinks and the first gifts.
+            "rct2.ride.pizzs", "rct2.ride.coffs", "rct2.ride.hchoc", "rct2.ride.chcks", "rct2.ride.icetst",
+            "rct2.ride.balln", "rct2.ride.tshrt",
+            // Treats and more gifts.
+            "rct2.ride.toffs", "rct2.ride.cookst", "rct2.ride.funcake", "rct2.ride.pretst", "rct2.ride.icecr1",
+            "rct2.ride.hatst", "rct2.ride.sungst", "rct2.ride.substl", "rct2.ride.rsaus",
+            // The world kitchen.
+            "rct2.ride.chpsh2", "rct2.ride.chknug", "rct2.ride.sqdst", "rct2.ride.bnoodles", "rct2.ride.frnood",
+            "rct2.ride.mbsoup", "rct2.ride.wonton", "rct2.ride.cindr", "rct2.ride.soybean", "rct2.ride.starfrdr",
+        });
+        constexpr auto kServicedResearchable = std::span<const std::string_view>(kStallResearchOrder).subspan(kStartingStalls);
+        constexpr std::span<const std::string_view> kResearchableServices = kStallResearchOrder;
+        // Fernley's grounds are big enough to want transport, which it researches before the stalls.
+        constexpr auto kFernleyResearchable = [] {
+            std::array<std::string_view, kStallResearchOrder.size() + 1> list{ "rct2.ride.nrl" };
+            std::copy(kStallResearchOrder.begin(), kStallResearchOrder.end(), list.begin() + 1);
+            return list;
+        }();
 
         bool HasEncounterSpecies(const StarterScenario& scenario)
         {

@@ -21,6 +21,7 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <set>
 #include <openrct2/Context.h>
 #include <openrct2/Game.h>
 #include <openrct2/actions/GameActionRunner.h>
@@ -531,35 +532,21 @@ TEST_F(ZooStarterScenarios, ScenariosOpenWithTheZooSceneryTabs)
     }
 }
 
-// ---- M18 step 12 (D-2809): starter rides and services; M20 (D-3005): Duckweed and Harebell use the zoo's stalls;
-// D-3226: the starting carousel is rct2.ride.mgr1 again ----
+// ---- M18 step 12 (D-2809): starter rides and services; D-3226: the starting carousel is rct2.ride.mgr1 again;
+// D-3459: every stall is one of RCT2's own, no starter offers a zoo.ride.* stall ----
 namespace
 {
-    constexpr std::array<std::string_view, 4> kStartingServices{
-        "rct2.ride.mgr1", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.toilets"
-    };
-    constexpr std::array<std::string_view, 3> kServicedResearchable{ "zoo.ride.info_kiosk", "zoo.ride.first_aid",
-                                                                     "zoo.ride.gift_shop" };
+    constexpr std::array<std::string_view, 4> kStartingServices{ "rct2.ride.mgr1", "rct2.ride.burgb", "rct2.ride.drnks",
+                                                                 "rct2.ride.tlt1" };
+    // What every scenario can research to begin with: the information kiosk, first aid and a souvenir stall.
     constexpr std::array<std::string_view, 3> kResearchableServices{ "rct2.ride.infok", "rct2.ride.faid1",
                                                                      "rct2.ride.souvs" };
-    // The open-art rides an open-mode Duckweed or Harebell can build from the first day (D-2808).
-    constexpr std::array<std::string_view, 3> kOpenStarterRides{ "zoo.ride.food_stall", "zoo.ride.drink_stall",
-                                                                 "zoo.ride.toilets" };
     constexpr std::string_view kMiniatureRailway = "rct2.ride.nrl";
     constexpr std::array<std::string_view, 2> kServicedScenarios{ "duckweed-common", "harebell-heights" };
-
-    // RideCreateAction's Query for a loaded ride object: what the new-ride window would get.
-    GameActions::Status QueryCreateRide(std::string_view objectId)
-    {
-        auto& objects = GetContext()->GetObjectManager();
-        const auto entry = objects.GetLoadedObjectEntryIndex(objectId);
-        const auto* rideEntry = GetRideEntryByIndex(entry);
-        if (rideEntry == nullptr)
-            return GameActions::Status::unknown;
-        auto action = GameActions::RideCreateAction(
-            rideEntry->GetFirstNonNullRideType(), entry, 0, 0, 0, RideInspection::every30Minutes);
-        return GameActions::Query(&action, getGameState()).error;
-    }
+    // A starter offers the full run of RCT2 food, drink and gift stalls (D-3460); these are floors, not the exact count.
+    constexpr size_t kMinFoodStalls = 20;
+    constexpr size_t kMinDrinkStalls = 7;
+    constexpr size_t kMinGiftShops = 5;
 
     bool HasRideResearch(const std::vector<ResearchItem>& items, std::string_view objectId)
     {
@@ -570,6 +557,28 @@ namespace
             const auto* object = objects.GetLoadedObject(ObjectType::ride, item.entryIndex);
             return object != nullptr && object->GetIdentifier() == objectId;
         });
+    }
+
+    // The distinct ride objects of one ride type on a research list.
+    std::set<std::string> RideObjectsOfType(const std::vector<ResearchItem>& items, ride_type_t rideType)
+    {
+        auto& objects = GetContext()->GetObjectManager();
+        std::set<std::string> ids;
+        for (const auto& item : items)
+        {
+            if (item.type != Research::EntryType::ride || item.baseRideType != rideType)
+                continue;
+            if (const auto* object = objects.GetLoadedObject(ObjectType::ride, item.entryIndex); object != nullptr)
+                ids.emplace(object->GetIdentifier());
+        }
+        return ids;
+    }
+
+    std::vector<ResearchItem> AllResearch(const GameState_t& gs)
+    {
+        auto all = gs.researchItemsInvented;
+        all.insert(all.end(), gs.researchItemsUninvented.begin(), gs.researchItemsUninvented.end());
+        return all;
     }
 } // namespace
 
@@ -586,7 +595,7 @@ protected:
     }
 };
 
-// Duckweed and Harebell open with a carousel, a burger bar, a drinks stall and toilets; every scenario can research
+// Duckweed and Harebell open with a carousel, RCT2's burger bar, drinks stall and toilets; every scenario can research
 // an information kiosk, a first aid room and a souvenir stall.
 TEST_F(ZooStarterScenariosRides, StartingServicesResearched)
 {
@@ -598,8 +607,57 @@ TEST_F(ZooStarterScenariosRides, StartingServicesResearched)
             != kServicedScenarios.end();
         for (const auto id : kStartingServices)
             EXPECT_EQ(HasRideResearch(gameState().researchItemsInvented, id), serviced) << s.id << " starts with " << id;
-        for (const auto id : serviced ? kServicedResearchable : kResearchableServices)
+        for (const auto id : kResearchableServices)
             EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, id)) << s.id << " can research " << id;
+    }
+}
+
+// Evan's report (D-3459): the stalls looked like the open art, and there was one generic food stall where RCT2 has
+// many. A starter park offers only RCT2's own stalls, never a zoo.ride.* one.
+TEST_F(ZooStarterScenariosRides, NoStarterOffersAZooStall)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        const auto built = BuildStarterScenario(gameState(), *context, s);
+        ASSERT_TRUE(built.success) << s.id << ": " << built.error;
+        auto& objects = GetContext()->GetObjectManager();
+        for (const auto& item : AllResearch(gameState()))
+        {
+            if (item.type != Research::EntryType::ride)
+                continue;
+            const auto* object = objects.GetLoadedObject(ObjectType::ride, item.entryIndex);
+            ASSERT_NE(object, nullptr) << s.id;
+            const bool isServiceType = item.baseRideType == RIDE_TYPE_FOOD_STALL
+                || item.baseRideType == RIDE_TYPE_DRINK_STALL || item.baseRideType == RIDE_TYPE_SHOP
+                || item.baseRideType == RIDE_TYPE_TOILETS || item.baseRideType == RIDE_TYPE_INFORMATION_KIOSK
+                || item.baseRideType == RIDE_TYPE_FIRST_AID || item.baseRideType == RIDE_TYPE_CASH_MACHINE;
+            if (isServiceType)
+                EXPECT_EQ(object->GetIdentifier().rfind("rct2.ride.", 0), 0u) << s.id << " offers " << object->GetIdentifier();
+        }
+    }
+}
+
+// Research reaches several distinct RCT2 food, drink and gift stalls, plus the kiosk, first aid, cash machine and
+// toilets, and does it gradually: a starter opens with at most its three stalls.
+TEST_F(ZooStarterScenariosRides, ResearchReachesTheFullRct2StallVariety)
+{
+    for (const auto& s : StarterScenarios())
+    {
+        const auto built = BuildStarterScenario(gameState(), *context, s);
+        ASSERT_TRUE(built.success) << s.id << ": " << built.error;
+        const auto all = AllResearch(gameState());
+        EXPECT_GE(RideObjectsOfType(all, RIDE_TYPE_FOOD_STALL).size(), kMinFoodStalls) << s.id;
+        EXPECT_GE(RideObjectsOfType(all, RIDE_TYPE_DRINK_STALL).size(), kMinDrinkStalls) << s.id;
+        EXPECT_GE(RideObjectsOfType(all, RIDE_TYPE_SHOP).size(), kMinGiftShops) << s.id;
+        for (const auto type : { RIDE_TYPE_TOILETS, RIDE_TYPE_INFORMATION_KIOSK, RIDE_TYPE_FIRST_AID, RIDE_TYPE_CASH_MACHINE })
+            EXPECT_EQ(RideObjectsOfType(all, type).size(), 1u) << s.id << " ride type " << type;
+
+        const auto& invented = gameState().researchItemsInvented;
+        size_t openingStalls = 0;
+        for (const auto type : { RIDE_TYPE_FOOD_STALL, RIDE_TYPE_DRINK_STALL, RIDE_TYPE_SHOP, RIDE_TYPE_TOILETS,
+                                 RIDE_TYPE_INFORMATION_KIOSK, RIDE_TYPE_FIRST_AID, RIDE_TYPE_CASH_MACHINE })
+            openingStalls += RideObjectsOfType(invented, type).size();
+        EXPECT_LE(openingStalls, 3u) << s.id << " opens with too many stalls";
     }
 }
 
@@ -610,26 +668,14 @@ TEST_F(ZooStarterScenariosRides, FernleyHasTransport)
     EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, kMiniatureRailway));
 }
 
-// The committed parks load in open mode with their research lists intact, and an open-mode Duckweed or Harebell can
-// build food, drink and toilets from the first day: their stalls have open art (D-2808, D-3005). The carousel, an rct2
-// ride, is refused (D-3226).
+// The committed parks still load in open mode with their research lists intact (D-3226: open mode is not a goal, and
+// the RCT2 stalls and carousel are refused there; the zoo's own stall objects keep their open-mode tests).
 TEST_F(ZooStarterScenariosRides, LoadsInOpenMode)
 {
     ScopedOpenMode openMode;
     for (const auto& s : StarterScenarios())
     {
         ASSERT_TRUE(context->LoadParkFromFile(CommittedPath(s), false, true)) << s.id;
-        const bool serviced = std::find(kServicedScenarios.begin(), kServicedScenarios.end(), s.id)
-            != kServicedScenarios.end();
-        const auto researchable = serviced ? kServicedResearchable.front() : kResearchableServices.front();
-        EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, researchable)) << s.id;
-        if (!serviced)
-            continue;
-        ASSERT_TRUE(Zoo::GetZooState(gameState()).features.openArtOnly) << s.id;
-        for (const auto id : kStartingServices)
-            EXPECT_TRUE(HasRideResearch(gameState().researchItemsInvented, id)) << s.id << " starts with " << id;
-        for (const auto id : kOpenStarterRides)
-            EXPECT_EQ(QueryCreateRide(id), GameActions::Status::ok) << s.id << " builds " << id;
-        EXPECT_EQ(QueryCreateRide(kStartingServices.front()), GameActions::Status::disallowed) << s.id;
+        EXPECT_TRUE(HasRideResearch(gameState().researchItemsUninvented, kResearchableServices.front())) << s.id;
     }
 }
