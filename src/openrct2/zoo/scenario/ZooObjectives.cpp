@@ -25,6 +25,7 @@ namespace OpenRCT2::Zoo
     {
         constexpr uint8_t kMaxKind = static_cast<uint8_t>(ZooObjectiveKind::birthsBy);
         constexpr uint32_t kMaxWelfare = 255;
+        constexpr int kBirthsKindShift = 16;
         constexpr uint32_t kPercent = 100;
         constexpr uint64_t kPerMille = 1000;
 
@@ -76,9 +77,14 @@ namespace OpenRCT2::Zoo
         objective.Type = Scenario::ObjectiveType::module;
         objective.Year = spec.year;
         objective.NumGuests = spec.target;
-        const bool needsKind = spec.kind == ZooObjectiveKind::speciesCount && spec.requiredKind.has_value();
-        const auto argument = needsKind ? static_cast<uint8_t>(static_cast<uint8_t>(*spec.requiredKind) + 1) : spec.welfare;
+        const auto kindByte = spec.requiredKind.has_value() ? static_cast<uint8_t>(static_cast<uint8_t>(*spec.requiredKind) + 1)
+                                                            : uint8_t{ 0 };
+        // speciesCount keeps the required kind in the argument byte; birthsBy's argument is its housed floor, so its
+        // kind rides in the next byte (D-3455).
+        const auto argument = spec.kind == ZooObjectiveKind::speciesCount ? kindByte : spec.welfare;
         objective.Currency = Scenario::Objective::packModuleCurrency(static_cast<uint8_t>(spec.kind), argument);
+        if (spec.kind == ZooObjectiveKind::birthsBy)
+            objective.Currency |= static_cast<money64>(kindByte) << kBirthsKindShift;
         return objective;
     }
 
@@ -91,13 +97,20 @@ namespace OpenRCT2::Zoo
             return std::nullopt;
         ZooObjectiveSpec spec{ static_cast<ZooObjectiveKind>(kind), objective.Year, objective.NumGuests,
                                objective.moduleArg() };
+        // The required kind is stored + 1; a byte that names no kind asks for none.
+        const auto kindFrom = [&spec](uint8_t byte) {
+            if (byte >= 1 && byte <= static_cast<uint8_t>(ExhibitKind::count))
+                spec.requiredKind = static_cast<ExhibitKind>(byte - 1);
+        };
         if (spec.kind == ZooObjectiveKind::speciesCount)
         {
-            // The argument is the required kind + 1; anything that names no kind asks for none.
             const auto argument = spec.welfare;
             spec.welfare = 0;
-            if (argument >= 1 && argument <= static_cast<uint8_t>(ExhibitKind::count))
-                spec.requiredKind = static_cast<ExhibitKind>(argument - 1);
+            kindFrom(argument);
+        }
+        else if (spec.kind == ZooObjectiveKind::birthsBy)
+        {
+            kindFrom(static_cast<uint8_t>((objective.Currency >> kBirthsKindShift) & 0xFF));
         }
         return spec;
     }
@@ -157,7 +170,8 @@ namespace OpenRCT2::Zoo
                 return facts.housedAnimals >= spec.target && facts.animals > 0
                     && facts.welfareSum >= uint64_t{ spec.welfare } * facts.animals;
             case ZooObjectiveKind::birthsBy:
-                return facts.births >= spec.target && facts.housedAnimals >= spec.welfare;
+                return facts.births >= spec.target && facts.housedAnimals >= spec.welfare
+                    && SpeciesInRequiredKind(spec, facts) >= 1;
             case ZooObjectiveKind::none:
             default:
                 return false;
@@ -181,7 +195,9 @@ namespace OpenRCT2::Zoo
                 return std::min(PerMille(facts.housedAnimals, spec.target), welfare);
             }
             case ZooObjectiveKind::birthsBy:
-                return std::min(PerMille(facts.births, spec.target), PerMille(facts.housedAnimals, spec.welfare));
+                return std::min(
+                    { PerMille(facts.births, spec.target), PerMille(facts.housedAnimals, spec.welfare),
+                      PerMille(SpeciesInRequiredKind(spec, facts), 1) });
             case ZooObjectiveKind::none:
             default:
                 return 0;
@@ -228,7 +244,8 @@ namespace OpenRCT2::Zoo
                 ft.Add<int16_t>(deadline);
                 return true;
             case ZooObjectiveKind::birthsBy:
-                ft.Add<StringId>(STR_ZOO_OBJECTIVE_BIRTHS_BY);
+                ft.Add<StringId>(
+                    spec->requiredKind == ExhibitKind::tank ? STR_ZOO_OBJECTIVE_BIRTHS_AQUARIUM_BY : STR_ZOO_OBJECTIVE_BIRTHS_BY);
                 ft.Add<int32_t>(spec->target);
                 ft.Add<int32_t>(spec->welfare);
                 ft.Add<int16_t>(deadline);

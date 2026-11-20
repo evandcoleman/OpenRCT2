@@ -100,6 +100,31 @@ TEST(ZooObjectiveRules, SpeciesInAnAviaryNeedsABirdInAnAviary)
     EXPECT_TRUE(IsZooObjectiveMet(spec, facts(6, 6, 3, 0))) << "no kind asked for";
 }
 
+// D-3455: Fernley's "24 births, 18 housed, and one species in an aquarium tank".
+TEST(ZooObjectiveSpecs, BirthsByKeepsItsHousedFloorBesideARequiredKind)
+{
+    ZooObjectiveSpec spec{ ZooObjectiveKind::birthsBy, 3, 24, 18 };
+    spec.requiredKind = ExhibitKind::tank;
+    EXPECT_EQ(ZooObjectiveFromObjective(MakeZooObjective(spec)), spec);
+    spec.requiredKind = std::nullopt;
+    EXPECT_EQ(ZooObjectiveFromObjective(MakeZooObjective(spec)), spec) << "none still round-trips";
+}
+
+TEST(ZooObjectiveRules, BirthsByWithATankNeedsASpeciesInATank)
+{
+    ZooObjectiveSpec spec{ ZooObjectiveKind::birthsBy, kYear, 24, 18 };
+    spec.requiredKind = ExhibitKind::tank;
+    auto done = birthFacts(20, 20, 24);
+    EXPECT_FALSE(IsZooObjectiveMet(spec, done)) << "the births and the animals, but no tank";
+    EXPECT_EQ(ZooObjectiveProgress(spec, done), 0u);
+    done.speciesInKind[static_cast<size_t>(ExhibitKind::tank)] = 1;
+    EXPECT_TRUE(IsZooObjectiveMet(spec, done));
+    auto fewBirths = birthFacts(20, 20, 12);
+    fewBirths.speciesInKind[static_cast<size_t>(ExhibitKind::tank)] = 1;
+    EXPECT_FALSE(IsZooObjectiveMet(spec, fewBirths)) << "a tank but too few births";
+    EXPECT_EQ(ZooObjectiveProgress(spec, fewBirths), 500u);
+}
+
 TEST(ZooObjectiveSpecs, OtherObjectivesAreNotTheZoos)
 {
     Objective guests{};

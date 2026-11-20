@@ -32,7 +32,9 @@ namespace
     constexpr std::array<std::string_view, 4> kResearchOrder{ kClownfish, "zoo.animal.moon_jelly",
                                                               "zoo.animal.giant_pacific_octopus",
                                                               "zoo.animal.blacktip_reef_shark" };
-    // Fernley's last south slot (kPenSlots[5], kept from its flocks): the building on (20..22, 18..20), its doors on
+    // D-3455: the starter whose goal asks for the aquarium: Fernley, beside its births (no other starter can pay for one).
+    constexpr std::string_view kAquariumScenarioId = "fernley";
+    // The last south slot (kPenSlots[5], kept for the building): the building on (20..22, 18..20), its doors on
     // the spine side.
     constexpr TileCoordsXY kSlotCentre{ 21, 19 };
     constexpr TileCoordsXY kSlotEntrance{ 20, 17 };
@@ -116,15 +118,24 @@ TEST_F(ZooAquariumScenario, TankSpeciesCountAsSpeciesButNotAsAnimals)
     EXPECT_EQ(facts.welfareSum, 0u);
 }
 
-TEST_F(ZooAquariumScenario, FernleyIsWonOnlyWithASpeciesInAnAquarium)
+TEST_F(ZooAquariumScenario, FernleyIsAProgrammeOfBirths)
 {
     const auto* fernley = FindStarterScenario("fernley");
     ASSERT_NE(fernley, nullptr);
-    ASSERT_EQ(fernley->objective.kind, ZooObjectiveKind::speciesCount);
-    ASSERT_EQ(fernley->objective.requiredKind, ExhibitKind::tank);
-    const auto built = BuildStarterScenario(gameState(), *context, *fernley);
+    EXPECT_EQ(fernley->objective.kind, ZooObjectiveKind::birthsBy);
+    EXPECT_EQ(fernley->objective.target, 24u);
+    EXPECT_EQ(fernley->objective.welfare, 18u);
+    EXPECT_EQ(fernley->objective.requiredKind, ExhibitKind::tank);
+}
+
+TEST_F(ZooAquariumScenario, TheAquariumScenarioNeedsASpeciesInAnAquariumBesideItsOtherGoal)
+{
+    const auto* scenario = FindStarterScenario(kAquariumScenarioId);
+    ASSERT_NE(scenario, nullptr);
+    ASSERT_EQ(scenario->objective.requiredKind, ExhibitKind::tank);
+    const auto built = BuildStarterScenario(gameState(), *context, *scenario);
     ASSERT_TRUE(built.success) << built.error;
-    EXPECT_FALSE(IsZooObjectiveMet(fernley->objective, CollectZooObjectiveFacts(gameState())));
+    EXPECT_FALSE(IsZooObjectiveMet(scenario->objective, CollectZooObjectiveFacts(gameState())));
 
     gameState().park.cash = kTestCash;
     ScriptedParkBuilder aquarium(gameState(), *context, ScriptedParkBuilder::Mode::attach);
@@ -142,7 +153,10 @@ TEST_F(ZooAquariumScenario, FernleyIsWonOnlyWithASpeciesInAnAquarium)
                             .finish();
     ASSERT_TRUE(opened.success) << opened.error;
 
-    const auto facts = CollectZooObjectiveFacts(gameState());
-    EXPECT_GE(facts.speciesHoused, fernley->objective.target);
-    EXPECT_TRUE(IsZooObjectiveMet(fernley->objective, facts));
+    // The tank counts, and the births are the rest of the goal: with them met, the tank decides it.
+    auto facts = CollectZooObjectiveFacts(gameState());
+    EXPECT_EQ(facts.speciesInKind[static_cast<size_t>(ExhibitKind::tank)], 1u);
+    facts.births = scenario->objective.target;
+    facts.housedAnimals = scenario->objective.welfare;
+    EXPECT_TRUE(IsZooObjectiveMet(scenario->objective, facts));
 }

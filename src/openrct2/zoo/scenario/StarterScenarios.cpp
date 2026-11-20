@@ -59,9 +59,8 @@ namespace OpenRCT2::Zoo
 
         constexpr std::string_view kFernleyName = "Fernley Breeding Programme";
         constexpr std::string_view kFernleyDetails
-            = "A rare-breeds centre that starts with one pair of zebras and one of flamingos. Breed new flocks, sell the "
-              "surplus to pay your way, and open an aquarium: keep 3 species, one in an aquarium tank, by the end of "
-              "October, Year 3.";
+            = "A rare-breeds centre with a pair of zebras and a pair of flamingos. Breed 24 young, keep 18 animals housed "
+              "and open an aquarium with a species in it by the end of October, Year 3.";
 
         constexpr std::string_view kMarshlightName = "Marshlight Sanctuary";
         constexpr std::string_view kMarshlightDetails
@@ -424,7 +423,8 @@ namespace OpenRCT2::Zoo
         constexpr size_t kA1FirstFlockSlot = 2;
         // The last south slot is kept for the aquarium.
         constexpr size_t kA1AquariumSlot = 5;
-        constexpr uint16_t kA1Species = 3;
+        constexpr uint16_t kA1Births = 24;
+        constexpr uint8_t kA1Housed = 18;
         constexpr uint32_t kA1FlockHens = 3;
         constexpr uint32_t kA1FlockMales = 1;
         constexpr std::array kA1Invented{ kFlamingo, kZebra };
@@ -669,7 +669,7 @@ namespace OpenRCT2::Zoo
                              8000.00_GBP, 8000.00_GBP, kS3Invented, kS3Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildSlatefallQuarry, SlatefallQuarryPlayer, false, 3.50_GBP, {}, {}, kResearchableServices },
             StarterScenario{ "fernley", kFernleyName, kFernleyDetails, Scenario::Category::expert,
-                             ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 3, kA1Species, 0, ExhibitKind::tank },
+                             ZooObjectiveSpec{ ZooObjectiveKind::birthsBy, 3, kA1Births, kA1Housed, ExhibitKind::tank },
                              6000.00_GBP, 5000.00_GBP, 10000.00_GBP, kA1Invented, kA1Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildFernley, FernleyPlayer, true, 4.00_GBP, kA1Absent, {}, kFernleyResearchable },
             StarterScenario{ "marshlight", kMarshlightName, kMarshlightDetails, Scenario::Category::expert,

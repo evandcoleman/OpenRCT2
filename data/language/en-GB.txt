@@ -4139,3 +4139,4 @@ STR_7772    :Take one out of the selected tank
 STR_7773    :{STRINGID}: {STRINGID}
 STR_7774    :-
 STR_7775    :+
+STR_7776    :To have at least {COMMA32} animals born in your zoo, with at least {COMMA32} animals living in enclosures and one species in an aquarium tank, at the end of {MONTHYEAR_SENTENCE}

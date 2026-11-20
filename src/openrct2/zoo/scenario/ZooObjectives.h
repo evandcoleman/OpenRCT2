@@ -55,8 +55,9 @@ namespace OpenRCT2::Zoo
         uint8_t year{};
         uint16_t target{};
         uint8_t welfare{}; // avgWelfareBy: mean welfare, 0-255; birthsBy: housed animals, 0-255
-        // M21 (D-3111): speciesCount only: at least one of the species lives in an exhibit of this kind (an aviary). It
-        // rides in the argument byte (0 none, else the kind + 1), which speciesCount does not otherwise use.
+        // M21 (D-3111): speciesCount and birthsBy: at least one of the species lives in an exhibit of this kind (an
+        // aviary, a tank). It rides in the argument byte of speciesCount (0 none, else the kind + 1) and in Currency bits
+        // 16-23 of birthsBy, whose argument byte is its housed floor (D-3455).
         std::optional<ExhibitKind> requiredKind{};
 
         bool operator==(const ZooObjectiveSpec&) const = default;

@@ -3919,3 +3919,30 @@ host encounter > tanks > clean.
   7. The m24 Donations check sums this month and last. The window shows both, and the traced legs can cross a month
      end (D-3453).
   8. The ride window's vehicle tab shows only the house's centre slice (D-3453).
+- **D-3455 (2026-11-20): Fernley's breeding goal is back, and the aquarium is a second requirement beside it. No
+  other starter can win the aquarium goal.** D-3437 replaced Fernley's `birthsBy` goal with the aquarium one, which left
+  "Fernley Breeding Programme" with no breeding goal and no starter with a `birthsBy` objective. Evan approved moving
+  the aquarium goal to a starter that can win it on all balance seeds, Duckweed first, then Slatefall (Harebell has the
+  aviary goal, Marshlight is too poor, D-3437), and keeping it on Fernley if none can. Both were measured with the
+  cheapest aquarium (about £4,160 in all, D-3437), played as a no-other-spending player on seeds 1-3:
+  - Duckweed Common starts with £500 and a full loan; its cash peaks near £640 in year 1 and £1,160 by day 721. Its medium player (restocking the starting pens) also has to win the
+    beginner goal, which a tank goal would take away (B4).
+  - Slatefall Quarry starts with £1,250 and a full loan. Even with its repairs, new pen and extra keepers dropped,
+    its cash peaks near £1,800 (seed 2) and never holds the £4,500 the aquarium takes.
+  Fernley's goal is now "24 births, 18 animals housed and one species in an aquarium tank, by the end of October, Year 3".
+  `birthsBy` gains the optional required exhibit kind that `speciesCount` already had (D-3111), stored in Currency
+  bits 16-23 because its argument byte is the housed floor; progress is the lowest of births, housed and the tank. A new
+  string, `STR_ZOO_OBJECTIVE_BIRTHS_AQUARIUM_BY` (7776), reads it. Old parks and the editor's births option are
+  unchanged: no kind asks for none. Fernley's player is D-3437's (sell surplus, then the aquarium at £4,500, then
+  flocks on slots 2 to 4). It wins on day 517 for seeds 1-3, as it won the aquarium goal alone; the births and housed
+  parts were met by about day 400. Tests first: `ZooAquariumScenario.FernleyIsAProgrammeOfBirths`,
+  `ZooObjectiveSpecs.BirthsByKeepsItsHousedFloorBesideARequiredKind` and
+  `ZooObjectiveRules.BirthsByWithATankNeedsASpeciesInATank` failed before the change. The five parks and the title
+  sequence are regenerated and installed, which re-pins `CommittedParksMatchTheBuilder` and
+  `ZooTitle.CommittedSequenceMatchesBuilder`. Gate: `Zoo*:*Replay*` 1117 pass, balance `*Long.*` 7/7. ReplayTests,
+  test data, upstream parks and ZooFormatPin unchanged. This supersedes D-3437's goal, and its "no starter has a
+  `birthsBy` objective" note.
+- **D-3456 (2026-11-20): Evan's calls on two M24c leftovers.** (1) The glass wall keeps its engine palette as it is; no
+  recolour. (2) The flat-ride boarding defect (D-3221, D-3223: a boarding guest vanishes at the deck edge and its rider
+  appears up on a mount) is dropped as a known defect to fix. It is upstream behaviour on every flat ride, including
+  the RCT2 carousel the zoo now uses (D-3226), so it is not a zoo regression and nothing will change for it.
