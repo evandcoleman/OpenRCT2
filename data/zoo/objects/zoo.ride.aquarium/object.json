@@ -1,0 +1,321 @@
+{
+  "id": "zoo.ride.aquarium",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "placeholderArt": true,
+  "properties": {
+    "type": "aquarium",
+    "category": "stall",
+    "tabScale": 0.5,
+    "hasShelter": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "light_blue",
+          "white",
+          "grey"
+        ]
+      ]
+    ],
+    "cars": {
+      "spacing": 139456,
+      "mass": 3000,
+      "numSeats": 32,
+      "seatsInPairs": false,
+      "spriteWidth": 96,
+      "spriteHeightNegative": 150,
+      "spriteHeightPositive": 28,
+      "carVisual": 1,
+      "drawOrder": 6,
+      "frames": {
+        "flat": true
+      },
+      "recalculateSpriteBounds": true,
+      "numSegments": 0,
+      "loadingWaypoints": [
+        [
+          [
+            40,
+            40
+          ],
+          [
+            -40,
+            40
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            -40,
+            -40
+          ],
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            -40,
+            40
+          ],
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            40
+          ],
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            40,
+            -40
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            -40,
+            40
+          ],
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            -40
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            -40,
+            -40
+          ],
+          [
+            40,
+            -40
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            40
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            -40
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ]
+        ],
+        [
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ]
+        ],
+        [
+          [
+            -40,
+            -40
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ]
+        ],
+        [
+          [
+            -40,
+            40
+          ],
+          [
+            -40,
+            -40
+          ],
+          [
+            0,
+            -36
+          ]
+        ]
+      ]
+    }
+  },
+  "images": [
+    {
+      "path": "images/preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/building.png",
+      "x": -96,
+      "y": -72
+    },
+    {
+      "path": "images/building.png",
+      "x": -96,
+      "y": -72
+    },
+    {
+      "path": "images/building.png",
+      "x": -96,
+      "y": -72
+    },
+    {
+      "path": "images/building.png",
+      "x": -96,
+      "y": -72
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Aquarium"
+    },
+    "description": {
+      "en-GB": "A walk-through aquarium house with tanks for reef fish, jellyfish, sharks and an octopus."
+    },
+    "capacity": {
+      "en-GB": "32 guests"
+    }
+  }
+}

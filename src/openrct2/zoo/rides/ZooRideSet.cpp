@@ -44,6 +44,8 @@ namespace OpenRCT2::Zoo
             case RIDE_TYPE_OBSERVATION_TOWER:
             case RIDE_TYPE_BOAT_HIRE:
             case RIDE_TYPE_JUNIOR_ROLLER_COASTER:
+            // The aquarium house (M24, D-3414)
+            case RIDE_TYPE_AQUARIUM:
                 return true;
             default:
                 return false;

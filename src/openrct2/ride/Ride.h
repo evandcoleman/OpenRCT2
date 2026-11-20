@@ -682,6 +682,8 @@ namespace OpenRCT2
         RIDE_TYPE_CLASSIC_STAND_UP_ROLLER_COASTER,
         RIDE_TYPE_LSM_LAUNCHED_ROLLER_COASTER,
         RIDE_TYPE_CLASSIC_WOODEN_TWISTER_ROLLER_COASTER,
+        // Zoo fork (M24, D-3402): the aquarium house, a walk-in 3x3 flat ride. Appended, so no saved type moves.
+        RIDE_TYPE_AQUARIUM,
 
         RIDE_TYPE_COUNT
     };

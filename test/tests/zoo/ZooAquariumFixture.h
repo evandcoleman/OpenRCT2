@@ -1,0 +1,75 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+// M24: a zoo park with one aquarium (a 3x3 walk-in ride, D-3402) beside a path, entrance and exit on its north side.
+
+#include "ZooTestFixture.h"
+
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/object/ObjectRepository.h>
+#include <openrct2/ride/Ride.h>
+#include <openrct2/ride/Track.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+
+#include <gtest/gtest.h>
+#include <string_view>
+
+namespace OpenRCT2::ZooTest
+{
+    constexpr std::string_view kAquariumObjectId = "zoo.ride.aquarium";
+
+    class ZooAquariumFixture : public ZooTestFixture
+    {
+    protected:
+        static constexpr uint8_t kLandHeight = 14;
+        static constexpr int32_t kGroundZ = kLandHeight * kCoordsZStep;
+        // The building covers (7..9, 12..14); the path runs along y = 10, the entrance and exit stand on y = 11.
+        static constexpr TileCoordsXY kCentre{ 8, 13 };
+        static constexpr TileCoordsXY kEntrance{ 7, 11 };
+        static constexpr TileCoordsXY kExit{ 9, 11 };
+        static constexpr TileCoordsXY kPathFrom{ 2, 10 };
+        static constexpr TileCoordsXY kPathTo{ 14, 10 };
+
+        void SetUp() override
+        {
+            ZooTestFixture::SetUp();
+            seed();
+        }
+
+        // A fresh zoo park (rides off) with the path; the caller adds the rest.
+        Zoo::ScriptedParkBuilder& base(Zoo::ScriptedParkBuilder& builder)
+        {
+            return builder.map(24, 24).flatLand(kLandHeight).ownAll().pathLine(kPathFrom, kPathTo);
+        }
+
+        // The aquarium on the base park, opened at `price`; `riders` guests start at the path's west end heading for it.
+        Zoo::ScriptedParkResult buildAquarium(money64 price = 0, uint32_t riders = 0)
+        {
+            Zoo::ScriptedParkBuilder builder(gameState(), *context);
+            base(builder)
+                .ride(kAquariumObjectId)
+                .track(TrackElemType::flatTrack3x3, kCentre, 0, kGroundZ)
+                .rideEntrance(kEntrance)
+                .rideExit(kExit)
+                .openRide(price);
+            if (riders > 0)
+                builder.boardRiders(kPathFrom, riders);
+            return builder.finish();
+        }
+
+        Ride* aquarium(const Zoo::ScriptedParkResult& result)
+        {
+            return result.rides.empty() ? nullptr : GetRide(result.rides.front());
+        }
+    };
+} // namespace OpenRCT2::ZooTest

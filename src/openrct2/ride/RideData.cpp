@@ -117,6 +117,7 @@
 #include "rtd/water/RiverRapids.h"
 #include "rtd/water/SplashBoats.h"
 #include "rtd/water/SubmarineRide.h"
+#include "rtd/zoo/Aquarium.h"
 
 #include <iterator>
 
@@ -357,6 +358,7 @@ namespace OpenRCT2
         /* RIDE_TYPE_CLASSIC_STAND_UP_ROLLER_COASTER    */ kClassicStandUpRollerCoasterRTD,
         /* RIDE_TYPE_LSM_LAUNCHED_ROLLER_COASTER        */ kLSMLaunchedRollerCoasterRTD,
         /* RIDE_TYPE_CLASSIC_WOODEN_TWISTER_ROLLER_COASTER */ kClassicWoodenTwisterRollerCoasterRTD,
+        /* RIDE_TYPE_AQUARIUM                           */ kAquariumRTD,
     };
 
     bool RideTypeDescriptor::SupportsTrackGroup(const TrackGroup trackGroup) const

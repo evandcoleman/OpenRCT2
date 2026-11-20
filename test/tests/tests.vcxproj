@@ -89,6 +89,7 @@
     <ClInclude Include="zoo\FakeEnclosureMapView.h" />
     <ClInclude Include="zoo\ZooAnimalFixture.h" />
     <ClInclude Include="zoo\ZooEncounterFixture.h" />
+    <ClInclude Include="zoo\ZooAquariumFixture.h" />
     <ClInclude Include="zoo\EncounterTraceInvariants.h" />
     <ClInclude Include="zoo\ZooTestData.h" />
     <ClInclude Include="zoo\ZooTestFixture.h" />
@@ -149,6 +150,7 @@
     <ClCompile Include="zoo\ZooEncounterRulesTests.cpp" />
     <ClCompile Include="zoo\ZooAquariumRulesTests.cpp" />
     <ClCompile Include="zoo\ZooAquariumSpeciesTests.cpp" />
+    <ClCompile Include="zoo\ZooAquariumRideTests.cpp" />
     <ClCompile Include="zoo\ZooEncounterGuestTests.cpp" />
     <ClCompile Include="zoo\ZooEncounterFlowTests.cpp" />
     <ClCompile Include="zoo\EncounterTraceInvariantTests.cpp" />

@@ -3628,3 +3628,12 @@ host encounter > tanks > clean.
   "Clownfish live in an aquarium" reads wrongly for a singular name ("Moon jelly live ..."). Placeholder icons come from
   `tools/zoo-art/make_m24_placeholders.py` (24 px ellipse, magenta mark, `"placeholderArt": true`, outside
   `ASSET_IDS`). Plurals are the viewing names: clownfish, jellyfish, reef sharks, octopus.
+- **D-3424 (2026-11-19): The aquarium ride type in M24a.** `RIDE_TYPE_AQUARIUM` = 103, appended before
+  `RIDE_TYPE_COUNT` (nothing saved is sized by the count; `ZooUpstreamParity*` and `ZooFormatPin*` pass unchanged).
+  `kAquariumRTD` (`ride/rtd/zoo/Aquarium.h`): category shop, `flatTrack3x3`, Crooked House mode, no breakdowns, no
+  music, default price 0, base ratings 1.50 / 0.30 / 0.00, names STR_7728 "Aquarium" and STR_7729. Until M24c's own
+  paint (D-3420) it uses the Crooked House track style, which draws the object's image for the view direction anchored
+  on the centre tile (from three tiles' bounding boxes), a mulch floor and rope fences. The placeholder object
+  `zoo.ride.aquarium` (`make_m24_placeholders.py`, `"placeholderArt": true`) is a blue isometric box over the 3x3
+  footprint, 32 seats, the Crooked House's walk-in waypoints. The gate is `IsZooRideType` alone: with rides off the zoo
+  allows it; in a park whose rides are on, every type is allowed as before.
