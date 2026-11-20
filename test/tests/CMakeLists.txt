@@ -146,6 +146,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooRideSetTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooStallObjectTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooStallAnchorTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooKioskAnchorTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooStallOpenModeTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooCarouselOpenModeTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooVehicleAnchorTests.cpp"

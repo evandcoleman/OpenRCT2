@@ -78,8 +78,7 @@ def painted_image(obj, d):
 def screen_origin(d):
     """Screen offset of the image origin from the tile's top corner in screen direction d."""
     ox, oy = PAINT_OFFSET[d]
-    x, y = zc.project(ox, oy)
-    return round(x), round(y)
+    return oy - ox, (ox + oy) // 2  # the engine's integer projection (Translate3DTo2DWithZ)
 
 
 def on_tile(pixels, entry, d):
