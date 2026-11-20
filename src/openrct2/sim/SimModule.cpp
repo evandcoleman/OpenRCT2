@@ -204,6 +204,12 @@ namespace OpenRCT2::Sim
             module->onScenarioReset(gameState);
     }
 
+    void SimModuleRegistry::rideRemoved(GameState_t& gameState, RideId ride)
+    {
+        for (auto& module : _modules)
+            module->onRideRemoved(gameState, ride);
+    }
+
     void SimModuleRegistry::readWriteChunks(OrcaStream& os, GameState_t& gameState)
     {
         for (auto& module : _modules)

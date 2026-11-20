@@ -101,6 +101,12 @@ namespace OpenRCT2::Sim
         return context->GetSimModules().rideVisitTicks(gameState, ride).value_or(fallback);
     }
 
+    void NotifyRideRemoved(GameState_t& gameState, RideId ride)
+    {
+        if (auto* context = GetContext(); context != nullptr)
+            context->GetSimModules().rideRemoved(gameState, ride);
+    }
+
     ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item)
     {
         auto* context = GetContext();

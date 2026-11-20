@@ -124,6 +124,9 @@ namespace OpenRCT2::Network
                 GameCommand::setRidePrice,
                 GameCommand::setBrakesSpeed,
                 GameCommand::setColourScheme,
+                GameCommand::addAquariumTank,    // M24: an aquarium's tanks are part of the ride (D-3417)
+                GameCommand::removeAquariumTank,
+                GameCommand::stockAquariumTank,
             },
         },
         NetworkAction{

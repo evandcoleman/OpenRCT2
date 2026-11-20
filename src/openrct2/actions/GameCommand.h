@@ -104,6 +104,9 @@ namespace OpenRCT2
         removeAnimal, // in GameActions::ModuleActionRegistry (D-1302).
         setEnclosureBreeding, // M9 (D-1910)
         sellAnimal,           // M9 (D-1908)
+        addAquariumTank,      // M24 (D-3417)
+        removeAquariumTank,   // M24
+        stockAquariumTank,    // M24
         count,
     };
 }

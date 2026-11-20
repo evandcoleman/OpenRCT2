@@ -67,6 +67,8 @@ namespace OpenRCT2::Sim
     [[nodiscard]] int32_t RideExcitementBonus(const GameState_t& gameState, const Ride& ride);
     // How long a Crooked House style cycle of this ride lasts (M24, D-3403): a module's visit length, else `fallback`.
     [[nodiscard]] uint16_t RideVisitTicks(const GameState_t& gameState, const Ride& ride, uint16_t fallback);
+    // Tells the sim modules a ride is about to be deleted (M24, D-3417). Nothing with no context.
+    void NotifyRideRemoved(GameState_t& gameState, RideId ride);
 
     // The category research files this item under (M18, D-2802): a module may remap a ride item in a park it owns
     // (the zoo files its junior coaster and boat hire under gentle). Computed when read; the saved byte never moves.

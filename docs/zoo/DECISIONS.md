@@ -3648,3 +3648,25 @@ host encounter > tanks > clean.
   still on the entrance tile) and boards there out of sight; leaving, it appears at the exit's door and walks straight
   on out of the exit. Hidden only between the two doors, continuous at both (D-3006); every other ride type is
   untouched.
+- **D-3426 (2026-11-19): The aquarium's state and its three actions.** `ZooState::aquariums` (`zoo/aquarium/AquariumState`)
+  holds one record per aquarium with tanks, sorted by ride id: its tanks in the order they were added (kind, water,
+  food, den security, stock rows sorted by species with no zero counts), the servicing keeper and the totals. An
+  aquarium has no record until its first tank; removing the last tank keeps the record and its totals. Changes go
+  through pure `With*` functions. Three game actions, appended to `GameCommand` after `sellAnimal`
+  (`addAquariumTank`, `removeAquariumTank`, `stockAquariumTank`), sit under `PERMISSION_RIDE_PROPERTIES` because the
+  tanks are part of the ride, run while paused like other ride settings, and move `kStreamVersion` to 8:
+  `AquariumTankAddAction` (the kind's cost to `rideConstruction`), `AquariumTankRemoveAction` (its stock goes with
+  it, nothing refunded, later tanks move up) and `AquariumStockAction` (a signed delta: buying costs the species
+  price × n to `animalTrade`; taking out is free). The refusals are checked in this order: not an aquarium, no such tank, a zero change,
+  not a tank species, then for taking out not that many in the tank, and for putting in not researched followed by
+  `CanStock`'s order. Each refusal has its own message (STR 7730..7741). A stock row naming an unloaded species
+  counts as the largest size, so a tank never looks emptier than it is.
+- **D-3427 (2026-11-19): A ride-removed seam.** `ISimModule::onRideRemoved` (`Sim::NotifyRideRemoved`) is called from
+  `RideDelete` before the slot is cleared, so a demolished aquarium's record goes at once and a new ride given the
+  same id starts with no tanks (`ZooAquariumActions.DemolishingPrunesTheRecordSoAReusedIdStartsEmpty`). It is a no-op
+  for every ride without a record, so upstream parks are unchanged. The visit length now reads the record: tanks
+  and distinct species stocked.
+- **D-3428 (2026-11-19): The action replay round trip waits for the save.** A replay starts by loading the park
+  saved when recording began. Until schema 12 saves the aquariums, that load leaves the live aquarium state as it is
+  and the replayed actions stack on top. The `ZooMultiplayer` round trip therefore lands with step 7 and serves as
+  that step's first failing test.

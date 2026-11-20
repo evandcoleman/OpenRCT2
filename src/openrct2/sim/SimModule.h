@@ -13,6 +13,7 @@
 #include "AwardProvider.h"
 #include "ObjectiveOption.h"
 #include "ResearchProvider.h"
+#include "../Identifiers.h"
 #include "../localisation/StringIdType.h"
 #include "../object/ObjectTypes.h"
 #include "../ride/RideTypes.h"
@@ -290,6 +291,12 @@ namespace OpenRCT2::Sim
             return std::nullopt;
         }
 
+        // A ride is about to be deleted (M24, D-3417): the module drops what it keeps on it at once, so a ride later given
+        // the same id starts clean. Runs inside the demolishing action, on every peer.
+        virtual void onRideRemoved(GameState_t&, RideId)
+        {
+        }
+
         // Whether the construction window offers `piece` of a ride of `rideType` (M22b, D-3205). Presentation only: the
         // Query refusal is refusesBuild. Reads synced state, so a window agrees with the server.
         [[nodiscard]] virtual bool offersTrackPiece(const GameState_t&, ride_type_t, TrackElemType) const
@@ -326,6 +333,7 @@ namespace OpenRCT2::Sim
         void reset(GameState_t& gameState);
         void postLoad(GameState_t& gameState);
         void scenarioReset(GameState_t& gameState);
+        void rideRemoved(GameState_t& gameState, RideId ride);
         void readWriteChunks(OrcaStream& os, GameState_t& gameState);
         // Sum over modules, in registration order.
         [[nodiscard]] AttractionContribution attractionContribution(const GameState_t& gameState) const;

@@ -48,7 +48,7 @@
 // It is used for making sure only compatible builds get connected, even within
 // single OpenRCT2 version.
 
-constexpr uint8_t kStreamVersion = 7; // zoo fork: M3 snapshot order, M5 dung entity (D-1412); M6 zoo chunk schema 5 (D-1508); M7 park v66 (D-1703); M8 zoo chunk schema 6 (D-1802); M9 zoo chunk schema 7 and animal lifecycle fields (D-1903); M11 zoo chunk schema 8 and animal care fields (D-2104)
+constexpr uint8_t kStreamVersion = 8; // zoo fork: M3 snapshot order, M5 dung entity (D-1412); M6 zoo chunk schema 5 (D-1508); M7 park v66 (D-1703); M8 zoo chunk schema 6 (D-1802); M9 zoo chunk schema 7 and animal lifecycle fields (D-1903); M11 zoo chunk schema 8 and animal care fields (D-2104); M24 aquarium tank and stock game actions (D-3417)
 
 const std::string kStreamID = std::string(kOpenRCT2Version) + "-" + std::to_string(kStreamVersion);
 

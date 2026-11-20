@@ -4093,3 +4093,15 @@ STR_7726    :Encounters today: {COMMA16} (comfortable: {COMMA16})
 STR_7727    :This species lives in an aquarium
 STR_7728    :Aquarium
 STR_7729    :A walk-through aquarium house. Add reef, jellyfish, shark tunnel and octopus tanks from its window; guests stay longer when there is more to see
+STR_7730    :Can't add tank...
+STR_7731    :Can't remove tank...
+STR_7732    :Can't change this tank's animals...
+STR_7733    :That is not an aquarium
+STR_7734    :This aquarium has no room for another tank
+STR_7735    :This aquarium has no such tank
+STR_7736    :This species needs a different kind of tank
+STR_7737    :The water in this tank is the wrong temperature
+STR_7738    :This tank is full
+STR_7739    :This tank can't hold any more of this species
+STR_7740    :This species doesn't live in an aquarium
+STR_7741    :This tank doesn't hold that many

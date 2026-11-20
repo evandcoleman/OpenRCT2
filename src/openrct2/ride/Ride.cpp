@@ -44,6 +44,7 @@
 #include "../profiling/Profiling.h"
 #include "../scenario/Scenario.h"
 #include "../scripting/ScriptEngine.h"
+#include "../sim/RideGate.h"
 #include "../ui/WindowManager.h"
 #include "../util/Util.h"
 #include "../windows/Intent.h"
@@ -221,6 +222,9 @@ namespace OpenRCT2
 
         assert(idx < gameState.rides.size());
         assert(gameState.rides[idx].type != kRideTypeNull);
+
+        // Zoo fork (M24, D-3417): a module drops what it keeps on the ride before the id is free again.
+        Sim::NotifyRideRemoved(gameState, id);
 
         auto& ride = gameState.rides[idx];
         RideReset(ride);

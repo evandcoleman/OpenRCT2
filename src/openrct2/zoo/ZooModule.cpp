@@ -29,6 +29,9 @@
 #include "actions/AnimalPlaceAction.h"
 #include "actions/AnimalRemoveAction.h"
 #include "actions/AnimalSellAction.h"
+#include "actions/AquariumStockAction.h"
+#include "actions/AquariumTankAddAction.h"
+#include "actions/AquariumTankRemoveAction.h"
 #include "actions/EnclosureSetBreedingAction.h"
 #include "care/AnimalCare.h"
 #include "encounter/EncounterGuestQueue.h"
@@ -301,6 +304,9 @@ namespace OpenRCT2::Zoo
         actions.add<AnimalRemoveAction>("Zoo::AnimalRemoveAction", "animalremove");
         actions.add<EnclosureSetBreedingAction>("Zoo::EnclosureSetBreedingAction", "enclosuresetbreeding");
         actions.add<AnimalSellAction>("Zoo::AnimalSellAction", "animalsell");
+        actions.add<AquariumTankAddAction>("Zoo::AquariumTankAddAction", "aquariumtankadd");
+        actions.add<AquariumTankRemoveAction>("Zoo::AquariumTankRemoveAction", "aquariumtankremove");
+        actions.add<AquariumStockAction>("Zoo::AquariumStockAction", "aquariumstock");
     }
 
     void ZooModule::registerObjectTypes(ObjectFactory::ModuleObjectTypeRegistry& objectTypes)
@@ -376,11 +382,22 @@ namespace OpenRCT2::Zoo
         return TrackSupportStands(track, tile, zoo == nullptr ? nullptr : &zoo->enclosures);
     }
 
-    std::optional<uint16_t> ZooModule::rideVisitTicks(const GameState_t&, const Ride& ride) const
+    std::optional<uint16_t> ZooModule::rideVisitTicks(const GameState_t& gameState, const Ride& ride) const
     {
         if (ride.type != RIDE_TYPE_AQUARIUM)
             return std::nullopt;
-        return VisitTicks(0, 0);
+        const auto* zoo = gameState.modules.find<ZooState>();
+        const auto* record = zoo == nullptr ? nullptr : zoo->aquariums.find(ride.id);
+        if (record == nullptr)
+            return VisitTicks(0, 0);
+        return VisitTicks(static_cast<uint32_t>(record->tanks.size()), DistinctSpecies(*record));
+    }
+
+    void ZooModule::onRideRemoved(GameState_t& gameState, RideId ride)
+    {
+        auto* zoo = gameState.modules.find<ZooState>();
+        if (zoo != nullptr && zoo->aquariums.find(ride) != nullptr)
+            zoo->aquariums = WithoutAquarium(std::move(zoo->aquariums), ride);
     }
 
     int32_t ZooModule::rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const

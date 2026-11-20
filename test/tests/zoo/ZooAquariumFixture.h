@@ -11,18 +11,23 @@
 
 // M24: a zoo park with one aquarium (a 3x3 walk-in ride, D-3402) beside a path, entrance and exit on its north side.
 
+#include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/Track.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 
+#include <algorithm>
 #include <gtest/gtest.h>
+#include <span>
 #include <string_view>
+#include <vector>
 
 namespace OpenRCT2::ZooTest
 {
@@ -53,15 +58,22 @@ namespace OpenRCT2::ZooTest
         }
 
         // The aquarium on the base park, opened at `price`; `riders` guests start at the path's west end heading for it.
-        Zoo::ScriptedParkResult buildAquarium(money64 price = 0, uint32_t riders = 0)
+        // The four tank species are loaded and researched, except those in `uninventedSpecies`.
+        Zoo::ScriptedParkResult buildAquarium(
+            money64 price = 0, uint32_t riders = 0, std::span<const std::string_view> uninventedSpecies = {})
         {
+            std::vector<std::string_view> invented;
+            std::ranges::copy_if(kTankSpeciesObjectIds, std::back_inserter(invented), [&](std::string_view id) {
+                return std::ranges::find(uninventedSpecies, id) == uninventedSpecies.end();
+            });
             Zoo::ScriptedParkBuilder builder(gameState(), *context);
             base(builder)
                 .ride(kAquariumObjectId)
                 .track(TrackElemType::flatTrack3x3, kCentre, 0, kGroundZ)
                 .rideEntrance(kEntrance)
                 .rideExit(kExit)
-                .openRide(price);
+                .openRide(price)
+                .researchAnimals(invented, uninventedSpecies);
             if (riders > 0)
                 builder.boardRiders(kPathFrom, riders);
             return builder.finish();
@@ -70,6 +82,12 @@ namespace OpenRCT2::ZooTest
         Ride* aquarium(const Zoo::ScriptedParkResult& result)
         {
             return result.rides.empty() ? nullptr : GetRide(result.rides.front());
+        }
+
+        // A loaded object's index, kObjectEntryIndexNull when it is not loaded.
+        ObjectEntryIndex loadedIndex(std::string_view objectId)
+        {
+            return context->GetObjectManager().GetLoadedObjectEntryIndex(objectId);
         }
     };
 } // namespace OpenRCT2::ZooTest

@@ -761,6 +761,9 @@
     <ClInclude Include="zoo\actions\AnimalPlaceAction.h" />
     <ClInclude Include="zoo\actions\AnimalRemoveAction.h" />
     <ClInclude Include="zoo\actions\AnimalSellAction.h" />
+    <ClInclude Include="zoo\actions\AquariumStockAction.h" />
+    <ClInclude Include="zoo\actions\AquariumTankAddAction.h" />
+    <ClInclude Include="zoo\actions\AquariumTankRemoveAction.h" />
     <ClInclude Include="zoo\actions\EnclosureSetBreedingAction.h" />
     <ClInclude Include="zoo\awards\ZooAwards.h" />
     <ClInclude Include="zoo\care\AnimalCare.h" />
@@ -784,6 +787,8 @@
     <ClInclude Include="zoo\encounter\EncounterHost.h" />
     <ClInclude Include="zoo\encounter\EncounterQueue.h" />
     <ClInclude Include="zoo\aquarium\AquariumRules.h" />
+    <ClInclude Include="zoo\aquarium\AquariumRide.h" />
+    <ClInclude Include="zoo\aquarium\AquariumState.h" />
     <ClInclude Include="zoo\aquarium\TankKind.h" />
     <ClInclude Include="zoo\encounter\EncounterRules.h" />
     <ClInclude Include="zoo\encounter\EncounterResearch.h" />
@@ -1452,6 +1457,9 @@
     <ClCompile Include="zoo\actions\AnimalPlaceAction.cpp" />
     <ClCompile Include="zoo\actions\AnimalRemoveAction.cpp" />
     <ClCompile Include="zoo\actions\AnimalSellAction.cpp" />
+    <ClCompile Include="zoo\actions\AquariumStockAction.cpp" />
+    <ClCompile Include="zoo\actions\AquariumTankAddAction.cpp" />
+    <ClCompile Include="zoo\actions\AquariumTankRemoveAction.cpp" />
     <ClCompile Include="zoo\actions\EnclosureSetBreedingAction.cpp" />
     <ClCompile Include="zoo\awards\ZooAwards.cpp" />
     <ClCompile Include="zoo\care\AnimalCare.cpp" />
@@ -1475,6 +1483,8 @@
     <ClCompile Include="zoo\encounter\EncounterQueue.cpp" />
     <ClCompile Include="zoo\encounter\EncounterResearch.cpp" />
     <ClCompile Include="zoo\aquarium\AquariumRules.cpp" />
+    <ClCompile Include="zoo\aquarium\AquariumRide.cpp" />
+    <ClCompile Include="zoo\aquarium\AquariumState.cpp" />
     <ClCompile Include="zoo\aquarium\TankKind.cpp" />
     <ClCompile Include="zoo\encounter\EncounterRules.cpp" />
     <ClCompile Include="zoo\encounter\EncounterState.cpp" />

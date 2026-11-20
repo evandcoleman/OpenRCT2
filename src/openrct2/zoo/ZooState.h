@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../sim/SimModule.h"
+#include "aquarium/AquariumState.h"
 #include "care/Care.h"
 #include "care/WaterSupply.h"
 #include "enclosure/EnclosureRegistry.h"
@@ -95,6 +96,8 @@ namespace OpenRCT2::Zoo
         // Encounter kiosks at work, the guests served this visit and the totals (M23, D-3331). Saved (schema 11), and out of
         // the desync snapshot (D-2706).
         EncounterState encounters;
+        // Every aquarium's tanks and their stock (M24, D-3417). Saved (schema 12), and out of the desync snapshot (D-2706).
+        AquariumState aquariums;
 
         // Null when the enclosure is unknown or has not been scanned yet.
         [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;
