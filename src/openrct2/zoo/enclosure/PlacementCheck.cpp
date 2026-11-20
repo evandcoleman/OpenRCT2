@@ -39,6 +39,8 @@ namespace OpenRCT2::Zoo
                     return STR_ZOO_NEEDS_WATER_EXHIBIT;
                 case ExhibitKind::aviary:
                     return STR_ZOO_NEEDS_AVIARY;
+                case ExhibitKind::tank:
+                    return STR_ZOO_LIVES_IN_AQUARIUM; // never detected on the map (M24, D-3405)
                 default:
                     return STR_ZOO_NEEDS_PEN_EXHIBIT;
             }

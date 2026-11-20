@@ -1,0 +1,51 @@
+{
+  "id": "zoo.animal.giant_pacific_octopus",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "placeholderArt": true,
+  "properties": {
+    "appeal": 70,
+    "price": 15000,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "aquarium": {
+      "tankKinds": [
+        "octopus_den"
+      ],
+      "size": 4,
+      "temperature": [
+        "cold"
+      ],
+      "groupMin": 1,
+      "maxPerTank": 1,
+      "escapeArtist": true
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Giant Pacific octopus"
+    },
+    "plural": {
+      "en-GB": "octopus"
+    },
+    "description": {
+      "en-GB": "A clever escape artist that lives alone in a cold, secure den. Keep the den locked."
+    }
+  }
+}

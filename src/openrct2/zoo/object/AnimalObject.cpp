@@ -320,6 +320,69 @@ namespace OpenRCT2::Zoo
             return spec;
         }
 
+        // A list of names that FromName parses, as a bit set; unknown names are dropped with a warning.
+        template<typename FromName, typename Bit>
+        uint8_t ReadNameBits(
+            IReadObjectContext* context, const json_t& block, const char* name, FromName fromName, Bit bit)
+        {
+            uint8_t bits = 0;
+            const auto* list = FindMember(block, name);
+            if (list == nullptr || !list->is_array())
+            {
+                LogSectionWarning(context, "aquarium", std::string("'") + name + "' is not a list.");
+                return 0;
+            }
+            for (const auto& entry : *list)
+            {
+                const auto value = entry.is_string() ? fromName(entry.get<std::string>()) : std::nullopt;
+                if (value.has_value())
+                    bits |= bit(*value);
+                else
+                    LogSectionWarning(context, "aquarium", std::string("an unknown name in '") + name + "' was dropped.");
+            }
+            return bits;
+        }
+
+        /**
+         * `properties.aquarium` (M24, D-3405). Optional: set, the species lives only in an aquarium's tanks. Unknown tank
+         * kinds and temperatures are dropped and numbers clamped, with a warning. A block that leaves no tank kind or no
+         * temperature is a content error: a fish with nowhere to live fails the load, as a bad `exhibitKinds` does.
+         */
+        std::optional<TankSpeciesTraits> ReadAquarium(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto* member = FindMember(properties, "aquarium");
+            if (member == nullptr)
+                return std::nullopt;
+            if (!member->is_object())
+            {
+                LogError(context, "Animal 'aquarium' must be an object.");
+                return std::nullopt;
+            }
+            const auto& block = *member;
+            TankSpeciesTraits traits;
+            traits.tankKinds = ReadNameBits(context, block, "tankKinds", TankKindFromName, TankKindBit);
+            traits.temperature = ReadNameBits(
+                context, block, "temperature", WaterTemperatureFromName, TemperatureBit);
+            if (traits.tankKinds == 0 || traits.temperature == 0)
+            {
+                LogError(context, "Animal 'aquarium' needs at least one known tank kind and one known temperature.");
+                return std::nullopt;
+            }
+            traits.size = static_cast<uint8_t>(
+                ReadClampedInteger(context, block, "size", 1, kMaxTankSpeciesSize, 1, "aquarium"));
+            traits.groupMin = static_cast<uint8_t>(ReadClampedInteger(context, block, "groupMin", 1, 255, 1, "aquarium"));
+            traits.maxPerTank = static_cast<uint8_t>(
+                ReadClampedInteger(context, block, "maxPerTank", 0, 255, 0, "aquarium"));
+            if (const auto* escape = FindMember(block, "escapeArtist"); escape != nullptr)
+            {
+                if (escape->is_boolean())
+                    traits.escapeArtist = escape->get<bool>();
+                else
+                    LogSectionWarning(context, "aquarium", "'escapeArtist' is not true or false; it is false.");
+            }
+            return traits;
+        }
+
         /**
          * `properties.habitat` (M5). Optional, unlike the M4 needs: species written before M5 load with
          * the defaults, and bad values are clamped or dropped with a warning instead of rejecting the object.
@@ -341,7 +404,7 @@ namespace OpenRCT2::Zoo
                         parsed.push_back(*kind);
                 }
                 if (!valid)
-                    LogError(context, "Animal habitat 'exhibitKinds' must be a non-empty list of \"pen\", \"water\" or \"aviary\".");
+                    LogError(context, "Animal habitat 'exhibitKinds' must be a non-empty list of \"pen\", \"water\", \"aviary\" or \"tank\".");
                 else
                 {
                     std::sort(parsed.begin(), parsed.end());
@@ -553,6 +616,11 @@ namespace OpenRCT2::Zoo
 
         _species.appeal = ReadRequired<uint8_t>(context, properties, "appeal", 0, kMaxAppeal);
         _species.price = ReadRequired<money64>(context, properties, "price", 0, std::numeric_limits<int32_t>::max());
+        if (FindMember(properties, "aquarium") != nullptr)
+        {
+            ReadTankSpecies(context, root, properties);
+            return;
+        }
         _species.gaits = ReadGaits(context, properties);
         _species.walkStride = ReadWalkStride(context, properties);
         _species.standingHeight = ReadStandingHeight(context, properties);
@@ -633,6 +701,22 @@ namespace OpenRCT2::Zoo
         }
     }
 
+    // A tank-only species (M24, D-3405): appeal, price, the aquarium block and at least one image (its icon). It is
+    // never an entity, so it has no animations, needs tuning, gaits or footprint, and it lives only in a tank.
+    void AnimalObject::ReadTankSpecies(IReadObjectContext* context, json_t& root, const json_t& properties)
+    {
+        _species.aquarium = ReadAquarium(context, properties);
+        _species.habitat = ReadHabitat(context, properties);
+        if (_species.habitat.exhibitKinds != std::vector<ExhibitKind>{ ExhibitKind::tank })
+        {
+            LogSectionWarning(context, "aquarium", "a tank species lives only in a tank; 'exhibitKinds' is [\"tank\"].");
+            _species.habitat.exhibitKinds = { ExhibitKind::tank };
+        }
+        PopulateTablesFromJson(context, root);
+        if (context->ShouldLoadImages() && GetImageTable().GetCount() < 1)
+            context->LogError(ObjectError::badImageTable, "A tank species needs an icon image.");
+    }
+
     void AnimalObject::Load()
     {
         GetStringTable().Sort();
@@ -657,6 +741,12 @@ namespace OpenRCT2::Zoo
 
     void AnimalObject::DrawPreview(Drawing::RenderTarget& rt, int32_t width, int32_t height) const
     {
+        if (_species.isTankSpecies())
+        {
+            if (_baseImageIndex != kImageIndexUndefined)
+                GfxDrawSprite(rt, ImageId(_baseImageIndex), ScreenCoordsXY{ width / 2 - 12, height / 2 - 12 });
+            return;
+        }
         const auto image = getImage(AnimalAnimation::idle, 0, 2);
         if (image == kImageIndexUndefined)
             return;

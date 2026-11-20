@@ -148,6 +148,7 @@
     <ClCompile Include="zoo\ZooEncounterSpecTests.cpp" />
     <ClCompile Include="zoo\ZooEncounterRulesTests.cpp" />
     <ClCompile Include="zoo\ZooAquariumRulesTests.cpp" />
+    <ClCompile Include="zoo\ZooAquariumSpeciesTests.cpp" />
     <ClCompile Include="zoo\ZooEncounterGuestTests.cpp" />
     <ClCompile Include="zoo\ZooEncounterFlowTests.cpp" />
     <ClCompile Include="zoo\EncounterTraceInvariantTests.cpp" />

@@ -1,0 +1,51 @@
+{
+  "id": "zoo.animal.clownfish",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "placeholderArt": true,
+  "properties": {
+    "appeal": 45,
+    "price": 400,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "aquarium": {
+      "tankKinds": [
+        "reef"
+      ],
+      "size": 2,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerTank": 0,
+      "escapeArtist": false
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Clownfish"
+    },
+    "plural": {
+      "en-GB": "clownfish"
+    },
+    "description": {
+      "en-GB": "A small orange reef fish with white bands that lives among anemones in warm water."
+    }
+  }
+}

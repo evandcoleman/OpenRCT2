@@ -32,6 +32,14 @@ namespace OpenRCT2::ZooTest
     // The species whose art has swim frames, cut at the water surface (M21b, D-3117).
     constexpr std::array<std::string_view, 2> kSwimmerObjectIds = { "zoo.animal.otter", "zoo.animal.humboldt_penguin" };
 
+    // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.
+    constexpr std::array<std::string_view, 4> kTankSpeciesObjectIds = {
+        "zoo.animal.clownfish",
+        "zoo.animal.moon_jelly",
+        "zoo.animal.blacktip_reef_shark",
+        "zoo.animal.giant_pacific_octopus",
+    };
+
     // The species whose art has fly frames and a ground shadow (M21c).
     constexpr std::array<std::string_view, 2> kFlierObjectIds = { "zoo.animal.scarlet_macaw", "zoo.animal.kookaburra" };
 

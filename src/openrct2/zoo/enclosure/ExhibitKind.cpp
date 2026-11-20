@@ -16,7 +16,8 @@ namespace OpenRCT2::Zoo
 {
     namespace
     {
-        constexpr std::array<std::string_view, static_cast<size_t>(ExhibitKind::count)> kNames = { "pen", "water", "aviary" };
+        constexpr std::array<std::string_view, static_cast<size_t>(ExhibitKind::count)> kNames = { "pen", "water", "aviary",
+                                                                                                         "tank" };
     } // namespace
 
     std::string_view ExhibitKindName(ExhibitKind kind)

@@ -11,6 +11,7 @@
 
 #include "../../core/Money.hpp"
 #include "../../object/Object.h"
+#include "../aquarium/AquariumRules.h"
 #include "../care/Care.h"
 #include "../enclosure/ExhibitKind.h"
 #include "../encounter/EncounterSpec.h"
@@ -156,6 +157,14 @@ namespace OpenRCT2::Zoo
         std::optional<CareParams> care;
         // `properties.encounter` (M23, D-3304); none: the species has no paid encounters.
         std::optional<EncounterSpec> encounter;
+        // `properties.aquarium` (M24, D-3405); set: a tank-only species, never an entity, with no animations, gaits or
+        // footprint. Its image 0 is its icon.
+        std::optional<TankSpeciesTraits> aquarium;
+
+        [[nodiscard]] bool isTankSpecies() const
+        {
+            return aquarium.has_value();
+        }
     };
 
     using AnimalAnimationSet = std::array<AnimalAnimationFrames, static_cast<size_t>(AnimalAnimation::count)>;
@@ -207,13 +216,26 @@ namespace OpenRCT2::Zoo
         {
             return _nameStringId;
         }
+        // The species' plural as the object's strings hold it ("jellyfish"); empty when it has none.
+        [[nodiscard]] std::string getPlural() const
+        {
+            return GetString(ObjectStringID::plural);
+        }
         // The species' plural ("zebras") as a string id while loaded; kStringIdNone when the object has none.
         [[nodiscard]] StringId getPluralStringId() const
         {
             return _pluralStringId;
         }
 
+        // Absolute image of a tank species' icon (image 0, D-3419), or kImageIndexUndefined.
+        [[nodiscard]] ImageIndex getIconImage() const
+        {
+            return _species.isTankSpecies() ? _baseImageIndex : kImageIndexUndefined;
+        }
+
     private:
+        void ReadTankSpecies(IReadObjectContext* context, json_t& root, const json_t& properties);
+
         AnimalSpecies _species;
         AnimalAnimationSet _animations;
         std::optional<AnimalAnimationSet> _juvenileAnimations;

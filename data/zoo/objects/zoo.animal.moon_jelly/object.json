@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.moon_jelly",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "placeholderArt": true,
+  "properties": {
+    "appeal": 55,
+    "price": 300,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "aquarium": {
+      "tankKinds": [
+        "jellyfish"
+      ],
+      "size": 2,
+      "temperature": [
+        "temperate",
+        "cold"
+      ],
+      "groupMin": 4,
+      "maxPerTank": 0,
+      "escapeArtist": false
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Moon jelly"
+    },
+    "plural": {
+      "en-GB": "jellyfish"
+    },
+    "description": {
+      "en-GB": "A drifting, see-through jellyfish that glows in the light and needs a group in cool water."
+    }
+  }
+}

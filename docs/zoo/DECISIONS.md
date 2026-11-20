@@ -3617,3 +3617,14 @@ host encounter > tanks > clean.
   open-mode choice). A dedicated aquarium door is a follow-up.
 - **D-3422 (2026-11-19): Review.** M24a goes to `review.concurrency` (money, save, staff); M24b and M24c to `review`.
   All at the P0/P1 bar.
+- **D-3423 (2026-11-19): A tank species object is small, and the map refusal is one plain line.** An animal object
+  with `properties.aquarium` reads only `appeal`, `price`, `habitat` and the block (`AnimalObject::ReadTankSpecies`):
+  no animations, gaits, stride, needs tuning or footprint, so the JSON carries no made-up walking data. It needs at
+  least one image (image 0, its icon). The block's unknown tank kinds and temperatures are dropped and its numbers
+  clamped (`size` 1-40, `groupMin` 1-255, `maxPerTank` 0-255) with a warning; a block left with no tank kind or no
+  temperature fails the load, as a bad `exhibitKinds` does. `exhibitKinds` is forced to `["tank"]` (warning if it
+  said otherwise). `ExhibitKind::tank` is appended (never detected; the objective argument kind+1 = 4 is new, the
+  saved 1-3 keep their meaning). The refusal on the map is STR_7727 "This species lives in an aquarium": the plan's
+  "Clownfish live in an aquarium" reads wrongly for a singular name ("Moon jelly live ..."). Placeholder icons come from
+  `tools/zoo-art/make_m24_placeholders.py` (24 px ellipse, magenta mark, `"placeholderArt": true`, outside
+  `ASSET_IDS`). Plurals are the viewing names: clownfish, jellyfish, reef sharks, octopus.

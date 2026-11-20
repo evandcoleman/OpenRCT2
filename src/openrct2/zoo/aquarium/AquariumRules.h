@@ -27,6 +27,9 @@ namespace OpenRCT2::Zoo
     // Water, food and den security of a fresh or serviced tank.
     constexpr uint8_t kTankFull = 255;
 
+    // The largest load one animal of a tank species may have: the biggest tank's capacity.
+    constexpr uint8_t kMaxTankSpeciesSize = 40;
+
     // What a tank species needs, from the `aquarium` block of its object (D-3405).
     struct TankSpeciesTraits
     {

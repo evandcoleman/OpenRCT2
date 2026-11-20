@@ -1,0 +1,51 @@
+{
+  "id": "zoo.animal.blacktip_reef_shark",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "placeholderArt": true,
+  "properties": {
+    "appeal": 80,
+    "price": 30000,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "aquarium": {
+      "tankKinds": [
+        "shark_tunnel"
+      ],
+      "size": 10,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerTank": 0,
+      "escapeArtist": false
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Blacktip reef shark"
+    },
+    "plural": {
+      "en-GB": "reef sharks"
+    },
+    "description": {
+      "en-GB": "A sleek reef shark that needs the walk-through tunnel tank. Guests love it; it is not cheap."
+    }
+  }
+}

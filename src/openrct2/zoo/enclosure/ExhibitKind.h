@@ -23,12 +23,15 @@ namespace OpenRCT2::Zoo
      * - pen: the ordinary fenced pen, and any mix the other two do not claim.
      * - water: at least one glass viewing pane and no net (fences may close the back).
      * - aviary: every boundary edge is net.
+     * - tank: a tank in an aquarium building (M24, D-3405). Never detected on the map: a species that lives only in
+     *   tanks is refused in every pen, water exhibit and aviary.
      */
     enum class ExhibitKind : uint8_t
     {
         pen,
         water,
         aviary,
+        tank,
         count,
     };
 
