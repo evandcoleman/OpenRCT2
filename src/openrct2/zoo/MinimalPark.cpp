@@ -28,7 +28,7 @@ namespace OpenRCT2::Zoo
     // OpenRCT2's open objects package or with the zoo; with no graphics none of their images are read.
     // The entertainer costumes give the staff window's entertainer tab someone to hire (M17, D-2712); without RCT2's
     // graphics they have no sprites, and the window hides the tab.
-    constexpr std::array<std::string_view, 42> kMinimalParkExtraObjects = {
+    constexpr std::array<std::string_view, 47> kMinimalParkExtraObjects = {
         kPathSurfaceObject,
         kPathRailingsObject,
         "rct2.peep_names.original",
@@ -75,6 +75,12 @@ namespace OpenRCT2::Zoo
         // M23 (D-3315): the encounter hatch and its one-member group.
         "zoo.scenery_group.encounters",
         "zoo.wall.encounter_kiosk",
+        // M24 (D-3415): the aquarium and its tank species.
+        "zoo.ride.aquarium",
+        "zoo.animal.clownfish",
+        "zoo.animal.moon_jelly",
+        "zoo.animal.giant_pacific_octopus",
+        "zoo.animal.blacktip_reef_shark",
     };
 
     // Construction outside owned land is only free and unrestricted in the editor

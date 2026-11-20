@@ -68,7 +68,7 @@ protected:
         if (zoo)
             builder.loadObject(ScriptedParkBuilder::kDefaultSpecies).ridesEnabled(ridesEnabled);
         else
-            builder.unloadSpecies(ScriptedParkBuilder::kSpeciesObjects);
+            builder.unloadSpecies(ScriptedParkBuilder::kEverySpeciesObject);
         for (auto id : { kMonorail, kJuniorCoaster, kBurgerBar, kCorkscrewCoaster, kTwist })
             builder.loadObject(id);
         auto result = builder.finish();

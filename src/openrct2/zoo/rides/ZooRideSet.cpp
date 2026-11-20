@@ -71,6 +71,9 @@ namespace OpenRCT2::Zoo
     {
         if (rideType == RIDE_TYPE_JUNIOR_ROLLER_COASTER || rideType == RIDE_TYPE_BOAT_HIRE)
             return ResearchCategory::gentle;
+        // M24 (D-3415): the aquarium is researched with the animals.
+        if (rideType == RIDE_TYPE_AQUARIUM)
+            return ResearchCategory::module;
         return std::nullopt;
     }
 

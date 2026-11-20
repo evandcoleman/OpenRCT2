@@ -3731,8 +3731,8 @@ host encounter > tanks > clean.
   status, as pens count.
 - **D-3435 (2026-11-19): The aquarium keeps upstream's departure, and the acceptance fixture.** The plan asked for "any
   load, max wait 256 ticks" to keep a visit under the boredom limit. That is not needed: `guestTimeOnRide` resets when
-  the vehicle departs, and the longest visit (1536 ticks, six tanks, four species) leaves a rider at 2 against the
-  limit of 15 (`ZooAquariumFlow.TheLongestVisitDoesNotBoreTheRider`). So the ride keeps `RideCreateAction`'s defaults
+  the vehicle departs, and the longest visit (1536 ticks, six tanks, four species) stays within the
+  limit of 15 (`ZooAquariumFlow.TheLongestVisitDoesNotBoreTheRider`; the staged riders peaked at 2). So the ride keeps `RideCreateAction`'s defaults
   (wait for the 10-second minimum). `ZooAquariumFlow` follows one scripted rider per stage, added to the built ride by a
   new `ScriptedParkBuilder::currentRide` step. Its trace rules (`GuestHiddenSpanFaults`): no visible step over a
   tile a tick; hidden only while entering, on or leaving this ride; vanishing from a building tile and back in view on
@@ -3740,3 +3740,43 @@ host encounter > tanks > clean.
   between stages) raises the excitement and the rider's donation (24, 26, 33, 36 tenths). Twenty unserviced days lower
   welfare, excitement and rating points. A save mid-visit, reloaded, ends on the same tick with the same donation and
   record as the unsaved run.
+- **D-3436 (2026-11-19): The aquarium in research and in every zoo park.** `ZooResearchCategory` files
+  `RIDE_TYPE_AQUARIUM` under `ResearchCategory::module` (Animals), so researching Animals researches it. A ride filed
+  under a module's category takes that category's provider for its words (`ModuleResearchForItem` in `Research.cpp`):
+  "Animals", and "New animals" when found. `kMinimalParkExtraObjects` loads `zoo.ride.aquarium` and the four tank
+  species into every zoo park. The builder invents the aquarium unless the park leaves it waiting in the research list
+  (`inventAquarium`, at `finish`), and species are invented unless listed (D-1704). Every starter appends, after its own
+  items, the aquarium and then clownfish, moon jelly, octopus and shark (`kTankSpeciesResearchOrder`), uninvented.
+  `ScriptedParkBuilder::kEverySpeciesObject` adds the tank species to `kSpeciesObjects`; tests that make a park with no
+  species, as an upstream one, unload all of these. New builder steps `aquariumTank` and `stockTank` act on the current
+  ride through the game actions.
+- **D-3437 (2026-11-19): The aquarium goal goes to Fernley (D-3416's fallback, as the plan foresaw).** Marshlight could
+  not open one in its window. Its research reaches the aquarium and clownfish only after the meerkats, flamingos and
+  otters, around day 700 at minimum funding, and its competent player's cash peaks at about £2,200 by the day-490
+  deadline. The cheapest aquarium costs about £4,160: the building and its doors (£2,000, measured through the
+  actions), a £2,000 reef and four clownfish at £40. Marshlight keeps its welfare goal and player as before M24; its
+  "stop research" after the otters also stops it short of the aquarium items. Fernley has the most cash headroom of the
+  five starters: £3,300 on day 1 and £9,600 by day 721 for the competent player, with a year-3 deadline. Its goal
+  becomes "3 species, one in an aquarium tank, by the end of October, Year 3" (`speciesCount`, `requiredKind` = tank),
+  in place of 24 births with 18 housed. The breeding programme, flocks and surplus sales are now what pays for the
+  aquarium. The scenario keeps its name and its player. The last south slot (`kPenSlots[5]`) is kept for the building,
+  so flocks use slots 2 to 4. Each day the player sells surplus first, then opens the aquarium once both items are
+  found and £4,500 is in hand, then starts a flock. It wins on day 517 for seeds 1-3; Marshlight wins on days
+  394/432/419. Alternative: more cash for Marshlight, which would re-tune an expert scenario (as D-3113 declined).
+  Fernley's breeding goal is gone, so no starter has a `birthsBy` objective now; the editor still offers it.
+- **D-3438 (2026-11-19): A keeper comes out of an aquarium on the walking grid.** Fernley's first balance runs with
+  its aquarium (D-3437) lost 10 to 15 animals to illness: from about day 565 every keeper stood for good at the same pen
+  gate, a tile from the aquarium's door, and the pens starved. A keeper is hidden inside and put back on the door spot
+  (`ComeOut`), and the spot was the fence-spot offset (D-1405), 3 or 29 units into the tile. Walking moves 2 units a
+  step from a tile centre, and stepping through a pen gate (`PenVisit::Start`) needs an exact arrival. A keeper out on
+  an odd spot therefore stepped back and forth across the gate's centre forever. The door spots are now on the grid,
+  4 or 28 units in (`kDoorSpotOffsets` in `ZookeeperAquarium.cpp`). The test
+  `ZooAquariumKeeper.AKeeperComesOutWhereItCanStillWalkOntoATileCentre` failed on the old offsets. With the fix,
+  Fernley has no illness deaths on seeds 1-3. The other zoo staff code moves staff only by walking steps, so this was
+  the only placement off the grid.
+- **D-3439 (2026-11-19): Slatefall's player stops research once its species are found.** Upstream sets funding to none
+  once everything is researched. The aquarium items every starter now ends its list with (D-3436) kept Slatefall's
+  minimum funding running into Year 3. Its second meerkat pen then came too late, and seeds 1 and 2 lost. A "stop
+  research" step after the zebra-pen repair, as Marshlight's (D-2811), waits for flamingos and tortoises (day 148). The
+  player then wins on days 448/418/405 for seeds 1-3, against 672/663 for seeds 1-2 before M24. Duckweed and Harebell still win
+  with the longer lists. Their research runs on into the aquarium, which their goals don't need, and the gate passes.

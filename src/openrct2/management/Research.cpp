@@ -66,6 +66,16 @@ static const Sim::IResearchEntryProvider* ModuleResearchFor(Research::EntryType 
     return context != nullptr ? context->GetSimModules().research().forEntryType(type) : nullptr;
 }
 
+// The provider that words an item filed under a module's category: its own type's, else (a ride a module files with
+// its items, M24 D-3415) the category's.
+static const Sim::IResearchEntryProvider* ModuleResearchForItem(Research::EntryType type, ResearchCategory category)
+{
+    if (const auto* own = ModuleResearchFor(type); own != nullptr)
+        return own;
+    auto* context = GetContext();
+    return context != nullptr ? context->GetSimModules().research().forCategory(category) : nullptr;
+}
+
 static const Sim::IResearchEntryProvider* ModuleResearchForObjectType(ObjectType type)
 {
     auto* context = GetContext();
@@ -1144,7 +1154,7 @@ StringId ResearchItem::getCategoryInventionString() const
         return label;
     if (effective == ResearchCategory::module)
     {
-        const auto* provider = ModuleResearchFor(type);
+        const auto* provider = ModuleResearchForItem(type, effective);
         return provider != nullptr ? provider->inventionString() : kStringIdEmpty;
     }
     const auto categoryValue = EnumValue(effective);
@@ -1173,7 +1183,7 @@ StringId ResearchItem::getCategoryName() const
         return label;
     if (effective == ResearchCategory::module)
     {
-        const auto* provider = ModuleResearchFor(type);
+        const auto* provider = ModuleResearchForItem(type, effective);
         return provider != nullptr ? provider->categoryName() : kStringIdEmpty;
     }
     const auto categoryValue = EnumValue(effective);

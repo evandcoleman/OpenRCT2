@@ -121,7 +121,7 @@ TEST_F(ZooEditorResearch, PopulateKeepsUninventedSpecies)
 
     EXPECT_EQ(animalItems(gameState().researchItemsUninvented), std::vector<ObjectEntryIndex>{ indexOf(kFlamingo) });
     std::vector<ObjectEntryIndex> others;
-    for (auto id : ScriptedParkBuilder::kSpeciesObjects)
+    for (auto id : ScriptedParkBuilder::kEverySpeciesObject)
     {
         if (id != kFlamingo)
             others.push_back(indexOf(id));
@@ -141,7 +141,7 @@ TEST_F(ZooEditorResearch, NewSpeciesStartInvented)
     const auto rngBefore = ScenarioRandState();
     ResearchPopulateListRandom();
 
-    EXPECT_EQ(animalItems(gameState().researchItemsInvented).size(), ScriptedParkBuilder::kSpeciesObjects.size());
+    EXPECT_EQ(animalItems(gameState().researchItemsInvented).size(), ScriptedParkBuilder::kEverySpeciesObject.size());
     EXPECT_TRUE(animalItems(gameState().researchItemsUninvented).empty());
     for (const auto& item : gameState().researchItemsInvented)
     {

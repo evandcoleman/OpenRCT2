@@ -41,6 +41,7 @@ namespace
     constexpr std::string_view kJuniorCoaster = "rct2.ride.zldb";
     constexpr std::string_view kBoatHire = "rct2.ride.rboat";
     constexpr std::string_view kBurgerBar = "rct2.ride.burgb";
+    constexpr std::string_view kAquarium = "zoo.ride.aquarium";
 } // namespace
 
 class ZooResearchCategory : public ZooTestFixture
@@ -60,7 +61,7 @@ protected:
         if (zoo)
             builder.loadObject(ScriptedParkBuilder::kDefaultSpecies);
         else
-            builder.unloadSpecies(ScriptedParkBuilder::kSpeciesObjects);
+            builder.unloadSpecies(ScriptedParkBuilder::kEverySpeciesObject);
         for (auto id : { kMonorail, kCarousel, kJuniorCoaster, kBoatHire, kBurgerBar })
             builder.loadObject(id);
         auto result = builder.finish();
@@ -123,6 +124,20 @@ TEST_F(ZooResearchCategory, ZooParkUsesZooLabels)
     EXPECT_EQ(Sim::ResearchCategoryLabel(gameState(), ResearchCategory::shop), STR_ZOO_RESEARCH_GUEST_SERVICES);
     EXPECT_EQ(Sim::ResearchCategoryLabel(gameState(), ResearchCategory::sceneryGroup), STR_ZOO_RESEARCH_HABITATS);
     EXPECT_EQ(Sim::ResearchCategoryLabel(gameState(), ResearchCategory::module), STR_ZOO_RESEARCH_CATEGORY_ANIMALS);
+}
+
+TEST_F(ZooResearchCategory, TheAquariumIsResearchedUnderAnimals)
+{
+    buildPark(true);
+    ScriptedParkBuilder aquarium(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+    ASSERT_TRUE(aquarium.loadObject(kAquarium).finish().success);
+    const auto item = rideItem(kAquarium);
+
+    EXPECT_EQ(Sim::EffectiveResearchCategory(gameState(), item), ResearchCategory::module);
+    EXPECT_EQ(item.getCategoryName(), STR_ZOO_RESEARCH_CATEGORY_ANIMALS);
+    EXPECT_EQ(item.getCategoryInventionString(), STR_ZOO_RESEARCH_NEW_ANIMALS);
+    EXPECT_EQ(nextDesign({ rideItem(kBurgerBar), item }, EnumToFlag(ResearchCategory::module)), item)
+        << "researching Animals researches the aquarium";
 }
 
 TEST_F(ZooResearchCategory, UpstreamParkKeepsUpstreamNamesAndCategories)

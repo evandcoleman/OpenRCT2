@@ -97,7 +97,7 @@ protected:
         if (ridesOn)
             builder.ridesEnabled(true);
         if (!zoo)
-            builder.unloadSpecies(ScriptedParkBuilder::kSpeciesObjects);
+            builder.unloadSpecies(ScriptedParkBuilder::kEverySpeciesObject);
         builder.fenceRect(kPenFrom, kPenTo, kFence);
         if (zoo && animal)
             builder.animal(kZebra, "zoo.animal.zebra");
@@ -324,7 +324,7 @@ protected:
         ScriptedParkBuilder builder(gameState(), *context);
         builder.map(24, 24).flatLand(kLandHeight).ownAll();
         if (!zoo)
-            builder.unloadSpecies(ScriptedParkBuilder::kSpeciesObjects);
+            builder.unloadSpecies(ScriptedParkBuilder::kEverySpeciesObject);
         builder.ride(kMonorail);
         const std::array<TrackElemType, 3> station = { TrackElemType::beginStation, TrackElemType::middleStation,
                                                        TrackElemType::endStation };
@@ -386,7 +386,7 @@ protected:
         ScriptedParkBuilder builder(gameState(), *context);
         BuildRideThrough(builder, pen, 0);
         if (!zoo)
-            builder.unloadSpecies(ScriptedParkBuilder::kSpeciesObjects);
+            builder.unloadSpecies(ScriptedParkBuilder::kEverySpeciesObject);
         const auto result = builder.finish();
         ASSERT_TRUE(result.success) << result.error;
         ASSERT_NE(context->GetObjectManager().LoadObject(kTrough), nullptr);

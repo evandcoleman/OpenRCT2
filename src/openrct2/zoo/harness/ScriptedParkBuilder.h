@@ -12,6 +12,7 @@
 #include "../../Identifiers.h"
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
+#include "../aquarium/TankKind.h"
 #include "../lifecycle/Lifecycle.h"
 
 #include <array>
@@ -75,6 +76,13 @@ namespace OpenRCT2::Zoo
         // one to the placement tool.
         static constexpr std::array<std::string_view, 5> kSpeciesObjects = {
             kDefaultSpecies, "zoo.animal.flamingo", "zoo.animal.giant_tortoise", "zoo.animal.meerkat", "zoo.animal.zebra",
+        };
+        // M24 (D-3415): with the aquarium's tank species, which every zoo park loads; unloading all of these leaves a
+        // park with no species, as an upstream one.
+        static constexpr std::array<std::string_view, 9> kEverySpeciesObject = {
+            kSpeciesObjects[0], kSpeciesObjects[1], kSpeciesObjects[2], kSpeciesObjects[3], kSpeciesObjects[4],
+            "zoo.animal.clownfish", "zoo.animal.moon_jelly", "zoo.animal.giant_pacific_octopus",
+            "zoo.animal.blacktip_reef_shark",
         };
 
         // build: a fresh park, made in the scenario-editor scene. attach (D-1711): plays on the running
@@ -201,6 +209,11 @@ namespace OpenRCT2::Zoo
         // M24: makes a ride already in the park the current one, so an attached builder can send riders to it. It is
         // listed in the result's rides.
         ScriptedParkBuilder& currentRide(RideId rideId);
+        // M24: a tank of `kind` in the current ride (an aquarium), bought through the game action.
+        ScriptedParkBuilder& aquariumTank(TankKind kind);
+        // M24: `count` of `species` (loading its object when needed) into tank `tank` of the current ride, bought through
+        // the game action.
+        ScriptedParkBuilder& stockTank(uint8_t tank, std::string_view species, int16_t count);
 
         // Loads one object into a free slot (any mode). Loading a species makes the park a zoo park (D-1801).
         ScriptedParkBuilder& loadObject(std::string_view objectId);
@@ -215,6 +228,7 @@ namespace OpenRCT2::Zoo
         bool canContinue() const;
         void fail(std::string message);
         void inventSceneryGroups();
+        void inventAquarium();
         bool execute(const GameActions::GameAction& action, std::string_view what);
         int32_t surfaceZ(const TileCoordsXY& tile);
 

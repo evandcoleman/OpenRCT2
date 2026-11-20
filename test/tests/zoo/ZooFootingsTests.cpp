@@ -75,7 +75,7 @@ protected:
         ScriptedParkBuilder builder(gameState(), *context);
         builder.map(24, 24).flatLand(kLandHeight).ownAll();
         if (!zoo)
-            builder.unloadSpecies(ScriptedParkBuilder::kSpeciesObjects);
+            builder.unloadSpecies(ScriptedParkBuilder::kEverySpeciesObject);
         if (pen)
             builder.fenceRect(kPenFrom, kPenTo);
         builder.ride(kMonorail);

@@ -17,11 +17,15 @@
 #include "../../object/ObjectManager.h"
 #include "../../park/ParkFile.h"
 #include "../../scenario/Scenario.h"
+#include "../../ride/ted/TrackElemType.h"
 #include "../../scenario/ScenarioCategory.h"
+#include "../aquarium/AquariumRide.h"
+#include "../aquarium/TankKind.h"
 #include "../harness/Scenarios.h"
 #include "../care/Care.h"
 #include "../encounter/EncounterResearch.h"
 #include "../research/AnimalResearch.h"
+#include "../ZooState.h"
 #include "../welfare/Welfare.h"
 #include "ScenarioPlayers.h"
 
@@ -55,8 +59,8 @@ namespace OpenRCT2::Zoo
 
         constexpr std::string_view kFernleyName = "Fernley Breeding Programme";
         constexpr std::string_view kFernleyDetails
-            = "A rare-breeds centre that starts with one pair of zebras and one of flamingos. Build pens for new flocks, "
-              "sell surplus stock to make room, and breed 24 young with at least 18 animals housed by the end of "
+            = "A rare-breeds centre that starts with one pair of zebras and one of flamingos. Breed new flocks, sell the "
+              "surplus to pay your way, and open an aquarium: keep 3 species, one in an aquarium tank, by the end of "
               "October, Year 3.";
 
         constexpr std::string_view kMarshlightName = "Marshlight Sanctuary";
@@ -193,6 +197,18 @@ namespace OpenRCT2::Zoo
         {
             const auto index = SpeciesIndex(species);
             return index != kObjectEntryIndexNull && IsSpeciesResearched(gameState, index);
+        }
+
+        // M24: the aquarium is loaded and no longer waits in the research list.
+        bool AquariumResearched(const GameState_t& gameState)
+        {
+            const auto entry = GetContext()->GetObjectManager().GetLoadedObjectEntryIndex(kAquariumRideObject);
+            return entry != kObjectEntryIndexNull
+                && std::none_of(
+                       gameState.researchItemsUninvented.begin(), gameState.researchItemsUninvented.end(),
+                       [entry](const ResearchItem& item) {
+                           return item.type == Research::EntryType::ride && item.entryIndex == entry;
+                       });
         }
 
         // ---- Shared by the scenarios and their players ----
@@ -386,6 +402,12 @@ namespace OpenRCT2::Zoo
                     StepWhen(
                         "repair the zebra pen", CanAffordRepair,
                         [](ScriptedParkBuilder& b) { RepairS3Pen(b, kS3ZebraSlot, kZebra); }),
+                    // M24 (D-3439): once its species are found, the quarry stops paying for research. The aquarium
+                    // items behind them would keep the funding going into Year 3, where it ran out on its own before.
+                    StepWhen(
+                        "stop research",
+                        [](const GameState_t& gs) { return Researched(gs, kFlamingo) && Researched(gs, kTortoise); },
+                        [](ScriptedParkBuilder& b) { b.researchFunding(RESEARCH_FUNDING_NONE); }),
                     BuildPenWhenAffordable("build a second meerkat pen", kS3NewPenSlot, kMeerkat, kPair),
                     // Four pens are more than two keepers can feed well.
                     Step("hire two more keepers", [](ScriptedParkBuilder& b) { b.zookeeper().zookeeper(); }),
@@ -394,13 +416,15 @@ namespace OpenRCT2::Zoo
         }
 
         // ---- A1 Fernley Breeding Programme (expert, advanced) ----
-        // Only the slow breeders (D-2209): flamingos and zebras raise one young at a time, so 24 births need many
-        // breeding hens, pens to keep them in and room made in full pens. Capybaras and meerkats are left out.
+        // Only the slow breeders (D-2209): flamingos and zebras raise one young at a time. M24 (D-3416, D-3437): the
+        // goal is the aquarium, three species with one in a tank, which no other starter can pay for in its window;
+        // the flocks and the sales of their young are what pay for it. Capybaras and meerkats are left out.
         constexpr size_t kA1ZebraSlot = 0;
         constexpr size_t kA1FlamingoSlot = 1;
         constexpr size_t kA1FirstFlockSlot = 2;
-        constexpr uint16_t kA1Births = 24;
-        constexpr uint8_t kA1Housed = 18;
+        // The last south slot is kept for the aquarium.
+        constexpr size_t kA1AquariumSlot = 5;
+        constexpr uint16_t kA1Species = 3;
         constexpr uint32_t kA1FlockHens = 3;
         constexpr uint32_t kA1FlockMales = 1;
         constexpr std::array kA1Invented{ kFlamingo, kZebra };
@@ -428,7 +452,7 @@ namespace OpenRCT2::Zoo
 
         std::optional<size_t> FreeFlockSlot(const GameState_t& gameState)
         {
-            for (size_t slot = kA1FirstFlockSlot; slot < kPenSlots.size(); slot++)
+            for (size_t slot = kA1FirstFlockSlot; slot < kA1AquariumSlot; slot++)
             {
                 if (PenHeadcount(gameState, kPenSlots[slot]) == 0)
                     return slot;
@@ -452,19 +476,55 @@ namespace OpenRCT2::Zoo
                 && CanAffordPen(gameState, kFlamingo, kA1FlockHens + kA1FlockMales);
         }
 
-        // Each day: make room in a full pen by selling its youngest spare animal, else start a flock when the park
-        // can pay for one.
+        // M24 (D-3437): the aquarium on the kept slot, its doors on the spine, a reef of clownfish.
+        constexpr std::string_view kClownfish = "zoo.animal.clownfish";
+        constexpr TileCoordsXY kA1AquariumCentre{ kPenSlots[kA1AquariumSlot].x + 1, kPenSlots[kA1AquariumSlot].y + 2 };
+        constexpr TileCoordsXY kA1AquariumEntrance{ kPenSlots[kA1AquariumSlot].x, kSpineY + 1 };
+        constexpr TileCoordsXY kA1AquariumExit{ kPenSlots[kA1AquariumSlot].x + 2, kSpineY + 1 };
+        constexpr int16_t kA1Clownfish = 4;
+        // The building and its doors (£2,000 measured), a £2,000 reef and four clownfish, with something in hand.
+        constexpr money64 kA1AquariumBudget = 4500.00_GBP;
+
+        bool HasAquarium(const GameState_t& gameState)
+        {
+            const auto* zoo = gameState.modules.find<ZooState>();
+            return zoo != nullptr && !zoo->aquariums.aquariums.empty();
+        }
+
+        bool CanOpenAquarium(const GameState_t& gameState)
+        {
+            return !HasAquarium(gameState) && AquariumResearched(gameState) && Researched(gameState, kClownfish)
+                && CanAfford(gameState, kA1AquariumBudget);
+        }
+
+        void BuildAquarium(ScriptedParkBuilder& builder)
+        {
+            builder.ride(kAquariumRideObject)
+                .track(TrackElemType::flatTrack3x3, kA1AquariumCentre, 0, kLandHeight * kCoordsZStep)
+                .rideEntrance(kA1AquariumEntrance)
+                .rideExit(kA1AquariumExit)
+                .openRide()
+                .aquariumTank(TankKind::reef)
+                .stockTank(0, kClownfish, kA1Clownfish);
+        }
+
+        // Each day: make room in a full pen by selling its youngest spare animal, else open the aquarium once it is
+        // found and paid for, else start a flock when the park can pay for one.
         ScenarioPlayer FernleyPlayer()
         {
             return {
                 Step("hire a vet", [](ScriptedParkBuilder& b) { b.vet(); }),
                 Repeat(
                     "run the breeding programme",
-                    [](const GameState_t& gs) { return AnySurplusAnimal(gs).has_value() || CanStartFlock(gs); },
+                    [](const GameState_t& gs) {
+                        return AnySurplusAnimal(gs).has_value() || CanOpenAquarium(gs) || CanStartFlock(gs);
+                    },
                     [](ScriptedParkBuilder& b) {
                         const auto& gs = getGameState();
                         if (const auto animal = AnySurplusAnimal(gs))
                             b.sellAnimal(*animal);
+                        else if (CanOpenAquarium(gs))
+                            BuildAquarium(b);
                         else if (const auto slot = FreeFlockSlot(gs); slot && CanStartFlock(gs))
                             FlockPen(b, *slot);
                     }),
@@ -609,8 +669,8 @@ namespace OpenRCT2::Zoo
                              8000.00_GBP, 8000.00_GBP, kS3Invented, kS3Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildSlatefallQuarry, SlatefallQuarryPlayer, false, 3.50_GBP, {}, {}, kResearchableServices },
             StarterScenario{ "fernley", kFernleyName, kFernleyDetails, Scenario::Category::expert,
-                             ZooObjectiveSpec{ ZooObjectiveKind::birthsBy, 3, kA1Births, kA1Housed }, 6000.00_GBP,
-                             5000.00_GBP, 10000.00_GBP, kA1Invented, kA1Uninvented, RESEARCH_FUNDING_MINIMUM,
+                             ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 3, kA1Species, 0, ExhibitKind::tank },
+                             6000.00_GBP, 5000.00_GBP, 10000.00_GBP, kA1Invented, kA1Uninvented, RESEARCH_FUNDING_MINIMUM,
                              BuildFernley, FernleyPlayer, true, 4.00_GBP, kA1Absent, {}, kFernleyResearchable },
             StarterScenario{ "marshlight", kMarshlightName, kMarshlightDetails, Scenario::Category::expert,
                              ZooObjectiveSpec{ ZooObjectiveKind::avgWelfareBy, 2, kA2Target, kA2Welfare }, 4000.00_GBP,
@@ -659,6 +719,7 @@ namespace OpenRCT2::Zoo
 
     ScriptedParkResult BuildStarterScenario(GameState_t& gameState, IContext& context, const StarterScenario& scenario)
     {
+        constexpr std::array kAquariumResearch{ kAquariumRideObject };
         // Hiring places keepers with ScenarioRand.
         ScenarioRandSeed(kSaveSeed0, kSaveSeed1);
         ScriptedParkBuilder builder(gameState, context);
@@ -681,6 +742,9 @@ namespace OpenRCT2::Zoo
             builder.uninventedSceneryGroup(kEncountersGroupId);
         return builder.researchAnimals(scenario.invented, scenario.uninvented)
             .researchRides(scenario.ridesInvented, scenario.ridesUninvented)
+            // M24 (D-3415): every starter researches the aquarium and then its species, after its own items.
+            .researchRides({}, kAquariumResearch)
+            .researchAnimals({}, kTankSpeciesResearchOrder)
             .researchFunding(scenario.researchFunding)
             .finances(scenario.cash, scenario.loan, scenario.maxLoan)
             .openPark()

@@ -17,7 +17,9 @@
 
 #include "../../world/Location.hpp"
 
+#include <array>
 #include <optional>
+#include <string_view>
 
 namespace OpenRCT2
 {
@@ -27,6 +29,15 @@ namespace OpenRCT2
 
 namespace OpenRCT2::Zoo
 {
+    // The aquarium's ride object and its tank species, in the order a park researches them (D-3415).
+    constexpr std::string_view kAquariumRideObject = "zoo.ride.aquarium";
+    constexpr std::array<std::string_view, 4> kTankSpeciesResearchOrder{
+        "zoo.animal.clownfish",
+        "zoo.animal.moon_jelly",
+        "zoo.animal.giant_pacific_octopus",
+        "zoo.animal.blacktip_reef_shark",
+    };
+
     // The aquarium with this id (M24, D-3402); null when no ride has the id or the ride is of another type.
     [[nodiscard]] Ride* GetAquarium(RideId ride);
     // Tank species traits from the animal objects `species` finds; null for a land species or an unloaded index.

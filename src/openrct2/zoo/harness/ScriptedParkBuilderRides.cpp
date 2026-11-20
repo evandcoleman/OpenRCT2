@@ -32,6 +32,8 @@
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
 #include "../../world/tile_element/TrackElement.h"
+#include "../actions/AquariumStockAction.h"
+#include "../actions/AquariumTankAddAction.h"
 
 #include <algorithm>
 
@@ -270,6 +272,39 @@ namespace OpenRCT2::Zoo
             return *this;
         }
         _rides.push_back(rideId);
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::aquariumTank(TankKind kind)
+    {
+        if (!canContinue())
+            return *this;
+        if (_rides.empty())
+        {
+            fail("aquariumTank() needs a ride()");
+            return *this;
+        }
+        execute(AquariumTankAddAction(_rides.back(), kind), "add aquarium tank");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::stockTank(uint8_t tank, std::string_view species, int16_t count)
+    {
+        if (!canContinue())
+            return *this;
+        if (_rides.empty())
+        {
+            fail("stockTank() needs a ride()");
+            return *this;
+        }
+        auto& objects = _context.GetObjectManager();
+        if (objects.GetLoadedObjectEntryIndex(species) == kObjectEntryIndexNull && objects.LoadObject(species) == nullptr)
+        {
+            fail("missing object: " + std::string(species));
+            return *this;
+        }
+        const auto index = objects.GetLoadedObjectEntryIndex(species);
+        execute(AquariumStockAction(_rides.back(), tank, index, count), "stock " + std::string(species));
         return *this;
     }
 

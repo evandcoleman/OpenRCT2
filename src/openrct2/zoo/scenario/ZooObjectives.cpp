@@ -36,6 +36,15 @@ namespace OpenRCT2::Zoo
             return static_cast<uint32_t>(std::min(kPerMille, value * kPerMille / target));
         }
 
+        StringId SpeciesObjectiveText(std::optional<ExhibitKind> requiredKind)
+        {
+            if (requiredKind == ExhibitKind::aviary)
+                return STR_ZOO_OBJECTIVE_SPECIES_AVIARY_BY;
+            if (requiredKind == ExhibitKind::tank)
+                return STR_ZOO_OBJECTIVE_SPECIES_AQUARIUM_BY;
+            return STR_ZOO_OBJECTIVE_SPECIES_BY;
+        }
+
         // Species housed in the kind of exhibit the objective asks for; with none asked for, enough to count as one.
         uint32_t SpeciesInRequiredKind(const ZooObjectiveSpec& spec, const ZooObjectiveFacts& facts)
         {
@@ -111,6 +120,18 @@ namespace OpenRCT2::Zoo
             species.push_back(animal->speciesIndex);
             if (const auto* home = enclosures.get(animal->enclosure); home != nullptr)
                 speciesInKind[static_cast<size_t>(home->kind)].push_back(animal->speciesIndex);
+        }
+        // M24 (D-3416): a species stocked in an aquarium tank counts as housed, in a tank; its fish are not animals.
+        for (const auto& aquarium : GetZooState(const_cast<GameState_t&>(gameState)).aquariums.aquariums)
+        {
+            for (const auto& tank : aquarium.tanks)
+            {
+                for (const auto& row : tank.stock)
+                {
+                    species.push_back(row.species);
+                    speciesInKind[static_cast<size_t>(ExhibitKind::tank)].push_back(row.species);
+                }
+            }
         }
         for (size_t kind = 0; kind < speciesInKind.size(); kind++)
         {
@@ -196,9 +217,7 @@ namespace OpenRCT2::Zoo
                 ft.Add<int16_t>(deadline);
                 return true;
             case ZooObjectiveKind::speciesCount:
-                ft.Add<StringId>(
-                    spec->requiredKind == ExhibitKind::aviary ? STR_ZOO_OBJECTIVE_SPECIES_AVIARY_BY
-                                                              : STR_ZOO_OBJECTIVE_SPECIES_BY);
+                ft.Add<StringId>(SpeciesObjectiveText(spec->requiredKind));
                 ft.Add<int32_t>(spec->target);
                 ft.Add<int16_t>(deadline);
                 return true;

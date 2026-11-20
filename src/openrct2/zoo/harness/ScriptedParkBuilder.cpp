@@ -38,6 +38,8 @@
 #include "../../object/ObjectLimits.h"
 #include "../../object/SceneryGroupEntry.h"
 #include "../../object/ObjectManager.h"
+#include "../../ride/Ride.h"
+#include "../../ride/RideData.h"
 #include "../../object/WallSceneryEntry.h"
 #include "../../scenario/Scenario.h"
 #include "../../scenario/ScenarioCategory.h"
@@ -57,6 +59,7 @@
 #include "../care/WaterSupply.h"
 #include "../entity/Animal.h"
 #include "../entity/Dung.h"
+#include "../aquarium/AquariumRide.h"
 #include "../research/AnimalResearch.h"
 #include "../welfare/Habitat.h"
 
@@ -854,6 +857,24 @@ namespace OpenRCT2::Zoo
         }
     }
 
+    // M24 (D-3415): a park that loads the aquarium has it invented unless it waits in the research list.
+    void ScriptedParkBuilder::inventAquarium()
+    {
+        const auto entry = _context.GetObjectManager().GetLoadedObjectEntryIndex(kAquariumRideObject);
+        const auto* rideEntry = entry == kObjectEntryIndexNull ? nullptr : GetRideEntryByIndex(entry);
+        if (rideEntry == nullptr)
+            return;
+        const auto isAquarium = [entry](const ResearchItem& item) {
+            return item.type == Research::EntryType::ride && item.entryIndex == entry;
+        };
+        if (std::ranges::any_of(_gameState.researchItemsUninvented, isAquarium))
+            return;
+        const auto type = rideEntry->GetFirstNonNullRideType();
+        ResearchInsertRideEntry(type, entry, GetRideTypeDescriptor(type).GetResearchCategory(), true);
+        RideTypeSetInvented(type);
+        RideEntrySetInvented(entry);
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::uninventedSceneryGroup(std::string_view groupId)
     {
         _uninventedGroups.emplace_back(groupId);
@@ -866,6 +887,7 @@ namespace OpenRCT2::Zoo
         if (_mode == Mode::build)
         {
             inventSceneryGroups();
+            inventAquarium();
             gLegacyScene = LegacyScene::playing;
         }
         return { _error.empty(), _error, _rides, _riders };
