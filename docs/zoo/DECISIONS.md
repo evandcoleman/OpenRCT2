@@ -3537,3 +3537,10 @@ D-3301..D-3320 approved with every recommended option (2026-11-19). M23 work is 
   short of any edge of its tile holding a barrier (IsEdgeBlocked, either side). Test-first
   (`ZooAnimalWallBox`, red at 668 vs 675). Not the guests: in rotations 0 and 1 the line is behind the booth and
   hidden by it, as behind any stall; in 2 and 3 it is in front and drawn after it.
+- **D-3354 (2026-11-19): M23b review passed; M23 done.** Fresh-context review of `bb087f46b4..eabedd6310` found no
+  P0/P1: D-3353's `ClearOfWalls` is paint-only and only moves an animal's sort box to its true side of a wall. Accepted
+  below bar: each animal's paint scans the animal object slots and up to 8 barrier lookups per frame (cache if large
+  zoos stutter); `ClearOfWalls` would over-shrink a future multi-tile species (all ship 1x1); an animal within 3 units
+  of a walled edge falls back to a 2x2 box still overlapping the wall (the pen may keep them out); no trace guards fence
+  sorting at pen corners or aviaries; in rotations 0 and 1 the queue stands behind the booth and is hidden by it
+  (correct depth).
