@@ -91,4 +91,18 @@ namespace OpenRCT2::Zoo
         }
         return result;
     }
+
+    std::vector<ObjectEntryIndex> MapPlacementSpecies(
+        size_t count, const SpeciesLookup& lookup, const std::function<bool(ObjectEntryIndex)>& isAvailable)
+    {
+        std::vector<ObjectEntryIndex> listed;
+        for (size_t i = 0; i < count; i++)
+        {
+            const auto index = static_cast<ObjectEntryIndex>(i);
+            const auto* species = lookup(index);
+            if (species != nullptr && !species->getSpecies().aquarium.has_value() && isAvailable(index))
+                listed.push_back(index);
+        }
+        return listed;
+    }
 } // namespace OpenRCT2::Zoo

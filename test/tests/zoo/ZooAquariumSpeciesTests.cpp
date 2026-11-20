@@ -20,6 +20,7 @@
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/object/ObjectFactory.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
+#include <openrct2/zoo/enclosure/PlacementCheck.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
 using namespace OpenRCT2;
@@ -181,4 +182,33 @@ TEST_F(ZooAquariumSpecies, ClownfishIsRefusedOnTheMapWithTheAquariumMessage)
     result = query({ 5, 4 });
     EXPECT_NE(result.error, GameActions::Status::ok);
     EXPECT_EQ(std::get<StringId>(result.errorMessage), STR_ZOO_LIVES_IN_AQUARIUM);
+}
+
+TEST_F(ZooAquariumSpecies, TheMapPlacementListLeavesOutTankSpecies)
+{
+    // M24a's open risk: the animal placement window listed the four tank species, which the map then refused.
+    const auto capybara = LoadCommitted("zoo.animal.capybara", false);
+    const auto clownfish = LoadCommitted("zoo.animal.clownfish", false);
+    const auto meerkat = LoadCommitted("zoo.animal.meerkat", false);
+    ASSERT_NE(capybara, nullptr);
+    ASSERT_NE(clownfish, nullptr);
+    ASSERT_NE(meerkat, nullptr);
+    const SpeciesLookup lookup = [&](ObjectEntryIndex index) -> const AnimalObject* {
+        switch (index)
+        {
+            case 0:
+                return static_cast<const AnimalObject*>(capybara.get());
+            case 1:
+                return static_cast<const AnimalObject*>(clownfish.get());
+            case 3:
+                return static_cast<const AnimalObject*>(meerkat.get());
+            default:
+                return nullptr; // 2: an empty slot
+        }
+    };
+    const auto everythingResearched = [](ObjectEntryIndex) { return true; };
+    const auto meerkatInResearch = [](ObjectEntryIndex index) { return index != 3; };
+
+    EXPECT_EQ(MapPlacementSpecies(4, lookup, everythingResearched), (std::vector<ObjectEntryIndex>{ 0, 3 }));
+    EXPECT_EQ(MapPlacementSpecies(4, lookup, meerkatInResearch), (std::vector<ObjectEntryIndex>{ 0 }));
 }

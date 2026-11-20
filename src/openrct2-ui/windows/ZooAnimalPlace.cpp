@@ -87,15 +87,10 @@ namespace OpenRCT2::Ui::Windows
 
         void RefreshSpecies()
         {
-            _species.clear();
-            const auto count = getObjectEntryGroupCount(ObjectType::animal);
-            for (size_t i = 0; i < count; i++)
-            {
-                const auto index = static_cast<ObjectEntryIndex>(i);
-                // Species still waiting in research are hidden (D-1705).
-                if (GetSpecies(index) != nullptr && OpenRCT2::Zoo::IsSpeciesAvailable(getGameState(), index))
-                    _species.push_back(index);
-            }
+            // Species still waiting in research (D-1705) and tank species (M24, D-3423) are hidden.
+            _species = OpenRCT2::Zoo::MapPlacementSpecies(
+                getObjectEntryGroupCount(ObjectType::animal), GetSpecies,
+                [](ObjectEntryIndex index) { return OpenRCT2::Zoo::IsSpeciesAvailable(getGameState(), index); });
 
             const auto stillLoaded = std::find(_species.begin(), _species.end(), _selected) != _species.end();
             if (!stillLoaded)
@@ -381,7 +376,8 @@ namespace OpenRCT2::Ui::Windows
         for (size_t i = 0; i < count; i++)
         {
             const auto* species = GetContext()->GetObjectManager().GetLoadedObject<OpenRCT2::Zoo::AnimalObject>(i);
-            if (species == nullptr)
+            // A tank species has no walking frames to preview (M24, D-3423).
+            if (species == nullptr || species->getSpecies().aquarium.has_value())
                 continue;
             RenderTarget clipped;
             if (ClipRenderTarget(clipped, rt, topLeft + ScreenCoordsXY{ 2, 2 }, size.width - 4, size.height - 4))

@@ -13,6 +13,7 @@
 #include "../object/AnimalObject.h"
 #include "EnclosureDetector.h"
 
+#include <functional>
 #include <vector>
 
 namespace OpenRCT2::Zoo
@@ -50,4 +51,12 @@ namespace OpenRCT2::Zoo
      */
     PlacementSpecies SpeciesPlacementAt(
         const ZooState& zoo, const TileCoordsXY& tile, ObjectEntryIndex species, const SpeciesLookup& lookup);
+
+    /**
+     * The species the animal placement window lists, in index order, from the first `count` entries: loaded, available
+     * (`isAvailable`: researched, D-1705) and living on the map. Tank species are left out: they live only in an
+     * aquarium's tanks and the map refuses them (M24, D-3423).
+     */
+    [[nodiscard]] std::vector<ObjectEntryIndex> MapPlacementSpecies(
+        size_t count, const SpeciesLookup& lookup, const std::function<bool(ObjectEntryIndex)>& isAvailable);
 } // namespace OpenRCT2::Zoo
