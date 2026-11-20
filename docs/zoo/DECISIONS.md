@@ -3703,3 +3703,29 @@ host encounter > tanks > clean.
   that is not a zookeeper in `servicingTanks` is released. The staff task text is "Servicing aquarium tanks" (STR 7743).
   A test's trace shows the keeper hidden only in `servicingTanks`, only between visible samples on the service tile, for
   at least 320 ticks across two tanks, and with no step longer than a tile (`AquariumTraceInvariants.h`).
+- **D-3432 (2026-11-19): Aquarium guests through two new seams.** The plan put the visit's end in
+  `updateRideLeaveVehicle`; it is at the top of `Guest::onExitRide` instead (`ISimModule::onRideVisitEnded`, via
+  `Sim::NotifyRideVisitEnded`). There the guest has walked out of the exit and its happiness has not yet taken the
+  target, so a module's satisfaction lands the same tick, and every ride type reaches it once per visit. Upstream rides
+  are untouched: the zoo acts only on `RIDE_TYPE_AQUARIUM`, with no RNG. The guest window's words come from
+  `ISimModule::rideActionText` (via `Sim::RideActionText`), asked by `formatPeepActionTo` for an `onRide`/`inRide`
+  guest before upstream's "In <ride>". For an aquarium it is "Watching the <plural>" of the leading species (most
+  animals, lowest index on a tie) of stocked tank `WatchedTank` = ((vehicle `current_time` + seat x 97) x stocked /
+  visit ticks) mod stocked; "Watching the animals" when the species has no plural; upstream's words with nothing
+  stocked. Derived, never saved.
+- **D-3433 (2026-11-19): What a visit is worth.** `VisitOutcome(record, species)` is pure. Each stocked tank's view is
+  `ViewSatisfaction` of its animals (appeal and per-row welfare weighted by count, no dung). The visit's satisfaction
+  is `VisitSatisfaction` (mean x 125/100 + 2 per distinct species), added to the happiness target. The species seen go
+  into the guest's view history, and a pleasing visit may make the most appealing of them its favourite, with the pen
+  rule (D-1505; `kFavouriteHappiness` moved to `GuestViewHistory.h` to share it). `animalsHappy` names the best tank's
+  leader when satisfaction > 0; `animalsUnhappy` names the leader of the first tank with welfare below 96. A guest
+  whose effective ticket (`RideGetPrice`) was 0 donates min(cash, satisfaction x 10p) to `donations`, nothing in a
+  park without money; a paid ticket is upstream's (`parkRideTickets`, only with prices unlocked). Every visit adds to
+  the record's `visits` and `donations`; an aquarium with no record gets one on its first visit.
+- **D-3434 (2026-11-19): Aquarium ratings ride the existing bonus seam.** The zoo's `rideExcitementBonus` adds
+  `Excitement(tanks, species, shark stocked in a tunnel, mean welfare over every stocked animal)` minus an empty
+  aquarium's (the RTD's 1.50), so the rating equals `Excitement` exactly; with no animals the welfare is
+  `kNeutralTankWelfare` (192). Intensity 0.30 and nausea 0 come from the RTD. The ratings loop re-rates every open ride
+  in turn, so tank changes show within a pass with no explicit mark. `attractionContribution` adds
+  `AquariumRatingPoints`: 4 points per point of each stocked tank's view satisfaction (D-1506), whatever the ride's
+  status, as pens count.

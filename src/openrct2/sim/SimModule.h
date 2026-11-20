@@ -297,6 +297,20 @@ namespace OpenRCT2::Sim
         {
         }
 
+        // A guest is leaving a ride, before its happiness takes the target (M24, D-3432): a module running the ride may
+        // add to the target, record what the guest saw and take a donation. Runs in the guest's update on every peer, so
+        // it must be deterministic.
+        virtual void onRideVisitEnded(GameState_t&, const Ride&, Guest&)
+        {
+        }
+
+        // What a guest on a ride this module runs is doing, for the guest window and list (M24, D-3410): the aquarium
+        // tank it is watching. Presentation only. nullopt keeps upstream's words.
+        [[nodiscard]] virtual std::optional<ViewingText> rideActionText(const GameState_t&, const Guest&, const Ride&) const
+        {
+            return std::nullopt;
+        }
+
         // Whether the construction window offers `piece` of a ride of `rideType` (M22b, D-3205). Presentation only: the
         // Query refusal is refusesBuild. Reads synced state, so a window agrees with the server.
         [[nodiscard]] virtual bool offersTrackPiece(const GameState_t&, ride_type_t, TrackElemType) const
@@ -334,6 +348,7 @@ namespace OpenRCT2::Sim
         void postLoad(GameState_t& gameState);
         void scenarioReset(GameState_t& gameState);
         void rideRemoved(GameState_t& gameState, RideId ride);
+        void rideVisitEnded(GameState_t& gameState, const Ride& ride, Guest& guest);
         void readWriteChunks(OrcaStream& os, GameState_t& gameState);
         // Sum over modules, in registration order.
         [[nodiscard]] AttractionContribution attractionContribution(const GameState_t& gameState) const;
@@ -360,6 +375,9 @@ namespace OpenRCT2::Sim
         [[nodiscard]] int32_t rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const;
         // The first module's visit length, in registration order; nullopt when none sets one.
         [[nodiscard]] std::optional<uint16_t> rideVisitTicks(const GameState_t& gameState, const Ride& ride) const;
+        // The first module's words, in registration order; nullopt when none has any.
+        [[nodiscard]] std::optional<ViewingText> rideActionText(
+            const GameState_t& gameState, const Guest& guest, const Ride& ride) const;
         // True unless a module drops this element's supports on this tile.
         [[nodiscard]] bool trackSupportsPainted(
             const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const;

@@ -93,6 +93,8 @@ namespace OpenRCT2::Zoo
     // The excitement rating in hundredths (D-3412): (150 + 60 x tanks + 40 x species + 80 with a shark) x clamp(mean
     // welfare, 96, 230) / 192. `meanWelfare` is over the stocked animals; tanks count whether stocked or not.
     [[nodiscard]] int32_t Excitement(uint32_t tanks, uint32_t distinctSpecies, bool hasShark, uint8_t meanWelfare);
+    // The mean welfare at which Excitement adds and takes nothing: an aquarium with no animals rates at this.
+    constexpr uint8_t kNeutralTankWelfare = 192;
     constexpr int32_t kAquariumIntensity = 30; // 0.30
     constexpr int32_t kAquariumNausea = 0;
 

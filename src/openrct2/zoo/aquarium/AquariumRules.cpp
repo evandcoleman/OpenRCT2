@@ -28,7 +28,6 @@ namespace OpenRCT2::Zoo
         constexpr int32_t kExcitementShark = 80;
         constexpr int32_t kWelfareFloor = 96;
         constexpr int32_t kWelfareCeiling = 230;
-        constexpr int32_t kWelfareNeutralFactor = 192;
         constexpr uint32_t kHealthPerWaterPoint = 4;
     } // namespace
 
@@ -102,7 +101,7 @@ namespace OpenRCT2::Zoo
         const int32_t base = kExcitementBase + kExcitementPerTank * static_cast<int32_t>(tanks)
             + kExcitementPerSpecies * static_cast<int32_t>(distinctSpecies) + (hasShark ? kExcitementShark : 0);
         const int32_t welfare = std::clamp<int32_t>(meanWelfare, kWelfareFloor, kWelfareCeiling);
-        return base * welfare / kWelfareNeutralFactor;
+        return base * welfare / kNeutralTankWelfare;
     }
 
     bool OctopusEscapes(uint8_t denSecurity, bool escapeArtistStocked)

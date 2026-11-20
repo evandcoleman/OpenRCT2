@@ -11,6 +11,7 @@
 
 #include "../Context.h"
 #include "../sim/Attraction.h"
+#include "../sim/RideGate.h"
 #include "../sim/SimModule.h"
 #include "../Diagnostic.h"
 #include "../GameState.h"
@@ -1680,6 +1681,8 @@ namespace OpenRCT2
      */
     void Guest::onExitRide(Ride& ride)
     {
+        // Zoo fork (M24, D-3432): a module running the ride settles the visit before happiness takes the target.
+        Sim::NotifyRideVisitEnded(getGameState(), ride, *this);
         if (peepFlags.has(PeepFlag::rideShouldBeMarkedAsFavourite))
         {
             peepFlags.unset(PeepFlag::rideShouldBeMarkedAsFavourite);

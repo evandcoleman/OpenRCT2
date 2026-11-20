@@ -69,6 +69,10 @@ namespace OpenRCT2::Sim
     [[nodiscard]] uint16_t RideVisitTicks(const GameState_t& gameState, const Ride& ride, uint16_t fallback);
     // Tells the sim modules a ride is about to be deleted (M24, D-3417). Nothing with no context.
     void NotifyRideRemoved(GameState_t& gameState, RideId ride);
+    // Tells the sim modules a guest is leaving a ride (M24, D-3432). Nothing with no context.
+    void NotifyRideVisitEnded(GameState_t& gameState, const Ride& ride, Guest& guest);
+    // A module's words for a guest on this ride (M24, D-3410); nullopt with no context or when no module has any.
+    [[nodiscard]] std::optional<ViewingText> RideActionText(const GameState_t& gameState, const Guest& guest, const Ride& ride);
 
     // The category research files this item under (M18, D-2802): a module may remap a ride item in a park it owns
     // (the zoo files its junior coaster and boat hire under gentle). Computed when read; the saved byte never moves.

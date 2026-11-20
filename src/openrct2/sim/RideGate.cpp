@@ -107,6 +107,18 @@ namespace OpenRCT2::Sim
             context->GetSimModules().rideRemoved(gameState, ride);
     }
 
+    void NotifyRideVisitEnded(GameState_t& gameState, const Ride& ride, Guest& guest)
+    {
+        if (auto* context = GetContext(); context != nullptr)
+            context->GetSimModules().rideVisitEnded(gameState, ride, guest);
+    }
+
+    std::optional<ViewingText> RideActionText(const GameState_t& gameState, const Guest& guest, const Ride& ride)
+    {
+        auto* context = GetContext();
+        return context == nullptr ? std::nullopt : context->GetSimModules().rideActionText(gameState, guest, ride);
+    }
+
     ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item)
     {
         auto* context = GetContext();

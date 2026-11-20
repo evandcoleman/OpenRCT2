@@ -19,6 +19,7 @@
 #include "../peep/GuestViewing.h"
 #include "../ride/Ride.h"
 #include "../sim/Attraction.h"
+#include "../sim/RideGate.h"
 #include "../sim/SimModule.h"
 
 namespace OpenRCT2
@@ -60,6 +61,13 @@ namespace OpenRCT2
 
     namespace
     {
+        void AddText(const Sim::ViewingText& text, Formatter& ft, bool asGroup)
+        {
+            ft.Add<StringId>(asGroup ? text.group : text.singular);
+            if (text.subject != kStringIdNone)
+                ft.Add<StringId>(text.subject);
+        }
+
         // A viewing guest's words come from the provider of what it faces (D-2704); false when it has none.
         bool formatViewingTo(const Peep& peep, Formatter& ft, bool asGroup)
         {
@@ -76,9 +84,21 @@ namespace OpenRCT2
                 text = attractions.viewingText(getGameState(), TileCoordsXYZ{ peep.nextLoc }, static_cast<Direction>(peep.var37 & 3));
             if (!text.has_value())
                 return false;
-            ft.Add<StringId>(asGroup ? text->group : text->singular);
-            if (text->subject != kStringIdNone)
-                ft.Add<StringId>(text->subject);
+            AddText(*text, ft, asGroup);
+            return true;
+        }
+
+        // A module words what a guest does on a ride it runs (M24, D-3410): the aquarium tank it is watching.
+        bool formatRideActionTo(const Peep& peep, RideId rideId, Formatter& ft, bool asGroup)
+        {
+            const auto* guest = peep.as<Guest>();
+            const auto* ride = rideId.IsNull() ? nullptr : GetRide(rideId);
+            if (guest == nullptr || ride == nullptr)
+                return false;
+            const auto text = Sim::RideActionText(getGameState(), *guest, *ride);
+            if (!text.has_value())
+                return false;
+            AddText(*text, ft, asGroup);
             return true;
         }
     } // namespace
@@ -101,6 +121,10 @@ namespace OpenRCT2
 
         auto description = peep.getActionDescription();
         if (description.type == PeepActionDescriptionType::watchingAttraction && formatViewingTo(peep, ft, asGroup))
+            return;
+        const bool isOnRide = description.type == PeepActionDescriptionType::onRide
+            || description.type == PeepActionDescriptionType::inRide;
+        if (isOnRide && formatRideActionTo(peep, description.rideId, ft, asGroup))
             return;
         auto stringIds = kPeepActionToStringMapping[EnumValue(description.type)];
         ft.Add<StringId>(asGroup ? stringIds.group : stringIds.singular);

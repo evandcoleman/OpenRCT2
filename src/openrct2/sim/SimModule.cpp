@@ -210,6 +210,23 @@ namespace OpenRCT2::Sim
             module->onRideRemoved(gameState, ride);
     }
 
+    void SimModuleRegistry::rideVisitEnded(GameState_t& gameState, const Ride& ride, Guest& guest)
+    {
+        for (auto& module : _modules)
+            module->onRideVisitEnded(gameState, ride, guest);
+    }
+
+    std::optional<ViewingText> SimModuleRegistry::rideActionText(
+        const GameState_t& gameState, const Guest& guest, const Ride& ride) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (auto text = module->rideActionText(gameState, guest, ride))
+                return text;
+        }
+        return std::nullopt;
+    }
+
     void SimModuleRegistry::readWriteChunks(OrcaStream& os, GameState_t& gameState)
     {
         for (auto& module : _modules)

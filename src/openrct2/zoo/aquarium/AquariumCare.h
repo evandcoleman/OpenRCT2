@@ -47,6 +47,8 @@ namespace OpenRCT2::Zoo
     // The welfare of a tank's stock (D-3407): the mean, over its stocked species, of ComputeWelfare(TankNeeds). nullopt
     // for a tank with nothing in it.
     [[nodiscard]] std::optional<uint8_t> TankWelfare(const AquariumTank& tank, const TankSpeciesLookup& lookup);
+    // The welfare of one stock row of a tank: ComputeWelfare(TankNeeds) for its species and count (D-3407).
+    [[nodiscard]] uint8_t RowWelfare(const AquariumTank& tank, const TankStockRow& row, const TankSpeciesLookup& lookup);
 
     // A keeper services a tank whose water is below kServiceWaterBelow, food below kServiceFoodBelow or den security
     // below kServiceDenBelow (D-3409).

@@ -788,6 +788,7 @@
     <ClInclude Include="zoo\encounter\EncounterQueue.h" />
     <ClInclude Include="zoo\aquarium\AquariumRules.h" />
     <ClInclude Include="zoo\aquarium\AquariumCare.h" />
+    <ClInclude Include="zoo\aquarium\AquariumGuests.h" />
     <ClInclude Include="zoo\aquarium\AquariumLoad.h" />
     <ClInclude Include="zoo\aquarium\AquariumRide.h" />
     <ClInclude Include="zoo\aquarium\AquariumState.h" />
@@ -1486,6 +1487,7 @@
     <ClCompile Include="zoo\encounter\EncounterResearch.cpp" />
     <ClCompile Include="zoo\aquarium\AquariumRules.cpp" />
     <ClCompile Include="zoo\aquarium\AquariumCare.cpp" />
+    <ClCompile Include="zoo\aquarium\AquariumGuests.cpp" />
     <ClCompile Include="zoo\aquarium\AquariumLoad.cpp" />
     <ClCompile Include="zoo\aquarium\AquariumRide.cpp" />
     <ClCompile Include="zoo\aquarium\AquariumState.cpp" />

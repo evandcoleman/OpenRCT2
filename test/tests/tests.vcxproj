@@ -157,6 +157,7 @@
     <ClCompile Include="zoo\ZooAquariumActionsTests.cpp" />
     <ClCompile Include="zoo\ZooAquariumSaveTests.cpp" />
     <ClCompile Include="zoo\ZooAquariumCareTests.cpp" />
+    <ClCompile Include="zoo\ZooAquariumGuestsTests.cpp" />
     <ClCompile Include="zoo\ZooAquariumKeeperTests.cpp" />
     <ClCompile Include="zoo\ZooEncounterGuestTests.cpp" />
     <ClCompile Include="zoo\ZooEncounterFlowTests.cpp" />

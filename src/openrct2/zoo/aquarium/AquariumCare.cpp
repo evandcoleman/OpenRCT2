@@ -105,16 +105,18 @@ namespace OpenRCT2::Zoo
     {
         if (tank.stock.empty())
             return std::nullopt;
-        const TankCondition condition{ tank.water, tank.food };
         uint32_t total = 0;
         for (const auto& row : tank.stock)
-        {
-            const auto* traits = lookup ? lookup(row.species) : nullptr;
-            const bool fits = traits != nullptr && Fits(tank.kind, *traits);
-            const uint8_t groupMin = traits == nullptr ? 1 : traits->groupMin;
-            total += ComputeWelfare(TankNeeds(condition, fits, row.count, groupMin)).welfare;
-        }
+            total += RowWelfare(tank, row, lookup);
         return static_cast<uint8_t>(total / tank.stock.size());
+    }
+
+    uint8_t RowWelfare(const AquariumTank& tank, const TankStockRow& row, const TankSpeciesLookup& lookup)
+    {
+        const auto* traits = lookup ? lookup(row.species) : nullptr;
+        const bool fits = traits != nullptr && Fits(tank.kind, *traits);
+        const uint8_t groupMin = traits == nullptr ? 1 : traits->groupMin;
+        return ComputeWelfare(TankNeeds(TankCondition{ tank.water, tank.food }, fits, row.count, groupMin)).welfare;
     }
 
     bool NeedsService(const AquariumTank& tank)

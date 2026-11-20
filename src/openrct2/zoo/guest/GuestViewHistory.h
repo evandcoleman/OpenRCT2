@@ -32,6 +32,9 @@ namespace OpenRCT2::Zoo
     constexpr size_t kMaxGuestRecords = 65535;
 
     // What one guest has viewed this visit, and its favourite species (cf. favouriteRide).
+    // GuestUpdateFavouriteRide's happiness bar for adopting a favourite species (D-1505).
+    constexpr uint8_t kFavouriteHappiness = 160;
+
     struct GuestViewRecord
     {
         // Peep::peepId of the guest the record belongs to: entity ids are reused once a guest leaves.

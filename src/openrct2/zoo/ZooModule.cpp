@@ -33,6 +33,7 @@
 #include "actions/AquariumTankAddAction.h"
 #include "actions/AquariumTankRemoveAction.h"
 #include "aquarium/AquariumCare.h"
+#include "aquarium/AquariumGuests.h"
 #include "actions/EnclosureSetBreedingAction.h"
 #include "care/AnimalCare.h"
 #include "encounter/EncounterGuestQueue.h"
@@ -358,7 +359,9 @@ namespace OpenRCT2::Zoo
 
     Sim::AttractionContribution ZooModule::attractionContribution(const GameState_t& gameState) const
     {
-        return _attractions.contribution(gameState);
+        auto contribution = _attractions.contribution(gameState);
+        contribution.ratingPoints += AquariumRatingPoints(gameState, _speciesLookup);
+        return contribution;
     }
 
     bool ZooModule::hidesRides(const GameState_t& gameState) const
@@ -406,9 +409,23 @@ namespace OpenRCT2::Zoo
     int32_t ZooModule::rideExcitementBonus(const GameState_t& gameState, const Ride& ride) const
     {
         const auto* zoo = gameState.modules.find<ZooState>();
-        if (zoo == nullptr || zoo->enclosures.all().empty())
+        if (zoo == nullptr)
             return 0;
-        return RideViewExcitementBonus(PensSeenByRide(ride.id, zoo->enclosures, _speciesLookup));
+        const auto tanks = AquariumExcitementBonus(gameState, ride, _speciesLookup);
+        if (zoo->enclosures.all().empty())
+            return tanks;
+        return tanks + RideViewExcitementBonus(PensSeenByRide(ride.id, zoo->enclosures, _speciesLookup));
+    }
+
+    void ZooModule::onRideVisitEnded(GameState_t& gameState, const Ride& ride, Guest& guest)
+    {
+        EndAquariumVisit(gameState, ride, guest, _speciesLookup);
+    }
+
+    std::optional<Sim::ViewingText> ZooModule::rideActionText(
+        const GameState_t& gameState, const Guest& guest, const Ride& ride) const
+    {
+        return AquariumActionText(gameState, guest, ride, _speciesLookup);
     }
 
     StringId ZooModule::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const

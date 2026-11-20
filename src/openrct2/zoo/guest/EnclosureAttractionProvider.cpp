@@ -165,9 +165,6 @@ namespace OpenRCT2::Zoo
                 && std::all_of(species.begin(), species.end(), [record](ObjectEntryIndex s) { return record->hasSeen(s); });
         }
 
-        // GuestUpdateFavouriteRide's happiness bar for adopting a favourite.
-        constexpr uint8_t kFavouriteHappiness = 160;
-
         // Goals that end with the pen out of reach (D-1512). Offering it again could hold the guest in the park
         // for good, since a guest with a goal does not leave. A superseded goal says nothing about the pen.
         bool IsGivingUp(Sim::GoalEnd reason)

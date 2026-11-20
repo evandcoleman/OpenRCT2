@@ -99,6 +99,9 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] std::optional<uint16_t> rideVisitTicks(const GameState_t& gameState, const Ride& ride) const override;
         // Drops a demolished aquarium's tanks (M24, D-3417).
         void onRideRemoved(GameState_t& gameState, RideId ride) override;
+        void onRideVisitEnded(GameState_t& gameState, const Ride& ride, Guest& guest) override;
+        [[nodiscard]] std::optional<Sim::ViewingText> rideActionText(
+            const GameState_t& gameState, const Guest& guest, const Ride& ride) const override;
         // Ride building and trough placement inside a pen (M19, D-2901).
         [[nodiscard]] bool offersTrackPiece(
             const GameState_t& gameState, ride_type_t rideType, TrackElemType piece) const override;
