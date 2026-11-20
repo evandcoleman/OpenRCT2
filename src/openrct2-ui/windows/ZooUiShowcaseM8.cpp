@@ -43,6 +43,7 @@
 #include <openrct2/localisation/Language.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/RideObject.h>
+#include <openrct2/opendata/OpenDataRuntime.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideData.h>
 #include <openrct2/ride/RideManager.hpp>
@@ -415,8 +416,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 }
                 if (zooPark)
                 {
+                    // With RCT2 data the zoo's family set (merry-go-round, observation tower, the starter mgr1) is
+                    // buildable, so its tab shows, labelled Gentle rides (D-3346). No other ride tab may show.
+                    const bool gentleAllowed = !OpenData::IsNoRCT2Mode();
                     for (const auto tip : kRideTabTips)
                     {
+                        if (gentleAllowed && tip == STR_GENTLE_RIDES_TIP)
+                            continue;
                         if (FindVisibleByTooltip(*w, tip).has_value())
                             violation(step, "ride tab shown: " + Text(tip));
                     }
