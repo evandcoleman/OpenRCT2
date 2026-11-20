@@ -800,6 +800,7 @@
     <ClInclude Include="zoo\guest\PassengerViewing.h" />
     <ClInclude Include="zoo\guest\ViewCooldowns.h" />
     <ClInclude Include="zoo\harness\DemoPark.h" />
+    <ClInclude Include="zoo\harness\EncounterTrace.h" />
     <ClInclude Include="zoo\harness\MonorailTrainTrace.h" />
     <ClInclude Include="zoo\harness\RideThroughExhibit.h" />
     <ClInclude Include="zoo\harness\Scenarios.h" />

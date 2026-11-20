@@ -46,6 +46,7 @@
 #include <openrct2/zoo/encounter/EncounterQueue.h>
 #include <openrct2/zoo/encounter/EncounterSession.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/harness/EncounterTrace.h>
 #include <openrct2/zoo/harness/Scenarios.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <optional>
@@ -71,9 +72,9 @@ namespace OpenRCT2::ZooTest
     constexpr uint32_t kEncounterQueueSettleTicks = 80;
     // From the keeper hosting to the first session starting: the zebra's walk to the spot and a few ticks of slack.
     constexpr uint32_t kEncounterArriveTicks = 2000;
-    constexpr int32_t kMaxGuestStepPerTick = 4;
-    constexpr int32_t kMaxAnimalStepPerTick = 4;
-    constexpr int32_t kMaxKeeperStepPerTick = 4;
+    constexpr int32_t kMaxGuestStepPerTick = Zoo::kEncounterMaxGuestStep;
+    constexpr int32_t kMaxAnimalStepPerTick = Zoo::kEncounterMaxAnimalStep;
+    constexpr int32_t kMaxKeeperStepPerTick = Zoo::kEncounterMaxKeeperStep;
 
     struct PenSpec
     {
