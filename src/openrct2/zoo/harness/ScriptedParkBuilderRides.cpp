@@ -260,6 +260,19 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::currentRide(RideId rideId)
+    {
+        if (!canContinue())
+            return *this;
+        if (GetRide(rideId) == nullptr)
+        {
+            fail("currentRide(): no ride " + std::to_string(rideId.ToUnderlying()));
+            return *this;
+        }
+        _rides.push_back(rideId);
+        return *this;
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::boardRiders(const TileCoordsXY& from, uint32_t count)
     {
         if (!canContinue())

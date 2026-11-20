@@ -3729,3 +3729,14 @@ host encounter > tanks > clean.
   in turn, so tank changes show within a pass with no explicit mark. `attractionContribution` adds
   `AquariumRatingPoints`: 4 points per point of each stocked tank's view satisfaction (D-1506), whatever the ride's
   status, as pens count.
+- **D-3435 (2026-11-19): The aquarium keeps upstream's departure, and the acceptance fixture.** The plan asked for "any
+  load, max wait 256 ticks" to keep a visit under the boredom limit. That is not needed: `guestTimeOnRide` resets when
+  the vehicle departs, and the longest visit (1536 ticks, six tanks, four species) leaves a rider at 2 against the
+  limit of 15 (`ZooAquariumFlow.TheLongestVisitDoesNotBoreTheRider`). So the ride keeps `RideCreateAction`'s defaults
+  (wait for the 10-second minimum). `ZooAquariumFlow` follows one scripted rider per stage, added to the built ride by a
+  new `ScriptedParkBuilder::currentRide` step. Its trace rules (`GuestHiddenSpanFaults`): no visible step over a
+  tile a tick; hidden only while entering, on or leaving this ride; vanishing from a building tile and back in view on
+  the exit tile, after at least the visit's ticks. Each added tank (reef, jellyfish, octopus den, shark tunnel, serviced
+  between stages) raises the excitement and the rider's donation (24, 26, 33, 36 tenths). Twenty unserviced days lower
+  welfare, excitement and rating points. A save mid-visit, reloaded, ends on the same tick with the same donation and
+  record as the unsaved run.

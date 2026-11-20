@@ -198,6 +198,9 @@ namespace OpenRCT2::Zoo
         // `count` guests on the path tile `from`, each heading for the current ride through the guests' own pathfinding
         // and boarding code, with cash and no intensity or nausea limit (no ambient spawns).
         ScriptedParkBuilder& boardRiders(const TileCoordsXY& from, uint32_t count);
+        // M24: makes a ride already in the park the current one, so an attached builder can send riders to it. It is
+        // listed in the result's rides.
+        ScriptedParkBuilder& currentRide(RideId rideId);
 
         // Loads one object into a free slot (any mode). Loading a species makes the park a zoo park (D-1801).
         ScriptedParkBuilder& loadObject(std::string_view objectId);

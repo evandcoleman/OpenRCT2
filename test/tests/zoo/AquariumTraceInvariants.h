@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
+#include <openrct2/Identifiers.h>
 #include <openrct2/entity/Peep.h>
 #include <openrct2/world/Location.hpp>
 #include <string>
@@ -28,6 +29,7 @@ namespace OpenRCT2::ZooTest
         uint32_t tick{};
         CoordsXYZ position;
         PeepState state{};
+        RideId ride{ RideId::GetNull() }; // the peep's current ride
 
         [[nodiscard]] bool visible() const
         {
@@ -39,7 +41,7 @@ namespace OpenRCT2::ZooTest
 
     inline PeepSample SamplePeep(uint32_t tick, const Peep& peep)
     {
-        return { tick, peep.getLocation(), peep.state };
+        return { tick, peep.getLocation(), peep.state, peep.currentRide };
     }
 
     // Visible steps longer than one tile in a tick.
@@ -93,6 +95,48 @@ namespace OpenRCT2::ZooTest
                 break;
             if (!atDoor(trace[i]))
                 found.push_back("reappeared off the door at tick " + std::to_string(trace[i].tick));
+            if (trace[i].tick - trace[start].tick < minHiddenTicks)
+                found.push_back("flickered at tick " + std::to_string(trace[start].tick));
+        }
+        return found;
+    }
+
+    // A guest's hidden spans at a walk-in ride (D-3006, D-3403): hidden only while entering, on or leaving `ride`, for at
+    // least `minHiddenTicks`, vanishing from one of `entries` and back in view on one of `exits`. A span still open at
+    // the end of the trace is only checked at its start.
+    inline std::vector<std::string> GuestHiddenSpanFaults(
+        const PeepTrace& trace, RideId ride, const std::vector<TileCoordsXY>& entries, const std::vector<TileCoordsXY>& exits,
+        uint32_t minHiddenTicks)
+    {
+        std::vector<std::string> found;
+        const auto on = [](const PeepSample& s, const std::vector<TileCoordsXY>& tiles) {
+            const TileCoordsXY tile{ CoordsXY{ s.position.x, s.position.y } };
+            return std::find(tiles.begin(), tiles.end(), tile) != tiles.end();
+        };
+        const auto riding = [ride](const PeepSample& s) {
+            return s.ride == ride
+                && (s.state == PeepState::enteringRide || s.state == PeepState::onRide || s.state == PeepState::leavingRide);
+        };
+        size_t i = 0;
+        while (i < trace.size())
+        {
+            if (trace[i].visible())
+            {
+                i++;
+                continue;
+            }
+            const size_t start = i;
+            for (; i < trace.size() && !trace[i].visible(); i++)
+            {
+                if (!riding(trace[i]))
+                    found.push_back("hidden off the ride at tick " + std::to_string(trace[i].tick));
+            }
+            if (start > 0 && !on(trace[start - 1], entries))
+                found.push_back("vanished off the building at tick " + std::to_string(trace[start].tick));
+            if (i == trace.size())
+                break;
+            if (!on(trace[i], exits))
+                found.push_back("reappeared off the exit at tick " + std::to_string(trace[i].tick));
             if (trace[i].tick - trace[start].tick < minHiddenTicks)
                 found.push_back("flickered at tick " + std::to_string(trace[start].tick));
         }
