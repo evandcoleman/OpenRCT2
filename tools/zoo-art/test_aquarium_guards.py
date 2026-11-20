@@ -103,6 +103,9 @@ class Shape(unittest.TestCase):
     def test_no_face_lies_on_a_tile_seam(self):
         self.assertEqual(ap.faces_on_seams(), [])
 
+    def test_every_coordinate_is_a_whole_unit(self):
+        self.assertEqual(ap.off_grid(), [])
+
 
 class GuardsFailOnWhatTheyStop(unittest.TestCase):
     """Synthetic art: each guard rejects what it exists to stop."""
@@ -119,6 +122,10 @@ class GuardsFailOnWhatTheyStop(unittest.TestCase):
     def test_a_face_on_a_seam_is_caught(self):
         part = ap.box("bad", (-16.0, 0.0), (0.0, 4.0), (0.0, 4.0), "tile")
         self.assertEqual(ap.faces_on_seams([part]), ["bad"])
+
+    def test_a_half_unit_edge_is_caught(self):
+        part = ap.box("sliver", (-18.0, -14.5), (45.0, 48.0), (8.0, 38.0), "tile")
+        self.assertEqual(ap.off_grid([part]), ["sliver"])
 
     def test_a_part_off_the_footprint_is_caught(self):
         part = ap.box("awning", (40.0, 52.0), (0.0, 4.0), (20.0, 24.0), "white")

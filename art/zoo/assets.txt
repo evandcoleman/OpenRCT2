@@ -36,4 +36,5 @@ perch_branch
 carousel
 monorail
 encounter_kiosk
+aquarium
 aquarium_icons

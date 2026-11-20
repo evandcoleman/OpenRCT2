@@ -136,6 +136,8 @@ class RampAllowlistTests(unittest.TestCase):
             for n, entry in enumerate(ag.object_json(object_id)["images"]):
                 if n == dung:
                     continue  # the dung pile is drawn by make_dung.py, not rendered
+                if entry["path"].startswith("images/icon_"):
+                    continue  # a window icon merged in from the aquarium_icons asset, with its own ramps (D-3443)
                 for index in ag.load_sprite(object_id, entry["path"]).pixels.values():
                     ramp = ag.ramp_of(index)
                     if ramp not in ramps and not str(ramp).endswith("Remap"):
