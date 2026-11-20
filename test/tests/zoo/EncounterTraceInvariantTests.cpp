@@ -170,7 +170,7 @@ protected:
 
     bool hasServed(const Scene& scene)
     {
-        return zoo().encounters.servedGuests.size() >= scene.guests.size();
+        return zoo().encounters.totals.sold >= scene.guests.size(); // sessions completed, not merely paid
     }
 };
 

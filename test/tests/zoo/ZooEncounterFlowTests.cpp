@@ -80,7 +80,7 @@ TEST_F(ZooEncounterFlow, GuestsQueuePayAndSmile)
     StepWatch keeperWatch("keeper", kMaxKeeperStepPerTick);
     std::vector<StepWatch> guestWatches(scene.guests.size(), StepWatch("guest", kMaxGuestStepPerTick));
     std::vector<EntityId> sessionOrder;
-    for (uint32_t t = 0; t < 4 * kSessionLimitTicks && zoo().encounters.servedGuests.size() < scene.guests.size(); t++)
+    for (uint32_t t = 0; t < 4 * kSessionLimitTicks && zoo().encounters.totals.sold < scene.guests.size(); t++)
     {
         tick(1);
         keeperWatch.observe(&keeper(scene.keeper), t);
@@ -90,7 +90,8 @@ TEST_F(ZooEncounterFlow, GuestsQueuePayAndSmile)
             sessionOrder.push_back(record(0)->queue.front());
     }
 
-    ASSERT_EQ(zoo().encounters.servedGuests.size(), scene.guests.size()) << "not every guest had its encounter";
+    ASSERT_EQ(zoo().encounters.totals.sold, scene.guests.size()) << "not every guest had its encounter";
+    ASSERT_EQ(zoo().encounters.servedGuests.size(), scene.guests.size());
     EXPECT_EQ(zoo().encounters.totals.sold, 4u);
     EXPECT_EQ(sessionOrder.size(), 4u) << "one session each";
     EXPECT_EQ(encountersRow() - rowBefore, 4 * kZebraPrice) << "the finance row books exactly four prices";
@@ -182,7 +183,7 @@ TEST_F(ZooEncounterFlow, AGuestWhoCannotBeServedInTimeIsReleasedUnpaidAfter1024T
 TEST_F(ZooEncounterFlow, ServedGuestsWhoHaveLeftArePrunedAtDayStart)
 {
     const auto scene = buildScene(1);
-    ASSERT_LT(until([&] { return !zoo().encounters.servedGuests.empty(); }, kSessionLimitTicks), kSessionLimitTicks);
+    ASSERT_LT(until([&] { return zoo().encounters.totals.sold > 0; }, kSessionLimitTicks), kSessionLimitTicks);
     ASSERT_TRUE(IsServed(zoo(), scene.guests[0]));
     guest(scene.guests[0]).remove();
     tickDays(1);
@@ -446,12 +447,47 @@ TEST_F(ZooEncounterTeardown, TheServingAnimalEscapingReleasesEveryoneInPlace)
     expectReleasedInPlace(watches, running);
 }
 
+// The guest paid when the session started, so a lost session still counts as its encounter this visit: the line
+// refuses it, and no second payment is possible however the session ended (review P1).
+TEST_F(ZooEncounterTeardown, APaidGuestWhoseSessionWasAbortedCannotQueueAgain)
+{
+    Watches watches;
+    const auto running = runToTheMiddleOfASession(watches);
+    const auto id = running.scene.guests[0];
+
+    for (auto* animal : EntityList<Animal>())
+        animal->condition = AnimalCondition::ill; // the pen closes: the session cannot go on
+    expectReleasedInPlace(watches, running);
+    EXPECT_TRUE(std::binary_search(zoo().encounters.servedGuests.begin(), zoo().encounters.servedGuests.end(), id))
+        << "it paid, so it is served";
+
+    for (auto* animal : EntityList<Animal>())
+        animal->condition = AnimalCondition::none; // the pen reopens
+    ASSERT_TRUE(HasOpenKiosk(zoo(), pens[0].id));
+    const auto& kiosk = *pens[0].kiosk;
+    const auto standAtTheKiosk = [&](Guest& g) {
+        g.nextLoc = kiosk.pathTile.toCoordsXYZ();
+        g.var37 = static_cast<uint8_t>(kEncounterTowardPen);
+        g.cashInPocket = kEncounterRichCash;
+        g.happiness = kEncounterHappy;
+    };
+    auto& paid = guest(id);
+    standAtTheKiosk(paid);
+    EXPECT_FALSE(TryQueueGuest(gameState(), paid)) << "a paid guest must not join the line again";
+    EXPECT_FALSE(IsQueued(zoo().encounters, id));
+
+    // Control: the same spot and the same pocket let a guest who has not paid join, so the refusal above is the mark.
+    auto& fresh = guest(placeWatcher(0, 0));
+    standAtTheKiosk(fresh);
+    EXPECT_TRUE(TryQueueGuest(gameState(), fresh));
+}
+
 TEST_F(ZooEncounterFlow, NoMoneyParkIsFree)
 {
     const auto scene = buildScene(2, /*noMoney*/ true);
     const auto rowBefore = encountersRow();
     ASSERT_LT(
-        until([&] { return zoo().encounters.servedGuests.size() == scene.guests.size(); }, 3 * kSessionLimitTicks),
+        until([&] { return zoo().encounters.totals.sold == scene.guests.size(); }, 3 * kSessionLimitTicks),
         3 * kSessionLimitTicks);
     EXPECT_EQ(encountersRow(), rowBefore) << "nothing booked";
     for (const auto id : scene.guests)

@@ -189,6 +189,8 @@ namespace OpenRCT2::Zoo
                 guest->spendMoney(price, ExpenditureType::animalEncounters);
             animal->startEncounter(open.at.kiosk->facing, open.offer.kind == EncounterKind::feed);
             auto& zoo = GetZooState(gameState);
+            // Paid means served: a session lost after this point never lets the guest buy a second one this visit.
+            zoo.encounters = WithGuestServed(std::move(zoo.encounters), guest->id);
             zoo.encounters = WithPhase(std::move(zoo.encounters), record.key, EncounterPhase::inSession, record.animal);
         }
 
@@ -204,7 +206,6 @@ namespace OpenRCT2::Zoo
             animal->encountersToday = AddClamp<uint8_t>(animal->encountersToday, 1);
             animal->endEncounter();
 
-            zoo.encounters = WithGuestServed(std::move(zoo.encounters), guestId);
             zoo.encounters = WithSale(std::move(zoo.encounters));
             zoo.encounters = WithPhase(std::move(zoo.encounters), key, EncounterPhase::idle, EntityId::GetNull());
             CountHostedSession(gameState, key);
