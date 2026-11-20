@@ -339,3 +339,54 @@ def flatride_packaged_images(manifest):
             raise ValueError(f"{manifest['asset']}: no {anim} render for frame {frame}")
         out.append(img)
     return out
+
+
+# ---- the aquarium house: a building drawn one tile column at a time (M24c, D-3420) ------------------------------
+
+BUILDING_VIEWS = 4
+BUILDING_TILES = 9
+BUILDING_PREVIEW_SLOTS = 3
+# Each tile of the 3 x 3 piece by its screen position index (TrackPaint.h kTrackMap3x3 maps a sequence to it): the
+# tile's corner as a view-space offset (units) from the centre tile's corner, as the flatTrack3x3 sequences lie in
+# direction 0 (TED.FlatRide.h). 1 is the top of the screen, 3 the right, 6 the left, 7 the bottom.
+BUILDING_TILE_OFFSETS = ((0, 0), (-32, -32), (-32, 0), (-32, 32), (0, -32), (0, 32), (32, -32), (32, 32), (32, 0))
+
+
+def building_slots():
+    """The packaged table as (anim, view, tile) per slot: 3 previews, then each view's nine tile slices."""
+    return ([("preview", 0, 0)] * BUILDING_PREVIEW_SLOTS
+            + [("slice", v, p) for v in range(BUILDING_VIEWS) for p in range(BUILDING_TILES)])
+
+
+def building_slot(view, tile):
+    """The packaged index of a view's tile slice (the paint code's image offset from the first preview)."""
+    return BUILDING_PREVIEW_SLOTS + view * BUILDING_TILES + tile
+
+
+def building_packaged_images(manifest):
+    """The manifest images in packaged slot order (the one preview render fills every preview slot)."""
+    by_slot = {(img["dir"], img["tile"]): img for img in manifest["images"] if img["anim"] == "slice"}
+    previews = [img for img in manifest["images"] if img["anim"] == "preview"]
+    if len(previews) != 1:
+        raise ValueError(f"{manifest['asset']}: a building has exactly one preview render, found {len(previews)}")
+    out = []
+    for anim, view, tile in building_slots():
+        img = previews[0] if anim == "preview" else by_slot.get((view, tile))
+        if img is None:
+            raise ValueError(f"{manifest['asset']}: no slice for view {view}, tile {tile}")
+        out.append(img)
+    return out
+
+
+def building_tile_column(tile):
+    """(x0, x1, bottom) of a tile's diamond in screen px relative to the centre tile's top corner: its left and right
+    vertices' x and its bottom vertex's y."""
+    ox, oy = BUILDING_TILE_OFFSETS[tile]
+    sx, sy = project(ox, oy)
+    return sx - TILE_UNITS, sx + TILE_UNITS, sy + TILE_UNITS
+
+
+def building_draw_order():
+    """Tile indices back to front, as the engine's painter sorts tile columns of equal height: by x + y in view space,
+    then y."""
+    return sorted(range(BUILDING_TILES), key=lambda p: (sum(BUILDING_TILE_OFFSETS[p]), BUILDING_TILE_OFFSETS[p][1]))
