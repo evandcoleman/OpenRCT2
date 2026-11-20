@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" role="img" aria-labelledby="title desc"><title id="title">Aquarium icons - Zoo M24b concept</title><desc id="desc">Original flat-colour study of the aquarium Tanks window icons: four tank kinds and four tank species, drawn from the parts list the Blender models are built from.</desc>
+<rect width="900" height="560" fill="#F5EFDF"/>
+<g font-family="sans-serif"><text x="20" y="34" font-size="22" fill="#393C29">Aquarium icons - Zoo M24b concept</text>
+<text x="20" y="56" font-size="12" fill="#625C46">Top: tanks (game view, far walls water, near sides open). Bottom: species, side on. Each group keeps its identity ramps at least 18 degrees apart</text>
+<text x="20" y="72" font-size="12" fill="#625C46">and its silhouettes distinct; a 1 px dark outline keeps every icon readable on the ride window's page colour (D-3419).</text></g>
+<rect x="20" y="90" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<rect x="83.0" y="162.5" width="4.0" height="67.5" fill="#6F7C7C"/>
+<rect x="163.0" y="162.5" width="4.0" height="67.5" fill="#6F7C7C"/>
+<rect x="83.0" y="160.5" width="84.0" height="4.0" fill="#6F7C7C"/>
+<rect x="85.0" y="162.5" width="80.0" height="60.0" fill="#59CECB"/>
+<ellipse cx="120.0" cy="207.0" rx="9.0" ry="21.0" fill="#F695CB"/>
+<ellipse cx="135.0" cy="216.0" rx="11.0" ry="13.0" fill="#FFBC61"/>
+<ellipse cx="105.0" cy="212.0" rx="13.0" ry="18.0" fill="#F695CB"/>
+<rect x="82.5" y="230.0" width="85.0" height="10.0" fill="#A28659"/>
+<rect x="85.0" y="222.5" width="80.0" height="7.5" fill="#F3E7C5"/>
+<rect x="85.0" y="162.5" width="4.0" height="60.0" fill="#59CECB"/>
+<rect x="83.0" y="160.5" width="4.0" height="4.0" fill="#6F7C7C"/>
+<rect x="163.0" y="160.5" width="4.0" height="4.0" fill="#6F7C7C"/>
+<ellipse cx="140.0" cy="190.0" rx="10.0" ry="6.5" fill="#FFAD45"/>
+<ellipse cx="97.5" cy="217.0" rx="10.0" ry="11.0" fill="#FFBC61"/>
+<rect x="83.0" y="162.5" width="4.0" height="67.5" fill="#6F7C7C"/>
+<rect x="163.0" y="162.5" width="4.0" height="67.5" fill="#6F7C7C"/>
+<rect x="83.0" y="160.5" width="84.0" height="4.0" fill="#6F7C7C"/>
+<rect x="28" y="260" width="22" height="22" fill="#2B938F"/>
+<text x="56" y="270" font-size="12" fill="#393C29">tank_reef</text>
+<text x="56" y="283" font-size="10" fill="#625C46">identity ramp 15, 24x24 px</text>
+<rect x="230" y="90" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<rect x="300.0" y="220.0" width="70.0" height="10.0" rx="10.5" fill="#A28659"/>
+<rect x="305.0" y="140.0" width="60.0" height="80.0" rx="9.0" fill="#9945BC"/>
+<rect x="302.0" y="135.0" width="66.0" height="6.0" rx="9.9" fill="#6F7C7C"/>
+<ellipse cx="360.4" cy="175.0" rx="9.5" ry="7.5" fill="#EFE7FD"/>
+<ellipse cx="354.1" cy="202.5" rx="9.5" ry="7.5" fill="#EFE7FD"/>
+<ellipse cx="344.2" cy="157.5" rx="9.5" ry="7.5" fill="#EFE7FD"/>
+<rect x="238" y="260" width="22" height="22" fill="#8753BB"/>
+<text x="266" y="270" font-size="12" fill="#393C29">tank_jellyfish</text>
+<text x="266" y="283" font-size="10" fill="#625C46">identity ramp 12, 24x24 px</text>
+<rect x="440" y="90" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<polygon points="583.0,225.0 582.3,217.6 580.1,210.5 576.6,203.9 571.9,198.1 566.1,193.4 559.5,189.9 552.4,187.7 545.0,187.0 537.6,187.7 530.5,189.9 523.9,193.4 518.1,198.1 513.4,203.9 509.9,210.5 507.7,217.6 507.0,225.0 515.0,225.0 515.6,219.1 517.3,213.5 520.1,208.3 523.8,203.8 528.3,200.1 533.5,197.3 539.1,195.6 545.0,195.0 550.9,195.6 556.5,197.3 561.7,200.1 566.2,203.8 569.9,208.3 572.7,213.5 574.4,219.1 575.0,225.0" fill="#7CB8F6"/>
+<polygon points="584.5,225.0 583.7,217.3 581.5,209.9 577.8,203.1 572.9,197.1 566.9,192.2 560.1,188.5 552.7,186.3 545.0,185.5 537.3,186.3 529.9,188.5 523.1,192.2 517.1,197.1 512.2,203.1 508.5,209.9 506.3,217.3 505.5,225.0 516.0,225.0 516.6,219.3 518.2,213.9 520.9,208.9 524.5,204.5 528.9,200.9 533.9,198.2 539.3,196.6 545.0,196.0 550.7,196.6 556.1,198.2 561.1,200.9 565.5,204.5 569.1,208.9 571.8,213.9 573.4,219.3 574.0,225.0" fill="#6F7C7C"/>
+<rect x="500.0" y="225.0" width="90.0" height="5.0" fill="#C4C8C8"/>
+<ellipse cx="550.0" cy="190.0" rx="23.0" ry="5.5" fill="#B1B5DA"/>
+<polygon points="542.5,187.0 547.5,177.0 555.0,187.0" fill="#B1B5DA"/>
+<rect x="448" y="260" width="22" height="22" fill="#4387E3"/>
+<text x="476" y="270" font-size="12" fill="#393C29">tank_shark_tunnel</text>
+<text x="476" y="283" font-size="10" fill="#625C46">identity ramp 10, 24x24 px</text>
+<rect x="650" y="90" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<rect x="713.0" y="187.5" width="4.0" height="42.5" fill="#6F7C7C"/>
+<rect x="793.0" y="187.5" width="4.0" height="42.5" fill="#6F7C7C"/>
+<rect x="713.0" y="185.5" width="84.0" height="4.0" fill="#6F7C7C"/>
+<rect x="715.0" y="187.5" width="80.0" height="35.0" fill="#ADADD4"/>
+<ellipse cx="742.5" cy="222.5" rx="30.0" ry="45.0" fill="#BCC2C2"/>
+<rect x="712.5" y="230.0" width="85.0" height="10.0" fill="#A28659"/>
+<rect x="715.0" y="222.5" width="80.0" height="7.5" fill="#AAB1B1"/>
+<rect x="715.0" y="187.5" width="4.0" height="35.0" fill="#ADADD4"/>
+<rect x="713.0" y="185.5" width="4.0" height="4.0" fill="#6F7C7C"/>
+<rect x="793.0" y="185.5" width="4.0" height="4.0" fill="#6F7C7C"/>
+<ellipse cx="763.0" cy="210.0" rx="10.0" ry="12.0" fill="#3F4545"/>
+<ellipse cx="770.0" cy="217.0" rx="6.0" ry="5.0" fill="#DA8181"/>
+<ellipse cx="777.0" cy="219.5" rx="5.5" ry="4.5" fill="#DA8181"/>
+<ellipse cx="783.0" cy="217.5" rx="5.0" ry="4.5" fill="#DA8181"/>
+<ellipse cx="785.5" cy="213.0" rx="4.0" ry="4.0" fill="#EFB8B5"/>
+<rect x="713.0" y="187.5" width="4.0" height="42.5" fill="#6F7C7C"/>
+<rect x="793.0" y="187.5" width="4.0" height="42.5" fill="#6F7C7C"/>
+<rect x="713.0" y="185.5" width="84.0" height="4.0" fill="#6F7C7C"/>
+<rect x="658" y="260" width="22" height="22" fill="#7777AF"/>
+<text x="686" y="270" font-size="12" fill="#393C29">tank_octopus_den</text>
+<text x="686" y="283" font-size="10" fill="#625C46">identity ramp 9, 24x24 px</text>
+<rect x="20" y="320" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<ellipse cx="125.0" cy="460.0" rx="50.0" ry="30.0" fill="#FFAD45"/>
+<polygon points="82.5,460.0 55.0,435.0 62.5,460.0 55.0,485.0" fill="#FFAD45"/>
+<polygon points="95.0,437.5 115.0,422.5 140.0,425.0 150.0,440.0" fill="#FFAD45"/>
+<ellipse cx="150.0" cy="460.0" rx="10.0" ry="26.8" fill="#3F4545"/>
+<ellipse cx="150.0" cy="460.0" rx="6.5" ry="27.2" fill="#F7F9F9"/>
+<ellipse cx="125.0" cy="460.0" rx="10.0" ry="31.0" fill="#3F4545"/>
+<ellipse cx="125.0" cy="460.0" rx="6.5" ry="31.5" fill="#F7F9F9"/>
+<ellipse cx="95.0" cy="460.0" rx="10.0" ry="21.9" fill="#3F4545"/>
+<ellipse cx="95.0" cy="460.0" rx="6.5" ry="22.3" fill="#F7F9F9"/>
+<ellipse cx="159.0" cy="452.0" rx="5.5" ry="5.5" fill="#3F4545"/>
+<rect x="28" y="490" width="22" height="22" fill="#FF6F17"/>
+<text x="56" y="500" font-size="12" fill="#393C29">clownfish</text>
+<text x="56" y="513" font-size="10" fill="#625C46">identity ramp 14, 20x20 px</text>
+<rect x="230" y="320" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<rect x="347.0" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<rect x="319.5" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<rect x="300.0" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<rect x="366.5" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<ellipse cx="323.0" cy="428.5" rx="8.5" ry="5.0" fill="#CEA2E7"/>
+<ellipse cx="347.0" cy="428.5" rx="8.5" ry="5.0" fill="#CEA2E7"/>
+<ellipse cx="340.0" cy="477.5" rx="4.5" ry="27.5" fill="#E2D1F6"/>
+<ellipse cx="330.0" cy="477.5" rx="4.5" ry="27.5" fill="#E2D1F6"/>
+<ellipse cx="335.0" cy="445.0" rx="40.0" ry="21.0" fill="#EFE7FD"/>
+<ellipse cx="342.5" cy="477.5" rx="4.5" ry="27.5" fill="#E2D1F6"/>
+<ellipse cx="327.5" cy="477.5" rx="4.5" ry="27.5" fill="#E2D1F6"/>
+<ellipse cx="323.0" cy="428.5" rx="8.5" ry="5.0" fill="#CEA2E7"/>
+<ellipse cx="347.0" cy="428.5" rx="8.5" ry="5.0" fill="#CEA2E7"/>
+<rect x="366.5" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<rect x="300.0" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<rect x="347.0" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<rect x="319.5" y="449.0" width="3.5" height="20.0" rx="0.5" fill="#E2D1F6"/>
+<rect x="238" y="490" width="22" height="22" fill="#8753BB"/>
+<text x="266" y="500" font-size="12" fill="#393C29">moon_jelly</text>
+<text x="266" y="513" font-size="10" fill="#625C46">identity ramp 12, 20x20 px</text>
+<rect x="440" y="320" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<ellipse cx="545.0" cy="460.0" rx="65.0" ry="20.0" fill="#B1B5DA"/>
+<polygon points="535.0,445.0 529.0,415.0 565.0,445.0" fill="#B1B5DA"/>
+<polygon points="533.0,425.0 529.0,415.0 540.0,425.0" fill="#3F4545"/>
+<polygon points="490.0,457.5 455.0,422.5 470.0,460.0" fill="#B1B5DA"/>
+<polygon points="464.0,432.5 455.0,422.5 461.0,438.0" fill="#3F4545"/>
+<polygon points="490.0,462.5 465.0,485.0 470.0,460.0" fill="#B1B5DA"/>
+<ellipse cx="550.0" cy="468.0" rx="55.0" ry="13.0" fill="#EFF1F6"/>
+<ellipse cx="590.0" cy="455.0" rx="4.5" ry="4.5" fill="#3F4545"/>
+<polygon points="565.0,470.0 545.0,495.0 552.5,470.0" fill="#B1B5DA"/>
+<polygon points="549.0,489.0 545.0,495.0 550.0,490.0" fill="#3F4545"/>
+<rect x="448" y="490" width="22" height="22" fill="#7777AF"/>
+<text x="476" y="500" font-size="12" fill="#393C29">blacktip_reef_shark</text>
+<text x="476" y="513" font-size="10" fill="#625C46">identity ramp 9, 20x20 px</text>
+<rect x="650" y="320" width="200" height="200" fill="none" stroke="#625C46" stroke-dasharray="3 3"/>
+<ellipse cx="789.6" cy="461.5" rx="4.5" ry="3.6" fill="#EFB8B5"/>
+<ellipse cx="728.6" cy="461.5" rx="4.5" ry="3.6" fill="#EFB8B5"/>
+<ellipse cx="740.6" cy="470.0" rx="5.5" ry="4.4" fill="#DA8181"/>
+<ellipse cx="794.9" cy="470.0" rx="5.5" ry="4.4" fill="#DA8181"/>
+<ellipse cx="752.4" cy="472.0" rx="7.0" ry="5.6" fill="#DA8181"/>
+<ellipse cx="760.0" cy="467.5" rx="9.0" ry="7.2" fill="#DA8181"/>
+<ellipse cx="792.4" cy="472.0" rx="7.0" ry="5.6" fill="#DA8181"/>
+<ellipse cx="720.0" cy="472.0" rx="7.0" ry="5.6" fill="#DA8181"/>
+<ellipse cx="783.8" cy="467.5" rx="9.0" ry="7.2" fill="#DA8181"/>
+<ellipse cx="736.2" cy="467.5" rx="9.0" ry="7.2" fill="#DA8181"/>
+<ellipse cx="705.7" cy="470.0" rx="5.5" ry="4.4" fill="#DA8181"/>
+<ellipse cx="821.0" cy="461.5" rx="4.5" ry="3.6" fill="#EFB8B5"/>
+<ellipse cx="742.5" cy="427.5" rx="25.0" ry="35.0" fill="#DA8181"/>
+<ellipse cx="760.0" cy="455.0" rx="25.0" ry="20.0" fill="#DA8181"/>
+<ellipse cx="699.0" cy="461.5" rx="4.5" ry="3.6" fill="#EFB8B5"/>
+<ellipse cx="814.3" cy="470.0" rx="5.5" ry="4.4" fill="#DA8181"/>
+<ellipse cx="736.2" cy="467.5" rx="9.0" ry="7.2" fill="#DA8181"/>
+<ellipse cx="783.8" cy="467.5" rx="9.0" ry="7.2" fill="#DA8181"/>
+<ellipse cx="800.0" cy="472.0" rx="7.0" ry="5.6" fill="#DA8181"/>
+<ellipse cx="773.0" cy="448.0" rx="6.5" ry="6.5" fill="#FAEA95"/>
+<ellipse cx="727.6" cy="472.0" rx="7.0" ry="5.6" fill="#DA8181"/>
+<ellipse cx="760.0" cy="467.5" rx="9.0" ry="7.2" fill="#DA8181"/>
+<ellipse cx="774.5" cy="448.0" rx="4.5" ry="2.5" fill="#3F4545"/>
+<ellipse cx="767.6" cy="472.0" rx="7.0" ry="5.6" fill="#DA8181"/>
+<ellipse cx="725.1" cy="470.0" rx="5.5" ry="4.4" fill="#DA8181"/>
+<ellipse cx="779.4" cy="470.0" rx="5.5" ry="4.4" fill="#DA8181"/>
+<ellipse cx="791.4" cy="461.5" rx="4.5" ry="3.6" fill="#EFB8B5"/>
+<ellipse cx="730.4" cy="461.5" rx="4.5" ry="3.6" fill="#EFB8B5"/>
+<rect x="658" y="490" width="22" height="22" fill="#A33B3B"/>
+<text x="686" y="500" font-size="12" fill="#393C29">giant_pacific_octopus</text>
+<text x="686" y="513" font-size="10" fill="#625C46">identity ramp 4, 20x20 px</text>
+</svg>
