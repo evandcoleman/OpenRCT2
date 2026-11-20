@@ -134,6 +134,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumActionsTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooParkFileBytes.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumSaveTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumCareTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterGuestTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterFlowTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EncounterTraceInvariantTests.cpp"

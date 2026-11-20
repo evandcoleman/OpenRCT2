@@ -15,11 +15,17 @@
 #include "ZooTestFixture.h"
 
 #include <openrct2/Context.h>
+#include <openrct2/Game.h>
 #include <openrct2/GameState.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/Track.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/actions/AquariumStockAction.h>
+#include <openrct2/zoo/actions/AquariumTankAddAction.h>
+#include <openrct2/zoo/aquarium/AquariumState.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 
@@ -82,6 +88,52 @@ namespace OpenRCT2::ZooTest
         Ride* aquarium(const Zoo::ScriptedParkResult& result)
         {
             return result.rides.empty() ? nullptr : GetRide(result.rides.front());
+        }
+
+        // M24 step 6 on: the built aquarium's id, set by build().
+        RideId ride{ RideId::GetNull() };
+        // £100,000: six shark tunnels and their sharks.
+        static constexpr money64 kTestCash = 1'000'000;
+
+        // The aquarium (as buildAquarium) with cash for any tanks and stock a test buys.
+        void build(std::span<const std::string_view> uninventedSpecies = {})
+        {
+            const auto result = buildAquarium(0, 0, uninventedSpecies);
+            ASSERT_TRUE(result.success) << result.error;
+            ASSERT_NE(aquarium(result), nullptr);
+            ride = aquarium(result)->id;
+            gameState().park.cash = kTestCash;
+        }
+
+        // Runs now, as the builder does, rather than queueing the action for the next tick.
+        GameActions::Result run(const GameActions::GameAction& action)
+        {
+            const bool wasInUpdateCode = gInUpdateCode;
+            gInUpdateCode = true;
+            auto result = GameActions::Execute(&action, gameState());
+            gInUpdateCode = wasInUpdateCode;
+            return result;
+        }
+
+        GameActions::Result addTank(Zoo::TankKind kind)
+        {
+            return run(Zoo::AquariumTankAddAction(ride, kind));
+        }
+
+        GameActions::Result stock(uint8_t tank, std::string_view species, int16_t delta)
+        {
+            return run(Zoo::AquariumStockAction(ride, tank, loadedIndex(species), delta));
+        }
+
+        const Zoo::AquariumRecord* record()
+        {
+            return Zoo::GetZooState(gameState()).aquariums.find(ride);
+        }
+
+        uint16_t countIn(uint8_t tank, std::string_view species)
+        {
+            const auto* found = record();
+            return found == nullptr || tank >= found->tanks.size() ? 0 : Zoo::CountOf(found->tanks[tank], loadedIndex(species));
         }
 
         // A loaded object's index, kObjectEntryIndexNull when it is not loaded.

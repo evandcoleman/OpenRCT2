@@ -3681,3 +3681,11 @@ host encounter > tanks > clean.
   count of 0. `ZooFormatPin`, `kChecksumAtLoad` and the ReplayTests are unchanged. The test-only park byte helpers
   moved from `ZooParkFileTests.cpp` to `test/tests/zoo/ZooParkFileBytes.h` so the aquarium save tests can rewrite the
   schema word.
+- **D-3430 (2026-11-19): The aquarium day pass.** `RunAquariumDay` runs at day start after the care and lifecycle
+  passes, in ride-id and tank order, with no RNG (`zoo/aquarium/AquariumCare`). Each tank loses water
+  (`DailyWaterDecay`) and food (`DailyFoodDecay`) for the load it had at the start of the day, and a den also loses
+  `kDenSecurityDecayPerDay`. Afterwards a den at 0 security loses one escape artist, the lowest species index first.
+  The escape counts in the record's `escapes` and in `careTotals.escapeesRemoved`, and posts the news item "Your
+  {species} escaped from {aquarium}" (STR 7742, `News::ItemType::ride`). An emptied den has nothing left to escape.
+  Security stays at 0 until a keeper services the den (step 9). `TankWelfare` is the mean over the stocked species of
+  `ComputeWelfare(TankNeeds)`, where `fits` is the kind and temperature check. It is computed, never saved.

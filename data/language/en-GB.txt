@@ -4105,3 +4105,4 @@ STR_7738    :This tank is full
 STR_7739    :This tank can't hold any more of this species
 STR_7740    :This species doesn't live in an aquarium
 STR_7741    :This tank doesn't hold that many
+STR_7742    :Your {STRINGID} escaped from {STRINGID}

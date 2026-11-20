@@ -32,6 +32,7 @@
 #include "actions/AquariumStockAction.h"
 #include "actions/AquariumTankAddAction.h"
 #include "actions/AquariumTankRemoveAction.h"
+#include "aquarium/AquariumCare.h"
 #include "actions/EnclosureSetBreedingAction.h"
 #include "care/AnimalCare.h"
 #include "encounter/EncounterGuestQueue.h"
@@ -245,6 +246,8 @@ namespace OpenRCT2::Zoo
             const auto lifecycle = RunLifecycleDay(gameState, _speciesLookup, _limits, true);
             if (lifecycle.changedPopulation() || care.changedPopulation())
                 RecomputeEnclosures(gameState, _speciesLookup);
+            // The aquariums after the animals (D-3417): tanks decay and an unguarded octopus gets out (D-3407, D-3408).
+            RunAquariumDay(gameState, _speciesLookup);
         }
         ScareGuestsNearEscapedAnimals(gameState);
         if (gameState.currentTicks % kPassengerViewInterval == 0)

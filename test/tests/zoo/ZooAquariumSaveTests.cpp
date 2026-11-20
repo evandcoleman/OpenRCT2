@@ -40,15 +40,14 @@ namespace
 class ZooAquariumSave : public ZooAquariumFixture
 {
 protected:
-    RideId ride{ RideId::GetNull() };
     EntityId keeper{ EntityId::GetNull() };
 
     // The aquarium, a zookeeper and the capybara object (a land species) loaded beside the tank species.
-    void build()
+    void buildWithKeeper()
     {
-        const auto result = buildAquarium();
-        ASSERT_TRUE(result.success) << result.error;
-        ride = aquarium(result)->id;
+        build();
+        if (HasFatalFailure())
+            return;
         ScriptedParkBuilder staff(gameState(), *context, ScriptedParkBuilder::Mode::attach);
         const auto hired = staff.zookeeper().finish();
         ASSERT_TRUE(hired.success) << hired.error;
@@ -95,7 +94,7 @@ protected:
 
     void expectRefused(AquariumState state)
     {
-        build();
+        buildWithKeeper();
         aquariums() = std::move(state);
         auto ms = save();
         ms.SetPosition(0);
@@ -108,7 +107,7 @@ protected:
 
 TEST_F(ZooAquariumSave, TanksStockAndAMidServiceKeeperSurviveARoundTrip)
 {
-    build();
+    buildWithKeeper();
     aquariums().aquariums = { seededRecord() };
     const auto before = aquariums();
     auto ms = save();
@@ -124,7 +123,7 @@ TEST_F(ZooAquariumSave, TanksStockAndAMidServiceKeeperSurviveARoundTrip)
 
 TEST_F(ZooAquariumSave, SchemaElevenParkLoadsWithNoAquariumState)
 {
-    build();
+    buildWithKeeper();
     aquariums().aquariums = { seededRecord() };
     auto ms = save(Compression::kNoCompressionLevel);
     const auto chunk = FindChunkData(ms, kZooParkChunkId);
@@ -141,7 +140,7 @@ TEST_F(ZooAquariumSave, SchemaElevenParkLoadsWithNoAquariumState)
 
 TEST_F(ZooAquariumSave, CorruptAquariumDataIsRefused)
 {
-    build();
+    buildWithKeeper();
     const auto valid = seededRecord();
     const auto other = RideId::FromUnderlying(ride.ToUnderlying() + 1);
 
@@ -175,7 +174,7 @@ TEST_F(ZooAquariumSave, CorruptAquariumDataIsRefused)
 
 TEST_F(ZooAquariumSave, RecordsTheParkNoLongerBacksAreDroppedOnLoad)
 {
-    build();
+    buildWithKeeper();
     const auto missingRide = RideId::FromUnderlying(ride.ToUnderlying() + 5);
     auto valid = seededRecord();
     // A land species and an index no object has fall out of the reef; the clownfish stay.

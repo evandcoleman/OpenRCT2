@@ -14,7 +14,6 @@
 
 #include <array>
 #include <gtest/gtest.h>
-#include <openrct2/Game.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/ride/RideDemolishAction.h>
 #include <openrct2/localisation/StringIds.h>
@@ -39,7 +38,6 @@ namespace
     constexpr std::string_view kOctopus = "zoo.animal.giant_pacific_octopus";
     constexpr std::string_view kCapybara = "zoo.animal.capybara";
     constexpr money64 kClownfishPrice = 400; // £40, zoo.animal.clownfish
-    constexpr money64 kTestCash = 1'000'000; // £100,000: six shark tunnels and their sharks
 
     StringId MessageOf(const GameActions::Result& result)
     {
@@ -49,48 +47,6 @@ namespace
 
 class ZooAquariumActions : public ZooAquariumFixture
 {
-protected:
-    RideId ride{ RideId::GetNull() };
-
-    void build(std::span<const std::string_view> uninventedSpecies = {})
-    {
-        const auto result = buildAquarium(0, 0, uninventedSpecies);
-        ASSERT_TRUE(result.success) << result.error;
-        ASSERT_NE(aquarium(result), nullptr);
-        ride = aquarium(result)->id;
-        gameState().park.cash = kTestCash;
-    }
-
-    // Runs now, as the builder does, rather than queueing the action for the next tick.
-    GameActions::Result run(const GameActions::GameAction& action)
-    {
-        const bool wasInUpdateCode = gInUpdateCode;
-        gInUpdateCode = true;
-        auto result = GameActions::Execute(&action, gameState());
-        gInUpdateCode = wasInUpdateCode;
-        return result;
-    }
-
-    GameActions::Result addTank(TankKind kind)
-    {
-        return run(AquariumTankAddAction(ride, kind));
-    }
-
-    GameActions::Result stock(uint8_t tank, std::string_view species, int16_t delta)
-    {
-        return run(AquariumStockAction(ride, tank, loadedIndex(species), delta));
-    }
-
-    const AquariumRecord* record()
-    {
-        return GetZooState(gameState()).aquariums.find(ride);
-    }
-
-    uint16_t countIn(uint8_t tank, std::string_view species)
-    {
-        const auto* found = record();
-        return found == nullptr || tank >= found->tanks.size() ? 0 : CountOf(found->tanks[tank], loadedIndex(species));
-    }
 };
 
 TEST_F(ZooAquariumActions, AddingATankChargesItsCostToConstruction)
