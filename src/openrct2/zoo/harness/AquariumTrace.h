@@ -9,20 +9,21 @@
 
 #pragma once
 
-// M24 (D-3006, D-3409): per-tick traces of a peep around the aquarium and the rules they must keep. A peep moves at most
+// M24 (D-3006, D-3409; moved from the tests for the m24 tour, M24c): per-tick traces of a peep around the aquarium and the rules they must keep. A peep moves at most
 // one tile a tick while visible, is hidden only in the states that own the building, and every hidden span starts and
 // ends at a door tile with no flicker.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
-#include <openrct2/Identifiers.h>
-#include <openrct2/entity/Peep.h>
-#include <openrct2/world/Location.hpp>
+#include "../../Identifiers.h"
+#include "../../entity/Peep.h"
+#include "../../world/Location.hpp"
 #include <string>
 #include <vector>
 
-namespace OpenRCT2::ZooTest
+namespace OpenRCT2::Zoo
 {
     struct PeepSample
     {
@@ -142,4 +143,4 @@ namespace OpenRCT2::ZooTest
         }
         return found;
     }
-} // namespace OpenRCT2::ZooTest
+} // namespace OpenRCT2::Zoo

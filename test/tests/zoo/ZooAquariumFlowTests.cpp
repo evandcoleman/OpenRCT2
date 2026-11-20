@@ -12,7 +12,6 @@
 // and come out at the exit, without growing bored at the longest visit. Neglect lowers welfare, excitement and the park
 // rating; a species is refused from the wrong tank; a save taken mid-visit plays out as the unsaved game does.
 
-#include "AquariumTraceInvariants.h"
 #include "ZooAquariumFixture.h"
 
 #include <gtest/gtest.h>
@@ -27,6 +26,7 @@
 #include <openrct2/zoo/aquarium/AquariumGuests.h>
 #include <openrct2/zoo/aquarium/AquariumRide.h>
 #include <openrct2/zoo/aquarium/AquariumRules.h>
+#include <openrct2/zoo/harness/AquariumTrace.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
 using namespace OpenRCT2;

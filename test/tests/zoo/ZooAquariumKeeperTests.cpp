@@ -11,7 +11,6 @@
 // entrance, goes in (hidden, PeepState::servicingTanks), resets each tank in need in 160 ticks for its service cost,
 // and comes out where it went in. Feeding and refilling come first; with no keeper the tanks are left alone.
 
-#include "AquariumTraceInvariants.h"
 #include "ZooAquariumFixture.h"
 
 #include <gtest/gtest.h>
@@ -26,6 +25,7 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/aquarium/AquariumCare.h>
 #include <openrct2/zoo/aquarium/AquariumRules.h>
+#include <openrct2/zoo/harness/AquariumTrace.h>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;

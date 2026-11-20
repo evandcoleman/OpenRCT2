@@ -138,7 +138,6 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumFlowTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumScenarioTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumGuestsTests.cpp"
-   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AquariumTraceInvariants.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumKeeperTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumViewTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumAnchorTests.cpp"

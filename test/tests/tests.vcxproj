@@ -91,7 +91,6 @@
     <ClInclude Include="zoo\ZooEncounterFixture.h" />
     <ClInclude Include="zoo\ZooAquariumFixture.h" />
     <ClInclude Include="zoo\ZooParkFileBytes.h" />
-    <ClInclude Include="zoo\AquariumTraceInvariants.h" />
     <ClInclude Include="zoo\EncounterTraceInvariants.h" />
     <ClInclude Include="zoo\ZooTestData.h" />
     <ClInclude Include="zoo\ZooTestFixture.h" />
