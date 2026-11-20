@@ -3666,7 +3666,18 @@ host encounter > tanks > clean.
   same id starts with no tanks (`ZooAquariumActions.DemolishingPrunesTheRecordSoAReusedIdStartsEmpty`). It is a no-op
   for every ride without a record, so upstream parks are unchanged. The visit length now reads the record: tanks
   and distinct species stocked.
-- **D-3428 (2026-11-19): The action replay round trip waits for the save.** A replay starts by loading the park
-  saved when recording began. Until schema 12 saves the aquariums, that load leaves the live aquarium state as it is
-  and the replayed actions stack on top. The `ZooMultiplayer` round trip therefore lands with step 7 and serves as
-  that step's first failing test.
+- **D-3428 (2026-11-19): The action replay round trip.** `ZooMultiplayer.AquariumActionsReplayWithoutChecksumFault`
+  records three tank adds, three stock changes and a tank removal, runs five days and plays the recording back: same
+  zoo digest, same aquarium state, no checksum fault. The plan had it fail first at step 6; it passed there already,
+  because a park load builds fresh module state, so the replay starts with no tanks whether or not the chunk saves
+  them. It guards the actions' serialisation and determinism rather than the save. The save's own first failing tests
+  are `ZooAquariumSave` (step 7).
+- **D-3429 (2026-11-19): Zoo chunk schema 12 and the parks re-pinned.** Schema 12 (`kZooSchemaAquarium`) appends the
+  aquarium records after the encounter totals (layout in `docs/save-format.md`). The chunk validates the structure
+  (`ValidateAquariumState`) and then sanitises against the loaded park (`SanitiseAquariumState`, after the rides chunk;
+  the tank species come from the loaded objects). A tank still over its capacity after that refuses the file. The keeper
+  check is only "is a zookeeper" until step 9 adds `servicingTanks`. The five starter parks and `zoo.parkseq` were regenerated
+  (`openrct2-cli zoo scenarios`, `zoo title`) because every chunk now starts with schema 12 and ends with an aquarium
+  count of 0. `ZooFormatPin`, `kChecksumAtLoad` and the ReplayTests are unchanged. The test-only park byte helpers
+  moved from `ZooParkFileTests.cpp` to `test/tests/zoo/ZooParkFileBytes.h` so the aquarium save tests can rewrite the
+  schema word.

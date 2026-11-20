@@ -40,7 +40,10 @@ namespace OpenRCT2::Zoo
     // 11: then per-animal encounter records (entity id, encounters today, stress; non-zero rows, sorted by id), the
     //     encounter kiosk records (key, queue, phase, phase ticks, host, animal, stint; sorted by key), the guests
     //     served this visit (sorted) and the encounter totals, D-3331.
-    constexpr uint32_t kZooSchemaVersion = 11;
+    // 12: then the aquarium records (ride id, service keeper, visits, donations, escapes, then up to six tanks of kind,
+    //     water, food, den security and stock rows of species and count sorted by species; records sorted by ride id),
+    //     D-3417.
+    constexpr uint32_t kZooSchemaVersion = 12;
     constexpr uint32_t kZooSchemaViewCooldowns = 2;
     constexpr uint32_t kZooSchemaAnimalWelfare = 3;
     constexpr uint32_t kZooSchemaHabitatNeeds = 4;
@@ -51,6 +54,7 @@ namespace OpenRCT2::Zoo
     constexpr uint32_t kZooSchemaMotion = 9;
     constexpr uint32_t kZooSchemaFlight = 10;
     constexpr uint32_t kZooSchemaEncounters = 11;
+    constexpr uint32_t kZooSchemaAquarium = 12;
     // More trough records than this refuses the file.
     constexpr size_t kMaxTroughRecords = 1000;
 

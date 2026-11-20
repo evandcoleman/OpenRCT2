@@ -9,14 +9,18 @@
 
 #include "ZooParkChunk.h"
 
+#include "../../Context.h"
 #include "../../GameState.h"
 #include "../../core/OrcaStream.hpp"
 #include "../../entity/EntityList.h"
 #include "../../entity/EntityRegistry.h"
+#include "../../object/ObjectManager.h"
 #include "../../park/ParkFile.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../actions/AnimalPlaceAction.h"
+#include "../aquarium/AquariumLoad.h"
+#include "../aquarium/AquariumRide.h"
 #include "../encounter/EncounterState.h"
 #include "../entity/Animal.h"
 
@@ -493,6 +497,44 @@ namespace OpenRCT2::Zoo
             return result;
         }
 
+        // Schema 12 (D-3417): each aquarium's tanks, stock, service keeper and totals. Older files have none.
+        AquariumState ReadWriteAquariumState(OrcaStream::ChunkStream& cs, const AquariumState& state, uint32_t schemaVersion)
+        {
+            if (schemaVersion < kZooSchemaAquarium)
+                return {};
+            auto result = state;
+            cs.readWriteVector(result.aquariums, [&cs](AquariumRecord& record) {
+                cs.readWrite(record.ride);
+                cs.readWrite(record.serviceKeeper);
+                cs.readWrite(record.totals.visits);
+                cs.readWrite(record.totals.donations);
+                cs.readWrite(record.totals.escapes);
+                cs.readWriteVector(record.tanks, [&cs](AquariumTank& tank) {
+                    auto kind = static_cast<uint8_t>(tank.kind);
+                    cs.readWrite(kind);
+                    tank.kind = static_cast<TankKind>(kind);
+                    cs.readWrite(tank.water);
+                    cs.readWrite(tank.food);
+                    cs.readWrite(tank.denSecurity);
+                    cs.readWriteVector(tank.stock, [&cs](TankStockRow& row) {
+                        cs.readWrite(row.species);
+                        cs.readWrite(row.count);
+                    });
+                });
+            });
+            return result;
+        }
+
+        // The loaded animal objects' tank traits, for checking loaded stock. Objects load before the park's chunks.
+        TankSpeciesLookup LoadedTankSpecies()
+        {
+            auto* context = GetContext();
+            if (context == nullptr)
+                return [](ObjectEntryIndex) -> const TankSpeciesTraits* { return nullptr; };
+            auto& objects = context->GetObjectManager();
+            return TankSpeciesFrom([&objects](ObjectEntryIndex index) { return objects.GetLoadedObject<AnimalObject>(index); });
+        }
+
         std::vector<TroughLevel> ReadWriteTroughLevels(
             OrcaStream::ChunkStream& cs, const std::vector<TroughLevel>& levels, uint32_t schemaVersion)
         {
@@ -711,6 +753,7 @@ namespace OpenRCT2::Zoo
             const auto flight = ReadWriteAnimalFlight(cs, schemaVersion);
             const auto animalEncounters = ReadWriteAnimalEncounters(cs, schemaVersion);
             auto encounters = ReadWriteEncounterState(cs, state.encounters, schemaVersion);
+            auto aquariums = ReadWriteAquariumState(cs, state.aquariums, schemaVersion);
 
             if (cs.getMode() != OrcaStream::Mode::reading)
                 return;
@@ -741,6 +784,9 @@ namespace OpenRCT2::Zoo
             // Kiosk work in flight is checked against the entities the same way (D-3331).
             ValidateEncounterState(encounters);
             state.encounters = SanitiseEncounterState(std::move(encounters), gameState);
+            // Rides are already loaded (rides chunk): a record whose aquarium is gone goes now (D-3417).
+            ValidateAquariumState(aquariums);
+            state.aquariums = SanitiseAquariumState(std::move(aquariums), gameState, LoadedTankSpecies());
         });
         // Every build that writes v64+ files writes this chunk. Without it the file came from
         // somewhere else (an upstream v64 means something else), so its animals can't be trusted.

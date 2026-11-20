@@ -163,7 +163,7 @@ Derived:
   park-value:               money32
 
 Zoo (chunk 0x40, zoo fork, park version 64+; written by the zoo sim module after every core chunk):
-  zoo-schema-version:       uint32              8 (M11). A newer value makes the load fail
+  zoo-schema-version:       uint32              12 (M24). A newer value makes the load fail
                                                 (UnsupportedZooSchemaException). Fields marked "Schema N+" are
                                                 only present from that schema on; older files load with the
                                                 defaults given.
@@ -329,6 +329,21 @@ place) and from the served set, a host that is not a living zookeeper or a servi
 cleared, a session that lost its host, its animal or its queue falls back to idle with its clock reset, and a kiosk left
 with no queue and no host is dropped. A schema-10 or older park has no encounter state. Like the motion remainder, none
 of this is in the animal's desync serialisation, so the network stream version stays 7 (D-2706).
+
+Zoo fork, M24 (park version stays 66; zoo chunk schema 12, D-3417). The entities and rides chunks are unchanged; the
+aquarium building is an ordinary ride. After the schema-11 encounter totals the zoo chunk holds the aquarium records:
+  aquarium records:           uint32 count (at most 1000), then per record, sorted by ride id with no repeats: ride id
+                              (`uint16`), service keeper id (`uint16`, null when none), visits (`uint32`), donations
+                              (`int64`, tenths of a pound), escapes (`uint32`), then the tanks (`uint32` count of at
+                              most 6, in the order they were added). Each tank: kind (`uint8`: 0 reef, 1 jellyfish,
+                              2 shark tunnel, 3 octopus den), water, food and den security (`uint8` each, 255 full),
+                              then the stock rows (`uint32` count, then per row the species object index (`uint16`)
+                              and count (`uint16`)), sorted by species with no repeats and no zero counts.
+An unsorted or repeated record, an unknown kind, more than six tanks, an unsorted, repeated or empty stock row, or a
+tank stocked past its capacity (from the loaded species' sizes) refuses the file. After the read, a record whose ride
+is gone or is not an aquarium is dropped, stock rows naming anything but a loaded tank species are dropped, and a
+service keeper that is not a zookeeper is cleared. A schema-11 or older park has no aquarium state. None of this is in
+the desync snapshot (D-2706); the new tank and stock game actions move the network stream version to 8.
 
 
 ## Tile Element

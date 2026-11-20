@@ -37,10 +37,15 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalRemoveAction.h>
 #include <openrct2/zoo/actions/AnimalSellAction.h>
+#include <openrct2/zoo/actions/AquariumStockAction.h>
+#include <openrct2/zoo/actions/AquariumTankAddAction.h>
+#include <openrct2/zoo/actions/AquariumTankRemoveAction.h>
 #include <openrct2/zoo/actions/EnclosureSetBreedingAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/ZooSim.h>
+#include <openrct2/ride/Ride.h>
+#include <openrct2/ride/Track.h>
 #include <openrct2/zoo/park/ZooParkChunk.h>
 #include <string>
 #include <vector>
@@ -452,6 +457,67 @@ TEST_F(ZooMultiplayer, ZooActionsReplayWithoutChecksumFault)
     EXPECT_EQ(replayed, recordedDigest);
 }
 
+
+// M24 (D-3428): the aquarium's tank and stock actions, recorded and played back, leave the same tanks and no checksum
+// fault. The replay starts from the park saved when recording began, so it needs the aquariums in the zoo chunk.
+TEST_F(ZooMultiplayer, AquariumActionsReplayWithoutChecksumFault)
+{
+    constexpr std::array kTankSpecies{ std::string_view("zoo.animal.clownfish"), std::string_view("zoo.animal.moon_jelly") };
+    seed();
+    ScriptedParkBuilder builder(gameState(), *context);
+    const auto built = builder.map(24, 24)
+                           .flatLand(14)
+                           .ownAll()
+                           .pathLine({ 2, 10 }, { 14, 10 })
+                           .ride("zoo.ride.aquarium")
+                           .track(TrackElemType::flatTrack3x3, { 8, 13 }, 0, 14 * kCoordsZStep)
+                           .rideEntrance({ 7, 11 })
+                           .rideExit({ 9, 11 })
+                           .openRide(0)
+                           .researchAnimals(kTankSpecies, {})
+                           .finish();
+    ASSERT_TRUE(built.success) << built.error;
+    ASSERT_EQ(built.rides.size(), 1u);
+    const auto ride = built.rides.front();
+    auto& state = gameState();
+    state.park.cash = 1'000'000;
+    auto& objects = context->GetObjectManager();
+    const auto clownfish = objects.GetLoadedObjectEntryIndex(kTankSpecies[0]);
+    const auto jelly = objects.GetLoadedObjectEntryIndex(kTankSpecies[1]);
+
+    auto* replayManager = context->GetReplayManager();
+    ASSERT_NE(replayManager, nullptr);
+    const auto path = (std::filesystem::temp_directory_path() / "zoo-m24-aquarium.parkrep").string();
+    ASSERT_TRUE(replayManager->StartRecording(path));
+    {
+        const bool wasInUpdateCode = gInUpdateCode;
+        gInUpdateCode = true; // run now rather than queue it for the end of the next tick
+        const auto run = [&state](const GameActions::GameAction& action) {
+            return GameActions::Execute(&action, state).error;
+        };
+        EXPECT_EQ(run(AquariumTankAddAction(ride, TankKind::reef)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumTankAddAction(ride, TankKind::jellyfish)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumTankAddAction(ride, TankKind::reef)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumStockAction(ride, 0, clownfish, 6)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumStockAction(ride, 1, jelly, 4)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumStockAction(ride, 0, clownfish, -2)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumTankRemoveAction(ride, 2)), GameActions::Status::ok);
+        gInUpdateCode = wasInUpdateCode;
+    }
+    tickDays(kReplayDays);
+    const auto recorded = GetZooState(state).aquariums;
+    ASSERT_NE(recorded.find(ride), nullptr);
+    ASSERT_EQ(recorded.find(ride)->tanks.size(), 2u);
+    const auto recordedDigest = ZooStateDigest(state);
+    const auto recordedTick = state.currentTicks;
+    ASSERT_TRUE(replayManager->StopRecording());
+
+    const auto replayed = PlayBackToTick(*replayManager, path, state, recordedTick);
+    std::filesystem::remove(path);
+    ASSERT_FALSE(replayManager->IsPlaybackStateMismatching()) << "replay hit a faulty checksum";
+    EXPECT_EQ(replayed, recordedDigest);
+    EXPECT_EQ(GetZooState(state).aquariums, recorded);
+}
 
 // M11: a keeper leading an escapee home crosses the transfer; both lines match until the animal is housed again.
 TEST_F(ZooMultiplayer, RecaptureSurvivesMapTransferMidLead)
