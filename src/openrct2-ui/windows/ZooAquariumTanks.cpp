@@ -113,6 +113,31 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             return object == nullptr ? kStringIdNone : object->getNameStringId();
         }
 
+        // Upstream ride-window pages colour their text in the string ({BLACK} values). Default-coloured text on the ride
+        // window's page reads pale, so every line is wrapped in black; the small bar and welfare labels too, since the
+        // window's second colour is pale pink at that size (D-3454).
+        Formatter Black(StringId id)
+        {
+            auto ft = Formatter();
+            ft.Add<StringId>(id);
+            return ft;
+        }
+
+        void DrawLabel(RenderTarget& rt, const ScreenCoordsXY& at, StringId label)
+        {
+            auto ft = Formatter();
+            ft.Add<StringId>(label);
+            drawText(rt, at, STR_BLACK_STRING, ft, { FontStyle::small });
+        }
+
+        void DrawBlackString(RenderTarget& rt, const ScreenCoordsXY& at, int32_t width, const std::string& text)
+        {
+            auto ft = Formatter();
+            ft.Add<StringId>(STR_STRING);
+            ft.Add<const char*>(text.c_str());
+            drawTextEllipsised(rt, at, width, STR_BLACK_STRING, ft);
+        }
+
         void DrawIcon(RenderTarget& rt, ImageIndex image, const ScreenCoordsXY& at)
         {
             if (image != kImageIndexUndefined)
@@ -138,12 +163,12 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             const auto top = w.windowPos + ScreenCoordsXY{ 5, kRowsTop + kRowHeight * index };
             DrawIcon(rt, TankIcon(ride, row.kind), top + ScreenCoordsXY{ kIconX, 1 });
 
-            drawTextEllipsised(rt, top + ScreenCoordsXY{ kNameX, 3 }, kNameWidth, row.name, TextPaint{});
-            auto ft = Formatter();
+            drawTextEllipsised(rt, top + ScreenCoordsXY{ kNameX, 3 }, kNameWidth, STR_BLACK_STRING, Black(row.name));
+            auto ft = Black(STR_ZOO_TANK_ROW_DETAIL);
             ft.Add<StringId>(row.temperature);
             ft.Add<uint32_t>(row.load);
             ft.Add<uint16_t>(row.capacity);
-            drawTextEllipsised(rt, top + ScreenCoordsXY{ kNameX, 14 }, kNameWidth, STR_ZOO_TANK_ROW_DETAIL, ft);
+            drawTextEllipsised(rt, top + ScreenCoordsXY{ kNameX, 14 }, kNameWidth, STR_BLACK_STRING, ft);
 
             struct Labelled
             {
@@ -158,7 +183,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
                 if (bars[i].bar == nullptr)
                     continue;
                 const auto y = 3 + kBarStep * i;
-                drawText(rt, top + ScreenCoordsXY{ kBarLabelX, y - 1 }, bars[i].label, { FontStyle::small });
+                DrawLabel(rt, top + ScreenCoordsXY{ kBarLabelX, y - 1 }, bars[i].label);
                 DrawBar(rt, w, top + ScreenCoordsXY{ kBarX, y }, *bars[i].bar);
             }
 
@@ -166,17 +191,17 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             {
                 const auto at = top + ScreenCoordsXY{ kStockX + kStockStep * static_cast<int32_t>(i), 4 };
                 DrawIcon(rt, SpeciesIcon(row.stock[i].species), at);
-                auto count = Formatter();
+                auto count = Black(STR_ZOO_TANK_STOCK_COUNT);
                 count.Add<uint16_t>(row.stock[i].count);
-                drawText(rt, at + ScreenCoordsXY{ 21, 6 }, STR_ZOO_TANK_STOCK_COUNT, count);
+                drawText(rt, at + ScreenCoordsXY{ 21, 6 }, STR_BLACK_STRING, count);
             }
 
-            drawText(rt, top + ScreenCoordsXY{ kWelfareX, 3 }, STR_ZOO_TANK_WELFARE, { FontStyle::small });
+            DrawLabel(rt, top + ScreenCoordsXY{ kWelfareX, 3 }, STR_ZOO_TANK_WELFARE);
             if (row.welfare.has_value())
             {
-                auto welfare = Formatter();
+                auto welfare = Black(STR_ZOO_TANK_WELFARE_VALUE);
                 welfare.Add<uint16_t>(static_cast<uint16_t>(*row.welfare * 100 / kTankFull));
-                drawText(rt, top + ScreenCoordsXY{ kWelfareX, 13 }, STR_ZOO_TANK_WELFARE_VALUE, welfare);
+                drawText(rt, top + ScreenCoordsXY{ kWelfareX, 13 }, STR_BLACK_STRING, welfare);
             }
         }
 
@@ -281,7 +306,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             DrawRow(rt, w, *ride, view.rows[i], static_cast<int32_t>(i));
 
         const auto left = w.windowPos.x + 8;
-        drawText(rt, { left, w.windowPos.y + kStockHeaderTop }, StockHeaderText(view, selected), {});
+        DrawBlackString(rt, { left, w.windowPos.y + kStockHeaderTop }, kPageSize.width - 16, StockHeaderText(view, selected));
         if (!view.rows.empty())
         {
             const auto& lines = view.rows[selected].lines;
@@ -290,13 +315,18 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
                 const auto top = w.windowPos.y + kStockTop + kStockLineHeight * static_cast<int32_t>(i);
                 DrawIcon(rt, SpeciesIcon(lines[i].species), { left, top + 1 });
                 const auto [text, refused] = StockLineText(lines[i]);
-                const TextPaint paint = refused ? TextPaint{ w.colours[1].withFlag(ColourFlag::inset, true) } : TextPaint{};
-                drawTextEllipsised(rt, { left + 24, top + 6 }, kPageSize.width - 90, text, paint);
+                // a species this tank cannot hold stays greyed, as a disabled line
+                if (refused)
+                    drawTextEllipsised(
+                        rt, { left + 24, top + 6 }, kPageSize.width - 90, text,
+                        TextPaint{ w.colours[1].withFlag(ColourFlag::inset, true) });
+                else
+                    DrawBlackString(rt, { left + 24, top + 6 }, kPageSize.width - 90, text);
             }
         }
         const auto footer = FooterText(view.footer);
         if (!footer.empty())
-            drawText(rt, { left, w.windowPos.y + kFooterTop }, footer, {});
+            DrawBlackString(rt, { left, w.windowPos.y + kFooterTop }, kPageSize.width - 16, footer);
     }
 
     void OnMouseUp(WindowBase& w, RideId rideId, PageState& state, WidgetIndex widget, WidgetIndex first)

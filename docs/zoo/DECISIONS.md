@@ -3895,3 +3895,27 @@ host encounter > tanks > clean.
   the sign reads in every rotation.
   The ride window's vehicle tab draws the car image from `Cars[0].baseImageId`, which is now the centre tile's slice.
   It is not blank, but it shows one column of the house. It was not inspected; this is accepted.
+- **D-3454 (2026-11-20): The Tanks page text is black, as on upstream ride-window pages; accepted below-bar review
+  items from M24b and M24c.** Evan's native-pixel look at `rct2-m24-tanks.png` found the page hard to read. Text drawn
+  in the default `TextPaint` came out pale grey (#839797) on the red window: the tank names, the "Tropical, 12/24 full"
+  lines, the Water/Food/Den labels and the Welfare values. The selected row's name was close to invisible on its pink
+  highlight. Upstream pages put the colour in the string, with `{BLACK}` values. The page now wraps every line in
+  `STR_BLACK_STRING` at draw time, so `PageText` and the tour's checks are unchanged. That covers names, details, bar
+  and welfare labels (small font), welfare values, stock counts, the stock header, stock lines and the footer. Labels
+  also stay black: the window's second colour is pale pink at small size. Text on the selected row now measures
+  #172323 on #C76767. Species lines that need a different kind of tank keep the greyed inset text that marks them
+  disabled. Recaptured in RCT2 mode (m24 exits 0) and checked at native pixels. Accepted below the bar, with reasons:
+  1. A cheat that changes the ride type leaves the Tanks page blank. The page draws nothing for a non-aquarium, which
+     needs a cheat, and nothing is lost.
+  2. Remove sends the stored selection, not the clamped one. `OnPrepareDraw` clamps the stored selection before any
+     click can land, so the two agree; it is harmless.
+  3. `LoadedTankSpecies` caps at 4. There are four tank species; a fifth needs the page's stock-line widgets widened
+     anyway.
+  4. `TanksResize` re-clamps the window's position on every resize. Its only effect is to keep the window on screen.
+  5. The anchor test skips when the zoo objects are not installed, and covers zoom 0 on flat ground only. The m24
+     gallery covers zooms 1-2 at native pixels, and the building only stands on flat 3x3 track.
+  6. D-3450 shifts park-level totals through guest timing. Changing which thoughts a guest has changes its action
+     animations, and with them some visit timings. Balance stayed 7/7, and ReplayTests do not include aquariums.
+  7. The m24 Donations check sums this month and last. The window shows both, and the traced legs can cross a month
+     end (D-3453).
+  8. The ride window's vehicle tab shows only the house's centre slice (D-3453).
