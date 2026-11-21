@@ -116,7 +116,7 @@ namespace OpenRCT2::Zoo
         const auto here = KeeperTile(keeper);
         // What the other keepers already do (D-3521): a pen is skipped once it has all the keepers its work needs.
         const auto claims = KeeperClaims::Of(keeper, zoo.enclosures);
-        const auto dung = CountDungByEnclosure(zoo.enclosures);
+        const auto dung = CountDungKeepersCanReach(zoo.enclosures);
         const auto needsAnother = [&](EnclosureId id) {
             const auto* pen = zoo.enclosures.get(id);
             return pen != nullptr && claims.visitsTo(id) < PenWorkVisits(*pen, dung, zoo.troughLevels);

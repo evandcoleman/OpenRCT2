@@ -164,7 +164,8 @@ namespace OpenRCT2::Zoo
                 return d.enclosure < id;
             });
             const size_t piles = it != dung.end() && it->enclosure == home.id ? it->piles : 0u;
-            if (piles >= home.tiles.size() || total >= kMaxDungInPark)
+            // Nothing is left in the water (D-3590): nobody could clean it.
+            if (piles >= home.tiles.size() || total >= kMaxDungInPark || IsFlooded(TileCoordsXY{ CoordsXY{ animal.x, animal.y } }))
                 return;
             if (Dung::create(
                     gameState, { animal.x, animal.y, WalkingZ(CoordsXY{ animal.x, animal.y }) }, animal.speciesIndex, gameState.currentTicks) == nullptr)

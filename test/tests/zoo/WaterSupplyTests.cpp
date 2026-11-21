@@ -219,7 +219,8 @@ TEST_F(ZooWater, ScriptedPondIsSunkIntoTheGround)
     tick(2);
     EXPECT_EQ(habitat().waterTiles, 1) << "still counts as standing water";
 
-    // The animal wades in at the surface: no drop to the pond bed on the way to its drink.
+    // The animal (a capybara, which does not swim) drinks from the bank (D-3590): level ground all the way, so no drop to
+    // the pond bed on the way to its drink.
     animal().thirst = kThirsty;
     animal().fullness = 255;
     int32_t biggestDrop = 0;
@@ -231,8 +232,9 @@ TEST_F(ZooWater, ScriptedPondIsSunkIntoTheGround)
         lastZ = animal().z;
     }
     ASSERT_EQ(animal().state, AnimalState::drinking) << "the animal drinks at the pond";
-    EXPECT_EQ(TileCoordsXY(CoordsXY{ animal().x, animal().y }), kPond);
-    EXPECT_EQ(animal().z, groundZ) << "at the water's surface";
+    const TileCoordsXY standing{ CoordsXY{ animal().x, animal().y } };
+    EXPECT_EQ(std::abs(standing.x - kPond.x) + std::abs(standing.y - kPond.y), 1) << "on the bank beside the pond";
+    EXPECT_EQ(animal().z, groundZ) << "at the water's surface level";
     EXPECT_EQ(biggestDrop, 0) << "no step down into the pond";
 }
 

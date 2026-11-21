@@ -10,6 +10,7 @@
 #include "DungLevel.h"
 
 #include "../../entity/EntityList.h"
+#include "../enclosure/EnclosureMapView.h"
 #include "../entity/Dung.h"
 
 #include <algorithm>
@@ -37,7 +38,9 @@ namespace OpenRCT2::Zoo
         std::map<EnclosureId, uint16_t> piles;
         for (const auto* dung : EntityList<Dung>())
         {
-            if (const auto id = enclosures.findByTile(TileCoordsXY{ CoordsXY{ dung->x, dung->y } }))
+            // A pile in the water is not there to clean: nobody who cleans stands in it (D-3590).
+            const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
+            if (const auto id = enclosures.findByTile(tile); id.has_value() && !IsFlooded(tile))
                 piles[*id]++;
         }
         std::vector<EnclosureDung> result;
@@ -59,7 +62,9 @@ namespace OpenRCT2::Zoo
         std::vector<Dung*> stray;
         for (auto* dung : EntityList<Dung>())
         {
-            if (!enclosures.findByTile(TileCoordsXY{ CoordsXY{ dung->x, dung->y } }).has_value())
+            // Piles left outside every pen go with them (D-1413); so do piles the water has covered (D-3590).
+            const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
+            if (!enclosures.findByTile(tile).has_value() || IsFlooded(tile))
                 stray.push_back(dung);
         }
         for (auto* dung : stray)

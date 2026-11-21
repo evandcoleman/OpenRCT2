@@ -66,6 +66,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ExhibitSpeciesTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooExhibitTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSwimTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooWaterWalkTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/FlightPathTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFlightTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooExhibitViewingTests.cpp"

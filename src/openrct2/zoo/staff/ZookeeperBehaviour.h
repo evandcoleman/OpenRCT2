@@ -81,6 +81,13 @@ namespace OpenRCT2::Zoo
         const PenOpen& isOpen = {});
 
     /**
+     * Dung per enclosure as CountDungByEnclosure counts it, less the piles a keeper cannot walk to on dry land from any
+     * of the pen's gates (an island in a pond; D-3590). Cleaning is chosen by this count, so a pile no keeper can reach
+     * does not keep sending them in.
+     */
+    std::vector<EnclosureDung> CountDungKeepersCanReach(const EnclosureRegistry& enclosures);
+
+    /**
      * The gate a keeper standing on `keeperTile` should go in by to clean: a gate (path side in
      * `inPatrol`) of an enclosure with dung, nearest by tile distance to its path tile, the first
      * in enclosure and gate order on a tie. nullopt when no reachable pen needs cleaning (D-1409). `isOpen` drops pens

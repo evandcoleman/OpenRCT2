@@ -37,6 +37,10 @@ namespace OpenRCT2::Zoo
     // across a pond rather than drop to its bed (M17: ponds are dug in, their surface level with the land around).
     int32_t WalkingZ(const CoordsXY& loc);
 
+    // Water stands above the tile's surface (D-3590). Keepers and vets never stand on such a tile; a species with no swim
+    // gait never walks onto one.
+    bool IsFlooded(const TileCoordsXY& tile);
+
     /**
      * IEnclosureMapView over the live tile elements of the current map. Ghost
      * (preview) elements are ignored. Land counts as in the park when it is owned.

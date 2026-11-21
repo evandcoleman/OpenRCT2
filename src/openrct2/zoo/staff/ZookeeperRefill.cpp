@@ -144,7 +144,7 @@ namespace OpenRCT2::Zoo
             for (const auto& gate : pen.gates)
             {
                 const TileCoordsXY pathTile{ gate.pathTile.x, gate.pathTile.y };
-                if (!inPatrol(pathTile))
+                if (!inPatrol(pathTile) || PenVisit::GateOpensOnWater(gate))
                     continue;
                 const auto distance = std::abs(pathTile.x - keeperTile.x) + std::abs(pathTile.y - keeperTile.y);
                 if (distance < bestDistance)

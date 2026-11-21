@@ -14,7 +14,9 @@
 #include "../../entity/EntityList.h"
 #include "../../entity/Staff.h"
 #include "../enclosure/EnclosureDetector.h"
+#include "../enclosure/EnclosureMapView.h"
 #include "../enclosure/EnclosureRegistry.h"
+#include "../entity/AnimalRoute.h"
 #include "../entity/Dung.h"
 #include "../welfare/DungLevel.h"
 #include "PenVisit.h"
@@ -44,7 +46,7 @@ namespace OpenRCT2::Zoo
             for (const auto* dung : EntityList<Dung>())
             {
                 const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
-                if (!TileInEnclosure(pen, tile))
+                if (!TileInEnclosure(pen, tile) || IsFlooded(tile))
                     continue;
                 const auto distance = std::abs(tile.x - from.x) + std::abs(tile.y - from.y);
                 if (distance < bestDistance || (distance == bestDistance && TileOrder{}(tile, *best)))
@@ -88,6 +90,34 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    std::vector<EnclosureDung> CountDungKeepersCanReach(const EnclosureRegistry& enclosures)
+    {
+        const auto all = CountDungByEnclosure(enclosures);
+        const EnclosureMapView map;
+        std::vector<EnclosureDung> reachable;
+        for (const auto& counted : all)
+        {
+            const auto* pen = enclosures.get(counted.enclosure);
+            if (pen == nullptr)
+                continue;
+            std::vector<TileCoordsXY> starts;
+            for (const auto& gate : pen->gates)
+                if (!PenVisit::GateOpensOnWater(gate))
+                    starts.push_back(PenVisit::InsideOf(gate));
+            const auto walkable = ReachableTiles(*pen, map, starts, WaterAccess::dry);
+            uint16_t piles = 0;
+            for (const auto* dung : EntityList<Dung>())
+            {
+                const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
+                if (!IsFlooded(tile) && std::binary_search(walkable.begin(), walkable.end(), tile, TileOrder{}))
+                    piles++;
+            }
+            if (piles > 0)
+                reachable.push_back({ counted.enclosure, piles });
+        }
+        return reachable;
+    }
+
     std::optional<ViewEdge> FindGateToClean(
         const EnclosureRegistry& enclosures, std::span<const EnclosureDung> dung, const TileCoordsXY& keeperTile,
         const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen)
@@ -101,7 +131,7 @@ namespace OpenRCT2::Zoo
             for (const auto& gate : pen.gates)
             {
                 const TileCoordsXY pathTile{ gate.pathTile.x, gate.pathTile.y };
-                if (!inPatrol(pathTile))
+                if (!inPatrol(pathTile) || PenVisit::GateOpensOnWater(gate))
                     continue;
                 const auto distance = std::abs(pathTile.x - keeperTile.x) + std::abs(pathTile.y - keeperTile.y);
                 if (distance < bestDistance)

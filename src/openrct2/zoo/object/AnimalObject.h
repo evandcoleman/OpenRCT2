@@ -15,6 +15,7 @@
 #include "../care/Care.h"
 #include "../enclosure/ExhibitKind.h"
 #include "../encounter/EncounterSpec.h"
+#include "../entity/WaterAccess.h"
 #include "../lifecycle/Lifecycle.h"
 
 #include <algorithm>
@@ -78,6 +79,7 @@ namespace OpenRCT2::Zoo
         uint8_t foliagePercent{};      // 0-100: share of tiles that should carry foliage-tagged scenery
         bool needsWater{ true };       // wants a water source in the enclosure
         bool needsFloodedWater{};      // `waterDepth` 1: a flooded tile, not just a trough
+        bool wades{};                  // D-3590: stands in shallow flooded tiles with its ordinary frames (the flamingo)
         uint8_t barrierStrength{ kMinBarrierStrength }; // weakest wall that holds it (1-3)
         std::vector<std::string> compatibilityGroups;   // sorted, unique; empty = mixes with anyone
         // M21 (D-3104): the exhibit kinds it lives in (`exhibitKinds`; sorted, unique, never empty; a pen by default),
@@ -147,6 +149,13 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] bool canFly() const
         {
             return gaits.fly > 0;
+        }
+        // D-3590: which flooded tiles it may stand on. Only a swimmer enters the deep, only a swimmer or a wader the shallow.
+        [[nodiscard]] WaterAccess waterAccess() const
+        {
+            if (canSwim())
+                return WaterAccess::swim;
+            return habitat.wades ? WaterAccess::wade : WaterAccess::dry;
         }
         std::optional<uint32_t> dungImage; // relative image of a dung pile (D-1408); none draws nothing
         // Relative image of the ground shadow a flier casts (M21c); none: no shadow. Drawn through the darken palette.

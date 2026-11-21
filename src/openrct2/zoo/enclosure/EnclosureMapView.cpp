@@ -51,6 +51,12 @@ namespace OpenRCT2::Zoo
         return std::max<int32_t>(TileElementHeight(loc), TileElementWaterHeight(loc));
     }
 
+    bool IsFlooded(const TileCoordsXY& tile)
+    {
+        const auto* surface = MapGetSurfaceElementAt(tile);
+        return surface != nullptr && surface->getWaterHeight() > surface->getBaseZ();
+    }
+
     int32_t TallestLoadedStandingHeight()
     {
         auto* context = GetContext();

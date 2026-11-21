@@ -58,6 +58,19 @@ namespace OpenRCT2::Zoo
         return penTile.toCoordsXY().toTileCentre() + CoordsDirectionDelta[towardEdge] / kDrinkSpotInset;
     }
 
+    static void AddShorePoints(
+        std::vector<ShorePoint>& points, const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& water)
+    {
+        for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+        {
+            const auto neighbour = water + TileDirectionDelta[d];
+            if (!InEnclosure(enclosure, neighbour) || IsEdgeBlocked(map, water, d) || map.contents(neighbour).waterDepth > 0)
+                continue;
+            const auto towardWater = DirectionReverse(d);
+            points.push_back({ water, EdgeStandingSpot(neighbour, towardWater), towardWater });
+        }
+    }
+
     DrinkPoint TroughDrinkPoint(
         const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough, int32_t baseZ)
     {
@@ -126,6 +139,7 @@ namespace OpenRCT2::Zoo
                 if (map.contents(tile).waterDepth >= kDeepWaterDepthZ)
                     habitat.deepWaterTiles++;
                 habitat.drinkPoints.push_back({ tile, tile.toCoordsXY().toTileCentre(), 0 });
+                AddShorePoints(habitat.shorePoints, enclosure, map, tile);
             }
             if (const auto* surface = MapGetSurfaceElementAt(tile))
                 CountSurface(habitat.surfaces, surface->getSurfaceObjectIndex());

@@ -806,6 +806,7 @@
     <ClInclude Include="zoo\entity\AnimalHold.h" />
     <ClInclude Include="zoo\entity\AnimalEntityType.h" />
     <ClInclude Include="zoo\entity\AnimalRoute.h" />
+    <ClInclude Include="zoo\entity\WaterAccess.h" />
     <ClInclude Include="zoo\entity\Dung.h" />
     <ClInclude Include="zoo\entity\EscapeTerrain.h" />
     <ClInclude Include="zoo\entity\FlightPath.h" />

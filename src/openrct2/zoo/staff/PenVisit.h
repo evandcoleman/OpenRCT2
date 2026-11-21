@@ -113,6 +113,9 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] int32_t CrossingZ(const CoordsXY& at, const TileCoordsXY& pathTile, int32_t pathZ, const TileCoordsXY& inside);
         // The pen holding `tile`, or null.
         [[nodiscard]] const Enclosure* PenAt(const TileCoordsXY& tile);
+
+        // The gate opens onto a flooded tile: a staff member cannot go in without standing in the water (D-3590).
+        [[nodiscard]] bool GateOpensOnWater(const ViewEdge& gate);
         // The gate the visit leaves by (pathfindGoal), and the tile inside it.
         void SetExitGate(Staff& staff, const ViewEdge& gate);
         [[nodiscard]] std::optional<ViewEdge> ExitGate(const Staff& staff);
