@@ -3996,3 +3996,7 @@ host encounter > tanks > clean.
 - **D-3492 (2026-11-20): habitat strings are STR_7900-7941.** In their own header, `zoo/presentation/HabitatStringIds.h`,
   and a block of `en-GB.txt` after STR_7604. Every other branch's `en-GB.txt` stops at STR_7776 today and the core
   enums at 7776, so 7900 is clear of the others' growth for now; 7942-7949 are free in the block.
+- **D-3493 (2026-11-20): habitat info gate.** `Zoo*:*Replay*` 1134 pass (ReplayTests need the downloaded replays in
+  `test/tests/testdata/replays`; with them, 23 pass), balance `ZOO_LONG_TESTS=1 *Long.*` 7/7. The M1 golden, ZooSim
+  pins, `ZooFormatPin`, the committed starter parks and the title sequence are unchanged and pass, so the RCT2 cover
+  rule moved no starter score: the starters' pens hold no untagged vegetation. No park regeneration was needed.
