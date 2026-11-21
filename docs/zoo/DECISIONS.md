@@ -3957,3 +3957,21 @@ host encounter > tanks > clean.
   editor now keeps the required exhibit kind: `ApplyObjectiveArg` rewrites only Currency bits 8-15 and leaves the
   higher bits alone (`ObjectiveOption.cpp`). The `speciesCount` kind rides in the argument byte and its editor has no
   argument row, so no other edit path repacked Currency. No park regeneration: the change touches editor edits only.
+- **D-3500 (2026-11-20): the Animals tab of the rides and stalls list.** `RideList.cpp` gets a fourth tab, shown in zoo
+  parks only (`Zoo::IsZooPark()`), so upstream parks keep three. The tab's data and text live in
+  `ZooAnimalListPage`; the row model and the sorting are core code (`zoo/presentation/AnimalList.h`) so gtest covers
+  them. `BuildAnimalList` is a pure function of the game state (one row per `Animal` entity, in entity id order; tank
+  species are not entities and have none). UI only: no simulation, save-format or replay change. Strings use ids
+  8400-8419 (`STR_ZOO_ANIMAL_LIST_*` in `ZooUiStringIds.h`), clear of the other branches' blocks (highest seen 7797).
+- **D-3501 (2026-11-20): what the stat column sorts and how.** Every stat sorts worst first, ties in entity id order:
+  welfare, health and hunger lowest first (hunger is the food need, fullness); age oldest first; sex females first
+  (there is no worse sex; females can be pregnant); status pregnant, then juvenile, then adult. An elder is an adult in
+  the status column. A species with no lifecycle (or one that is not loaded) shows "-" for age and sex and sorts last
+  by them. Needs show as a percent of 255, like the animal window's bars.
+- **D-3502 (2026-11-20): columns and clicks.** Animals have no stored names, so the name column reads "Capybara 12",
+  the species and entity number, as the animal window's title does; a separate species column would repeat it. The
+  columns are Animal, Enclosure ("Enclosure 3", as the window numbers pens; "-" for a loose animal) and the chosen
+  stat. The stat dropdown is the ride list's: it picks the stat and the list sorts by it. The stat header reverses the
+  order, the Animal header sorts by name, and a row opens that animal's window. The search box filters by name.
+  Open/close all and quick demolish are hidden on this tab. The list is rebuilt on each periodic update, so births,
+  sales and moves appear and go.
