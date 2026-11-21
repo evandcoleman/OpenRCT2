@@ -329,6 +329,8 @@ namespace OpenRCT2::Ui::Windows
     WindowBase* StaffFirePromptOpen(Peep* peep);
 
     // StaffList
+    // Widget index of the staff list's hire button; StaffList.cpp static_asserts it against its widget enum.
+    constexpr WidgetIndex kStaffListHireButtonWidgetIndex = 12;
     WindowBase* StaffListOpen();
     void WindowStaffListRefresh();
 

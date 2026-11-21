@@ -87,14 +87,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
         // starts (StaffList.cpp draws both at width - 155), at the window's current size.
         void CheckStaffHireClear(const WindowBase& w, const std::string& what)
         {
-            constexpr WidgetIndex kHireButton = 12; // WIDX_STAFF_LIST_HIRE_BUTTON (StaffList.cpp)
             int32_t tabsRight = 0;
             for (const auto& widget : w.widgets)
             {
                 if (widget.type == WidgetType::tab && widget.isVisible())
                     tabsRight = std::max<int32_t>(tabsRight, widget.right);
             }
-            const auto hireLeft = static_cast<int32_t>(w.widgets[kHireButton].left);
+            const auto hireLeft = static_cast<int32_t>(w.widgets[kStaffListHireButtonWidgetIndex].left);
             if (tabsRight >= hireLeft)
                 Violation(what + ": tabs end at x=" + std::to_string(tabsRight) + ", hire button and cost start at x=" + std::to_string(hireLeft));
         }
@@ -172,6 +171,16 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 auto* w = StaffListOpen();
                 if (w == nullptr)
                     Violation("the staff window did not open");
+                // Tab visibility (the mechanic's gate) is only applied on the first draw, so list the tabs after it.
+                _steps.push_back([this] { pressStaffTabs(); });
+                settle();
+            }
+
+            void pressStaffTabs()
+            {
+                auto* w = GetWindowManager()->FindByClass(WindowClass::staffList);
+                if (w == nullptr)
+                    Violation("the staff window closed");
                 size_t shown = 0;
                 for (WidgetIndex i = 0; i < static_cast<WidgetIndex>(w->widgets.size()); i++)
                 {

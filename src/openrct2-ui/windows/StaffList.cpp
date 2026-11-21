@@ -89,6 +89,8 @@ namespace OpenRCT2::Ui::Windows
         WIDX_STAFF_LIST_MODULE_TAB_LAST - WIDX_STAFF_LIST_HANDYMEN_TAB + 1 == EnumValue(StaffType::count),
         "one tab slot per staff type");
 
+    static_assert(WIDX_STAFF_LIST_HIRE_BUTTON == kStaffListHireButtonWidgetIndex, "update Windows.h with the widget enum");
+
     static constexpr StringId kWindowTitle = STR_STAFF;
     static constexpr ScreenSize kWindowSize = { 320, 270 };
     constexpr int32_t kMaximumWindowWidth = 500;
