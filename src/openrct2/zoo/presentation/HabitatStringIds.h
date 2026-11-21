@@ -54,5 +54,8 @@ namespace OpenRCT2::Zoo
         STR_ZOO_HABITAT_CARD_MATES_ANY = 7939,
         STR_ZOO_HABITAT_CARD_KINDS = 7940,
         STR_ZOO_HABITAT_CARD_MATES_NONE = 7941,
+        // A species list past kHabitatMaxListedSpecies names the first few and the count of the rest.
+        STR_ZOO_HABITAT_CARD_MATES_MORE = 7942,
+        STR_ZOO_HABITAT_MATES_CLASH_MORE = 7943,
     };
 } // namespace OpenRCT2::Zoo

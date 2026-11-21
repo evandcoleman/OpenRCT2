@@ -37,12 +37,20 @@ namespace OpenRCT2::Ui::Windows::Showcase
     {
         constexpr uint32_t kSettleTicks = 20;
         constexpr uint32_t kLoadTicks = 60;
-        // Species the card is captured for: a plain pen species, a pool species, a shade and group species, a bird.
-        constexpr std::array<std::string_view, 4> kCardSpecies = {
+        // Species the card is captured for: a plain pen species, a pool species, a shade and group species, and the birds,
+        // whose compatibility group is the longest list of pen-mates.
+        constexpr std::array<std::string_view, 5> kCardSpecies = {
             "zoo.animal.capybara",
             "zoo.animal.otter",
             "zoo.animal.humboldt_penguin",
             "zoo.animal.kookaburra",
+            "zoo.animal.scarlet_macaw",
+        };
+        // Every species is loaded before the first card, so each card lists all the pen-mates it can.
+        constexpr std::array<std::string_view, 9> kLoadedSpecies = {
+            "zoo.animal.capybara",   "zoo.animal.otter",         "zoo.animal.humboldt_penguin",
+            "zoo.animal.kookaburra", "zoo.animal.scarlet_macaw", "zoo.animal.flamingo",
+            "zoo.animal.zebra",      "zoo.animal.meerkat",       "zoo.animal.giant_tortoise",
         };
 
         class HabitatTour final : public ITour
@@ -131,6 +139,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     .scenery(at(9), "rct2.scenery_small.tcf")   // an RCT2 tree: foliage and shade
                     .scenery(at(14), "rct2.scenery_small.tsh0") // an RCT2 bush: foliage
                     .scenery(at(20), "rct2.scenery_small.tg1"); // RCT2 gardens: foliage
+                for (const auto species : kLoadedSpecies)
+                    GetContext()->GetObjectManager().LoadObject(species);
                 const auto result = builder.finish();
                 flags.set(ParkFlag::noMoney, hadNoMoney);
                 if (!result.success)

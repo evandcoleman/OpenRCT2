@@ -4004,6 +4004,8 @@ STR_7938    :{WINDOW_COLOUR_2}Mixes with: {BLACK}{STRING}
 STR_7939    :{WINDOW_COLOUR_2}Mixes with: {BLACK}any species
 STR_7940    :{WINDOW_COLOUR_2}Lives in: {BLACK}{STRING}
 STR_7941    :{WINDOW_COLOUR_2}Mixes with: {BLACK}no other species
+STR_7942    :{WINDOW_COLOUR_2}Mixes with: {BLACK}{STRING} +{COMMA16} more
+STR_7943    :{WINDOW_COLOUR_2}Pen-mates: {BLACK}cannot live with {STRING} +{COMMA16} more
 STR_7605    :I’m hungry
 STR_7606    :I’m thirsty
 STR_7607    :I feel unwell

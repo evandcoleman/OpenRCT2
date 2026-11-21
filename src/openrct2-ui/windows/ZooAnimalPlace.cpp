@@ -204,9 +204,14 @@ namespace OpenRCT2::Ui::Windows
             ft.Add<uint16_t>(species->getSpecies().appeal);
             drawText(rt, infoPos + ScreenCoordsXY{ 0, (kListRowHeight + 2) * 2 }, STR_ZOO_SPECIES_APPEAL, ft);
 
-            auto cardPos = windowPos + ScreenCoordsXY{ 4, kCardTop };
-            for (const auto& line : _card)
-                cardPos.y += ZooDrawHabitatLine(rt, cardPos, width - 8, line, true);
+            // The rows are clipped to the area reserved for them, as a last guard: nothing the card draws can reach the hint.
+            RenderTarget cardRt;
+            if (ClipRenderTarget(cardRt, rt, windowPos + ScreenCoordsXY{ 4, kCardTop }, width - 8, kCardHeight))
+            {
+                ScreenCoordsXY cardPos{ 0, 0 };
+                for (const auto& line : _card)
+                    cardPos.y += ZooDrawHabitatLine(cardRt, cardPos, width - 8, line, true);
+            }
 
             const auto hintPos = windowPos + ScreenCoordsXY{ 4, kCardTop + kCardHeight };
             const auto hintHeight = drawTextWrapped(rt, hintPos, width - 8, STR_ZOO_PLACE_HINT, {}, { colours[1] });

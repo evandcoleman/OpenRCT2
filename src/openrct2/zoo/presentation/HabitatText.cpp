@@ -59,12 +59,28 @@ namespace OpenRCT2::Zoo
             return Join(parts, " " + names.text(STR_ZOO_HABITAT_OR) + " ");
         }
 
+        // The first kHabitatMaxListedSpecies names joined, and how many more there are.
         std::string SpeciesList(const std::vector<ObjectEntryIndex>& species, const HabitatTextNames& names)
         {
             std::vector<std::string> parts;
-            for (const auto index : species)
-                parts.push_back(names.species(index));
+            for (size_t i = 0; i < species.size() && i < kHabitatMaxListedSpecies; i++)
+                parts.push_back(names.species(species[i]));
             return Join(parts, ", ");
+        }
+
+        uint16_t MoreSpecies(const std::vector<ObjectEntryIndex>& species)
+        {
+            return species.size() > kHabitatMaxListedSpecies ? static_cast<uint16_t>(species.size() - kHabitatMaxListedSpecies)
+                                                             : uint16_t{ 0 };
+        }
+
+        HabitatLine SpeciesLine(
+            StringId plain, StringId withMore, NeedMark mark, const std::vector<ObjectEntryIndex>& species,
+            const HabitatTextNames& names)
+        {
+            const auto more = MoreSpecies(species);
+            return more == 0 ? HabitatLine{ plain, mark, { SpeciesList(species, names) }, {} }
+                             : HabitatLine{ withMore, mark, { SpeciesList(species, names) }, { more } };
         }
 
         HabitatLine Line(StringId format, NeedMark mark, std::vector<std::string> strings = {}, std::vector<uint16_t> numbers = {})
@@ -104,7 +120,7 @@ namespace OpenRCT2::Zoo
                         return Line(STR_ZOO_HABITAT_CARD_MATES_ANY, mark);
                     if (row.species.empty())
                         return Line(STR_ZOO_HABITAT_CARD_MATES_NONE, mark);
-                    return Line(STR_ZOO_HABITAT_CARD_MATES, mark, { SpeciesList(row.species, names) });
+                    return SpeciesLine(STR_ZOO_HABITAT_CARD_MATES, STR_ZOO_HABITAT_CARD_MATES_MORE, mark, row.species, names);
                 case HabitatNeed::exhibitKind:
                     return Line(STR_ZOO_HABITAT_CARD_KINDS, mark, { KindList(row.kinds, names) });
             }
@@ -141,7 +157,7 @@ namespace OpenRCT2::Zoo
                 case HabitatNeed::penMates:
                     if (row.species.empty())
                         return Line(STR_ZOO_HABITAT_MATES_OK, mark);
-                    return Line(STR_ZOO_HABITAT_MATES_CLASH, mark, { SpeciesList(row.species, names) });
+                    return SpeciesLine(STR_ZOO_HABITAT_MATES_CLASH, STR_ZOO_HABITAT_MATES_CLASH_MORE, mark, row.species, names);
                 case HabitatNeed::exhibitKind:
                     return Line(
                         STR_ZOO_HABITAT_EXHIBIT, mark, { KindList(row.kinds, names), names.text(KindName(row.haveKind)) });

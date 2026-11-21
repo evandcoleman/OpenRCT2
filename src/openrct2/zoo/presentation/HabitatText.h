@@ -20,6 +20,10 @@
 
 namespace OpenRCT2::Zoo
 {
+    // A list of species longer than this names the first few and then "+N more", so a card's wrapped row stays within the
+    // rows reserved for it however many species mix.
+    constexpr size_t kHabitatMaxListedSpecies = 3;
+
     /**
      * One line of the habitat tab or the species card: a format string and its arguments, strings first, then
      * numbers, and the verdict that picks the tick or cross.

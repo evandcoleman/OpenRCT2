@@ -75,6 +75,34 @@ TEST(ZooHabitatText, PenMatesNameTheSpeciesItClashesWith)
     EXPECT_EQ(DescribeLine(Row(HabitatNeed::penMates, NeedMark::met), kNames).format, STR_ZOO_HABITAT_MATES_OK);
 }
 
+TEST(ZooHabitatText, ALongListOfSpeciesNamesTheFirstFewAndCountsTheRest)
+{
+    auto row = Row(HabitatNeed::penMates, NeedMark::target);
+    row.species = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    const auto line = DescribeLine(row, kNames);
+    EXPECT_EQ(line.format, STR_ZOO_HABITAT_CARD_MATES_MORE);
+    EXPECT_EQ(line.strings, (std::vector<std::string>{ "species1, species2, species3" }));
+    EXPECT_EQ(line.numbers, (std::vector<uint16_t>{ 5 }));
+}
+
+TEST(ZooHabitatText, AListAtTheCapIsNotTrimmed)
+{
+    auto row = Row(HabitatNeed::penMates, NeedMark::target);
+    row.species = { 1, 2, 3 };
+    const auto line = DescribeLine(row, kNames);
+    EXPECT_EQ(line.format, STR_ZOO_HABITAT_CARD_MATES);
+    EXPECT_TRUE(line.numbers.empty());
+}
+
+TEST(ZooHabitatText, APenClashListIsTrimmedToo)
+{
+    auto row = Row(HabitatNeed::penMates, NeedMark::unmet);
+    row.species = { 1, 2, 3, 4 };
+    const auto line = DescribeLine(row, kNames);
+    EXPECT_EQ(line.format, STR_ZOO_HABITAT_MATES_CLASH_MORE);
+    EXPECT_EQ(line.numbers, (std::vector<uint16_t>{ 1 }));
+}
+
 TEST(ZooHabitatText, ExhibitKindsAreJoinedWithOr)
 {
     auto row = Row(HabitatNeed::exhibitKind, NeedMark::unmet);
@@ -112,6 +140,7 @@ TEST(ZooHabitatText, EveryHabitatStringHasAnEnglishEntry)
     std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     for (const StringId id : { STR_ZOO_HABITAT_TAB_OVERVIEW, STR_ZOO_HABITAT_TAB_HABITAT, STR_ZOO_HABITAT_NO_ANIMALS,
                                STR_ZOO_HABITAT_SPECIES_HEADER, STR_ZOO_HABITAT_GROUND, STR_ZOO_HABITAT_OR,
-                               STR_ZOO_HABITAT_CARD_MATES_NONE })
+                               STR_ZOO_HABITAT_CARD_MATES_NONE, STR_ZOO_HABITAT_CARD_MATES_MORE,
+                               STR_ZOO_HABITAT_MATES_CLASH_MORE })
         EXPECT_NE(text.find("STR_" + std::to_string(id) + "    :"), std::string::npos) << id;
 }

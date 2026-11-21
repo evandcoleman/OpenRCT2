@@ -848,6 +848,6 @@ pen, then saves the pen window's Overview and Habitat tabs and the species card 
 ```sh
 build/openrct2-cli zoo-sim scripted:m1-capybara --days 20 --seed 1 --save-park "$SCRATCH/m2.park" --out /dev/null
 ZOO_UI_SHOWCASE="$SCRATCH/cap" ZOO_UI_SHOWCASE_TOUR=habitat build/openrct2 "$SCRATCH/m2.park"
-#  -> habitat-pen-overview, habitat-pen-habitat, habitat-card-{capybara,otter,humboldt_penguin,kookaburra} (.png)
+#  -> habitat-pen-overview, habitat-pen-habitat, habitat-card-{capybara,otter,humboldt_penguin,kookaburra,scarlet_macaw} (.png)
 ```
 Copy them to `docs/zoo/screenshots/` as `rct2-habitat-*.png` (gitignored, they carry RCT2 art).

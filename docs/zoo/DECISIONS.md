@@ -3977,7 +3977,7 @@ host encounter > tanks > clean.
   pen's `SpeciesWelfareTargets`, an incompatible pen-mate flagged for both species); `ZooHabitatText.*` were written
   with the mapping they test, not before it. The layout is verified by RCT2-mode captures, not tests:
   `ZOO_UI_SHOWCASE_TOUR=habitat` (`ZooUiShowcaseHabitat.cpp`) on an m1 park saves `rct2-habitat-pen-overview.png`,
-  `rct2-habitat-pen-habitat.png` and `rct2-habitat-card-{capybara,otter,humboldt_penguin,kookaburra}.png` under
+  `rct2-habitat-pen-habitat.png` and `rct2-habitat-card-{capybara,otter,humboldt_penguin,kookaburra,scarlet_macaw}.png` under
   `docs/zoo/screenshots/` (gitignored). The save format does not change; nothing here is saved.
 - **D-3491 (2026-11-20): RCT2 trees, shrubs and flowers count as habitat cover.** Before: they did not. Foliage and
   shade were read only from the zoo tags `foliage` and `shade` (`ScanHabitat`), and neither RCT2's DAT objects nor the
@@ -3993,10 +3993,15 @@ host encounter > tanks > clean.
   id list that would need upkeep. Upstream parks are unaffected: they hold no animals, so no pen is scored. Tests first:
   `ZooSceneryCover.*` and `ZooRct2Cover.*` (a Caucasian fir raises foliage and shade, a bush and gardens foliage only, a
   tagged zoo object is untouched). `ScanHabitat` takes a `SceneryCoverLookup` now, in place of reading the tags itself.
-- **D-3492 (2026-11-20): habitat strings are STR_7900-7941.** In their own header, `zoo/presentation/HabitatStringIds.h`,
+- **D-3492 (2026-11-20): habitat strings are STR_7900-7943.** In their own header, `zoo/presentation/HabitatStringIds.h`,
   and a block of `en-GB.txt` after STR_7604. Every other branch's `en-GB.txt` stops at STR_7776 today and the core
-  enums at 7776, so 7900 is clear of the others' growth for now; 7942-7949 are free in the block.
+  enums at 7776, so 7900 is clear of the others' growth for now; 7944-7949 are free in the block.
 - **D-3493 (2026-11-20): habitat info gate.** `Zoo*:*Replay*` 1134 pass (ReplayTests need the downloaded replays in
   `test/tests/testdata/replays`; with them, 23 pass), balance `ZOO_LONG_TESTS=1 *Long.*` 7/7. The M1 golden, ZooSim
   pins, `ZooFormatPin`, the committed starter parks and the title sequence are unchanged and pass, so the RCT2 cover
   rule moved no starter score: the starters' pens hold no untagged vegetation. No park regeneration was needed.
+- **D-3494 (2026-11-20): the species card's pen-mate list is capped.** Review finding: the card's wrapped rows drew into a
+  fixed 104 px area with an unbounded species list. A list of more than three species now names the first three and
+  "+N more" (`kHabitatMaxListedSpecies`, strings 7942 and 7943; the pen tab's clash row too), and the card is clipped to
+  its area as a last guard. Eight rows, one of them two lines, fit the area. With today's roster no bird lists more than
+  three, so the captures show the full names; `ZooHabitatText.*` covers the trimming (written with the code).
