@@ -531,6 +531,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     if (animal == nullptr)
                     {
                         violation(step, "the escapee is gone");
+                        setPaused(false);
                         return true;
                     }
                     if (animal->state != state)
@@ -549,13 +550,20 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         }
                         if (opened)
                         {
-                            violation(step, "the animal left the state before its still");
+                            setPaused(false);
+                            violation(
+                                step,
+                                "the animal left the state before its still: it is now state " + std::to_string(static_cast<int>(animal->state))
+                                    + " sub " + std::to_string(static_cast<int>(animal->subState)));
                             return true;
                         }
                         return false;
                     }
                     if (!opened)
                     {
+                        // A keeper leads a darted animal off within a tick or two of the dart (D-3599 moved the keepers
+                        // faster), shorter than the window takes to open and repaint: hold the simulation until the check.
+                        setPaused(true);
                         openAnimal(_escapee, step);
                         opened = true;
                         Drawing::GfxInvalidateScreen();
@@ -563,6 +571,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         return false;
                     }
                     checkEscapeState(state, step);
+                    setPaused(false);
                     return true;
                 };
             }
