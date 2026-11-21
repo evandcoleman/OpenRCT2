@@ -4352,7 +4352,7 @@ host encounter > tanks > clean.
   balance gate, not just art. That is more than a focused step beside the behaviour fix. Follow-up: `models/capybara.py`
   `pose_swim` (paddle, head up), `art/zoo/capybara.sprite.json` swim 8 with `waterline`, `gaits.swim` in the object, the
   guards, then one gate and re-pin round of its own. Until then a capybara drinks from the bank.
-- **D-3594 (2026-11-21): Water-walk gate result; title sequence regenerated, balance seeds re-pinned 1,2,3 -> 2,3,4.**
+- **D-3594 (2026-11-21): Water-walk gate result; title sequence regenerated, balance seeds re-pinned 1,2,3 -> 2,3,4.** (Superseded by D-3596: the seeds are back at 1,2,3 and Duckweed Common is retuned instead.)
   `data/zoo/sequence/zoo.parkseq` is regenerated (`openrct2-cli zoo title`) because animals now avoid ponds and the
   keepers route dry, so the scripted sequence's checksum moved; no starter park or upstream replay moved. Balance: with
   the fix duckweed-common competent seed 1 ends 16-17 animals at the deadline (needs 18) and fails, where it won on day 421
@@ -4361,3 +4361,53 @@ host encounter > tanks > clean.
   seed-sensitive, with 0 illness deaths on both. Seeds 2, 3, 4 (and 6) win on both builds, so `ZooScenarioBalance` pins
   those; no threshold, scenario or behaviour was changed to rescue seed 1. `*Long.*` is 7/7. The m21b tour takes
   `ZOO_M21B_POOL_STEPS` (default 2) so it can also run on shallow ponds.
+- **D-3595 (2026-11-21): Troughs block animals and keepers: "the animals just walk over the water trough too."**
+  The trough (`zoo.scenery_small.water_trough`, small scenery tagged `water`) fills its tile, but nothing closed the tile:
+  hops, steps and routes crossed it. Reproduced on Evan's 14:16 autosave over one in-game month (15,489 ticks): zebras 3
+  and 311, capybara 189 and giant tortoise 312 stood on a trough tile for 176, 1,347, 887 and 2,113 ticks (4,523
+  entity-ticks); no keeper did, because the refill stand was already a neighbouring tile. Fix: `TileContents.hasTrough`
+  (read from the tile's scenery by `EnclosureMapView`) closes the tile to a housed animal's step, to the roam hop
+  candidates and to `NextStepToward`/`ReachableTiles`; an animal already under a trough (placed on it) may step off, and
+  is walked to the nearest free tile. Drink and shore points and the keeper's refill stand sit on a dry neighbour with no
+  trough of its own, the first (in direction order) that opens onto the most of the pen, so a trough in a one-tile
+  corridor is served from the side the animals are on and one beside a pond from the bank (before, the first open
+  neighbour could be the pond). A pile under a trough is no keeper's to clean (counted, routed to and removed like one in
+  water). Feed points are not objects on a tile (they are a fence edge at a path), so they needed nothing. A trough with
+  every neighbour walled off or flooded has no reachable stand: the animal gives up that drink, as for any unreachable
+  goal. Invariant: `TroughViolations` over the same per-tick trace as the water check (`WaterWalkTrace.h`), ground truth
+  from the tile's scenery elements, not the registry. Fixtures: `ZooAnimalTrough` (a row of troughs across the pen, a
+  drink trip, a trough dropped on an animal, a trough beside a pond) and `ZooKeeperTrough` (a dry trough east of a pond:
+  the keeper refills it from beside it, never on it, never in the pond); the first and the keeper fixture failed first.
+  The saved-park check (`ZOO_WATER_SAVE`) now counts trough ticks too: 4,523 before, 0 after, and still 0 forbidden-water
+  ticks.
+- **D-3596 (2026-11-21): Duckweed Common's gate fee £2.75 -> £3.80; the balance seeds stay 1,2,3. Supersedes D-3594.**
+  D-3594 moved the balance seeds to dodge a flip on seed 1. That hid the real fault: Duckweed's competent player won
+  about half the seeds by luck. Win tables, `player=1` (competent; `player=2` medium is the same player in this
+  scenario), seeds 1-9, `W<day>` or `L`, early completion on, 735 days:
+
+  | Build | Gate fee | Competent wins | Seeds 1-9 | Do-nothing wins |
+  |---|---|---|---|---|
+  | `292ca42f42` (before the water work) | £2.75 | 6 / 9 | W421 W401 W425 W418 L W432 L W402 L | 1 / 9 (seed 4) |
+  | with D-3590 (water) | £2.75 | 6 / 9 | L W406 W458 W390 W407 W407 W404 L L | 2 / 9 |
+  | with D-3595 (troughs) | £2.75 | 5 / 9 | L W403 W431 L W393 L W400 W411 L | 1 / 9 (seed 4) |
+  | with D-3595 | **£3.80** | **9 / 9** | W404 W392 W404 W401 W353 W342 W409 W396 W367 | 1 / 9 (seed 4, unchanged) |
+
+  Seeds 10-24 at £2.75: 7 / 12 (13-24) and at £3.80: 24 / 24 over seeds 1-24, win days 314-427 (window 300-490).
+  Evidence for the lever: every competent player buys one zebra on day 7 with its first £500 and is then too poor to buy
+  again (cash −£180 to −£540 at the deadline, against +£1,350 for do-nothing), so the last animals come from breeding
+  alone and the run ends on 16-17 against a target of 18 (pens hold 19). The target is not the lever (18 -> 17 makes
+  do-nothing win, which breeding alone nearly does); starting cash is not (£1,000: 5/9, £2,000: 3/9, it is spent at
+  once); the fee is, and it is a cliff: £3.00 9/12, £3.20 7/12, £3.50 12/12, £3.80 12/12, £4.00 wins as early as day 285
+  (below the day-300 window), £4.50 wins on days 237-314. £3.80 sits in the middle of the plateau: every seed lands
+  between day 342 and 427, so the margin to both ends of the window is at least 42 days. The competent player is
+  unchanged (it is the medium player plus nothing, D-2208); the weaker players that are meant to lose still do:
+  do-nothing loses 8 of 9 and, as at the baseline, wins on seed 4 by breeding alone, on none of the pinned seeds 1-3.
+  Starter parks and `zoo.parkseq` regenerated (the fee is in the park file). D-2208's Duckweed row now reads: gate fee
+  £3.80, competent `completedDay` s1/s2/s3 404 / 392 / 404.
+- **D-3597 (2026-11-21): Re-pins for D-3595 and D-3596.** `m1-capybara-30d-seed1.json` regenerated: the roam hop
+  candidates no longer include a trough's tile, so every pen with a trough draws from a shorter list and the seeded run
+  takes a different path (one animal's health 108 against 255, happiness 143.6 against 148.2 on day 30); the golden checks
+  a 30-day run, not a behaviour, and the new numbers are inside the same tolerances' spirit. The five starter parks and
+  `zoo.parkseq` are regenerated for the same reason plus the Duckweed fee. `ZooMultiplayer.RecaptureSurvivesMapTransferMidLead`
+  no longer relies on the seed leaving an escapee outside at the repair (chance, and it did not on seed 2 any more): it lets
+  one animal out itself when none is, as `ZooRecapture` does; the seed and the scenario are unchanged.
