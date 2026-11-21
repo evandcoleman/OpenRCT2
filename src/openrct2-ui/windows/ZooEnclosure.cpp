@@ -8,6 +8,7 @@
  *****************************************************************************/
 
 #include "../zoo/ZooUiStringIds.h"
+#include "ZooHabitatDraw.h"
 #include "ZooWindows.h"
 
 #include <openrct2-ui/interface/Widget.h>
@@ -30,6 +31,9 @@
 #include <openrct2/zoo/actions/EnclosureSetBreedingAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/presentation/EnclosureSummary.h>
+#include <openrct2/zoo/presentation/HabitatNeeds.h>
+#include <openrct2/zoo/presentation/HabitatStringIds.h>
+#include <openrct2/zoo/presentation/HabitatText.h>
 
 using namespace OpenRCT2::Drawing;
 using OpenRCT2::Zoo::Animal;
@@ -46,12 +50,23 @@ namespace OpenRCT2::Ui::Windows
         WIDX_LOCATE,
         WIDX_ANIMAL_LIST,
         WIDX_BREEDING,
+        WIDX_TAB_OVERVIEW,
+        WIDX_TAB_HABITAT,
+        WIDX_HABITAT_LIST,
     };
 
-    static constexpr ScreenSize kWindowSize = { 260, 342 }; // 329 plus the encounters line (M23, D-3318)
+    // The scroll widgets in widget order: the animal list (0), then the habitat tab's list.
+    constexpr int32_t kHabitatListScroll = 1;
+
+    // 342 plus the tab row (habitat info, D-3490), and wide enough for the habitat rows ("Water: wants a trough or pond,
+    // has a trough") to fit beside their tick.
+    static constexpr ScreenSize kWindowSize = { 300, 358 };
     static constexpr ScreenSize kButtonSize = { 24, 24 };
     static constexpr int32_t kViewportHeight = 96;
-    static constexpr int32_t kInfoTop = 17 + kViewportHeight + 4;
+    static constexpr int32_t kTabTop = 17 + kViewportHeight + 3;
+    static constexpr int32_t kTabHeight = 14;
+    static constexpr int32_t kInfoTop = kTabTop + kTabHeight + 3;
+    static constexpr int32_t kHabitatSpeciesGap = 4;
     static constexpr int32_t kLineHeight = kListRowHeight + 1;
     // Nine summary lines, the encounters line (only for a pen with a hatch, M23, D-3318), then the breeding checkbox
     // (M9, D-1910).
@@ -66,13 +81,29 @@ namespace OpenRCT2::Ui::Windows
         makeWidget({ 3, 17 },                      { kWindowSize.width - 32, kViewportHeight },         WidgetType::viewport, WindowColour::secondary),
         makeWidget({ kWindowSize.width - 26, 17 }, kButtonSize,                                         WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_LOCATE), STR_ZOO_LOCATE_ENCLOSURE_TIP),
         makeWidget({ 3, kListTop },                { kWindowSize.width - 6, kWindowSize.height - kListTop - 3 }, WidgetType::scroll, WindowColour::secondary, SCROLL_VERTICAL),
-        makeWidget({ 6, kInfoTop + kLineHeight * kBreedingLine }, { kWindowSize.width - 12, 12 },  WidgetType::checkbox, WindowColour::secondary, STR_ZOO_ENCLOSURE_BREEDING, STR_ZOO_ENCLOSURE_BREEDING_TIP)
+        makeWidget({ 6, kInfoTop + kLineHeight * kBreedingLine }, { kWindowSize.width - 12, 12 },  WidgetType::checkbox, WindowColour::secondary, STR_ZOO_ENCLOSURE_BREEDING, STR_ZOO_ENCLOSURE_BREEDING_TIP),
+        makeWidget({ 3, kTabTop },                 { (kWindowSize.width - 9) / 2, kTabHeight },         WidgetType::button,   WindowColour::secondary, Zoo::STR_ZOO_HABITAT_TAB_OVERVIEW),
+        makeWidget({ 6 + (kWindowSize.width - 9) / 2, kTabTop }, { (kWindowSize.width - 9) / 2, kTabHeight }, WidgetType::button, WindowColour::secondary, Zoo::STR_ZOO_HABITAT_TAB_HABITAT),
+        makeWidget({ 3, kInfoTop },                { kWindowSize.width - 6, kWindowSize.height - kInfoTop - 3 }, WidgetType::scroll, WindowColour::secondary, SCROLL_VERTICAL)
     );
     // clang-format on
+
+    // What the Habitat tab lists: a header per species, then one row per need.
+    struct HabitatEntry
+    {
+        int32_t y{};
+        bool isHeader{};
+        std::string speciesName;
+        uint16_t animals{};
+        Zoo::HabitatLine line;
+    };
 
     class ZooEnclosureWindow final : public Window
     {
     private:
+        bool _isHabitatTab{};
+        std::vector<HabitatEntry> _habitat;
+        int32_t _habitatHeight{};
         std::optional<OpenRCT2::Zoo::EnclosureSummary> _summary;
         std::string _title;
         std::optional<size_t> _highlightedRow;
@@ -86,6 +117,27 @@ namespace OpenRCT2::Ui::Windows
         void Refresh()
         {
             _summary = OpenRCT2::Zoo::SummariseEnclosure(getGameState(), GetId());
+            RefreshHabitat();
+        }
+
+        // Each species in the pen with its needs, from the same functions the welfare scoring calls.
+        void RefreshHabitat()
+        {
+            _habitat.clear();
+            _habitatHeight = 0;
+            const auto names = LoadedHabitatNames();
+            for (const auto& species : Zoo::DescribeEnclosureNeeds(getGameState(), GetId()))
+            {
+                if (!_habitat.empty())
+                    _habitatHeight += kHabitatSpeciesGap;
+                _habitat.push_back({ _habitatHeight, true, names.species(species.species), species.animals, {} });
+                _habitatHeight += kScrollableRowHeight;
+                for (const auto& row : species.rows)
+                {
+                    _habitat.push_back({ _habitatHeight, false, {}, 0, Zoo::DescribeLine(row, names) });
+                    _habitatHeight += kScrollableRowHeight;
+                }
+            }
         }
 
         void CreateViewport()
@@ -109,6 +161,32 @@ namespace OpenRCT2::Ui::Windows
             StringId format{};
             Formatter ft;
         };
+
+        void DrawHabitatList(RenderTarget& rt)
+        {
+            const auto listWidth = widgets[WIDX_HABITAT_LIST].width() - 16;
+            Rectangle::fill(
+                rt, { { rt.x, rt.y }, { rt.x + rt.width - 1, rt.y + rt.height - 1 } }, getColourMap(colours[1].colour).midLight);
+            if (_habitat.empty())
+            {
+                drawTextWrapped(rt, { 4, 4 }, listWidth - 8, Zoo::STR_ZOO_HABITAT_NO_ANIMALS, {}, { colours[1] });
+                return;
+            }
+            for (const auto& entry : _habitat)
+            {
+                if (entry.isHeader)
+                {
+                    auto ft = Formatter();
+                    ft.Add<const char*>(entry.speciesName.c_str());
+                    ft.Add<uint16_t>(entry.animals);
+                    drawTextEllipsised(rt, { 2, entry.y }, listWidth - 2, Zoo::STR_ZOO_HABITAT_SPECIES_HEADER, ft);
+                }
+                else
+                {
+                    ZooDrawHabitatLine(rt, { 2, entry.y }, listWidth - 2, entry.line);
+                }
+            }
+        }
 
         void DrawSummary(RenderTarget& rt)
         {
@@ -249,6 +327,10 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_CLOSE:
                     close();
                     break;
+                case WIDX_TAB_OVERVIEW:
+                case WIDX_TAB_HABITAT:
+                    showTab(widgetIndex == WIDX_TAB_HABITAT);
+                    break;
                 case WIDX_LOCATE:
                 {
                     auto* main = WindowGetMain();
@@ -301,6 +383,11 @@ namespace OpenRCT2::Ui::Windows
             _title = FormatStringID(STR_ZOO_ENCLOSURE_NAME, ZooEnclosureDisplayNumber(GetId()));
             widgets[WIDX_TITLE].setString(_title.c_str());
             setCheckboxValue(WIDX_BREEDING, _summary.has_value() && _summary->breedingAllowed);
+            setWidgetPressed(WIDX_TAB_OVERVIEW, !_isHabitatTab);
+            setWidgetPressed(WIDX_TAB_HABITAT, _isHabitatTab);
+            widgets[WIDX_ANIMAL_LIST].setHidden(_isHabitatTab);
+            widgets[WIDX_BREEDING].setHidden(_isHabitatTab);
+            widgets[WIDX_HABITAT_LIST].setHidden(!_isHabitatTab);
         }
 
         void onDraw(RenderTarget& rt) override
@@ -308,8 +395,31 @@ namespace OpenRCT2::Ui::Windows
             drawWidgets(rt);
             if (viewport != nullptr)
                 WindowDrawViewport(rt, *this);
-            if (_summary.has_value())
+            if (_summary.has_value() && !_isHabitatTab)
                 DrawSummary(rt);
+        }
+
+        // For the scripted walks and the tab buttons.
+        void showTab(bool isHabitat)
+        {
+            _isHabitatTab = isHabitat;
+            invalidate();
+        }
+
+        // The Habitat tab's rows as text ("[ok] ..." or "[no] ..." for a verdict), species headers first.
+        std::vector<std::string> habitatText() const
+        {
+            if (_habitat.empty())
+                return { FormatStringID(Zoo::STR_ZOO_HABITAT_NO_ANIMALS) };
+            std::vector<std::string> out;
+            for (const auto& entry : _habitat)
+            {
+                if (entry.isHeader)
+                    out.push_back(FormatStringID(Zoo::STR_ZOO_HABITAT_SPECIES_HEADER, entry.speciesName.c_str(), entry.animals));
+                else
+                    out.push_back(ZooHabitatLineText(entry.line));
+            }
+            return out;
         }
 
         // The rows as text, then the breeding checkbox (ZooEnclosureWindowText).
@@ -317,6 +427,8 @@ namespace OpenRCT2::Ui::Windows
         {
             Refresh();
             onPrepareDraw();
+            if (_isHabitatTab)
+                return habitatText();
             std::vector<std::string> out;
             for (const auto& line : summaryLines())
                 out.push_back(FormatStringIDLegacy(line.format, line.ft.Data()));
@@ -324,8 +436,10 @@ namespace OpenRCT2::Ui::Windows
             return out;
         }
 
-        ScreenSize onScrollGetSize(int32_t) override
+        ScreenSize onScrollGetSize(int32_t scrollIndex) override
         {
+            if (scrollIndex == kHabitatListScroll)
+                return { widgets[WIDX_HABITAT_LIST].width() - 16, _habitatHeight };
             const auto rows = _summary.has_value() ? _summary->animals.size() : 0;
             return { widgets[WIDX_ANIMAL_LIST].width() - 16, static_cast<int32_t>(rows) * kScrollableRowHeight };
         }
@@ -347,8 +461,13 @@ namespace OpenRCT2::Ui::Windows
                 ZooAnimalOpen(_summary->animals[row]);
         }
 
-        void onScrollDraw(int32_t, RenderTarget& rt) override
+        void onScrollDraw(int32_t scrollIndex, RenderTarget& rt) override
         {
+            if (scrollIndex == kHabitatListScroll)
+            {
+                DrawHabitatList(rt);
+                return;
+            }
             Rectangle::fill(
                 rt, { { rt.x, rt.y }, { rt.x + rt.width - 1, rt.y + rt.height - 1 } }, getColourMap(colours[1].colour).midLight);
             if (!_summary.has_value())
@@ -387,6 +506,12 @@ namespace OpenRCT2::Ui::Windows
         if (window.classification != WindowClass::zooEnclosure)
             return {};
         return static_cast<ZooEnclosureWindow&>(window).text();
+    }
+
+    void ZooEnclosureShowTab(WindowBase& window, bool isHabitat)
+    {
+        if (window.classification == WindowClass::zooEnclosure)
+            static_cast<ZooEnclosureWindow&>(window).showTab(isHabitat);
     }
 
     WindowBase* ZooEnclosureOpen(EnclosureId id)

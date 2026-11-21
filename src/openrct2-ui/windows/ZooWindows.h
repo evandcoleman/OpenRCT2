@@ -11,6 +11,7 @@
 
 #include <openrct2/Identifiers.h>
 #include <openrct2/localisation/StringIdType.h>
+#include <openrct2/object/ObjectTypes.h>
 #include <openrct2/world/Location.hpp>
 #include <openrct2/interface/ScreenCoords.hpp>
 #include <openrct2/zoo/ZooIdentifiers.h>
@@ -44,6 +45,9 @@ namespace OpenRCT2::Ui::Windows
     void ZooDrawToolbarIcon(Drawing::RenderTarget& rt, const ScreenCoordsXY& topLeft, const ScreenSize& size);
     // Drive the placement tool without a mouse (ZooUiShowcase).
     void ZooAnimalPlacePreview(const TileCoordsXY& tile);
+    // The species card's rows as text and a way to pick the species (habitat info, D-3490).
+    std::vector<std::string> ZooAnimalPlaceCardText(WindowBase& window);
+    void ZooAnimalPlaceSelect(WindowBase& window, ObjectEntryIndex species);
     void ZooAnimalPlaceClick(const TileCoordsXY& tile);
 
     // One animal: needs bars, status, a viewport that follows it.
@@ -59,6 +63,9 @@ namespace OpenRCT2::Ui::Windows
     // other window. The M9 walk (ZooUiShowcaseM9.cpp) checks these.
     std::vector<std::string> ZooAnimalWindowText(WindowBase& window);
     std::vector<std::string> ZooEnclosureWindowText(WindowBase& window);
+    // Switches an open enclosure window between its Overview and Habitat tabs (habitat info, D-3490); with the Habitat
+    // tab shown, ZooEnclosureWindowText lists its rows.
+    void ZooEnclosureShowTab(WindowBase& window, bool isHabitat);
     // A widget's caption, whether it holds a string id or a string.
     std::string ZooWidgetCaption(const Widget& widget);
 
