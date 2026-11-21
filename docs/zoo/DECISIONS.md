@@ -4273,7 +4273,7 @@ host encounter > tanks > clean.
   they do not conflict with pen barriers. Left out on purpose: `scgwalls` (building walls and roofs, 75 items, mostly doors and
   windows) and the themed groups, whose benches and lamps come with hundreds of unrelated items. Stays offered: the zoo's six
   fences and its gate.
-- **D-3533 (2026-11-20): Gardens and water features are researched.** `scggardn` (22 flower beds) and `scgwater` (water
+- **D-3533 (2026-11-20): Gardens and water features are researched (gardens superseded by D-3600).** `scggardn` (22 flower beds) and `scgwater` (water
   feature theming, including the jumping fountain) are loaded in every starter and wait on the research list as scenery
   groups, after every ride, stall and species, so no earlier research day moves (balance gate 7/7 with no retune).
 - **D-3534 (2026-11-20): Fixtures and the capture.** New, in `ZooPathFurnitureTests.cpp`: the four queue lines, bench, bin and
@@ -4297,3 +4297,24 @@ host encounter > tanks > clean.
   `ba190273feb5e921` to `36942fcee5c6892d` (the pre-M3 fixture is a zoo park whose guests spawn during the 500 ticks, so
   their intensity bytes changed; `kChecksumAtLoad`, the chunk layout hashes and every other format pin are unchanged). The
   m1 golden, ReplayTests, their test data and `ZooUpstreamParity` did not move.
+- **D-3600 (2026-11-21): One plants tab and one fences tab.** Evan's report (RCT2 mode, new game): separate scenery tabs for
+  RCT2's foliage and the zoo's own, and the same for fences. The scenery window makes one tab of every invented group
+  (`Scenery.cpp` `init`), and D-3532 loaded RCT2's `scgtrees`, `scgshrub`, `scggardn` and `scgfence` beside the zoo's plants and
+  fences groups. Now the zoo's two groups list RCT2's members beside their own (`make_scenery_groups.py`: `RCT2_PLANTS`, 98
+  entries: trees, shrubs, the two plain hedges `whg` and `wch`, the 22 flower beds; `RCT2_FENCES`, 11 plain fence walls), and
+  the starters load `zoo.scenery_group.plants` and `.fences` (every member, through `loadSceneryGroup`) instead of RCT2's
+  four groups. RCT2's own groups are no longer loaded in a starter, so there is no second tab; `scgpathx` (path items) and the
+  zoo-only exhibits, care and encounters tabs are unchanged. No RCT2 object is edited or shipped: the zoo group only names
+  them, and an entry that is not installed is skipped. One object may sit in two groups (the window lists it in each, and
+  its primary tab is the one its own tab id names), but none does here. Doors stay out as in D-3532: the gated fences
+  (`wmfg`, `wswg`, `wfwg`, `wpfg`, `wbrg`) and gated hedges (`whgg`, `wchg`) are not listed, and a test checks every wall
+  in the fences group for the door flag. Names: "Trees & Plants" and "Fences & Walls" (were "Plants & Rocks" and "Fences &
+  Gates"), icons unchanged (the zoo's rock/grass/bush and stone fence, already in the game's palette). **Research:** D-3533's
+  gardens tab no longer exists as a group, so the flower beds open with the plants tab at the start; the water features
+  (`scgwater`, which is not plants or fences) stay a researched group, last on the list, so the research list loses one entry
+  and no earlier research day moves. Open mode is unchanged in behaviour and loads (the objects are the same, D-2825).
+  Tests (`ZooPathFurniture.*`, the plants and fences ones written first): one plants tab holding zoo and RCT2 plants, one
+  fences tab holding zoo and RCT2 fences with no door, no second invented group holding the trees or fences, water
+  features still researched. Capture (gitignored) `docs/zoo/screenshots/rct2-scenery-plants.png` and
+  `rct2-scenery-fences.png` (the M17 tour, RCT2 mode). Re-pinned: the five starter parks and the title sequence (the
+  scenery groups loaded and the research list changed); no other pin moved.
