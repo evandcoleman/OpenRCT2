@@ -7,6 +7,10 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include "../zoo/ZooUiStringIds.h"
+#include "ZooAnimalListPage.h"
+#include "ZooWindows.h"
+
 #include <iterator>
 #include <openrct2-ui/interface/Dropdown.h>
 #include <openrct2-ui/interface/Theme.h>
@@ -31,6 +35,7 @@
 #include <openrct2/ride/RideRatings.h>
 #include <openrct2/ui/WindowManager.h>
 #include <openrct2/windows/Intent.h>
+#include <openrct2/zoo/ZooPark.h>
 
 using namespace OpenRCT2::Drawing;
 
@@ -44,6 +49,7 @@ namespace OpenRCT2::Ui::Windows
         PAGE_RIDES,
         PAGE_SHOPS_AND_STALLS,
         PAGE_KIOSKS_AND_FACILITIES,
+        PAGE_ANIMALS, // zoo parks only (D-3500)
         PAGE_COUNT
     };
 
@@ -57,6 +63,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_TAB_1,
         WIDX_TAB_2,
         WIDX_TAB_3,
+        WIDX_TAB_4,
         WIDX_SEARCH_TEXT_BOX,
         WIDX_SEARCH_CLEAR_BUTTON,
         WIDX_HEADER_NAME,
@@ -66,6 +73,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_CLOSE_LIGHT,
         WIDX_OPEN_LIGHT,
         WIDX_QUICK_DEMOLISH,
+        WIDX_HEADER_PEN, // the Animals tab's middle column
     };
 
     // clang-format off
@@ -76,6 +84,7 @@ namespace OpenRCT2::Ui::Windows
         makeTab   ({  3, 17},                                                                STR_LIST_RIDES_TIP                                                    ), // tab 1
         makeTab   ({ 34, 17},                                                                STR_LIST_SHOPS_AND_STALLS_TIP                                         ), // tab 2
         makeTab   ({ 65, 17},                                                                STR_LIST_KIOSKS_AND_FACILITIES_TIP                                    ), // tab 3
+        makeTab   ({ 96, 17},                                                                STR_ZOO_ANIMAL_LIST_TIP                                               ), // tab 4: animals (zoo parks)
         makeWidget({  3, 47}, {264,  14}, WidgetType::textBox,      WindowColour::secondary                                                                        ), // search text box
         makeWidget({264, 47}, { 70,  14}, WidgetType::button,       WindowColour::secondary, STR_OBJECT_SEARCH_CLEAR                                               ), // search clear button
         makeWidget({  3, 62}, {150,  14}, WidgetType::tableHeader,  WindowColour::secondary                                                                        ), // name header
@@ -84,7 +93,8 @@ namespace OpenRCT2::Ui::Windows
         makeWidget({  3, 75}, {334, 177}, WidgetType::scroll,       WindowColour::secondary, SCROLL_VERTICAL                                                       ), // list
         makeWidget({320, 77}, { 14,  14}, WidgetType::imgBtn,       WindowColour::secondary, ImageId(SPR_G2_RCT1_CLOSE_BUTTON_0)                                   ),
         makeWidget({320, 91}, { 14,  14}, WidgetType::imgBtn,       WindowColour::secondary, ImageId(SPR_G2_RCT1_OPEN_BUTTON_0)                                    ),
-        makeWidget({315,105}, { 24,  24}, WidgetType::flatBtn,      WindowColour::secondary, ImageId(SPR_DEMOLISH),              STR_QUICK_DEMOLISH_RIDE           )
+        makeWidget({315,105}, { 24,  24}, WidgetType::flatBtn,      WindowColour::secondary, ImageId(SPR_DEMOLISH),              STR_QUICK_DEMOLISH_RIDE           ),
+        makeWidget({100, 62}, { 70,  14}, WidgetType::tableHeader,  WindowColour::secondary                                                                        )  // pen header (animals)
     );
     // clang-format on
 
@@ -140,6 +150,7 @@ namespace OpenRCT2::Ui::Windows
         STR_NUMBER_RIDES,
         STR_NUMBER_SHOPS_AND_STALLS,
         STR_NUMBER_TOILETS_AND_INFORMATION_KIOSKS,
+        STR_ZOO_ANIMAL_LIST_COUNT,
     };
 
     static constexpr bool ride_info_type_money_mapping[DROPDOWN_LIST_COUNT] = {
@@ -169,6 +180,7 @@ namespace OpenRCT2::Ui::Windows
         STR_RIDES,
         STR_SHOPS_AND_STALLS,
         STR_TOILETS_AND_INFORMATION_KIOSKS,
+        STR_ZOO_ANIMAL_LIST_TITLE,
     };
 
     class RideListWindow final : public Window
@@ -186,6 +198,12 @@ namespace OpenRCT2::Ui::Windows
             bool Visible;
         };
         std::vector<RideListEntry> _rideList;
+        ZooAnimalListPage _animals; // the Animals tab (D-3500)
+
+        bool IsAnimalsPage() const
+        {
+            return page == PAGE_ANIMALS;
+        }
 
     public:
         void onOpen() override
@@ -235,6 +253,12 @@ namespace OpenRCT2::Ui::Windows
                     close();
                     break;
                 case WIDX_HEADER_NAME:
+                    if (IsAnimalsPage())
+                    {
+                        _animals.clickNameHeader();
+                        invalidate();
+                        break;
+                    }
                     if (listInformationType != INFORMATION_TYPE_STATUS)
                     {
                         listInformationType = INFORMATION_TYPE_STATUS;
@@ -247,6 +271,12 @@ namespace OpenRCT2::Ui::Windows
                     SortList();
                     break;
                 case WIDX_HEADER_OTHER:
+                    if (IsAnimalsPage())
+                    {
+                        _animals.clickStatHeader();
+                        invalidate();
+                        break;
+                    }
                     if (listInformationType != _windowRideListInformationType)
                     {
                         listInformationType = _windowRideListInformationType;
@@ -261,6 +291,7 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_TAB_1:
                 case WIDX_TAB_2:
                 case WIDX_TAB_3:
+                case WIDX_TAB_4:
                     if (page != widgetIndex - WIDX_TAB_1)
                     {
                         page = widgetIndex - WIDX_TAB_1;
@@ -314,6 +345,24 @@ namespace OpenRCT2::Ui::Windows
                 WindowDropdownShowText(
                     { windowPos.x + widget.left, windowPos.y + widget.top }, widget.height() - 1, colours[1],
                     { Dropdown::Flag::autoClose }, 2);
+            }
+            else if (widgetIndex == WIDX_HEADER_CUSTOMISE && IsAnimalsPage())
+            {
+                for (size_t i = 0; i < ZooAnimalListPage::kStatCount; i++)
+                {
+                    const auto stat = static_cast<Zoo::AnimalListStat>(i);
+                    gDropdown.items[i] = Dropdown::MenuLabel(ZooAnimalListPage::statName(stat));
+                    gDropdown.items[i].value = static_cast<int32_t>(i);
+                    gDropdown.items[i].setChecked(stat == _animals.stat());
+                }
+
+                const auto& headerWidget = widgets[WIDX_HEADER_OTHER];
+                const auto& customWidget = widgets[WIDX_HEADER_CUSTOMISE];
+                auto totalWidth = headerWidget.width() - 1 + customWidget.width() - 1;
+
+                WindowDropdownShowTextCustomWidth(
+                    { windowPos.x + headerWidget.left, windowPos.y + headerWidget.top }, headerWidget.height() - 1, colours[1],
+                    0, {}, static_cast<int32_t>(ZooAnimalListPage::kStatCount), totalWidth);
             }
             else if (widgetIndex == WIDX_HEADER_CUSTOMISE)
             {
@@ -377,6 +426,15 @@ namespace OpenRCT2::Ui::Windows
                 if (dropdownIndex == -1)
                     return;
 
+                if (IsAnimalsPage())
+                {
+                    const auto value = gDropdown.items[dropdownIndex].value;
+                    if (static_cast<size_t>(value) < ZooAnimalListPage::kStatCount)
+                        _animals.setStat(static_cast<Zoo::AnimalListStat>(value));
+                    invalidate();
+                    return;
+                }
+
                 int32_t informationType = INFORMATION_TYPE_STATUS;
                 auto selectedValue = gDropdown.items[dropdownIndex].value;
                 if (selectedValue < std::size(ride_info_type_string_mapping))
@@ -408,6 +466,14 @@ namespace OpenRCT2::Ui::Windows
 
         void onPeriodicUpdate() override
         {
+            if (IsAnimalsPage())
+            {
+                // Animals are born, sold and moved while the list is open: rebuild it, as the ride list's refresh does.
+                _animals.refresh(_searchFilter);
+                selectedListItem = -1;
+                invalidate();
+                return;
+            }
             SortList();
         }
 
@@ -442,6 +508,8 @@ namespace OpenRCT2::Ui::Windows
 
         int32_t GetNthVisibleItemIndex(int32_t target) const
         {
+            if (IsAnimalsPage())
+                return _animals.rowIndexAtVisible(target);
             auto j = 0;
             for (auto i = 0u; i < _rideList.size(); i++)
             {
@@ -465,6 +533,14 @@ namespace OpenRCT2::Ui::Windows
             const auto index = GetNthVisibleItemIndex(screenCoords.y / kScrollableRowHeight);
             if (index < 0)
                 return;
+
+            if (IsAnimalsPage())
+            {
+                const auto animalId = _animals.animalAtVisible(screenCoords.y / kScrollableRowHeight);
+                if (animalId.has_value())
+                    ZooAnimalOpen(*animalId);
+                return;
+            }
 
             // Open ride window
             const auto selectedRideId = _rideList[index].Id;
@@ -506,7 +582,8 @@ namespace OpenRCT2::Ui::Windows
             ft.Add<StringId>(STR_UP);
 
             // Set correct active tab
-            widgetSetPressedExclusive(*this, { WIDX_TAB_1, WIDX_TAB_2, WIDX_TAB_3 }, WIDX_TAB_1 + page);
+            widgetSetPressedExclusive(*this, { WIDX_TAB_1, WIDX_TAB_2, WIDX_TAB_3, WIDX_TAB_4 }, WIDX_TAB_1 + page);
+            widgets[WIDX_TAB_4].setVisible(Zoo::IsZooPark());
 
             widgets[WIDX_TITLE].text = page_names[page];
 
@@ -525,10 +602,26 @@ namespace OpenRCT2::Ui::Windows
 
             auto columnWidth = (widgets[WIDX_LIST].width() - 1 - widgets[WIDX_HEADER_CUSTOMISE].width() - 1) / 2;
 
-            widgets[WIDX_HEADER_OTHER].right = widgets[WIDX_HEADER_CUSTOMISE].left - 1;
-            widgets[WIDX_HEADER_OTHER].left = widgets[WIDX_HEADER_OTHER].right - columnWidth + 1;
+            if (IsAnimalsPage())
+            {
+                // Three columns: the animal (a wide one), its enclosure and the chosen stat.
+                const auto total = widgets[WIDX_LIST].width() - 1 - widgets[WIDX_HEADER_CUSTOMISE].width() - 1;
+                const auto nameWidth = total * 2 / 5;
+                const auto penWidth = total * 3 / 10;
+                widgets[WIDX_HEADER_NAME].right = widgets[WIDX_HEADER_NAME].left + nameWidth - 1;
+                widgets[WIDX_HEADER_PEN].left = widgets[WIDX_HEADER_NAME].right + 1;
+                widgets[WIDX_HEADER_PEN].right = widgets[WIDX_HEADER_PEN].left + penWidth - 1;
+                widgets[WIDX_HEADER_OTHER].left = widgets[WIDX_HEADER_PEN].right + 1;
+                widgets[WIDX_HEADER_OTHER].right = widgets[WIDX_HEADER_CUSTOMISE].left - 1;
+            }
+            else
+            {
+                widgets[WIDX_HEADER_OTHER].right = widgets[WIDX_HEADER_CUSTOMISE].left - 1;
+                widgets[WIDX_HEADER_OTHER].left = widgets[WIDX_HEADER_OTHER].right - columnWidth + 1;
 
-            widgets[WIDX_HEADER_NAME].right = widgets[WIDX_HEADER_NAME].left + columnWidth - 1;
+                widgets[WIDX_HEADER_NAME].right = widgets[WIDX_HEADER_NAME].left + columnWidth - 1;
+            }
+            widgets[WIDX_HEADER_PEN].setVisible(IsAnimalsPage());
 
             widgets[WIDX_OPEN_CLOSE_ALL].right = width - 2;
             widgets[WIDX_OPEN_CLOSE_ALL].left = width - 25;
@@ -577,6 +670,16 @@ namespace OpenRCT2::Ui::Windows
             }
             widgets[WIDX_QUICK_DEMOLISH].bottom = widgets[WIDX_QUICK_DEMOLISH].top + 23;
             widgets[WIDX_QUICK_DEMOLISH].setVisible(Network::GetMode() != Network::Mode::client);
+
+            if (IsAnimalsPage())
+            {
+                // Animals are not opened or closed or demolished: only the list controls stay.
+                widgets[WIDX_OPEN_CLOSE_ALL].setHidden();
+                widgets[WIDX_CLOSE_LIGHT].setHidden();
+                widgets[WIDX_OPEN_LIGHT].setHidden();
+                widgets[WIDX_QUICK_DEMOLISH].setHidden();
+                _quickDemolishMode = false;
+            }
         }
 
         /**
@@ -603,6 +706,17 @@ namespace OpenRCT2::Ui::Windows
                     STR_RIDE_LIST_HEADER_FORMAT, ft, { colours[1] });
             };
 
+            if (IsAnimalsPage())
+            {
+                DrawAnimalHeaders(rt);
+                auto animalFt = Formatter();
+                animalFt.Add<uint16_t>(static_cast<uint16_t>(_animals.visibleCount()));
+                drawText(
+                    rt, windowPos + ScreenCoordsXY{ 4, widgets[WIDX_LIST].bottom + 2 }, ride_list_statusbar_count_strings[page],
+                    animalFt);
+                return;
+            }
+
             drawButtonCaption(widgets[WIDX_HEADER_NAME], STR_RIDE_LIST_NAME, INFORMATION_TYPE_STATUS);
 
             auto otherStringId = ride_info_type_string_mapping[_windowRideListInformationType];
@@ -625,6 +739,22 @@ namespace OpenRCT2::Ui::Windows
             auto rtCoords = ScreenCoordsXY{ rt.x, rt.y };
             Rectangle::fill(
                 rt, { rtCoords, rtCoords + ScreenCoordsXY{ rt.width, rt.height } }, getColourMap(colours[1].colour).midLight);
+
+            if (IsAnimalsPage())
+            {
+                const auto& nameHeader = widgets[WIDX_HEADER_NAME];
+                const auto& penHeader = widgets[WIDX_HEADER_PEN];
+                const auto& infoHeader = widgets[WIDX_HEADER_OTHER];
+                const ZooAnimalListPage::Columns columns{
+                    .nameWidth = nameHeader.width() - 3,
+                    .penLeft = penHeader.left - 4,
+                    .penWidth = penHeader.width() - 3,
+                    .statLeft = infoHeader.left - 4,
+                    .statWidth = infoHeader.width() - 3,
+                };
+                _animals.drawRows(rt, columns, selectedListItem, kScrollableRowHeight, true);
+                return;
+            }
 
             auto y = 0;
             for (size_t i = 0; i < _rideList.size(); i++)
@@ -876,9 +1006,32 @@ namespace OpenRCT2::Ui::Windows
          *
          *  rct2: 0x006B38EA
          */
+        // The Animals tab's headers: the animal and stat columns show the sort, the enclosure column is a label.
+        void DrawAnimalHeaders(RenderTarget& rt)
+        {
+            const auto caption = [&](const Widget& widget, StringId strId, bool sortedBy) {
+                auto ft = Formatter();
+                ft.Add<StringId>(strId);
+                ft.Add<StringId>(sortedBy ? (_animals.isReversed() ? STR_DOWN : STR_UP) : kStringIdNone);
+                drawTextEllipsised(
+                    rt, windowPos + ScreenCoordsXY{ widget.left + 1, widget.top + 1 }, widget.width() - 1,
+                    STR_RIDE_LIST_HEADER_FORMAT, ft, { colours[1] });
+            };
+            caption(widgets[WIDX_HEADER_NAME], STR_ZOO_ANIMAL_LIST_HEADER_ANIMAL, !_animals.isSortedByStat());
+            caption(widgets[WIDX_HEADER_PEN], STR_ZOO_ANIMAL_LIST_HEADER_PEN, false);
+            caption(widgets[WIDX_HEADER_OTHER], ZooAnimalListPage::statName(_animals.stat()), _animals.isSortedByStat());
+        }
+
         void DrawTabImages(RenderTarget& rt)
         {
             int32_t sprite_idx;
+
+            // Animals tab (zoo parks): a species' picture, as the toolbar's zoo button draws one
+            if (widgets[WIDX_TAB_4].isVisible())
+            {
+                const auto& tab = widgets[WIDX_TAB_4];
+                ZooDrawToolbarIcon(rt, windowPos + ScreenCoordsXY{ tab.left, tab.top }, { tab.width(), tab.height() });
+            }
 
             // Rides tab
             sprite_idx = SPR_TAB_RIDE_0;
@@ -942,6 +1095,11 @@ namespace OpenRCT2::Ui::Windows
 
         void ApplySearchQuery()
         {
+            if (IsAnimalsPage())
+            {
+                _animals.applyFilter(_searchFilter);
+                return;
+            }
             for (auto& entry : _rideList)
             {
                 entry.Visible = IsFiltered(entry.Name);
@@ -950,6 +1108,8 @@ namespace OpenRCT2::Ui::Windows
 
         size_t CountVisibleItems() const
         {
+            if (IsAnimalsPage())
+                return _animals.visibleCount();
             return std::count_if(_rideList.begin(), _rideList.end(), [](const RideListEntry& entry) { return entry.Visible; });
         }
 
@@ -959,6 +1119,13 @@ namespace OpenRCT2::Ui::Windows
          */
         void RefreshList()
         {
+            if (IsAnimalsPage())
+            {
+                _animals.refresh(_searchFilter);
+                selectedListItem = -1;
+                invalidate();
+                return;
+            }
             _rideList.clear();
             const auto& gameState = getGameState();
             for (auto& rideRef : RideManager(gameState))

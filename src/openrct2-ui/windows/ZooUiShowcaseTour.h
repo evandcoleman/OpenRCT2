@@ -182,4 +182,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM23Tour(std::filesystem::path outDir);
     // The M24 aquarium tour (ZooUiShowcaseM24.cpp).
     std::unique_ptr<ITour> CreateM24Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=alist (D-3500): the Animals tab of the rides and stalls list, sorted by several stats.
+    std::unique_ptr<ITour> CreateAnimalListTour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase
