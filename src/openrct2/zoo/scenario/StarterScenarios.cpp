@@ -659,6 +659,39 @@ namespace OpenRCT2::Zoo
         });
         constexpr auto kServicedStallsLater = std::span<const std::string_view>(kStallsLater).subspan(kStartingStalls);
 
+        // ---- Paths and scenery (D-3530..D-3533) ----
+        // RCT2's four queue lines, so the path tool offers a queue beside the ordinary path.
+        constexpr std::array<std::string_view, 4> kQueueSurfaces{
+            "rct2.footpath_surface.queue_blue",
+            "rct2.footpath_surface.queue_red",
+            "rct2.footpath_surface.queue_green",
+            "rct2.footpath_surface.queue_yellow",
+        };
+        // RCT2's scenery groups open from the start: "Signs and Items for Footpaths" (the bench, bin, two lamps and the
+        // queue TV), trees, shrubs and ornaments, and "Fences and Walls". Upstream doors are left out of them (see
+        // ScriptedParkBuilder::loadSceneryGroup); the other walls are strength-1 barriers like the starters' own pens.
+        constexpr std::array<std::string_view, 4> kRct2SceneryFromStart{
+            "rct2.scenery_group.scgpathx",
+            "rct2.scenery_group.scgtrees",
+            "rct2.scenery_group.scgshrub",
+            "rct2.scenery_group.scgfence",
+        };
+        // Gardens and water features come by research, last on the list, behind every ride, stall and species.
+        constexpr std::array<std::string_view, 2> kRct2SceneryResearched{
+            "rct2.scenery_group.scggardn",
+            "rct2.scenery_group.scgwater",
+        };
+
+        void LoadRct2PathsAndScenery(ScriptedParkBuilder& builder)
+        {
+            for (const auto surface : kQueueSurfaces)
+                builder.loadObject(surface);
+            for (const auto group : kRct2SceneryFromStart)
+                builder.loadSceneryGroup(group);
+            for (const auto group : kRct2SceneryResearched)
+                builder.loadSceneryGroup(group).uninventedSceneryGroup(group);
+        }
+
         bool HasEncounterSpecies(const StarterScenario& scenario)
         {
             const auto offers = [](std::span<const std::string_view> species) {
@@ -752,6 +785,7 @@ namespace OpenRCT2::Zoo
             .scenarioInfo(scenario.name, scenario.details, scenario.category)
             .objective(MakeZooObjective(scenario.objective))
             .unloadSpecies(scenario.absent);
+        LoadRct2PathsAndScenery(builder);
         scenario.build(builder);
         if (scenario.entranceFee != 0)
             builder.entranceFee(scenario.entranceFee);

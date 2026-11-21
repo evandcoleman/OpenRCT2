@@ -109,6 +109,8 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& peepSpawn(const TileCoordsXY& tile, Direction direction);
         // Straight line, inclusive of both ends. Tiles that already hold a path are skipped.
         ScriptedParkBuilder& pathLine(const TileCoordsXY& from, const TileCoordsXY& to);
+        // The same, laid as a queue line (kQueueSurfaceObject, loading it when needed; D-3530).
+        ScriptedParkBuilder& queueLine(const TileCoordsXY& from, const TileCoordsXY& to);
         // One wall on `edge` of `tile`.
         ScriptedParkBuilder& fence(const TileCoordsXY& tile, Direction edge, std::string_view wallObject = kDefaultFenceObject);
         // Removes the wall on `edge` of `tile` (e.g. to open a pen after animals are in it).
@@ -217,6 +219,11 @@ namespace OpenRCT2::Zoo
 
         // Loads one object into a free slot (any mode). Loading a species makes the park a zoo park (D-1801).
         ScriptedParkBuilder& loadObject(std::string_view objectId);
+        // Loads the scenery group `groupId` and every object it lists, except upstream door walls (D-3532: a door is a
+        // strength-0 wall, an open edge to the enclosure detector, so a pen fenced with one would let its animals out).
+        // The group is invented with its members when the park is finished, or waits on the research list (see
+        // uninventedSceneryGroup).
+        ScriptedParkBuilder& loadSceneryGroup(std::string_view groupId);
         // The park's ridesEnabled flag (D-1802), written directly: M8 has no action or window that sets it.
         ScriptedParkBuilder& ridesEnabled(bool enabled);
         // The park's saved open-art flag (D-2825), written directly. Set it after map() and before ride(): the zoo's own
@@ -229,6 +236,7 @@ namespace OpenRCT2::Zoo
 
     private:
         bool canContinue() const;
+        ScriptedParkBuilder& layPath(const TileCoordsXY& from, const TileCoordsXY& to, std::string_view surfaceObject);
         void fail(std::string message);
         void inventSceneryGroups();
         void inventAquarium();

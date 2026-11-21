@@ -28,6 +28,8 @@ namespace OpenRCT2::Zoo
 {
     constexpr std::string_view kPathSurfaceObject = "rct2.footpath_surface.tarmac";
     constexpr std::string_view kPathRailingsObject = "rct2.footpath_railings.wood";
+    // D-3530: the queue surface a scripted queueLine() lays, one of the four the starters offer.
+    constexpr std::string_view kQueueSurfaceObject = "rct2.footpath_surface.queue_blue";
 
     /**
      * Unloads everything, then loads kMinimumRequiredObjects, the minimal-park set

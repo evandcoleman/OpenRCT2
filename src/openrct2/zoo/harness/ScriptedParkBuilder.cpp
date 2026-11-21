@@ -37,9 +37,11 @@
 #include "../../object/ObjectEntryManager.h"
 #include "../../object/ObjectLimits.h"
 #include "../../object/SceneryGroupEntry.h"
+#include "../../object/SceneryGroupObject.h"
 #include "../../object/ObjectManager.h"
 #include "../../ride/Ride.h"
 #include "../../ride/RideData.h"
+#include "../../object/WallObject.h"
 #include "../../object/WallSceneryEntry.h"
 #include "../../scenario/Scenario.h"
 #include "../../scenario/ScenarioCategory.h"
@@ -320,6 +322,17 @@ namespace OpenRCT2::Zoo
 
     ScriptedParkBuilder& ScriptedParkBuilder::pathLine(const TileCoordsXY& from, const TileCoordsXY& to)
     {
+        return layPath(from, to, kPathSurfaceObject);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::queueLine(const TileCoordsXY& from, const TileCoordsXY& to)
+    {
+        return layPath(from, to, kQueueSurfaceObject);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::layPath(
+        const TileCoordsXY& from, const TileCoordsXY& to, std::string_view surfaceObject)
+    {
         if (!canContinue())
             return *this;
         if (from.x != to.x && from.y != to.y)
@@ -328,7 +341,12 @@ namespace OpenRCT2::Zoo
             return *this;
         }
         auto& objectManager = _context.GetObjectManager();
-        const auto surfaceIndex = objectManager.GetLoadedObjectEntryIndex(kPathSurfaceObject);
+        if (objectManager.LoadObject(surfaceObject) == nullptr)
+        {
+            fail("missing object: " + std::string(surfaceObject));
+            return *this;
+        }
+        const auto surfaceIndex = objectManager.GetLoadedObjectEntryIndex(surfaceObject);
         const auto railingsIndex = objectManager.GetLoadedObjectEntryIndex(kPathRailingsObject);
         const TileCoordsXY step{ (to.x > from.x) - (to.x < from.x), (to.y > from.y) - (to.y < from.y) };
         const auto length = std::max(std::abs(to.x - from.x), std::abs(to.y - from.y));
@@ -347,7 +365,9 @@ namespace OpenRCT2::Zoo
                 break;
             const FootpathSlope flat{ FootpathSlopeType::flat, 0 };
             execute(
-                GameActions::FootpathPlaceAction({ tile.toCoordsXY(), z }, flat, surfaceIndex, railingsIndex),
+                GameActions::FootpathPlaceAction(
+                    { tile.toCoordsXY(), z }, flat, surfaceIndex, railingsIndex, kInvalidDirection,
+                    surfaceObject == kQueueSurfaceObject ? PathConstructFlag::IsQueue : PathConstructFlags{}),
                 "path at " + TileName(tile));
         }
         return *this;
@@ -822,6 +842,41 @@ namespace OpenRCT2::Zoo
     {
         if (canContinue() && _context.GetObjectManager().LoadObject(objectId) == nullptr)
             fail("missing object: " + std::string(objectId));
+        return *this;
+    }
+
+    // An upstream door is a wall of strength 0, which the enclosure detector reads as an open edge (D-1406): in a pen's
+    // fence it lets the animals out. The zoo's own gate is the only door a pen can have.
+    static bool IsUpstreamDoor(IObjectManager& objectManager, std::string_view identifier)
+    {
+        const auto temp = objectManager.LoadTempObject(identifier, false);
+        auto* wall = dynamic_cast<WallObject*>(temp.get());
+        return wall != nullptr && static_cast<const WallSceneryEntry*>(wall->GetLegacyData())->flags.has(WallSceneryFlag::isDoor);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::loadSceneryGroup(std::string_view groupId)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        const auto* group = dynamic_cast<const SceneryGroupObject*>(objectManager.LoadObject(groupId));
+        if (group == nullptr)
+        {
+            fail("missing scenery group: " + std::string(groupId));
+            return *this;
+        }
+        // Copied: loading a member updates the group's own tables.
+        const auto items = group->GetItems();
+        for (const auto& item : items)
+        {
+            if (!canContinue())
+                break;
+            const auto name = item.GetName();
+            if (name.find(".scenery_wall.") != std::string_view::npos && IsUpstreamDoor(objectManager, name))
+                continue;
+            if (objectManager.LoadObject(name) == nullptr)
+                fail("missing object: " + std::string(name) + " (member of " + std::string(groupId) + ")");
+        }
         return *this;
     }
 
