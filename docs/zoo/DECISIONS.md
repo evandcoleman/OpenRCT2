@@ -3957,3 +3957,21 @@ host encounter > tanks > clean.
   editor now keeps the required exhibit kind: `ApplyObjectiveArg` rewrites only Currency bits 8-15 and leaves the
   higher bits alone (`ObjectiveOption.cpp`). The `speciesCount` kind rides in the argument byte and its editor has no
   argument row, so no other edit path repacked Currency. No park regeneration: the change touches editor edits only.
+- **D-3470 (2026-11-20): the GUI searches for RCT2 again; open art starts only on request.** `DecideStartupArt`
+  (`core/LegacyImport`) replaces `ShouldRunWithoutRCT2` and `MaySearchForRCT2`, which the old no-`game_path` fallback of
+  D-1811 used. The GUI runs upstream's install search and "locate RCT2" prompt whatever `ZOO_LEGACY_IMPORT` says. Open
+  art starts only on `ZOO_NO_RCT2=1` (logged at info, no prompt) or when the player cancels the prompt (logged at
+  warning, then `ForceNoRCT2Mode`). Cancel starts open mode instead of quitting, so a player without RCT2 still gets a
+  running game. Headless, test and CI runs never look and are unchanged. A valid `game_path` or `--rct2-data-path`
+  resolves silently as upstream does. The rest of D-1811 (no save copying, `.park` only) is unchanged. The prompt UI is
+  upstream's and untouched, so it has no test of its own.
+- **D-3471 (2026-11-20): the zoo's carousel and monorail are hidden in RCT2 mode.** They were listed beside
+  `rct2.ride.mgr1` and `rct2.ride.mono1` in the New Ride and research lists (`allowsRideType` allowed every zoo-set type
+  when `openArtOnly` is false). `ZooModule::allowsRideType` now refuses `zoo.ride.carousel` and `zoo.ride.monorail`
+  (`IsSupersededByRct2Ride`) when the park's saved `openArtOnly` flag is off, so a client and a replay decide as the
+  host does. Open mode keeps them; nothing is deleted, and existing rides keep running.
+- **D-3472 (2026-11-20): packaged ride music checked, no change needed.** RCT2-mode ride music is the
+  `rct2.music.*` objects (32 in `object/rct2/music`), whose tracks read `$RCT2:DATA/css*.dat` from the player's install.
+  The packager's prune removes only the `openrct2.music.*` OpenMusic objects and the alternative/cover asset packs, so
+  the packaged app keeps them (checked in `dist/OpenRCT2.app`). A guard now fails the packager if fewer than 30 remain.
+  The music works once the install is found, which D-3470 restores.

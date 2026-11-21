@@ -113,6 +113,10 @@ echo "== prune optional music and the RCT2-park title sequence"
 find "$RES/object/official/music" -mindepth 1 -maxdepth 1 ! -name 'openrct2.audio.title.parkobj' -exec rm -rf {} +
 rm -f "$RES/assetpack/openrct2.music.alternative.parkap" "$RES/assetpack/openrct2.music.cover.parkap" \
       "$RES/sequence/openrct2.parkseq"
+# D-3472: RCT2-mode ride music is the rct2.music.* objects (object/rct2/music), whose tracks read the player's RCT2
+# install ($RCT2:DATA/css*.dat). The prune above only touches the OpenMusic objects; fail if it ever reaches these.
+[[ "$(ls "$RES"/object/rct2/music/rct2.music.*.json 2>/dev/null | wc -l)" -ge 30 ]] \
+  || { echo "rct2.music.* ride music objects missing from the app (RCT2-mode ride music would be silent)" >&2; exit 1; }
 
 echo "== sign + zip"
 codesign --force --deep -s - "$APP"
