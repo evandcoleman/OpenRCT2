@@ -39,6 +39,12 @@ namespace OpenRCT2::Zoo
      */
     namespace PenVisit
     {
+        // How close a leg of a visit must get to its tile centre when it cannot be met exactly. A walking step is two
+        // units, so from a position one unit off the centre line an exact arrival (tolerance 0) can never be met: a staff
+        // member who reached a path tile within the pathfinder's tolerance, or a feeding spot's, stepped back and forth
+        // there for good (D-3523). Two is the most a two-unit step can miss by on both axes together.
+        inline constexpr int32_t kLegTolerance = 2;
+
         enum class Step : uint8_t
         {
             entering, // path tile -> first tile inside, through the gate
@@ -115,6 +121,10 @@ namespace OpenRCT2::Zoo
         void PlayWorkAnimation(Staff& staff, PeepActionType action);
         // Back to the staff type's normal duties on the path.
         void Release(Staff& staff);
+        // A staff member off the path inside a fence ring (dropped there, or fenced around) has no visit to walk out
+        // of: starts the escaping step toward the ring's gate and returns true. False when no fence ring holds them,
+        // so ordinary off-path wandering carries on (D-3520). `kind` is the staff type's own, so its update runs the step.
+        [[nodiscard]] bool EscapeIfWalledIn(Staff& staff, TaskKind kind);
         // No way out on foot: onto the nearest footpath (walls ignored) and released. The only place a visit jumps.
         void PlaceOnNearestPath(Staff& staff);
     } // namespace PenVisit

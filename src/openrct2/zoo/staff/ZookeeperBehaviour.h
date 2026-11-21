@@ -18,6 +18,8 @@
 #include "../encounter/EncounterState.h"
 #include "PenVisit.h"
 
+#include "KeeperClaims.h"
+
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -70,30 +72,33 @@ namespace OpenRCT2::Zoo
     /**
      * The enclosure a keeper standing on `keeperTile` should feed next: one whose stock is
      * below its headcount, with a feed point that `inPatrol` accepts, nearest by tile
-     * distance to the feed point, lowest id on a tie. nullopt when none needs food.
+     * distance to the feed point, lowest id on a tie. nullopt when none needs food. `isOpen` drops enclosures another
+     * keeper is already feeding (D-3521).
      */
     std::optional<EnclosureId> FindEnclosureToFeed(
         const EnclosureRegistry& enclosures, std::span<const EnclosureHeadcount> headcounts,
-        const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol);
+        const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol,
+        const PenOpen& isOpen = {});
 
     /**
      * The gate a keeper standing on `keeperTile` should go in by to clean: a gate (path side in
      * `inPatrol`) of an enclosure with dung, nearest by tile distance to its path tile, the first
-     * in enclosure and gate order on a tie. nullopt when no reachable pen needs cleaning (D-1409).
+     * in enclosure and gate order on a tie. nullopt when no reachable pen needs cleaning (D-1409). `isOpen` drops pens
+     * that have all the keepers their work needs (D-3521).
      */
     std::optional<ViewEdge> FindGateToClean(
         const EnclosureRegistry& enclosures, std::span<const EnclosureDung> dung, const TileCoordsXY& keeperTile,
-        const std::function<bool(const TileCoordsXY&)>& inPatrol);
+        const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen = {});
 
     /**
      * The gate a keeper standing on `keeperTile` should go in by to refill: a gate (path side in `inPatrol`) of an
      * enclosure holding a trough below kRefillBelowDrinks in `troughs` (ZooState::troughLevels), nearest by tile
      * distance to its path tile, the first in enclosure and gate order on a tie. A pen with no gate cannot be
-     * refilled. nullopt when no reachable pen needs water (M11, D-2102).
+     * refilled. nullopt when no reachable pen needs water (M11, D-2102). `isOpen` as for FindGateToClean (D-3521).
      */
     std::optional<ViewEdge> FindGateToRefill(
         const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const TileCoordsXY& keeperTile,
-        const std::function<bool(const TileCoordsXY&)>& inPatrol);
+        const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen = {});
 
     // An escapee a keeper could recapture and the gate of its home pen.
     struct Recapture
@@ -129,11 +134,13 @@ namespace OpenRCT2::Zoo
      * The aquarium a keeper standing on `keeperTile` should service (M24, D-3409): one with a tank that NeedsService, no
      * keeper already inside servicing it, an entrance whose path tile `inPatrol` accepts. Nearest by tile distance to
      * that path tile, the lowest ride id on a tie; the first of those `canReach` accepts. nullopt when none qualifies.
-     * Draws no ScenarioRand.
+     * `isClaimed` drops an aquarium whose door path tile another keeper is already walking to (D-3525). Draws no
+     * ScenarioRand.
      */
     std::optional<RideId> FindAquariumToService(
         GameState_t& gameState, const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol,
-        const std::function<bool(const TileCoordsXYZ&)>& canReach);
+        const std::function<bool(const TileCoordsXYZ&)>& canReach,
+        const std::function<bool(const TileCoordsXYZ&)>& isClaimed = {});
 
     /**
      * Whether the record's host is a living keeper in PeepState::hostingEncounter standing at its keeper spot, and its

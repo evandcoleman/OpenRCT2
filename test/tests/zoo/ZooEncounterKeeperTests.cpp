@@ -538,13 +538,17 @@ TEST_F(ZooEncounterKeeper, TwoKeepersNeverHostTheSameKiosk)
     const auto a = first->id;
     const auto b = second->id;
 
+    // Whether one of them was ever the host: the host can have left by the last tick (the queue empties, or a stint
+    // ends), so the end state says nothing about who hosted. D-3521 moved the other keeper's RNG draws and with them
+    // the tick the guests leave.
+    bool wasHosted = false;
     for (uint32_t t = 0; t < kArriveTicks; t++)
     {
         tick(1);
         const int hosting = (keeper(a).state == PeepState::hostingEncounter ? 1 : 0)
             + (keeper(b).state == PeepState::hostingEncounter ? 1 : 0);
         ASSERT_LE(hosting, 1) << "both keepers hosting at tick " << t;
+        wasHosted = wasHosted || host() == a || host() == b;
     }
-    EXPECT_TRUE(host() == a || host() == b);
-    EXPECT_EQ(keeper(host()).state, PeepState::hostingEncounter);
+    EXPECT_TRUE(wasHosted);
 }

@@ -133,13 +133,13 @@ namespace OpenRCT2::Zoo
 
     std::optional<ViewEdge> FindGateToRefill(
         const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const TileCoordsXY& keeperTile,
-        const std::function<bool(const TileCoordsXY&)>& inPatrol)
+        const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen)
     {
         std::optional<ViewEdge> best;
         int32_t bestDistance = std::numeric_limits<int32_t>::max();
         for (const auto& pen : enclosures.all())
         {
-            if (!HasLowTrough(pen, troughs))
+            if (!HasLowTrough(pen, troughs) || (isOpen && !isOpen(pen.id)))
                 continue;
             for (const auto& gate : pen.gates)
             {

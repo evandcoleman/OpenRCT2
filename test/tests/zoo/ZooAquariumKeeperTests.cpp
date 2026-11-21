@@ -314,3 +314,33 @@ TEST_F(ZooAquariumKeeper, AKeeperInsideCannotBeLiftedOutAndStranded)
     EXPECT_NE(after->state, PeepState::picked) << "the keeper is still held";
     EXPECT_NE(after->x, kLocationNull) << "the keeper never came back into view";
 }
+
+// Two keepers starting together do not both walk to the same aquarium (D-3525): the second leaves it to the first.
+TEST_F(ZooAquariumKeeper, TwoKeepersDoNotBothHeadForTheSameAquarium)
+{
+    buildDirtyAquarium();
+    auto* first = hireKeeper();
+    auto* second = hireKeeper();
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(second, nullptr);
+    const auto ids = std::array{ first->id, second->id };
+
+    size_t mostAtOnce = 0;
+    bool serviced = false;
+    for (uint32_t t = 0; t < kMaxTicks && !serviced; t++)
+    {
+        tick(1);
+        size_t at = 0;
+        for (const auto id : ids)
+        {
+            const auto* keeper = gameState().entities.getEntity<Staff>(id);
+            const bool walking = keeper->state == PeepState::patrolling && !keeper->pathfindGoal.isNull()
+                && keeper->pathfindGoal.x == kServiceTile.x && keeper->pathfindGoal.y == kServiceTile.y;
+            at += (walking || keeper->state == PeepState::servicingTanks) ? 1 : 0;
+        }
+        mostAtOnce = std::max(mostAtOnce, at);
+        serviced = record() != nullptr && !AnyTankNeedsService(*record());
+    }
+    EXPECT_TRUE(serviced) << "the tanks were never serviced";
+    EXPECT_EQ(mostAtOnce, 1u) << "both keepers headed for the same aquarium";
+}

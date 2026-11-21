@@ -23,6 +23,7 @@
 #include <openrct2/zoo/entity/Dung.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/staff/PenVisit.h>
 #include <openrct2/zoo/staff/ZookeeperBehaviour.h>
 #include <openrct2/zoo/welfare/DungLevel.h>
 
@@ -169,6 +170,43 @@ TEST_F(ZooKeeperVisit, KeeperWalksInThroughTheGateCleansAndWalksOut)
         EXPECT_EQ(gameState().entities.getEntity<Dung>(id), nullptr) << "pile " << id.ToUnderlying() << " left behind";
 }
 
+// The keeper Evan saw stuck in the pen corner (D-3523): it reaches a path tile within a couple of units of the
+// centre (feeding leaves it on an odd fence spot), and the visit's own legs asked for an exact arrival while a
+// walking step is two units, so one unit off the centre line the keeper stepped back and forth for good. A keeper
+// that starts a visit a unit off the centre line still goes in, cleans and comes out, even when its destination was
+// saved with the exact arrival.
+TEST_F(ZooKeeperVisit, KeeperAUnitOffTheCentreLineStillGoesInAndCleans)
+{
+    const auto centre = TileCoordsXY{ 12, 15 }.toCoordsXY().toTileCentre();
+    auto* dung = Dung::create(gameState(), { centre, TileElementHeight(centre) }, 0, 0);
+    ASSERT_NE(dung, nullptr);
+    const auto pile = dung->id;
+    auto* keeper = Keeper();
+    ASSERT_NE(keeper, nullptr);
+
+    bool nudged = false;
+    bool cameOut = false;
+    bool wentIn = false;
+    for (uint32_t t = 0; t < kVisitTicks && !cameOut; t++)
+    {
+        tick(1);
+        if (!nudged && keeper->state == PeepState::tendingEnclosure && PenVisit::StepOf(*keeper) == PenVisit::Step::entering)
+        {
+            keeper->moveTo({ keeper->x, keeper->y + 1, keeper->z });
+            // And a destination saved with the old exact arrival: a save made while stuck must free the keeper too.
+            keeper->destinationTolerance = 0;
+            nudged = true;
+        }
+        wentIn = wentIn || InPen(TileCoordsXY{ CoordsXY{ keeper->x, keeper->y } });
+        cameOut = wentIn && !InPen(TileCoordsXY{ CoordsXY{ keeper->x, keeper->y } })
+            && keeper->state != PeepState::tendingEnclosure;
+    }
+    ASSERT_TRUE(nudged) << "the keeper never started a visit";
+    EXPECT_TRUE(wentIn);
+    EXPECT_TRUE(cameOut) << "still in the visit after " << kVisitTicks << " ticks";
+    EXPECT_EQ(gameState().entities.getEntity<Dung>(pile), nullptr) << "the pile was left behind";
+}
+
 // Review P1: a pen that dissolves or loses its gate mid-visit must not trap the keeper inside the
 // fence ring (core off-path wandering never crosses a wall, doors included).
 class ZooKeeperStranded : public ZooKeeperVisit
@@ -249,6 +287,27 @@ TEST_F(ZooKeeperStranded, WalksBackOutThroughTheGateWhenThePenDissolves)
     EXPECT_TRUE(gotOut) << "still inside the fence after " << kMaxTicksToGetOut << " ticks";
     EXPECT_TRUE(violations.empty()) << violations.front();
     EXPECT_EQ(TileCoordsXY(CoordsXY{ keeper->x, keeper->y }), kGatePath) << "left by the gate it came in through";
+}
+
+// Evan's "this zookeeper is stuck here" (D-3520): a keeper the player drops inside a pen is off the path, so the
+// keeper never picks a task and wanders against the fence for good. It has to walk out by the gate like any
+// stranded keeper, without crossing the fence anywhere else.
+TEST_F(ZooKeeperStranded, WalksOutThroughTheGateWhenDroppedInsideAPen)
+{
+    for (const TileCoordsXY drop : { TileCoordsXY{ 11, 14 }, TileCoordsXY{ 15, 14 }, TileCoordsXY{ 15, 18 } })
+    {
+        SCOPED_TRACE("dropped at " + std::to_string(drop.x) + "," + std::to_string(drop.y));
+        auto* keeper = Keeper();
+        ASSERT_NE(keeper, nullptr);
+        keeper->pickup();
+        const auto at = TileCoordsXYZ{ CoordsXYZ{ drop.toCoordsXY(), TileElementHeight(drop.toCoordsXY()) } };
+        ASSERT_EQ(keeper->place(at, true).error, GameActions::Status::ok);
+
+        bool gotOut = false;
+        const auto violations = tickUntilOut(*keeper, kMaxStepPerTick, gotOut);
+        EXPECT_TRUE(gotOut) << "still inside the fence after " << kMaxTicksToGetOut << " ticks";
+        EXPECT_TRUE(violations.empty()) << violations.front();
+    }
 }
 
 TEST_F(ZooKeeperStranded, IsPutOnTheNearestPathWhenTheGateIsGone)

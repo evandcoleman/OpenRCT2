@@ -165,7 +165,12 @@ namespace OpenRCT2::Zoo
     bool VetBehaviour::doPathFinding(Staff& vet)
     {
         if (vet.getNextIsSurface())
+        {
+            // Off the path inside a fence ring (dropped into a pen, D-3524): walk out by the gate first.
+            if (PenVisit::EscapeIfWalledIn(vet, PenVisit::TaskKind::treat))
+                return false;
             return vet.doMiscPathFinding();
+        }
         const auto& zoo = GetZooState(getGameState());
         const TileCoordsXYZ here{ vet.nextLoc };
         const auto patient = FindPatient(zoo.enclosures, { here.x, here.y }, [&vet](const TileCoordsXY& tile) {

@@ -4172,3 +4172,71 @@ host encounter > tanks > clean.
   Guard: the M17 tour's staff captures now exit 2 unless the visible tabs' right edge is left of the hire button's left
   edge (`CheckStaffHireClear`). Layout fix, so no test-first; verified by RCT2-mode captures of all six tabs
   (`docs/zoo/screenshots/rct2-staff-tab-<n>.png`, gitignored).
+- **D-3520 (2026-11-20): A keeper off the path inside a fence ring walks out by the gate ("this zookeeper is stuck
+  here").** Root cause: `ZookeeperBehaviour::doPathFinding` sent every keeper on the surface straight to the core's
+  off-path wandering, and that wandering ignores gates and, on a ring's edge, even the fence (D-1414). A keeper the
+  player drops into a pen, or that a new fence ring closes around, was never in a visit, so nothing ever walked it
+  out: it shuffled against the fence for good, as in Evan's screenshot. Now `PenVisit::EscapeIfWalledIn` runs first
+  for a surface keeper standing in a registered pen whose fence ring is closed (walls only, as D-1414), and starts the
+  existing `escaping` step with no remembered gate. `Escape` then walks it to a gate of the ring, or puts it on the
+  nearest path when the ring has none. Any other surface keeper wanders as before. Test:
+  `ZooKeeperStranded.WalksOutThroughTheGateWhenDroppedInsideAPen` (drops at three pen corners; fails before the fix with
+  "walked through the fence" or still inside after 1,500 ticks). Not fixed: vets share the same dead end
+  (`VetBehaviour::doPathFinding`); a follow-up. Evan's autosave `19-02-24` holds one keeper mid-visit, not stuck, so
+  the repro is the drop fixture, not the save.
+- **D-3521 (2026-11-20): Keepers spread over the pens that need care ("all my zookeepers keep going into the same pen
+  together").** Root cause: feed, refill and clean each picked the nearest pen from the keeper's own tile and nothing
+  recorded the choice, so keepers that stand near each other (hired together, or finished a pen together) all pick the
+  same gate and the farther pens wait. Trace from Evan's autosave `19-02-24` with 4 keepers over 12,000 ticks: every one
+  of the 82 samples with two or more keepers tending had two in the same pen. New `KeeperClaims` (derived, nothing
+  saved): a keeper's claim is read from its live state when another keeper chooses: a clean or refill visit that is
+  entering, walking or working in a pen, or a patrolling keeper whose `pathfindGoal` is one of that pen's gates; a
+  feed claim is a keeper feeding at, or walking to, the pen's feed point. **How many keepers a pen takes:** its visits
+  of work, `ceil(piles / 8) + ceil(low troughs / 8)` (`kMaxPilesPerVisit`, `kMaxTroughsPerVisit`), so a pen with one
+  pile takes one keeper and a pen with 12 takes two; a feed point takes one. A pen that has all its keepers is skipped
+  by the search, which then takes the next nearest pen that still needs one. When every pen is covered the keeper
+  idles. An idle keeper keeps its last `pathfindGoal`, which can read as a stale claim on a pen; accepted, because a
+  patrolling keeper chooses again every tile, so the pen is picked up by that keeper itself, and resetting the goal
+  moved the pre-M3 pin (`ZooFormatPin`). Keepers update in entity order and read each
+  other's state at that moment, so the choice is deterministic for multiplayer and replays, and the servicingTanks
+  pickup guard, encounter staffing and recapture priority are untouched. Tests: `ZooKeeperSpread.*` (3 keepers, 3 pens;
+  one busy pen takes exactly two). Result on the autosave with 4 keepers: samples with two in one pen 82/82 to 2/43.
+  Not changed: an aquarium's keepers still only count once one is inside (`FindAquariumToService`), so two can walk to
+  the same aquarium; a follow-up. `TwoKeepersNeverHostTheSameKiosk` now checks that one of them hosted at some point,
+  not at the last tick, because the host leaves when the queue empties and that tick moved with the keepers' RNG draws.
+- **D-3522 (2026-11-20): `ZooSimChoice.WelfareDrawsGuests` takes twelve seeds.** With the keepers spread (D-3521) its
+  three seeds read 25 goals at pen A and 13 at B, just under its 2x bar. Three seeds hold a few dozen goals, where one
+  keeper route moves the ratio across 2x either way. Over seeds 1-12 the ratio is 118/39 = 3.0x with the keepers
+  spread, against 98/41 = 2.4x before, so the claim the test makes (welfare draws guests) holds more strongly. The
+  other choice tests keep their three seeds and bars. Not a golden pin: no committed park or golden JSON moved.
+- **D-3523 (2026-11-20): the keeper in Evan's screenshot was stepping back and forth on an exact arrival, not dropped.**
+  The newer saves (`autosave_2026-11-20_19-07-24`, `Duckweed Common 1908`) hold two keepers, a handyman and a vet
+  (the first two saves hold one keeper; the "4 keepers" in the earlier trace were hired by the trace itself). Keeper 92
+  in both stands in pen 2's south-west corner tile (14,15), `tendingEnclosure` in the `entering` step, at x = 463 or
+  465 against a destination of x = 464, and stays so for the 60,000 ticks (3 months) the trace ran. Root cause: every
+  leg of a pen visit (`PenVisit`) set its destination with tolerance 0, and a walking step is two units, so a staff
+  member one unit off the centre line steps over the target and back for good. The unit comes from the previous leg:
+  `HeadToward` arrives within `kPathStepTolerance`, and feeding leaves the keeper on a fence spot (D-1405). It is
+  independent of the drop path (D-3520), which is still a real dead end. Fix: `PenVisit::Update` sets the destination
+  tolerance on every tick of the entering, walking, escaping and exiting steps, to 0 when the destination can still be
+  met exactly (both distances even) and to `PenVisit::kLegTolerance` = 2, the most a two-unit step can miss by on both
+  axes, when it cannot. A save made while stuck frees the keeper on load; both saves now run 60,000 ticks with no
+  identical-state run over 200 ticks and every pen tended by both keepers. Test:
+  `ZooKeeperVisit.KeeperAUnitOffTheCentreLineStillGoesInAndCleans` (a unit off the line, destination saved with
+  tolerance 0; fails before the fix, the pile is never cleaned). **Why not tolerance 2 on every leg:** tried first. It
+  moved every scenario that never stepped off the line, because keeper timing feeds breeding and illness: the `*Long.*`
+  gate went 3/7 (Duckweed Common's 18-animal target is a coin flip per seed: the competent player wins 3 of 8 seeds
+  with it and 5 of 8 without it, with the same mean of 15 animals), and the golden, title sequence and a lifecycle
+  test moved too. Keeping exact arrival where it works leaves those untouched (gate 7/7, no pin moved). The earlier
+  stuck-trace missed this keeper because it only flagged an unchanged x,y; it now compares state, step and tile.
+- **D-3524 (2026-11-20): a vet dropped inside a fence ring walks out too.** `VetBehaviour::doPathFinding` sent a
+  surface vet to the core's wandering, as the keeper's did (D-3520). It now calls `PenVisit::EscapeIfWalledIn` with
+  the treat kind, so the vet's own update runs the `escaping` step. Test:
+  `ZooVet.WalksOutThroughTheGateWhenDroppedInsideAPen` (two pen corners; crossed the fence away from the gate before).
+- **D-3525 (2026-11-20): two keepers no longer walk to the same aquarium.** `FindAquariumToService` only skipped a
+  tank a keeper was already inside, so keepers that start together all walked to the door. `KeeperClaims::isHeadingTo`
+  reads another patrolling keeper's `pathfindGoal`, and the search skips an aquarium whose door path tile is claimed.
+  Same derived, unsaved claim as D-3521, so the same stale-goal acceptance. Test:
+  `ZooAquariumKeeper.TwoKeepersDoNotBothHeadForTheSameAquarium` (two keepers hired together; both headed for the door
+  before). A keeper arriving as the first leaves its door is not counted, so a second aquarium needing service still
+  gets its own keeper.

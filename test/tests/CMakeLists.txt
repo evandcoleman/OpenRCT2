@@ -53,6 +53,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/GateTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/DungTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/KeeperTendingTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/KeeperSpreadTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/KeeperRefillTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SlopedFenceTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/SimModuleTests.cpp"
