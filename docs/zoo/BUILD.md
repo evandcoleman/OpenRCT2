@@ -594,6 +594,22 @@ ZOO_USER_DATA_PATH="$SCRATCH/user" ZOO_UI_SHOWCASE="$SCRATCH/move" ZOO_UI_SHOWCA
 Copy stills to `docs/zoo/screenshots/rct2-animalmove-*.png` (gitignored). The gtests are
 `test/tests/zoo/AnimalMoveActionTests.cpp` and `ZooVet.ASickAnimalInThePlayersHandIsNotVisited`.
 
+### Animal click pick (D-3580..D-3583)
+
+The pick is tested headless (`ZooAnimalPick.*`, `test/tests/zoo/AnimalPickTests.cpp`). The capture needs RCT2 data
+(`game_path`, see "Running with RCT2 data"):
+
+```sh
+export SCRATCH=...   # a scratch dir; its user/config.ini needs game_path set
+ZOO_PICK_CAPTURE="$SCRATCH/cap" ZOO_USER_DATA_PATH="$SCRATCH/user" build/OpenRCT2Tests --gtest_filter='*WritesThePickCapture'
+for r in 0 3; do   # the json holds the screenshot arguments; unset ZOO_NO_RCT2 and ZOO_G1_OPEN_PATH
+  build/openrct2-cli screenshot "$SCRATCH/cap/pick-r$r.park" "$SCRATCH/cap/raw-r$r.png" $(python3 -c "import json;print(json.load(open('$SCRATCH/cap/pick-r$r.json'))['args'])")
+  python3 -I tools/zoo-art/mark_pick_points.py "$SCRATCH/cap/raw-r$r.png" "$SCRATCH/cap/pick-r$r.json" docs/zoo/screenshots/rct2-animal-pick-r$r.png 6
+done
+```
+
+(zsh does not split the command substitution: use `${=args}`.) The stills are gitignored.
+
 ### Guest-service stalls: the m20 tour (M20)
 
 `ZOO_UI_SHOWCASE_TOUR=m20` runs on Duckweed Common in open mode. It opens the build window on its Guest services tab

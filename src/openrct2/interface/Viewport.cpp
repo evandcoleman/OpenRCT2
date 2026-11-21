@@ -43,6 +43,8 @@
 #include "../world/tile_element/SmallSceneryElement.h"
 #include "../world/tile_element/TileElement.h"
 #include "../world/tile_element/WallElement.h"
+#include "../zoo/presentation/AnimalPick.h"
+#include "ViewportHitTest.h"
 #include "Window.h"
 #include "WindowBase.h"
 
@@ -1742,13 +1744,27 @@ namespace OpenRCT2
             rt.cullingWidth = rt.width;
             rt.cullingHeight = rt.height;
 
-            // Zoo fork: hit-testing paints the world's sprites too, so it is viewport art for the sprite audit.
-            const SpriteAudit::SurfaceScope auditSurface(SpriteAudit::Surface::viewport);
-            PaintSession* session = PaintSessionAlloc(rt, viewport->flags, viewport->rotation);
-            PaintSessionGenerate(*session);
-            PaintSessionArrange(*session);
-            info = SetInteractionInfoFromPaintSession(session, viewport->flags, flags);
-            PaintSessionFree(session);
+            info = GetMapCoordinatesFromRenderTarget(rt, viewport->flags, viewport->rotation, flags);
+        }
+        return info;
+    }
+
+    InteractionInfo GetMapCoordinatesFromRenderTarget(
+        RenderTarget& rt, ViewportFlags viewFlags, uint8_t rotation, ViewportInteractionItems flags)
+    {
+        // Zoo fork: hit-testing paints the world's sprites too, so it is viewport art for the sprite audit.
+        const SpriteAudit::SurfaceScope auditSurface(SpriteAudit::Surface::viewport);
+        PaintSession* session = PaintSessionAlloc(rt, viewFlags, rotation);
+        PaintSessionGenerate(*session);
+        PaintSessionArrange(*session);
+        auto info = SetInteractionInfoFromPaintSession(session, viewFlags, flags);
+        PaintSessionFree(session);
+        if (flags.has(ViewportInteractionItem::entity))
+        {
+            // Zoo fork (D-3580): an animal under or beside the cursor beats a guest or staff member there.
+            info = Zoo::PreferAnimal(
+                info, rt, rotation,
+                [&rt](ImageId image, const ScreenCoordsXY& pos) { return IsSpriteInteractedWith(rt, image, pos); });
         }
         return info;
     }
