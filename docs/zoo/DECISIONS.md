@@ -4377,7 +4377,7 @@ host encounter > tanks > clean.
     in some months and the award stays on the board between draws.
 
 
-- **D-3550 (2026-11-21): Balance gate re-pinned to seeds 1, 10, 15 (a Duckweed Common lottery, not a regression).** With the
+- **D-3550 (2026-11-21): SUPERSEDED (same day): the seeds go back to 1, 2, 3 and the gate may fail on duckweed-common until zoo/water-walk gives its competent player a real lever. Changing seeds hid the fragility. The analysis below stands. Was: Balance gate re-pinned to seeds 1, 10, 15 (a Duckweed Common lottery, not a regression).** With the
   rotation of D-3540 the `*Long.*` gate failed 3 of 7 (`CompetentWinsInTheWindow`, `CompetentHoldsTheObjectiveAtTheDeadline`,
   `DifficultyCurve`), all on duckweed-common seeds 2 and 3 where the competent player ended at 17 of 18 animals. Cause traced:
   zoo awards are active far more of the time (earned ones every month, not one slot in five), each positive award adds 25% to guest
