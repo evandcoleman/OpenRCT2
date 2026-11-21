@@ -94,6 +94,17 @@ def compose(objects_root: str, pieces: tuple) -> tuple:
     return x1 - x0 + 1, y1 - y0 + 1, [bytes(r[x0 * 4:(x1 + 1) * 4]) for r in canvas[y0:y1 + 1]]
 
 
+def award_icons(folder: str) -> list:
+    """The award icons make_award_icons.py keeps after the care group's own two images (D-3561), carried over so a
+    rerun of this script does not drop them."""
+    path = os.path.join(folder, "object.json")
+    if not os.path.isfile(path):
+        return []
+    with open(path) as fh:
+        images = json.load(fh).get("images", [])
+    return [e for e in images[2:] if e.get("path", "").startswith("images/award_")]
+
+
 def write_group(objects_root: str, group: Group) -> None:
     folder = os.path.join(objects_root, group.object_id)
     os.makedirs(os.path.join(folder, "images"), exist_ok=True)
@@ -108,7 +119,7 @@ def write_group(objects_root: str, group: Group) -> None:
         "sourceGame": ["custom"],
         "objectType": "scenery_group",
         "properties": {"priority": group.priority, "entries": list(group.entries)},
-        "images": [icon, dict(icon)],
+        "images": [icon, dict(icon)] + award_icons(folder),
         "strings": {"name": {"en-GB": group.name}},
     }
     with open(os.path.join(folder, "object.json"), "w") as fh:

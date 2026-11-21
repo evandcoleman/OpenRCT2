@@ -25,6 +25,56 @@
       "path": "images/tab.png",
       "x": 4,
       "y": 7
+    },
+    {
+      "path": "images/award_best_zoo.png",
+      "x": 1,
+      "y": 2
+    },
+    {
+      "path": "images/award_best_animal_care.png",
+      "x": 3,
+      "y": 0
+    },
+    {
+      "path": "images/award_worst_animal_care.png",
+      "x": 1,
+      "y": 2
+    },
+    {
+      "path": "images/award_best_animal_variety.png",
+      "x": 4,
+      "y": 0
+    },
+    {
+      "path": "images/award_most_loved_animals.png",
+      "x": 3,
+      "y": 3
+    },
+    {
+      "path": "images/award_best_breeding_programme.png",
+      "x": 5,
+      "y": 3
+    },
+    {
+      "path": "images/award_best_aquarium.png",
+      "x": 3,
+      "y": 1
+    },
+    {
+      "path": "images/award_best_animal_encounters.png",
+      "x": 0,
+      "y": 3
+    },
+    {
+      "path": "images/award_best_walk_through_exhibits.png",
+      "x": 2,
+      "y": 1
+    },
+    {
+      "path": "images/award_best_gentle_rides.png",
+      "x": 1,
+      "y": 1
     }
   ],
   "strings": {

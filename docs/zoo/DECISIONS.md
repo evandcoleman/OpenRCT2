@@ -4297,3 +4297,65 @@ host encounter > tanks > clean.
   `ba190273feb5e921` to `36942fcee5c6892d` (the pre-M3 fixture is a zoo park whose guests spawn during the 500 ticks, so
   their intensity bytes changed; `kChecksumAtLoad`, the chunk layout hashes and every other format pin are unchanged). The
   m1 golden, ReplayTests, their test data and `ZooUpstreamParity` did not move.
+
+## Zoo awards update: award icons (plan `docs/plans/2026-11-21-zoo-awards.md` step 6, 2026-11-21)
+
+- **D-3560 (2026-11-21): The ten award icons are drawn procedurally, not rendered.** `tools/zoo-art/make_award_icons.py`
+  draws them on `award_canvas.py`, using only the stdlib and producing the same output on every run. A badge is
+  28 px, so every pixel of its silhouette and hue is placed by hand rather than left to a camera. The style follows
+  the M15 open UI icons (filled on a pixel grid) and the M10 objects (shaded on the palette's 12-shade ramps, lit
+  from the upper left), with the M24b window icons' 1 px outline in palette 10. Nothing is taken from the web or
+  from RCT2. `make_all.sh` runs the generator after the rendered assets, so a full rebuild redraws the icons.
+- **D-3561 (2026-11-21): The icons are images 2..11 of `zoo.scenery_group.care`, in award id order.** Image index =
+  award id − 15: 17 best zoo → 2, 18 best animal care → 3, 19 worst animal care → 4, 20 best animal variety → 5,
+  21 most loved animals → 6, 22 best breeding programme → 7, 23 best aquarium → 8, 24 best animal encounters → 9,
+  25 best walk-through exhibits → 10, 26 best gentle rides → 11 (`AWARD_IMAGE_INDEX`). Step 7 adds the loaded
+  object's image base and falls back to `SPR_AWARD` when the object isn't loaded, as the tank icons sit in the
+  aquarium (D-3419). Why the care group:
+  - every zoo park loads it: it has been in `kMinimalParkExtraObjects` since M17 (D-2713), so saves from before
+    M24 load it too;
+  - its images come from a pure-Python script (`make_scenery_groups.py`, which now carries the award images over
+    when it rewrites the group), so no Blender repackaging drops them;
+  - the engine reads only image 0 (the tab) and image 1 (the selection preview), so the extra images change
+    nothing else.
+
+  Rejected alternatives:
+  - the aquarium's tail: the tank icons own it under a "last four images" rule (`ZooAquariumTanks.cpp` TankIcon),
+    and the aquarium has only been loaded since M24;
+  - a new object: it would need a new load-list entry, plus regenerated starters and save object lists.
+- **D-3562 (2026-11-21): A 28 x 28 cell.** The awards page draws each award sprite at its row origin, with rows
+  32 px apart and the text 34 px to the right (`Park.cpp` onDrawAwards). RCT2's award badges measure 13..28 px wide
+  and 20..28 px tall, and every one fits 28 x 28 from the origin. That was measured locally on an install; nothing
+  was copied. Each icon is cropped to its pixels, and its x/y place it in the cell. The icons span 18..28 px.
+- **D-3563 (2026-11-21): Normal palette entries only, one identity ramp per icon, and the guard.** Ramp 3 (gold) and
+  ramp 16 (pink) are the tertiary and secondary remap ranges, which the image importer never keeps in an object
+  image (`ImageImporter::GetPaletteIndexType`). So the trophy is orange-gold and the heart is red. The identity
+  ramps, by award id:
+  - 17 orange 14, 18 green 7, 19 sage 6, 20 teal 15, 21 red 13;
+  - 22 pale yellow 1, 23 blue 10, 24 indigo 9, 25 leaf 11, 26 purple 12.
+
+  The closest pair is 19.5°. `test_award_icons.py` (with `award_icon_guards.py`, modelled on the aquarium icon
+  guards) measures the committed PNGs on the awards page's own colour. That colour is the park window's dark
+  yellow at midLight: palette 49, read from `palette_map_dark_yellow.png`. The guard checks:
+  - the slots and their order, and that every pixel is a normal entry;
+  - each icon is non-blank, fits the cell and fills at least 75% of it;
+  - the identity ramps are the designed ones and at least 18° apart;
+  - IoU ≤ 0.90 (measured max 0.83, gentle rides vs walk-through);
+  - at least 30% of the cell differs on the page (measured min 48%, encounters vs aquarium);
+  - edge contrast ≥ 50 luma (measured 59..61);
+  - at least 85% of the body is apart from the page (measured 100%), and at least 5 colours (measured 7..17).
+
+  It fails on the pre-step object (166 failures). The 1x + 4x contact sheet is
+  `docs/zoo/screenshots/rct2-award-icons-sheet.png` (gitignored, D-1701), from `make_award_icons.py --sheet`.
+- **D-3564 (2026-11-21): One silhouette per award, and the negative variant.**
+  - best zoo: a cup with two handles on a dark plinth;
+  - best animal care: a scalloped rosette with ribbon tails and a white cross;
+  - worst animal care: a drab sage bowl, chipped, cracked and empty, with dark stink lines and a fly. It is the
+    only icon drawn in a dull ramp with a broken outline;
+  - best animal variety: a globe on a stand;
+  - most loved animals: a heart with a paw print;
+  - best breeding programme: a chick hatching from a cracked egg;
+  - best aquarium: a fish with bubbles;
+  - best animal encounters: a tilted ticket with a paw print and a perforated stub;
+  - best walk-through exhibits: a leafy arch over a path, with a bird flying through;
+  - best gentle rides: a carousel with a striped canopy over a horse.
