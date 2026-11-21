@@ -4726,3 +4726,13 @@ host encounter > tanks > clean.
     - A feed tile with no dry neighbour falls back to the retry.
   - **Scenery tabs.** The gardens research item is gone: a park saved with it uninvented loses that entry from the
     research list.
+
+- **D-3603 (2026-11-21): Integration round: starters and title regenerated from the merged code, no goldens moved.** After the
+  four merges the five starter parks and `zoo.parkseq` were regenerated (`openrct2-cli zoo scenarios`, `zoo title`) instead of
+  picking a side of the binary conflicts. The first regeneration ran against a stale object index, so the parks lacked the
+  RCT2 trees, hedges and fences that D-3600 and D-3601 load (nine failures: seven in `ZooPathFurniture`, two more that read
+  those objects); the rule is `ninja install` and `scan-objects` before regenerating. `ZooStarterScenarios.CommittedParksMatchTheBuilder`
+  and `ZooTitle.CommittedSequenceMatchesBuilder` pass on the result. Duckweed Common wins on seeds 1, 2, 3 with the awards
+  rotation (D-3540) and the £3.80 fee (D-3596) together, so no further retune: `*Long.*` 7/7 on the merged code. Boat hire
+  now counts toward best gentle rides (D-3549, `ZooGentleRides.BoatHireCountsAsAGentleRide`). The m1 golden, ReplayTests and
+  `ZooUpstreamParity` did not move in the merge.
