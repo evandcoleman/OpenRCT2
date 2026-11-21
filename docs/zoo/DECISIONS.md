@@ -3993,7 +3993,7 @@ host encounter > tanks > clean.
   `servicingTanks` and leaves `hostingEncounter` pickable, since that keeper stands visible on the path. The animal
   analogue is the pair above, because an encounter animal and a carer's animal are the ones another system holds a
   claim on. The other direction: `NeedsVet` skips a held animal (test `ZooVet.ASickAnimalInThePlayersHandIsNotVisited`,
-  which failed first), `FindLoose` in the keeper's recapture and the encounter session's `ServerCandidates` skip it too.
+  which failed first), `FindEscapeeToRecapture` in the keeper's recapture and the encounter session's `ServerCandidates` skip it too.
   Those two are one-line guards with no test of their own: both sit in anonymous namespaces behind a whole session or
   patrol fixture, and the vet test covers the same claim path.
 - **D-3485 (2026-11-20): The window's button, tool and capture.** The pick-up button is the fourth in the animal window's

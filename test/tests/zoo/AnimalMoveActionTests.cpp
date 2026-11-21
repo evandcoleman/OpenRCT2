@@ -246,7 +246,7 @@ TEST_P(ZooAnimalMoveRefusals, TheDropGetsTheSameRefusalAsPlacingOne)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    Tiles, ZooAnimalMoveRefusals,
+    ZooMoveTiles, ZooAnimalMoveRefusals,
     testing::Values(
         RefusedDrop{ "OpenLand", { 18, 18 }, STR_ZOO_AREA_NOT_ENCLOSED },
         RefusedDrop{ "FootpathBesideAPen", { 13, 3 }, STR_ZOO_ENCLOSURE_HAS_PATH },
@@ -315,7 +315,7 @@ TEST_P(ZooAnimalMoveBlocked, AnAnimalInAnEncounterOrCareCannotBePickedUp)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    States, ZooAnimalMoveBlocked,
+    ZooMoveStates, ZooAnimalMoveBlocked,
     testing::Values(
         BlockedState{ "WalkingToAnEncounter", AnimalState::goingToGuest, false, Animal::PickupBlock::encounter, STR_ZOO_MOVE_BLOCKED_ENCOUNTER },
         BlockedState{ "MeetingAGuest", AnimalState::meeting, false, Animal::PickupBlock::encounter, STR_ZOO_MOVE_BLOCKED_ENCOUNTER },
