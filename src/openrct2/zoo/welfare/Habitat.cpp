@@ -20,6 +20,7 @@
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureRegistry.h"
+#include "../entity/AnimalRoute.h"
 
 #include <algorithm>
 #include <limits>
@@ -58,15 +59,50 @@ namespace OpenRCT2::Zoo
         return penTile.toCoordsXY().toTileCentre() + CoordsDirectionDelta[towardEdge] / kDrinkSpotInset;
     }
 
+    static void AddShorePoints(
+        std::vector<ShorePoint>& points, const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& water)
+    {
+        for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+        {
+            const auto neighbour = water + TileDirectionDelta[d];
+            if (!InEnclosure(enclosure, neighbour) || IsEdgeBlocked(map, water, d) || map.contents(neighbour).waterDepth > 0
+                || map.contents(neighbour).hasTrough)
+                continue;
+            const auto towardWater = DirectionReverse(d);
+            points.push_back({ water, EdgeStandingSpot(neighbour, towardWater), towardWater });
+        }
+    }
+
     DrinkPoint TroughDrinkPoint(
         const Enclosure& enclosure, const IEnclosureMapView& map, const TileCoordsXY& trough, int32_t baseZ)
     {
+        // The stand: a neighbour on dry land with no trough of its own (D-3595), the first in direction order that opens
+        // onto the most of the pen, so a trough in a corridor is served from the side the animals are on; failing that,
+        // any open neighbour.
+        std::optional<Direction> best;
+        size_t bestReach = 0;
+        std::optional<Direction> firstOpen;
         for (Direction d = 0; d < kNumOrthogonalDirections; d++)
         {
             const auto neighbour = trough + TileDirectionDelta[d];
             if (!InEnclosure(enclosure, neighbour) || IsEdgeBlocked(map, trough, d))
                 continue;
-            const auto towardTrough = DirectionReverse(d);
+            if (!firstOpen.has_value())
+                firstOpen = d;
+            const auto contents = map.contents(neighbour);
+            if (contents.waterDepth > 0 || contents.hasTrough)
+                continue;
+            const auto reach = ReachableTiles(enclosure, map, { neighbour }, WaterAccess::dry).size();
+            if (reach > bestReach)
+            {
+                best = d;
+                bestReach = reach;
+            }
+        }
+        if (const auto d = best.has_value() ? best : firstOpen; d.has_value())
+        {
+            const auto neighbour = trough + TileDirectionDelta[*d];
+            const auto towardTrough = DirectionReverse(*d);
             return { trough, EdgeStandingSpot(neighbour, towardTrough), towardTrough, true, baseZ };
         }
         // Walled in on all sides: drink standing at the trough.
@@ -126,6 +162,7 @@ namespace OpenRCT2::Zoo
                 if (map.contents(tile).waterDepth >= kDeepWaterDepthZ)
                     habitat.deepWaterTiles++;
                 habitat.drinkPoints.push_back({ tile, tile.toCoordsXY().toTileCentre(), 0 });
+                AddShorePoints(habitat.shorePoints, enclosure, map, tile);
             }
             if (const auto* surface = MapGetSurfaceElementAt(tile))
                 CountSurface(habitat.surfaces, surface->getSurfaceObjectIndex());

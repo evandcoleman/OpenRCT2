@@ -56,6 +56,10 @@ namespace OpenRCT2::Zoo
         bool operator==(const DrinkPoint&) const = default;
     };
 
+    // Where an animal that may not enter water drinks from a flooded tile (D-3590): standing on the dry tile beside it,
+    // facing the water. `source` is the water tile.
+    using ShorePoint = DrinkPoint;
+
     // How many of an enclosure's tiles have one terrain surface.
     struct SurfaceTileCount
     {
@@ -94,6 +98,7 @@ namespace OpenRCT2::Zoo
         uint16_t enrichmentItems{};
         std::vector<Perch> perches; // M21: enclosure tile order
         std::vector<DrinkPoint> drinkPoints; // enclosure tile order, water tiles before scenery on a tile; no dry troughs
+        std::vector<ShorePoint> shorePoints; // D-3590: for each flooded tile, each dry tile beside it; enclosure tile order
         std::vector<TroughLevel> troughLevels; // every trough in the pen, enclosure tile order, level as scanned
         std::vector<EncounterKiosk> kiosks;    // M23: the encounter hatches on its fence, sorted by key; derived, never saved
 

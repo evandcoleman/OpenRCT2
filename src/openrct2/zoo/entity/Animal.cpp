@@ -112,20 +112,32 @@ namespace OpenRCT2::Zoo
             return std::abs(a.x - b.x) + std::abs(a.y - b.y);
         }
 
-        // The drink point nearest `from` (tile distance), first in habitat order on a tie.
-        const DrinkPoint* NearestDrinkPoint(const EnclosureHabitat& habitat, const TileCoordsXY& from)
+        // The drink point nearest `from` (tile distance), first in habitat order on a tie: troughs and, for a swimmer or
+        // wader, the flooded tiles in habitat order; a dry walker's bank spots follow.
+        const DrinkPoint* NearestDrinkPoint(
+            const EnclosureHabitat& habitat, const IEnclosureMapView& map, const TileCoordsXY& from, WaterAccess access)
         {
             const DrinkPoint* best = nullptr;
             int32_t bestDistance = std::numeric_limits<int32_t>::max();
-            for (const auto& point : habitat.drinkPoints)
-            {
+            const auto consider = [&](const DrinkPoint& point) {
                 const auto distance = TileDistance(from, TileCoordsXY{ point.spot });
                 if (distance < bestDistance)
                 {
                     best = &point;
                     bestDistance = distance;
                 }
-            }
+            };
+            // A trough anywhere; a flooded tile from inside it when the walker may stand in it (a swimmer anywhere, a
+            // wader in the shallows); a `dry` walker, and a wader at a deep tile, drink from the bank instead (D-3590).
+            const auto mayStandIn = [&](const DrinkPoint& point) {
+                return !WaterRefuses(access, map.contents(point.source).waterDepth);
+            };
+            for (const auto& point : habitat.drinkPoints)
+                if (point.isTrough || mayStandIn(point))
+                    consider(point);
+            for (const auto& point : habitat.shorePoints)
+                if (!mayStandIn(point))
+                    consider(point);
             return best;
         }
 
@@ -133,10 +145,12 @@ namespace OpenRCT2::Zoo
         {
             if (habitat == nullptr)
                 return nullptr;
-            const auto it = std::find_if(habitat->drinkPoints.begin(), habitat->drinkPoints.end(), [&spot](const DrinkPoint& p) {
-                return p.spot == spot;
-            });
-            return it == habitat->drinkPoints.end() ? nullptr : &*it;
+            const auto matches = [&spot](const DrinkPoint& p) { return p.spot == spot; };
+            if (const auto it = std::find_if(habitat->drinkPoints.begin(), habitat->drinkPoints.end(), matches);
+                it != habitat->drinkPoints.end())
+                return &*it;
+            const auto shore = std::find_if(habitat->shorePoints.begin(), habitat->shorePoints.end(), matches);
+            return shore == habitat->shorePoints.end() ? nullptr : &*shore;
         }
 
         // Engine directions: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
@@ -159,6 +173,32 @@ namespace OpenRCT2::Zoo
             const auto pathTile = TileCoordsXY(feedPoint.pathTile).toCoordsXY();
             const auto feedTile = pathTile + CoordsDirectionDelta[feedPoint.edge];
             return feedTile.toTileCentre() + CoordsDirectionDelta[DirectionReverse(feedPoint.edge)] / kFeedSpotInset;
+        }
+
+        // Whether an animal of `access` may stand on `tile`: no trough on it, no water it refuses (D-3590, D-3595).
+        bool Standable(const IEnclosureMapView& map, const TileCoordsXY& tile, WaterAccess access)
+        {
+            const auto contents = map.contents(tile);
+            return !contents.hasTrough && !WaterRefuses(access, contents.waterDepth);
+        }
+
+        // Where this animal eats: the feed point's own spot when it can stand on that tile; when a trough or water it
+        // may not enter holds it, a tile beside it (first in direction order, inside the enclosure, open across the edge
+        // and standable), so a feed spot never starves the pen (D-3595 review). With none, the feed point's own spot.
+        CoordsXY FeedStand(const AnimalEnvironment& env, const Enclosure& home)
+        {
+            const auto spot = FeedSpot(*home.feedPoint);
+            const auto access = env.species->getSpecies().waterAccess();
+            const TileCoordsXY feedTile{ spot };
+            if (Standable(env.map, feedTile, access))
+                return spot;
+            for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+            {
+                const auto next = feedTile + TileDirectionDelta[d];
+                if (TileInEnclosure(home, next) && !IsEdgeBlocked(env.map, feedTile, d) && Standable(env.map, next, access))
+                    return next.toCoordsXY().toTileCentre();
+            }
+            return spot;
         }
 
         uint8_t SaturatingAdd(uint8_t value, uint8_t amount)
@@ -521,20 +561,21 @@ namespace OpenRCT2::Zoo
 
     namespace
     {
-        bool IsDeepWater(const AnimalEnvironment& env, const TileCoordsXY& tile)
+        int32_t WaterDepthOn(const AnimalEnvironment& env, const TileCoordsXY& tile)
         {
-            return env.map.contents(tile).waterDepth >= kDeepWaterDepthZ;
+            return env.map.contents(tile).waterDepth;
         }
     } // namespace
 
-    // The medium is derived, never saved: a swimmer in deep water swims, anything else on its feet walks. Runs after the
+    // The medium is derived, never saved: a swimmer on a flooded tile swims, anything else on its feet walks (D-3591: any
+    // flooded tile, a pond as much as a pool; D-3108 had the deep only). Runs after the
     // state logic so the pose a tick ends in always matches the tile it ends on (M21, D-3108). In the deep every pose is
     // the swim pose, a pause, a drink and care included: a land pose there would stand on the water surface (M21b,
     // D-3121). A vet treats from the next tile, so a swimmer can be treated or sedated where it swims; sedated, it
     // holds swim frame 0 (setAnimation resets the frame and a sedated animal's frames do not advance, D-2112).
     void Animal::settleLocomotion(const AnimalEnvironment& env)
     {
-        const bool inDeep = env.species->getSpecies().canSwim() && IsDeepWater(env, TileCoordsXY{ CoordsXY{ x, y } });
+        const bool inDeep = env.species->getSpecies().canSwim() && WaterDepthOn(env, TileCoordsXY{ CoordsXY{ x, y } }) > 0;
         if (inDeep && anim != AnimalAnimation::fly)
             setAnimation(AnimalAnimation::swim);
         else if (!inDeep && anim == AnimalAnimation::swim)
@@ -583,7 +624,7 @@ namespace OpenRCT2::Zoo
             {
                 const auto contents = env.map.contents(tile);
                 if (tile == here || contents.lowestPathZ.has_value() || TrackBlocksAnimals(contents)
-                    || contents.waterDepth >= kDeepWaterDepthZ)
+                    || WaterRefuses(env.species->getSpecies().waterAccess(), contents.waterDepth))
                     continue;
                 const auto centre = tile.toCoordsXY().toTileCentre();
                 floor.push_back({ centre, WalkingZ(centre) });
@@ -656,6 +697,29 @@ namespace OpenRCT2::Zoo
         }
         const auto* home = env.enclosures.get(enclosure);
         const TileCoordsXY here{ CoordsXY{ x, y } };
+        // In water it may not stand in (a player's drop, a pond dug under it): head for the nearest bank, whatever the
+        // hop would reach, rather than idle there for good (D-3590).
+        if (const auto access = env.species->getSpecies().waterAccess();
+            home != nullptr
+            && (WaterRefuses(access, WaterDepthOn(env, here)) || env.map.contents(here).hasTrough))
+        {
+            const TileCoordsXY* bank = nullptr;
+            for (const auto& tile : home->tiles)
+            {
+                const auto contents = env.map.contents(tile);
+                if (WaterRefuses(access, contents.waterDepth) || TrackBlocksAnimals(contents) || contents.hasTrough)
+                    continue;
+                if (bank == nullptr || TileDistance(tile, here) < TileDistance(*bank, here))
+                    bank = &tile;
+            }
+            if (bank != nullptr)
+            {
+                destination = bank->toCoordsXY().toTileCentre();
+                setState(AnimalState::roaming, 0);
+                setAnimation(AnimalAnimation::walk);
+                return;
+            }
+        }
         // As far as the amble covers in kHopTicks, to the nearest tile (D-2703). An amble too slow to cover half a
         // tile (the giant tortoise's) would round to 0 and never leave its own tile: it heads for a neighbour instead
         // and stops after kHopTicks, so it shuffles from tile to tile over several hops and still mostly stands.
@@ -666,7 +730,9 @@ namespace OpenRCT2::Zoo
         std::vector<TileCoordsXY> near;
         if (home != nullptr)
             std::copy_if(home->tiles.begin(), home->tiles.end(), std::back_inserter(near), [&](const TileCoordsXY& t) {
-                return TileDistance(t, here) <= hopTiles && !TrackBlocksAnimals(env.map.contents(t));
+                const auto contents = env.map.contents(t);
+                return TileDistance(t, here) <= hopTiles && !TrackBlocksAnimals(contents) && !contents.hasTrough
+                    && !WaterRefuses(env.species->getSpecies().waterAccess(), contents.waterDepth);
             });
         if (near.empty())
         {
@@ -698,8 +764,12 @@ namespace OpenRCT2::Zoo
         const auto* home = env.enclosures.get(enclosure);
         if (home == nullptr || !TileInEnclosure(*home, toTile) || IsEdgeBlocked(env.map, fromTile, direction))
             return false;
-        // A housed walker keeps out of the deep end (M21, D-3108); escapees have their own limits (CanEscapeeStep).
-        if (!env.species->getSpecies().canSwim() && IsDeepWater(env, toTile))
+        // A housed walker keeps out of the water it may not enter (D-3590; the deep end for all but a swimmer, M21, D-3108);
+        // escapees have their own limits (CanEscapeeStep).
+        if (refusesWater(env, fromTile, toTile))
+            return false;
+        // A trough is walked round (D-3595); one already under the animal (placed there) it may step off.
+        if (env.map.contents(toTile).hasTrough && !env.map.contents(fromTile).hasTrough)
             return false;
         // Round a track support (D-2804). On a trip to food or water the route (NextStepToward) goes round supports
         // when it can and squeezes past one when they wall the goal off (M18 review P1-C); low track still blocks.
@@ -709,9 +779,19 @@ namespace OpenRCT2::Zoo
         return onTrip ? !contents.hasTrack : !TrackBlocksAnimals(contents);
     }
 
+    // A step into water this species may not stand in. One already standing in such water (put there by a player, or a
+    // pond dug under it) may step on, so it can wade out rather than be stuck.
+    bool Animal::refusesWater(const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to) const
+    {
+        const auto access = env.species->getSpecies().waterAccess();
+        return WaterRefuses(access, WaterDepthOn(env, to)) && !WaterRefuses(access, WaterDepthOn(env, from));
+    }
+
     bool Animal::canStepFree(
         const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const
     {
+        if (refusesWater(env, from, to))
+            return false;
         return CanEscapeeStep(env.map, from, to, direction, env.species->getSpecies().habitat.barrierStrength);
     }
 
@@ -895,7 +975,8 @@ namespace OpenRCT2::Zoo
     {
         if (feedRetryTimer > 0 || thirst >= env.species->getSpecies().thirstyThreshold || env.habitat == nullptr)
             return false;
-        const auto* point = NearestDrinkPoint(*env.habitat, TileCoordsXY{ CoordsXY{ x, y } });
+        const auto* point = NearestDrinkPoint(
+            *env.habitat, env.map, TileCoordsXY{ CoordsXY{ x, y } }, env.species->getSpecies().waterAccess());
         if (point == nullptr)
             return false;
         destination = point->spot;
@@ -914,7 +995,7 @@ namespace OpenRCT2::Zoo
         const auto* home = env.enclosures.get(enclosure);
         if (home == nullptr || home->foodStock == 0 || !home->feedPoint.has_value())
             return false;
-        destination = FeedSpot(*home->feedPoint);
+        destination = FeedStand(env, *home);
         routeFrom = kNoRoute;
         setState(AnimalState::goingToFood, 0);
         setAnimation(AnimalAnimation::walk);
@@ -939,7 +1020,7 @@ namespace OpenRCT2::Zoo
         {
             if (tile != routeFrom)
             {
-                const auto step = NextStepToward(home, env.map, tile, goalTile);
+                const auto step = NextStepToward(home, env.map, tile, goalTile, env.species->getSpecies().waterAccess());
                 if (!step.has_value())
                     return WalkResult::blocked;
                 routeFrom = tile;
@@ -962,7 +1043,7 @@ namespace OpenRCT2::Zoo
         const auto* home = env.enclosures.get(enclosure);
         // Another animal took the last ration, or the feed point moved: give up for now.
         if (home == nullptr || home->foodStock == 0 || !home->feedPoint.has_value()
-            || destination != FeedSpot(*home->feedPoint))
+            || destination != FeedStand(env, *home))
         {
             startIdle();
             return;

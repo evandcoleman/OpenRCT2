@@ -329,6 +329,8 @@ namespace OpenRCT2::Zoo
         bool canStep(const AnimalEnvironment& env, const CoordsXY& from, const CoordsXY& to) const;
         // An escaped animal may go anywhere in the park that no barrier or cliff blocks.
         bool canStepFree(const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to, Direction direction) const;
+        // A step into water this species may not stand in (D-3590), unless it already stands in such water.
+        bool refusesWater(const AnimalEnvironment& env, const TileCoordsXY& from, const TileCoordsXY& to) const;
     };
     static_assert(sizeof(Animal) <= 512, "Animal must fit in an entity slot (Entity_t is 512 bytes)");
 } // namespace OpenRCT2::Zoo

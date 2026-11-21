@@ -16,7 +16,7 @@
  *  - scripts an otter's swim: from the land on the pool's west side across the pool to the east side and back, and a
  *    penguin's swim across its pool. Every game tick it records the swimmer's position, z, the ground and water height
  *    under it, its animation and frame and whether it is drawn (`trace`), and checks, absolutely: z is the water
- *    surface on deep tiles and the ground elsewhere, the swim animation shows exactly where the water is deep, the
+ *    surface on deep tiles and the ground elsewhere, the swim animation shows exactly where a tile is flooded, the
  *    step per tick stays within the species' fastest gait, z never jumps, and it is drawn every tick. While the
  *    swimmer is in the pool it saves a frame every second tick at zoom 0 (`otter-swim/`, `penguin-swim/`);
  *  - halfway across each pool it pauses and saves the exhibit in all four camera rotations (`<who>-r<N>.png`).
@@ -96,6 +96,14 @@ namespace OpenRCT2::Ui::Windows::Showcase
         } };
         constexpr TileCoordsXY kPathFrom{ 18, 24 };
         constexpr TileCoordsXY kPathTo{ 29, 24 };
+
+        // The pools' depth in land steps: two by default (deep), `ZOO_M21B_POOL_STEPS=1` digs ponds (D-3591).
+        uint8_t PoolSteps()
+        {
+            const char* steps = std::getenv("ZOO_M21B_POOL_STEPS");
+            const auto value = steps != nullptr ? std::strtol(steps, nullptr, 10) : 2;
+            return static_cast<uint8_t>(std::clamp<long>(value, 1, 4));
+        }
 
         void SetPaused(bool paused)
         {
@@ -221,7 +229,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 {
                     for (int32_t y = e.poolMin.y; y <= e.poolMax.y; y++)
                         for (int32_t x = e.poolMin.x; x <= e.poolMax.x; x++)
-                            builder.pool({ x, y }, 2);
+                            builder.pool({ x, y }, PoolSteps());
                     builder.exhibitRect(e.min, e.max, kSteel, kGlass, kGlassSide);
                     for (const auto& rock : e.rocks)
                         builder.scenery(rock, kShadeRock);
@@ -338,7 +346,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 const CoordsXY at{ a.x, a.y };
                 const int32_t ground = TileElementHeight(at);
                 const int32_t water = TileElementWaterHeight(at);
-                const bool deep = water - ground >= Zoo::kDeepWaterDepthZ;
+                const bool flooded = water > ground; // a swimmer swims on any flooded tile, a pond as much as a pool (D-3591)
                 const bool drawn = a.x != kLocationNull && a.spriteData.spriteRect.getWidth() > 0;
                 const bool swims = a.anim == Zoo::AnimalAnimation::swim;
                 json_t file = nullptr;
@@ -351,7 +359,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     file = name;
                 }
                 json_t s = { { "who", e.who },    { "gameTick", tick }, { "x", a.x },        { "y", a.y },
-                             { "z", a.z },        { "ground", ground }, { "water", water },  { "deep", deep },
+                             { "z", a.z },        { "ground", ground }, { "water", water },  { "flooded", flooded },
                              { "swim", swims },   { "frame", a.frame }, { "visible", drawn }, { "file", file },
                              { "anim", static_cast<int>(a.anim) }, { "state", static_cast<int>(a.state) } };
                 if (const auto screen = WorldToScreen({ a.x, a.y, a.z }))
@@ -372,8 +380,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (a.z != std::max(ground, water))
                     violation(where, "z " + std::to_string(a.z) + " is not the surface it stands on ("
                         + std::to_string(std::max(ground, water)) + ")");
-                if (s["swim"].get<bool>() != s["deep"].get<bool>())
-                    violation(where, s["deep"].get<bool>() ? "stands on deep water" : "swims out of deep water");
+                if (s["swim"].get<bool>() != s["flooded"].get<bool>())
+                    violation(where, s["flooded"].get<bool>() ? "stands on water" : "swims out of the water");
                 if (!_last.has_value() || (*_last)["who"] != s["who"])
                     return;
                 const auto dt = s["gameTick"].get<uint32_t>() - (*_last)["gameTick"].get<uint32_t>();

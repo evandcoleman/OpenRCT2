@@ -9,7 +9,7 @@ Reads <dir>/m21b.json and the game screenshots beside it (paletted PNGs at nativ
   m21b-<who>-swim.png        every second captured swim frame, a window around the swimmer, in order
 Every crop is native pixels, enlarged SCALE x by pixel replication only (no filtering), so a pixel in the sheet is a
 block of identical pixels. It also re-checks the trace on its own (exit 1 on a violation): drawn every sample, z on the
-surface it stands on, swim exactly over deep water, z never changing, the step per game tick bounded, and it moves only
+surface it stands on, swim exactly over flooded water, z never changing, the step per game tick bounded, and it moves only
 in a walk or swim pose (never sliding in idle or eat).
 """
 import argparse
@@ -72,8 +72,8 @@ def trace_problems(trace):
             problems.append(f"{where}: not drawn")
         if s["z"] != max(s["ground"], s["water"]):
             problems.append(f"{where}: z {s['z']} is not the surface {max(s['ground'], s['water'])}")
-        if s["swim"] != s["deep"]:
-            problems.append(f"{where}: swim {s['swim']} over deep {s['deep']}")
+        if s["swim"] != s["flooded"]:
+            problems.append(f"{where}: swim {s['swim']} over flooded {s['flooded']}")
         if last is not None and last["who"] == s["who"]:
             dt = s["gameTick"] - last["gameTick"]
             step = abs(s["x"] - last["x"]) + abs(s["y"] - last["y"])

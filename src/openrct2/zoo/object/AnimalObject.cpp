@@ -433,6 +433,13 @@ namespace OpenRCT2::Zoo
                     habitat.water = needs;
                 }
             }
+            if (const auto* wades = FindMember(json, "wades"); wades != nullptr)
+            {
+                if (!wades->is_boolean())
+                    LogError(context, "Animal habitat 'wades' must be true or false.");
+                else
+                    habitat.wades = wades->get<bool>();
+            }
             if (const auto* shade = FindMember(json, "shadeShare"); shade != nullptr)
             {
                 const auto value = shade->is_number() ? shade->get<double>() : -1.0;

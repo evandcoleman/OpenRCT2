@@ -18,6 +18,7 @@
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
 #include "../../world/Wall.h"
+#include "../../world/tile_element/SmallSceneryElement.h"
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../../world/tile_element/TileElement.h"
 #include "../../world/tile_element/TrackElement.h"
@@ -27,6 +28,7 @@
 #include "../encounter/EncounterKiosk.h"
 #include "../encounter/HatchPlacement.h"
 #include "../object/AnimalObject.h"
+#include "../welfare/Habitat.h"
 #include "TrackClearance.h"
 #include "../rides/Footings.h"
 
@@ -49,6 +51,33 @@ namespace OpenRCT2::Zoo
     int32_t WalkingZ(const CoordsXY& loc)
     {
         return std::max<int32_t>(TileElementHeight(loc), TileElementWaterHeight(loc));
+    }
+
+    bool IsFlooded(const TileCoordsXY& tile)
+    {
+        const auto* surface = MapGetSurfaceElementAt(tile);
+        return surface != nullptr && surface->getWaterHeight() > surface->getBaseZ();
+    }
+
+    namespace
+    {
+        bool IsTrough(const SmallSceneryElement& scenery)
+        {
+            return !scenery.isGhost() && LoadedSceneryHasTag(scenery.getEntryIndex(), kWaterTag);
+        }
+    } // namespace
+
+    bool HasTrough(const TileCoordsXY& tile)
+    {
+        for (const auto* scenery : TileElementsView<SmallSceneryElement>(tile))
+            if (IsTrough(*scenery))
+                return true;
+        return false;
+    }
+
+    bool IsOffLimitsToStaff(const TileCoordsXY& tile)
+    {
+        return IsFlooded(tile) || HasTrough(tile);
     }
 
     int32_t TallestLoadedStandingHeight()
@@ -168,6 +197,9 @@ namespace OpenRCT2::Zoo
                     break;
                 case TileElementType::largeScenery:
                     result.hasLargeScenery = true;
+                    break;
+                case TileElementType::smallScenery:
+                    result.hasTrough = result.hasTrough || IsTrough(*element->asSmallScenery());
                     break;
                 case TileElementType::surface:
                 {

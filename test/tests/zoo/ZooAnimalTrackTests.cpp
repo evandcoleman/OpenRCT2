@@ -216,7 +216,9 @@ TEST_F(ZooAnimalTrack, FoodAndWaterReachableFromBothSides)
     const EnclosureMapView map;
     for (const TileCoordsXY from : { TileCoordsXY{ 10, 9 }, TileCoordsXY{ 10, 14 } })
     {
-        for (const auto& goal : { feedTile, kTrough })
+        // The trough itself is walked round (D-3595): the goal is the tile beside it where an animal drinks.
+        const auto drinkTile = TileCoordsXY{ TroughDrinkPoint(*home, map, kTrough, 0).spot };
+        for (const auto& goal : { feedTile, drinkTile })
         {
             // Walk the route to the end: every step is one the routing allows, and it arrives.
             auto here = from;

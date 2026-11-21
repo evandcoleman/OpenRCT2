@@ -108,7 +108,7 @@ namespace OpenRCT2::Zoo::PenVisit
                 return;
             }
             const Enclosure walls{ .tiles = std::move(ring.tiles) };
-            const auto direction = NextStepToward(walls, map, here, inside);
+            const auto direction = NextStepToward(walls, map, here, inside, WaterAccess::dry);
             if (!direction.has_value())
             {
                 PlaceOnNearestPath(staff);
@@ -159,12 +159,12 @@ namespace OpenRCT2::Zoo::PenVisit
                 return;
             }
             const EnclosureMapView map;
-            auto direction = NextStepToward(*pen, map, here, target);
+            auto direction = NextStepToward(*pen, map, here, target, WaterAccess::dry);
             if (!direction.has_value() && goal.has_value())
             {
                 // The goal can't be reached from here: give up on the rest and leave.
                 task.giveUp(staff);
-                direction = NextStepToward(*pen, map, here, inside);
+                direction = NextStepToward(*pen, map, here, inside, WaterAccess::dry);
             }
             if (!direction.has_value())
             {
@@ -282,6 +282,16 @@ namespace OpenRCT2::Zoo::PenVisit
     TileCoordsXY InsideOf(const ViewEdge& gate)
     {
         return TileCoordsXY{ gate.pathTile.x, gate.pathTile.y } + kStep[gate.edge];
+    }
+
+    bool GateOpensOnWater(const ViewEdge& gate)
+    {
+        return IsFlooded(InsideOf(gate));
+    }
+
+    bool GateOpensOnWater(const ViewEdge& gate, const IEnclosureMapView& map)
+    {
+        return map.contents(InsideOf(gate)).waterDepth > 0;
     }
 
     void PlayWorkAnimation(Staff& staff, PeepActionType action)

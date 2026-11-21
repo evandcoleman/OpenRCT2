@@ -21,6 +21,7 @@
 #include "../encounter/EncounterGuestQueue.h"
 #include "../encounter/EncounterHost.h"
 #include "../encounter/EncounterQueue.h"
+#include "../enclosure/EnclosureMapView.h"
 #include "ZookeeperBehaviour.h"
 
 #include <algorithm>
@@ -163,7 +164,7 @@ namespace OpenRCT2::Zoo
         const auto inPatrol = [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); };
         if (FindEnclosureToFeed(zoo.enclosures, CountAnimalsByEnclosure(), here, inPatrol).has_value())
             return true;
-        if (FindGateToRefill(zoo.enclosures, zoo.troughLevels, here, inPatrol).has_value())
+        if (FindGateToRefill(zoo.enclosures, zoo.troughLevels, EnclosureMapView{}, here, inPatrol).has_value())
             return true;
         return findRecaptureJob(keeper).has_value();
     }

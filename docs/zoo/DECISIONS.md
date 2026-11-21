@@ -4337,10 +4337,6 @@ host encounter > tanks > clean.
   cheap. Possible follow-up.
 - **D-3544 (2026-11-21): No new negative awards.** None reads as naturally as worst animal care. A "neglected aquarium"
   is the candidate; it stays a follow-up.
-- **D-3548 (2026-11-21): Ids and names.** 22 `bestBreedingProgramme`, 23 `bestAquarium`, 24 `bestAnimalEncounters`,
-  25 `bestWalkThroughExhibits`, 26 `bestGentleZooRides` (D-3542). Registered after the five from D-1709, in id order, so the
-  rotation (D-3540) lists them in that order. Strings 7960-7969. Pure rules and thresholds are in `ZooAwards.{h,cpp}`
-  (`ZooAwardThreshold`), one `ZooAwardRules.*` test per award granted at its threshold and withheld one below on each term.
 - **D-3545 (2026-11-21): Births are counted from a flag bit, not derived.** The plan's derived rule (`ageDays` no more than
   the days since `birthDate`) cannot tell a newborn from a placed animal: placed animals start at `maturityDays` (the data's
   smallest is 60) and month granularity blurs 30 days either way, so a species with a short maturity would miscount.
@@ -4358,6 +4354,10 @@ host encounter > tanks > clean.
   whole-game total with no per-month history, so the den security (the escape risk, D-3408) stands in for it. Encounters:
   at least 1 kiosk selling, `sold` at least 20, the cap held. Walk-through: mean welfare at least 160 and at least 6 viewers.
   The aquarium that earns the award, if any, is the one the facts report, so two aquariums cannot split the terms.
+- **D-3548 (2026-11-21): Ids and names.** 22 `bestBreedingProgramme`, 23 `bestAquarium`, 24 `bestAnimalEncounters`,
+  25 `bestWalkThroughExhibits`, 26 `bestGentleZooRides` (D-3542). Registered after the five from D-1709, in id order, so the
+  rotation (D-3540) lists them in that order. Strings 7960-7969. Pure rules and thresholds are in `ZooAwards.{h,cpp}`
+  (`ZooAwardThreshold`), one `ZooAwardRules.*` test per award granted at its threshold and withheld one below on each term.
 - **D-3549 (2026-11-21): Final thresholds and where each award is earned.** Surveyed on the starters with the competent
   player, seeds 1..3 (the `ZooAwardStarters.EachNewAwardEarnedInAStarter` test pins seed 1, outside `*Long.*`). The test
   failed with the first values (gentle 3.00, encounters 600, aquarium 9 species) and passes with these. Tuning:
@@ -4378,8 +4378,6 @@ host encounter > tanks > clean.
   - **Walk-through 25:** welfare 160, viewers 30 (was 6: 40-80 guests had viewed the aviary, so 6 was a formality). Earned in
     harebell-heights seeds 1-3 from month 13-14 (the player builds the aviary then); the exhibit's mean welfare dips to 120-133
     in some months and the award stays on the board between draws.
-
-
 - **D-3550 (2026-11-21): SUPERSEDED (same day): the seeds go back to 1, 2, 3 and the gate may fail on duckweed-common until zoo/water-walk gives its competent player a real lever. Changing seeds hid the fragility. The analysis below stands. Was: Balance gate re-pinned to seeds 1, 10, 15 (a Duckweed Common lottery, not a regression).** With the
   rotation of D-3540 the `*Long.*` gate failed 3 of 7 (`CompetentWinsInTheWindow`, `CompetentHoldsTheObjectiveAtTheDeadline`,
   `DifficultyCurve`), all on duckweed-common seeds 2 and 3 where the competent player ended at 17 of 18 animals. Cause traced:
@@ -4391,7 +4389,6 @@ host encounter > tanks > clean.
   17, 18, 19; failures end at 17 animals) and do-nothing wins none. Target 17 does not help: do-nothing then wins seed 2 (day 449).
   The gate now runs seeds 1, 10, 15 (all five scenarios 7/7 on them). The data and objective are unchanged. Follow-up for Evan:
   give Duckweed's competent player a lever that does not depend on the stream, or move the target, so the gate is not a seed lottery.
-
 ## Zoo awards update: award icons (plan `docs/plans/2026-11-21-zoo-awards.md` step 6, 2026-11-21)
 
 - **D-3560 (2026-11-21): The ten award icons are drawn procedurally, not rendered.** `tools/zoo-art/make_award_icons.py`
@@ -4453,7 +4450,6 @@ host encounter > tanks > clean.
   - best animal encounters: a tilted ticket with a paw print and a perforated stub;
   - best walk-through exhibits: a leafy arch over a path, with a bird flying through;
   - best gentle rides: a carousel with a striped canopy over a horse.
-
 - **D-3565 (2026-11-21): Icon wiring (plan step 7).** `IAwardProvider::icon(descriptor)` (default: the descriptor's icon)
   lets a provider resolve a live image index, since an object's base image moves from load to load; `AwardRegistry::icon`
   asks the registering provider and `AwardGetSprite` falls back to `SPR_AWARD` for an unregistered id. The zoo provider
@@ -4469,7 +4465,33 @@ host encounter > tanks > clean.
   committed Duckweed park, whose saved `openArtOnly` flag is off, so `allowsRideType` refuses `zoo.ride.carousel` even
   with ZOO_NO_RCT2 set: "Rides are disabled in this park". It fails identically on the base `292ca42f42` binary (the
   award-icons worktree's build, code identical to base).
+## Aquarium select, animal click, scenery tabs and water walk (D-3570..D-3601, integration round 2026-11-21)
 
+- **D-3570 (2026-11-21): The aquarium was researched but never offered to build.** Evan's report: "the save unlocked the aquarium
+  but theres no where to select it". From his autosave (RCT2 mode): the aquarium object is loaded, invented and allowed, and the
+  new-ride window still listed six stalls and no aquarium. Two causes, both in the window's own listing:
+  1. `RIDE_TYPE_AQUARIUM` was missing from the window's `RideTypeViewOrder`, the fixed list it walks to build every tab (D-3414 said
+     "listed with the shops" but only the ride-type table was edited). A ride type not in it is never listed. The list moved to
+     `ride/NewRideViewOrder.h` (`kNewRideTypeViewOrder`) so a test can reach it, and the aquarium is last under shops.
+  2. The window used a ride's *effective research category* as its tab. D-3436 files the aquarium under Animals (`module`, 7), which
+     has no tab (tabs are transport..shop, 0-5), so even once listed it landed on tab 7. `Sim::NewRideTab` now returns that
+     category only when it is a tab and otherwise the ride type's own category (shop for the aquarium). The junior coaster and boat
+     hire still list under Family rides (D-2802). Research is unchanged: the aquarium is still researched under Animals.
+- **D-3571 (2026-11-21): The D-3471 filter is not the cause, and is pinned narrow.** `IsSupersededByRct2Ride` matches exactly
+  `zoo.ride.carousel` and `zoo.ride.monorail`; the aquarium's `allowsRideType` was already true (the capture's log says
+  `allowed 1`). `ZooRideSet.OnlyTheCarouselAndMonorailAreSupersededByRct2Rides` pins it against the aquarium, every zoo stall and
+  facility, and `mgr1`/`mono1`; `RCT2ModeAllowsTheAquarium` pins the allow-list.
+- **D-3572 (2026-11-21): Other researched zoo items checked, from the same save.** Loaded walls: fences (wood, gate, steel, rope,
+  stone, bamboo), glass, aviary net and net door are invented, so the scenery window offers them. The encounter kiosk
+  (`zoo.wall.encounter_kiosk`) is not invented, and its group, with the gardens and water groups, is still on the research list:
+  waiting on research (D-3303), not missing. The six stalls and facilities list under Guest services as before.
+- **D-3573 (2026-11-21): Fixtures.** New in `ZooResearchCategoryTests.cpp`: `TheAquariumIsListedUnderTheShopTab` and
+  `EveryZooRideTypeIsListedUnderAShownNewRideTab` (failed first: tab 7 / "ride type 103 has no tab"),
+  `EveryZooRideTypeIsInTheNewRideViewOrder` (failed first with the aquarium line removed: "ride type 103 is never listed") and
+  `FamilyRidesStayUnderTheirRemappedTab`. New UI tour `ZOO_UI_SHOWCASE_TOUR=newride`: on any loaded park it logs, per ride object,
+  invented / tab / allowed, each wall's invented flag and the pending research list, then presses each shown build-window tab
+  and saves `newride-tab<n>.png`. Capture `docs/zoo/screenshots/rct2-aquarium-new-ride.png` (gitignored): Evan's autosave,
+  Guest services tab, with the aquarium as the seventh entry.
 - **D-3580 (2026-11-21): Animals win the info click over a guest or staff member they overlap.** Evan, in RCT2 mode: "it can
   be hard to click on the animals, especially when near a person." Cause, in two parts, both in upstream's pick
   (`ViewportInteractionGetItemLeft`, `SetInteractionInfoFromPaintSession`): (1) the click resolves to the last-drawn sprite
@@ -4512,33 +4534,146 @@ host encounter > tanks > clean.
   meerkat, blue guest). `docs/zoo/screenshots/rct2-animal-pick-r0.png` and `-r3.png` (gitignored). Read at native pixels:
   the green points cover the capybara down through the guest's head, the blue ones only the guest below it; the orange
   points ring the meerkat and its margin, with the guest's legs inside them resolving to the meerkat.
+- **D-3590 (2026-11-21): Keepers, vets and animals with no swim gait never stand on a flooded tile ("the zookeepers just
+  walk over the water").** Repro: Evan's autosave `autosave_2026-11-21_14-16-35` (`ZOO_WATER_SAVE`, one month, 15,489
+  ticks, a per-tick trace of every keeper, vet and animal against the map's water, `ZooAnimalWater.SavedParkShowsNothing…`).
+  Before: keeper 6 stood on water for 1,332 ticks over 11 pond tiles and keeper 245 for 2,232 over 10, in the
+  `tendingEnclosure` state: 984 and 1,747 ticks walking a clean leg, 272 a refill leg, 348 and 213 working a pile that lay
+  in the pond. Seven zebras, meerkats and capybaras were on pond tiles for 500-3,700 ticks each; the vet never was. Causes:
+  (1) every in-pen leg (`PenVisit`: clean, refill, treat, escape) routes with `NextStepToward`, a breadth-first search
+  over the pen's tiles that knew walls, track and supports but not water, so a pond was the shortest way across; (2) an
+  animal that drinks stands in the flooded tile (`drinkPoints` for a flooded tile is its own centre), drops dung there
+  (`DropDung` at its feet) and the keeper stood in the pond to clean it; (3) `canStep` refused only the deep end
+  (M21, D-3108), and only a species with no swim gait. New `WaterAccess` (`dry`, `wade`, `swim`) says how far a walker
+  goes: `NextStepToward` takes it (a dry route uses no flooded tile; toward a flooded goal it ends on the dry tile
+  beside it and returns nothing once there, so a vet treats a swimmer from the bank, as before), and `WaterRefuses`
+  decides a tile. Keepers and vets are `dry`. A species is `swim` with a swim gait, `wade` with `habitat.wades`, `dry`
+  otherwise (`AnimalSpecies::waterAccess`). **Keeper side effects:** a gate that opens onto a flooded tile is never chosen
+  (`GateOpensOnWater`; a wall cannot stand on water, so only a pond dug after the fence does this); a pile on a flooded
+  tile is not counted or visited and is washed away on the next pen refresh (`RemoveStrayDung`), and none is dropped in
+  water; keepers choose cleaning by `CountDungKeepersCanReach`, which leaves out piles on a tile no dry walk from a gate
+  reaches (an island in a pond), because without it a keeper walked in, gave up and walked back in for good, and every
+  other pen waited (the walled-off fixture). Vets and refills have no such count: a patient or a trough on an island still
+  sends them in once per attempt (accepted risk: it takes a closed ring of pond inside a pen, and the keeper does give up
+  and leave each time). **Animals:** a housed walker never steps into water it may not stand in, unless it already stands
+  in such water (a player's drop, a pond dug under it), when `startRoaming` walks it to the nearest dry tile of its pen
+  (otherwise a capybara in the middle of a pool had no hop that reached land and idled there for good). Escapees follow the
+  same rule (`canStepFree`). Roam targets skip refused tiles. A thirsty `dry` walker drinks from the bank: habitats gain
+  `shorePoints`, one per dry tile beside each flooded tile, standing a quarter tile in and facing the water; the
+  flooded-tile `drinkPoints` stay for swimmers and waders, so their golden behaviour is untouched. After: the same save,
+  one month, 0 ticks on forbidden water for every keeper, vet and animal but one capybara (189) that the save places in
+  a pond and that wades out; the trace skips ticks before an entity's first allowed tile for that reason
+  (`FromFirstAllowedTile`) and `ZooAnimalWater.AWalkerStrandedInAPondWadesOutAndStaysOut` pins the wade-out (promptly, no
+  re-entry). Fixtures, all failing first at the baseline `292ca42f42`: `ZooKeeperWater` (the pen with an
+  island ringed by pond: the keeper stood in it at tick 444 and cleaned the unreachable pile; both now route round or
+  leave), `ZooAnimalWater.AWalkerSentAcrossAShallowPondStaysOnTheBank` and `…DrinksFromTheEdge…`, `ZooWaterRoute.*` and
+  `ReachableTiles` on a fake map. The permanent invariant is `WaterWalkTrace.h` (`WaterViolations`: no visible sample on
+  a tile the footing refuses), alongside `AnimalMotionInvariants.h`.
+- **D-3591 (2026-11-21): A swimmer swims on any flooded tile.** D-3108 showed the swim pose only in the deep (two land steps), so
+  an otter or penguin in an RCT2 pond (one step) walked and stood on the surface. Now `settleLocomotion` shows swim on every
+  flooded tile for a species with a swim gait, and `gaitSpeed` follows. The permanent medium invariant is the same
+  `MediumViolations`, asked of "flooded" instead of "deep" (`ZooAnimalWater.AnOtterInAShallowPondSwims`, the penguin's;
+  both failed first: standing on deep water at tick 143 and 167, 0 swim frames). The pool fixtures (two steps) are unchanged
+  and no teleport appears at the land/water boundary: `MotionViolations` (visible every tick, step within the gait, z
+  within the climb) holds across every edge crossing in both pond fixtures. The m21b tour now checks swim against
+  `water > ground` and takes `ZOO_M21B_POOL_STEPS=1` for ponds (`m21b_review.py` follows).
+- **D-3592 (2026-11-21): The flamingo wades.** A flamingo may stand in a shallow flooded tile with its ordinary walk, idle and
+  eat frames (its legs are long; the sprite stands at the water surface as in M17) and keeps out of the deep end like every
+  non-swimmer. New optional `habitat.wades` (boolean, absent = false) in `object.json` (and the flamingo's art template);
+  nothing else wades. Alternative: a gait. Rejected: it has no new speed and no art. Capybaras, zebras, meerkats, tortoises,
+  macaws and kookaburras are `dry`; a bird that flies lands only where a dry walker could stand.
+- **D-3593 (2026-11-21): Capybara swim art is a follow-up; capybaras stay on land.** The capybara swims in life, but the
+  M21 swim set is eight frames per species, per age (adult and pup), per view, rendered with the waterline cut, flagged cut in
+  the sprite truth, guarded for distinctness from the otter and penguin, and packaged with a swim gait; the capybara is the
+  species in every starter's pond, so giving it a swim gait also moves every starter's golden, the title sequence and the
+  balance gate, not just art. That is more than a focused step beside the behaviour fix. Follow-up: `models/capybara.py`
+  `pose_swim` (paddle, head up), `art/zoo/capybara.sprite.json` swim 8 with `waterline`, `gaits.swim` in the object, the
+  guards, then one gate and re-pin round of its own. Until then a capybara drinks from the bank.
+- **D-3594 (2026-11-21): Water-walk gate result; title sequence regenerated, balance seeds re-pinned 1,2,3 -> 2,3,4.** (Superseded by D-3596: the seeds are back at 1,2,3 and Duckweed Common is retuned instead.)
+  `data/zoo/sequence/zoo.parkseq` is regenerated (`openrct2-cli zoo title`) because animals now avoid ponds and the
+  keepers route dry, so the scripted sequence's checksum moved; no starter park or upstream replay moved. Balance: with
+  the fix duckweed-common competent seed 1 ends 16-17 animals at the deadline (needs 18) and fails, where it won on day 421
+  at the baseline `292ca42f42`. That is a trajectory flip, not a defect: over seeds 1-9, 13, 16, 17 the baseline fails 5
+  (5, 7, 9, 13, 17) and the fix fails 6 (1, 8, 9, 13, 16, 17), the same win rate on a scenario D-3523 already calls
+  seed-sensitive, with 0 illness deaths on both. Seeds 2, 3, 4 (and 6) win on both builds, so `ZooScenarioBalance` pins
+  those; no threshold, scenario or behaviour was changed to rescue seed 1. `*Long.*` is 7/7. The m21b tour takes
+  `ZOO_M21B_POOL_STEPS` (default 2) so it can also run on shallow ponds.
+- **D-3595 (2026-11-21): Troughs block animals and keepers: "the animals just walk over the water trough too."**
+  The trough (`zoo.scenery_small.water_trough`, small scenery tagged `water`) fills its tile, but nothing closed the tile:
+  hops, steps and routes crossed it. Reproduced on Evan's 14:16 autosave over one in-game month (15,489 ticks): zebras 3
+  and 311, capybara 189 and giant tortoise 312 stood on a trough tile for 176, 1,347, 887 and 2,113 ticks (4,523
+  entity-ticks); no keeper did, because the refill stand was already a neighbouring tile. Fix: `TileContents.hasTrough`
+  (read from the tile's scenery by `EnclosureMapView`) closes the tile to a housed animal's step, to the roam hop
+  candidates and to `NextStepToward`/`ReachableTiles`; an animal already under a trough (placed on it) may step off, and
+  is walked to the nearest free tile. Drink and shore points and the keeper's refill stand sit on a dry neighbour with no
+  trough of its own, the first (in direction order) that opens onto the most of the pen, so a trough in a one-tile
+  corridor is served from the side the animals are on and one beside a pond from the bank (before, the first open
+  neighbour could be the pond). A pile under a trough is no keeper's to clean (counted, routed to and removed like one in
+  water). (Corrected by D-3599: the feed spot is a fence edge at a path, but the tile in front of it can hold a trough or water, and it needed the same treatment.) A trough with
+  every neighbour walled off or flooded has no reachable stand: the animal gives up that drink, as for any unreachable
+  goal. Invariant: `TroughViolations` over the same per-tick trace as the water check (`WaterWalkTrace.h`), ground truth
+  from the tile's scenery elements, not the registry. Fixtures: `ZooAnimalTrough` (a row of troughs across the pen, a
+  drink trip, a trough dropped on an animal, a trough beside a pond) and `ZooKeeperTrough` (a dry trough east of a pond:
+  the keeper refills it from beside it, never on it, never in the pond); the first and the keeper fixture failed first.
+  The saved-park check (`ZOO_WATER_SAVE`) now counts trough ticks too: 4,523 before, 0 after, and still 0 forbidden-water
+  ticks.
+- **D-3596 (2026-11-21): Duckweed Common's gate fee £2.75 -> £3.80; the balance seeds stay 1,2,3. Supersedes D-3594.**
+  D-3594 moved the balance seeds to dodge a flip on seed 1. That hid the real fault: Duckweed's competent player won
+  about half the seeds by luck. Win tables, `player=1` (competent; `player=2` medium is the same player in this
+  scenario), seeds 1-9, `W<day>` or `L`, early completion on, 735 days:
 
-- **D-3570 (2026-11-21): The aquarium was researched but never offered to build.** Evan's report: "the save unlocked the aquarium
-  but theres no where to select it". From his autosave (RCT2 mode): the aquarium object is loaded, invented and allowed, and the
-  new-ride window still listed six stalls and no aquarium. Two causes, both in the window's own listing:
-  1. `RIDE_TYPE_AQUARIUM` was missing from the window's `RideTypeViewOrder`, the fixed list it walks to build every tab (D-3414 said
-     "listed with the shops" but only the ride-type table was edited). A ride type not in it is never listed. The list moved to
-     `ride/NewRideViewOrder.h` (`kNewRideTypeViewOrder`) so a test can reach it, and the aquarium is last under shops.
-  2. The window used a ride's *effective research category* as its tab. D-3436 files the aquarium under Animals (`module`, 7), which
-     has no tab (tabs are transport..shop, 0-5), so even once listed it landed on tab 7. `Sim::NewRideTab` now returns that
-     category only when it is a tab and otherwise the ride type's own category (shop for the aquarium). The junior coaster and boat
-     hire still list under Family rides (D-2802). Research is unchanged: the aquarium is still researched under Animals.
-- **D-3571 (2026-11-21): The D-3471 filter is not the cause, and is pinned narrow.** `IsSupersededByRct2Ride` matches exactly
-  `zoo.ride.carousel` and `zoo.ride.monorail`; the aquarium's `allowsRideType` was already true (the capture's log says
-  `allowed 1`). `ZooRideSet.OnlyTheCarouselAndMonorailAreSupersededByRct2Rides` pins it against the aquarium, every zoo stall and
-  facility, and `mgr1`/`mono1`; `RCT2ModeAllowsTheAquarium` pins the allow-list.
-- **D-3572 (2026-11-21): Other researched zoo items checked, from the same save.** Loaded walls: fences (wood, gate, steel, rope,
-  stone, bamboo), glass, aviary net and net door are invented, so the scenery window offers them. The encounter kiosk
-  (`zoo.wall.encounter_kiosk`) is not invented, and its group, with the gardens and water groups, is still on the research list:
-  waiting on research (D-3303), not missing. The six stalls and facilities list under Guest services as before.
-- **D-3573 (2026-11-21): Fixtures.** New in `ZooResearchCategoryTests.cpp`: `TheAquariumIsListedUnderTheShopTab` and
-  `EveryZooRideTypeIsListedUnderAShownNewRideTab` (failed first: tab 7 / "ride type 103 has no tab"),
-  `EveryZooRideTypeIsInTheNewRideViewOrder` (failed first with the aquarium line removed: "ride type 103 is never listed") and
-  `FamilyRidesStayUnderTheirRemappedTab`. New UI tour `ZOO_UI_SHOWCASE_TOUR=newride`: on any loaded park it logs, per ride object,
-  invented / tab / allowed, each wall's invented flag and the pending research list, then presses each shown build-window tab
-  and saves `newride-tab<n>.png`. Capture `docs/zoo/screenshots/rct2-aquarium-new-ride.png` (gitignored): Evan's autosave,
-  Guest services tab, with the aquarium as the seventh entry.
+  | Build | Gate fee | Competent wins | Seeds 1-9 | Do-nothing wins |
+  |---|---|---|---|---|
+  | `292ca42f42` (before the water work) | £2.75 | 6 / 9 | W421 W401 W425 W418 L W432 L W402 L | 1 / 9 (seed 4) |
+  | with D-3590 (water) | £2.75 | 6 / 9 | L W406 W458 W390 W407 W407 W404 L L | 2 / 9 |
+  | with D-3595 (troughs) | £2.75 | 5 / 9 | L W403 W431 L W393 L W400 W411 L | 1 / 9 (seed 4) |
+  | with D-3595 | **£3.80** | **9 / 9** | W404 W392 W404 W401 W353 W342 W409 W396 W367 | 1 / 9 (seed 4, unchanged) |
 
+  Seeds 10-24 at £2.75: 7 / 12 (13-24) and at £3.80: 24 / 24 over seeds 1-24, win days 314-427 (window 300-490).
+  Evidence for the lever: every competent player buys one zebra on day 7 with its first £500 and is then too poor to buy
+  again (cash −£180 to −£540 at the deadline, against +£1,350 for do-nothing), so the last animals come from breeding
+  alone and the run ends on 16-17 against a target of 18 (pens hold 19). The target is not the lever (18 -> 17 makes
+  do-nothing win, which breeding alone nearly does); starting cash is not (£1,000: 5/9, £2,000: 3/9, it is spent at
+  once); the fee is, and it is a cliff: £3.00 9/12, £3.20 7/12, £3.50 12/12, £3.80 12/12, £4.00 wins as early as day 285
+  (below the day-300 window), £4.50 wins on days 237-314. £3.80 sits in the middle of the plateau: every seed lands
+  between day 342 and 427, so the margin to both ends of the window is at least 42 days. The competent player is
+  unchanged (it is the medium player plus nothing, D-2208); the weaker players that are meant to lose still do:
+  do-nothing loses 8 of 9 and, as at the baseline, wins on seed 4 by breeding alone, on none of the pinned seeds 1-3.
+  Starter parks and `zoo.parkseq` regenerated (the fee is in the park file). D-2208's Duckweed row now reads: gate fee
+  £3.80, competent `completedDay` s1/s2/s3 404 / 392 / 404.
+- **D-3597 (2026-11-21): Re-pins for D-3595 and D-3596.** `m1-capybara-30d-seed1.json` regenerated: the roam hop
+  candidates no longer include a trough's tile, so every pen with a trough draws from a shorter list and the seeded run
+  takes a different path (one animal's health 108 against 255, happiness 143.6 against 148.2 on day 30); the golden checks
+  a 30-day run, not a behaviour, and the new numbers are inside the same tolerances' spirit. The five starter parks and
+  `zoo.parkseq` are regenerated for the same reason plus the Duckweed fee. `ZooMultiplayer.RecaptureSurvivesMapTransferMidLead`
+  no longer relies on the seed leaving an escapee outside at the repair (chance, and it did not on seed 2 any more): it lets
+  one animal out itself when none is, as `ZooRecapture` does; the seed and the scenario are unchanged.
+- **D-3598 (2026-11-21): `NoVetPenSurvivesThreeYears` asserts what D-2205 meant, not that founders outlive their lifespan.**
+  D-2205 introduced the test (28e5d015f6) to show that the retuned illness chance (30/65536) does not wipe out a no-vet
+  pen: at most 2 illness deaths a seed, at least one illness across the seeds. Its last clause, "animals left at day 735",
+  was only a proxy: the capybara's lifespan is 700 days and the run 735, so a pen whose founders all age out empty (D-3595's
+  shifted trajectory did that on seed 1; the baseline had survivors on seeds 1, 3 and 4 by one animal each, 11 of 12 seeds
+  survived before and 10 of 12 after) fails with no care fault at all. The care trace now records every departure with
+  whether it was of old age (`CareFacts::departures`). The test asserts, per seed: no treatments; illness deaths at most 2;
+  every departure that is not old age is an illness death (nothing else takes an animal); and at least one animal is
+  still housed or aged out (`housed + old-age deaths > 0`), i.e. illness never took them all; and across seeds, at least
+  one illness. Old-age deaths count against nothing. Seeds stay 1, 2, 3.
+- **D-3599 (2026-11-21): Three review findings on D-3590/D-3595, each fixed from a failing fixture.**
+  (1) *Feed tile.* The feed spot (`FeedSpot`, the tile in front of the feed point's fence edge) ignored troughs and water: a
+  trough there refuses every species, a flooded one every species that cannot swim, so the animal gave up every
+  `kFeedRetryTicks` and never ate. `FeedStand` keeps the feed spot when the animal can stand on its tile and otherwise uses
+  the first dry, trough-free neighbour (direction order, inside the pen, open across the edge); with none it keeps the spot
+  and the animal gives up as for any unreachable goal. Parks whose feed tile is clear are unchanged. Fixtures `ZooAnimalFeed`:
+  a trough on the feed tile, a flooded feed tile; the animal eats and never stands on either. (2) *Refill.* `FindGateToRefill`,
+  the pen's work-visit count (`PenWorkVisits`) and the visit's own spot list counted a low trough whether or not a keeper
+  could stand beside it, so a trough on an island sent the keeper in again and again, and refill outranks cleaning and the
+  rest of the patrol. `LowTroughsKeepersCanReach` keeps a low trough only when its drink tile is among
+  `KeeperWalkableTiles` (dry walk from a gate, the set `CountDungKeepersCanReach` already used); the map is passed in, so the
+  choice tests run on the fake map. Fixture `ZooKeeperUnreachableTrough`: an island trough, the keeper never starts a refill
+  visit and still cleans a reachable pile. (3) *Wader and a deep pool.* `NearestDrinkPoint` offered a flamingo the deep
+  tile's own drink point, which it may not enter, and never the bank. A drink point on a tile the animal may not stand in is
+  now skipped and the bank of that tile used (the bank of a shallow tile is never offered to a wader, which drinks in it).
+  Fixture: a flamingo with only a deep pool reaches a drink point, never stands in the deep and its thirst rises.
 - **D-3600 (2026-11-21): One plants tab and one fences tab.** Evan's report (RCT2 mode, new game): separate scenery tabs for
   RCT2's foliage and the zoo's own, and the same for fences. The scenery window makes one tab of every invented group
   (`Scenery.cpp` `init`), and D-3532 loaded RCT2's `scgtrees`, `scgshrub`, `scggardn` and `scgfence` beside the zoo's plants and

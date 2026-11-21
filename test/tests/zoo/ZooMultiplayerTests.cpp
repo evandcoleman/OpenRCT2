@@ -14,6 +14,7 @@
 
 #include "ZooTestFixture.h"
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <filesystem>
@@ -34,6 +35,7 @@
 #include <openrct2/park/NetworkPark.h>
 #include <openrct2/peep/GuestViewing.h>
 #include <openrct2/scenario/Scenario.h>
+#include <openrct2/world/Map.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalRemoveAction.h>
 #include <openrct2/zoo/actions/AnimalSellAction.h>
@@ -41,6 +43,7 @@
 #include <openrct2/zoo/actions/AquariumTankAddAction.h>
 #include <openrct2/zoo/actions/AquariumTankRemoveAction.h>
 #include <openrct2/zoo/actions/EnclosureSetBreedingAction.h>
+#include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/ZooSim.h>
@@ -70,7 +73,8 @@ namespace
     constexpr uint32_t kMaxTicksPerDay = 546;
     constexpr uint32_t kGestationDays = 30; // zoo.animal.capybara
     constexpr uint32_t kMaxTicksToBirth = (kGestationDays + 2) * kMaxTicksPerDay;
-    // M11: m11-escape on seed 2 puts two capybaras outside before the day-4 repair (D-2121); m11-sick's vet treats.
+    // M11: m11-escape has the west middle panel out until the day-4 repair (D-2121); m11-sick's vet treats. Which animals
+    // are still outside at the repair is chance, so the lead test lets one out itself when none is (D-3595).
     constexpr std::string_view kEscapeScenario = "scripted:m11-escape";
     constexpr uint64_t kEscapeSeed = 2;
     constexpr uint32_t kEscapeRunDays = 4; // through the repair at the start of day 4
@@ -245,6 +249,32 @@ protected:
         config.overrides = { { "parkOpen", "0" } };
         const auto result = RunZooSim(*context, config);
         ASSERT_TRUE(result.success) << result.error;
+    }
+
+    // An escapee for the keeper to lead home: when none is outside (the run's own are all back in), the first housed
+    // animal is put on the tile outside the west middle of its pen, as a breach would leave it.
+    bool EnsureAnEscapee()
+    {
+        if (FindInState(AnimalState::unhoused) != nullptr)
+            return true;
+        auto& zoo = GetZooState(gameState());
+        for (auto* animal : EntityList<Animal>())
+        {
+            const auto* pen = animal->isHoused() ? zoo.enclosures.get(animal->enclosure) : nullptr;
+            if (pen == nullptr || pen->tiles.empty())
+                continue;
+            const auto west = std::min_element(pen->tiles.begin(), pen->tiles.end(), [](const auto& a, const auto& b) {
+                return a.x < b.x;
+            })->x;
+            const auto middleY = pen->tiles[pen->tiles.size() / 2].y;
+            const auto loose = TileCoordsXY{ west - 1, middleY }.toCoordsXY().toTileCentre();
+            animal->homeTile = pen->tiles.front();
+            animal->enclosure = EnclosureId::GetNull();
+            animal->moveTo({ loose, TileElementHeight(loose) });
+            zoo.enclosuresDirty = true;
+            return true;
+        }
+        return false;
     }
 
     // Ticks until `ready` holds; false if it never does within `ticks`.
@@ -525,6 +555,7 @@ TEST_F(ZooMultiplayer, RecaptureSurvivesMapTransferMidLead)
     startClosed(kEscapeScenario, kEscapeSeed, kEscapeRunDays);
     if (HasFatalFailure())
         return;
+    ASSERT_TRUE(EnsureAnEscapee()) << "a pen to let one out of";
     ASSERT_TRUE(TickUntil(kMaxCareTicks, [] { return FindInState(AnimalState::led) != nullptr; }))
         << "no keeper leading an escapee home";
     const auto led = FindInState(AnimalState::led)->id;

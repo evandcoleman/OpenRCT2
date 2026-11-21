@@ -36,6 +36,7 @@
       "foliageDensity": 0.1,
       "needsWater": true,
       "waterDepth": 1,
+      "wades": true,
       "barrierStrength": 1,
       "compatibilityGroups": [
         "wetland",

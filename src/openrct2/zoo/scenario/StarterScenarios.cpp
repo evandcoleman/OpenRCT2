@@ -707,7 +707,7 @@ namespace OpenRCT2::Zoo
             StarterScenario{ "duckweed-common", kDuckweedCommonName, kDuckweedCommonDetails, Scenario::Category::beginner,
                              ZooObjectiveSpec{ ZooObjectiveKind::animalsBy, 2, kS1Target, 0 }, 500.00_GBP, 4000.00_GBP,
                              4000.00_GBP, kS1Invented, kS1Uninvented, RESEARCH_FUNDING_NORMAL, BuildDuckweedCommon,
-                             DuckweedCommonPlayer, false, 2.75_GBP, {}, kStartingServices,
+                             DuckweedCommonPlayer, false, 3.80_GBP, {}, kStartingServices,
                              kEssentialServices, kServicedStallsLater },
             StarterScenario{ "harebell-heights", kHarebellHeightsName, kHarebellHeightsDetails,
                              Scenario::Category::challenging, ZooObjectiveSpec{ ZooObjectiveKind::speciesCount, 2, kS2Species, 0, ExhibitKind::aviary },
