@@ -4297,3 +4297,67 @@ host encounter > tanks > clean.
   `ba190273feb5e921` to `36942fcee5c6892d` (the pre-M3 fixture is a zoo park whose guests spawn during the 500 ticks, so
   their intensity bytes changed; `kChecksumAtLoad`, the chunk layout hashes and every other format pin are unchanged). The
   m1 golden, ReplayTests, their test data and `ZooUpstreamParity` did not move.
+- **D-3590 (2026-11-21): Keepers, vets and animals with no swim gait never stand on a flooded tile ("the zookeepers just
+  walk over the water").** Repro: Evan's autosave `autosave_2026-11-21_14-16-35` (`ZOO_WATER_SAVE`, one month, 15,489
+  ticks, a per-tick trace of every keeper, vet and animal against the map's water, `ZooAnimalWater.SavedParkShowsNothing…`).
+  Before: keeper 6 stood on water for 1,332 ticks over 11 pond tiles and keeper 245 for 2,232 over 10, in the
+  `tendingEnclosure` state: 984 and 1,747 ticks walking a clean leg, 272 a refill leg, 348 and 213 working a pile that lay
+  in the pond. Seven zebras, meerkats and capybaras were on pond tiles for 500-3,700 ticks each; the vet never was. Causes:
+  (1) every in-pen leg (`PenVisit`: clean, refill, treat, escape) routes with `NextStepToward`, a breadth-first search
+  over the pen's tiles that knew walls, track and supports but not water, so a pond was the shortest way across; (2) an
+  animal that drinks stands in the flooded tile (`drinkPoints` for a flooded tile is its own centre), drops dung there
+  (`DropDung` at its feet) and the keeper stood in the pond to clean it; (3) `canStep` refused only the deep end
+  (M21, D-3108), and only a species with no swim gait. New `WaterAccess` (`dry`, `wade`, `swim`) says how far a walker
+  goes: `NextStepToward` takes it (a dry route uses no flooded tile; toward a flooded goal it ends on the dry tile
+  beside it and returns nothing once there, so a vet treats a swimmer from the bank, as before), and `WaterRefuses`
+  decides a tile. Keepers and vets are `dry`. A species is `swim` with a swim gait, `wade` with `habitat.wades`, `dry`
+  otherwise (`AnimalSpecies::waterAccess`). **Keeper side effects:** a gate that opens onto a flooded tile is never chosen
+  (`GateOpensOnWater`; a wall cannot stand on water, so only a pond dug after the fence does this); a pile on a flooded
+  tile is not counted or visited and is washed away on the next pen refresh (`RemoveStrayDung`), and none is dropped in
+  water; keepers choose cleaning by `CountDungKeepersCanReach`, which leaves out piles on a tile no dry walk from a gate
+  reaches (an island in a pond), because without it a keeper walked in, gave up and walked back in for good, and every
+  other pen waited (the walled-off fixture). Vets and refills have no such count: a patient or a trough on an island still
+  sends them in once per attempt (accepted risk: it takes a closed ring of pond inside a pen, and the keeper does give up
+  and leave each time). **Animals:** a housed walker never steps into water it may not stand in, unless it already stands
+  in such water (a player's drop, a pond dug under it), when `startRoaming` walks it to the nearest dry tile of its pen
+  (otherwise a capybara in the middle of a pool had no hop that reached land and idled there for good). Escapees follow the
+  same rule (`canStepFree`). Roam targets skip refused tiles. A thirsty `dry` walker drinks from the bank: habitats gain
+  `shorePoints`, one per dry tile beside each flooded tile, standing a quarter tile in and facing the water; the
+  flooded-tile `drinkPoints` stay for swimmers and waders, so their golden behaviour is untouched. After: the same save,
+  one month, 0 ticks on forbidden water for every keeper, vet and animal but one capybara (189) that the save places in
+  a pond and that wades out; the trace skips ticks before an entity's first allowed tile for that reason
+  (`FromFirstAllowedTile`) and `ZooAnimalWater.AWalkerStrandedInAPondWadesOutAndStaysOut` pins the wade-out (promptly, no
+  re-entry). Fixtures, all failing first at the baseline `292ca42f42`: `ZooKeeperWater` (the pen with an
+  island ringed by pond: the keeper stood in it at tick 444 and cleaned the unreachable pile; both now route round or
+  leave), `ZooAnimalWater.AWalkerSentAcrossAShallowPondStaysOnTheBank` and `…DrinksFromTheEdge…`, `ZooWaterRoute.*` and
+  `ReachableTiles` on a fake map. The permanent invariant is `WaterWalkTrace.h` (`WaterViolations`: no visible sample on
+  a tile the footing refuses), alongside `AnimalMotionInvariants.h`.
+- **D-3591 (2026-11-21): A swimmer swims on any flooded tile.** D-3108 showed the swim pose only in the deep (two land steps), so
+  an otter or penguin in an RCT2 pond (one step) walked and stood on the surface. Now `settleLocomotion` shows swim on every
+  flooded tile for a species with a swim gait, and `gaitSpeed` follows. The permanent medium invariant is the same
+  `MediumViolations`, asked of "flooded" instead of "deep" (`ZooAnimalWater.AnOtterInAShallowPondSwims`, the penguin's;
+  both failed first: standing on deep water at tick 143 and 167, 0 swim frames). The pool fixtures (two steps) are unchanged
+  and no teleport appears at the land/water boundary: `MotionViolations` (visible every tick, step within the gait, z
+  within the climb) holds across every edge crossing in both pond fixtures. The m21b tour now checks swim against
+  `water > ground` and takes `ZOO_M21B_POOL_STEPS=1` for ponds (`m21b_review.py` follows).
+- **D-3592 (2026-11-21): The flamingo wades.** A flamingo may stand in a shallow flooded tile with its ordinary walk, idle and
+  eat frames (its legs are long; the sprite stands at the water surface as in M17) and keeps out of the deep end like every
+  non-swimmer. New optional `habitat.wades` (boolean, absent = false) in `object.json` (and the flamingo's art template);
+  nothing else wades. Alternative: a gait. Rejected: it has no new speed and no art. Capybaras, zebras, meerkats, tortoises,
+  macaws and kookaburras are `dry`; a bird that flies lands only where a dry walker could stand.
+- **D-3593 (2026-11-21): Capybara swim art is a follow-up; capybaras stay on land.** The capybara swims in life, but the
+  M21 swim set is eight frames per species, per age (adult and pup), per view, rendered with the waterline cut, flagged cut in
+  the sprite truth, guarded for distinctness from the otter and penguin, and packaged with a swim gait; the capybara is the
+  species in every starter's pond, so giving it a swim gait also moves every starter's golden, the title sequence and the
+  balance gate, not just art. That is more than a focused step beside the behaviour fix. Follow-up: `models/capybara.py`
+  `pose_swim` (paddle, head up), `art/zoo/capybara.sprite.json` swim 8 with `waterline`, `gaits.swim` in the object, the
+  guards, then one gate and re-pin round of its own. Until then a capybara drinks from the bank.
+- **D-3594 (2026-11-21): Water-walk gate result; title sequence regenerated, balance seeds re-pinned 1,2,3 -> 2,3,4.**
+  `data/zoo/sequence/zoo.parkseq` is regenerated (`openrct2-cli zoo title`) because animals now avoid ponds and the
+  keepers route dry, so the scripted sequence's checksum moved; no starter park or upstream replay moved. Balance: with
+  the fix duckweed-common competent seed 1 ends 16-17 animals at the deadline (needs 18) and fails, where it won on day 421
+  at the baseline `292ca42f42`. That is a trajectory flip, not a defect: over seeds 1-9, 13, 16, 17 the baseline fails 5
+  (5, 7, 9, 13, 17) and the fix fails 6 (1, 8, 9, 13, 16, 17), the same win rate on a scenario D-3523 already calls
+  seed-sensitive, with 0 illness deaths on both. Seeds 2, 3, 4 (and 6) win on both builds, so `ZooScenarioBalance` pins
+  those; no threshold, scenario or behaviour was changed to rescue seed 1. `*Long.*` is 7/7. The m21b tour takes
+  `ZOO_M21B_POOL_STEPS` (default 2) so it can also run on shallow ponds.

@@ -606,13 +606,14 @@ ZOO_NO_RCT2=1 ZOO_G1_OPEN_PATH="$PWD/data/zoo/g1-open" ZOO_USER_DATA_PATH="$SCRA
 `ZOO_UI_SHOWCASE_TOUR=m21b` runs on the m10 base park (`zoo-sim scripted:m1-control --days 1`) in open mode. It
 builds two glass-fronted water exhibits with pools two steps deep, three otters (one a pup) and five Humboldt penguins
 (one first-year) with two shade rocks, then for each sends the animal on the first home tile across its pool and
-back. Every game tick it records the swimmer's position, z, ground and water height, deep, swim, anim, state and
+back. Every game tick it records the swimmer's position, z, ground and water height, flooded, swim, anim, state and
 screen point (`m21b.json`), and saves a zoom-0 frame every second tick while it is in the pool
 (`<who>-swim/<who>-swim-NN.png`, up to 48); paused mid-pool it saves `<who>-r<R>.png` at rotations 0-3. A swimmer
-not drawn, z off the surface it is on (`max(ground, water)`), a swim pose not exactly where it is deep, a step over
+not drawn, z off the surface it is on (`max(ground, water)`), a swim pose not exactly where the tile is flooded (D-3591), a step over
 twice the gait's per-tick bound, a z change, or a move in a standing pose is a violation (exit 2).
 `tools/zoo-art/m21b_review.py <out dir>` re-checks the trace offline and writes the native-pixel review sheets
-(`docs/zoo/screenshots/m21b-*.png`). The sprite audit runs it with the other open tours.
+(`docs/zoo/screenshots/m21b-*.png`). The sprite audit runs it with the other open tours. `ZOO_M21B_POOL_STEPS` (1-4, default 2)
+sets the pool depth in land steps; 1 gives the shallow RCT2-style pond a swimmer must also swim in.
 
 ```sh
 build/openrct2-cli zoo-sim scripted:m1-control --days 1 --seed 1 --save-park "$SCRATCH/m10-base.park" --out /dev/null
