@@ -29,8 +29,8 @@ namespace OpenRCT2
 /**
  * Generic award seam (D-1708). A module adds park awards next to upstream's: each has an id in the
  * range upstream leaves free in the 32-bit active-award set, its own texts and icon, and a check.
- * Upstream's monthly random pick is unchanged; module awards are offered after it, one per month in
- * registration order, without drawing random numbers. Nothing here may name a specific module.
+ * Upstream's monthly random pick is unchanged; module awards are offered after it, one per month,
+ * rotating over the awards the park currently earns, without drawing random numbers. Nothing here may name a specific module.
  */
 namespace OpenRCT2::Sim
 {
@@ -60,6 +60,9 @@ namespace OpenRCT2::Sim
         [[nodiscard]] virtual bool deserved(
             AwardType id, const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const
             = 0;
+        // The awards of this provider the park deserves now and does not hold, for the monthly rotation. The default
+        // asks `deserved` for every descriptor; a provider whose checks share work overrides it to do that work once.
+        [[nodiscard]] virtual AwardTypes earned(const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const;
     };
 
     class AwardRegistry
@@ -75,8 +78,10 @@ namespace OpenRCT2::Sim
         [[nodiscard]] const ModuleAwardDescriptor* find(AwardType type) const;
         [[nodiscard]] const ModuleAwardDescriptor* findByScriptName(std::string_view name) const;
 
-        // The award offered this month: descriptors in registration order, one per month, round-robin.
-        [[nodiscard]] std::optional<AwardType> candidateForMonth(uint32_t monthsElapsed) const;
+        // The award offered this month (D-3540): the awards that are earned (deserved and not active), in registration
+        // order, one per month round-robin over that set. No random numbers; nullopt when nothing is earned.
+        [[nodiscard]] std::optional<AwardType> candidateForMonth(
+            uint32_t monthsElapsed, const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const;
 
         [[nodiscard]] bool deserved(
             AwardType type, const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const;

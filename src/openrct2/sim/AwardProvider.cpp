@@ -53,11 +53,45 @@ namespace OpenRCT2::Sim
         return it == _entries.end() ? nullptr : &it->descriptor;
     }
 
-    std::optional<AwardType> AwardRegistry::candidateForMonth(uint32_t monthsElapsed) const
+    AwardTypes IAwardProvider::earned(const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const
     {
-        if (_entries.empty())
+        AwardTypes result;
+        for (const auto& descriptor : descriptors())
+        {
+            if (!active.has(descriptor.id) && deserved(descriptor.id, gameState, park, active))
+                result.set(descriptor.id);
+        }
+        return result;
+    }
+
+    std::optional<AwardType> AwardRegistry::candidateForMonth(
+        uint32_t monthsElapsed, const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const
+    {
+        // Each provider is asked once, however many awards it has.
+        std::vector<const IAwardProvider*> asked;
+        AwardTypes earned;
+        for (const auto& entry : _entries)
+        {
+            if (std::find(asked.begin(), asked.end(), entry.provider) != asked.end())
+                continue;
+            asked.push_back(entry.provider);
+            const auto fromProvider = entry.provider->earned(gameState, park, active);
+            for (const auto& other : _entries)
+            {
+                if (other.provider == entry.provider && fromProvider.has(other.descriptor.id) && !active.has(other.descriptor.id))
+                    earned.set(other.descriptor.id);
+            }
+        }
+
+        std::vector<AwardType> inOrder;
+        for (const auto& entry : _entries)
+        {
+            if (earned.has(entry.descriptor.id))
+                inOrder.push_back(entry.descriptor.id);
+        }
+        if (inOrder.empty())
             return std::nullopt;
-        return _entries[monthsElapsed % _entries.size()].descriptor.id;
+        return inOrder[monthsElapsed % inOrder.size()];
     }
 
     bool AwardRegistry::deserved(

@@ -58,13 +58,6 @@ namespace
         return IsZooAwardEarned(award, facts);
     }
 
-    // Round-robin month on which the zoo offers `award` (D-1708): its index among the zoo's descriptors.
-    uint32_t monthOffering(AwardType award)
-    {
-        const auto descriptors = ZooAwardProvider().descriptors();
-        const auto it = std::find_if(descriptors.begin(), descriptors.end(), [award](const auto& d) { return d.id == award; });
-        return static_cast<uint32_t>(it - descriptors.begin());
-    }
 } // namespace
 
 TEST(ZooAwardRules, BestZooNeedsThreePensHighWelfareNoEscapesAndRating)
@@ -158,6 +151,31 @@ TEST(ZooAwardRules, WorstCareAndTheCareAwardsExcludeEachOther)
         EXPECT_TRUE(IsZooAwardExcluded(ZooAwardId::kWorstAnimalCare, active));
     }
     EXPECT_FALSE(IsZooAwardExcluded(ZooAwardId::kWorstAnimalCare, AwardTypes{}));
+}
+
+TEST(ZooAwardRules, EarnedSetDropsTheBestCareAwardsWhileWorstCareIsEarned)
+{
+    // An escaped animal beside six well-kept ones: both worst care and best care hold on their own.
+    auto facts = plain();
+    facts.housedAnimals = kBestCareAnimals;
+    facts.housedWelfareSum = kBestCareAnimals * 200u;
+    facts.minHousedWelfare = 200;
+    facts.unhousedAnimals = 1;
+    ASSERT_TRUE(earned(ZooAwardId::kWorstAnimalCare, facts));
+    ASSERT_TRUE(earned(ZooAwardId::kBestAnimalCare, facts));
+
+    const auto set = ZooAwardsEarned(facts, AwardTypes{});
+    EXPECT_TRUE(set.has(ZooAwardId::kWorstAnimalCare)) << "a neglected zoo still hears of it";
+    EXPECT_FALSE(set.has(ZooAwardId::kBestAnimalCare)) << "the rotation never offers the two together";
+
+    facts.unhousedAnimals = 0;
+    const auto well = ZooAwardsEarned(facts, AwardTypes{});
+    EXPECT_TRUE(well.has(ZooAwardId::kBestAnimalCare));
+    EXPECT_FALSE(well.has(ZooAwardId::kWorstAnimalCare));
+
+    AwardTypes active;
+    active.set(ZooAwardId::kBestAnimalCare);
+    EXPECT_FALSE(ZooAwardsEarned(facts, active).has(ZooAwardId::kBestAnimalCare)) << "an active award is not earned again";
 }
 
 class ZooAwards : public ZooTestFixture
@@ -264,10 +282,8 @@ TEST_F(ZooAwards, FactsComeFromAnimalsAndGuests)
 TEST_F(ZooAwards, WellKeptZooIsGrantedBestAnimalCareInItsMonth)
 {
     buildPark();
-    const auto month = monthOffering(ZooAwardId::kBestAnimalCare);
-    updateAt(month + 1);
-    EXPECT_FALSE(hasAward(ZooAwardId::kBestAnimalCare)) << "only offered in its own month";
-    updateAt(month);
+    // The only award this zoo earns, so any month offers it (D-3540: rotation is over earned awards).
+    updateAt(7);
     ASSERT_TRUE(hasAward(ZooAwardId::kBestAnimalCare));
 
     // What the park window and the news show.
@@ -284,15 +300,15 @@ TEST_F(ZooAwards, EscapeEarnsWorstAnimalCareUnlessACareAwardIsActive)
 {
     buildPark();
     animalOf(kCapybara)->state = AnimalState::unhoused;
-    updateAt(monthOffering(ZooAwardId::kWorstAnimalCare));
+    updateAt(7);
     EXPECT_TRUE(hasAward(ZooAwardId::kWorstAnimalCare));
     EXPECT_FALSE(AwardIsPositive(ZooAwardId::kWorstAnimalCare));
 
     buildPark();
-    updateAt(monthOffering(ZooAwardId::kBestAnimalCare));
+    updateAt(7);
     ASSERT_TRUE(hasAward(ZooAwardId::kBestAnimalCare));
     animalOf(kCapybara)->state = AnimalState::unhoused;
-    updateAt(monthOffering(ZooAwardId::kWorstAnimalCare));
+    updateAt(7);
     EXPECT_FALSE(hasAward(ZooAwardId::kWorstAnimalCare)) << "best care this year excludes worst care";
 }
 

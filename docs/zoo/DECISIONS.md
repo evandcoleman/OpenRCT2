@@ -4297,3 +4297,25 @@ host encounter > tanks > clean.
   `ba190273feb5e921` to `36942fcee5c6892d` (the pre-M3 fixture is a zoo park whose guests spawn during the 500 ticks, so
   their intensity bytes changed; `kChecksumAtLoad`, the chunk layout hashes and every other format pin are unchanged). The
   m1 golden, ReplayTests, their test data and `ZooUpstreamParity` did not move.
+
+## Zoo awards update (D-3540..) (plan `docs/plans/2026-11-21-zoo-awards.md`, spec `docs/zoo/specs/2026-11-21-zoo-awards.md`)
+
+- **D-3540 (2026-11-21): The monthly offer rotates over earned awards.** Each month the registry asks every provider
+  for its earned set (deserved, not active, not excluded) and offers `earned[monthsElapsed % earned.size()]` in
+  registration order, so a deserving zoo hears within `earned.size()` months (1-3 in practice) instead of up to
+  `descriptors.size()`. No RNG, no saved state; an empty registry and upstream parks are untouched. Supersedes D-1708's
+  and D-1709's fixed round-robin (so "worst care in months 1, 6, 11" and "variety in months 3, 8, 13" no longer hold).
+  When the facts earn both worst care and a care award (an escape beside six well-kept animals) the care awards are
+  dropped from the set, so a neglected zoo is told so at its first month boundary as before (found by
+  `ZooStarterScenarios.AwardsFollowCare`, whose quarry otherwise got best care first). Test changes: the `ZooAwards.*`
+  fixtures no longer step to a per-award month (the fixture zoo earns one award, so any month offers it); the round-robin
+  registry test and `ActiveCandidateIsNotGrantedTwice` are replaced by `ZooSeamAwards.RotationSkipsUnearnedAwards`,
+  `...OffersOneEarnedAwardPerMonthInRegistrationOrder`, `...EarnedAwardsAreAskedOncePerMonthAndNeverWhenActive`,
+  `...RotationDrawsNoRandomNumbers`, `ZooSeamAwardsNine.EarnedAwardIsOfferedWithinTheEarnedCountInMonths` (9 awards,
+  2 earned, offered within 2 months, from every start month) and `ZooAwardRules.EarnedSetDropsTheBestCareAwards...`.
+  Accepted risk: if the earned set changes size every month, one award can be skipped for a stretch.
+- **D-3541 (2026-11-21): `IAwardProvider::earned`.** New virtual with a default that loops `deserved` over the
+  descriptors; the zoo overrides it (`ZooAwardsEarned`, pure over the facts) so `CollectZooAwardFacts` runs once a month
+  rather than once per award. `AwardRegistry::candidateForMonth(months, gs, park, active)` replaces the one-argument
+  form; `AwardUpdateModuleCandidate` keeps its slot check first and runs after upstream's draw. Test names: the plan
+  says `AwardSeam.*`, the suites are `ZooSeamAwards*` (`AwardSeamTests.cpp`), which `Zoo*` matches.

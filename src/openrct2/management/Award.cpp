@@ -678,7 +678,7 @@ static void AwardAdd(AwardType type)
 
 /**
  * After upstream's pick (D-1708): offers this month's module award when a slot is still free. The
- * candidate is round-robin by month, so no random numbers are drawn and parks without module awards
+ * candidate rotates by month over the earned awards (D-3540), so no random numbers are drawn and parks without module awards
  * keep upstream's sequence exactly.
  */
 static void AwardUpdateModuleCandidate(GameState_t& gameState, Park::ParkData& park)
@@ -691,12 +691,9 @@ static void AwardUpdateModuleCandidate(GameState_t& gameState, Park::ParkData& p
     for (const auto& award : park.currentAwards)
         activeAwardTypes.set(award.type);
 
-    const auto candidate = registry->candidateForMonth(gameState.date.GetMonthsElapsed());
-    if (candidate.has_value() && !activeAwardTypes.has(*candidate)
-        && registry->deserved(*candidate, gameState, park, activeAwardTypes))
-    {
+    const auto candidate = registry->candidateForMonth(gameState.date.GetMonthsElapsed(), gameState, park, activeAwardTypes);
+    if (candidate.has_value())
         AwardAdd(*candidate);
-    }
 }
 
 /**

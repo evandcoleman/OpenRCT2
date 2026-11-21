@@ -72,11 +72,18 @@ namespace OpenRCT2::Zoo
     // Worst care and the two care awards exclude each other both ways.
     [[nodiscard]] bool IsZooAwardExcluded(AwardType award, AwardTypes active);
 
+    // The awards the facts earn that are neither active nor excluded: the set the monthly rotation draws from
+    // (D-3540). Worst care wins over the care awards when the facts earn both (an escape beside well-kept animals).
+    [[nodiscard]] AwardTypes ZooAwardsEarned(const ZooAwardFacts& facts, AwardTypes active);
+
     class ZooAwardProvider final : public Sim::IAwardProvider
     {
     public:
         [[nodiscard]] std::span<const Sim::ModuleAwardDescriptor> descriptors() const override;
         [[nodiscard]] bool deserved(
             AwardType id, const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const override;
+        // Collects the facts once for all the awards (D-3541).
+        [[nodiscard]] AwardTypes earned(
+            const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const override;
     };
 } // namespace OpenRCT2::Zoo

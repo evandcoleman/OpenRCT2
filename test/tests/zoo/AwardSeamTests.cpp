@@ -21,6 +21,7 @@
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/management/Award.h>
 #include <openrct2/park/ParkFile.h>
+#include <openrct2/scenario/Scenario.h>
 #include <openrct2/sim/AwardProvider.h>
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/ui/UiContext.h>
@@ -163,38 +164,86 @@ TEST(ZooSeamAwardRegistry, RefusesReservedOutOfRangeAndDuplicateIds)
     EXPECT_EQ(registry.size(), 3u);
 }
 
-TEST(ZooSeamAwardRegistry, CandidateIsRoundRobinByMonth)
-{
-    Sim::AwardRegistry registry;
-    EXPECT_FALSE(registry.candidateForMonth(0).has_value());
-    FakeAwards fakes;
-    ASSERT_TRUE(registry.add(fakes));
-    const std::array expected{ kGood, kBad, kThird, kGood, kBad, kThird, kGood };
-    for (uint32_t month = 0; month < expected.size(); month++)
-        EXPECT_EQ(registry.candidateForMonth(month), expected[month]) << "month " << month;
-}
-
-TEST_F(ZooSeamAwards, OffersThisMonthsCandidateWhenDeserved)
+TEST_F(ZooSeamAwards, OffersOneEarnedAwardPerMonthInRegistrationOrder)
 {
     updateAt(0);
     EXPECT_TRUE(HasAward(gameState(), kGood));
     EXPECT_EQ(CountModuleAwards(gameState()), 1u) << "one module candidate per month";
     updateAt(1);
-    EXPECT_TRUE(HasAward(gameState(), kBad));
-    fakes.deservedNow.erase(kThird);
+    EXPECT_TRUE(HasAward(gameState(), kThird)) << "good is active, so the earned set is {bad, third}: 1 % 2";
+    EXPECT_EQ(CountModuleAwards(gameState()), 2u);
+    fakes.deservedNow.erase(kBad);
     updateAt(2);
-    EXPECT_FALSE(HasAward(gameState(), kThird));
+    EXPECT_FALSE(HasAward(gameState(), kBad));
     EXPECT_EQ(CountModuleAwards(gameState()), 2u);
 }
 
-TEST_F(ZooSeamAwards, ActiveCandidateIsNotGrantedTwice)
+TEST_F(ZooSeamAwards, RotationSkipsUnearnedAwards)
+{
+    // Only the second and third are earned. The old fixed rotation offered kGood in month 0 and granted nothing.
+    fakes.deservedNow = { kBad, kThird };
+    updateAt(0);
+    EXPECT_TRUE(HasAward(gameState(), kBad)) << "earned set {bad, third}, month 0";
+    EXPECT_FALSE(HasAward(gameState(), kGood));
+    updateAt(1);
+    EXPECT_TRUE(HasAward(gameState(), kThird)) << "bad is active, so the earned set is {third}";
+}
+
+TEST_F(ZooSeamAwards, EarnedAwardsAreAskedOncePerMonthAndNeverWhenActive)
 {
     updateAt(0);
     ASSERT_TRUE(HasAward(gameState(), kGood));
     fakes.asked.clear();
-    updateAt(3); // kGood again
-    EXPECT_TRUE(fakes.asked.empty()) << "an active award is not even checked";
-    EXPECT_EQ(CountModuleAwards(gameState()), 1u);
+    updateAt(3);
+    EXPECT_EQ(std::count(fakes.asked.begin(), fakes.asked.end(), kGood), 0) << "an active award is not even checked";
+}
+
+TEST_F(ZooSeamAwards, RotationDrawsNoRandomNumbers)
+{
+    const auto before = ScenarioRandState();
+    const auto& registry = context->GetSimModules().awards();
+    for (uint32_t month = 0; month < 12; month++)
+        (void)registry.candidateForMonth(month, gameState(), gameState().park, AwardTypes{});
+    EXPECT_EQ(ScenarioRandState().s0, before.s0);
+    EXPECT_EQ(ScenarioRandState().s1, before.s1);
+}
+
+TEST_F(ZooSeamAwards, EmptyRegistryOffersNothing)
+{
+    Sim::AwardRegistry registry;
+    EXPECT_FALSE(registry.candidateForMonth(0, gameState(), gameState().park, AwardTypes{}).has_value());
+}
+
+// Nine module awards, two of them earned: N = 2.
+class ZooSeamAwardsNine : public ZooSeamAwards
+{
+public:
+    static constexpr std::array<uint16_t, 9> kIds{ 22, 23, 24, 25, 26, 27, 28, 29, 30 };
+    static constexpr auto kEarnedA = static_cast<AwardType>(24);
+    static constexpr auto kEarnedB = static_cast<AwardType>(29);
+
+    ZooSeamAwardsNine()
+    {
+        fakes.list.clear();
+        for (const auto id : kIds)
+            fakes.list.push_back({ static_cast<AwardType>(id), true, STR_AWARD_MOST_TIDY, STR_NEWS_ITEM_MOST_TIDY, kFakeIcon,
+                                   "nine" });
+        fakes.deservedNow = { kEarnedA, kEarnedB };
+    }
+};
+
+TEST_F(ZooSeamAwardsNine, EarnedAwardIsOfferedWithinTheEarnedCountInMonths)
+{
+    ASSERT_EQ(context->GetSimModules().awards().size(), 9u);
+    constexpr uint32_t kEarnedCount = 2;
+    for (uint32_t start = 0; start < 9; start++)
+    {
+        AwardReset();
+        uint32_t month = start;
+        while (!HasAward(gameState(), kEarnedA) && month < start + kEarnedCount)
+            updateAt(month++);
+        EXPECT_TRUE(HasAward(gameState(), kEarnedA)) << "starting in month " << start;
+    }
 }
 
 TEST_F(ZooSeamAwards, NothingWhenAllSlotsAreTaken)

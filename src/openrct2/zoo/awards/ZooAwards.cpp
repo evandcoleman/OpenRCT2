@@ -153,4 +153,25 @@ namespace OpenRCT2::Zoo
     {
         return !IsZooAwardExcluded(id, active) && IsZooAwardEarned(id, CollectZooAwardFacts(gameState, park));
     }
+
+    AwardTypes ZooAwardsEarned(const ZooAwardFacts& facts, AwardTypes active)
+    {
+        AwardTypes result;
+        for (const auto& descriptor : kDescriptors)
+        {
+            if (!active.has(descriptor.id) && !IsZooAwardExcluded(descriptor.id, active) && IsZooAwardEarned(descriptor.id, facts))
+                result.set(descriptor.id);
+        }
+        if (result.has(ZooAwardId::kWorstAnimalCare))
+        {
+            result.unset(ZooAwardId::kBestZoo);
+            result.unset(ZooAwardId::kBestAnimalCare);
+        }
+        return result;
+    }
+
+    AwardTypes ZooAwardProvider::earned(const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const
+    {
+        return ZooAwardsEarned(CollectZooAwardFacts(gameState, park), active);
+    }
 } // namespace OpenRCT2::Zoo
