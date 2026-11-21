@@ -188,6 +188,7 @@ namespace OpenRCT2::Zoo
         if (animal == nullptr)
             return nullptr;
         animal->orientation = mother.orientation;
+        animal->flags |= kFlagBornHere;
         animal->setState(AnimalState::idle, kMinIdleTicks);
         animal->setAnimation(AnimalAnimation::idle);
         return animal;

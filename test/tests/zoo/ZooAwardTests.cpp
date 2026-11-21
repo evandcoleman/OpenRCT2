@@ -9,6 +9,7 @@
 
 // The zoo's awards (D-1709) on the module award seam (D-1708).
 
+#include "ZooAwardFixture.h"
 #include "ZooTestFixture.h"
 
 #include <algorithm>
@@ -43,8 +44,6 @@ using namespace OpenRCT2::Zoo::ZooAwardThreshold;
 
 namespace
 {
-    constexpr std::string_view kCapybara = "zoo.animal.capybara";
-    constexpr std::string_view kMeerkat = "zoo.animal.meerkat";
     constexpr std::string_view kCarousel = "rct2.ride.mgr1";
     constexpr std::string_view kObservationTower = "rct2.ride.obs1";
 
@@ -263,68 +262,6 @@ TEST(ZooAwardRules, EarnedSetDropsTheBestCareAwardsWhileWorstCareIsEarned)
     active.set(ZooAwardId::kBestAnimalCare);
     EXPECT_FALSE(ZooAwardsEarned(facts, active).has(ZooAwardId::kBestAnimalCare)) << "an active award is not earned again";
 }
-
-class ZooAwards : public ZooTestFixture
-{
-protected:
-    // Two fenced pens: three capybaras in one, three meerkats in the other, all at welfare 200.
-    void buildPark()
-    {
-        seed();
-        ScriptedParkBuilder builder(gameState(), *context);
-        const auto result = builder.map(16, 16)
-                                .flatLand(14)
-                                .ownAll()
-                                .fenceRect({ 2, 2 }, { 6, 6 })
-                                .fenceRect({ 9, 9 }, { 13, 13 })
-                                .animal({ 3, 3 }, kCapybara)
-                                .animal({ 4, 4 }, kCapybara)
-                                .animal({ 5, 5 }, kCapybara)
-                                .animal({ 10, 10 }, kMeerkat)
-                                .animal({ 11, 11 }, kMeerkat)
-                                .animal({ 12, 12 }, kMeerkat)
-                                .openPark()
-                                .finish();
-        ASSERT_TRUE(result.success) << result.error;
-        setWelfare(200);
-        AwardReset();
-        seed();
-    }
-
-    void setWelfare(uint8_t welfare)
-    {
-        for (auto* animal : EntityList<Animal>())
-            animal->welfare = welfare;
-    }
-
-    void updateAt(uint32_t monthsElapsed)
-    {
-        gameState().date.monthsElapsed = monthsElapsed;
-        AwardUpdateAll();
-    }
-
-    Animal* animalOf(std::string_view species)
-    {
-        const auto index = context->GetObjectManager().GetLoadedObjectEntryIndex(species);
-        for (auto* animal : EntityList<Animal>())
-        {
-            if (animal->speciesIndex == index)
-                return animal;
-        }
-        return nullptr;
-    }
-
-    bool hasAward(AwardType type)
-    {
-        const auto& awards = gameState().park.currentAwards;
-        return std::any_of(awards.begin(), awards.end(), [type](const Award& award) { return award.type == type; });
-    }
-
-    ZooAwardFacts facts()
-    {
-        return CollectZooAwardFacts(gameState(), gameState().park);
-    }
-};
 
 TEST_F(ZooAwards, FactsComeFromAnimalsAndGuests)
 {

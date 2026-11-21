@@ -9,6 +9,8 @@
 
 #include "ZooAwards.h"
 
+#include "ZooAwardFacts.h"
+
 #include "../../GameState.h"
 #include "../../SpriteIds.h"
 #include "../../entity/EntityList.h"
@@ -138,7 +140,10 @@ namespace OpenRCT2::Zoo
         facts.guestsWithFavouriteSpecies = CountGuestsWithFavourite(gameState);
         facts.parkRating = park.rating;
         facts.gentleRideTypes = CountGentleRideTypes(gameState);
-        return facts;
+        facts = WithBirthFacts(std::move(facts), gameState);
+        facts = WithAquariumFacts(std::move(facts), gameState);
+        facts = WithEncounterFacts(std::move(facts), gameState);
+        return WithWalkThroughFacts(std::move(facts), gameState);
     }
 
     bool IsZooAwardEarned(AwardType award, const ZooAwardFacts& facts)

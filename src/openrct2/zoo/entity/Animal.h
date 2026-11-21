@@ -202,6 +202,14 @@ namespace OpenRCT2::Zoo
         {
             return (flags & kFlagHeld) != 0;
         }
+        // Zoo awards (D-3545). `flags` bit 1: born in this zoo, set by createNewborn and kept for life. Placed animals
+        // never have it, so the breeding award can tell offspring from purchases without a saved birth history. The
+        // byte was already saved and its bit 1 was always 0, so the layout and old files are unchanged.
+        static constexpr uint8_t kFlagBornHere = 1U << 1;
+        [[nodiscard]] bool isBornHere() const
+        {
+            return (flags & kFlagBornHere) != 0;
+        }
         // Why it can't be picked up right now: in a paid encounter, or a keeper or vet is working on it.
         enum class PickupBlock : uint8_t
         {

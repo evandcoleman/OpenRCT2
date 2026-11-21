@@ -4341,3 +4341,20 @@ host encounter > tanks > clean.
   25 `bestWalkThroughExhibits`, 26 `bestGentleZooRides` (D-3542). Registered after the five from D-1709, in id order, so the
   rotation (D-3540) lists them in that order. Strings 7960-7969. Pure rules and thresholds are in `ZooAwards.{h,cpp}`
   (`ZooAwardThreshold`), one `ZooAwardRules.*` test per award granted at its threshold and withheld one below on each term.
+- **D-3545 (2026-11-21): Births are counted from a flag bit, not derived.** The plan's derived rule (`ageDays` no more than
+  the days since `birthDate`) cannot tell a newborn from a placed animal: placed animals start at `maturityDays` (the data's
+  smallest is 60) and month granularity blurs 30 days either way, so a species with a short maturity would miscount.
+  The plan's fallback is used: `Animal::flags` bit 1 (`kFlagBornHere`), set in `createNewborn` and kept for life. The byte is
+  already saved, its bit 1 was always 0 (only bit 0, held, is used), so the layout and old files are unchanged. An
+  animal counts when it has the bit and `monthsElapsed - birthDate < 12`: living offspring, net of deaths and sales.
+- **D-3546 (2026-11-21): Encounter and walk-through measures.** Encounters: `sold` is the sessions over the whole game,
+  `HasOpenKiosk` counts the pens selling now, and the welfare cap is breached when an animal in such a pen is at `kMaxStress`
+  or below `kServerMinWelfare`. Walk-through exhibits: the aviary or water exhibit (the derived `Enclosure::kind`) that
+  earns it, else the most viewed; mean welfare of its housed animals, and "viewers" are the guests in the park whose view
+  history lists the pen (this visit), not a count of who is standing there now.
+- **D-3547 (2026-11-21): Thresholds (first values, tuned in step 5).** Breeding at least 4 zoo-born animals in 12 months
+  over at least 2 species; aquarium: one open aquarium with at least 3 stocked tanks, 2 tank kinds, 3 species and
+  every stocked tank's water, food and den security at least 127. The plan's escape term is replaced: escapes are a
+  whole-game total with no per-month history, so the den security (the escape risk, D-3408) stands in for it. Encounters:
+  at least 1 kiosk selling, `sold` at least 20, the cap held. Walk-through: mean welfare at least 160 and at least 6 viewers.
+  The aquarium that earns the award, if any, is the one the facts report, so two aquariums cannot split the terms.
