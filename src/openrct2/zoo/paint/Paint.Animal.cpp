@@ -130,6 +130,9 @@ namespace OpenRCT2::Zoo
 
         if (session.rt.zoom_level > kMaxAnimalZoom)
             return;
+        // Picked up: in the player's hand, drawn at the cursor by the window that holds it (D-3480).
+        if (animal.isHeld())
+            return;
 
         const auto* species = GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(animal.speciesIndex);
         if (species == nullptr)

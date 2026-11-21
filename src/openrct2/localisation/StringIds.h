@@ -2003,6 +2003,12 @@ enum : StringId
     STR_ZOO_TANK_MINUS = 7774,
     STR_ZOO_TANK_PLUS = 7775,
     STR_ZOO_OBJECTIVE_BIRTHS_AQUARIUM_BY = 7776,
+    // Animal moves (D-3480). 7777-7789 are left for the branches in flight; the window's tooltips are in ZooUiStringIds.h.
+    STR_ZOO_CANT_MOVE_ANIMAL = 7790,
+    STR_ZOO_ANIMAL_ALREADY_HELD = 7791,
+    STR_ZOO_ANIMAL_NOT_HELD = 7792,
+    STR_ZOO_MOVE_BLOCKED_ENCOUNTER = 7793,
+    STR_ZOO_MOVE_BLOCKED_CARE = 7794,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

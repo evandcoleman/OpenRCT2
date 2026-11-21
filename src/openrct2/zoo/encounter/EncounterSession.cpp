@@ -103,7 +103,7 @@ namespace OpenRCT2::Zoo
             std::vector<ServerCandidate> candidates;
             for (const auto* animal : EntityList<Animal>())
             {
-                if (animal->enclosure != pen || animal->speciesIndex != species || animal->isInEncounter())
+                if (animal->enclosure != pen || animal->speciesIndex != species || animal->isInEncounter() || animal->isHeld())
                     continue;
                 const auto* object = SpeciesObject(animal->speciesIndex);
                 if (object == nullptr || object->getSpecies().canFly())

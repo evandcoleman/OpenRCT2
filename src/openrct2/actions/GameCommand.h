@@ -107,6 +107,7 @@ namespace OpenRCT2
         addAquariumTank,      // M24 (D-3417)
         removeAquariumTank,   // M24
         stockAquariumTank,    // M24
+        moveAnimal,           // Animal moves (D-3480)
         count,
     };
 }

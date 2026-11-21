@@ -409,6 +409,8 @@ namespace OpenRCT2::Zoo
         clearFlight();
         // Restored by the zoo chunk (schema 11); older parks start with no encounters (D-3314).
         clearEncounters();
+        // A pickup is the player's hand on the cursor, which a file can't carry: the animal is put back (D-3481).
+        flags &= static_cast<uint8_t>(~kFlagHeld);
     }
 
     void Animal::clearFlight()
@@ -811,6 +813,43 @@ namespace OpenRCT2::Zoo
         welfare = ComputeWelfare(needs(), stress).welfare;
     }
 
+    void Animal::pickUp()
+    {
+        flags |= kFlagHeld;
+        invalidate();
+    }
+
+    void Animal::putBack()
+    {
+        flags &= static_cast<uint8_t>(~kFlagHeld);
+        invalidate();
+    }
+
+    void Animal::dropAt(const CoordsXYZ& position, EnclosureId home)
+    {
+        invalidate();
+        enclosure = home;
+        moveTo(position);
+        const TileCoordsXY tile{ CoordsXY{ position.x, position.y } };
+        homeTile = tile;
+        escapedDays = 0;
+        destination = CoordsXY{ position.x, position.y };
+        routeFrom = kNoRoute;
+        feedRetryTimer = 0;
+        moveRemainder = 0;
+        strideProgress = 0;
+        clearFlight();
+        carerId = EntityId::GetNull();
+        // A sedated or led escapee, or one being treated, can't be held (pickupBlock), so only a plain wanderer lands here.
+        startIdle();
+        putBack();
+    }
+
+    void Animal::addStress(uint8_t amount)
+    {
+        stress = static_cast<uint8_t>(std::min<int32_t>(int32_t{ stress } + amount, kMaxStress));
+    }
+
     void Animal::clearEncounters()
     {
         encountersToday = 0;
@@ -1054,7 +1093,7 @@ namespace OpenRCT2::Zoo
 
     void Animal::update(const AnimalEnvironment& env)
     {
-        if (env.species == nullptr)
+        if (env.species == nullptr || isHeld())
             return;
 
         // A sedated or led animal is loose already, and its keeper decides where it goes (M11).

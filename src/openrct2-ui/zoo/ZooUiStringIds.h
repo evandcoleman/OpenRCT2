@@ -83,6 +83,10 @@ namespace OpenRCT2::Ui
         STR_ZOO_SELL_ANIMAL = 7573,
         STR_ZOO_SELL_ANIMAL_FREE = 7574,
         STR_ZOO_SELL_ANIMAL_TIP = 7575,
+        // Animal moves (D-3480): the pick-up button's tooltip, and why it is disabled.
+        STR_ZOO_MOVE_ANIMAL_TIP = 7795,
+        STR_ZOO_MOVE_BLOCKED_ENCOUNTER_TIP = 7796,
+        STR_ZOO_MOVE_BLOCKED_CARE_TIP = 7797,
         STR_ZOO_ENCLOSURE_ANIMALS_CAPACITY = 7576,
         STR_ZOO_ENCLOSURE_BREEDING = 7577,
         STR_ZOO_ENCLOSURE_BREEDING_TIP = 7578,
