@@ -3971,11 +3971,12 @@ host encounter > tanks > clean.
   Upstream hides a picked-up peep by moving it to `kLocationNull`, and about fifty loops over `EntityList<Animal>` take
   the tile of every animal (enclosure recompute, welfare targets, counts). Keeping the position makes a cancel
   trivially exact and leaves every one of those loops valid. `PaintAnimal` skips a held animal, `Animal::update` returns
-  early, and the animal window's viewport still has something to follow. A park file written mid-pickup loads with the
-  animal put back (`sanitiseLoaded`), because the player's hand is not in the file. Accepted risks: (1) a player who
-  disconnects mid-pickup leaves the animal held and invisible until a save and load or until someone picks it up again
-  and cancels (the animal window's tool abort does that for the owner); (2) a held animal still ages, still counts in
-  its old pen for crowding and breeding, and can fall ill and die while held. Each lasts only while somebody holds it.
+  early, and the animal window's viewport still has something to follow. A single-player load of a park written mid-pickup
+  puts the animal back (`sanitiseLoaded`), because the player's hand is not in the file; the map a server sends a joining
+  client keeps the flag, and a disconnect cancels the pickup (D-3486, which corrects the first version of this entry:
+  it dropped the flag on every read and left disconnects to a manual recovery that `Query` refuses). Accepted risk: a
+  held animal still ages, still counts in its old pen for crowding and breeding, and can fall ill and die while held.
+  It lasts only while somebody holds it.
 - **D-3482 (2026-11-20): One move adds 8 welfare stress (`kAnimalMoveStress`), through the encounter stress path.**
   `Animal::addStress` raises `stress`, the field M23 added (D-3314), capped at `kMaxStress` (32). Welfare already shows
   it (`ComputeWelfare`) and the day pass takes `kStressStep` (also 8) off, so one move a day leaves nothing the next
@@ -4006,3 +4007,14 @@ host encounter > tanks > clean.
   mouse every frame, so a tour's cursor must stand in for it. The tour is `ZOO_UI_SHOWCASE_TOUR=animalmove`
   (`ZooUiShowcaseMove.cpp`), with its trace check described in BUILD.md. Test layers: `AnimalMoveActionTests.cpp` for
   the action, the tour for the tool, the button and the no-teleport trace.
+- **D-3486 (2026-11-20): A hold survives the network map and ends with its player (review P1s).** (1) `flags` is
+  checksummed and a held animal's `update()` returns early, so a joining client must load the animal held, as the server
+  has it. `ReadWriteAnimal` calls `sanitiseLoaded(HoldSurvivesLoadIn(mode))`: only a single-player load (`Mode::none`)
+  puts a held animal back. `CurrentNetworkMode()` is a probe seam so a test can stand in for the network mode. (2) Every
+  pick-up records `{player, animal}` in `ZooState::animalHolds`, which is never saved and is outside the desync snapshot;
+  a drop or cancel erases it. `NetworkBase::ServerClientDisconnected` calls `ReleaseHoldsOf(player)` next to the
+  upstream peep-pickup cancel, which runs a cancel `AnimalMoveAction` as that player for each hold (a sold animal's
+  record is just dropped). The records are server-side bookkeeping: `Query` never reads them, so peers stay
+  deterministic. (3) The animal window's pick-up callback cancels at once when its window closed before the pick-up
+  landed, since there is then no tool to abort. Rejected: letting the same player's later pick-up take over a hold,
+  because it would make `Query` depend on unsynced state.

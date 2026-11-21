@@ -560,7 +560,8 @@ logs, 220x348+0+30, for the window at native pixels). Then it presses the pick-u
 (`animalmove-carrying.png`: the animal hidden in its pen, the pen highlighted, the sprite at the cursor), drops on open
 land (`animalmove-refused.png`: the real refusal, animal still in hand), drops in the other pen (`animalmove-dropped.png`),
 picks up again and cancels with `ToolCancel` (`animalmove-cancelled.png`), and opens the window of an animal staged in an
-encounter with the game paused (`animalmove-blocked.png`: button disabled, tooltip checked). Every tick from the first
+encounter with the game paused (`animalmove-blocked.png`: button disabled, tooltip checked). Before that step it closes the window in the same tick as a
+pick-up and checks the animal is put back, not stranded in hand. Every tick from the first
 pick-up goes to `move-trace.csv` and `move-trace.json`. Violations (exit 2): no button, a pick-up or drop that does not
 hold or place the animal, a move without its stress, an animal that is hidden in more than one run, moves while hidden or
 more than 2 units a tick while shown, jumps anywhere but the drop (the cancel run must have none), or a disabled button
