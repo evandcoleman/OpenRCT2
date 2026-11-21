@@ -184,7 +184,7 @@ TEST_P(ZooAnimalMotion, WalksToWaterAtItsWalkGait)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    EverySpecies, ZooAnimalMotion, testing::ValuesIn(kSpeciesObjectIds),
+    EverySpecies, ZooAnimalMotion, testing::ValuesIn(kWalkerObjectIds),
     [](const testing::TestParamInfo<std::string_view>& info) {
         const auto id = info.param;
         auto name = std::string(id.substr(id.rfind('.') + 1));
