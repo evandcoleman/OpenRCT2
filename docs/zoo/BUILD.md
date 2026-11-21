@@ -585,6 +585,18 @@ ZOO_USER_DATA_PATH="$SCRATCH/user" ZOO_UI_SHOWCASE="$SCRATCH/move" ZOO_UI_SHOWCA
 Copy stills to `docs/zoo/screenshots/rct2-animalmove-*.png` (gitignored). The gtests are
 `test/tests/zoo/AnimalMoveActionTests.cpp` and `ZooVet.ASickAnimalInThePlayersHandIsNotVisited`.
 
+### The build window's tabs on any park: the newride tour (D-3573)
+
+`ZOO_UI_SHOWCASE_TOUR=newride` loads any park, logs for every loaded ride object whether it is invented, its tab and whether the
+park allows it, every loaded wall's invented flag and the pending research list, then saves each shown build-window tab as
+`newride-tab<n>.png` (0 Transport, 1 Family rides, 5 Guest services) and quits. Use it to answer "I researched X and cannot find it".
+
+```sh
+unset ZOO_NO_RCT2 ZOO_G1_OPEN_PATH
+ZOO_USER_DATA_PATH="$SCRATCH/nr-user" ZOO_UI_SHOWCASE="$SCRATCH/nr" ZOO_UI_SHOWCASE_TOUR=newride \
+  build/openrct2 "$SCRATCH/save.park" --rct2-data-path "<RCT2 install>"
+```
+
 ### Guest-service stalls: the m20 tour (M20)
 
 `ZOO_UI_SHOWCASE_TOUR=m20` runs on Duckweed Common in open mode. It opens the build window on its Guest services tab
