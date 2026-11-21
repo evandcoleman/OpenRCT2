@@ -3957,3 +3957,42 @@ host encounter > tanks > clean.
   editor now keeps the required exhibit kind: `ApplyObjectiveArg` rewrites only Currency bits 8-15 and leaves the
   higher bits alone (`ObjectiveOption.cpp`). The `speciesCount` kind rides in the argument byte and its editor has no
   argument row, so no other edit path repacked Currency. No park regeneration: the change touches editor edits only.
+- **D-3490 (2026-11-20): the pen window's Habitat tab and the species card.** Spec `docs/zoo/specs/2026-11-20-habitat-info.md`.
+  `DescribePenNeeds` (`zoo/presentation/HabitatNeeds.cpp`) turns a species' `HabitatPreferences` and its pen's
+  `EnclosureHabitat` into rows: terrain, foliage or shade, water (or deep water and dry land for a pool species), group,
+  pen-mates, exhibit kind. A need the species lacks gets no row. A row is met when its own part of the score is full:
+  the verdicts call `FoliageScore`, `WaterScore`, `PoolDepthScore`, `PoolLandScore`, `GroupScore` and `AreCompatible`,
+  which `ScoreHabitat` is now built from (extracted from `HabitatScore.cpp` with no change in value; `MakeCompatibilityLookup`
+  is the welfare targets' lookup, shared the same way), so the tab cannot disagree with the score. One exception, by
+  design: terrain is a continuous share of tiles with no wanted share to meet, so it is met from three quarters of the
+  tiles (`kSurfaceMetScore` 191). A shade species gets one shade row against the larger of its shade and foliage wants,
+  as the scoring counts it. A wrong exhibit kind makes every other part score 0 in `ScoreHabitat`; the rows still show
+  the true state of each part, and the exhibit row is the red one. The window gets two tab buttons (Overview, Habitat)
+  under its viewport and grows from 260x342 to 300x358 so the longest row ("Water: wants a trough or pond, has a
+  trough") fits beside its tick; the Habitat tab is a scroll list, a header per species. Ticks and crosses are drawn
+  from lines (green and red, `ZooHabitatDraw.cpp`), not sprites, so they read in the RCT2 palette. The animal-buying
+  window grows to 300x354 for a card of up to eight target rows (no pen is chosen, so no verdicts); its "mixes with" row
+  lists the available species the selected one can live with, "any species" when it has no compatibility groups.
+  Tests first: `ZooHabitatNeeds.*` and `ZooEnclosureNeeds.*` (rows per species, agreement with `ScoreHabitat` and with the
+  pen's `SpeciesWelfareTargets`, an incompatible pen-mate flagged for both species); `ZooHabitatText.*` were written
+  with the mapping they test, not before it. The layout is verified by RCT2-mode captures, not tests:
+  `ZOO_UI_SHOWCASE_TOUR=habitat` (`ZooUiShowcaseHabitat.cpp`) on an m1 park saves `rct2-habitat-pen-overview.png`,
+  `rct2-habitat-pen-habitat.png` and `rct2-habitat-card-{capybara,otter,humboldt_penguin,kookaburra}.png` under
+  `docs/zoo/screenshots/` (gitignored). The save format does not change; nothing here is saved.
+- **D-3491 (2026-11-20): RCT2 trees, shrubs and flowers count as habitat cover.** Before: they did not. Foliage and
+  shade were read only from the zoo tags `foliage` and `shade` (`ScanHabitat`), and neither RCT2's DAT objects nor the
+  JSON `rct2.scenery_small.*` ones carry tags, so a pen full of RCT2 trees scored no foliage and no shade. Rule
+  (`ClassifyLegacyCover`, `zoo/welfare/Habitat.cpp`): an object with no tags is RCT2's own, and is classified as the
+  viewport's see-through mode does, by cursor. `treeDown` with the `isTree` flag (a DAT sets it above height 64, a JSON
+  object declares it) is a tree: foliage and shade. `treeDown` without it is a shrub, `flowerDown` a flower: foliage
+  only. Tall scenery with another cursor (castle towers, houses, geysers, 6 of 1118 RCT2 small scenery objects have
+  height above 64 with a non-vegetation cursor) counts for nothing. A tagged object, every zoo-made one, keeps only its
+  tags (the zoo rock, log and perches use the tree cursor but are not vegetation). Checked against the Triple Thrill
+  Pack's 1118 small scenery objects: 147 have `treeDown` (73 tall), 24 `flowerDown`. A few oddities count as foliage
+  because RCT2 gave them the tree cursor (bones, toadstools, a tepee, candy trees); accepted, as the alternative is an
+  id list that would need upkeep. Upstream parks are unaffected: they hold no animals, so no pen is scored. Tests first:
+  `ZooSceneryCover.*` and `ZooRct2Cover.*` (a Caucasian fir raises foliage and shade, a bush and gardens foliage only, a
+  tagged zoo object is untouched). `ScanHabitat` takes a `SceneryCoverLookup` now, in place of reading the tags itself.
+- **D-3492 (2026-11-20): habitat strings are STR_7900-7941.** In their own header, `zoo/presentation/HabitatStringIds.h`,
+  and a block of `en-GB.txt` after STR_7604. Every other branch's `en-GB.txt` stops at STR_7776 today and the core
+  enums at 7776, so 7900 is clear of the others' growth for now; 7942-7949 are free in the block.
