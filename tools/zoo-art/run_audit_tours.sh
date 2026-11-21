@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../.."
 OUT="${1:?usage: run_audit_tours.sh OUT_DIR [tour ...]}"
 shift
 TOURS=("$@")
-[ ${#TOURS[@]} -eq 0 ] && TOURS=(m2 m8 m9 m10 m11 m12 m13 m14 m15 m20 m21b m21c m22a m22b m23 m24)
+DEFAULT_TOURS=(m2 m8 m9 m10 m11 m12 m13 m14 m15 m20 m21b m21c m22a m22b m23 m24)
 OUT="$(mkdir -p "$OUT" && cd "$OUT" && pwd)"
 mkdir -p "$OUT/audit"
 # ZOO_TOUR_RCT2=<RCT2 install> plays the same tours with the real RCT2 data instead, for side-by-side review only
@@ -23,6 +23,15 @@ if [ -z "$RCT2_PATH" ]; then
 else
   [ -f "$RCT2_PATH/Data/g1.dat" ] || { echo "no Data/g1.dat under $RCT2_PATH"; exit 1; }
   unset ZOO_NO_RCT2 ZOO_G1_OPEN_PATH
+fi
+
+# The default set skips m22a under RCT2 data: it builds the zoo carousel, which RCT2 mode hides beside RCT2's own
+# (D-3471), so the ride is disabled there by design. Name it on the command line to run it anyway.
+if [ ${#TOURS[@]} -eq 0 ]; then
+  for tour in "${DEFAULT_TOURS[@]}"; do
+    [ -n "$RCT2_PATH" ] && [ "$tour" = m22a ] && continue
+    TOURS+=("$tour")
+  done
 fi
 
 user_dir() { # dir: a user data directory, pointed at the RCT2 install in RCT2 mode
