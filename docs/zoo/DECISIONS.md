@@ -4297,3 +4297,45 @@ host encounter > tanks > clean.
   `ba190273feb5e921` to `36942fcee5c6892d` (the pre-M3 fixture is a zoo park whose guests spawn during the 500 ticks, so
   their intensity bytes changed; `kChecksumAtLoad`, the chunk layout hashes and every other format pin are unchanged). The
   m1 golden, ReplayTests, their test data and `ZooUpstreamParity` did not move.
+- **D-3580 (2026-11-21): Animals win the info click over a guest or staff member they overlap.** Evan, in RCT2 mode: "it can
+  be hard to click on the animals, especially when near a person." Cause, in two parts, both in upstream's pick
+  (`ViewportInteractionGetItemLeft`, `SetInteractionInfoFromPaintSession`): (1) the click resolves to the last-drawn sprite
+  whose own pixel is under the cursor, with no other priority, so a guest or staff member drawn in front of an animal takes
+  every pixel of the animal it covers; animals are registered like any entity (interaction item `entity`, so the flag is not
+  the problem), they simply lose the draw order; (2) a miss is not a miss: with nothing under the cursor the UI falls back
+  to the nearest guest or staff member within 32 px, and an animal has no such fallback, so a click a pixel off a meerkat
+  (6x9 px) or a capybara (11x10 px at zoom 0) with a guest near it opens the guest. Neither is a flag on the animal. New
+  rule, `Zoo::PreferAnimal` (`zoo/presentation/AnimalPick.cpp`), applied by the hit test whenever its filter includes
+  entities: the upstream result is kept unless it is nothing or a guest or staff member, and then an animal whose sprite has
+  an opaque pixel under the cursor takes the click (the nearer to the camera if two do). The cursor on the guest only still
+  resolves to the guest. A ride, a park entrance, a vehicle, a balloon or a duck still resolves as upstream; a park with no
+  animals resolves point for point as upstream (`AParkWithNoAnimalsResolvesAsUpstreamDoes`). Held animals and zooms past 2
+  (where `PaintAnimal` draws nothing) are not picked. Hover (the map tooltip) uses the same hit test, so the cursor shows an
+  animal exactly where the click would open it.
+- **D-3581 (2026-11-21): A small animal is also picked just beside its sprite.** A sprite no larger than 24 px on both sides
+  (the meerkat, the capybara and most of the walkers at zoom 0) is picked within 4 screen pixels of its drawn rectangle, and
+  that strip beats a guest or staff member there, because a guest's legs or head next to a sprite this small are most of
+  what the cursor can reach (the complaint). Pixels beat the strip when two animals meet; the strip is measured in screen
+  pixels, so it is 4, 8 or 16 view units at zoom 0, 1, 2. Larger animals (the zebra, the flamingo) have no strip: their
+  opaque pixels are the pick, and a guest next to them keeps the click wherever the cursor is only on the guest. Left as
+  it was, on purpose: the 32 px nearest-peep fallback for a click that finds nothing. Giving animals the same forgiving
+  fallback, competing with peeps by distance, is the follow-up if the 4 px strip is not enough in play.
+- **D-3582 (2026-11-21): How the pick is tested.** `GetMapCoordinatesFromRenderTarget` (`interface/ViewportHitTest.h`) is the
+  hit test below the window lookup, split out of `GetMapCoordinatesFromPosWindow` unchanged, so a test asks the production
+  code what a click at a screen point resolves to without a window. `test/tests/zoo/AnimalPickTests.cpp` (graphics on and
+  the open base set loaded, which holds the guests' frames) compares it with upstream's own pick
+  (`SetInteractionInfoFromPaintSession`) point by point: where the guest hides the animal's own pixels (found by painting
+  the animal alone, then with the guest in front: the precondition, which fails if the scene stops overlapping) the click is
+  the animal's, in all four view rotations; where only the guest's pixels are under the cursor it is the guest's; a click up
+  to 3 px from the meerkat is the meerkat's, a click 14 px or more away is not; a guest in front of the meerkat does not take
+  the strip. The animal's rectangle comes from the paint session, not from the code under test. They failed first, on the
+  upstream behaviour (6 of the 7 first-draft tests, with the stub in place; the seventh was the no-animals control). A
+  paint structure's `Entity` is only meaningful when its interaction item is `entity` (terrain structures carry a stale
+  pointer to the last entity painted), which `PSInteractionTypeIsInFilter` handles upstream and the test helper must too.
+- **D-3583 (2026-11-21): The capture.** `ZooAnimalPick.WritesThePickCapture` (skipped without `ZOO_PICK_CAPTURE=<dir>`) saves
+  the pen with a guest in front of a capybara and one in front of a meerkat in view rotations 0 and 3, plus the click
+  points and what each resolves to, in the capture's own pixels; `openrct2-cli screenshot` (RCT2 mode, see BUILD.md "Running
+  with RCT2 data") renders it and `tools/zoo-art/mark_pick_points.py` draws the points at 6x (green capybara, orange
+  meerkat, blue guest). `docs/zoo/screenshots/rct2-animal-pick-r0.png` and `-r3.png` (gitignored). Read at native pixels:
+  the green points cover the capybara down through the guest's head, the blue ones only the guest below it; the orange
+  points ring the meerkat and its margin, with the guest's legs inside them resolving to the meerkat.
