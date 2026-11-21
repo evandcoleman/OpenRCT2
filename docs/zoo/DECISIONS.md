@@ -4005,3 +4005,14 @@ host encounter > tanks > clean.
   drinks stall and toilets placed by the starter's own services list, rendered with RCT2 data at native pixels; the
   burger, the cans and the toilet block are RCT2's. The title sequence replays Duckweed's competent player, which does
   not build stalls, so no stall appears in it.
+- **D-3510 (2026-11-20): the staff list window is 350 wide in zoo parks.** Six tabs (handyman, mechanic, security,
+  entertainer, keeper, vet) end at x=189, but the hire button and the "Cost: ... per month" label start at
+  `width - 155` = 165 in upstream's 320-wide window, so the vet tab ran under both. Chosen: a wider default and minimum
+  width (`kZooMinimumWindowWidth` = 350, giving the button at x=195) whenever the registry has module tab rows
+  (`StaffList.cpp`, `StaffListMinimumSize`). Rejected: a second row for the hire button and cost, because it moves
+  upstream's layout and needs the list, quick-fire and map buttons shifted too. Upstream parks (no module tabs) keep 320.
+  The window opens at the minimum so it is placed on screen, not resized off the right edge. The longest en-GB hire
+  string ("Hire new Security Guard") and the cost label fit the 145 px button and 155 px label column unchanged.
+  Guard: the M17 tour's staff captures now exit 2 unless the visible tabs' right edge is left of the hire button's left
+  edge (`CheckStaffHireClear`). Layout fix, so no test-first; verified by RCT2-mode captures of all six tabs
+  (`docs/zoo/screenshots/rct2-staff-tab-<n>.png`, gitignored).
