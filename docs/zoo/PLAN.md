@@ -729,7 +729,7 @@ Spec: `docs/zoo/specs/2026-11-20-animal-list.md`.
 Common commands (CMake build dir `build/`):
 - Build: `cmake --build build --target OpenRCT2Tests openrct2-cli -j` (wrap in `heavy` on Dionysus
   for full builds).
-- Zoo tests: `build/OpenRCT2Tests --gtest_filter='Zoo*'` (or `ctest --test-dir build -R Zoo`).
+- Zoo tests: `build/OpenRCT2Tests --gtest_filter='Zoo*:*/Zoo*'` (or `ctest --test-dir build -R Zoo`); the `*/Zoo*` pattern takes the parameterised suites (`EverySpecies/ZooAnimal*`, D-3535).
 - Each step: write the named test first, watch it fail, implement, and run the zoo filter. The full
   suite runs only at the M1 merge gate.
 

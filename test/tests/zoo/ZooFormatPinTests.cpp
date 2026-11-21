@@ -55,8 +55,11 @@ namespace
     // The 500-tick value re-recorded for M17 (D-2701, D-2703) from 6ba29229d2826ccb: animals walk at their species'
     // gaits with a distance-driven walk cycle and wander in short hops with pauses, so where they stand after 500
     // ticks moved. The load value and the entities chunk hash are unchanged.
+    // The 500-tick value re-recorded for D-3531 from ba190273feb5e921: the fixture is a zoo park whose guests spawn during
+    // the 500 ticks, and a zoo's guests are now generated with no minimum intensity, so their intensity bytes (in the
+    // checksum) changed. The load value and the entities chunk hash are unchanged.
     constexpr const char* kChecksumAtLoad = "a5f7424e68c3efaa";
-    constexpr const char* kChecksumAfter500Ticks = "ba190273feb5e921";
+    constexpr const char* kChecksumAfter500Ticks = "36942fcee5c6892d";
     // FNV-1a of the uncompressed entities chunk after loading the fixture and saving it again.
     constexpr const char* kEntitiesChunkHash = "d04f62f35e62537e";
 

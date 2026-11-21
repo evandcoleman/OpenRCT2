@@ -649,7 +649,14 @@ cd build   # test data paths (testdata/parks/...) are relative to the working di
 ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_brief=1
 # Zoo-only tests:
 ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_filter='Zoo*'
+# The zoo gate: the zoo suites, their parameterised instantiations and the upstream replays:
+ZOO_USER_DATA_PATH="$PWD/zoo-user" ./OpenRCT2Tests --gtest_filter='Zoo*:*/Zoo*:*Replay*'
 ```
+
+`Zoo*` alone misses every parameterised suite, because gtest names an instantiation `<Prefix>/<Suite>` (`EverySpecies/ZooAnimalMotion`,
+`Swimmers/ZooSwimSprite`, `ZooMoveTiles/ZooAnimalMoveRefusals`), and `*/Zoo*` is the pattern that matches them (D-3535). The gate
+filter is `Zoo*:*/Zoo*:*Replay*`; `ZooUpstreamParity` is inside `Zoo*`, and `*Replay*` takes the upstream `ReplayTests`. A bare
+`Zoo*:*Replay*` runs 3 `EverySpecies` suites fewer than the gate filter does. The gate for a merge is the full `./OpenRCT2Tests` run.
 
 ### Art guards and the import check (M14, D-2402)
 
