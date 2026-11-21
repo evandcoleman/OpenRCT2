@@ -91,7 +91,7 @@ namespace OpenRCT2::Zoo
                 const auto neighbour = goal + TileCoordsXY{ CoordsDirectionDelta[d] };
                 const auto index = IndexOf(enclosure, neighbour);
                 if (index == kUnvisited || IsEdgeBlocked(map, goal, d)
-                    || WaterRefuses(access, map.contents(neighbour).waterDepth))
+                    || WaterRefuses(access, map.contents(neighbour).waterDepth) || map.contents(neighbour).hasTrough)
                     continue;
                 shore.push_back(index);
             }
@@ -106,7 +106,7 @@ namespace OpenRCT2::Zoo
         std::deque<int32_t> frontier;
         const auto open = [&](int32_t index) {
             const auto contents = map.contents(enclosure.tiles[index]);
-            return !WaterRefuses(access, contents.waterDepth) && !contents.hasTrack;
+            return !WaterRefuses(access, contents.waterDepth) && !contents.hasTrack && !contents.hasTrough;
         };
         for (const auto& start : starts)
         {
@@ -146,7 +146,9 @@ namespace OpenRCT2::Zoo
         const auto target = IndexOf(enclosure, goal);
         if (start == kUnvisited || target == kUnvisited || start == target)
             return std::nullopt;
-        const auto closed = [access](const TileContents& contents) { return WaterRefuses(access, contents.waterDepth); };
+        const auto closed = [access](const TileContents& contents) {
+            return WaterRefuses(access, contents.waterDepth) || contents.hasTrough; // and a trough (D-3595)
+        };
         // Round track supports (D-2804), unless the goal is on a support's tile: feed and drink spots sit off its
         // centre, clear of the pylon. Water the walker may not enter is never crossed (D-3590); a goal in such water is
         // met from the tile beside it.

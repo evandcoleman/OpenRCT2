@@ -40,7 +40,7 @@ namespace OpenRCT2::Zoo
         {
             // A pile in the water is not there to clean: nobody who cleans stands in it (D-3590).
             const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
-            if (const auto id = enclosures.findByTile(tile); id.has_value() && !IsFlooded(tile))
+            if (const auto id = enclosures.findByTile(tile); id.has_value() && !IsOffLimitsToStaff(tile))
                 piles[*id]++;
         }
         std::vector<EnclosureDung> result;
@@ -64,7 +64,7 @@ namespace OpenRCT2::Zoo
         {
             // Piles left outside every pen go with them (D-1413); so do piles the water has covered (D-3590).
             const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
-            if (!enclosures.findByTile(tile).has_value() || IsFlooded(tile))
+            if (!enclosures.findByTile(tile).has_value() || IsOffLimitsToStaff(tile))
                 stray.push_back(dung);
         }
         for (auto* dung : stray)

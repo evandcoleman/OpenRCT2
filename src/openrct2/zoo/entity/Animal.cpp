@@ -669,13 +669,14 @@ namespace OpenRCT2::Zoo
         // In water it may not stand in (a player's drop, a pond dug under it): head for the nearest bank, whatever the
         // hop would reach, rather than idle there for good (D-3590).
         if (const auto access = env.species->getSpecies().waterAccess();
-            home != nullptr && WaterRefuses(access, WaterDepthOn(env, here)))
+            home != nullptr
+            && (WaterRefuses(access, WaterDepthOn(env, here)) || env.map.contents(here).hasTrough))
         {
             const TileCoordsXY* bank = nullptr;
             for (const auto& tile : home->tiles)
             {
                 const auto contents = env.map.contents(tile);
-                if (WaterRefuses(access, contents.waterDepth) || TrackBlocksAnimals(contents))
+                if (WaterRefuses(access, contents.waterDepth) || TrackBlocksAnimals(contents) || contents.hasTrough)
                     continue;
                 if (bank == nullptr || TileDistance(tile, here) < TileDistance(*bank, here))
                     bank = &tile;
@@ -699,7 +700,7 @@ namespace OpenRCT2::Zoo
         if (home != nullptr)
             std::copy_if(home->tiles.begin(), home->tiles.end(), std::back_inserter(near), [&](const TileCoordsXY& t) {
                 const auto contents = env.map.contents(t);
-                return TileDistance(t, here) <= hopTiles && !TrackBlocksAnimals(contents)
+                return TileDistance(t, here) <= hopTiles && !TrackBlocksAnimals(contents) && !contents.hasTrough
                     && !WaterRefuses(env.species->getSpecies().waterAccess(), contents.waterDepth);
             });
         if (near.empty())
@@ -735,6 +736,9 @@ namespace OpenRCT2::Zoo
         // A housed walker keeps out of the water it may not enter (D-3590; the deep end for all but a swimmer, M21, D-3108);
         // escapees have their own limits (CanEscapeeStep).
         if (refusesWater(env, fromTile, toTile))
+            return false;
+        // A trough is walked round (D-3595); one already under the animal (placed there) it may step off.
+        if (env.map.contents(toTile).hasTrough && !env.map.contents(fromTile).hasTrough)
             return false;
         // Round a track support (D-2804). On a trip to food or water the route (NextStepToward) goes round supports
         // when it can and squeezes past one when they wall the goal off (M18 review P1-C); low track still blocks.

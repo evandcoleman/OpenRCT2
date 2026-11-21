@@ -41,6 +41,12 @@ namespace OpenRCT2::Zoo
     // gait never walks onto one.
     bool IsFlooded(const TileCoordsXY& tile);
 
+    // A water trough stands on the tile (D-3595): small scenery tagged "water", which fills the tile.
+    bool HasTrough(const TileCoordsXY& tile);
+
+    // Where a keeper or vet never stands (D-3590, D-3595): a flooded tile or a trough. A pile there is not theirs to clean.
+    bool IsOffLimitsToStaff(const TileCoordsXY& tile);
+
     /**
      * IEnclosureMapView over the live tile elements of the current map. Ghost
      * (preview) elements are ignored. Land counts as in the park when it is owned.

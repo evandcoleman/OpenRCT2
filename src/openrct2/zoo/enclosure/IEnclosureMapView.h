@@ -44,6 +44,7 @@ namespace OpenRCT2::Zoo
         bool hasEntrance{};
         bool hasLargeScenery{};
         int32_t waterDepth{}; // world z of water above the surface; 0 when dry
+        bool hasTrough{};     // D-3595: a water trough (full-tile scenery) stands here; animals and keepers walk round it
     };
 
     // Whether ride track keeps animals off a tile: track too low to pass under, or a support standing on it (M18).

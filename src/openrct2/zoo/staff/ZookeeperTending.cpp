@@ -46,7 +46,7 @@ namespace OpenRCT2::Zoo
             for (const auto* dung : EntityList<Dung>())
             {
                 const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
-                if (!TileInEnclosure(pen, tile) || IsFlooded(tile))
+                if (!TileInEnclosure(pen, tile) || IsOffLimitsToStaff(tile))
                     continue;
                 const auto distance = std::abs(tile.x - from.x) + std::abs(tile.y - from.y);
                 if (distance < bestDistance || (distance == bestDistance && TileOrder{}(tile, *best)))
@@ -109,7 +109,7 @@ namespace OpenRCT2::Zoo
             for (const auto* dung : EntityList<Dung>())
             {
                 const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
-                if (!IsFlooded(tile) && std::binary_search(walkable.begin(), walkable.end(), tile, TileOrder{}))
+                if (!IsOffLimitsToStaff(tile) && std::binary_search(walkable.begin(), walkable.end(), tile, TileOrder{}))
                     piles++;
             }
             if (piles > 0)

@@ -14,6 +14,8 @@
 #include <functional>
 #include <openrct2/entity/EntityBase.h>
 #include <openrct2/world/Location.hpp>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/welfare/Habitat.h>
 #include <string>
@@ -39,6 +41,7 @@ namespace OpenRCT2::ZooTest
         CoordsXYZ position;
         int32_t depth{}; // world z of water above the surface under the entity; 0 on dry ground
         bool visible{};
+        bool onTrough{}; // D-3595: a water trough (full-tile scenery) stands on the tile under the entity
     };
 
     using WaterTrace = std::vector<WaterSample>;
@@ -48,11 +51,21 @@ namespace OpenRCT2::ZooTest
         return Zoo::EnclosureMapView{}.contents(TileCoordsXY{ position }).waterDepth;
     }
 
+    // A water trough stands on the tile, read from the tile's own scenery elements, not from the zoo's trough registry.
+    inline bool TroughAt(const CoordsXY& position)
+    {
+        for (const auto* scenery : TileElementsView<SmallSceneryElement>(TileCoordsXY{ position }))
+            if (!scenery->isGhost() && Zoo::LoadedSceneryHasTag(scenery->getEntryIndex(), Zoo::kWaterTag))
+                return true;
+        return false;
+    }
+
     inline WaterSample WaterSampleOf(uint32_t tick, const EntityBase& entity)
     {
         const auto location = entity.getLocation();
         const bool visible = location.x != kLocationNull;
-        return { tick, location, visible ? WaterDepthAt(CoordsXY{ location }) : 0, visible };
+        return { tick, location, visible ? WaterDepthAt(CoordsXY{ location }) : 0, visible,
+                 visible && TroughAt(CoordsXY{ location }) };
     }
 
     inline bool FootingRefuses(Footing footing, int32_t depth)
@@ -93,5 +106,32 @@ namespace OpenRCT2::ZooTest
             }
         }
         return violations;
+    }
+
+    // D-3595: troughs block animals and keepers. Every tick the entity stands on a trough's tile. A drink spot, a refill
+    // spot and every route lie beside it.
+    inline std::vector<std::string> TroughViolations(const WaterTrace& trace)
+    {
+        std::vector<std::string> violations;
+        for (const auto& s : trace)
+        {
+            if (s.visible && s.onTrough)
+            {
+                violations.push_back(
+                    "on a trough at tile " + std::to_string(s.position.x / 32) + "," + std::to_string(s.position.y / 32)
+                    + " at tick " + std::to_string(s.tick));
+            }
+        }
+        return violations;
+    }
+
+    // The trace from the first tick the entity is off every trough tile: a trough placed under an animal starts it on one,
+    // and what the rule asks is that it steps off and never steps on again.
+    inline WaterTrace FromFirstOffTrough(const WaterTrace& trace)
+    {
+        const auto first = std::find_if(trace.begin(), trace.end(), [](const WaterSample& s) {
+            return s.visible && !s.onTrough;
+        });
+        return WaterTrace(first, trace.end());
     }
 } // namespace OpenRCT2::ZooTest

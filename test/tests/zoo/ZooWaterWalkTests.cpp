@@ -64,6 +64,14 @@ TEST(ZooWaterTrace, ASyntheticTraceOnWaterBreaksTheCheck)
     auto hidden = shallow;
     hidden[1].visible = false;
     EXPECT_TRUE(WaterViolations(hidden, Footing::dry).empty()) << "a hidden sample has no tile to stand on";
+
+    auto onTrough = dry;
+    onTrough[1].onTrough = true;
+    EXPECT_EQ(TroughViolations(onTrough).size(), 1u) << "standing on a trough tile";
+    EXPECT_TRUE(TroughViolations(dry).empty());
+    EXPECT_EQ(FromFirstOffTrough(onTrough).size(), 3u);
+    onTrough[0].onTrough = true;
+    EXPECT_EQ(FromFirstOffTrough(onTrough).size(), 1u) << "the trace starts at the first tick off the trough";
 }
 
 // Routing against a fake map: a 5 x 3 pen (x 4..8, y 4..6) with a band of shallow pond across x = 6 for y 4..5, so the
@@ -281,6 +289,43 @@ TEST_F(ZooKeeperWater, KeeperLeavesWithoutWadingWhenThePondWallsTheDungOff)
     EXPECT_TRUE(pileLeft()) << "the pile it could not reach is still there";
 }
 
+// A dry trough at (10,5), east of the pond: the keeper has to go round the pond to refill it, and to stand beside the
+// trough, not on it. One of its neighbours, (9,5), is pond.
+class ZooKeeperTrough : public ZooKeeperWater
+{
+protected:
+    static constexpr TileCoordsXY kTroughTile{ 10, 5 };
+
+    void buildWithDryTrough()
+    {
+        build(true);
+        Zoo::ScriptedParkBuilder builder(gameState(), *context);
+        builder.scenery(kTroughTile, "zoo.scenery_small.water_trough");
+        auto result = builder.finish();
+        ASSERT_TRUE(result.success) << result.error;
+        tick(2); // the habitat rescans and the trough registers
+        for (auto& level : GetZooState(gameState()).troughLevels)
+            level.level = 0;
+    }
+
+    uint8_t troughLevel()
+    {
+        const auto& levels = GetZooState(gameState()).troughLevels;
+        return levels.empty() ? uint8_t{ 0 } : levels.front().level;
+    }
+};
+
+TEST_F(ZooKeeperTrough, KeeperRefillsTheTroughFromBesideItAndNeverStandsOnIt)
+{
+    buildWithDryTrough();
+    ASSERT_EQ(GetZooState(gameState()).troughLevels.size(), 1u);
+    ASSERT_EQ(troughLevel(), 0);
+    const auto trace = record(kVisitTicks);
+    EXPECT_EQ(FirstOf(TroughViolations(trace)), "") << "the keeper never stands on the trough";
+    EXPECT_EQ(FirstOf(WaterViolations(trace, Footing::dry)), "") << "nor in the pond beside it";
+    EXPECT_GT(troughLevel(), 0) << "it refilled the trough";
+}
+
 // Animals in the M21 exhibit: a pool of `depth` land steps on x 5..8, y 5..7 (one step is a shallow pond, two is deep).
 class ZooAnimalWater : public ZooExhibitFixture
 {
@@ -468,6 +513,101 @@ TEST_F(ZooAnimalWater, APenguinInAShallowPondSwims)
 // Evan's autosave (ZOO_WATER_SAVE=<file>, ZOO_WATER_MONTHS=<n, default 1>, ZOO_WATER_TRACE_DIR=<dir> for CSVs): every
 // keeper, vet and animal is traced against the map's water for the months asked, and nothing may stand where its footing
 // forbids. Skipped without the variable; the fixtures above are the permanent checks.
+// D-3595: "the animals just walk over the water trough too." A trough is a full-tile object: animals walk round it and
+// drink from the tile beside it, and a keeper refilling it stands beside it too.
+namespace
+{
+    constexpr std::string_view kTrough = "zoo.scenery_small.water_trough";
+    constexpr TileCoordsXY kTroughRow[]{ { 6, 5 }, { 6, 6 }, { 6, 7 } };
+} // namespace
+
+// The exhibit 4..9 x 4..8 with a wall of troughs on x = 6, y 5..7; the only ways from west to east are along y = 4 and
+// y = 8.
+class ZooAnimalTrough : public ZooAnimalWater
+{
+protected:
+    void housedBehindTroughs(std::string_view speciesId, const TileCoordsXY& start)
+    {
+        buildPen();
+        Zoo::ScriptedParkBuilder builder(gameState(), *context);
+        for (const auto& tile : kTroughRow)
+            builder.scenery(tile, kTrough);
+        auto result = builder.finish();
+        ASSERT_TRUE(result.success) << result.error;
+        speciesIndex = loadSpeciesObject(speciesId);
+        ASSERT_NE(speciesIndex, kObjectEntryIndexNull);
+        const auto pen = encloseAround(start);
+        ASSERT_FALSE(pen.IsNull());
+        auto* animal = spawnAnimal(start, pen, speciesIndex);
+        ASSERT_NE(animal, nullptr);
+        animalId = animal->id;
+        tick(1);
+    }
+
+    TileCoordsXY tileOf()
+    {
+        return TileCoordsXY{ CoordsXY{ animal().x, animal().y } };
+    }
+};
+
+// A roaming hop that would cross the row is not made (as for any fence): whatever the animal does, it never stands on one.
+TEST_F(ZooAnimalTrough, AWalkerSentAcrossATroughRowNeverStandsOnATrough)
+{
+    housedBehindTroughs("zoo.animal.capybara", { 4, 6 });
+    AnimalMotionTrace motion;
+    WaterTrace water;
+    leg({ 9, 6 }, motion, water);
+    leg({ 4, 6 }, motion, water);
+    EXPECT_EQ(FirstOf(TroughViolations(water)), "") << "never on a trough";
+    EXPECT_EQ(FirstOf(MotionViolations(motion, { fastestStep() })), "") << "no teleports";
+}
+
+TEST_F(ZooAnimalTrough, AThirstyWalkerDrinksFromBesideTheTrough)
+{
+    housedBehindTroughs("zoo.animal.capybara", { 4, 6 });
+    AnimalMotionTrace motion;
+    WaterTrace water;
+    thirstyTrip(motion, water);
+    ASSERT_EQ(animal().state, AnimalState::drinking) << "it reached its drink point";
+    EXPECT_EQ(FirstOf(TroughViolations(water)), "");
+    EXPECT_FALSE(water.back().onTrough) << "it drinks from a neighbouring tile";
+}
+
+// A trough dropped on an animal's tile: it steps off and keeps off.
+TEST_F(ZooAnimalTrough, AWalkerUnderAPlacedTroughStepsOffAndStaysOff)
+{
+    housedBehindTroughs("zoo.animal.capybara", { 4, 6 });
+    animal().moveTo({ centreOf({ 6, 6 }), WalkingZ(centreOf({ 6, 6 })) });
+    AnimalMotionTrace motion;
+    WaterTrace water;
+    leg({ 9, 6 }, motion, water);
+    const auto off = FromFirstOffTrough(water);
+    ASSERT_FALSE(off.empty()) << "it stepped off the trough";
+    EXPECT_LT(off.front().tick, 600u) << "and promptly";
+    EXPECT_EQ(FirstOf(TroughViolations(off)), "");
+}
+
+// The stand tile for a trough beside a pond is dry land, not the pond.
+TEST_F(ZooAnimalTrough, ATroughBesideAPondIsServedFromTheBank)
+{
+    buildWaterExhibit(1);
+    Zoo::ScriptedParkBuilder builder(gameState(), *context);
+    builder.scenery({ 4, 6 }, kTrough); // west bank of the pool x 5..8; its neighbours are the pool, the wall and dry land
+    ASSERT_TRUE(builder.finish().success);
+    speciesIndex = loadSpeciesObject("zoo.animal.capybara");
+    const auto pen = encloseAround({ 4, 8 });
+    auto* spawned = spawnAnimal({ 4, 8 }, pen, speciesIndex);
+    ASSERT_NE(spawned, nullptr);
+    animalId = spawned->id;
+    tick(1);
+    AnimalMotionTrace motion;
+    WaterTrace water;
+    thirstyTrip(motion, water);
+    ASSERT_EQ(animal().state, AnimalState::drinking);
+    EXPECT_EQ(FirstOf(TroughViolations(water)), "");
+    EXPECT_EQ(FirstOf(WaterViolations(water, Footing::dry)), "") << "it never stood in the pool to reach the trough";
+}
+
 namespace
 {
     struct Traced
@@ -588,4 +728,20 @@ TEST_F(ZooAnimalWater, SavedParkShowsNothingOnWaterItMayNotStandOn)
         }
     }
     EXPECT_EQ(bad, 0u);
+
+    size_t onTroughs = 0;
+    for (const auto& [id, t] : traced)
+    {
+        const auto violations = TroughViolations(FromFirstOffTrough(t.water));
+        std::set<std::pair<int32_t, int32_t>> tiles;
+        for (const auto& s : FromFirstOffTrough(t.water))
+            if (s.visible && s.onTrough)
+                tiles.insert({ s.position.x / 32, s.position.y / 32 });
+        if (!violations.empty())
+            std::cerr << "[trough] " << t.label << ": " << violations.size() << " ticks on " << tiles.size()
+                      << " trough tiles; first " << violations.front() << "\n";
+        onTroughs += violations.size();
+    }
+    std::cerr << "[trough] " << onTroughs << " entity-ticks on trough tiles in all\n";
+    EXPECT_EQ(onTroughs, 0u);
 }
