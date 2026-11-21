@@ -171,6 +171,7 @@ protected:
             .pathLine({ 14, 7 }, { 14, 13 })
             .pathLine({ 14, 13 }, { 10, 13 });
         const auto z = MapGetSurfaceElementAt(kCentre)->getBaseZ();
+        builder.openArtOnly(true); // D-3471: the zoo carousel exists only in open-art parks
         builder.ride(kCarousel)
             .track(TrackElemType::flatTrack3x3, kCentre, 0, z)
             .rideEntrance(kEntrance)
@@ -179,7 +180,6 @@ protected:
             .boardRiders(kRidersFrom, kGuests);
         auto result = builder.finish();
         EXPECT_TRUE(result.success) << result.error;
-        GetZooState(gameState()).features.openArtOnly = true;
         // Scripted, not ambient: with no mechanic hired a breakdown would stop the carousel for good.
         gameState().cheats.disableAllBreakdowns = true;
         if (!result.success || result.rides.empty())

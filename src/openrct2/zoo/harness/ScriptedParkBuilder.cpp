@@ -832,6 +832,13 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::openArtOnly(bool enabled)
+    {
+        if (canContinue())
+            GetZooState(_gameState).features.openArtOnly = enabled;
+        return *this;
+    }
+
     // Zoo (M17, D-2713): a zoo park researches animals, not scenery, so it starts with every scenery group it carries
     // invented, and with it the group's members. A loaded park rebuilds what is invented from the research lists, so
     // the groups go on the invented list rather than only into the live tables.

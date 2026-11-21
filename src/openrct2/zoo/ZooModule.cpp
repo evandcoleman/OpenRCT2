@@ -443,6 +443,8 @@ namespace OpenRCT2::Zoo
     {
         const auto* zoo = gameState.modules.find<ZooState>();
         const bool openArtOnly = zoo != nullptr && zoo->features.openArtOnly;
+        if (!openArtOnly && rideObject != nullptr && IsSupersededByRct2Ride(rideObject->GetIdentifier()))
+            return false;
         return IsZooRideAllowed(rideType, openArtOnly, rideObject != nullptr && HasOpenArt(*rideObject));
     }
 

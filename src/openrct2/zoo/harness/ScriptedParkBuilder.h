@@ -219,6 +219,9 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& loadObject(std::string_view objectId);
         // The park's ridesEnabled flag (D-1802), written directly: M8 has no action or window that sets it.
         ScriptedParkBuilder& ridesEnabled(bool enabled);
+        // The park's saved open-art flag (D-2825), written directly. Set it after map() and before ride(): the zoo's own
+        // carousel and monorail are built only in an open-art park (D-3471).
+        ScriptedParkBuilder& openArtOnly(bool enabled);
         // Leaves the scenery group `groupId` uninvented when the park is finished (M23, D-3315): on the uninvented
         // research list, its members not invented. Every other loaded group is invented, as before.
         ScriptedParkBuilder& uninventedSceneryGroup(std::string_view groupId);

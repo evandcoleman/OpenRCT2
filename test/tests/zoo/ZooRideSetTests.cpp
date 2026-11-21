@@ -299,3 +299,12 @@ TEST_F(ZooRideGateSync, ScenarioStartCapturesTheMachinesArt)
         EXPECT_EQ(GetZooState(gameState()).features.openArtOnly, lacksArt) << "a load does not recapture";
     }
 }
+
+// D-3471: in RCT2 mode the zoo's own carousel and monorail objects would sit beside RCT2's mgr1 and mono1.
+TEST_F(ZooRideSet, ZooCarouselAndMonorailAreSupersededByRct2Rides)
+{
+    EXPECT_TRUE(IsSupersededByRct2Ride("zoo.ride.carousel"));
+    EXPECT_TRUE(IsSupersededByRct2Ride("zoo.ride.monorail"));
+    for (const auto* id : { "rct2.ride.mgr1", "rct2.ride.mono1", "zoo.ride.aquarium", "zoo.ride.food_stall", "" })
+        EXPECT_FALSE(IsSupersededByRct2Ride(id)) << id;
+}

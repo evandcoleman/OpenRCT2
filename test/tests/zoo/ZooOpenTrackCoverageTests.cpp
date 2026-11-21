@@ -162,6 +162,7 @@ protected:
     {
         ScriptedParkBuilder builder(gameState(), *context);
         builder.map(32, 12).flatLand(kLandHeight).ownAll().loadObject(ScriptedParkBuilder::kDefaultSpecies);
+        builder.openArtOnly(true); // D-3471: the zoo carousel and monorail exist only in open-art parks
         Built built;
         for (Direction d = 0; d < kNumOrthogonalDirections; d++)
         {
@@ -489,6 +490,7 @@ protected:
         // The monorail may stand 8 steps over land; the coverage goes to 12 and the land is lowered after the build.
         ScriptedParkBuilder builder(gameState(), *context);
         builder.map(std::max<int32_t>(kCell * cols, kCell * static_cast<int32_t>(kStationDoors.size())) + 4, kCell * 8 + 4).flatLand(kLandHeight).ownAll().loadObject(ScriptedParkBuilder::kDefaultSpecies);
+        builder.openArtOnly(true); // D-3471
         gameState().cheats.disableSupportLimits = true; // after map(), which resets the cheats
         const auto groundZ = kLandHeight * kCoordsZStep;
         for (size_t pieceIndex = 0; pieceIndex < kMonoPieces.size(); pieceIndex++)
