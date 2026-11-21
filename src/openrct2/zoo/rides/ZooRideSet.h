@@ -17,6 +17,8 @@
 
 enum class ResearchCategory : uint8_t;
 
+#include <string_view>
+
 namespace OpenRCT2
 {
     class Object;
@@ -39,6 +41,10 @@ namespace OpenRCT2::Zoo
     // must have open art, and a ride type must also be a shop or facility or one whose track art is open
     // (OpenTrackSet, M22, D-3204).
     [[nodiscard]] bool IsZooRideAllowed(ride_type_t rideType, bool openMode, bool hasOpenArt);
+
+    // The zoo's own ride objects that duplicate an RCT2 ride (carousel vs mgr1, monorail vs mono1, D-3471). Hidden from
+    // construction and research in RCT2 mode; open mode keeps them.
+    [[nodiscard]] bool IsSupersededByRct2Ride(std::string_view objectIdentifier);
 
     // The research category a zoo park files a ride type under (D-2802): the junior coaster and boat hire are Family
     // rides (gentle). nullopt keeps the ride's own category.

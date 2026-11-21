@@ -67,6 +67,11 @@ namespace OpenRCT2::Zoo
         return hasOpenArt && (IsShopOrFacility(rideType) || IsOpenTrackRideType(rideType));
     }
 
+    bool IsSupersededByRct2Ride(std::string_view objectIdentifier)
+    {
+        return objectIdentifier == "zoo.ride.carousel" || objectIdentifier == "zoo.ride.monorail";
+    }
+
     std::optional<ResearchCategory> ZooResearchCategory(ride_type_t rideType)
     {
         if (rideType == RIDE_TYPE_JUNIOR_ROLLER_COASTER || rideType == RIDE_TYPE_BOAT_HIRE)

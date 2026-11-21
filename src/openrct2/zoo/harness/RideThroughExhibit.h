@@ -182,6 +182,8 @@ namespace OpenRCT2::Zoo
             const int32_t shift = hangs ? kHangingStationShift : 0;
             const TileCoordsXY station{ kRideThroughStation.x, kRideThroughStation.y + shift };
             ridersFrom = { kRideThroughRidersFrom.x, kRideThroughRidersFrom.y + shift };
+            if (ride == RideThroughRide::zooMonorail)
+                builder.openArtOnly(true); // D-3471
             builder.pathLine({ 6, 32 + shift }, { 8, 32 + shift })
                 .pathLine({ 6, 33 + shift }, ridersFrom)
                 .ride(RideObjectOf(ride))
