@@ -667,18 +667,18 @@ namespace OpenRCT2::Zoo
             "rct2.footpath_surface.queue_green",
             "rct2.footpath_surface.queue_yellow",
         };
-        // RCT2's scenery groups open from the start: "Signs and Items for Footpaths" (the bench, bin, two lamps and the
-        // queue TV), trees, shrubs and ornaments, and "Fences and Walls". Upstream doors are left out of them (see
+        // "Signs and Items for Footpaths" (the bench, bin, two lamps and the queue TV) opens from the start as RCT2's own
+        // group: nothing of the zoo's shares its tab. Trees, shrubs, hedges, flower beds, fences and walls do not load as
+        // RCT2's groups: the zoo's plants and fences groups list RCT2's members beside the zoo's own, so the scenery window
+        // shows one plants tab and one fences tab (D-3600). Upstream doors are left out of them (see
         // ScriptedParkBuilder::loadSceneryGroup); the other walls are strength-1 barriers like the starters' own pens.
-        constexpr std::array<std::string_view, 4> kRct2SceneryFromStart{
+        constexpr std::array<std::string_view, 3> kSceneryFromStart{
             "rct2.scenery_group.scgpathx",
-            "rct2.scenery_group.scgtrees",
-            "rct2.scenery_group.scgshrub",
-            "rct2.scenery_group.scgfence",
+            "zoo.scenery_group.plants",
+            "zoo.scenery_group.fences",
         };
-        // Gardens and water features come by research, last on the list, behind every ride, stall and species.
-        constexpr std::array<std::string_view, 2> kRct2SceneryResearched{
-            "rct2.scenery_group.scggardn",
+        // Water features come by research, last on the list, behind every ride, stall and species (D-3533).
+        constexpr std::array<std::string_view, 1> kRct2SceneryResearched{
             "rct2.scenery_group.scgwater",
         };
 
@@ -686,7 +686,7 @@ namespace OpenRCT2::Zoo
         {
             for (const auto surface : kQueueSurfaces)
                 builder.loadObject(surface);
-            for (const auto group : kRct2SceneryFromStart)
+            for (const auto group : kSceneryFromStart)
                 builder.loadSceneryGroup(group);
             for (const auto group : kRct2SceneryResearched)
                 builder.loadSceneryGroup(group).uninventedSceneryGroup(group);

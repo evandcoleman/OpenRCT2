@@ -58,6 +58,7 @@
 #include <openrct2/object/WallSceneryEntry.h>
 #include <openrct2/paint/VirtualFloor.h>
 #include <openrct2/ui/WindowManager.h>
+#include <openrct2/zoo/ZooPark.h>
 #include <openrct2/util/Util.h>
 #include <openrct2/world/ConstructionClearance.h>
 #include <openrct2/world/Footpath.h>
@@ -1023,7 +1024,8 @@ namespace OpenRCT2::Ui::Windows
             for (ObjectEntryIndex scenerySetIndex = 0; scenerySetIndex < kMaxTabs - kReservedTabCount; scenerySetIndex++)
             {
                 const auto* sceneryGroupEntry = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(scenerySetIndex);
-                if (sceneryGroupEntry != nullptr && SceneryGroupIsInvented(scenerySetIndex))
+                if (sceneryGroupEntry != nullptr && SceneryGroupIsInvented(scenerySetIndex)
+                    && !Zoo::IsSceneryGroupFoldedIntoZooGroup(scenerySetIndex))
                 {
                     SceneryTabInfo tabInfo;
                     tabInfo.SceneryGroupIndex = scenerySetIndex;
