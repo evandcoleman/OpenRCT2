@@ -18,7 +18,9 @@
 #include <cstdlib>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
+#include <openrct2/core/FileStream.h>
 #include <openrct2/core/MemoryStream.h>
+#include <openrct2/park/ParkFile.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/Guest.h>
@@ -398,4 +400,48 @@ TEST_F(ZooPathFurniture, AGuestPutsItsEmptyBoxInABin)
     EXPECT_TRUE(usedTheBin) << "the guest never walked to the bin";
     EXPECT_FALSE(guest()->hasEmptyContainer()) << "the box is still in the guest's pocket";
     EXPECT_EQ(litterCount(), 0u) << "the guest littered beside a bin";
+}
+
+// Capture helper, not a check: with ZOO_CAPTURE_PARK=<file> it saves Duckweed Common with a carousel on a queue line,
+// benches, bins, lamps and trees along the path, and thirty guests lined up for the ride. `openrct2-cli screenshot` in RCT2
+// mode turns it into the D-3534 capture. Skipped otherwise.
+TEST_F(ZooPathFurniture, WritesTheCapturePark)
+{
+    const char* out = std::getenv("ZOO_CAPTURE_PARK");
+    if (out == nullptr)
+        GTEST_SKIP() << "set ZOO_CAPTURE_PARK to write the capture park";
+    const auto* duckweed = FindStarterScenario("duckweed-common");
+    ASSERT_NE(duckweed, nullptr);
+    const auto built = BuildStarterScenario(gameState(), *context, *duckweed);
+    ASSERT_TRUE(built.success) << built.error;
+    gameState().park.cash = 5000000; // a capture park, built without the scenario's budget
+    ScriptedParkBuilder builder(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+    constexpr TileCoordsXY kRide{ 5, 24 };
+    builder.queueLine({ 5, 17 }, { 5, 21 }).pathLine({ 5, 27 }, { 7, 27 }).pathLine({ 7, 27 }, { 7, 17 });
+    builder.ride(kCarousel)
+        .track(TrackElemType::flatTrack3x3, kRide, 0, MapGetSurfaceElementAt(kRide)->getBaseZ())
+        .rideEntrance({ 5, 22 })
+        .rideExit({ 5, 26 })
+        .openRide();
+    for (const auto [tile, item] : { std::pair<TileCoordsXY, std::string_view>{ { 4, 16 }, kLamp },
+                                     { { 6, 16 }, kBench },
+                                     { { 7, 16 }, kBin },
+                                     { { 13, 16 }, kLampTwo },
+                                     { { 7, 20 }, kBench },
+                                     { { 7, 23 }, kBin },
+                                     { { 7, 18 }, kLamp },
+                                     { { 7, 25 }, kLampTwo } })
+        builder.pathAddition(tile, item);
+    for (const auto tile : { TileCoordsXY{ 9, 23 }, { 9, 26 }, { 11, 24 }, { 3, 25 }, { 4, 28 } })
+        builder.scenery(tile, kTree);
+    for (const auto tile : { TileCoordsXY{ 10, 22 }, { 10, 27 }, { 4, 29 }, { 8, 28 } })
+        builder.scenery(tile, kShrub);
+    builder.boardRiders({ 4, 16 }, 30);
+    const auto attached = builder.finish();
+    ASSERT_TRUE(attached.success) << attached.error;
+    gameState().cheats.disableAllBreakdowns = true;
+    tick(150);
+    ParkFileExporter exporter;
+    FileStream stream(out, FileMode::write);
+    exporter.Export(gameState(), stream, kParkFileSaveCompressionLevel);
 }

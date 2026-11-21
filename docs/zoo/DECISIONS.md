@@ -4240,3 +4240,60 @@ host encounter > tanks > clean.
   `ZooAquariumKeeper.TwoKeepersDoNotBothHeadForTheSameAquarium` (two keepers hired together; both headed for the door
   before). A keeper arriving as the first leaves its door is not counted, so a second aquarium needing service still
   gets its own keeper.
+
+## Paths, furniture and the family crowd (queue paths, path items, guest intensity, gate filter)
+
+- **D-3530 (2026-11-20): The starters offer RCT2's four queue lines.** D-2505 made queue paths conditional on the zoo path
+  tool offering them, and the tool never did: nothing in the code hides the queue button, the parks simply loaded no queue
+  surface, so the dropdown had nothing to list (the m15 out-of-scope entry says the same). Every starter now loads
+  `rct2.footpath_surface.queue_{blue,red,green,yellow}` (`LoadRct2PathsAndScenery`, StarterScenarios.cpp), so the Footpath
+  window's queue button works beside the ordinary path in RCT2 mode, on RCT2's carousel `mgr1`, any other RCT2 ride and the
+  stalls. Open mode keeps its behaviour (D-3226: open art is no longer a goal; the objects are the same in both modes, D-2825,
+  and the m15 out-of-scope list is left as written). `ScriptedParkBuilder::queueLine` lays a queue (the place action needs
+  `PathConstructFlag::IsQueue`; the surface alone leaves an ordinary path).
+- **D-3531 (2026-11-20): A zoo's guests are generated as a family crowd.** `Guest::generate` draws a guest's maximum
+  intensity as (rand & 7) + 3 and its minimum as min(max, 7) - 3, so half the guests (maximum 7 or more, widened to 15) get a
+  minimum of 4. RCT2's carousel rates 0.60 intensity; a guest refuses a ride below `minimum * 100 - happiness`, so with
+  happiness near 128 any guest with minimum 2 or more said "I want something more thrilling" and never rode. Over a
+  population of 400 generated guests: **before** minimums 0:60 1:48 2:46 3:47 4:199, and 288 of 400 (72%) refuse the carousel;
+  **after** minimums 0:400, and 0 of 400 refuse it. Maximums are untouched (3:60 4:48 5:46 6:47 15:199). In a zoo park
+  (`Zoo::IsZooPark()`, at least one species loaded) and unless the park flag `guestPreferMoreIntenseRides` asks for thrill
+  seekers, the drawn range goes through `Zoo::FamilyIntensity`, which sets the minimum to `kFamilyMinimumIntensity` = 0. The
+  RNG is drawn exactly as before, so the sequence in every park is unchanged. Upstream parks are untouched (a test pins the
+  0..4 spread there). Why 0 and not 1: the carousel's 0.60 is under `100 - happiness` for any happiness under 40. Guests
+  already in a loaded save keep theirs. Tests: `ZooFamilyCrowd.*` (zoo guests, upstream spread, carousel within every guest's
+  minimum), `ZooFamilyIntensity.*`.
+- **D-3532 (2026-11-20): Path items, trees, shrubs and fences open with every starter.** Before this, the starters loaded only
+  the zoo's own `footpath_addition.donation_box`: no bench, bin or lamp reached the player. Now they load, invented from the
+  start, RCT2's `scgpathx` (Signs and Items for Footpaths: bench, bin, two lamps, queue TV, sign posts), `scgtrees`,
+  `scgshrub` and `scgfence` (Fences and Walls), each with every member (`ScriptedParkBuilder::loadSceneryGroup`). Upstream
+  doors (`isDoor` walls, the "g" gates and gated hedges) are left out: a door is a strength-0 wall, an open edge to the
+  enclosure detector (D-1406), so a pen fenced with one would let its animals out; the zoo's own gate remains the only door.
+  The other RCT2 walls are strength-1 barriers like the starters' own pens, which are already built from `wpf` and `wfw1`, so
+  they do not conflict with pen barriers. Left out on purpose: `scgwalls` (building walls and roofs, 75 items, mostly doors and
+  windows) and the themed groups, whose benches and lamps come with hundreds of unrelated items. Stays offered: the zoo's six
+  fences and its gate.
+- **D-3533 (2026-11-20): Gardens and water features are researched.** `scggardn` (22 flower beds) and `scgwater` (water
+  feature theming, including the jumping fountain) are loaded in every starter and wait on the research list as scenery
+  groups, after every ride, stall and species, so no earlier research day moves (balance gate 7/7 with no retune).
+- **D-3534 (2026-11-20): Fixtures and the capture.** New, in `ZooPathFurnitureTests.cpp`: the four queue lines, bench, bin and
+  two lamps, trees and shrubs, fences without doors, and research of the gardens and water groups, in each of the five starters
+  (the availability ones failed first); `ZooQueues.GuestsQueueForTheCarouselAndRideIt` (a queue line into `mgr1`: the guests
+  wait in it, all ride, no step over four units, none vanish) and `AStallStillSellsToAGuestWalkingUpAQueueTile`;
+  `ATiredGuestSitsOnABench` with its control `NeverSitsWhereThereIsNoBench`, and `AGuestPutsItsEmptyBoxInABin` (no litter).
+  The guests' own code already did the sitting and binning, so those three passed once written; they pin that it keeps
+  working with RCT2's objects. `WritesTheCapturePark` is a capture helper (skipped without `ZOO_CAPTURE_PARK`). Capture
+  `docs/zoo/screenshots/rct2-queue-furniture.png` (gitignored), view rotation 3: Duckweed Common with a carousel on a
+  four-tile queue line with guests waiting in it, benches, bins and lamps on the paths and RCT2 trees and shrubs.
+- **D-3535 (2026-11-20): The gate filter includes parameterised suites.** gtest names an instantiation
+  `<Prefix>/<Suite>` (`EverySpecies/ZooAnimalMotion`), which `Zoo*` and `*Replay*` miss. The documented gate filter is now
+  `Zoo*:*/Zoo*:*Replay*` (BUILD.md section 9, PLAN.md, the M23 and M24 plans); on this tree it runs 3 more `EverySpecies`
+  suites than `Zoo*:*Replay*`.
+- **D-3536 (2026-11-20): Gate result and re-pins.** Full `./OpenRCT2Tests`: 0 failures (1575 tests). `*Long.*` balance 7/7
+  without a retune. RCT2-mode audit: 15 tours exit 0 (m22a skipped under RCT2 data, as the script documents) and
+  `sprite_audit.py --widget-strict --world-strict` reports 0 widget, viewport, load and world misses, 0 blank. Re-pinned, with
+  the reasons: the five starter parks and the title sequence (queue, path-item and scenery objects, the two scenery groups
+  on the research list, and the title's guests are family guests), `kChecksumAfter500Ticks` in `ZooFormatPin` from
+  `ba190273feb5e921` to `36942fcee5c6892d` (the pre-M3 fixture is a zoo park whose guests spawn during the 500 ticks, so
+  their intensity bytes changed; `kChecksumAtLoad`, the chunk layout hashes and every other format pin are unchanged). The
+  m1 golden, ReplayTests, their test data and `ZooUpstreamParity` did not move.
