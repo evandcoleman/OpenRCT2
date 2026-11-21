@@ -372,7 +372,14 @@ namespace OpenRCT2::Ui::Windows
                     return;
                 auto* w = GetWindowManager()->FindByNumber(WindowClass::zooAnimal, animalId.ToUnderlying());
                 if (w != nullptr)
+                {
                     static_cast<ZooAnimalWindow*>(w)->BeginCarry();
+                    return;
+                }
+                // The window closed while the pickup was in flight (multiplayer round trip): nothing is left to carry
+                // or to abort the tool, so put the animal back (D-3486).
+                auto cancel = OpenRCT2::Zoo::AnimalMoveAction(OpenRCT2::Zoo::AnimalMoveStep::cancel, animalId);
+                GameActions::Execute(&cancel, getGameState());
             });
             GameActions::Execute(&action, getGameState());
         }

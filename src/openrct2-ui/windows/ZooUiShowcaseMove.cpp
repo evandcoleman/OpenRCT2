@@ -105,6 +105,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     [this] { cancelTool(); },
                     [this] { checkCancelled(); },
                     [this] { captureCancelled(); },
+                    [this] { closeWhilePickingUp(); },
+                    [this] { checkClosedWhilePickingUp(); },
                     [this] { blockedAnimal(); },
                     [this] { captureBlocked(); },
                     [this] { finish(); },
@@ -380,6 +382,27 @@ namespace OpenRCT2::Ui::Windows::Showcase
             {
                 SaveScreenshot(_outDir, "animalmove-cancelled.png");
                 check("cancel", _cancelRunStart, _trace.size(), 0);
+                settle(2);
+            }
+
+            // The window closes before the pick-up lands (a multiplayer round trip): the callback finds no window and
+            // puts the animal back, so it is never stranded in hand (D-3486).
+            void closeWhilePickingUp()
+            {
+                _positionBefore = animal(_animal)->getLocation();
+                ZooAnimalMovePickUp(_animal);
+                if (auto* w = animalWindow(_animal))
+                    GetWindowManager()->Close(*w);
+                settle(kActionTicks * 2);
+            }
+
+            void checkClosedWhilePickingUp()
+            {
+                const auto* a = animal(_animal);
+                if (a == nullptr || a->isHeld())
+                    violation("closing the window during a pick-up stranded the animal in hand");
+                else if (a->getLocation() != _positionBefore)
+                    violation("closing the window during a pick-up moved the animal");
                 settle(2);
             }
 

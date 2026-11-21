@@ -164,7 +164,8 @@ namespace OpenRCT2::Zoo
         void serialise(DataSerialiser& stream);
         // Park files are untrusted: puts any field used as an array index back in range (an
         // unknown state or animation becomes idle, a bad route is dropped). Draws no randomness.
-        void sanitiseLoaded();
+        // `keepHeld`: the park came over the network, where a held animal is still held (HoldSurvivesLoadIn).
+        void sanitiseLoaded(bool keepHeld = false);
         // Lifecycle unset (lifespan 0): ZooModule gives it one on placement, birth or post-load.
         void clearLifecycle();
         // Healthy, uncared for, with no known home and no days loose.

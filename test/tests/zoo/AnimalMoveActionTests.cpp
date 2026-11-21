@@ -18,6 +18,9 @@
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/core/MemoryStream.h>
+#include <openrct2/park/ParkFile.h>
+#include <openrct2/zoo/actions/AnimalHolds.h>
 #include <openrct2/zoo/actions/AnimalMoveAction.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
@@ -352,9 +355,13 @@ TEST_F(ZooAnimalMove, AnAnimalLoadedFromAParkSavedMidPickupIsPutBack)
     auto* animal = spawnMarked();
     ASSERT_EQ(pickUp(*animal).error, Status::ok);
 
-    animal->sanitiseLoaded();
+    animal->sanitiseLoaded(false);
 
     EXPECT_FALSE(animal->isHeld()) << "a file cannot carry the player's hand";
+
+    animal->pickUp();
+    animal->sanitiseLoaded(true);
+    EXPECT_TRUE(animal->isHeld()) << "the map a server sends keeps it";
 }
 
 TEST_F(ZooAnimalMove, TheStepsSurviveNetworkSerialisation)
@@ -467,4 +474,150 @@ TEST_F(ZooAnimalMove, ThePickUpIsTheOnlyTimeTheAnimalVanishesAndTheDropTheOnlyTi
     const auto violations = MoveTraceViolations(trace, 2);
     EXPECT_TRUE(violations.empty()) << violations.front();
     EXPECT_EQ(trace.back().position.x / 32, 14 + 0) << "it ended in the new pen";
+}
+
+namespace
+{
+    Network::Mode sMode = Network::Mode::none;
+    Network::Mode ProbedMode()
+    {
+        return sMode;
+    }
+
+    // Reads the park a server would send as a joining client does, or as a single-player load.
+    struct ScopedMode
+    {
+        explicit ScopedMode(Network::Mode mode)
+        {
+            sMode = mode;
+            SetNetworkModeProbe(&ProbedMode);
+        }
+        ~ScopedMode()
+        {
+            SetNetworkModeProbe(nullptr);
+        }
+    };
+} // namespace
+
+TEST(ZooAnimalHoldPolicy, OnlyASinglePlayerLoadPutsAnimalsBack)
+{
+    EXPECT_FALSE(HoldSurvivesLoadIn(Network::Mode::none));
+    EXPECT_TRUE(HoldSurvivesLoadIn(Network::Mode::client));
+    EXPECT_TRUE(HoldSurvivesLoadIn(Network::Mode::server));
+}
+
+TEST_F(ZooAnimalMove, TheMapAServerSendsAJoiningClientKeepsAnAnimalHeldAndFrozen)
+{
+    auto* animal = spawnMarked();
+    tick(1);
+    ASSERT_EQ(pickUp(*animal).error, Status::ok);
+    const auto id = animal->id;
+    const auto where = animal->getLocation();
+    MemoryStream map;
+    ParkFileExporter().Export(getGameState(), map, kParkFileNetCompressionLevel);
+    map.SetPosition(0);
+
+    {
+        ScopedMode asClient(Network::Mode::client);
+        ASSERT_TRUE(context->LoadParkFromStream(&map, ""));
+    }
+
+    auto* joined = gameState().entities.getEntity<Animal>(id);
+    ASSERT_NE(joined, nullptr);
+    EXPECT_TRUE(joined->isHeld()) << "the server's animal is still held, and the flag is checksummed";
+    tick(200);
+    EXPECT_EQ(joined->getLocation(), where) << "the client does not update what the server does not";
+}
+
+TEST_F(ZooAnimalMove, ASinglePlayerLoadPutsAHeldAnimalBack)
+{
+    auto* animal = spawnMarked();
+    tick(1);
+    ASSERT_EQ(pickUp(*animal).error, Status::ok);
+    const auto id = animal->id;
+    MemoryStream saved;
+    ParkFileExporter().Export(getGameState(), saved, kParkFileNetCompressionLevel);
+    saved.SetPosition(0);
+
+    {
+        ScopedMode alone(Network::Mode::none);
+        ASSERT_TRUE(context->LoadParkFromStream(&saved, ""));
+    }
+
+    auto* loaded = gameState().entities.getEntity<Animal>(id);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_FALSE(loaded->isHeld());
+}
+
+class ZooAnimalMoveHolds : public ZooAnimalMove
+{
+protected:
+    GameActions::Result runAs(int32_t player, AnimalMoveStep step, const Animal& animal, const TileCoordsXY& tile = {})
+    {
+        AnimalMoveAction action(step, animal.id, tile.toCoordsXY());
+        action.SetPlayer(Network::PlayerId_t{ player });
+        return run(action);
+    }
+
+    void release(int32_t player)
+    {
+        gInUpdateCode = true;
+        ReleaseHoldsOf(gameState(), player);
+        gInUpdateCode = false;
+    }
+
+    std::vector<AnimalHold> holds()
+    {
+        return GetZooState(gameState()).animalHolds;
+    }
+};
+
+TEST_F(ZooAnimalMoveHolds, ADisconnectedPlayersAnimalsGoBackAndOthersKeepTheirs)
+{
+    auto* mine = spawnMarked();
+    auto* theirs = spawnAnimal({ 6, 6 }, penA);
+    tick(1);
+    const auto where = mine->getLocation();
+    ASSERT_EQ(runAs(3, AnimalMoveStep::pickUp, *mine).error, Status::ok);
+    ASSERT_EQ(runAs(4, AnimalMoveStep::pickUp, *theirs).error, Status::ok);
+
+    release(3);
+
+    EXPECT_FALSE(mine->isHeld()) << "put back, not stranded";
+    EXPECT_EQ(mine->getLocation(), where);
+    EXPECT_TRUE(theirs->isHeld()) << "another player's hold is theirs";
+    EXPECT_EQ(holds(), std::vector<AnimalHold>({ { 4, theirs->id } }));
+    EXPECT_EQ(pickUp(*mine).error, Status::ok) << "and it can be picked up again";
+
+    release(3);
+    release(3);
+    EXPECT_TRUE(theirs->isHeld()) << "releasing a player with nothing held changes nothing";
+}
+
+TEST_F(ZooAnimalMoveHolds, ADropOrACancelEndsTheHold)
+{
+    auto* animal = spawnMarked();
+    spawnAnimal({ 13, 5 }, penB);
+    ASSERT_EQ(runAs(3, AnimalMoveStep::pickUp, *animal).error, Status::ok);
+    EXPECT_EQ(holds().size(), 1u);
+    ASSERT_EQ(runAs(3, AnimalMoveStep::place, *animal, { 14, 6 }).error, Status::ok);
+    EXPECT_TRUE(holds().empty());
+
+    ASSERT_EQ(runAs(3, AnimalMoveStep::pickUp, *animal).error, Status::ok);
+    ASSERT_EQ(runAs(3, AnimalMoveStep::cancel, *animal).error, Status::ok);
+    EXPECT_TRUE(holds().empty());
+
+    release(3);
+    EXPECT_FALSE(animal->isHeld());
+}
+
+TEST_F(ZooAnimalMoveHolds, AnAnimalSoldWhileHeldLeavesNothingToRelease)
+{
+    auto* animal = spawnMarked();
+    ASSERT_EQ(runAs(3, AnimalMoveStep::pickUp, *animal).error, Status::ok);
+    animal->remove(gameState());
+
+    release(3);
+
+    EXPECT_TRUE(holds().empty());
 }

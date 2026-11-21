@@ -106,13 +106,16 @@ namespace OpenRCT2::Zoo
             return result;
 
         auto* animal = gameState.entities.tryGetEntity<Animal>(_animalId);
+        auto& holds = GetZooState(gameState).animalHolds;
         switch (_step)
         {
             case AnimalMoveStep::pickUp:
                 animal->pickUp();
+                holds.push_back({ GetPlayer(), _animalId });
                 break;
             case AnimalMoveStep::cancel:
                 animal->putBack();
+                std::erase_if(holds, [&](const AnimalHold& hold) { return hold.animal == _animalId; });
                 break;
             case AnimalMoveStep::place:
             {
@@ -122,6 +125,7 @@ namespace OpenRCT2::Zoo
                     return Error(Status::disallowed, STR_ZOO_AREA_NOT_ENCLOSED);
                 animal->dropAt(result.position, *home);
                 animal->addStress(kAnimalMoveStress);
+                std::erase_if(holds, [&](const AnimalHold& hold) { return hold.animal == _animalId; });
                 break;
             }
         }

@@ -38,6 +38,7 @@
 #include "../util/Util.h"
 #include "../world/Location.hpp"
 #include "../world/MapAnimation.h"
+#include "../zoo/actions/AnimalHolds.h"
 #include "Network.h"
 
 #include <cassert>
@@ -2163,6 +2164,8 @@ namespace OpenRCT2::Network
                                                         GetCurrentPlayerId() };
             auto res = GameActions::Execute(&pickupAction, getGameState());
         }
+        // Zoo fork (D-3486): the animals this player had picked up go back, as a peep's pickup is cancelled above.
+        Zoo::ReleaseHoldsOf(getGameState(), connection_player->id);
         ServerSendEventPlayerDisconnected(
             const_cast<char*>(connection_player->name.c_str()), connection->getLastDisconnectReason());
 

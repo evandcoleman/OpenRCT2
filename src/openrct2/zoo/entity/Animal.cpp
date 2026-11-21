@@ -380,7 +380,7 @@ namespace OpenRCT2::Zoo
         return StageFor(*species->getSpecies().lifecycle, ageDays, lifespanDays);
     }
 
-    void Animal::sanitiseLoaded()
+    void Animal::sanitiseLoaded(bool keepHeld)
     {
         // Not in the entities chunk: the zoo chunk (schema 3+, 4+) restores them afterwards; older parks start content.
         health = kMaxNeed;
@@ -409,8 +409,10 @@ namespace OpenRCT2::Zoo
         clearFlight();
         // Restored by the zoo chunk (schema 11); older parks start with no encounters (D-3314).
         clearEncounters();
-        // A pickup is the player's hand on the cursor, which a file can't carry: the animal is put back (D-3481).
-        flags &= static_cast<uint8_t>(~kFlagHeld);
+        // A pickup is the player's hand on the cursor, which a file can't carry: the animal is put back (D-3481). The map
+        // a server sends a joining client is the exception (D-3486).
+        if (!keepHeld)
+            flags &= static_cast<uint8_t>(~kFlagHeld);
     }
 
     void Animal::clearFlight()
