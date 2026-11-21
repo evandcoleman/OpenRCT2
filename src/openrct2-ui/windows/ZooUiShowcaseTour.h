@@ -184,4 +184,6 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM24Tour(std::filesystem::path outDir);
     // Habitat info (D-3490): the pen window's Habitat tab and the species card. ZOO_UI_SHOWCASE_TOUR=habitat.
     std::unique_ptr<ITour> CreateHabitatTour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=alist (D-3500): the Animals tab of the rides and stalls list, sorted by several stats.
+    std::unique_ptr<ITour> CreateAnimalListTour(std::filesystem::path outDir);
 } // namespace OpenRCT2::Ui::Windows::Showcase

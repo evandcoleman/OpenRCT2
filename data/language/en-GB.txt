@@ -4178,3 +4178,25 @@ STR_7773    :{STRINGID}: {STRINGID}
 STR_7774    :-
 STR_7775    :+
 STR_7776    :To have at least {COMMA32} animals born in your zoo, with at least {COMMA32} animals living in enclosures and one species in an aquarium tank, at the end of {MONTHYEAR_SENTENCE}
+
+# Animal list tab of the rides and stalls list (D-3500)
+STR_8100    :List animals
+STR_8101    :Animals
+STR_8102    :Animal
+STR_8103    :Enclosure
+STR_8104    :{COMMA16} animals
+STR_8105    :Welfare
+STR_8106    :Health
+STR_8107    :Hunger
+STR_8108    :Age
+STR_8109    :Sex
+STR_8110    :Status
+STR_8111    :{COMMA16}%
+STR_8112    :{COMMA16} days
+STR_8113    :-
+STR_8114    :Enclosure {COMMA16}
+STR_8115    :Pregnant
+STR_8116    :Juvenile
+STR_8117    :Adult
+STR_8118    :Female
+STR_8119    :Male

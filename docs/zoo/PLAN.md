@@ -712,6 +712,13 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 
 ---
 
+### Animal list (2026-11-20)
+
+The rides and stalls list gets an Animals tab in zoo parks (D-3500..D-3502): one row per animal with its name, its
+enclosure and one chosen stat (welfare, health, hunger, age, sex or status), sorted worst first. A row opens the
+animal's window. The row model and sorting are core and tested (`ZooAnimalList.*`); UI only, no save or replay change.
+Spec: `docs/zoo/specs/2026-11-20-animal-list.md`.
+
 ## 7. M1 implementation steps (hand to implementers in order)
 
 Common commands (CMake build dir `build/`):
