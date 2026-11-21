@@ -4323,7 +4323,7 @@ host encounter > tanks > clean.
   `bestGentleRides` (which needs 10 open gentle rides, out of reach in a zoo); `Sim::IsRideAward` is unchanged and
   upstream's award, the coaster, water, custom, colour, disappointing and value awards stay hidden after upstream's draw.
   The zoo's award: at least 2 distinct ride types among the open, uncrashed rides of the gentle or transport category
-  (carousel, observation tower, boat hire, miniature railway, monorail), each rated at least 1.00 excitement (lowered from 3.00 in D-3549). Counted only
+  (carousel, observation tower, miniature railway, monorail) and boat hire by type (its entry is in the water category; D-3549), each rated at least 1.00 excitement (lowered from 3.00 in D-3549). Counted only
   in a zoo park (`IsZooPark()`): `ZooUpstreamParity.AwardsUnchanged` failed first because EverythingPark, an upstream park
   with many open rides, earned it. Script name `bestGentleZooRides`, since `bestGentleRides` is upstream's and
   `StringToAwardType` finds upstream's table first. Strings 7960-7969 (names then news) in `StringIds.h` and en-GB, the
@@ -4364,6 +4364,9 @@ host encounter > tanks > clean.
   - **Gentle rides 26:** excitement 1.00, not 3.00. Measured ratings: carousel 1.05-1.25, monorail loop 1.25-1.30, observation
     tower never rated without guests; 3.00 is unreachable by a gentle ride. Earned in harebell-heights and fernley (seeds 1, 2) from
     month 1 once a carousel and a monorail loop are built (no starter's player builds rides, so the test builds them, funded).
+    Boat hire counts too (integration round): its ride entry is in the water category, which D-3542's category rule excluded
+    although its text listed boat hire. `IsGentleZooRide` adds `RIDE_TYPE_BOAT_HIRE` by type and not the whole water
+    category; `ZooGentleRides.BoatHireCountsAsAGentleRide` (a carousel plus boat hire on a pool earns award 26) failed first.
   - **Breeding 22:** 4 births, 2 species, unchanged. Earned in harebell-heights seeds 1-3 by month 2, also duckweed-common,
     slatefall-quarry and fernley (month 2-4); marshlight breeds 1-2 and does not earn it.
   - **Aquarium 23:** 2 stocked tanks, 2 tank kinds, 2 species (was 3/2/3), condition 127. The shark tunnel is £12,000 and an

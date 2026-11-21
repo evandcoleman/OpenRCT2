@@ -49,6 +49,7 @@ namespace
 {
     constexpr std::string_view kCarousel = "rct2.ride.mgr1";
     constexpr std::string_view kObservationTower = "rct2.ride.obs1";
+    constexpr std::string_view kBoatHire = "rct2.ride.rboat";
 
     // A zoo that earns nothing: one housed animal at middling welfare, no guests, no rating.
     ZooAwardFacts plain()
@@ -353,7 +354,7 @@ namespace
 class ZooGentleRides : public ZooAwards
 {
 protected:
-    ScriptedParkResult buildRides(bool tower, bool zooPark = true)
+    ScriptedParkResult buildRides(bool tower, bool zooPark = true, bool boats = false)
     {
         seed();
         ScriptedParkBuilder builder(gameState(), *context);
@@ -373,6 +374,17 @@ protected:
                 .track(TrackElemType::towerBase, { 4, 4 }, 0, GroundZ({ 4, 4 }))
                 .rideEntrance({ 4, 2 })
                 .rideExit({ 4, 6 })
+                .openRide();
+        }
+        if (boats)
+        {
+            // Boat hire floats on a pool, as in a park, and is a water-category ride.
+            const auto waterLevel = GroundZ({ 15, 15 }); // the pool's surface is the old ground
+            builder.pool({ 15, 15 }, 1)
+                .ride(kBoatHire)
+                .track(TrackElemType::endStation, { 15, 15 }, 0, waterLevel)
+                .rideEntrance({ 15, 14 })
+                .rideExit({ 15, 16 })
                 .openRide();
         }
         auto built = builder.openPark().finish();
@@ -411,6 +423,19 @@ TEST_F(ZooGentleRides, GrantedForTwoRideTypesWithheldForOne)
         runTwoYears();
         EXPECT_EQ(hasAward(ZooAwardId::kBestGentleRides), tower) << (tower ? "carousel and tower" : "carousel alone");
     }
+}
+
+// Boat hire is a water-category ride, so the category rule alone leaves it out; the zoo counts it by type (D-3549).
+TEST_F(ZooGentleRides, BoatHireCountsAsAGentleRide)
+{
+    const auto built = buildRides(false, true, true);
+    ASSERT_TRUE(built.success) << built.error;
+    ASSERT_EQ(built.rides.size(), 2u);
+    ASSERT_EQ(GetRide(built.rides[1])->type, RIDE_TYPE_BOAT_HIRE);
+    ASSERT_EQ(GetRide(built.rides[1])->status, RideStatus::open);
+    EXPECT_EQ(facts().gentleRideTypes, 2u) << "a carousel and boat hire are two gentle ride types";
+    runTwoYears();
+    EXPECT_TRUE(hasAward(ZooAwardId::kBestGentleRides)) << "a carousel and boat hire earn the award";
 }
 
 TEST_F(ZooGentleRides, NotCountedInAParkWithoutSpecies)

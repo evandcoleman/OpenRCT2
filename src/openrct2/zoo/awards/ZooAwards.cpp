@@ -91,8 +91,15 @@ namespace OpenRCT2::Zoo
             return count;
         }
 
-        // Distinct ride types among the open gentle or transport rides that are exciting enough (D-3542). The zoo ride set
-        // (D-2801) is the carousel, observation tower, boat hire and the railways, which is what the category selects.
+        // Distinct ride types among the open gentle or transport rides that are exciting enough (D-3542), and boat hire
+        // by type (D-3549): its ride entry is in the water category, which is not counted whole. The zoo ride set (D-2801)
+        // is the carousel, observation tower, boat hire and the railways.
+        bool IsGentleZooRide(const RideObjectEntry& entry, ride_type_t type)
+        {
+            return type == RIDE_TYPE_BOAT_HIRE || RideEntryHasCategory(entry, RideCategory::gentle)
+                || RideEntryHasCategory(entry, RideCategory::transport);
+        }
+
         uint32_t CountGentleRideTypes(const GameState_t& gameState)
         {
             // Not in an upstream park: its rides have no zoo to be gentle in, and its awards stay upstream's (D-1708).
@@ -105,7 +112,7 @@ namespace OpenRCT2::Zoo
                 if (entry == nullptr || ride.status != RideStatus::open || ride.flags.has(RideFlag::crashed)
                     || ride.ratings.isNull() || ride.ratings.excitement < kGentleRideExcitement)
                     continue;
-                if (RideEntryHasCategory(*entry, RideCategory::gentle) || RideEntryHasCategory(*entry, RideCategory::transport))
+                if (IsGentleZooRide(*entry, ride.type))
                     types.insert(ride.type);
             }
             return static_cast<uint32_t>(types.size());
