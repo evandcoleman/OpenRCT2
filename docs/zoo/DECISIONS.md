@@ -4319,3 +4319,16 @@ host encounter > tanks > clean.
   rather than once per award. `AwardRegistry::candidateForMonth(months, gs, park, active)` replaces the one-argument
   form; `AwardUpdateModuleCandidate` keeps its slot check first and runs after upstream's draw. Test names: the plan
   says `AwardSeam.*`, the suites are `ZooSeamAwards*` (`AwardSeamTests.cpp`), which `Zoo*` matches.
+- **D-3542 (2026-11-21): Best gentle rides is a module award, id 26.** Replaces the plan's un-hiding of upstream's
+  `bestGentleRides` (which needs 10 open gentle rides, out of reach in a zoo); `Sim::IsRideAward` is unchanged and
+  upstream's award, the coaster, water, custom, colour, disappointing and value awards stay hidden after upstream's draw.
+  The zoo's award: at least 2 distinct ride types among the open, uncrashed rides of the gentle or transport category
+  (carousel, observation tower, boat hire, miniature railway, monorail), each rated at least 3.00 excitement. Counted only
+  in a zoo park (`IsZooPark()`): `ZooUpstreamParity.AwardsUnchanged` failed first because EverythingPark, an upstream park
+  with many open rides, earned it. Script name `bestGentleZooRides`, since `bestGentleRides` is upstream's and
+  `StringToAwardType` finds upstream's table first. Strings 7960-7969 (names then news) in `StringIds.h` and en-GB, the
+  gap above the zoo's 7943. Threshold tuned in step 5. Tests: `ZooAwardRules.BestGentleRidesNeedsTwoRideTypes`,
+  `ZooGentleRides.GrantedForTwoRideTypesWithheldForOne` (a carousel and an observation tower for 24 months with the
+  award cleared between months; granted with both, withheld with the carousel alone; no `IsRideAward` award in
+  either), `...WithheldWhenARideIsDullOrClosed`, `...NotCountedInAParkWithoutSpecies`. The scripted builder now finds the
+  entrance station of a tower ride (`hasSinglePieceStation`) as it did of flat rides.

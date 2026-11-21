@@ -2009,6 +2009,17 @@ enum : StringId
     STR_ZOO_ANIMAL_NOT_HELD = 7792,
     STR_ZOO_MOVE_BLOCKED_ENCOUNTER = 7793,
     STR_ZOO_MOVE_BLOCKED_CARE = 7794,
+    // The zoo awards update (D-3548): 7960-7964 the award names, 7965-7969 the news texts. 7943 and below are the zoo's.
+    STR_ZOO_AWARD_BEST_GENTLE_RIDES = 7960,
+    STR_ZOO_AWARD_BEST_BREEDING_PROGRAMME = 7961,
+    STR_ZOO_AWARD_BEST_AQUARIUM = 7962,
+    STR_ZOO_AWARD_BEST_ANIMAL_ENCOUNTERS = 7963,
+    STR_ZOO_AWARD_BEST_WALK_THROUGH_EXHIBITS = 7964,
+    STR_ZOO_NEWS_AWARD_BEST_GENTLE_RIDES = 7965,
+    STR_ZOO_NEWS_AWARD_BEST_BREEDING_PROGRAMME = 7966,
+    STR_ZOO_NEWS_AWARD_BEST_AQUARIUM = 7967,
+    STR_ZOO_NEWS_AWARD_BEST_ANIMAL_ENCOUNTERS = 7968,
+    STR_ZOO_NEWS_AWARD_BEST_WALK_THROUGH_EXHIBITS = 7969,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

@@ -14,7 +14,10 @@
 #include "../../entity/EntityList.h"
 #include "../../entity/Guest.h"
 #include "../../localisation/StringIds.h"
+#include "../../ride/Ride.h"
+#include "../../ride/RideManager.hpp"
 #include "../../world/ParkData.h"
+#include "../ZooPark.h"
 #include "../ZooState.h"
 #include "../entity/Animal.h"
 
@@ -32,7 +35,7 @@ namespace OpenRCT2::Zoo
 
         // Registration order is the monthly rotation (D-1708): worst care comes round first, at a scenario's
         // first month boundary, so a neglected zoo hears about it at once.
-        constexpr std::array<Sim::ModuleAwardDescriptor, 5> kDescriptors{ {
+        constexpr std::array<Sim::ModuleAwardDescriptor, 6> kDescriptors{ {
             { ZooAwardId::kBestZoo, true, STR_ZOO_AWARD_BEST_ZOO, STR_ZOO_NEWS_AWARD_BEST_ZOO, kIcon, "bestZoo" },
             { ZooAwardId::kWorstAnimalCare, false, STR_ZOO_AWARD_WORST_ANIMAL_CARE, STR_ZOO_NEWS_AWARD_WORST_ANIMAL_CARE,
               kIcon, "worstAnimalCare" },
@@ -42,6 +45,9 @@ namespace OpenRCT2::Zoo
               STR_ZOO_NEWS_AWARD_BEST_ANIMAL_VARIETY, kIcon, "bestAnimalVariety" },
             { ZooAwardId::kMostLovedAnimals, true, STR_ZOO_AWARD_MOST_LOVED_ANIMALS, STR_ZOO_NEWS_AWARD_MOST_LOVED_ANIMALS,
               kIcon, "mostLovedAnimals" },
+            // The script name differs from upstream's "bestGentleRides", which names upstream's own (hidden) award.
+            { ZooAwardId::kBestGentleRides, true, STR_ZOO_AWARD_BEST_GENTLE_RIDES, STR_ZOO_NEWS_AWARD_BEST_GENTLE_RIDES, kIcon,
+              "bestGentleZooRides" },
         } };
 
         struct SpeciesWelfare
@@ -65,6 +71,26 @@ namespace OpenRCT2::Zoo
                     count++;
             }
             return count;
+        }
+
+        // Distinct ride types among the open gentle or transport rides that are exciting enough (D-3542). The zoo ride set
+        // (D-2801) is the carousel, observation tower, boat hire and the railways, which is what the category selects.
+        uint32_t CountGentleRideTypes(const GameState_t& gameState)
+        {
+            // Not in an upstream park: its rides have no zoo to be gentle in, and its awards stay upstream's (D-1708).
+            if (!IsZooPark())
+                return 0;
+            std::set<ride_type_t> types;
+            for (const auto& ride : RideManager(gameState))
+            {
+                const auto* entry = ride.getRideEntry();
+                if (entry == nullptr || ride.status != RideStatus::open || ride.flags.has(RideFlag::crashed)
+                    || ride.ratings.isNull() || ride.ratings.excitement < kGentleRideExcitement)
+                    continue;
+                if (RideEntryHasCategory(*entry, RideCategory::gentle) || RideEntryHasCategory(*entry, RideCategory::transport))
+                    types.insert(ride.type);
+            }
+            return static_cast<uint32_t>(types.size());
         }
 
         // Mean >= threshold, in integers.
@@ -103,6 +129,7 @@ namespace OpenRCT2::Zoo
         facts.guests = park.numGuestsInPark;
         facts.guestsWithFavouriteSpecies = CountGuestsWithFavourite(gameState);
         facts.parkRating = park.rating;
+        facts.gentleRideTypes = CountGentleRideTypes(gameState);
         return facts;
     }
 
@@ -124,6 +151,8 @@ namespace OpenRCT2::Zoo
             case ZooAwardId::kMostLovedAnimals:
                 return facts.guests >= kLovedGuests
                     && facts.guestsWithFavouriteSpecies * kLovedShareDivisor >= facts.guests;
+            case ZooAwardId::kBestGentleRides:
+                return facts.gentleRideTypes >= kGentleRideTypes;
             default:
                 return false;
         }

@@ -85,10 +85,13 @@ namespace OpenRCT2::Zoo
             if (!MapIsLocationValid(tile.toCoordsXY()))
                 return nullptr;
             const auto* owner = GetRide(ride);
-            const bool flatRide = owner != nullptr && owner->getRideTypeDescriptor().flags.has(RtdFlag::isFlatRide);
+            // Flat rides and tower rides (the observation tower) have no station piece: their base is the station.
+            const bool singlePiece = owner != nullptr
+                && (owner->getRideTypeDescriptor().flags.has(RtdFlag::isFlatRide)
+                    || owner->getRideTypeDescriptor().flags.has(RtdFlag::hasSinglePieceStation));
             for (const auto* el : TileElementsView<TrackElement>(tile))
             {
-                if (el->getRideIndex() == ride && (el->isStation() || flatRide))
+                if (el->getRideIndex() == ride && (el->isStation() || singlePiece))
                     return el;
             }
             return nullptr;

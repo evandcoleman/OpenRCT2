@@ -4006,6 +4006,16 @@ STR_7940    :{WINDOW_COLOUR_2}Lives in: {BLACK}{STRING}
 STR_7941    :{WINDOW_COLOUR_2}Mixes with: {BLACK}no other species
 STR_7942    :{WINDOW_COLOUR_2}Mixes with: {BLACK}{STRING} +{COMMA16} more
 STR_7943    :{WINDOW_COLOUR_2}Pen-mates: {BLACK}cannot live with {STRING} +{COMMA16} more
+STR_7960    :{WINDOW_COLOUR_2}Best gentle rides award
+STR_7961    :{WINDOW_COLOUR_2}Best breeding programme award
+STR_7962    :{WINDOW_COLOUR_2}Best aquarium award
+STR_7963    :{WINDOW_COLOUR_2}Best animal encounters award
+STR_7964    :{WINDOW_COLOUR_2}Best walk-through exhibits award
+STR_7965    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best gentle rides in the country’!
+STR_7966    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best breeding programme in the country’!
+STR_7967    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best aquarium in the country’!
+STR_7968    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best animal encounters in the country’!
+STR_7969    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best walk-through exhibits in the country’!
 STR_7605    :I’m hungry
 STR_7606    :I’m thirsty
 STR_7607    :I feel unwell

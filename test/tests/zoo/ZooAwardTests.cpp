@@ -20,8 +20,12 @@
 #include <openrct2/management/Award.h>
 #include <openrct2/management/NewsItem.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/ride/Ride.h>
+#include <openrct2/sim/RideGate.h>
 #include <openrct2/sim/SimModule.h>
+#include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/awards/ZooAwards.h>
 #include <openrct2/zoo/entity/Animal.h>
@@ -41,6 +45,8 @@ namespace
 {
     constexpr std::string_view kCapybara = "zoo.animal.capybara";
     constexpr std::string_view kMeerkat = "zoo.animal.meerkat";
+    constexpr std::string_view kCarousel = "rct2.ride.mgr1";
+    constexpr std::string_view kObservationTower = "rct2.ride.obs1";
 
     // A zoo that earns nothing: one housed animal at middling welfare, no guests, no rating.
     ZooAwardFacts plain()
@@ -151,6 +157,15 @@ TEST(ZooAwardRules, WorstCareAndTheCareAwardsExcludeEachOther)
         EXPECT_TRUE(IsZooAwardExcluded(ZooAwardId::kWorstAnimalCare, active));
     }
     EXPECT_FALSE(IsZooAwardExcluded(ZooAwardId::kWorstAnimalCare, AwardTypes{}));
+}
+
+TEST(ZooAwardRules, BestGentleRidesNeedsTwoRideTypes)
+{
+    auto facts = plain();
+    facts.gentleRideTypes = kGentleRideTypes;
+    EXPECT_TRUE(earned(ZooAwardId::kBestGentleRides, facts));
+    facts.gentleRideTypes--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestGentleRides, facts)) << "one ride type is not a selection";
 }
 
 TEST(ZooAwardRules, EarnedSetDropsTheBestCareAwardsWhileWorstCareIsEarned)
@@ -312,12 +327,109 @@ TEST_F(ZooAwards, EscapeEarnsWorstAnimalCareUnlessACareAwardIsActive)
     EXPECT_FALSE(hasAward(ZooAwardId::kWorstAnimalCare)) << "best care this year excludes worst care";
 }
 
-TEST_F(ZooAwards, ZooRegistersItsFiveAwards)
+namespace
+{
+    constexpr uint8_t kLandHeight = 14;
+
+    int32_t GroundZ(const TileCoordsXY& tile)
+    {
+        return MapGetSurfaceElementAt(tile)->getBaseZ();
+    }
+} // namespace
+
+// A zoo with RCT2's carousel and, when asked, an observation tower: two gentle ride types (D-3542). Ratings are set
+// directly: the award reads them and their calculation is upstream's.
+class ZooGentleRides : public ZooAwards
+{
+protected:
+    ScriptedParkResult buildRides(bool tower, bool zooPark = true)
+    {
+        seed();
+        ScriptedParkBuilder builder(gameState(), *context);
+        builder.map(20, 20).flatLand(kLandHeight).ownAll();
+        if (zooPark)
+            builder.loadObject(ScriptedParkBuilder::kDefaultSpecies).ridesEnabled(false);
+        else
+            builder.unloadSpecies(ScriptedParkBuilder::kEverySpeciesObject);
+        builder.ride(kCarousel)
+            .track(TrackElemType::flatTrack3x3, { 10, 10 }, 0, GroundZ({ 10, 10 }))
+            .rideEntrance({ 10, 8 })
+            .rideExit({ 10, 12 })
+            .openRide();
+        if (tower)
+        {
+            builder.ride(kObservationTower)
+                .track(TrackElemType::towerBase, { 4, 4 }, 0, GroundZ({ 4, 4 }))
+                .rideEntrance({ 4, 2 })
+                .rideExit({ 4, 6 })
+                .openRide();
+        }
+        auto built = builder.openPark().finish();
+        if (built.success)
+        {
+            for (const auto id : built.rides)
+                GetRide(id)->ratings = { kGentleRideExcitement, 100, 50 };
+        }
+        AwardReset();
+        return built;
+    }
+
+    // Offers the month's award for two years, keeping only the gentle-ride award between months.
+    void runTwoYears()
+    {
+        auto& awards = gameState().park.currentAwards;
+        for (uint32_t month = 0; month < 24; month++)
+        {
+            updateAt(month);
+            for (const auto& award : awards)
+                EXPECT_FALSE(Sim::IsRideAward(award.type)) << "upstream's ride awards stay hidden, month " << month;
+            std::erase_if(awards, [](const Award& a) { return a.type != ZooAwardId::kBestGentleRides; });
+        }
+    }
+};
+
+TEST_F(ZooGentleRides, GrantedForTwoRideTypesWithheldForOne)
+{
+    for (const bool tower : { false, true })
+    {
+        const auto built = buildRides(tower);
+        ASSERT_TRUE(built.success) << built.error;
+        ASSERT_EQ(built.rides.size(), tower ? 2u : 1u);
+        for (const auto id : built.rides)
+            ASSERT_EQ(GetRide(id)->status, RideStatus::open);
+        runTwoYears();
+        EXPECT_EQ(hasAward(ZooAwardId::kBestGentleRides), tower) << (tower ? "carousel and tower" : "carousel alone");
+    }
+}
+
+TEST_F(ZooGentleRides, NotCountedInAParkWithoutSpecies)
+{
+    const auto built = buildRides(true, false);
+    ASSERT_TRUE(built.success) << built.error;
+    ASSERT_EQ(built.rides.size(), 2u);
+    EXPECT_EQ(facts().gentleRideTypes, 0u) << "an upstream park keeps upstream's awards";
+}
+
+TEST_F(ZooGentleRides, WithheldWhenARideIsDullOrClosed)
+{
+    const auto built = buildRides(true);
+    ASSERT_TRUE(built.success) << built.error;
+    ASSERT_EQ(built.rides.size(), 2u);
+    EXPECT_EQ(facts().gentleRideTypes, 2u);
+
+    GetRide(built.rides[1])->ratings.excitement = kGentleRideExcitement - 1;
+    EXPECT_EQ(facts().gentleRideTypes, 1u) << "a dull ride does not count";
+    GetRide(built.rides[1])->ratings.excitement = kGentleRideExcitement;
+    GetRide(built.rides[1])->status = RideStatus::closed;
+    EXPECT_EQ(facts().gentleRideTypes, 1u) << "a closed ride does not count";
+}
+
+TEST_F(ZooAwards, ZooRegistersItsAwards)
 {
     const auto& awards = context->GetSimModules().awards();
-    EXPECT_EQ(awards.size(), 5u);
+    EXPECT_EQ(awards.size(), 6u);
     for (auto id : { ZooAwardId::kBestZoo, ZooAwardId::kBestAnimalCare, ZooAwardId::kWorstAnimalCare,
-                     ZooAwardId::kBestAnimalVariety, ZooAwardId::kMostLovedAnimals })
+                     ZooAwardId::kBestAnimalVariety, ZooAwardId::kMostLovedAnimals, ZooAwardId::kBestGentleRides })
     {
         const auto* descriptor = awards.find(id);
         ASSERT_NE(descriptor, nullptr);
