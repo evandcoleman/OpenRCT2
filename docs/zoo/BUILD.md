@@ -509,6 +509,15 @@ animal sold, the list rebuilt). The list window is 340x240 at (32, 32); crop to 
 `magick alist-X.png -crop 340x240+32+32 +repage`. Exit 2 if the tab is missing. Copy the crops as
 `docs/zoo/screenshots/rct2-alist-*.png` (gitignored).
 
+### Awards page tour (D-3565)
+
+`ZOO_UI_SHOWCASE_TOUR=awards` runs on any zoo park (Duckweed Common will do). It gives the park three sets of zoo awards
+(ids 17-20, 21-24, 25-26), opens the park window on its awards page and saves `awards-1`..`awards-3`. The window is
+230x182 at (1050, 30) in a 1280x720 frame: crop with `sips -c 182 230 --cropOffset 30 1050 awards-1.png`. Exit 2 if the
+page does not open or an award draws the trophy instead of its own icon. Copy the crops as
+`docs/zoo/screenshots/rct2-awards-page-*.png` (gitignored). Zoo award notes: ids, thresholds and rotation are
+D-3540..D-3549 and the icons D-3560..D-3565 in DECISIONS.md.
+
 ### Sprite audit (M13, D-2303, D-2314, D-2320)
 
 `ZOO_SPRITE_AUDIT=<file.json>` makes the game write every g1 or object-data sprite a walk asked for and found blank,

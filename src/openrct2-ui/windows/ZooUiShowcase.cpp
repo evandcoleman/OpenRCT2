@@ -348,6 +348,8 @@ namespace OpenRCT2::Ui::Windows
                 return Showcase::CreateM24Tour(outDir);
             if (tour != nullptr && std::string_view(tour) == "habitat")
                 return Showcase::CreateHabitatTour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "awards")
+                return Showcase::CreateAwardsTour(outDir);
             if (tour != nullptr && std::string_view(tour) == "alist")
                 return Showcase::CreateAnimalListTour(outDir);
             if (tour != nullptr && std::string_view(tour) == "animalmove")

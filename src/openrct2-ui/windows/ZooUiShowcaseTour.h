@@ -186,6 +186,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateHabitatTour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=alist (D-3500): the Animals tab of the rides and stalls list, sorted by several stats.
     std::unique_ptr<ITour> CreateAnimalListTour(std::filesystem::path outDir);
+    std::unique_ptr<ITour> CreateAwardsTour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=animalmove (D-3480): the animal window's pick-up button, a refused and a valid drop, a cancel,
     // the button disabled by an encounter, and a per-tick trace of the animal through both runs.
     std::unique_ptr<ITour> CreateMoveTour(std::filesystem::path outDir);

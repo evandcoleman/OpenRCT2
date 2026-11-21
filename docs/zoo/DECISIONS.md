@@ -4450,3 +4450,19 @@ host encounter > tanks > clean.
   - best animal encounters: a tilted ticket with a paw print and a perforated stub;
   - best walk-through exhibits: a leafy arch over a path, with a bird flying through;
   - best gentle rides: a carousel with a striped canopy over a horse.
+
+- **D-3565 (2026-11-21): Icon wiring (plan step 7).** `IAwardProvider::icon(descriptor)` (default: the descriptor's icon)
+  lets a provider resolve a live image index, since an object's base image moves from load to load; `AwardRegistry::icon`
+  asks the registering provider and `AwardGetSprite` falls back to `SPR_AWARD` for an unregistered id. The zoo provider
+  reads the loaded `zoo.scenery_group.care`'s base image and image count and answers through the pure
+  `ZooAwardIcon(id, careGroupRange, fallback)`: image `id - 15` (2..11) when the group has all twelve images, else the
+  trophy (group not loaded, no images, or an older group one short). Headless test contexts load no images
+  (`gOpenRCT2NoGraphics`), so `ZooAwards.EachZooAwardHasItsOwnIcon` and the fallback test run on the pure rule and a
+  third test checks the seam. The game is checked by the new `awards` showcase tour (`ZooUiShowcaseAwards.cpp`: hands the
+  park three sets of awards, opens the park window's awards page, exits 2 if any award draws the trophy). The news window
+  and ticker keep `SPR_AWARD`: a news item carries no award type. RCT2-mode capture:
+  `docs/zoo/screenshots/rct2-awards-page-{1,2,3}.png` (local, gitignored): ten distinct icons on the awards page.
+- **D-3566 (2026-11-21): The open-mode `m22a` tour failure is the D-3471 consequence, not this update.** The tour walks the
+  committed Duckweed park, whose saved `openArtOnly` flag is off, so `allowsRideType` refuses `zoo.ride.carousel` even
+  with ZOO_NO_RCT2 set: "Rides are disabled in this park". It fails identically on the base `292ca42f42` binary (the
+  award-icons worktree's build, code identical to base).
