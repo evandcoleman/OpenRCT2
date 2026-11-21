@@ -84,7 +84,7 @@ namespace OpenRCT2::Zoo
 
     std::optional<RideId> FindAquariumToService(
         GameState_t& gameState, const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol,
-        const std::function<bool(const TileCoordsXYZ&)>& canReach)
+        const std::function<bool(const TileCoordsXYZ&)>& canReach, const std::function<bool(const TileCoordsXYZ&)>& isClaimed)
     {
         struct Candidate
         {
@@ -99,7 +99,8 @@ namespace OpenRCT2::Zoo
                 continue;
             const auto* ride = GetAquarium(record.ride);
             const auto door = ride == nullptr ? std::nullopt : AquariumServiceDoor(*ride);
-            if (!door.has_value() || !inPatrol({ door->pathTile.x, door->pathTile.y }))
+            if (!door.has_value() || !inPatrol({ door->pathTile.x, door->pathTile.y })
+                || (isClaimed && isClaimed(door->pathTile)))
                 continue;
             const auto distance = std::abs(door->pathTile.x - keeperTile.x) + std::abs(door->pathTile.y - keeperTile.y);
             candidates.push_back({ distance, record.ride, door->pathTile });

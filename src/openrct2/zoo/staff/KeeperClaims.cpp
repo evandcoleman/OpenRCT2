@@ -81,6 +81,7 @@ namespace OpenRCT2::Zoo
                     const auto& goal = other->pathfindGoal;
                     if (goal.isNull())
                         break;
+                    claims._goals.push_back({ goal.x, goal.y, goal.z });
                     for (const auto& pen : enclosures.all())
                     {
                         if (HasGateAt(pen, goal))
@@ -100,6 +101,11 @@ namespace OpenRCT2::Zoo
     uint32_t KeeperClaims::visitsTo(EnclosureId pen) const
     {
         return static_cast<uint32_t>(std::ranges::count(_visits, pen));
+    }
+
+    bool KeeperClaims::isHeadingTo(const TileCoordsXYZ& pathTile) const
+    {
+        return std::ranges::find(_goals, pathTile) != _goals.end();
     }
 
     bool KeeperClaims::isFeeding(EnclosureId pen) const

@@ -144,7 +144,9 @@ namespace OpenRCT2::Zoo
             if (const auto kiosk = FindKioskToHost(getGameState(), { here.x, here.y }, inPatrol, canReach))
                 return goToKiosk(keeper, here, *kiosk);
             // Then an aquarium's tanks (M24, D-3409), ahead of cleaning.
-            if (const auto aquarium = FindAquariumToService(getGameState(), { here.x, here.y }, inPatrol, canReach))
+            if (const auto aquarium = FindAquariumToService(
+                    getGameState(), { here.x, here.y }, inPatrol, canReach,
+                    [&claims](const TileCoordsXYZ& door) { return claims.isHeadingTo(door); }))
                 return goToAquarium(keeper, here, *aquarium);
             const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol, needsAnother);
             if (!gate.has_value())

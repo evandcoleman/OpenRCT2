@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../../world/Location.hpp"
 #include "../ZooIdentifiers.h"
 
 #include <cstdint>
@@ -44,10 +45,13 @@ namespace OpenRCT2::Zoo
 
         [[nodiscard]] uint32_t visitsTo(EnclosureId pen) const;
         [[nodiscard]] bool isFeeding(EnclosureId pen) const;
+        // Another keeper is walking to this path tile for a task of its own (an aquarium's door).
+        [[nodiscard]] bool isHeadingTo(const TileCoordsXYZ& pathTile) const;
 
     private:
         std::vector<EnclosureId> _visits;
         std::vector<EnclosureId> _feeds;
+        std::vector<TileCoordsXYZ> _goals;
     };
 
     // Visits of work a pen holds: a keeper cleans kMaxPilesPerVisit piles and refills kMaxTroughsPerVisit troughs per

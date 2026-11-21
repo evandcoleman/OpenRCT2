@@ -134,11 +134,13 @@ namespace OpenRCT2::Zoo
      * The aquarium a keeper standing on `keeperTile` should service (M24, D-3409): one with a tank that NeedsService, no
      * keeper already inside servicing it, an entrance whose path tile `inPatrol` accepts. Nearest by tile distance to
      * that path tile, the lowest ride id on a tie; the first of those `canReach` accepts. nullopt when none qualifies.
-     * Draws no ScenarioRand.
+     * `isClaimed` drops an aquarium whose door path tile another keeper is already walking to (D-3525). Draws no
+     * ScenarioRand.
      */
     std::optional<RideId> FindAquariumToService(
         GameState_t& gameState, const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol,
-        const std::function<bool(const TileCoordsXYZ&)>& canReach);
+        const std::function<bool(const TileCoordsXYZ&)>& canReach,
+        const std::function<bool(const TileCoordsXYZ&)>& isClaimed = {});
 
     /**
      * Whether the record's host is a living keeper in PeepState::hostingEncounter standing at its keeper spot, and its

@@ -4018,3 +4018,10 @@ host encounter > tanks > clean.
   surface vet to the core's wandering, as the keeper's did (D-3520). It now calls `PenVisit::EscapeIfWalledIn` with
   the treat kind, so the vet's own update runs the `escaping` step. Test:
   `ZooVet.WalksOutThroughTheGateWhenDroppedInsideAPen` (two pen corners; crossed the fence away from the gate before).
+- **D-3525 (2026-11-20): two keepers no longer walk to the same aquarium.** `FindAquariumToService` only skipped a
+  tank a keeper was already inside, so keepers that start together all walked to the door. `KeeperClaims::isHeadingTo`
+  reads another patrolling keeper's `pathfindGoal`, and the search skips an aquarium whose door path tile is claimed.
+  Same derived, unsaved claim as D-3521, so the same stale-goal acceptance. Test:
+  `ZooAquariumKeeper.TwoKeepersDoNotBothHeadForTheSameAquarium` (two keepers hired together; both headed for the door
+  before). A keeper arriving as the first leaves its door is not counted, so a second aquarium needing service still
+  gets its own keeper.
