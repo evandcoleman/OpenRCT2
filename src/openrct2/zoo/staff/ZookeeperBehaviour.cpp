@@ -22,6 +22,7 @@
 #include "../enclosure/EnclosureRegistry.h"
 #include "../entity/Animal.h"
 #include "../welfare/DungLevel.h"
+#include "KeeperClaims.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -69,14 +70,14 @@ namespace OpenRCT2::Zoo
 
     std::optional<EnclosureId> FindEnclosureToFeed(
         const EnclosureRegistry& enclosures, std::span<const EnclosureHeadcount> headcounts,
-        const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol)
+        const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen)
     {
         std::optional<EnclosureId> best;
         int32_t bestDistance = std::numeric_limits<int32_t>::max();
         // Enclosures are sorted by id, and only a strictly nearer one replaces the best: ties keep the lowest id.
         for (const auto& enclosure : enclosures.all())
         {
-            if (!enclosure.feedPoint.has_value())
+            if (!enclosure.feedPoint.has_value() || (isOpen && !isOpen(enclosure.id)))
                 continue;
             const auto animals = AnimalsIn(headcounts, enclosure.id);
             if (animals == 0 || enclosure.foodStock >= animals)
@@ -113,16 +114,25 @@ namespace OpenRCT2::Zoo
         const auto& zoo = GetZooState(getGameState());
         const auto headcounts = CountAnimalsByEnclosure();
         const auto here = KeeperTile(keeper);
+        // What the other keepers already do (D-3521): a pen is skipped once it has all the keepers its work needs.
+        const auto claims = KeeperClaims::Of(keeper, zoo.enclosures);
+        const auto dung = CountDungByEnclosure(zoo.enclosures);
+        const auto needsAnother = [&](EnclosureId id) {
+            const auto* pen = zoo.enclosures.get(id);
+            return pen != nullptr && claims.visitsTo(id) < PenWorkVisits(*pen, dung, zoo.troughLevels);
+        };
         const auto target = FindEnclosureToFeed(
             zoo.enclosures, headcounts, { here.x, here.y },
-            [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); });
+            [&keeper](const TileCoordsXY& tile) { return keeper.isLocationInPatrol(tile.toCoordsXY()); },
+            [&claims](EnclosureId id) { return !claims.isFeeding(id); });
         if (!target.has_value())
         {
             // Then refill, then clean (M11, D-2102).
             const auto inPatrol = [&keeper](const TileCoordsXY& tile) {
                 return keeper.isLocationInPatrol(tile.toCoordsXY());
             };
-            if (const auto refill = FindGateToRefill(zoo.enclosures, zoo.troughLevels, { here.x, here.y }, inPatrol))
+            if (const auto refill = FindGateToRefill(
+                    zoo.enclosures, zoo.troughLevels, { here.x, here.y }, inPatrol, needsAnother))
                 return PenVisit::GoInBy(keeper, here, *refill, PenVisit::TaskKind::refill);
             // Then host an encounter kiosk with guests queued (M23, D-3309), ahead of cleaning.
             const auto canReach = [&keeper](const TileCoordsXYZ& goal) {
@@ -136,10 +146,13 @@ namespace OpenRCT2::Zoo
             // Then an aquarium's tanks (M24, D-3409), ahead of cleaning.
             if (const auto aquarium = FindAquariumToService(getGameState(), { here.x, here.y }, inPatrol, canReach))
                 return goToAquarium(keeper, here, *aquarium);
-            const auto dung = CountDungByEnclosure(zoo.enclosures);
-            const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol);
+            const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol, needsAnother);
             if (!gate.has_value())
+            {
+                // Idle: drop the last goal so a stale one is not read as a claim by the other keepers (D-3521).
+                keeper.resetPathfindGoal();
                 return keeper.doMiscPathFinding();
+            }
             return PenVisit::GoInBy(keeper, here, *gate, PenVisit::TaskKind::clean);
         }
 

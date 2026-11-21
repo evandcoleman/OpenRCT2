@@ -3969,3 +3969,21 @@ host encounter > tanks > clean.
   "walked through the fence" or still inside after 1,500 ticks). Not fixed: vets share the same dead end
   (`VetBehaviour::doPathFinding`); a follow-up. Evan's autosave `19-02-24` holds one keeper mid-visit, not stuck, so
   the repro is the drop fixture, not the save.
+- **D-3521 (2026-11-20): Keepers spread over the pens that need care ("all my zookeepers keep going into the same pen
+  together").** Root cause: feed, refill and clean each picked the nearest pen from the keeper's own tile and nothing
+  recorded the choice, so keepers that stand near each other (hired together, or finished a pen together) all pick the
+  same gate and the farther pens wait. Trace from Evan's autosave `19-02-24` with 4 keepers over 12,000 ticks: every one
+  of the 82 samples with two or more keepers tending had two in the same pen. New `KeeperClaims` (derived, nothing
+  saved): a keeper's claim is read from its live state when another keeper chooses: a clean or refill visit that is
+  entering, walking or working in a pen, or a patrolling keeper whose `pathfindGoal` is one of that pen's gates; a
+  feed claim is a keeper feeding at, or walking to, the pen's feed point. **How many keepers a pen takes:** its visits
+  of work, `ceil(piles / 8) + ceil(low troughs / 8)` (`kMaxPilesPerVisit`, `kMaxTroughsPerVisit`), so a pen with one
+  pile takes one keeper and a pen with 12 takes two; a feed point takes one. A pen that has all its keepers is skipped
+  by the search, which then takes the next nearest pen that still needs one. When every pen is covered the keeper
+  idles (and drops its goal, so a stale one is not read as a claim). Keepers update in entity order and read each
+  other's state at that moment, so the choice is deterministic for multiplayer and replays, and the servicingTanks
+  pickup guard, encounter staffing and recapture priority are untouched. Tests: `ZooKeeperSpread.*` (3 keepers, 3 pens;
+  one busy pen takes exactly two). Result on the autosave with 4 keepers: samples with two in one pen 82/82 to 2/43.
+  Not changed: an aquarium's keepers still only count once one is inside (`FindAquariumToService`), so two can walk to
+  the same aquarium; a follow-up. `TwoKeepersNeverHostTheSameKiosk` now checks that one of them hosted at some point,
+  not at the last tick, because the host leaves when the queue empties and that tick moved with the keepers' RNG draws.
