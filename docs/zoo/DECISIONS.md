@@ -4005,6 +4005,16 @@ host encounter > tanks > clean.
   drinks stall and toilets placed by the starter's own services list, rendered with RCT2 data at native pixels; the
   burger, the cans and the toilet block are RCT2's. The title sequence replays Duckweed's competent player, which does
   not build stalls, so no stall appears in it.
+- **D-3463 (2026-11-20): accepted below-bar risks from the stalls, leftovers, animal-list, habitat and animal-move reviews.**
+  Recorded, not fixed:
+  - Stalls: in open mode Duckweed and Harebell have no buildable stall, deliberately (D-3226). The stall-variety test
+    checks minimum counts, not exact lists. Parks now load 40 more ride objects, which uses up object slots.
+  - Leftovers: in an old RCT2-mode save a zoo monorail or carousel loses its Construction button. The "Quit" button in
+    the locate-RCT2 prompt continues in open art. The music guard threshold of 30 is hard-coded.
+  - Animal list: if an animal id is reused before the next refresh, a click can open the newborn.
+  - Habitat: "met" for terrain starts at a score of 191; tag-only zoo objects give no cover.
+  - Animal move: a held animal still ages, crowds and breeds in its old pen; `HighlightDrop` can show green where the
+    drop is refused.
 - **D-3470 (2026-11-20): the GUI searches for RCT2 again; open art starts only on request.** `DecideStartupArt`
   (`core/LegacyImport`) replaces `ShouldRunWithoutRCT2` and `MaySearchForRCT2`, which the old no-`game_path` fallback of
   D-1811 used. The GUI runs upstream's install search and "locate RCT2" prompt whatever `ZOO_LEGACY_IMPORT` says. Open
