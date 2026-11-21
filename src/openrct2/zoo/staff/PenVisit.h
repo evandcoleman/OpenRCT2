@@ -115,6 +115,10 @@ namespace OpenRCT2::Zoo
         void PlayWorkAnimation(Staff& staff, PeepActionType action);
         // Back to the staff type's normal duties on the path.
         void Release(Staff& staff);
+        // A staff member off the path inside a fence ring (dropped there, or fenced around) has no visit to walk out
+        // of: starts the escaping step toward the ring's gate and returns true. False when no fence ring holds them,
+        // so ordinary off-path wandering carries on (D-3520).
+        [[nodiscard]] bool EscapeIfWalledIn(Staff& staff);
         // No way out on foot: onto the nearest footpath (walls ignored) and released. The only place a visit jumps.
         void PlaceOnNearestPath(Staff& staff);
     } // namespace PenVisit

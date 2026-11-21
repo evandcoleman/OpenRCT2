@@ -3957,3 +3957,15 @@ host encounter > tanks > clean.
   editor now keeps the required exhibit kind: `ApplyObjectiveArg` rewrites only Currency bits 8-15 and leaves the
   higher bits alone (`ObjectiveOption.cpp`). The `speciesCount` kind rides in the argument byte and its editor has no
   argument row, so no other edit path repacked Currency. No park regeneration: the change touches editor edits only.
+- **D-3520 (2026-11-20): A keeper off the path inside a fence ring walks out by the gate ("this zookeeper is stuck
+  here").** Root cause: `ZookeeperBehaviour::doPathFinding` sent every keeper on the surface straight to the core's
+  off-path wandering, and that wandering ignores gates and, on a ring's edge, even the fence (D-1414). A keeper the
+  player drops into a pen, or that a new fence ring closes around, was never in a visit, so nothing ever walked it
+  out: it shuffled against the fence for good, as in Evan's screenshot. Now `PenVisit::EscapeIfWalledIn` runs first
+  for a surface keeper standing in a registered pen whose fence ring is closed (walls only, as D-1414), and starts the
+  existing `escaping` step with no remembered gate. `Escape` then walks it to a gate of the ring, or puts it on the
+  nearest path when the ring has none. Any other surface keeper wanders as before. Test:
+  `ZooKeeperStranded.WalksOutThroughTheGateWhenDroppedInsideAPen` (drops at three pen corners; fails before the fix with
+  "walked through the fence" or still inside after 1,500 ticks). Not fixed: vets share the same dead end
+  (`VetBehaviour::doPathFinding`); a follow-up. Evan's autosave `19-02-24` holds one keeper mid-visit, not stuck, so
+  the repro is the drop fixture, not the save.

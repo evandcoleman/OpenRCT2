@@ -251,6 +251,27 @@ TEST_F(ZooKeeperStranded, WalksBackOutThroughTheGateWhenThePenDissolves)
     EXPECT_EQ(TileCoordsXY(CoordsXY{ keeper->x, keeper->y }), kGatePath) << "left by the gate it came in through";
 }
 
+// Evan's "this zookeeper is stuck here" (D-3520): a keeper the player drops inside a pen is off the path, so the
+// keeper never picks a task and wanders against the fence for good. It has to walk out by the gate like any
+// stranded keeper, without crossing the fence anywhere else.
+TEST_F(ZooKeeperStranded, WalksOutThroughTheGateWhenDroppedInsideAPen)
+{
+    for (const TileCoordsXY drop : { TileCoordsXY{ 11, 14 }, TileCoordsXY{ 15, 14 }, TileCoordsXY{ 15, 18 } })
+    {
+        SCOPED_TRACE("dropped at " + std::to_string(drop.x) + "," + std::to_string(drop.y));
+        auto* keeper = Keeper();
+        ASSERT_NE(keeper, nullptr);
+        keeper->pickup();
+        const auto at = TileCoordsXYZ{ CoordsXYZ{ drop.toCoordsXY(), TileElementHeight(drop.toCoordsXY()) } };
+        ASSERT_EQ(keeper->place(at, true).error, GameActions::Status::ok);
+
+        bool gotOut = false;
+        const auto violations = tickUntilOut(*keeper, kMaxStepPerTick, gotOut);
+        EXPECT_TRUE(gotOut) << "still inside the fence after " << kMaxTicksToGetOut << " ticks";
+        EXPECT_TRUE(violations.empty()) << violations.front();
+    }
+}
+
 TEST_F(ZooKeeperStranded, IsPutOnTheNearestPathWhenTheGateIsGone)
 {
     auto* keeper = keeperInside();

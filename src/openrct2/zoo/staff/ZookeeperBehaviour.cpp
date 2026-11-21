@@ -100,7 +100,12 @@ namespace OpenRCT2::Zoo
         if (keeper.state == PeepState::feedingAnimals || keeper.state == PeepState::servicingTanks)
             return true;
         if (keeper.getNextIsSurface())
+        {
+            // Off the path inside a fence ring (dropped into a pen, D-3520): walk out by the gate first.
+            if (PenVisit::EscapeIfWalledIn(keeper))
+                return false;
             return keeper.doMiscPathFinding();
+        }
         // Priority: recapture > feed > refill > host > tanks > clean (M11, D-2107; M23, D-3309; M24, D-3409).
         if (tryStartRecapture(keeper))
             return false;

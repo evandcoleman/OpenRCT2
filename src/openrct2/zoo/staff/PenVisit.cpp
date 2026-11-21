@@ -320,6 +320,22 @@ namespace OpenRCT2::Zoo::PenVisit
         Release(staff);
     }
 
+    bool EscapeIfWalledIn(Staff& staff)
+    {
+        const auto here = TileOf(staff);
+        // A pen is the cheap test; the ring flood below only runs for a staff member standing in one.
+        if (PenAt(here) == nullptr)
+            return false;
+        const EnclosureMapView map;
+        if (!DetectRegion(map, here, DetectorOptions{ .requireEmptyTiles = false }).enclosed)
+            return false;
+        Begin(staff, TaskKind::clean, Step::escaping);
+        staff.resetPathfindGoal();
+        SetNextTile(staff, here, std::nullopt);
+        staff.setDestination(CentreOf(here), 0);
+        return true;
+    }
+
     bool HeadToward(Staff& staff, const TileCoordsXYZ& here, const TileCoordsXYZ& goal)
     {
         const auto direction = PathFinding::ChooseDirection(here, goal, staff, false, RideId::GetNull());
