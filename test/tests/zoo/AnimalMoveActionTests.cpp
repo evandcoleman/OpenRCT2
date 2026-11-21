@@ -499,11 +499,13 @@ namespace
     };
 } // namespace
 
-TEST(ZooAnimalHoldPolicy, OnlyASinglePlayerLoadPutsAnimalsBack)
+// A host loading a save while hosting reads it in server mode with no hold records (the modules were reset), so a held
+// animal would have no owner to release it: only a joining client keeps the hold.
+TEST(ZooAnimalHoldPolicy, OnlyAJoiningClientKeepsAHeldAnimalOnLoad)
 {
     EXPECT_FALSE(HoldSurvivesLoadIn(Network::Mode::none));
+    EXPECT_FALSE(HoldSurvivesLoadIn(Network::Mode::server));
     EXPECT_TRUE(HoldSurvivesLoadIn(Network::Mode::client));
-    EXPECT_TRUE(HoldSurvivesLoadIn(Network::Mode::server));
 }
 
 TEST_F(ZooAnimalMove, TheMapAServerSendsAJoiningClientKeepsAnAnimalHeldAndFrozen)

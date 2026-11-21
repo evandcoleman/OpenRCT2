@@ -4009,8 +4009,9 @@ host encounter > tanks > clean.
   the action, the tour for the tool, the button and the no-teleport trace.
 - **D-3486 (2026-11-20): A hold survives the network map and ends with its player (review P1s).** (1) `flags` is
   checksummed and a held animal's `update()` returns early, so a joining client must load the animal held, as the server
-  has it. `ReadWriteAnimal` calls `sanitiseLoaded(HoldSurvivesLoadIn(mode))`: only a single-player load (`Mode::none`)
-  puts a held animal back. `CurrentNetworkMode()` is a probe seam so a test can stand in for the network mode. (2) Every
+  has it. `ReadWriteAnimal` calls `sanitiseLoaded(HoldSurvivesLoadIn(mode))`: only a joining client (`Mode::client`) keeps
+  a held animal; a single-player load and a host loading a save (server mode, hold records just reset) put it back,
+  so no animal is held without an owner. `CurrentNetworkMode()` is a probe seam so a test can stand in for the network mode. (2) Every
   pick-up records `{player, animal}` in `ZooState::animalHolds`, which is never saved and is outside the desync snapshot;
   a drop or cancel erases it. `NetworkBase::ServerClientDisconnected` calls `ReleaseHoldsOf(player)` next to the
   upstream peep-pickup cancel, which runs a cancel `AnimalMoveAction` as that player for each hold (a sold animal's

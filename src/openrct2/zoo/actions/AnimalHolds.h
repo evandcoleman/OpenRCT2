@@ -21,13 +21,14 @@ namespace OpenRCT2
 namespace OpenRCT2::Zoo
 {
     /**
-     * Whether an animal that is held when a park is read stays held (D-3486). A single-player load puts it back: the
-     * player's hand is not in the file. The map a server sends a joining client is read in client mode and must keep it,
-     * because the flag is checksummed and the server's animal is still held.
+     * Whether an animal that is held when a park is read stays held (D-3486). A single-player load or a host loading
+     * a save puts it back: the player's hand is not in the file, and a host's hold records were just reset, so nobody
+     * could release it. The map a server sends a joining client is read in client mode and must keep it, because the
+     * flag is checksummed and the server's animal is still held.
      */
     [[nodiscard]] constexpr bool HoldSurvivesLoadIn(Network::Mode mode)
     {
-        return mode != Network::Mode::none;
+        return mode == Network::Mode::client;
     }
 
     // What mode the network is in while a park is read. The real answer is Network::GetMode(); a test points it
