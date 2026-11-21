@@ -78,14 +78,13 @@ namespace OpenRCT2
         return { TitleToolboxEntry::scenarioEditor, TitleToolboxEntry::convertSavedGame, TitleToolboxEntry::openContentFolder };
     }
 
-    bool MaySearchForRCT2(LegacyImport policy)
+    StartupArt DecideStartupArt(bool headless, bool noRct2Requested, const std::function<bool()>& locateRct2)
     {
-        return policy == LegacyImport::on;
-    }
-
-    bool ShouldRunWithoutRCT2(LegacyImport policy, bool hasExplicitRCT2Data)
-    {
-        return policy == LegacyImport::off && !hasExplicitRCT2Data;
+        if (headless)
+            return StartupArt::openHeadless;
+        if (noRct2Requested)
+            return StartupArt::openExplicit;
+        return locateRct2() ? StartupArt::rct2 : StartupArt::openCancelled;
     }
 
     bool ShouldCopyOriginalUserFiles(LegacyImport policy)

@@ -119,15 +119,36 @@ TEST(ZooLegacyImport, TitleToolboxHasNoTrackToolsWhenOff)
     EXPECT_EQ(TitleToolboxEntries(kOn).size(), 5u);
 }
 
-TEST(ZooLegacyImport, NoRCT2SearchWhenOff)
+TEST(ZooLegacyImport, CopiesOriginalUserFilesOnlyWhenOn)
 {
-    EXPECT_FALSE(MaySearchForRCT2(kOff));
-    EXPECT_TRUE(MaySearchForRCT2(kOn));
-    EXPECT_TRUE(ShouldRunWithoutRCT2(kOff, false));
-    EXPECT_FALSE(ShouldRunWithoutRCT2(kOff, true)) << "an explicit game_path still loads RCT2 graphics";
-    EXPECT_FALSE(ShouldRunWithoutRCT2(kOn, false));
     EXPECT_FALSE(ShouldCopyOriginalUserFiles(kOff));
     EXPECT_TRUE(ShouldCopyOriginalUserFiles(kOn));
+}
+
+TEST(ZooLegacyImport, GuiSearchesForRCT2EvenWithLegacyImportOff)
+{
+    int lookups = 0;
+    const auto found = [&] { ++lookups; return true; };
+    EXPECT_EQ(DecideStartupArt(false, false, found), StartupArt::rct2);
+    EXPECT_EQ(lookups, 1);
+}
+
+TEST(ZooLegacyImport, OpenArtStartsOnlyOnExplicitRequestOrCancelledPrompt)
+{
+    int lookups = 0;
+    const auto cancelled = [&] { ++lookups; return false; };
+    EXPECT_EQ(DecideStartupArt(false, false, cancelled), StartupArt::openCancelled);
+    EXPECT_EQ(DecideStartupArt(false, true, cancelled), StartupArt::openExplicit);
+    EXPECT_EQ(lookups, 1) << "ZOO_NO_RCT2 never prompts";
+}
+
+TEST(ZooLegacyImport, HeadlessNeverLooksForRCT2)
+{
+    int lookups = 0;
+    const auto locate = [&] { ++lookups; return false; };
+    EXPECT_EQ(DecideStartupArt(true, false, locate), StartupArt::openHeadless);
+    EXPECT_EQ(DecideStartupArt(true, true, locate), StartupArt::openHeadless);
+    EXPECT_EQ(lookups, 0);
 }
 
 class ZooLegacyImportContext : public ZooTestFixture

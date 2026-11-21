@@ -422,21 +422,25 @@ namespace OpenRCT2
             //  return false;
             // } //This comment was relocated so it would stay where it was in relation to the following lines of code.
 
-            // D-1811: with legacy import off there is no search for an RCT2 install and no prompt. An explicit
-            // --rct2-data-path or game_path still loads its graphics; without one the game runs as ZOO_NO_RCT2 makes it.
-            if (!gOpenRCT2Headless && !OpenData::IsNoRCT2Mode() && ShouldRunWithoutRCT2(_legacyImport, HasExplicitRCT2Data()))
+            // D-3470: the GUI runs upstream's RCT2 search and "locate RCT2" prompt. Open art starts only on an explicit
+            // ZOO_NO_RCT2=1 or when the player cancels that prompt; it never starts silently.
+            const auto startupArt = DecideStartupArt(
+                gOpenRCT2Headless, OpenData::IsNoRCT2Mode(),
+                [this] {
+                    auto rct2InstallPath = GetOrPromptRCT2Path();
+                    if (rct2InstallPath.empty())
+                        return false;
+                    _env->SetBasePath(DirBase::rct2, rct2InstallPath);
+                    return true;
+                });
+            if (startupArt == StartupArt::openExplicit)
             {
-                LOG_INFO("Legacy import is off and no RCT2 data path is set: running without RCT2 data.");
-                OpenData::ForceNoRCT2Mode();
+                LOG_INFO("ZOO_NO_RCT2 is set: running with open art, no RCT2 data.");
             }
-            if (!gOpenRCT2Headless && !OpenData::IsNoRCT2Mode())
+            else if (startupArt == StartupArt::openCancelled)
             {
-                auto rct2InstallPath = GetOrPromptRCT2Path();
-                if (rct2InstallPath.empty())
-                {
-                    return false;
-                }
-                _env->SetBasePath(DirBase::rct2, rct2InstallPath);
+                LOG_WARNING("No RCT2 install was located (prompt cancelled): running with open art, no RCT2 data.");
+                OpenData::ForceNoRCT2Mode();
             }
 
             // The repositories are all dependent on the RCT2 path being set,
@@ -998,13 +1002,6 @@ namespace OpenRCT2
                 }
             }
             return false;
-        }
-
-        // An RCT2 install named by --rct2-data-path, or by game_path in config.ini, that holds the game data.
-        static bool HasExplicitRCT2Data()
-        {
-            const auto& path = gCustomRCT2DataPath.empty() ? Config::Get().general.rct2Path : gCustomRCT2DataPath;
-            return !path.empty() && Platform::OriginalGameDataExists(path);
         }
 
         std::string GetOrPromptRCT2Path()

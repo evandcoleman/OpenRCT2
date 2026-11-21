@@ -10,6 +10,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string_view>
 #include <vector>
 
@@ -61,10 +62,17 @@ namespace OpenRCT2
     // Off: no track designer or track designs manager.
     [[nodiscard]] std::vector<TitleToolboxEntry> TitleToolboxEntries(LegacyImport policy);
 
-    // Off: no Steam, GOG or platform search for an RCT2 install and no prompt for one.
-    [[nodiscard]] bool MaySearchForRCT2(LegacyImport policy);
-    // Off with no explicit RCT2 data: the game runs as ZOO_NO_RCT2 makes it.
-    [[nodiscard]] bool ShouldRunWithoutRCT2(LegacyImport policy, bool hasExplicitRCT2Data);
+    // How the GUI picks its art (D-3470). Headless runs and ZOO_NO_RCT2=1 never look for an RCT2 install. Otherwise the GUI
+    // runs upstream's search and "locate RCT2" prompt; open art starts only when that comes back empty (the player cancelled).
+    enum class StartupArt : uint8_t
+    {
+        rct2,
+        openExplicit, // ZOO_NO_RCT2 was set.
+        openHeadless, // no GUI, no RCT2 lookup; the headless graphics path decides what it can draw.
+        openCancelled, // the player cancelled the locate-RCT2 prompt, or the lookup found nothing.
+    };
+    // `locateRct2` runs the search and prompt and returns whether it resolved an install. Called at most once.
+    [[nodiscard]] StartupArt DecideStartupArt(bool headless, bool noRct2Requested, const std::function<bool()>& locateRct2);
     // Off: the install's saved games and landscapes are not copied into the user folder.
     [[nodiscard]] bool ShouldCopyOriginalUserFiles(LegacyImport policy);
 
