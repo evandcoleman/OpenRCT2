@@ -701,6 +701,11 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 - **Scope:** a walk-in multi-tile building with a drawn exterior and a simulated interior. The player adds reef, jellyfish, shark tunnel and octopus den tanks from its window, each holding species with capacity, water quality and temperature needs. A new aquarist keeper task cleans and feeds; water quality decays and lowers welfare and guest rating. Guests walk through ("Watching the jellyfish"), with optional ticket price or donations. Species: clownfish, moon jelly, blacktip reef shark, giant Pacific octopus. Original exterior art and tank and species icons in the M10 style. One scenario gets an aquarium goal.
 - **Acceptance:** a fixture builds an aquarium, adds tanks and species and runs guests through; ratings and income rise, neglected water quality lowers welfare, a wrong tank is refused; balance gate 7/7; sprite audit clean; native-pixel review of exterior and window.
 
+### Animal moves (2026-11-20)
+- **Status:** built, review pending (D-3480..D-3485). Spec `docs/zoo/specs/2026-11-20-animal-move.md`.
+- **Scope:** a pick-up button in the animal window; the animal follows the cursor and drops on a tile or goes back on Esc or a right-click. One `AnimalMoveAction` (pickUp, place, cancel), the held state a flag on the animal, a drop checked as a purchase is, 8 welfare stress a move, refused during an encounter or care.
+- **Acceptance:** fixtures for a move between pens (identity kept, stress up, counted in the new pen), a wrong-kind drop refused, a cancel restoring the animal exactly, a pickup refused in an encounter or care; a per-tick trace with the animal hidden once and jumping only at the drop; a native-pixel capture of the window with the button (`animalmove` tour).
+
 ---
 
 ## 7. M1 implementation steps (hand to implementers in order)
