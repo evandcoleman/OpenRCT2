@@ -70,6 +70,8 @@
 #include "../world/tile_element/SurfaceElement.h"
 #include "../world/tile_element/TrackElement.h"
 #include "../world/tile_element/WallElement.h"
+#include "../zoo/ZooPark.h"
+#include "../zoo/guest/FamilyCrowd.h"
 #include "Peep.h"
 #include "Staff.h"
 
@@ -7276,7 +7278,11 @@ namespace OpenRCT2
             intensityHighest = 15;
         }
 
-        peep->intensity = IntensityRange(intensityLowest, intensityHighest);
+        // Zoo fork (D-3531): a zoo's guests are a family crowd, no minimum intensity, unless the park asks for thrill seekers.
+        const auto drawnIntensity = IntensityRange(intensityLowest, intensityHighest);
+        peep->intensity = !gameState.park.flags.has(ParkFlag::guestPreferMoreIntenseRides) && Zoo::IsZooPark()
+            ? Zoo::FamilyIntensity(drawnIntensity)
+            : drawnIntensity;
 
         uint8_t nauseaTolerance = ScenarioRand() & 0x7;
         if (gameState.park.flags.has(ParkFlag::guestPreferMoreIntenseRides))
