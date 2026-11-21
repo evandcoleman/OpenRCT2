@@ -83,6 +83,22 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 Violation(what + ": " + *problem);
         }
 
+        // D-3510: the staff window's tabs end left of the hire button, whose left edge is also where the "Cost:" label
+        // starts (StaffList.cpp draws both at width - 155), at the window's current size.
+        void CheckStaffHireClear(const WindowBase& w, const std::string& what)
+        {
+            constexpr WidgetIndex kHireButton = 12; // WIDX_STAFF_LIST_HIRE_BUTTON (StaffList.cpp)
+            int32_t tabsRight = 0;
+            for (const auto& widget : w.widgets)
+            {
+                if (widget.type == WidgetType::tab && widget.isVisible())
+                    tabsRight = std::max<int32_t>(tabsRight, widget.right);
+            }
+            const auto hireLeft = static_cast<int32_t>(w.widgets[kHireButton].left);
+            if (tabsRight >= hireLeft)
+                Violation(what + ": tabs end at x=" + std::to_string(tabsRight) + ", hire button and cost start at x=" + std::to_string(hireLeft));
+        }
+
         class M17Tour final : public ITour
         {
         public:
@@ -127,6 +143,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 if (w == nullptr)
                     Violation(name + ": the window closed");
                 CheckTabs(*w, name);
+                if (cls == WindowClass::staffList)
+                    CheckStaffHireClear(*w, name);
                 LogWindowRect(*w, name);
                 SaveScreenshot(_outDir, name);
                 settle();

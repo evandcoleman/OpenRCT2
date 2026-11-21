@@ -92,6 +92,16 @@ namespace OpenRCT2::Ui::Windows
     static constexpr StringId kWindowTitle = STR_STAFF;
     static constexpr ScreenSize kWindowSize = { 320, 270 };
     constexpr int32_t kMaximumWindowWidth = 500;
+    // Zoo fork (D-3510): the hire button and cost label start at width - 155, and six tabs end at x = 189, so a zoo park
+    // needs width >= 189 + 155 + a gap. Upstream parks (no module tabs) keep kWindowSize.
+    constexpr int32_t kZooMinimumWindowWidth = 350;
+
+    // The window opens at its minimum, so a zoo park's wider window is placed on screen rather than resized off its edge.
+    static ScreenSize StaffListMinimumSize()
+    {
+        const auto width = ModuleStaffTabRows(GetStaffTypeRegistry()).empty() ? kWindowSize.width : kZooMinimumWindowWidth;
+        return { width, kWindowSize.height };
+    }
     constexpr int32_t kMaximumWindowHeight = 450;
 
     // clang-format off
@@ -140,7 +150,7 @@ namespace OpenRCT2::Ui::Windows
         {
             setWidgets(_staffListWidgets);
             WindowInitScrollWidgets(*this);
-            WindowSetResize(*this, kWindowSize, { kMaximumWindowWidth, kMaximumWindowHeight });
+            WindowSetResize(*this, StaffListMinimumSize(), { kMaximumWindowWidth, kMaximumWindowHeight });
 
             widgets[WIDX_STAFF_LIST_UNIFORM_COLOUR_PICKER].setHidden();
 
@@ -847,7 +857,7 @@ namespace OpenRCT2::Ui::Windows
     {
         auto* windowMgr = GetWindowManager();
         return windowMgr->FocusOrCreate<StaffListWindow>(
-            WindowClass::staffList, kWindowSize, { WindowFlag::higherContrastOnPress, WindowFlag::resizable });
+            WindowClass::staffList, StaffListMinimumSize(), { WindowFlag::higherContrastOnPress, WindowFlag::resizable });
     }
 
     void WindowStaffListRefresh()
