@@ -4736,3 +4736,9 @@ host encounter > tanks > clean.
   rotation (D-3540) and the £3.80 fee (D-3596) together, so no further retune: `*Long.*` 7/7 on the merged code. Boat hire
   now counts toward best gentle rides (D-3549, `ZooGentleRides.BoatHireCountsAsAGentleRide`). The m1 golden, ReplayTests and
   `ZooUpstreamParity` did not move in the merge.
+
+- **D-3604 (2026-11-21): The m13 tour pauses the simulation for a sedated escapee.** `animal-sedated` failed with "the animal
+  left the state before its still" (it was `led`) on the water-walk branch itself and on the merge, not on the base: since
+  D-3599 the keepers lead a darted animal off within a tick, which is shorter than the animal window takes to open. The tour
+  now pauses the game from the tick it sees the state until its window check is done, as it already did for a staff
+  member (`setPaused`), and the violation names the state it found. RCT2 audit, all 15 tours: 0 violations, 0 widget misses.
