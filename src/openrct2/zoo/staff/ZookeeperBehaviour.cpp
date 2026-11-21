@@ -103,7 +103,7 @@ namespace OpenRCT2::Zoo
         if (keeper.getNextIsSurface())
         {
             // Off the path inside a fence ring (dropped into a pen, D-3520): walk out by the gate first.
-            if (PenVisit::EscapeIfWalledIn(keeper))
+            if (PenVisit::EscapeIfWalledIn(keeper, PenVisit::TaskKind::clean))
                 return false;
             return keeper.doMiscPathFinding();
         }

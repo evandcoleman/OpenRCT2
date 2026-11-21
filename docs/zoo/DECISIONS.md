@@ -3994,3 +3994,23 @@ host encounter > tanks > clean.
   keeper route moves the ratio across 2x either way. Over seeds 1-12 the ratio is 118/39 = 3.0x with the keepers
   spread, against 98/41 = 2.4x before, so the claim the test makes (welfare draws guests) holds more strongly. The
   other choice tests keep their three seeds and bars. Not a golden pin: no committed park or golden JSON moved.
+- **D-3523 (2026-11-20): the keeper in Evan's screenshot was stepping back and forth on an exact arrival, not dropped.**
+  The newer saves (`autosave_2026-11-20_19-07-24`, `Duckweed Common 1908`) hold two keepers, a handyman and a vet
+  (the first two saves hold one keeper; the "4 keepers" in the earlier trace were hired by the trace itself). Keeper 92
+  in both stands in pen 2's south-west corner tile (14,15), `tendingEnclosure` in the `entering` step, at x = 463 or
+  465 against a destination of x = 464, and stays so for the 60,000 ticks (3 months) the trace ran. Root cause: every
+  leg of a pen visit (`PenVisit`) set its destination with tolerance 0, and a walking step is two units, so a staff
+  member one unit off the centre line steps over the target and back for good. The unit comes from the previous leg:
+  `HeadToward` arrives within `kPathStepTolerance`, and feeding leaves the keeper on a fence spot (D-1405). It is
+  independent of the drop path (D-3520), which is still a real dead end. Fix: `PenVisit::Update` sets the destination
+  tolerance on every tick of the entering, walking, escaping and exiting steps, to 0 when the destination can still be
+  met exactly (both distances even) and to `PenVisit::kLegTolerance` = 2, the most a two-unit step can miss by on both
+  axes, when it cannot. A save made while stuck frees the keeper on load; both saves now run 60,000 ticks with no
+  identical-state run over 200 ticks and every pen tended by both keepers. Test:
+  `ZooKeeperVisit.KeeperAUnitOffTheCentreLineStillGoesInAndCleans` (a unit off the line, destination saved with
+  tolerance 0; fails before the fix, the pile is never cleaned). **Why not tolerance 2 on every leg:** tried first. It
+  moved every scenario that never stepped off the line, because keeper timing feeds breeding and illness: the `*Long.*`
+  gate went 3/7 (Duckweed Common's 18-animal target is a coin flip per seed: the competent player wins 3 of 8 seeds
+  with it and 5 of 8 without it, with the same mean of 15 animals), and the golden, title sequence and a lifecycle
+  test moved too. Keeping exact arrival where it works leaves those untouched (gate 7/7, no pin moved). The earlier
+  stuck-trace missed this keeper because it only flagged an unchanged x,y; it now compares state, step and tile.

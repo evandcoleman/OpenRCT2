@@ -43,6 +43,14 @@ namespace OpenRCT2::Zoo::PenVisit
 
         constexpr TileCoordsXY kStep[kNumOrthogonalDirections] = { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
 
+        // A walking step is two units along the longer axis, so the destination is met exactly only when both distances
+        // are even; from an odd offset the staff member steps over it and back for good.
+        bool CanArriveExactly(const Staff& staff)
+        {
+            const auto destination = staff.getDestination();
+            return (std::abs(staff.x - destination.x) % 2 == 0) && (std::abs(staff.y - destination.y) % 2 == 0);
+        }
+
         void SetVisit(Staff& staff, Direction edge, uint8_t counter)
         {
             staff.var37 = static_cast<uint8_t>((edge & kEdgeMask) | (counter << kCounterShift));
@@ -320,7 +328,7 @@ namespace OpenRCT2::Zoo::PenVisit
         Release(staff);
     }
 
-    bool EscapeIfWalledIn(Staff& staff)
+    bool EscapeIfWalledIn(Staff& staff, TaskKind kind)
     {
         const auto here = TileOf(staff);
         // A pen is the cheap test; the ring flood below only runs for a staff member standing in one.
@@ -329,7 +337,7 @@ namespace OpenRCT2::Zoo::PenVisit
         const EnclosureMapView map;
         if (!DetectRegion(map, here, DetectorOptions{ .requireEmptyTiles = false }).enclosed)
             return false;
-        Begin(staff, TaskKind::clean, Step::escaping);
+        Begin(staff, kind, Step::escaping);
         staff.resetPathfindGoal();
         SetNextTile(staff, here, std::nullopt);
         staff.setDestination(CentreOf(here), 0);
@@ -382,7 +390,12 @@ namespace OpenRCT2::Zoo::PenVisit
     void Update(Staff& staff, const Task& task)
     {
         staff.staffMowingTimeout = 0;
-        switch (StepOf(staff))
+        const auto step = StepOf(staff);
+        // A leg that can no longer be met exactly meets kLegTolerance instead, whatever the destination was saved with;
+        // a leg that can is left exactly as it was, so parks that never stepped off the line play the same (D-3523).
+        if (step == Step::entering || step == Step::walking || step == Step::escaping || step == Step::exiting)
+            staff.destinationTolerance = CanArriveExactly(staff) ? 0 : kLegTolerance;
+        switch (step)
         {
             case Step::entering:
             {
