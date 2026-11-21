@@ -4411,3 +4411,13 @@ host encounter > tanks > clean.
   `zoo.parkseq` are regenerated for the same reason plus the Duckweed fee. `ZooMultiplayer.RecaptureSurvivesMapTransferMidLead`
   no longer relies on the seed leaving an escapee outside at the repair (chance, and it did not on seed 2 any more): it lets
   one animal out itself when none is, as `ZooRecapture` does; the seed and the scenario are unchanged.
+- **D-3598 (2026-11-21): `NoVetPenSurvivesThreeYears` asserts what D-2205 meant, not that founders outlive their lifespan.**
+  D-2205 introduced the test (28e5d015f6) to show that the retuned illness chance (30/65536) does not wipe out a no-vet
+  pen: at most 2 illness deaths a seed, at least one illness across the seeds. Its last clause, "animals left at day 735",
+  was only a proxy: the capybara's lifespan is 700 days and the run 735, so a pen whose founders all age out empty (D-3595's
+  shifted trajectory did that on seed 1; the baseline had survivors on seeds 1, 3 and 4 by one animal each, 11 of 12 seeds
+  survived before and 10 of 12 after) fails with no care fault at all. The care trace now records every departure with
+  whether it was of old age (`CareFacts::departures`). The test asserts, per seed: no treatments; illness deaths at most 2;
+  every departure that is not old age is an illness death (nothing else takes an animal); and at least one animal is
+  still housed or aged out (`housed + old-age deaths > 0`), i.e. illness never took them all; and across seeds, at least
+  one illness. Old-age deaths count against nothing. Seeds stay 1, 2, 3.

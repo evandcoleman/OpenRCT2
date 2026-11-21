@@ -103,6 +103,13 @@ namespace
         bool diedOfAge{};      // gone at or past its lifespan
     };
 
+    // An animal that left the park (D-3598): of old age, or not.
+    struct Departure
+    {
+        uint16_t animal{};
+        bool diedOfAge{};
+    };
+
     // What the per-tick trace saw over a run.
     struct CareFacts
     {
@@ -110,6 +117,7 @@ namespace
         uint32_t violationCount{};
         std::vector<EscapeEpisode> escapes;
         std::vector<ConditionEpisode> conditions;
+        std::vector<Departure> departures;
         int32_t widestLead{};
         // C5: per animal, its lowest water need once the troughs were dry for kThirstyWithinDays, or none.
         std::map<uint16_t, uint8_t> lowestThirstWhenDry;
@@ -379,6 +387,7 @@ namespace
 
         void leave(const Seen& gone)
         {
+            _facts.departures.push_back({ gone.id, gone.lifespanDays > 0 && gone.ageDays + 1 >= gone.lifespanDays });
             endEscape(gone.id, EpisodeEnd::gone);
             endCondition(gone.id, EpisodeEnd::gone, gone);
         }
@@ -570,8 +579,10 @@ TEST_F(ZooCareHarness, IllnessDeclinesWithoutVet)
     }
 }
 
-// M12 (D-2205): with the care values retuned, a kept pen with no vet still has animals after three years. Illness
-// happens (a vet matters) but kills at most two animals a seed (it is not a death sentence for the pen).
+// M12 (D-2205), restated by D-3598: with the care values retuned, illness without a vet does not wipe a pen out.
+// Illness happens (a vet matters) but kills at most two animals a seed, nothing else but old age takes an animal, and
+// the pen is never left with no animal that illness did not take. Whether founders outlive the run is the species'
+// lifespan (the capybara's is 700 days, the run 735), so old age is counted apart and never against the pen.
 TEST_F(ZooCareHarness, NoVetPenSurvivesThreeYears)
 {
     constexpr uint32_t kMaxIllnessDeaths = 2;
@@ -586,7 +597,12 @@ TEST_F(ZooCareHarness, NoVetPenSurvivesThreeYears)
         uint32_t housed = 0;
         for (const auto& animal : run.result.final.animals)
             housed += animal.enclosure.has_value() ? 1 : 0;
-        EXPECT_GT(housed, 0u) << label;
+        const auto& departures = run.facts.departures;
+        const auto oldAge = static_cast<uint32_t>(
+            std::count_if(departures.begin(), departures.end(), [](const Departure& d) { return d.diedOfAge; }));
+        const auto otherCauses = static_cast<uint32_t>(departures.size()) - oldAge;
+        EXPECT_EQ(otherCauses, CareTotal(run, "illnessDeaths")) << label << ": only illness and old age take an animal";
+        EXPECT_GT(housed + oldAge, 0u) << label << ": illness left no animal alive or aged out";
         RecordProperty(label + "-illnesses", static_cast<int>(CareTotal(run, "illnesses")));
         RecordProperty(label + "-illnessDeaths", static_cast<int>(CareTotal(run, "illnessDeaths")));
     }
