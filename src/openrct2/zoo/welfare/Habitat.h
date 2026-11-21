@@ -22,6 +22,11 @@
 #include <string_view>
 #include <vector>
 
+namespace OpenRCT2
+{
+    struct SmallSceneryEntry;
+}
+
 namespace OpenRCT2::Zoo
 {
     struct Enclosure;
@@ -106,6 +111,37 @@ namespace OpenRCT2::Zoo
     bool LoadedSceneryHasTag(ObjectEntryIndex entryIndex, std::string_view tag);
 
     /**
+     * What one small scenery item gives the tile it stands on (habitat info, D-3491): `foliage` counts toward the
+     * foliage share, `shade` toward the shade share.
+     */
+    struct SceneryCover
+    {
+        bool foliage{};
+        bool shade{};
+
+        bool operator==(const SceneryCover&) const = default;
+    };
+
+    // The cover of the loaded small scenery object at `entryIndex`.
+    using SceneryCoverLookup = std::function<SceneryCover(ObjectEntryIndex entryIndex)>;
+
+    /**
+     * The cover of an object by its zoo tags: "foliage" gives foliage and shade, "shade" shade alone.
+     */
+    [[nodiscard]] SceneryCover CoverFromTags(bool tagFoliage, bool tagShade);
+
+    /**
+     * The cover of RCT2's own small scenery, which carries no zoo tags (D-3491). Vegetation is told apart by its
+     * cursor, the way the viewport's see-through mode does: a tree (`treeDown` cursor and the isTree flag, which the
+     * DAT loader sets above height 64 and the JSON objects declare) gives foliage and shade; a shrub (`treeDown`,
+     * not a tree) or a flower (`flowerDown`) gives foliage only. Anything else, and anything with a zoo tag, none.
+     */
+    [[nodiscard]] SceneryCover ClassifyLegacyCover(const SmallSceneryEntry& entry);
+
+    // Looks the cover up in the context's object manager: by tags when the object has any, else as RCT2 scenery.
+    [[nodiscard]] SceneryCover LoadedSceneryCover(ObjectEntryIndex entryIndex);
+
+    /**
      * Where an animal stands to face the edge of `penTile` towards `towardEdge`: a quarter tile in from the tile's centre
      * on that side (the drink-point rule). The serving animal at an encounter hatch stands here too (M23, D-3303).
      */
@@ -123,5 +159,5 @@ namespace OpenRCT2::Zoo
     // trough's water: a dry one is no drink point and no water source; a trough with no record is full.
     [[nodiscard]] EnclosureHabitat ScanHabitat(
         const Enclosure& enclosure, const IEnclosureMapView& map, const SceneryTagLookup& hasTag,
-        std::span<const TroughLevel> troughLevels = {});
+        const SceneryCoverLookup& coverOf, std::span<const TroughLevel> troughLevels = {});
 } // namespace OpenRCT2::Zoo

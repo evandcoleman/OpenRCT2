@@ -28,6 +28,15 @@ namespace OpenRCT2::Zoo
         return !shared.empty();
     }
 
+    CompatibilityLookup MakeCompatibilityLookup(const SpeciesLookup& species)
+    {
+        return [species](ObjectEntryIndex a, ObjectEntryIndex b) {
+            const auto* left = species(a);
+            const auto* right = species(b);
+            return left == nullptr || right == nullptr || AreCompatible(left->getSpecies().habitat, right->getSpecies().habitat);
+        };
+    }
+
     uint8_t GroupScore(uint32_t own, uint8_t groupMin, uint8_t groupMax)
     {
         constexpr uint32_t kFull = 255;
