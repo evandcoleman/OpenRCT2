@@ -46,6 +46,8 @@ namespace OpenRCT2::Zoo
         AnimalMoveAction(AnimalMoveStep step, EntityId animalId, const CoordsXY& loc = {});
 
         void AcceptParameters(GameActions::GameActionParameterVisitor& visitor) final;
+        // As upstream's pickup: a paused park can still be tidied.
+        uint16_t GetActionFlags() const override;
         void Serialise(DataSerialiser& stream) override;
         GameActions::Result Query(GameState_t& gameState, Park::ParkData& park) const override;
         GameActions::Result Execute(GameState_t& gameState, Park::ParkData& park) const override;

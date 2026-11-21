@@ -52,6 +52,11 @@ namespace OpenRCT2::Zoo
         visitor.Visit("step", _step);
     }
 
+    uint16_t AnimalMoveAction::GetActionFlags() const
+    {
+        return GameAction::GetActionFlags() | GameActions::Flags::AllowWhilePaused;
+    }
+
     void AnimalMoveAction::Serialise(DataSerialiser& stream)
     {
         GameAction::Serialise(stream);

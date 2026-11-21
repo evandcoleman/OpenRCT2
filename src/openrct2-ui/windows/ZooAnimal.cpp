@@ -21,6 +21,7 @@
 #include <openrct2/config/Config.h>
 #include <openrct2/drawing/ColourMap.h>
 #include <openrct2/drawing/Drawing.h>
+#include <openrct2/drawing/PickupPeep.h>
 #include <openrct2/drawing/RenderTarget.h>
 #include <openrct2/drawing/Text.h>
 #include <openrct2/entity/EntityRegistry.h>
@@ -30,6 +31,7 @@
 #include <openrct2/localisation/Formatting.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/ui/WindowManager.h>
+#include <openrct2/zoo/actions/AnimalMoveAction.h>
 #include <openrct2/zoo/actions/AnimalRemoveAction.h>
 #include <openrct2/zoo/actions/AnimalSellAction.h>
 #include <openrct2/zoo/entity/Animal.h>
@@ -37,7 +39,11 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/presentation/AnimalLifeSummary.h>
 #include <openrct2/zoo/presentation/AnimalWindowLines.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/world/MapSelection.h>
 #include <openrct2/world/Park.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
+#include <openrct2/zoo/enclosure/PlacementCheck.h>
 
 using namespace OpenRCT2::Drawing;
 using OpenRCT2::Zoo::Animal;
@@ -54,6 +60,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_LOCATE,
         WIDX_ENCLOSURE,
         WIDX_REMOVE,
+        WIDX_PICKUP,
         WIDX_FULLNESS_LABEL,
         WIDX_FULLNESS_BAR,
         WIDX_WATER_LABEL,
@@ -95,6 +102,7 @@ namespace OpenRCT2::Ui::Windows
         makeWidget     ({ kWindowSize.width - 26, 17 },                 kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_LOCATE),   STR_LOCATE_SUBJECT_TIP),
         makeWidget     ({ kWindowSize.width - 26, 17 + 24 },            kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_MAP),      STR_ZOO_SHOW_ENCLOSURE_TIP),
         makeWidget     ({ kWindowSize.width - 26, 17 + 48 },            kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_DEMOLISH), STR_ZOO_REMOVE_ANIMAL_TIP),
+        makeWidget     ({ kWindowSize.width - 26, 17 + 72 },            kButtonSize,                                 WidgetType::flatBtn,  WindowColour::secondary, ImageId(SPR_PICKUP_BTN), STR_ZOO_MOVE_ANIMAL_TIP),
         makeWidget     ({ 6, kNeedsTop },                       { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_FULLNESS),
         makeProgressBar({ kBarLeft, kNeedsTop },                { kBarWidth, 10 },    Drawing::Colour::brightGreen, 0, kLowNeedBlinkPercent),
         makeWidget     ({ 6, kNeedsTop + kLineHeight },         { kBarLeft - 8, 10 }, WidgetType::label, WindowColour::secondary, STR_ZOO_NEED_WATER),
@@ -258,6 +266,11 @@ namespace OpenRCT2::Ui::Windows
         std::string _thoughts;
         std::string _sellText;
         OpenRCT2::Zoo::AnimalLifeSummary _life;
+        // Animal moves (D-3480): this window holds the pick-up tool, with the animal in the player's hand.
+        bool _carrying{};
+        std::optional<TileCoordsXY> _hoverTile;
+        // The scripted showcase's cursor: while set it stands in for the mouse, which the input loop reports every frame.
+        std::optional<ScreenCoordsXY> _scriptedCursor;
 
         Animal* GetAnimal() const
         {
@@ -333,6 +346,167 @@ namespace OpenRCT2::Ui::Windows
                 WindowFollowSprite(*main, EntityId::FromUnderlying(number));
         }
 
+        void onClose() override
+        {
+            if (isToolActive(classification, number))
+                ToolCancel();
+            ClearCarryVisuals();
+        }
+
+        void ClearCarryVisuals()
+        {
+            gMapSelectFlags.unset(MapSelectFlag::enable, MapSelectFlag::enableConstruct, MapSelectFlag::green);
+            MapSelection::clearSelectedTiles();
+            _hoverTile.reset();
+            _scriptedCursor.reset();
+            Drawing::pickupPeepClear();
+        }
+
+        // Picks the animal up; on success the window takes the picker tool and the animal follows the cursor.
+        void PickUp()
+        {
+            const auto animalId = EntityId::FromUnderlying(number);
+            auto action = OpenRCT2::Zoo::AnimalMoveAction(OpenRCT2::Zoo::AnimalMoveStep::pickUp, animalId);
+            action.SetCallback([animalId](const GameActions::GameAction*, const GameActions::Result* result) {
+                if (result->error != GameActions::Status::ok)
+                    return;
+                auto* w = GetWindowManager()->FindByNumber(WindowClass::zooAnimal, animalId.ToUnderlying());
+                if (w != nullptr)
+                    static_cast<ZooAnimalWindow*>(w)->BeginCarry();
+            });
+            GameActions::Execute(&action, getGameState());
+        }
+
+        void BeginCarry()
+        {
+            _carrying = true;
+            ToolSet(*this, WIDX_PICKUP, Tool::picker);
+        }
+
+        static std::optional<TileCoordsXY> TileUnderCursor(const ScreenCoordsXY& screenCoords)
+        {
+            const auto mapCoords = ScreenGetMapXY(screenCoords, nullptr);
+            if (!mapCoords.has_value() || !MapIsLocationValid(*mapCoords))
+                return std::nullopt;
+            return TileCoordsXY(*mapCoords);
+        }
+
+        // The tile under the cursor, or the whole pen it would join in green when it is somewhere the animal can go.
+        void HighlightDrop(const TileCoordsXY& tile)
+        {
+            if (_hoverTile == tile)
+                return;
+            ClearCarryVisualsKeepCursor();
+            _hoverTile = tile;
+            const auto* animal = GetAnimal();
+            if (animal == nullptr)
+                return;
+            const auto check = OpenRCT2::Zoo::CheckAnimalPlacement(
+                OpenRCT2::Zoo::EnclosureMapView{}, tile, {},
+                OpenRCT2::Zoo::SpeciesPlacementAt(
+                    OpenRCT2::Zoo::GetZooState(getGameState()), tile, animal->speciesIndex,
+                    [](ObjectEntryIndex index) {
+                        return GetContext()->GetObjectManager().GetLoadedObject<OpenRCT2::Zoo::AnimalObject>(index);
+                    }));
+            if (check.enclosed)
+            {
+                for (const auto& regionTile : check.tiles)
+                    MapSelection::addSelectedTile(regionTile.toCoordsXY());
+                gMapSelectFlags.set(MapSelectFlag::enableConstruct, MapSelectFlag::green);
+                return;
+            }
+            gMapSelectType = MapSelectType::full;
+            gMapSelectPositionA = tile.toCoordsXY();
+            gMapSelectPositionB = tile.toCoordsXY();
+            gMapSelectFlags.set(MapSelectFlag::enable);
+        }
+
+        void ClearCarryVisualsKeepCursor()
+        {
+            gMapSelectFlags.unset(MapSelectFlag::enable, MapSelectFlag::enableConstruct, MapSelectFlag::green);
+            MapSelection::clearSelectedTiles();
+            _hoverTile.reset();
+        }
+
+        void ScriptCursor(const ScreenCoordsXY& cursor)
+        {
+            _scriptedCursor = cursor;
+            onToolUpdate(WIDX_PICKUP, cursor);
+        }
+
+        void onToolUpdate(WidgetIndex widgetIndex, const ScreenCoordsXY& mouseCoords) override
+        {
+            if (widgetIndex != WIDX_PICKUP || !_carrying)
+                return;
+            const auto screenCoords = _scriptedCursor.value_or(mouseCoords);
+            const auto* animal = GetAnimal();
+            const auto* species = animal != nullptr ? SpeciesOf(*animal) : nullptr;
+            Drawing::pickupPeepClear();
+            if (species != nullptr)
+            {
+                Drawing::pickupPeepSetPosition({ screenCoords.x - 1, screenCoords.y + 16 });
+                // Facing the viewer, as upstream hangs a peep from the cursor.
+                Drawing::pickupPeepSetImage(
+                    animal->getImage(*species, 0), Drawing::Colour::black, Drawing::Colour::black);
+            }
+            const auto tile = TileUnderCursor(screenCoords);
+            if (!tile.has_value())
+            {
+                ClearCarryVisualsKeepCursor();
+                return;
+            }
+            HighlightDrop(*tile);
+        }
+
+        void onToolDown(WidgetIndex widgetIndex, const ScreenCoordsXY& screenCoords) override
+        {
+            if (widgetIndex != WIDX_PICKUP || !_carrying)
+                return;
+            const auto tile = TileUnderCursor(screenCoords);
+            if (!tile.has_value())
+                return;
+            DropAt(*tile);
+        }
+
+        // A refused drop shows the game's usual refusal and leaves the animal in hand.
+        void DropAt(const TileCoordsXY& tile)
+        {
+            const auto animalId = EntityId::FromUnderlying(number);
+            auto action = OpenRCT2::Zoo::AnimalMoveAction(
+                OpenRCT2::Zoo::AnimalMoveStep::place, animalId, tile.toCoordsXY());
+            action.SetCallback([animalId](const GameActions::GameAction*, const GameActions::Result* result) {
+                if (result->error != GameActions::Status::ok)
+                    return;
+                auto* w = GetWindowManager()->FindByNumber(WindowClass::zooAnimal, animalId.ToUnderlying());
+                if (w != nullptr)
+                    static_cast<ZooAnimalWindow*>(w)->EndCarry();
+            });
+            GameActions::Execute(&action, getGameState());
+            _hoverTile.reset();
+        }
+
+        void EndCarry()
+        {
+            _carrying = false;
+            ClearCarryVisuals();
+            ToolCancel();
+        }
+
+        // Esc, a right-click, another tool or closing the window: the animal goes back where it stood.
+        void onToolAbort(WidgetIndex widgetIndex) override
+        {
+            if (widgetIndex != WIDX_PICKUP || !_carrying)
+                return;
+            _carrying = false;
+            ClearCarryVisuals();
+            const auto* animal = GetAnimal();
+            if (animal == nullptr || !animal->isHeld())
+                return;
+            auto action = OpenRCT2::Zoo::AnimalMoveAction(
+                OpenRCT2::Zoo::AnimalMoveStep::cancel, EntityId::FromUnderlying(number));
+            GameActions::Execute(&action, getGameState());
+        }
+
         void onMouseUp(WidgetIndex widgetIndex) override
         {
             auto* animal = GetAnimal();
@@ -344,6 +518,10 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_ENCLOSURE:
                     if (animal != nullptr && !animal->enclosure.IsNull())
                         ZooEnclosureOpen(animal->enclosure);
+                    break;
+                case WIDX_PICKUP:
+                    if (animal != nullptr && !_carrying)
+                        PickUp();
                     break;
                 case WIDX_REMOVE:
                     if (animal != nullptr)
@@ -402,6 +580,13 @@ namespace OpenRCT2::Ui::Windows
             }
 
             setWidgetDisabled(WIDX_ENCLOSURE, animal->enclosure.IsNull());
+            // Animal moves (D-3480): the button says why it is off when an encounter or a carer has the animal.
+            using PickupBlock = Animal::PickupBlock;
+            const auto block = animal->pickupBlock();
+            setWidgetDisabled(WIDX_PICKUP, block != PickupBlock::none && !_carrying);
+            widgets[WIDX_PICKUP].tooltip = block == PickupBlock::encounter ? STR_ZOO_MOVE_BLOCKED_ENCOUNTER_TIP
+                : block == PickupBlock::care                              ? STR_ZOO_MOVE_BLOCKED_CARE_TIP
+                                                                          : STR_ZOO_MOVE_ANIMAL_TIP;
             const auto needs = animal->needs();
             widgetProgressBarSetNewPercentage(widgets[WIDX_FULLNESS_BAR], NeedPercent(needs.food));
             widgetProgressBarSetNewPercentage(widgets[WIDX_WATER_BAR], NeedPercent(needs.water));
@@ -554,6 +739,28 @@ namespace OpenRCT2::Ui::Windows
         if (window.classification != WindowClass::zooAnimal)
             return {};
         return static_cast<ZooAnimalWindow&>(window).text();
+    }
+
+    // Public for the scripted showcase: what clicking the pick-up button, hovering a tile and clicking it do.
+    void ZooAnimalMovePickUp(EntityId animalId)
+    {
+        auto* w = GetWindowManager()->FindByNumber(WindowClass::zooAnimal, animalId.ToUnderlying());
+        if (w != nullptr && w->classification == WindowClass::zooAnimal)
+            static_cast<ZooAnimalWindow&>(*w).PickUp();
+    }
+
+    void ZooAnimalMoveHover(EntityId animalId, const ScreenCoordsXY& cursor)
+    {
+        auto* w = GetWindowManager()->FindByNumber(WindowClass::zooAnimal, animalId.ToUnderlying());
+        if (w != nullptr)
+            static_cast<ZooAnimalWindow&>(*w).ScriptCursor(cursor);
+    }
+
+    void ZooAnimalMoveDrop(EntityId animalId, const TileCoordsXY& tile)
+    {
+        auto* w = GetWindowManager()->FindByNumber(WindowClass::zooAnimal, animalId.ToUnderlying());
+        if (w != nullptr)
+            static_cast<ZooAnimalWindow&>(*w).DropAt(tile);
     }
 
     void ZooAnimalSetMapTooltip(EntityId animalId)

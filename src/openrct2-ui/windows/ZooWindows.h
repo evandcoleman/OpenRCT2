@@ -50,6 +50,11 @@ namespace OpenRCT2::Ui::Windows
     WindowBase* ZooAnimalOpen(EntityId animal);
     // Hover text over an animal in the main view: its name and what it is doing.
     void ZooAnimalSetMapTooltip(EntityId animal);
+    // Animal moves (D-3480): for the scripted showcase, what the pick-up button, a hover and a click on a tile do. The
+    // pick-up presses the button; the hover is a cursor position, the drop a tile. Game actions take a tick to run.
+    void ZooAnimalMovePickUp(EntityId animal);
+    void ZooAnimalMoveHover(EntityId animal, const ScreenCoordsXY& cursor);
+    void ZooAnimalMoveDrop(EntityId animal, const TileCoordsXY& tile);
 
     // One enclosure: size, animals, food stock, guest views, welfare.
     WindowBase* ZooEnclosureOpen(Zoo::EnclosureId enclosure);
