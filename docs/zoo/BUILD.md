@@ -840,3 +840,14 @@ python3 -I tools/zoo-art/check_import.py --index "$ZOO_USER_DATA_PATH/objects.id
 
 `make_all.sh` exports the sign truth for `test_aquarium_guards.py`; the packager refuses slices that do not recompose
 the whole render within 1 px. `ZooAquariumAnchorTests` checks the paint in the engine (D-3449).
+
+### The habitat info tour
+`ZOO_UI_SHOWCASE_TOUR=habitat` (D-3490, RCT2 mode) adds a meerkat and RCT2's own tree, bush and flowers to an m1 park's
+pen, then saves the pen window's Overview and Habitat tabs and the species card for four species, and logs every row.
+
+```sh
+build/openrct2-cli zoo-sim scripted:m1-capybara --days 20 --seed 1 --save-park "$SCRATCH/m2.park" --out /dev/null
+ZOO_UI_SHOWCASE="$SCRATCH/cap" ZOO_UI_SHOWCASE_TOUR=habitat build/openrct2 "$SCRATCH/m2.park"
+#  -> habitat-pen-overview, habitat-pen-habitat, habitat-card-{capybara,otter,humboldt_penguin,kookaburra,scarlet_macaw} (.png)
+```
+Copy them to `docs/zoo/screenshots/` as `rct2-habitat-*.png` (gitignored, they carry RCT2 art).

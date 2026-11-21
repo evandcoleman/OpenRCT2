@@ -10,8 +10,10 @@
 #include "Habitat.h"
 
 #include "../../Context.h"
+#include "../../interface/Cursors.h"
 #include "../../object/Object.h"
 #include "../../object/ObjectManager.h"
+#include "../../object/SmallSceneryObject.h"
 #include "../../world/Map.h"
 #include "../../world/TileElementsView.h"
 #include "../../world/tile_element/SmallSceneryElement.h"
@@ -77,9 +79,39 @@ namespace OpenRCT2::Zoo
         return object != nullptr && object->HasTag(tag);
     }
 
+    SceneryCover CoverFromTags(bool tagFoliage, bool tagShade)
+    {
+        return { tagFoliage, tagFoliage || tagShade };
+    }
+
+    SceneryCover ClassifyLegacyCover(const SmallSceneryEntry& entry)
+    {
+        switch (entry.tool_id)
+        {
+            case CursorID::treeDown:
+                return { true, entry.flags.has(SmallSceneryFlag::isTree) };
+            case CursorID::flowerDown:
+                return { true, false };
+            default:
+                return {};
+        }
+    }
+
+    SceneryCover LoadedSceneryCover(ObjectEntryIndex entryIndex)
+    {
+        auto* object = GetContext()->GetObjectManager().GetLoadedObject(ObjectType::smallScenery, entryIndex);
+        if (object == nullptr)
+            return {};
+        // The zoo's own scenery says what it is with its tags; RCT2's carries none (D-3491).
+        if (!object->GetTags().empty())
+            return CoverFromTags(object->HasTag(kFoliageTag), object->HasTag(kShadeTag));
+        const auto* legacy = static_cast<const SmallSceneryEntry*>(object->GetLegacyData());
+        return legacy != nullptr ? ClassifyLegacyCover(*legacy) : SceneryCover{};
+    }
+
     EnclosureHabitat ScanHabitat(
         const Enclosure& enclosure, const IEnclosureMapView& map, const SceneryTagLookup& hasTag,
-        std::span<const TroughLevel> troughLevels)
+        const SceneryCoverLookup& coverOf, std::span<const TroughLevel> troughLevels)
     {
         EnclosureHabitat habitat;
         habitat.id = enclosure.id;
@@ -104,8 +136,9 @@ namespace OpenRCT2::Zoo
                 if (scenery->isGhost())
                     continue;
                 const auto entry = scenery->getEntryIndex();
-                hasFoliage = hasFoliage || hasTag(entry, kFoliageTag);
-                hasShade = hasShade || hasTag(entry, kShadeTag);
+                const auto cover = coverOf(entry);
+                hasFoliage = hasFoliage || cover.foliage;
+                hasShade = hasShade || cover.shade;
                 if (hasTag(entry, kWaterTag))
                 {
                     const auto baseZ = scenery->getBaseZ();
@@ -126,7 +159,7 @@ namespace OpenRCT2::Zoo
             }
             if (hasFoliage)
                 habitat.foliageTiles++;
-            if (hasFoliage || hasShade)
+            if (hasShade)
                 habitat.shadeTiles++;
         }
         return habitat;

@@ -8,6 +8,7 @@
  *****************************************************************************/
 
 #include "../zoo/ZooUiStringIds.h"
+#include "ZooHabitatDraw.h"
 #include "ZooWindows.h"
 
 #include <openrct2-ui/interface/Widget.h>
@@ -34,6 +35,9 @@
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
 #include <openrct2/zoo/object/AnimalObject.h>
+#include <openrct2/zoo/presentation/HabitatNeeds.h>
+#include <openrct2/zoo/presentation/HabitatStringIds.h>
+#include <openrct2/zoo/presentation/HabitatText.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
 #include <optional>
 #include <vector>
@@ -51,12 +55,15 @@ namespace OpenRCT2::Ui::Windows
         WIDX_PREVIEW,
     };
 
-    // M5: 24 px taller for the placement warning under the hint.
-    static constexpr ScreenSize kWindowSize = { 240, 250 };
+    // M5: 24 px taller for the placement warning under the hint. Habitat info (D-3490) adds the species card between the
+    // preview and the hint: room for eight rows, and 60 px wider so its longest rows fit.
+    static constexpr int32_t kCardHeight = 104;
+    static constexpr ScreenSize kWindowSize = { 300, 250 + kCardHeight };
     static constexpr int32_t kListTop = 17;
     static constexpr int32_t kListHeight = 96;
     static constexpr int32_t kPreviewTop = kListTop + kListHeight + 4;
     static constexpr ScreenSize kPreviewSize = { 72, 72 };
+    static constexpr int32_t kCardTop = kPreviewTop + 72 + 4;
     static constexpr int32_t kPriceColumnWidth = 60;
 
     // clang-format off
@@ -79,6 +86,8 @@ namespace OpenRCT2::Ui::Windows
         std::optional<TileCoordsXY> _hoverTile;
         // Warning or species-specific error for the tile under the cursor (M5), drawn under the hint.
         StringId _hoverNotice = kStringIdNone;
+        // What the selected species wants of its home (habitat info, D-3490): targets only, no pen is chosen yet.
+        std::vector<Zoo::HabitatLine> _card;
 
         static const OpenRCT2::Zoo::AnimalObject* GetSpecies(ObjectEntryIndex index)
         {
@@ -87,6 +96,8 @@ namespace OpenRCT2::Ui::Windows
 
         void RefreshSpecies()
         {
+            const auto speciesBefore = _species;
+            const auto selectedBefore = _selected;
             // Species still waiting in research (D-1705) and tank species (M24, D-3423) are hidden.
             _species = OpenRCT2::Zoo::MapPlacementSpecies(
                 getObjectEntryGroupCount(ObjectType::animal), GetSpecies,
@@ -96,6 +107,19 @@ namespace OpenRCT2::Ui::Windows
             if (!stillLoaded)
                 _selected = _species.empty() ? kObjectEntryIndexNull : _species.front();
             _lastSpecies = _selected;
+            if (_species != speciesBefore || _selected != selectedBefore)
+                RefreshCard();
+        }
+
+        void RefreshCard()
+        {
+            _card.clear();
+            const auto* species = GetSpecies(_selected);
+            if (species == nullptr)
+                return;
+            const auto names = LoadedHabitatNames();
+            for (const auto& row : Zoo::DescribeSpeciesTargets(species->getSpecies().habitat, _selected, _species, GetSpecies))
+                _card.push_back(Zoo::DescribeLine(row, names));
         }
 
         void ClearHighlight()
@@ -180,7 +204,16 @@ namespace OpenRCT2::Ui::Windows
             ft.Add<uint16_t>(species->getSpecies().appeal);
             drawText(rt, infoPos + ScreenCoordsXY{ 0, (kListRowHeight + 2) * 2 }, STR_ZOO_SPECIES_APPEAL, ft);
 
-            const auto hintPos = windowPos + ScreenCoordsXY{ 4, previewWidget.bottom + 4 };
+            // The rows are clipped to the area reserved for them, as a last guard: nothing the card draws can reach the hint.
+            RenderTarget cardRt;
+            if (ClipRenderTarget(cardRt, rt, windowPos + ScreenCoordsXY{ 4, kCardTop }, width - 8, kCardHeight))
+            {
+                ScreenCoordsXY cardPos{ 0, 0 };
+                for (const auto& line : _card)
+                    cardPos.y += ZooDrawHabitatLine(cardRt, cardPos, width - 8, line, true);
+            }
+
+            const auto hintPos = windowPos + ScreenCoordsXY{ 4, kCardTop + kCardHeight };
             const auto hintHeight = drawTextWrapped(rt, hintPos, width - 8, STR_ZOO_PLACE_HINT, {}, { colours[1] });
             if (_hoverNotice != kStringIdNone)
             {
@@ -332,7 +365,17 @@ namespace OpenRCT2::Ui::Windows
         {
             _selected = species;
             _lastSpecies = species;
+            RefreshCard();
             invalidate();
+        }
+
+        // The species card's rows as text, for the walks.
+        std::vector<std::string> cardText() const
+        {
+            std::vector<std::string> out;
+            for (const auto& line : _card)
+                out.push_back(ZooHabitatLineText(line));
+            return out;
         }
 
         void previewAt(const TileCoordsXY& tile)
@@ -357,6 +400,19 @@ namespace OpenRCT2::Ui::Windows
     {
         auto* windowMgr = GetWindowManager();
         return windowMgr->FocusOrCreate<ZooAnimalPlaceWindow>(WindowClass::zooAnimalPlace, kWindowSize, {});
+    }
+
+    std::vector<std::string> ZooAnimalPlaceCardText(WindowBase& window)
+    {
+        if (window.classification != WindowClass::zooAnimalPlace)
+            return {};
+        return static_cast<ZooAnimalPlaceWindow&>(window).cardText();
+    }
+
+    void ZooAnimalPlaceSelect(WindowBase& window, ObjectEntryIndex species)
+    {
+        if (window.classification == WindowClass::zooAnimalPlace)
+            static_cast<ZooAnimalPlaceWindow&>(window).selectSpecies(species);
     }
 
     void ZooAnimalPlaceToggle()

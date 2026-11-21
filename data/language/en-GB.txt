@@ -3968,6 +3968,44 @@ STR_7601    :The {STRINGID} here look happy
 STR_7602    :The {STRINGID} here look miserable
 STR_7603    :Help! An animal has escaped!
 STR_7604    :I’m free!
+STR_7900    :Overview
+STR_7901    :Habitat
+STR_7902    :{WINDOW_COLOUR_2}No animals live here yet, so there is nothing to compare.
+STR_7903    :{WINDOW_COLOUR_2}{STRING} ({COMMA16} in pen)
+STR_7910    :{WINDOW_COLOUR_2}Ground: {BLACK}wants {STRING}, has {COMMA16}%
+STR_7911    :{WINDOW_COLOUR_2}Foliage: {BLACK}wants {COMMA16}%, has {COMMA16}%
+STR_7912    :{WINDOW_COLOUR_2}Shade: {BLACK}wants {COMMA16}%, has {COMMA16}%
+STR_7913    :{WINDOW_COLOUR_2}Water: {BLACK}needs none
+STR_7914    :{WINDOW_COLOUR_2}Water: {BLACK}wants a trough or pond, has {STRING}
+STR_7915    :{WINDOW_COLOUR_2}Water: {BLACK}wants a pond, has {STRING}
+STR_7916    :none
+STR_7917    :a trough
+STR_7918    :a pond
+STR_7919    :{WINDOW_COLOUR_2}Deep water: {BLACK}wants {COMMA16} tiles, has {COMMA16}
+STR_7920    :{WINDOW_COLOUR_2}Dry land: {BLACK}wants {COMMA16}-{COMMA16}%, has {COMMA16}%
+STR_7921    :{WINDOW_COLOUR_2}Group: {BLACK}wants {COMMA16}-{COMMA16}, has {COMMA16}
+STR_7922    :{WINDOW_COLOUR_2}Pen-mates: {BLACK}all get on
+STR_7923    :{WINDOW_COLOUR_2}Pen-mates: {BLACK}cannot live with {STRING}
+STR_7924    :{WINDOW_COLOUR_2}Exhibit: {BLACK}wants {STRING}, this is {STRING}
+STR_7925    :a pen
+STR_7926    :a water exhibit
+STR_7927    :an aviary
+STR_7928    :a tank
+STR_7929    :or
+STR_7930    :{WINDOW_COLOUR_2}Ground: {BLACK}{STRING}
+STR_7931    :{WINDOW_COLOUR_2}Foliage: {BLACK}{COMMA16}% of tiles
+STR_7932    :{WINDOW_COLOUR_2}Shade: {BLACK}{COMMA16}% of tiles
+STR_7933    :{WINDOW_COLOUR_2}Water: {BLACK}a trough or pond
+STR_7934    :{WINDOW_COLOUR_2}Water: {BLACK}a pond
+STR_7935    :{WINDOW_COLOUR_2}Deep water: {BLACK}{COMMA16}+ tiles
+STR_7936    :{WINDOW_COLOUR_2}Dry land: {BLACK}{COMMA16}-{COMMA16}% of tiles
+STR_7937    :{WINDOW_COLOUR_2}Group: {BLACK}{COMMA16}-{COMMA16} animals
+STR_7938    :{WINDOW_COLOUR_2}Mixes with: {BLACK}{STRING}
+STR_7939    :{WINDOW_COLOUR_2}Mixes with: {BLACK}any species
+STR_7940    :{WINDOW_COLOUR_2}Lives in: {BLACK}{STRING}
+STR_7941    :{WINDOW_COLOUR_2}Mixes with: {BLACK}no other species
+STR_7942    :{WINDOW_COLOUR_2}Mixes with: {BLACK}{STRING} +{COMMA16} more
+STR_7943    :{WINDOW_COLOUR_2}Pen-mates: {BLACK}cannot live with {STRING} +{COMMA16} more
 STR_7605    :I’m hungry
 STR_7606    :I’m thirsty
 STR_7607    :I feel unwell

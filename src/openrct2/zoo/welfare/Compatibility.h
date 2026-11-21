@@ -18,6 +18,8 @@
 namespace OpenRCT2::Zoo
 {
     struct HabitatPreferences;
+    class AnimalObject;
+    using SpeciesLookup = std::function<const AnimalObject*(ObjectEntryIndex)>;
 
     /**
      * Two species may share an enclosure when they share a compatibility group, or when either
@@ -28,6 +30,10 @@ namespace OpenRCT2::Zoo
 
     // Whether two loaded species get on (a species always gets on with its own kind).
     using CompatibilityLookup = std::function<bool(ObjectEntryIndex, ObjectEntryIndex)>;
+
+    // The welfare scoring's rule for two species by entry index: they get on when either is not loaded (unknown species
+    // never fight) or their preferences are compatible. The habitat tab (D-3490) asks the same lookup.
+    [[nodiscard]] CompatibilityLookup MakeCompatibilityLookup(const SpeciesLookup& species);
 
     /**
      * The social need an animal of `species` eases toward: 255 x the share of its housemates (the

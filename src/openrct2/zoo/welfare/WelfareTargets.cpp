@@ -50,12 +50,7 @@ namespace OpenRCT2::Zoo
                 census.begin(), census.end(), resident, [](const SpeciesHeadcount& x, const SpeciesHeadcount& y) {
                     return x.enclosure < y.enclosure;
                 });
-            const auto compatible = [&species](ObjectEntryIndex a, ObjectEntryIndex b) {
-                const auto* left = species(a);
-                const auto* right = species(b);
-                return left == nullptr || right == nullptr
-                    || AreCompatible(left->getSpecies().habitat, right->getSpecies().habitat);
-            };
+            const auto compatible = MakeCompatibilityLookup(species);
             const auto friendly = SocialTarget(resident.species, std::span(first, last), compatible);
             const auto social = std::min(friendly, GroupScore(resident.animals, prefs.groupMin, prefs.groupMax));
             targets.push_back({ resident.enclosure, resident.species, ScoreHabitat(*habitat, prefs, surface), social });

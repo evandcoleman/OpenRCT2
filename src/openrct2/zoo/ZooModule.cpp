@@ -87,7 +87,7 @@ namespace OpenRCT2::Zoo
             std::vector<TroughLevel> troughs;
             for (const auto& enclosure : zoo.enclosures.all())
             {
-                zoo.habitats.push_back(ScanHabitat(enclosure, map, LoadedSceneryHasTag, zoo.troughLevels));
+                zoo.habitats.push_back(ScanHabitat(enclosure, map, LoadedSceneryHasTag, LoadedSceneryCover, zoo.troughLevels));
                 const auto& found = zoo.habitats.back().troughLevels;
                 troughs.insert(troughs.end(), found.begin(), found.end());
             }

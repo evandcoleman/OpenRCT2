@@ -701,6 +701,15 @@ M1 steps 1 and 13 depend on it, and each has a stub fallback.
 - **Scope:** a walk-in multi-tile building with a drawn exterior and a simulated interior. The player adds reef, jellyfish, shark tunnel and octopus den tanks from its window, each holding species with capacity, water quality and temperature needs. A new aquarist keeper task cleans and feeds; water quality decays and lowers welfare and guest rating. Guests walk through ("Watching the jellyfish"), with optional ticket price or donations. Species: clownfish, moon jelly, blacktip reef shark, giant Pacific octopus. Original exterior art and tank and species icons in the M10 style. One scenario gets an aquarium goal.
 - **Acceptance:** a fixture builds an aquarium, adds tanks and species and runs guests through; ratings and income rise, neglected water quality lowers welfare, a wrong tank is refused; balance gate 7/7; sprite audit clean; native-pixel review of exterior and window.
 
+### Habitat info (2026-11-20)
+- **Status:** built on `zoo/habitat-info`, review pending (D-3490 to D-3492). Spec `docs/zoo/specs/2026-11-20-habitat-info.md`.
+- **Scope:** the pen window gets an Overview and a Habitat tab; the Habitat tab shows, per housed species, what it wants
+  of terrain, foliage or shade, water, group size, pen-mates and exhibit kind, against what the pen has, with a green
+  tick or red cross. The animal-buying window shows the selected species' targets. RCT2 trees, shrubs and flowers now
+  count toward foliage and shade (D-3491); before they counted for nothing.
+- **Acceptance:** fixtures for the rows, their agreement with the welfare scoring and the RCT2 cover rule; RCT2-mode
+  captures of both windows; balance gate 7/7.
+
 ---
 
 ## 7. M1 implementation steps (hand to implementers in order)
