@@ -15,8 +15,8 @@
 #include <cstdint>
 
 /**
- * The zoo's awards (D-1709) on the module award seam (D-1708): ids 17..21, offered one per month
- * round-robin after upstream's draw. Each is a pure predicate over ZooAwardFacts.
+ * The zoo's awards (D-1709, D-3540..D-3549) on the module award seam (D-1708): ids 17..26, one offered per month
+ * after upstream's draw, rotating over the awards currently earned (D-3540). Each is a pure predicate over ZooAwardFacts.
  */
 namespace OpenRCT2::Zoo
 {
@@ -53,22 +53,22 @@ namespace OpenRCT2::Zoo
         constexpr uint32_t kLovedShareDivisor = 4;
         // Best gentle rides (D-3542): open gentle or transport rides of different types, each this exciting.
         constexpr uint32_t kGentleRideTypes = 2;
-        constexpr uint16_t kGentleRideExcitement = 300; // 3.00, in ride-rating hundredths
+        constexpr uint16_t kGentleRideExcitement = 100; // 1.00, in ride-rating hundredths
         // Best breeding programme (D-3547): animals born in the zoo in the last 12 months, over several species.
         constexpr uint32_t kBreedingBorn = 4;
         constexpr uint32_t kBreedingSpecies = 2;
         constexpr uint32_t kBreedingWindowMonths = 12;
         // Best aquarium: one aquarium with this many stocked tanks of this many kinds and species, none run down.
-        constexpr uint32_t kAquariumTanks = 3;
+        constexpr uint32_t kAquariumTanks = 2;
         constexpr uint32_t kAquariumTankKinds = 2;
-        constexpr uint32_t kAquariumSpecies = 3;
+        constexpr uint32_t kAquariumSpecies = 2;
         constexpr uint8_t kAquariumMinCondition = 127; // half of kTankFull: water, food and (octopus den) security
         // Best animal encounters: sessions served over the whole game, at an open kiosk, with the welfare cap held.
         constexpr uint32_t kEncounterKiosks = 1;
-        constexpr uint32_t kEncountersSold = 20;
+        constexpr uint32_t kEncountersSold = 60;
         // Best walk-through exhibits: an aviary or water exhibit this well kept that this many guests have viewed.
         constexpr uint8_t kWalkThroughWelfare = 160;
-        constexpr uint32_t kWalkThroughViewers = 6;
+        constexpr uint32_t kWalkThroughViewers = 30;
     } // namespace ZooAwardThreshold
 
     // What the awards look at, taken from the animals, the guests and the park.

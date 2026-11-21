@@ -101,6 +101,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAwardFixture.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAwardTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAwardFactsTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAwardStartersTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSimPlayerTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooStarterScenarioTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooScenarioBalanceTests.cpp"

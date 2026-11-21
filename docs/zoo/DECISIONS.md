@@ -4323,7 +4323,7 @@ host encounter > tanks > clean.
   `bestGentleRides` (which needs 10 open gentle rides, out of reach in a zoo); `Sim::IsRideAward` is unchanged and
   upstream's award, the coaster, water, custom, colour, disappointing and value awards stay hidden after upstream's draw.
   The zoo's award: at least 2 distinct ride types among the open, uncrashed rides of the gentle or transport category
-  (carousel, observation tower, boat hire, miniature railway, monorail), each rated at least 3.00 excitement. Counted only
+  (carousel, observation tower, boat hire, miniature railway, monorail), each rated at least 1.00 excitement (lowered from 3.00 in D-3549). Counted only
   in a zoo park (`IsZooPark()`): `ZooUpstreamParity.AwardsUnchanged` failed first because EverythingPark, an upstream park
   with many open rides, earned it. Script name `bestGentleZooRides`, since `bestGentleRides` is upstream's and
   `StringToAwardType` finds upstream's table first. Strings 7960-7969 (names then news) in `StringIds.h` and en-GB, the
@@ -4358,3 +4358,20 @@ host encounter > tanks > clean.
   whole-game total with no per-month history, so the den security (the escape risk, D-3408) stands in for it. Encounters:
   at least 1 kiosk selling, `sold` at least 20, the cap held. Walk-through: mean welfare at least 160 and at least 6 viewers.
   The aquarium that earns the award, if any, is the one the facts report, so two aquariums cannot split the terms.
+- **D-3549 (2026-11-21): Final thresholds and where each award is earned.** Surveyed on the starters with the competent
+  player, seeds 1..3 (the `ZooAwardStarters.EachNewAwardEarnedInAStarter` test pins seed 1, outside `*Long.*`). The test
+  failed with the first values (gentle 3.00, encounters 600, aquarium 9 species) and passes with these. Tuning:
+  - **Gentle rides 26:** excitement 1.00, not 3.00. Measured ratings: carousel 1.05-1.25, monorail loop 1.25-1.30, observation
+    tower never rated without guests; 3.00 is unreachable by a gentle ride. Earned in harebell-heights and fernley (seeds 1, 2) from
+    month 1 once a carousel and a monorail loop are built (no starter's player builds rides, so the test builds them, funded).
+  - **Breeding 22:** 4 births, 2 species, unchanged. Earned in harebell-heights seeds 1-3 by month 2, also duckweed-common,
+    slatefall-quarry and fernley (month 2-4); marshlight breeds 1-2 and does not earn it.
+  - **Aquarium 23:** 2 stocked tanks, 2 tank kinds, 2 species (was 3/2/3), condition 127. The shark tunnel is £12,000 and an
+    octopus den £3,000: a third tank or species cost more than any starter holds. Reef (£2,000) plus jellyfish (£2,500) stocked
+    with clownfish and moon jelly is earned in fernley seeds 1-3 from month 1 (test funds +£2,000). Condition stayed 127-255.
+  - **Encounters 24:** sold 60 (was 20): 20 sessions was met inside one month. A hatch on a duckweed-common pen sells ~20 a
+    month and the award follows in month 3 (seeds 1-3); the cap was never breached. No starter's player builds a hatch, and its
+    group is not researched, so the test fits one with the research cheat for that placement only.
+  - **Walk-through 25:** welfare 160, viewers 30 (was 6: 40-80 guests had viewed the aviary, so 6 was a formality). Earned in
+    harebell-heights seeds 1-3 from month 13-14 (the player builds the aviary then); the exhibit's mean welfare dips to 120-133
+    in some months and the award stays on the board between draws.

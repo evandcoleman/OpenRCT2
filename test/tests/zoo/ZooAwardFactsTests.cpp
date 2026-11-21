@@ -80,7 +80,7 @@ TEST_F(ZooAwardBreeding, OneSpeciesBreedingIsNotAProgramme)
 class ZooAwardAquarium : public ZooAquariumFixture
 {
 protected:
-    // Three stocked tanks of three kinds with three species, in an open park.
+    // Three stocked tanks of three kinds with three species (above the thresholds), in an open park.
     void buildTanks()
     {
         build();
@@ -122,11 +122,13 @@ TEST_F(ZooAwardAquarium, GrantedWhenTanksKeptWithheldWhenWaterLow)
     EXPECT_FALSE(GrantedWithinAYear(gameState(), ZooAwardId::kBestAquarium)) << "a hungry tank";
 }
 
-TEST_F(ZooAwardAquarium, WithheldForTwoTanksOrAClosedAquarium)
+TEST_F(ZooAwardAquarium, WithheldForTooFewStockedTanksOrAClosedAquarium)
 {
     buildTanks();
+    changeTank(1, [](AquariumTank& tank) { tank.stock.clear(); });
     changeTank(2, [](AquariumTank& tank) { tank.stock.clear(); });
-    EXPECT_EQ(CollectZooAwardFacts(gameState(), gameState().park).aquariumStockedTanks, 2u) << "an empty tank is not stocked";
+    EXPECT_EQ(CollectZooAwardFacts(gameState(), gameState().park).aquariumStockedTanks, kAquariumTanks - 1)
+        << "an empty tank is not stocked";
     EXPECT_FALSE(GrantedWithinAYear(gameState(), ZooAwardId::kBestAquarium));
 
     buildTanks();
