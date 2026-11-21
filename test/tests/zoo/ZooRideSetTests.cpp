@@ -155,6 +155,24 @@ TEST_F(ZooRideSet, OpenModeRefusesRideTypesAndStallsWithoutOpenArt)
     EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_FOOD_STALL, true, true));
 }
 
+// D-3471, D-3571: only the zoo's carousel and monorail are hidden in RCT2 mode. Every other zoo ride object (the
+// aquarium, the stalls and facilities) stays buildable there.
+TEST_F(ZooRideSet, OnlyTheCarouselAndMonorailAreSupersededByRct2Rides)
+{
+    EXPECT_TRUE(IsSupersededByRct2Ride("zoo.ride.carousel"));
+    EXPECT_TRUE(IsSupersededByRct2Ride("zoo.ride.monorail"));
+    for (const auto* id : { "zoo.ride.aquarium", "zoo.ride.food_stall", "zoo.ride.drink_stall", "zoo.ride.gift_shop",
+                            "zoo.ride.info_kiosk", "zoo.ride.first_aid", "zoo.ride.toilets", "rct2.ride.mgr1",
+                            "rct2.ride.mono1" })
+        EXPECT_FALSE(IsSupersededByRct2Ride(id)) << id;
+}
+
+TEST_F(ZooRideSet, RCT2ModeAllowsTheAquarium)
+{
+    EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_AQUARIUM, false, false));
+    EXPECT_TRUE(IsZooRideAllowed(RIDE_TYPE_AQUARIUM, false, true));
+}
+
 // M22 (D-3204): in open graphics a ride type is allowed when its track art is open (OpenTrackSet) and its object's
 // images are its own. M22a opens the carousel, M22b the monorail.
 TEST_F(ZooRideSet, OpenModeAllowsOpenTrackTypesWithOpenArt)

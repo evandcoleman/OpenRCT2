@@ -4512,3 +4512,29 @@ host encounter > tanks > clean.
   meerkat, blue guest). `docs/zoo/screenshots/rct2-animal-pick-r0.png` and `-r3.png` (gitignored). Read at native pixels:
   the green points cover the capybara down through the guest's head, the blue ones only the guest below it; the orange
   points ring the meerkat and its margin, with the guest's legs inside them resolving to the meerkat.
+
+- **D-3570 (2026-11-21): The aquarium was researched but never offered to build.** Evan's report: "the save unlocked the aquarium
+  but theres no where to select it". From his autosave (RCT2 mode): the aquarium object is loaded, invented and allowed, and the
+  new-ride window still listed six stalls and no aquarium. Two causes, both in the window's own listing:
+  1. `RIDE_TYPE_AQUARIUM` was missing from the window's `RideTypeViewOrder`, the fixed list it walks to build every tab (D-3414 said
+     "listed with the shops" but only the ride-type table was edited). A ride type not in it is never listed. The list moved to
+     `ride/NewRideViewOrder.h` (`kNewRideTypeViewOrder`) so a test can reach it, and the aquarium is last under shops.
+  2. The window used a ride's *effective research category* as its tab. D-3436 files the aquarium under Animals (`module`, 7), which
+     has no tab (tabs are transport..shop, 0-5), so even once listed it landed on tab 7. `Sim::NewRideTab` now returns that
+     category only when it is a tab and otherwise the ride type's own category (shop for the aquarium). The junior coaster and boat
+     hire still list under Family rides (D-2802). Research is unchanged: the aquarium is still researched under Animals.
+- **D-3571 (2026-11-21): The D-3471 filter is not the cause, and is pinned narrow.** `IsSupersededByRct2Ride` matches exactly
+  `zoo.ride.carousel` and `zoo.ride.monorail`; the aquarium's `allowsRideType` was already true (the capture's log says
+  `allowed 1`). `ZooRideSet.OnlyTheCarouselAndMonorailAreSupersededByRct2Rides` pins it against the aquarium, every zoo stall and
+  facility, and `mgr1`/`mono1`; `RCT2ModeAllowsTheAquarium` pins the allow-list.
+- **D-3572 (2026-11-21): Other researched zoo items checked, from the same save.** Loaded walls: fences (wood, gate, steel, rope,
+  stone, bamboo), glass, aviary net and net door are invented, so the scenery window offers them. The encounter kiosk
+  (`zoo.wall.encounter_kiosk`) is not invented, and its group, with the gardens and water groups, is still on the research list:
+  waiting on research (D-3303), not missing. The six stalls and facilities list under Guest services as before.
+- **D-3573 (2026-11-21): Fixtures.** New in `ZooResearchCategoryTests.cpp`: `TheAquariumIsListedUnderTheShopTab` and
+  `EveryZooRideTypeIsListedUnderAShownNewRideTab` (failed first: tab 7 / "ride type 103 has no tab"),
+  `EveryZooRideTypeIsInTheNewRideViewOrder` (failed first with the aquarium line removed: "ride type 103 is never listed") and
+  `FamilyRidesStayUnderTheirRemappedTab`. New UI tour `ZOO_UI_SHOWCASE_TOUR=newride`: on any loaded park it logs, per ride object,
+  invented / tab / allowed, each wall's invented flag and the pending research list, then presses each shown build-window tab
+  and saves `newride-tab<n>.png`. Capture `docs/zoo/screenshots/rct2-aquarium-new-ride.png` (gitignored): Evan's autosave,
+  Guest services tab, with the aquarium as the seventh entry.

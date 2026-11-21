@@ -346,6 +346,8 @@ namespace OpenRCT2::Ui::Windows
                 return Showcase::CreateM23Tour(outDir);
             if (tour != nullptr && std::string_view(tour) == "m24")
                 return Showcase::CreateM24Tour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "newride")
+                return Showcase::CreateNewRideTabsTour(outDir);
             if (tour != nullptr && std::string_view(tour) == "habitat")
                 return Showcase::CreateHabitatTour(outDir);
             if (tour != nullptr && std::string_view(tour) == "awards")

@@ -77,6 +77,11 @@ namespace OpenRCT2::Sim
     // The category research files this item under (M18, D-2802): a module may remap a ride item in a park it owns
     // (the zoo files its junior coaster and boat hire under gentle). Computed when read; the saved byte never moves.
     [[nodiscard]] ResearchCategory EffectiveResearchCategory(const GameState_t& gameState, const ResearchItem& item);
+    // The New Ride window tab a ride type is listed under, or nullopt for a type with no ride category. The tab is the
+    // ride's research category when that is a tab (the zoo files its junior coaster and boat hire under Family rides,
+    // D-2802); a category with no tab of its own (the zoo's Animals, D-3436) falls back to the ride type's own category,
+    // so a ride researched there is still offered to build (D-3570).
+    [[nodiscard]] std::optional<ResearchCategory> NewRideTab(const GameState_t& gameState, ride_type_t rideType);
     // The owning module's label for a research category (the zoo's labels, D-2802); kStringIdNone keeps upstream's.
     [[nodiscard]] StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category);
     // The research priority checkbox label for a category: the module's, else upstream's.
