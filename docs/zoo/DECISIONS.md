@@ -3985,10 +3985,10 @@ host encounter > tanks > clean.
   (`ClassifyLegacyCover`, `zoo/welfare/Habitat.cpp`): an object with no tags is RCT2's own, and is classified as the
   viewport's see-through mode does, by cursor. `treeDown` with the `isTree` flag (a DAT sets it above height 64, a JSON
   object declares it) is a tree: foliage and shade. `treeDown` without it is a shrub, `flowerDown` a flower: foliage
-  only. Tall scenery with another cursor (castle towers, houses, geysers, 6 of 1118 RCT2 small scenery objects have
+  only. Tall scenery with another cursor (castle towers, houses, geysers, 6 of 1117 RCT2 small scenery objects have
   height above 64 with a non-vegetation cursor) counts for nothing. A tagged object, every zoo-made one, keeps only its
   tags (the zoo rock, log and perches use the tree cursor but are not vegetation). Checked against the Triple Thrill
-  Pack's 1118 small scenery objects: 147 have `treeDown` (73 tall), 24 `flowerDown`. A few oddities count as foliage
+  Pack's 1117 small scenery objects: 147 have `treeDown` (73 tall), 24 `flowerDown`. A few oddities count as foliage
   because RCT2 gave them the tree cursor (bones, toadstools, a tepee, candy trees); accepted, as the alternative is an
   id list that would need upkeep. Upstream parks are unaffected: they hold no animals, so no pen is scored. Tests first:
   `ZooSceneryCover.*` and `ZooRct2Cover.*` (a Caucasian fir raises foliage and shade, a bush and gardens foliage only, a
