@@ -12,8 +12,13 @@
 #include "../Context.h"
 #include "../GameState.h"
 #include "../object/ObjectLimits.h"
+#include "../object/ObjectEntryManager.h"
 #include "../object/ObjectManager.h"
+#include "../object/SceneryGroupEntry.h"
+#include "../world/ScenerySelection.h"
 #include "ZooState.h"
+
+#include <algorithm>
 
 namespace OpenRCT2::Zoo
 {
@@ -43,5 +48,34 @@ namespace OpenRCT2::Zoo
         const auto* zoo = gameState.modules.find<ZooState>();
         const bool ridesEnabled = zoo != nullptr && zoo->features.ridesEnabled;
         return !ridesEnabled && IsZooPark(lookup);
+    }
+
+    static bool IsZooObject(const Object* object)
+    {
+        return object != nullptr && object->GetIdentifier().starts_with("zoo.");
+    }
+
+    bool IsSceneryGroupFoldedIntoZooGroup(ObjectEntryIndex groupIndex)
+    {
+        auto* context = GetContext();
+        if (context == nullptr || !IsZooPark())
+            return false;
+        auto& objectManager = context->GetObjectManager();
+        const auto* group = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(groupIndex);
+        if (group == nullptr || group->SceneryEntries.empty()
+            || IsZooObject(objectManager.GetLoadedObject(ObjectType::sceneryGroup, groupIndex)))
+            return false;
+        // Every member the park loaded must already be on a zoo tab.
+        return std::ranges::all_of(group->SceneryEntries, [&](const ScenerySelection& member) {
+            for (ObjectEntryIndex i = 0; i < kMaxSceneryGroupObjects; i++)
+            {
+                const auto* zooGroup = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(i);
+                if (zooGroup == nullptr || !IsZooObject(objectManager.GetLoadedObject(ObjectType::sceneryGroup, i)))
+                    continue;
+                if (std::ranges::find(zooGroup->SceneryEntries, member) != zooGroup->SceneryEntries.end())
+                    return true;
+            }
+            return false;
+        });
     }
 } // namespace OpenRCT2::Zoo

@@ -4300,8 +4300,8 @@ host encounter > tanks > clean.
 - **D-3600 (2026-11-21): One plants tab and one fences tab.** Evan's report (RCT2 mode, new game): separate scenery tabs for
   RCT2's foliage and the zoo's own, and the same for fences. The scenery window makes one tab of every invented group
   (`Scenery.cpp` `init`), and D-3532 loaded RCT2's `scgtrees`, `scgshrub`, `scggardn` and `scgfence` beside the zoo's plants and
-  fences groups. Now the zoo's two groups list RCT2's members beside their own (`make_scenery_groups.py`: `RCT2_PLANTS`, 98
-  entries: trees, shrubs, the two plain hedges `whg` and `wch`, the 22 flower beds; `RCT2_FENCES`, 11 plain fence walls), and
+  fences groups. Now the zoo's two groups list RCT2's members beside their own (`make_scenery_groups.py`: `RCT2_PLANTS`, 100
+  RCT2 entries: trees, shrubs, the four hedges, the 22 flower beds; `RCT2_FENCES`, all 16 fence walls; see D-3601 for the first cut), and
   the starters load `zoo.scenery_group.plants` and `.fences` (every member, through `loadSceneryGroup`) instead of RCT2's
   four groups. RCT2's own groups are no longer loaded in a starter, so there is no second tab; `scgpathx` (path items) and the
   zoo-only exhibits, care and encounters tabs are unchanged. No RCT2 object is edited or shipped: the zoo group only names
@@ -4318,3 +4318,17 @@ host encounter > tanks > clean.
   features still researched. Capture (gitignored) `docs/zoo/screenshots/rct2-scenery-plants.png` and
   `rct2-scenery-fences.png` (the M17 tour, RCT2 mode). Re-pinned: the five starter parks and the title sequence (the
   scenery groups loaded and the research list changed); no other pin moved.
+- **D-3601 (2026-11-21): A saved park's duplicate RCT2 tabs fold into the zoo tabs; no wall in these groups is a door.**
+  Evan's current game was started on 49d40cb053, so it loads RCT2's `scgtrees`, `scgshrub`, `scggardn` and `scgfence` beside the
+  zoo groups, and D-3600 alone left both duplicate tabs. `Zoo::IsSceneryGroupFoldedIntoZooGroup` (`ZooPark.cpp`) is true in a
+  zoo park for a non-zoo scenery group with at least one loaded member whose members all sit in a loaded zoo group; the
+  scenery window's `init` skips the tab of such a group (`Scenery.cpp`). Display-only: derived from the loaded objects each
+  time the window opens, nothing saved, upstream parks (no species loaded) unchanged, and `scgpathx`, `scgwater` and the zoo's own
+  groups keep their tabs. His autosave (`autosave_2026-11-21_14-16-35.park`) shows one "Trees & Plants" and one "Fences &
+  Walls" tab (five tabs in all, as in a new game). Correction to D-3532 and D-3600: the "g" walls (`wmfg`, `wswg`, `wfwg`,
+  `wpfg`, `wbrg`) and gated hedges (`whgg`, `wchg`) are not doors; they are the same fences without the slope flag, and no
+  member of the four groups carries `isDoor` (checked on his save: all `door=0`). D-3600's first cut left them out, which
+  kept his tabs from folding, so the zoo groups now list every member of the four RCT2 groups (plants 100 RCT2 entries,
+  fences 16), the starters' parks and title were regenerated, and the door-flag test now runs over both the fences and the
+  plants group (the hedges), failing if either holds no upstream wall to check. Tests (`ZooPathFurniture.*`):
+  `AnOlderParksRct2GroupsAreFoldedIntoTheZooTabs` (failed first against a stub), `AnUpstreamParksGroupsKeepTheirTabs`.

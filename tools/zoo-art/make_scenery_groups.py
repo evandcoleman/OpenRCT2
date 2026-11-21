@@ -40,8 +40,8 @@ class Group:
 
 
 # D-3600: RCT2's trees, shrubs, hedges and flower beds, and its fences and walls, ride in the zoo's own two groups, so
-# the scenery window shows one plants tab and one fences tab. Upstream doors (the "g" gates and gated hedges) stay out:
-# a door is a strength-0 wall, an open edge to the pen detector (D-3532).
+# the scenery window shows one plants tab and one fences tab. Every member of the four RCT2 groups is listed: none is a
+# door (D-3601: the "g" walls are the same fences without the slope flag, and no member carries the door flag).
 RCT2_PLANTS = (
     "rct2.scenery_small.tic",
     "rct2.scenery_small.tlc",
@@ -118,7 +118,9 @@ RCT2_PLANTS = (
     "rct2.scenery_small.tbr",
     "rct2.scenery_small.ttf",
     "rct2.scenery_wall.whg",
+    "rct2.scenery_wall.whgg",
     "rct2.scenery_wall.wch",
+    "rct2.scenery_wall.wchg",
     "rct2.scenery_small.tck",
     "rct2.scenery_small.tg1",
     "rct2.scenery_small.tg2",
@@ -145,12 +147,17 @@ RCT2_PLANTS = (
 
 RCT2_FENCES = (
     "rct2.scenery_wall.wmf",
+    "rct2.scenery_wall.wmfg",
     "rct2.scenery_wall.wsw",
+    "rct2.scenery_wall.wswg",
     "rct2.scenery_wall.wfw1",
+    "rct2.scenery_wall.wfwg",
     "rct2.scenery_wall.wpf",
+    "rct2.scenery_wall.wpfg",
     "rct2.scenery_wall.wsw1",
     "rct2.scenery_wall.wsw2",
     "rct2.scenery_wall.wbr1",
+    "rct2.scenery_wall.wbrg",
     "rct2.scenery_wall.wbr2",
     "rct2.scenery_wall.wbr3",
     "rct2.scenery_wall.wallmm16",

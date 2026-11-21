@@ -34,6 +34,7 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/object/SceneryGroupEntry.h>
+#include <openrct2/object/SceneryGroupObject.h>
 #include <openrct2/object/WallObject.h>
 #include <openrct2/object/WallSceneryEntry.h>
 #include <openrct2/ride/Ride.h>
@@ -46,6 +47,7 @@
 #include <openrct2/world/tile_element/PathElement.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/MinimalPark.h>
+#include <openrct2/zoo/ZooPark.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/scenario/StarterScenarios.h>
 
@@ -289,16 +291,23 @@ TEST_F(ZooPathFurniture, EveryStarterHasOneFencesTabHoldingZooAndRct2Fences)
         }
         EXPECT_EQ(objects.GetLoadedObjectEntryIndex("rct2.scenery_group.scgfence"), kObjectEntryIndexNull)
             << scenario.id << " still loads RCT2's fences group beside the zoo's fences tab";
-        // The tab holds no door: a door is an open edge to the pen detector.
-        const auto* group = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(objects.GetLoadedObjectEntryIndex(kFencesGroup));
-        ASSERT_NE(group, nullptr);
-        for (const auto& member : group->SceneryEntries)
+        // Neither tab holds a door (the plants tab's walls are hedges): a door is an open edge to the pen detector.
+        for (const auto groupId : { kFencesGroup, kPlantsGroup })
         {
-            auto* wall = objects.GetLoadedObject<WallObject>(member.EntryIndex);
-            if (member.SceneryType != SCENERY_TYPE_WALL || wall == nullptr || wall->GetIdentifier().starts_with("zoo."))
-                continue;
-            const auto* entry = static_cast<const WallSceneryEntry*>(wall->GetLegacyData());
-            EXPECT_FALSE(entry->flags.has(WallSceneryFlag::isDoor)) << scenario.id << ": door " << wall->GetIdentifier();
+            const auto* group = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(objects.GetLoadedObjectEntryIndex(groupId));
+            ASSERT_NE(group, nullptr);
+            size_t walls = 0;
+            for (const auto& member : group->SceneryEntries)
+            {
+                auto* wall = objects.GetLoadedObject<WallObject>(member.EntryIndex);
+                if (member.SceneryType != SCENERY_TYPE_WALL || wall == nullptr || wall->GetIdentifier().starts_with("zoo."))
+                    continue;
+                walls++;
+                const auto* entry = static_cast<const WallSceneryEntry*>(wall->GetLegacyData());
+                EXPECT_FALSE(entry->flags.has(WallSceneryFlag::isDoor))
+                    << scenario.id << ": door " << wall->GetIdentifier() << " in " << groupId;
+            }
+            EXPECT_GT(walls, 0u) << scenario.id << ": " << groupId << " holds no upstream wall to check";
         }
     }
 }
@@ -324,6 +333,53 @@ TEST_F(ZooPathFurniture, NoSecondInventedGroupHoldsTheTreesOrTheFences)
             EXPECT_EQ(fences, id == kFencesGroup) << scenario.id << ": " << id;
         }
     }
+}
+
+// D-3601: a park saved before D-3600 also loads RCT2's trees, shrubs, gardens and fences groups. The scenery window hides
+// the tab of an upstream group whose loaded members all sit in a zoo group, and only that tab.
+TEST_F(ZooPathFurniture, AnOlderParksRct2GroupsAreFoldedIntoTheZooTabs)
+{
+    openStarter(StarterScenarios().front());
+    auto& objects = context->GetObjectManager();
+    const auto loadAsBefore = [&objects](std::string_view groupId) {
+        const auto* group = dynamic_cast<const SceneryGroupObject*>(objects.LoadObject(groupId));
+        ASSERT_NE(group, nullptr) << groupId;
+        const auto items = group->GetItems();
+        for (const auto& item : items)
+        {
+            objects.LoadObject(item.GetName());
+        }
+    };
+    for (const auto group : { "rct2.scenery_group.scgtrees", "rct2.scenery_group.scgshrub", "rct2.scenery_group.scggardn",
+                              "rct2.scenery_group.scgfence" })
+        loadAsBefore(group);
+    const auto folded = [&objects](std::string_view id) {
+        return IsSceneryGroupFoldedIntoZooGroup(objects.GetLoadedObjectEntryIndex(id));
+    };
+    for (const auto group : { "rct2.scenery_group.scgtrees", "rct2.scenery_group.scgshrub", "rct2.scenery_group.scggardn",
+                              "rct2.scenery_group.scgfence" })
+        EXPECT_TRUE(folded(group)) << group << " still shows as a second tab";
+    // Groups with something the zoo tabs lack, and the zoo's own, keep their tabs.
+    for (const std::string_view group : { std::string_view("rct2.scenery_group.scgpathx"), kWaterFeatures, kPlantsGroup, kFencesGroup, std::string_view("zoo.scenery_group.care") })
+        EXPECT_FALSE(folded(group)) << group << " must keep its tab";
+}
+
+// An upstream park is untouched: with no species loaded, an RCT2 group stays its own tab even when a zoo group lists
+// all its members.
+TEST_F(ZooPathFurniture, AnUpstreamParksGroupsKeepTheirTabs)
+{
+    auto& objects = context->GetObjectManager();
+    objects.UnloadAll();
+    for (const auto group : { kPlantsGroup, std::string_view("rct2.scenery_group.scgtrees") })
+    {
+        const auto* object = dynamic_cast<const SceneryGroupObject*>(objects.LoadObject(group));
+        ASSERT_NE(object, nullptr) << group;
+        const auto items = object->GetItems();
+        for (const auto& item : items)
+            objects.LoadObject(item.GetName());
+    }
+    ASSERT_FALSE(IsZooPark());
+    EXPECT_FALSE(IsSceneryGroupFoldedIntoZooGroup(objects.GetLoadedObjectEntryIndex("rct2.scenery_group.scgtrees")));
 }
 
 // D-3533, changed by D-3600: the flower beds moved onto the plants tab and open with it. Water features are still
