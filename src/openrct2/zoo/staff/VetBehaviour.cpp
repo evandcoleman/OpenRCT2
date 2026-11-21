@@ -34,8 +34,9 @@ namespace OpenRCT2::Zoo
 
         bool NeedsVet(const Animal& animal)
         {
+            // A held animal is in a player's hand: no vet goes to its old spot (D-3484).
             return animal.condition != AnimalCondition::none && animal.carerId.IsNull() && animal.isHoused()
-                && !animal.isInCare();
+                && !animal.isInCare() && !animal.isHeld();
         }
 
         TileCoordsXY TileOfAnimal(const Animal& animal)

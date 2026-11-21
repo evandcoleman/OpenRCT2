@@ -561,6 +561,30 @@ ZOO_USER_DATA_PATH="$SCRATCH/m19-user" ZOO_UI_SHOWCASE="$SCRATCH/m19" ZOO_UI_SHO
 After adding strings, copy `data/language/*.txt` to `build/install/share/openrct2/language/` first, or the windows show
 "(undefined string)". Copy stills to `docs/zoo/screenshots/rct2-m19-*.png` (gitignored: they contain RCT2 art).
 
+### Moving an animal: the animalmove tour (D-3480)
+
+`ZOO_UI_SHOWCASE_TOUR=animalmove` needs RCT2 data (the animal sprites and fences are RCT2 art in this mode). It replaces the
+park with two steel pens and a footpath, opens the animal window and saves `animalmove-window.png` (crop the rectangle it
+logs, 220x348+0+30, for the window at native pixels). Then it presses the pick-up button and hovers the other pen
+(`animalmove-carrying.png`: the animal hidden in its pen, the pen highlighted, the sprite at the cursor), drops on open
+land (`animalmove-refused.png`: the real refusal, animal still in hand), drops in the other pen (`animalmove-dropped.png`),
+picks up again and cancels with `ToolCancel` (`animalmove-cancelled.png`), and opens the window of an animal staged in an
+encounter with the game paused (`animalmove-blocked.png`: button disabled, tooltip checked). Before that step it closes the window in the same tick as a
+pick-up and checks the animal is put back, not stranded in hand. Every tick from the first
+pick-up goes to `move-trace.csv` and `move-trace.json`. Violations (exit 2): no button, a pick-up or drop that does not
+hold or place the animal, a move without its stress, an animal that is hidden in more than one run, moves while hidden or
+more than 2 units a tick while shown, jumps anywhere but the drop (the cancel run must have none), or a disabled button
+without its reason. The window crop, from a 1280x720 frame: `sips -c 348 220 --cropOffset 30 0 in.png --out out.png`.
+
+```sh
+export SCRATCH=...   # a scratch dir; its user/config.ini needs game_path set (see "Running with RCT2 data")
+ZOO_USER_DATA_PATH="$SCRATCH/user" ZOO_UI_SHOWCASE="$SCRATCH/move" ZOO_UI_SHOWCASE_TOUR=animalmove \
+  heavy build/openrct2 data/zoo/scenarios/duckweed-common.park; echo $?
+```
+
+Copy stills to `docs/zoo/screenshots/rct2-animalmove-*.png` (gitignored). The gtests are
+`test/tests/zoo/AnimalMoveActionTests.cpp` and `ZooVet.ASickAnimalInThePlayersHandIsNotVisited`.
+
 ### Guest-service stalls: the m20 tour (M20)
 
 `ZOO_UI_SHOWCASE_TOUR=m20` runs on Duckweed Common in open mode. It opens the build window on its Guest services tab

@@ -4178,6 +4178,14 @@ STR_7773    :{STRINGID}: {STRINGID}
 STR_7774    :-
 STR_7775    :+
 STR_7776    :To have at least {COMMA32} animals born in your zoo, with at least {COMMA32} animals living in enclosures and one species in an aquarium tank, at the end of {MONTHYEAR_SENTENCE}
+STR_7790    :Can’t move animal…
+STR_7791    :Someone is already carrying this animal
+STR_7792    :This animal isn’t picked up
+STR_7793    :It is in a paid encounter
+STR_7794    :A keeper or vet is working on it
+STR_7795    :Pick up this animal and move it to another pen
+STR_7796    :Can’t pick up: it is in a paid encounter
+STR_7797    :Can’t pick up: a keeper or vet is working on it
 
 # Animal list tab of the rides and stalls list (D-3500)
 STR_8100    :List animals

@@ -164,7 +164,8 @@ namespace OpenRCT2::Zoo
         void serialise(DataSerialiser& stream);
         // Park files are untrusted: puts any field used as an array index back in range (an
         // unknown state or animation becomes idle, a bad route is dropped). Draws no randomness.
-        void sanitiseLoaded();
+        // `keepHeld`: the park came over the network, where a held animal is still held (HoldSurvivesLoadIn).
+        void sanitiseLoaded(bool keepHeld = false);
         // Lifecycle unset (lifespan 0): ZooModule gives it one on placement, birth or post-load.
         void clearLifecycle();
         // Healthy, uncared for, with no known home and no days loose.
@@ -192,6 +193,37 @@ namespace OpenRCT2::Zoo
         {
             return state == AnimalState::goingToGuest || state == AnimalState::meeting;
         }
+
+        // Animal moves (D-3480). `flags` bit 0: a player has picked the animal up. It stays where it stood, but is not
+        // painted, not updated and not picked by a keeper, vet or encounter, until it is put back or dropped. Nothing
+        // else is saved or changed, so a park file written mid-pickup loads with the animal put back (sanitiseLoaded).
+        static constexpr uint8_t kFlagHeld = 1U << 0;
+        [[nodiscard]] bool isHeld() const
+        {
+            return (flags & kFlagHeld) != 0;
+        }
+        // Why it can't be picked up right now: in a paid encounter, or a keeper or vet is working on it.
+        enum class PickupBlock : uint8_t
+        {
+            none,
+            encounter,
+            care,
+        };
+        [[nodiscard]] PickupBlock pickupBlock() const
+        {
+            if (isInEncounter())
+                return PickupBlock::encounter;
+            if (isInCare() || !carerId.IsNull())
+                return PickupBlock::care;
+            return PickupBlock::none;
+        }
+        void pickUp();
+        void putBack();
+        // Dropped at `position` in `home`: idle where it stands, loose or not, and no longer led anywhere. Identity, age,
+        // sex, health, needs and a pregnancy are untouched. Clears the held flag.
+        void dropAt(const CoordsXYZ& position, EnclosureId home);
+        // Adds welfare stress, capped at the most stress can take (M23, D-3314); the day pass takes it off again.
+        void addStress(uint8_t amount);
 
         // The seven needs, 255 = fully met (read by the animal window and the stats).
         [[nodiscard]] AnimalNeeds needs() const

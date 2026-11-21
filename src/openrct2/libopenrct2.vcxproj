@@ -760,6 +760,9 @@
     <ClInclude Include="world\Wall.h" />
     <ClInclude Include="zoo\actions\AnimalPlaceAction.h" />
     <ClInclude Include="zoo\actions\AnimalRemoveAction.h" />
+    <ClInclude Include="zoo\actions\AnimalDropChecks.h" />
+    <ClInclude Include="zoo\actions\AnimalHolds.h" />
+    <ClInclude Include="zoo\actions\AnimalMoveAction.h" />
     <ClInclude Include="zoo\actions\AnimalSellAction.h" />
     <ClInclude Include="zoo\actions\AquariumStockAction.h" />
     <ClInclude Include="zoo\actions\AquariumTankAddAction.h" />
@@ -800,6 +803,7 @@
     <ClInclude Include="zoo\encounter\EncounterState.h" />
     <ClInclude Include="zoo\encounter\HatchPlacement.h" />
     <ClInclude Include="zoo\entity\Animal.h" />
+    <ClInclude Include="zoo\entity\AnimalHold.h" />
     <ClInclude Include="zoo\entity\AnimalEntityType.h" />
     <ClInclude Include="zoo\entity\AnimalRoute.h" />
     <ClInclude Include="zoo\entity\Dung.h" />
@@ -1462,6 +1466,9 @@
     <ClCompile Include="sim\SimModule.cpp" />
     <ClCompile Include="zoo\actions\AnimalPlaceAction.cpp" />
     <ClCompile Include="zoo\actions\AnimalRemoveAction.cpp" />
+    <ClCompile Include="zoo\actions\AnimalDropChecks.cpp" />
+    <ClCompile Include="zoo\actions\AnimalHolds.cpp" />
+    <ClCompile Include="zoo\actions\AnimalMoveAction.cpp" />
     <ClCompile Include="zoo\actions\AnimalSellAction.cpp" />
     <ClCompile Include="zoo\actions\AquariumStockAction.cpp" />
     <ClCompile Include="zoo\actions\AquariumTankAddAction.cpp" />

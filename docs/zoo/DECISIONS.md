@@ -4023,6 +4023,68 @@ host encounter > tanks > clean.
   The packager's prune removes only the `openrct2.music.*` OpenMusic objects and the alternative/cover asset packs, so
   the packaged app keeps them (checked in `dist/OpenRCT2.app`). A guard now fails the packager if fewer than 30 remain.
   The music works once the install is found, which D-3470 restores.
+- **D-3480 (2026-11-20): Moving an animal is one `AnimalMoveAction` with three steps, and the held state is a flag on the animal.**
+  Spec `docs/zoo/specs/2026-11-20-animal-move.md`. `AnimalMoveStep::pickUp`, `place` (with a tile) and `cancel` are one
+  game action (`GameCommand::moveAnimal`, appended after `stockAquariumTank`, scripted name `animalmove`), as upstream's
+  `PeepPickupAction` is. Upstream keeps who is carrying whom in the network layer. Here the held state is bit 0 of
+  `Animal::flags`, a byte the entities chunk already saves and nothing else used, so replays, multiplayer and the file
+  format need nothing new: `ZooFormatPin`, the upstream parks and `ReplayTests` are unchanged. The action is allowed
+  while paused, like upstream's pickup, and takes the scenery permission with placing and removing animals. The network
+  stream version is not bumped, as for the M24 actions (D-3417). A second player picking up a held animal is refused
+  (`STR_ZOO_ANIMAL_ALREADY_HELD`), a drop without a pickup is refused (`STR_ZOO_ANIMAL_NOT_HELD`), and `cancel` on an
+  animal that is not held is a no-op, because the tool's abort fires after a successful drop too.
+- **D-3481 (2026-11-20): A held animal stays at its tile, unpainted and frozen, instead of leaving the world at x = null.**
+  Upstream hides a picked-up peep by moving it to `kLocationNull`, and about fifty loops over `EntityList<Animal>` take
+  the tile of every animal (enclosure recompute, welfare targets, counts). Keeping the position makes a cancel
+  trivially exact and leaves every one of those loops valid. `PaintAnimal` skips a held animal, `Animal::update` returns
+  early, and the animal window's viewport still has something to follow. A single-player load of a park written mid-pickup
+  puts the animal back (`sanitiseLoaded`), because the player's hand is not in the file; the map a server sends a joining
+  client keeps the flag, and a disconnect cancels the pickup (D-3486, which corrects the first version of this entry:
+  it dropped the flag on every read and left disconnects to a manual recovery that `Query` refuses). Accepted risk: a
+  held animal still ages, still counts in its old pen for crowding and breeding, and can fall ill and die while held.
+  It lasts only while somebody holds it.
+- **D-3482 (2026-11-20): One move adds 8 welfare stress (`kAnimalMoveStress`), through the encounter stress path.**
+  `Animal::addStress` raises `stress`, the field M23 added (D-3314), capped at `kMaxStress` (32). Welfare already shows
+  it (`ComputeWelfare`) and the day pass takes `kStressStep` (also 8) off, so one move a day leaves nothing the next
+  morning and four in a day reach the ceiling. Pick-up and cancel add none. Test:
+  `ZooAnimalMove.StressBuildsMoveAfterMoveAndStopsAtItsCeiling`.
+- **D-3483 (2026-11-20): A drop goes through the checks a purchase does, from one place.** `AnimalDropChecks`
+  (`CheckDropSite`, `CheckDropEnclosure`) holds the map, ownership, enclosure, exhibit kind and footing checks that
+  `AnimalPlaceAction` made inline, and both actions call it, so a drop cannot pass what a purchase refuses (the wrong-kind
+  test compares the two refusals). The drop does not ask for the species to be researched or the price to be paid: the
+  animal is already the player's. Dropping into the same pen counts as a move and adds the stress. An escaped, loose
+  animal can be picked up and put back in a pen; a sedated, led or treated one cannot (D-3484).
+- **D-3484 (2026-11-20): Who can pick up, and who must leave a held animal alone.** `Animal::pickupBlock` refuses an
+  animal in an encounter (`goingToGuest`, `meeting`: `STR_ZOO_MOVE_BLOCKED_ENCOUNTER`) or in care (`sedated`, `led`,
+  `beingTreated`, or any `carerId`: `STR_ZOO_MOVE_BLOCKED_CARE`). The keeper pickup guard in D-3440 refuses
+  `servicingTanks` and leaves `hostingEncounter` pickable, since that keeper stands visible on the path. The animal
+  analogue is the pair above, because an encounter animal and a carer's animal are the ones another system holds a
+  claim on. The other direction: `NeedsVet` skips a held animal (test `ZooVet.ASickAnimalInThePlayersHandIsNotVisited`,
+  which failed first), `FindEscapeeToRecapture` in the keeper's recapture and the encounter session's `ServerCandidates` skip it too.
+  Those two are one-line guards with no test of their own: both sit in anonymous namespaces behind a whole session or
+  patrol fixture, and the vet test covers the same claim path.
+- **D-3485 (2026-11-20): The window's button, tool and capture.** The pick-up button is the fourth in the animal window's
+  column, upstream's `SPR_PICKUP_BTN` (no new art). Pressing it runs the pickup, and its callback takes the picker
+  tool; the cursor sprite is the animal's frame 0 in `pickupPeepSetImage`, and the pen under the cursor is highlighted as
+  the placement tool does. A refused drop shows the game's usual "Can't move animal…" error with the refusal and leaves
+  the animal in hand; Esc, a right-click, another tool or closing the window cancels (`onToolAbort`). While an
+  encounter or a carer has the animal the button is disabled and its tooltip says which. Strings `STR_7790`-`7797` leave
+  7777-7789 free for the branches in flight. `ScriptCursor` is a seam for the capture: the input loop reports the real
+  mouse every frame, so a tour's cursor must stand in for it. The tour is `ZOO_UI_SHOWCASE_TOUR=animalmove`
+  (`ZooUiShowcaseMove.cpp`), with its trace check described in BUILD.md. Test layers: `AnimalMoveActionTests.cpp` for
+  the action, the tour for the tool, the button and the no-teleport trace.
+- **D-3486 (2026-11-20): A hold survives the network map and ends with its player (review P1s).** (1) `flags` is
+  checksummed and a held animal's `update()` returns early, so a joining client must load the animal held, as the server
+  has it. `ReadWriteAnimal` calls `sanitiseLoaded(HoldSurvivesLoadIn(mode))`: only a joining client (`Mode::client`) keeps
+  a held animal; a single-player load and a host loading a save (server mode, hold records just reset) put it back,
+  so no animal is held without an owner. `CurrentNetworkMode()` is a probe seam so a test can stand in for the network mode. (2) Every
+  pick-up records `{player, animal}` in `ZooState::animalHolds`, which is never saved and is outside the desync snapshot;
+  a drop or cancel erases it. `NetworkBase::ServerClientDisconnected` calls `ReleaseHoldsOf(player)` next to the
+  upstream peep-pickup cancel, which runs a cancel `AnimalMoveAction` as that player for each hold (a sold animal's
+  record is just dropped). The records are server-side bookkeeping: `Query` never reads them, so peers stay
+  deterministic. (3) The animal window's pick-up callback cancels at once when its window closed before the pick-up
+  landed, since there is then no tool to abort. Rejected: letting the same player's later pick-up take over a hold,
+  because it would make `Query` depend on unsynced state.
 - **D-3490 (2026-11-20): the pen window's Habitat tab and the species card.** Spec `docs/zoo/specs/2026-11-20-habitat-info.md`.
   `DescribePenNeeds` (`zoo/presentation/HabitatNeeds.cpp`) turns a species' `HabitatPreferences` and its pen's
   `EnclosureHabitat` into rows: terrain, foliage or shade, water (or deep water and dry land for a pool species), group,

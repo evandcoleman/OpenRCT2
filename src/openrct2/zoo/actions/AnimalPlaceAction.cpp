@@ -23,6 +23,7 @@
 #include "../object/AnimalObject.h"
 #include "../lifecycle/AnimalLifecycle.h"
 #include "../research/AnimalResearch.h"
+#include "AnimalDropChecks.h"
 
 namespace OpenRCT2::Zoo
 {
@@ -69,15 +70,13 @@ namespace OpenRCT2::Zoo
 
     Result AnimalPlaceAction::QueryExecute(GameState_t& gameState, bool execute) const
     {
-        if (!MapIsLocationValid(_loc))
-            return Error(Status::invalidParameters, STR_OFF_EDGE_OF_MAP);
+        if (const auto site = CheckDropSite(gameState, _loc); !site.ok())
+            return Error(site.status, site.message);
         if (_sex != kAutoSex && _sex >= static_cast<uint8_t>(AnimalSex::count))
             return Error(Status::invalidParameters, kStringIdNone);
 
         const TileCoordsXY tile{ _loc };
         const auto centre = tile.toCoordsXY().toTileCentre();
-        if (!MapIsLocationInPark(centre) && !gameState.cheats.sandboxMode)
-            return Error(Status::notOwned, STR_LAND_NOT_OWNED_BY_PARK);
 
         const auto* species = GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(_species);
         if (species == nullptr)
@@ -89,18 +88,8 @@ namespace OpenRCT2::Zoo
             || gameState.entities.getEntityListCount(EntityType::animal) >= kMaxAnimalsInPark)
             return Error(Status::noFreeElements, STR_ZOO_TOO_MANY_ANIMALS);
 
-        // Always re-detect: the registry may be stale until the next zoo tick recomputes it.
-        const EnclosureMapView map;
-        const auto lookup = [](ObjectEntryIndex index) {
-            return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
-        };
-        const auto placement = CheckAnimalPlacement(
-            map, tile, {}, SpeciesPlacementAt(GetZooState(gameState), tile, _species, lookup));
-        if (!placement.enclosed)
-            return Error(Status::disallowed, placement.error);
-        // A pylon of overhead track stands here, or may (D-2815, M19): an animal is not put on it.
-        if (map.contents(tile).onFooting)
-            return Error(Status::disallowed, STR_ZOO_ON_FOOTING);
+        if (const auto drop = CheckDropEnclosure(gameState, tile, _species); !drop.ok())
+            return Error(drop.status, drop.message);
 
         Result result;
         result.expenditure = ExpenditureType::animalTrade; // D-1908
@@ -109,6 +98,7 @@ namespace OpenRCT2::Zoo
         if (!execute)
             return result;
 
+        const EnclosureMapView map;
         const auto enclosure = GetZooState(gameState).enclosures.createForRegion(map, tile);
         if (!enclosure.has_value())
             return Error(Status::disallowed, STR_ZOO_AREA_NOT_ENCLOSED);

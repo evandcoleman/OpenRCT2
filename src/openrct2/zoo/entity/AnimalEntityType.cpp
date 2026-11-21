@@ -12,6 +12,7 @@
 #include "../../core/DataSerialiser.h"
 #include "../../entity/EntityTypeRegistry.h"
 #include "../../park/ParkFile.h"
+#include "../actions/AnimalHolds.h"
 #include "../paint/Paint.Animal.h"
 #include "Animal.h"
 
@@ -60,7 +61,7 @@ namespace OpenRCT2::Zoo
             cs.readWrite(animal.routeDirection);
             cs.readWrite(animal.feedRetryTimer);
             if (os.getMode() == OrcaStream::Mode::reading)
-                animal.sanitiseLoaded();
+                animal.sanitiseLoaded(HoldSurvivesLoadIn(CurrentNetworkMode()));
         }
 
         // Not misc: ZooModule updates animals in its own tick, so there is no update hook.

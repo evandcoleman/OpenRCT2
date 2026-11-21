@@ -28,6 +28,7 @@
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/zoo/ZooModule.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/actions/AnimalMoveAction.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/Scenarios.h>
 #include <openrct2/zoo/staff/PenVisit.h>
@@ -180,6 +181,38 @@ TEST_F(ZooVet, TreatsIllAnimalThroughGate)
     EXPECT_TRUE(patient->carerId.IsNull());
     EXPECT_NE(patient->state, AnimalState::beingTreated);
     EXPECT_EQ(zoo().careTotals.treatments, 1u);
+}
+
+// Animal moves (D-3480, D-3484): an ill animal in a player's hand is nobody's patient until it is put back.
+TEST_F(ZooVet, ASickAnimalInThePlayersHandIsNotVisited)
+{
+    ASSERT_NO_FATAL_FAILURE(build());
+    auto* vet = hireVet();
+    ASSERT_NE(vet, nullptr);
+    auto* patient = Animals().front();
+    patient->condition = AnimalCondition::ill;
+    patient->conditionDays = 1;
+    const auto lift = [&](AnimalMoveStep step) {
+        const AnimalMoveAction action(step, patient->id);
+        gInUpdateCode = true;
+        const auto result = GameActions::Execute(&action, gameState());
+        gInUpdateCode = false;
+        return result.error;
+    };
+    ASSERT_EQ(lift(AnimalMoveStep::pickUp), GameActions::Status::ok);
+
+    constexpr uint32_t kHeldTicks = 1500;
+    for (uint32_t t = 0; t < kHeldTicks; t++)
+    {
+        tickWithoutDung(1);
+        ASSERT_TRUE(patient->carerId.IsNull()) << "claimed while held, tick " << t;
+    }
+    EXPECT_EQ(zoo().careTotals.treatments, 0u);
+
+    ASSERT_EQ(lift(AnimalMoveStep::cancel), GameActions::Status::ok);
+    for (uint32_t t = 0; t < kVisitTicks && zoo().careTotals.treatments == 0; t++)
+        tickWithoutDung(1);
+    EXPECT_EQ(zoo().careTotals.treatments, 1u) << "put back, it is treated as before";
 }
 
 TEST_F(ZooVet, OneCarerPerAnimal)

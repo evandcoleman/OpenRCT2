@@ -350,6 +350,8 @@ namespace OpenRCT2::Ui::Windows
                 return Showcase::CreateHabitatTour(outDir);
             if (tour != nullptr && std::string_view(tour) == "alist")
                 return Showcase::CreateAnimalListTour(outDir);
+            if (tour != nullptr && std::string_view(tour) == "animalmove")
+                return Showcase::CreateMoveTour(outDir);
             return std::make_unique<M2Tour>(outDir);
         }
     } // namespace

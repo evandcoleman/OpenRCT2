@@ -28,6 +28,7 @@
 #include "ZooState.h"
 #include "actions/AnimalPlaceAction.h"
 #include "actions/AnimalRemoveAction.h"
+#include "actions/AnimalMoveAction.h"
 #include "actions/AnimalSellAction.h"
 #include "actions/AquariumStockAction.h"
 #include "actions/AquariumTankAddAction.h"
@@ -308,6 +309,7 @@ namespace OpenRCT2::Zoo
         actions.add<AnimalRemoveAction>("Zoo::AnimalRemoveAction", "animalremove");
         actions.add<EnclosureSetBreedingAction>("Zoo::EnclosureSetBreedingAction", "enclosuresetbreeding");
         actions.add<AnimalSellAction>("Zoo::AnimalSellAction", "animalsell");
+        actions.add<AnimalMoveAction>("Zoo::AnimalMoveAction", "animalmove");
         actions.add<AquariumTankAddAction>("Zoo::AquariumTankAddAction", "aquariumtankadd");
         actions.add<AquariumTankRemoveAction>("Zoo::AquariumTankRemoveAction", "aquariumtankremove");
         actions.add<AquariumStockAction>("Zoo::AquariumStockAction", "aquariumstock");

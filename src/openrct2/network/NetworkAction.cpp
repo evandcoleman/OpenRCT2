@@ -137,6 +137,7 @@ namespace OpenRCT2::Network
                 GameCommand::removeAnimal,
                 GameCommand::setEnclosureBreeding, // M9: pen management, like placing animals
                 GameCommand::sellAnimal,           // M9: like removing an animal
+                GameCommand::moveAnimal,           // D-3480: like placing one
                 GameCommand::removeScenery,
                 GameCommand::placeScenery,
                 GameCommand::setBrakesSpeed,

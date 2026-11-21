@@ -391,7 +391,9 @@ namespace OpenRCT2::Zoo
         std::vector<std::pair<int32_t, Animal*>> loose;
         for (auto* animal : EntityList<Animal>())
         {
-            if (animal->state != AnimalState::unhoused || !animal->carerId.IsNull() || animal->homeTile == kUnknownHomeTile)
+            // A held animal is in a player's hand, not loose in the park (D-3484).
+            if (animal->state != AnimalState::unhoused || animal->isHeld() || !animal->carerId.IsNull()
+                || animal->homeTile == kUnknownHomeTile)
                 continue;
             const auto distance = Distance(keeperTile, TileOfAnimal(*animal));
             if (distance <= kRecaptureRadiusTiles)

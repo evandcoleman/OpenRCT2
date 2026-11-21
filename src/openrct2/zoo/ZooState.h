@@ -15,6 +15,7 @@
 #include "care/WaterSupply.h"
 #include "enclosure/EnclosureRegistry.h"
 #include "encounter/EncounterState.h"
+#include "entity/AnimalHold.h"
 #include "guest/AttractionGoals.h"
 #include "guest/GuestViewHistory.h"
 #include "guest/ViewCooldowns.h"
@@ -103,6 +104,9 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] const EnclosureHabitat* findHabitat(EnclosureId id) const;
         // Null when the species has no housed animal in the enclosure, or it has not been scanned yet.
         [[nodiscard]] const SpeciesWelfareTargets* findWelfareTargets(EnclosureId id, ObjectEntryIndex species) const;
+
+        // Who holds which animal (animal moves, D-3486). Never saved and out of the desync snapshot.
+        std::vector<AnimalHold> animalHolds;
 
         // Set when an executed action may have changed fences or land; the next zoo tick
         // recomputes enclosures and clears it.

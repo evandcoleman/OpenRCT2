@@ -81,6 +81,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalMotionTrace.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalMotionTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalMoveActionTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalPlaceActionTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalFoodTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/AnimalRouteTests.cpp"

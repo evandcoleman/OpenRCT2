@@ -136,6 +136,7 @@
     <ClCompile Include="zoo\AnimalLifeSummaryTests.cpp" />
     <ClCompile Include="zoo\AnimalNeedsTests.cpp" />
     <ClCompile Include="zoo\AnimalObjectTests.cpp" />
+    <ClCompile Include="zoo\AnimalMoveActionTests.cpp" />
     <ClCompile Include="zoo\AnimalPlaceActionTests.cpp" />
     <ClCompile Include="zoo\AnimalResearchTests.cpp" />
     <ClCompile Include="zoo\AnimalRouteTests.cpp" />
