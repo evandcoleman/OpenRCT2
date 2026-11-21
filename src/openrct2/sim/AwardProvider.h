@@ -63,6 +63,12 @@ namespace OpenRCT2::Sim
         // The awards of this provider the park deserves now and does not hold, for the monthly rotation. The default
         // asks `deserved` for every descriptor; a provider whose checks share work overrides it to do that work once.
         [[nodiscard]] virtual AwardTypes earned(const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const;
+        // The image the award is drawn with. The descriptor's icon is the fallback; a provider whose icons live in a
+        // loadable object resolves the live image index here, since an object's base image moves from load to load.
+        [[nodiscard]] virtual ImageIndex icon(const ModuleAwardDescriptor& descriptor) const
+        {
+            return descriptor.icon;
+        }
     };
 
     class AwardRegistry
@@ -76,6 +82,8 @@ namespace OpenRCT2::Sim
         bool add(const IAwardProvider& provider);
 
         [[nodiscard]] const ModuleAwardDescriptor* find(AwardType type) const;
+        // The award's image as its provider resolves it now; nullopt for an id nobody registered.
+        [[nodiscard]] std::optional<ImageIndex> icon(AwardType type) const;
         [[nodiscard]] const ModuleAwardDescriptor* findByScriptName(std::string_view name) const;
 
         // The award offered this month (D-3540): the awards that are earned (deserved and not active), in registration

@@ -11,11 +11,14 @@
 
 #include "ZooAwardFacts.h"
 
+#include "../../Context.h"
 #include "../../GameState.h"
 #include "../../SpriteIds.h"
 #include "../../entity/EntityList.h"
 #include "../../entity/Guest.h"
 #include "../../localisation/StringIds.h"
+#include "../../object/Object.h"
+#include "../../object/ObjectManager.h"
 #include "../../ride/Ride.h"
 #include "../../ride/RideManager.hpp"
 #include "../../world/ParkData.h"
@@ -33,7 +36,12 @@ namespace OpenRCT2::Zoo
     {
         using namespace ZooAwardThreshold;
 
-        constexpr auto kIcon = static_cast<ImageIndex>(SPR_AWARD); // per-award icons in M10 (D-1713)
+        // The fallback icon: upstream's trophy, used until the care group's images are available (D-3561).
+        constexpr auto kIcon = static_cast<ImageIndex>(SPR_AWARD);
+        constexpr std::string_view kCareGroupId = "zoo.scenery_group.care";
+        // Award id - 15 is the icon's image in the care group: 2..11, after the tab and its preview.
+        constexpr uint16_t kAwardImageOffset = 15;
+        constexpr uint16_t kLastAwardImage = 11;
 
         // Registration order is the monthly rotation (D-1708): worst care comes round first, at a scenario's
         // first month boundary, so a neglected zoo hears about it at once.
@@ -220,6 +228,31 @@ namespace OpenRCT2::Zoo
             result.unset(ZooAwardId::kBestAnimalCare);
         }
         return result;
+    }
+
+    ImageIndex ZooAwardIcon(AwardType id, std::optional<ZooImageRange> careGroup, ImageIndex fallback)
+    {
+        const auto first = static_cast<uint16_t>(ZooAwardId::kBestZoo);
+        const auto last = static_cast<uint16_t>(ZooAwardId::kBestGentleRides);
+        const auto value = static_cast<uint16_t>(id);
+        if (!careGroup.has_value() || value < first || value > last)
+            return fallback;
+        const auto image = value - kAwardImageOffset;
+        if (careGroup->count <= static_cast<uint32_t>(kLastAwardImage))
+            return fallback;
+        return careGroup->base + static_cast<ImageIndex>(image);
+    }
+
+    ImageIndex ZooAwardProvider::icon(const Sim::ModuleAwardDescriptor& descriptor) const
+    {
+        auto* context = GetContext();
+        const auto* group = context == nullptr
+            ? nullptr
+            : context->GetObjectManager().GetLoadedObject(ObjectEntryDescriptor(ObjectType::sceneryGroup, kCareGroupId));
+        std::optional<ZooImageRange> range;
+        if (group != nullptr)
+            range = ZooImageRange{ group->GetBaseImageId(), group->GetNumImages() };
+        return ZooAwardIcon(descriptor.id, range, descriptor.icon);
     }
 
     AwardTypes ZooAwardProvider::earned(const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const

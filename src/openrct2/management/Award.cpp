@@ -98,8 +98,9 @@ ImageIndex AwardGetSprite(AwardType type)
 {
     if (IsUpstreamAward(type))
         return kAwardData[EnumValue(type)].sprite;
-    const auto* descriptor = FindModuleAward(type);
-    return descriptor != nullptr ? descriptor->icon : static_cast<ImageIndex>(SPR_AWARD);
+    const auto* registry = ModuleAwards();
+    const auto icon = registry != nullptr ? registry->icon(type) : std::nullopt;
+    return icon.value_or(static_cast<ImageIndex>(SPR_AWARD));
 }
 
 StringId AwardGetText(AwardType type)

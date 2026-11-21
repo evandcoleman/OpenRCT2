@@ -45,6 +45,14 @@ namespace OpenRCT2::Sim
         return it == _entries.end() ? nullptr : &it->descriptor;
     }
 
+    std::optional<ImageIndex> AwardRegistry::icon(AwardType type) const
+    {
+        auto it = std::find_if(_entries.begin(), _entries.end(), [type](const Entry& e) { return e.descriptor.id == type; });
+        if (it == _entries.end())
+            return std::nullopt;
+        return it->provider->icon(it->descriptor);
+    }
+
     const ModuleAwardDescriptor* AwardRegistry::findByScriptName(std::string_view name) const
     {
         auto it = std::find_if(_entries.begin(), _entries.end(), [name](const Entry& e) {

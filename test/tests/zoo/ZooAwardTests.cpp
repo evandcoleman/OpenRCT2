@@ -20,6 +20,8 @@
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/management/Award.h>
 #include <openrct2/management/NewsItem.h>
+#include <openrct2/SpriteIds.h>
+#include <openrct2/object/Object.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/sim/RideGate.h>
@@ -31,6 +33,7 @@
 #include <openrct2/zoo/awards/ZooAwards.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <set>
 #include <string_view>
 
 #ifdef ENABLE_SCRIPTING
@@ -445,4 +448,60 @@ TEST_F(ZooAwards, ZooRegistersItsAwards)
         ASSERT_NE(descriptor, nullptr);
         EXPECT_EQ(awards.findByScriptName(descriptor->scriptName), descriptor);
     }
+}
+
+// D-3561: the ten icons are images 2..11 of the care scenery group, in award id order (image = id - 15). The park window
+// reads them through AwardGetSprite; without the group's images every award falls back to upstream's trophy. Headless
+// test contexts load no images (gOpenRCT2NoGraphics), so the offsets are tested on the pure rule, and the game itself
+// by the RCT2-mode capture of the awards page.
+namespace
+{
+    constexpr std::string_view kCareGroup = "zoo.scenery_group.care";
+    constexpr ImageIndex kTrophy = static_cast<ImageIndex>(SPR_AWARD);
+    constexpr ImageIndex kCareBase = 40000;
+    constexpr uint32_t kCareImages = 12; // the tab, its preview and the ten award icons
+
+    std::vector<AwardType> ZooAwardIds()
+    {
+        std::vector<AwardType> ids;
+        for (auto id = static_cast<uint16_t>(ZooAwardId::kBestZoo); id <= static_cast<uint16_t>(ZooAwardId::kBestGentleRides); id++)
+            ids.push_back(static_cast<AwardType>(id));
+        return ids;
+    }
+} // namespace
+
+TEST_F(ZooAwards, EachZooAwardHasItsOwnIcon)
+{
+    std::set<ImageIndex> seen;
+    for (const auto id : ZooAwardIds())
+    {
+        const auto image = ZooAwardIcon(id, ZooImageRange{ kCareBase, kCareImages }, kTrophy);
+        EXPECT_EQ(image, kCareBase + (static_cast<uint16_t>(id) - 15)) << "award " << static_cast<int>(id);
+        EXPECT_NE(image, kTrophy) << "award " << static_cast<int>(id);
+        EXPECT_TRUE(seen.insert(image).second) << "award " << static_cast<int>(id) << " shares an icon";
+    }
+    EXPECT_EQ(seen.size(), 10u);
+    EXPECT_EQ(*seen.begin(), kCareBase + 2) << "the tab and its preview come first";
+    EXPECT_EQ(*seen.rbegin(), kCareBase + 11);
+}
+
+TEST_F(ZooAwards, ZooAwardsFallBackToTheTrophyWithoutTheCareGroupImages)
+{
+    for (const auto id : ZooAwardIds())
+    {
+        EXPECT_EQ(ZooAwardIcon(id, std::nullopt, kTrophy), kTrophy) << "group not loaded";
+        EXPECT_EQ(ZooAwardIcon(id, ZooImageRange{ kCareBase, 0 }, kTrophy), kTrophy) << "group loaded without images";
+        EXPECT_EQ(ZooAwardIcon(id, ZooImageRange{ kCareBase, kCareImages - 1 }, kTrophy), kTrophy) << "an old group, one image short";
+    }
+    // A park that carries other module awards is untouched: an id outside the zoo's range keeps the fallback.
+    EXPECT_EQ(ZooAwardIcon(static_cast<AwardType>(30), ZooImageRange{ kCareBase, kCareImages }, kTrophy), kTrophy);
+}
+
+TEST_F(ZooAwards, TheSeamAsksTheProviderForTheIcon)
+{
+    // The care group is not loaded in this context, so the provider answers with the descriptor's own icon.
+    auto& objects = context->GetObjectManager();
+    objects.UnloadObjects({ ObjectEntryDescriptor(ObjectType::sceneryGroup, kCareGroup) });
+    for (const auto id : ZooAwardIds())
+        EXPECT_EQ(AwardGetSprite(id), kTrophy) << "award " << static_cast<int>(id);
 }

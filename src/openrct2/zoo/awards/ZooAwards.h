@@ -13,6 +13,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 /**
  * The zoo's awards (D-1709, D-3540..D-3549) on the module award seam (D-1708): ids 17..26, one offered per month
@@ -119,6 +120,17 @@ namespace OpenRCT2::Zoo
     // (D-3540). Worst care wins over the care awards when the facts earn both (an escape beside well-kept animals).
     [[nodiscard]] AwardTypes ZooAwardsEarned(const ZooAwardFacts& facts, AwardTypes active);
 
+    // A loaded object's images: the index of its first and how many it has.
+    struct ZooImageRange
+    {
+        ImageIndex base{};
+        uint32_t count{};
+    };
+
+    // The icons are images 2..11 of the care scenery group, in award id order, so award `id` is image `id - 15` (D-3561).
+    // `fallback` (upstream's trophy) answers when the group is not loaded or lacks them, as an older group does.
+    [[nodiscard]] ImageIndex ZooAwardIcon(AwardType id, std::optional<ZooImageRange> careGroup, ImageIndex fallback);
+
     class ZooAwardProvider final : public Sim::IAwardProvider
     {
     public:
@@ -128,5 +140,7 @@ namespace OpenRCT2::Zoo
         // Collects the facts once for all the awards (D-3541).
         [[nodiscard]] AwardTypes earned(
             const GameState_t& gameState, const Park::ParkData& park, AwardTypes active) const override;
+        // The care scenery group's images, once it is loaded with them (D-3561).
+        [[nodiscard]] ImageIndex icon(const Sim::ModuleAwardDescriptor& descriptor) const override;
     };
 } // namespace OpenRCT2::Zoo
