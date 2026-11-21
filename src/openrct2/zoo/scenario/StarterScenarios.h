@@ -57,6 +57,8 @@ namespace OpenRCT2::Zoo
         // M18 (D-2809): ride and stall object ids open from the start, and those waiting for research.
         std::span<const std::string_view> ridesInvented{};
         std::span<const std::string_view> ridesUninvented{};
+        // D-3460: rides and stalls researched after the aquarium and its species, in this order.
+        std::span<const std::string_view> ridesLater{};
     };
 
     std::span<const StarterScenario> StarterScenarios();

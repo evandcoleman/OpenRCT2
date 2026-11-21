@@ -3957,3 +3957,40 @@ host encounter > tanks > clean.
   editor now keeps the required exhibit kind: `ApplyObjectiveArg` rewrites only Currency bits 8-15 and leaves the
   higher bits alone (`ObjectiveOption.cpp`). The `speciesCount` kind rides in the argument byte and its editor has no
   argument row, so no other edit path repacked Currency. No park regeneration: the change touches editor edits only.
+- **D-3459 (2026-11-20, Evan's report): The starters' stalls are RCT2's own.** Evan, playing the RCT2-mode build: "the
+  stalls seem to have the open graphics, they dont look like RCT2 designs" and "i see just a generic food stall but in
+  RCT theres many types". Cause: D-3005 started Duckweed and Harebell with M20's `zoo.ride.food_stall`, `drink_stall`
+  and `toilets`, and the research list offered the zoo's `info_kiosk`, `first_aid` and `gift_shop`; nothing in the
+  zoo's allow-list (`IsZooRideType`) hides RCT2 shops, there was just nothing on the list to build. Now both open with
+  `rct2.ride.mgr1` (D-3226), `rct2.ride.burgb` (Burger Bar), `rct2.ride.drnks` (Drinks Stall) and `rct2.ride.tlt1`
+  (Toilets), the same ids in both modes (D-2825). Alternatives: keep the zoo stalls and add RCT2's beside them (rejected:
+  two food stalls in the Build window, one of them the wrong look, for a player who never wants it); gate the choice on
+  machine mode (rejected: D-2825, and open mode is not a goal, D-3226). The zoo stall objects, their art, their tests
+  and the open-mode behaviour stay in the repo untouched; only the starters stop listing them. Kept as the zoo's own:
+  the encounter hatch and the aquarium, which RCT2 lacks.
+- **D-3460 (2026-11-20): Research offers all 40 of RCT2's guest services, gradually.** Every starter's research list
+  carries the base game's 23 food stalls, 8 drink stalls, 5 gift shops, the information kiosk, first aid, cash machine
+  and toilets (40 objects, `rct2.ride.*`), in this order: (1) the three essentials (information kiosk, first aid,
+  souvenirs; Fernley adds the miniature railway) where the old three services stood, ahead of the aquarium, so the
+  aquarium's research day is unchanged; (2) after the aquarium and the tank species, four groups in list order: starting
+  stalls (burger bar, drinks, toilets, only for the three scenarios that open without them), snacks and a cold drink
+  (popcorn, lemonade, candyfloss, ice cream, hot dogs, chips, doughnuts, cash machine), hot meals and warm drinks and
+  the first gifts (pizza, coffee, hot chocolate, fried chicken, iced tea, balloons, T-shirts), treats and more gifts
+  (toffee apple, cookies, funnel cake, pretzels, fruity ices, hats, sunglasses, sub sandwich, roast sausage), and the
+  world kitchen (chips stall, nuggets, seafood, beef noodles, fried rice noodles, meatball soup, wonton soup,
+  sujeonggwa, soybean milk, star fruit drink). Research takes the animals first (their category holds the priority),
+  then the list in order, so a park gets a few stalls at a time and the player can raise the Guest services priority to
+  pull them forward. A first try put all 40 ahead of the aquarium and Fernley's competent player no longer won (the
+  aquarium was found about 40 items late, balance gate 4/7); a second list field, `ridesLater`, keeps the aquarium where
+  it was. Left out: `rct2.ride.tlt2` (a second toilet also named "Toilets"), the themed Time Twister stalls
+  (`rct2tt.ride.*`, five food, two drink, two gift shops that only fit their era parks) and the RCT1 ones that duplicate
+  RCT2's (`rct1.ride.*`). Alternatives: research everything at the start (rejected: Evan asked for gradual, and the Build
+  window becomes a wall); one random stall per research (rejected: the starts would stop being deterministic).
+- **D-3461 (2026-11-20): Tests for the swap.** New, failing first: `ZooStarterScenariosRides.NoStarterOffersAZooStall`
+  (no service-type research item in any starter is a `zoo.ride.*` object), `ResearchReachesTheFullRct2StallVariety`
+  (at least 20 distinct food, 7 drink and 5 gift stalls, one each of toilets, kiosk, first aid and cash machine, and no
+  more than the three starting stalls open) and the reworked `StartingServicesResearched`. `LoadsInOpenMode` now only
+  checks that the committed parks still load there with their research list: the starters no longer list a stall open
+  mode can build. New fixture `ZooRct2Stalls.AGuestBuysFoodAndADrinkThenUsesTheToilets` (RCT2 mode): one scripted guest
+  buys at the burger bar and the drinks stall, then uses the toilets, never absent and never more than a walking step per
+  tick. The zoo stall tests (`ZooStallObject*`, `ZooStallAnchor*`, `ZooStallOpenMode*`) are unchanged.
