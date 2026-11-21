@@ -3994,3 +3994,14 @@ host encounter > tanks > clean.
   mode can build. New fixture `ZooRct2Stalls.AGuestBuysFoodAndADrinkThenUsesTheToilets` (RCT2 mode): one scripted guest
   buys at the burger bar and the drinks stall, then uses the toilets, never absent and never more than a walking step per
   tick. The zoo stall tests (`ZooStallObject*`, `ZooStallAnchor*`, `ZooStallOpenMode*`) are unchanged.
+- **D-3462 (2026-11-20): Gate result for D-3459..D-3461, and the re-pin reason.** `Zoo*:*Replay*`: 1122 pass, 0 fail.
+  Balance `*Long.*` 7/7 (the first, all-40-ahead-of-the-aquarium ordering failed 3 of 7 on Fernley, see D-3460). The five
+  parks and the title sequence are regenerated and installed; this re-pins `CommittedParksMatchTheBuilder` and
+  `ZooTitle.CommittedSequenceMatchesBuilder` because their research lists and object sets changed (the RCT2 stalls
+  replace the zoo's, and 40 stall objects are loaded into every park). All 16 audit tours exit 0 in RCT2 mode
+  (`ZOO_TOUR_RCT2` set to a Triple Thrill Pack install) and `sprite_audit.py --widget-strict --world-strict` reports 0
+  widget, viewport, load and world misses, 0 blank. ReplayTests, test data, upstream parks and ZooFormatPin are
+  unchanged. Capture `docs/zoo/screenshots/rct2-stalls-starter.png` (gitignored): Duckweed Common with the burger bar,
+  drinks stall and toilets placed by the starter's own services list, rendered with RCT2 data at native pixels; the
+  burger, the cans and the toilet block are RCT2's. The title sequence replays Duckweed's competent player, which does
+  not build stalls, so no stall appears in it.
