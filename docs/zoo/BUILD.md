@@ -500,6 +500,15 @@ ZOO_USER_DATA_PATH="$SCRATCH/m18-user" ZOO_UI_SHOWCASE="$SCRATCH/m18" ZOO_UI_SHO
   heavy build/openrct2 data/zoo/scenarios/duckweed-common.park; echo $?
 ```
 
+### Animal list tour (D-3500)
+
+`ZOO_UI_SHOWCASE_TOUR=alist` runs on the m10 base park (`zoo-sim scripted:m1-control --days 1`). It builds a steel pen
+with a pair of every species, stages their stats, opens the rides and stalls list on its Animals tab and saves
+`alist-welfare`, `alist-dropdown` (the stat dropdown open), `alist-age`, `alist-status` and `alist-after-sale` (one
+animal sold, the list rebuilt). The list window is 340x240 at (32, 32); crop to it with
+`magick alist-X.png -crop 340x240+32+32 +repage`. Exit 2 if the tab is missing. Copy the crops as
+`docs/zoo/screenshots/rct2-alist-*.png` (gitignored).
+
 ### Sprite audit (M13, D-2303, D-2314, D-2320)
 
 `ZOO_SPRITE_AUDIT=<file.json>` makes the game write every g1 or object-data sprite a walk asked for and found blank,

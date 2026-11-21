@@ -19,6 +19,7 @@
 #include <openrct2-ui/windows/Windows.h>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
+#include <openrct2/Input.h>
 #include <openrct2/drawing/Drawing.Screen.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/localisation/StringIds.h>
@@ -164,7 +165,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
             void openDropdown()
             {
-                list().onMouseDown(kWidxStatButton);
+                // The input handler keeps a dropdown open only while the widget that opened it is the pressed one.
+                auto& w = list();
+                gPressedWidget = WidgetRef{ w.classification, w.number, kWidxStatButton };
+                w.onMouseDown(kWidxStatButton);
                 settle();
             }
 
@@ -172,6 +176,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
             {
                 if (stat < 0 || stat >= kStatCount)
                     fail("no such stat");
+                // Choosing a row closes the dropdown, as a click does.
+                GetWindowManager()->CloseByClass(WindowClass::dropdown);
                 list().onDropdown(kWidxStatButton, stat);
                 settle();
             }

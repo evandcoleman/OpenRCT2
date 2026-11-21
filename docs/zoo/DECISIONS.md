@@ -3962,7 +3962,7 @@ host encounter > tanks > clean.
   `ZooAnimalListPage`; the row model and the sorting are core code (`zoo/presentation/AnimalList.h`) so gtest covers
   them. `BuildAnimalList` is a pure function of the game state (one row per `Animal` entity, in entity id order; tank
   species are not entities and have none). UI only: no simulation, save-format or replay change. Strings use ids
-  8400-8419 (`STR_ZOO_ANIMAL_LIST_*` in `ZooUiStringIds.h`), clear of the other branches' blocks (highest seen 7797).
+  8100-8119 (not 8192 and up: 0x2000-0x4fff is the object string cache, which draws "(unallocated string)") (`STR_ZOO_ANIMAL_LIST_*` in `ZooUiStringIds.h`), clear of the other branches' blocks (highest seen 7797).
 - **D-3501 (2026-11-20): what the stat column sorts and how.** Every stat sorts worst first, ties in entity id order:
   welfare, health and hunger lowest first (hunger is the food need, fullness); age oldest first; sex females first
   (there is no worse sex; females can be pregnant); status pregnant, then juvenile, then adult. An elder is an adult in
