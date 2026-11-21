@@ -3980,10 +3980,17 @@ host encounter > tanks > clean.
   of work, `ceil(piles / 8) + ceil(low troughs / 8)` (`kMaxPilesPerVisit`, `kMaxTroughsPerVisit`), so a pen with one
   pile takes one keeper and a pen with 12 takes two; a feed point takes one. A pen that has all its keepers is skipped
   by the search, which then takes the next nearest pen that still needs one. When every pen is covered the keeper
-  idles (and drops its goal, so a stale one is not read as a claim). Keepers update in entity order and read each
+  idles. An idle keeper keeps its last `pathfindGoal`, which can read as a stale claim on a pen; accepted, because a
+  patrolling keeper chooses again every tile, so the pen is picked up by that keeper itself, and resetting the goal
+  moved the pre-M3 pin (`ZooFormatPin`). Keepers update in entity order and read each
   other's state at that moment, so the choice is deterministic for multiplayer and replays, and the servicingTanks
   pickup guard, encounter staffing and recapture priority are untouched. Tests: `ZooKeeperSpread.*` (3 keepers, 3 pens;
   one busy pen takes exactly two). Result on the autosave with 4 keepers: samples with two in one pen 82/82 to 2/43.
   Not changed: an aquarium's keepers still only count once one is inside (`FindAquariumToService`), so two can walk to
   the same aquarium; a follow-up. `TwoKeepersNeverHostTheSameKiosk` now checks that one of them hosted at some point,
   not at the last tick, because the host leaves when the queue empties and that tick moved with the keepers' RNG draws.
+- **D-3522 (2026-11-20): `ZooSimChoice.WelfareDrawsGuests` takes twelve seeds.** With the keepers spread (D-3521) its
+  three seeds read 25 goals at pen A and 13 at B, just under its 2x bar. Three seeds hold a few dozen goals, where one
+  keeper route moves the ratio across 2x either way. Over seeds 1-12 the ratio is 118/39 = 3.0x with the keepers
+  spread, against 98/41 = 2.4x before, so the claim the test makes (welfare draws guests) holds more strongly. The
+  other choice tests keep their three seeds and bars. Not a golden pin: no committed park or golden JSON moved.

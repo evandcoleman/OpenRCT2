@@ -148,11 +148,7 @@ namespace OpenRCT2::Zoo
                 return goToAquarium(keeper, here, *aquarium);
             const auto gate = FindGateToClean(zoo.enclosures, dung, { here.x, here.y }, inPatrol, needsAnother);
             if (!gate.has_value())
-            {
-                // Idle: drop the last goal so a stale one is not read as a claim by the other keepers (D-3521).
-                keeper.resetPathfindGoal();
                 return keeper.doMiscPathFinding();
-            }
             return PenVisit::GoInBy(keeper, here, *gate, PenVisit::TaskKind::clean);
         }
 

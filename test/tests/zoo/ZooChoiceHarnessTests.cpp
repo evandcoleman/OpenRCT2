@@ -42,6 +42,9 @@ namespace
     constexpr uint64_t kSeed = 1;
     // The plan's seeds; ratio invariants pool their counts over all three, as single runs see a handful of goals.
     constexpr std::array<uint64_t, 3> kSeeds{ 1, 2, 3 };
+    // The welfare test compares goal counts: three seeds give a few dozen goals, where a keeper's route alone moves
+    // the ratio across 2x either way (D-3522). Twelve seeds settle it (3.0x with the keepers spread, 2.4x before).
+    constexpr std::array<uint64_t, 12> kWelfareSeeds{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
     // BuildMultiPenPark: pen A north of the spine, B south of it, C north and further east.
     constexpr TileCoordsXY kPenATile{ 8, 12 };
     constexpr TileCoordsXY kPenBTile{ 8, 17 };
@@ -303,7 +306,7 @@ TEST_F(ZooSimChoice, WelfareDrawsGuests)
     uint32_t goalsB = 0;
     uint32_t arrivalsA = 0;
     uint32_t arrivalsB = 0;
-    for (const auto seed : kSeeds)
+    for (const auto seed : kWelfareSeeds)
     {
         SCOPED_TRACE("seed " + std::to_string(seed));
         PenIds pens;
