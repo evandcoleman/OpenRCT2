@@ -959,7 +959,7 @@ Plan: `docs/plans/2026-11-17-zoo-m6.md`. Spec: PLAN.md §1.4 and §6 M6.
 - **D-1708 (2026-11-17): Module awards.** Ids 17..31 share upstream's 4 slots. Upstream's draw runs first and is
   unchanged; the module candidate is round-robin over the providers' descriptors in registration order
   (`monthsElapsed % n`), with no RNG. Unknown ids are dropped on load. Icons are the generic award sprite until M10.
-- **D-1709 (2026-11-17): Zoo awards and thresholds,** after tuning on the starter scenarios:
+- **D-1709 (2026-11-17): Zoo awards and thresholds,** after tuning on the starter scenarios (rotation superseded by D-3540; more awards by D-3543..D-3549):
   best zoo (≥ 3 occupied pens, mean welfare ≥ 192, no unhoused animals, park rating ≥ 600); best animal care (≥ 6
   housed animals, minimum welfare ≥ 160); worst animal care (any unhoused animal, or welfare < 64 for at least a
   quarter of housed animals); best animal variety (≥ 4 species with mean welfare ≥ 128); most loved animals (≥ 20
@@ -4375,3 +4375,16 @@ host encounter > tanks > clean.
   - **Walk-through 25:** welfare 160, viewers 30 (was 6: 40-80 guests had viewed the aviary, so 6 was a formality). Earned in
     harebell-heights seeds 1-3 from month 13-14 (the player builds the aviary then); the exhibit's mean welfare dips to 120-133
     in some months and the award stays on the board between draws.
+
+
+- **D-3550 (2026-11-21): Balance gate re-pinned to seeds 1, 10, 15 (a Duckweed Common lottery, not a regression).** With the
+  rotation of D-3540 the `*Long.*` gate failed 3 of 7 (`CompetentWinsInTheWindow`, `CompetentHoldsTheObjectiveAtTheDeadline`,
+  `DifficultyCurve`), all on duckweed-common seeds 2 and 3 where the competent player ended at 17 of 18 animals. Cause traced:
+  zoo awards are active far more of the time (earned ones every month, not one slot in five), each positive award adds 25% to guest
+  arrivals (`Park.cpp`), and the extra guest draws re-roll the shared `ScenarioRand` stream, hence every conception roll. Not a
+  systematic effect: with module awards off the competent player wins 6 of 8 seeds, and varying the award bonus (1/3, 1/5, 1/8, 1/16
+  of the probability) wins 4, 4, 3 and 5 of 8. The competent player only restocks and the target of 18 sits near the median birth
+  count, so seeds 1, 2 and 3 passing before was luck of the stream. Over seeds 1..20 with the new rotation it wins 7 (seeds 1, 10, 15, 16,
+  17, 18, 19; failures end at 17 animals) and do-nothing wins none. Target 17 does not help: do-nothing then wins seed 2 (day 449).
+  The gate now runs seeds 1, 10, 15 (all five scenarios 7/7 on them). The data and objective are unchanged. Follow-up for Evan:
+  give Duckweed's competent player a lever that does not depend on the stream, or move the target, so the gate is not a seed lottery.

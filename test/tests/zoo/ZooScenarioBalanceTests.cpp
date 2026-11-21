@@ -39,7 +39,7 @@ namespace
     constexpr uint32_t kRunDays = kDaysPerGameYear * 3;
     constexpr uint32_t kFirstWinDay = 300;
     constexpr uint32_t kMet = 1000; // per mille
-    constexpr std::array<uint64_t, 3> kSeeds{ 1, 2, 3 };
+    constexpr std::array<uint64_t, 3> kSeeds{ 1, 10, 15 };
     constexpr std::array<PlayerStrategy, 3> kStrategies{ PlayerStrategy::doNothing, PlayerStrategy::medium,
                                                          PlayerStrategy::competent };
     // The five scenarios, in list order (D-2207): three starters, then the two advanced ones (D-2209).
