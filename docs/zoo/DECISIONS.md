@@ -4332,3 +4332,12 @@ host encounter > tanks > clean.
   award cleared between months; granted with both, withheld with the carousel alone; no `IsRideAward` award in
   either), `...WithheldWhenARideIsDullOrClosed`, `...NotCountedInAParkWithoutSpecies`. The scripted builder now finds the
   entrance station of a tower ride (`hasSinglePieceStation`) as it did of flat rides.
+- **D-3543 (2026-11-21): No conservation award.** Species objects carry no conservation status (no IUCN or endangered
+  field anywhere); adding one is a schema field in the species JSON, data for every species and a UI line, which is not
+  cheap. Possible follow-up.
+- **D-3544 (2026-11-21): No new negative awards.** None reads as naturally as worst animal care. A "neglected aquarium"
+  is the candidate; it stays a follow-up.
+- **D-3548 (2026-11-21): Ids and names.** 22 `bestBreedingProgramme`, 23 `bestAquarium`, 24 `bestAnimalEncounters`,
+  25 `bestWalkThroughExhibits`, 26 `bestGentleZooRides` (D-3542). Registered after the five from D-1709, in id order, so the
+  rotation (D-3540) lists them in that order. Strings 7960-7969. Pure rules and thresholds are in `ZooAwards.{h,cpp}`
+  (`ZooAwardThreshold`), one `ZooAwardRules.*` test per award granted at its threshold and withheld one below on each term.

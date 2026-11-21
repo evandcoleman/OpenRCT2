@@ -54,6 +54,21 @@ namespace OpenRCT2::Zoo
         // Best gentle rides (D-3542): open gentle or transport rides of different types, each this exciting.
         constexpr uint32_t kGentleRideTypes = 2;
         constexpr uint16_t kGentleRideExcitement = 300; // 3.00, in ride-rating hundredths
+        // Best breeding programme (D-3547): animals born in the zoo in the last 12 months, over several species.
+        constexpr uint32_t kBreedingBorn = 4;
+        constexpr uint32_t kBreedingSpecies = 2;
+        constexpr uint32_t kBreedingWindowMonths = 12;
+        // Best aquarium: one aquarium with this many stocked tanks of this many kinds and species, none run down.
+        constexpr uint32_t kAquariumTanks = 3;
+        constexpr uint32_t kAquariumTankKinds = 2;
+        constexpr uint32_t kAquariumSpecies = 3;
+        constexpr uint8_t kAquariumMinCondition = 127; // half of kTankFull: water, food and (octopus den) security
+        // Best animal encounters: sessions served over the whole game, at an open kiosk, with the welfare cap held.
+        constexpr uint32_t kEncounterKiosks = 1;
+        constexpr uint32_t kEncountersSold = 20;
+        // Best walk-through exhibits: an aviary or water exhibit this well kept that this many guests have viewed.
+        constexpr uint8_t kWalkThroughWelfare = 160;
+        constexpr uint32_t kWalkThroughViewers = 6;
     } // namespace ZooAwardThreshold
 
     // What the awards look at, taken from the animals, the guests and the park.
@@ -71,6 +86,23 @@ namespace OpenRCT2::Zoo
         uint16_t parkRating{};
         // Distinct ride types among the open, uncrashed gentle or transport rides rated at least kGentleRideExcitement.
         uint32_t gentleRideTypes{};
+        // Animals born in the zoo within kBreedingWindowMonths, and the species among them (D-3545).
+        uint32_t zooBornRecent{};
+        uint32_t zooBornRecentSpecies{};
+        // The open aquarium that does best (one that earns the award, else the one with most stocked tanks): its stocked
+        // tanks, their distinct kinds, its distinct species and the lowest water, food or den security of a stocked tank.
+        uint32_t aquariumStockedTanks{};
+        uint32_t aquariumTankKinds{};
+        uint32_t aquariumSpecies{};
+        uint8_t aquariumMinCondition{ 255 };
+        // Encounters (D-3546): sessions served over the whole game, kiosks selling now, and whether the welfare cap is
+        // breached (an animal at kMaxStress, or one on show below the server welfare floor).
+        uint32_t encountersSold{};
+        uint32_t encounterKiosksOpen{};
+        bool encounterCapBreached{};
+        // The aviary or water exhibit that does best: its mean welfare and the guests in the park who have viewed it.
+        uint8_t walkThroughMeanWelfare{};
+        uint32_t walkThroughViewers{};
 
         bool operator==(const ZooAwardFacts&) const = default;
     };

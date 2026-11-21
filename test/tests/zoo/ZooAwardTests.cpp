@@ -168,6 +168,77 @@ TEST(ZooAwardRules, BestGentleRidesNeedsTwoRideTypes)
     EXPECT_FALSE(earned(ZooAwardId::kBestGentleRides, facts)) << "one ride type is not a selection";
 }
 
+TEST(ZooAwardRules, BestBreedingProgrammeNeedsFourRecentBirthsOverTwoSpecies)
+{
+    auto facts = plain();
+    facts.zooBornRecent = kBreedingBorn;
+    facts.zooBornRecentSpecies = kBreedingSpecies;
+    EXPECT_TRUE(earned(ZooAwardId::kBestBreedingProgramme, facts));
+
+    auto fewBirths = facts;
+    fewBirths.zooBornRecent--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestBreedingProgramme, fewBirths));
+    auto oneSpecies = facts;
+    oneSpecies.zooBornRecentSpecies--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestBreedingProgramme, oneSpecies)) << "one species breeding is not a programme";
+}
+
+TEST(ZooAwardRules, BestAquariumNeedsVariedWellKeptTanks)
+{
+    auto facts = plain();
+    facts.aquariumStockedTanks = kAquariumTanks;
+    facts.aquariumTankKinds = kAquariumTankKinds;
+    facts.aquariumSpecies = kAquariumSpecies;
+    facts.aquariumMinCondition = kAquariumMinCondition;
+    EXPECT_TRUE(earned(ZooAwardId::kBestAquarium, facts));
+
+    auto fewTanks = facts;
+    fewTanks.aquariumStockedTanks--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestAquarium, fewTanks));
+    auto oneKind = facts;
+    oneKind.aquariumTankKinds--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestAquarium, oneKind));
+    auto fewSpecies = facts;
+    fewSpecies.aquariumSpecies--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestAquarium, fewSpecies));
+    auto runDown = facts;
+    runDown.aquariumMinCondition--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestAquarium, runDown));
+}
+
+TEST(ZooAwardRules, BestAnimalEncountersNeedsAnOpenKioskSessionsAndTheCapHeld)
+{
+    auto facts = plain();
+    facts.encounterKiosksOpen = kEncounterKiosks;
+    facts.encountersSold = kEncountersSold;
+    EXPECT_TRUE(earned(ZooAwardId::kBestAnimalEncounters, facts));
+
+    auto noKiosk = facts;
+    noKiosk.encounterKiosksOpen--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestAnimalEncounters, noKiosk));
+    auto fewSessions = facts;
+    fewSessions.encountersSold--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestAnimalEncounters, fewSessions));
+    auto breached = facts;
+    breached.encounterCapBreached = true;
+    EXPECT_FALSE(earned(ZooAwardId::kBestAnimalEncounters, breached)) << "tired animals on show earn nothing";
+}
+
+TEST(ZooAwardRules, BestWalkThroughExhibitsNeedsWelfareAndViewers)
+{
+    auto facts = plain();
+    facts.walkThroughMeanWelfare = kWalkThroughWelfare;
+    facts.walkThroughViewers = kWalkThroughViewers;
+    EXPECT_TRUE(earned(ZooAwardId::kBestWalkThroughExhibits, facts));
+
+    auto unwell = facts;
+    unwell.walkThroughMeanWelfare--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestWalkThroughExhibits, unwell));
+    auto empty = facts;
+    empty.walkThroughViewers--;
+    EXPECT_FALSE(earned(ZooAwardId::kBestWalkThroughExhibits, empty));
+}
+
 TEST(ZooAwardRules, EarnedSetDropsTheBestCareAwardsWhileWorstCareIsEarned)
 {
     // An escaped animal beside six well-kept ones: both worst care and best care hold on their own.
@@ -427,9 +498,11 @@ TEST_F(ZooGentleRides, WithheldWhenARideIsDullOrClosed)
 TEST_F(ZooAwards, ZooRegistersItsAwards)
 {
     const auto& awards = context->GetSimModules().awards();
-    EXPECT_EQ(awards.size(), 6u);
+    EXPECT_EQ(awards.size(), 10u);
     for (auto id : { ZooAwardId::kBestZoo, ZooAwardId::kBestAnimalCare, ZooAwardId::kWorstAnimalCare,
-                     ZooAwardId::kBestAnimalVariety, ZooAwardId::kMostLovedAnimals, ZooAwardId::kBestGentleRides })
+                     ZooAwardId::kBestAnimalVariety, ZooAwardId::kMostLovedAnimals, ZooAwardId::kBestGentleRides,
+                     ZooAwardId::kBestBreedingProgramme, ZooAwardId::kBestAquarium, ZooAwardId::kBestAnimalEncounters,
+                     ZooAwardId::kBestWalkThroughExhibits })
     {
         const auto* descriptor = awards.find(id);
         ASSERT_NE(descriptor, nullptr);

@@ -35,7 +35,7 @@ namespace OpenRCT2::Zoo
 
         // Registration order is the monthly rotation (D-1708): worst care comes round first, at a scenario's
         // first month boundary, so a neglected zoo hears about it at once.
-        constexpr std::array<Sim::ModuleAwardDescriptor, 6> kDescriptors{ {
+        constexpr std::array<Sim::ModuleAwardDescriptor, 10> kDescriptors{ {
             { ZooAwardId::kBestZoo, true, STR_ZOO_AWARD_BEST_ZOO, STR_ZOO_NEWS_AWARD_BEST_ZOO, kIcon, "bestZoo" },
             { ZooAwardId::kWorstAnimalCare, false, STR_ZOO_AWARD_WORST_ANIMAL_CARE, STR_ZOO_NEWS_AWARD_WORST_ANIMAL_CARE,
               kIcon, "worstAnimalCare" },
@@ -45,6 +45,14 @@ namespace OpenRCT2::Zoo
               STR_ZOO_NEWS_AWARD_BEST_ANIMAL_VARIETY, kIcon, "bestAnimalVariety" },
             { ZooAwardId::kMostLovedAnimals, true, STR_ZOO_AWARD_MOST_LOVED_ANIMALS, STR_ZOO_NEWS_AWARD_MOST_LOVED_ANIMALS,
               kIcon, "mostLovedAnimals" },
+            { ZooAwardId::kBestBreedingProgramme, true, STR_ZOO_AWARD_BEST_BREEDING_PROGRAMME,
+              STR_ZOO_NEWS_AWARD_BEST_BREEDING_PROGRAMME, kIcon, "bestBreedingProgramme" },
+            { ZooAwardId::kBestAquarium, true, STR_ZOO_AWARD_BEST_AQUARIUM, STR_ZOO_NEWS_AWARD_BEST_AQUARIUM, kIcon,
+              "bestAquarium" },
+            { ZooAwardId::kBestAnimalEncounters, true, STR_ZOO_AWARD_BEST_ANIMAL_ENCOUNTERS,
+              STR_ZOO_NEWS_AWARD_BEST_ANIMAL_ENCOUNTERS, kIcon, "bestAnimalEncounters" },
+            { ZooAwardId::kBestWalkThroughExhibits, true, STR_ZOO_AWARD_BEST_WALK_THROUGH_EXHIBITS,
+              STR_ZOO_NEWS_AWARD_BEST_WALK_THROUGH_EXHIBITS, kIcon, "bestWalkThroughExhibits" },
             // The script name differs from upstream's "bestGentleRides", which names upstream's own (hidden) award.
             { ZooAwardId::kBestGentleRides, true, STR_ZOO_AWARD_BEST_GENTLE_RIDES, STR_ZOO_NEWS_AWARD_BEST_GENTLE_RIDES, kIcon,
               "bestGentleZooRides" },
@@ -153,6 +161,16 @@ namespace OpenRCT2::Zoo
                     && facts.guestsWithFavouriteSpecies * kLovedShareDivisor >= facts.guests;
             case ZooAwardId::kBestGentleRides:
                 return facts.gentleRideTypes >= kGentleRideTypes;
+            case ZooAwardId::kBestBreedingProgramme:
+                return facts.zooBornRecent >= kBreedingBorn && facts.zooBornRecentSpecies >= kBreedingSpecies;
+            case ZooAwardId::kBestAquarium:
+                return facts.aquariumStockedTanks >= kAquariumTanks && facts.aquariumTankKinds >= kAquariumTankKinds
+                    && facts.aquariumSpecies >= kAquariumSpecies && facts.aquariumMinCondition >= kAquariumMinCondition;
+            case ZooAwardId::kBestAnimalEncounters:
+                return facts.encounterKiosksOpen >= kEncounterKiosks && facts.encountersSold >= kEncountersSold
+                    && !facts.encounterCapBreached;
+            case ZooAwardId::kBestWalkThroughExhibits:
+                return facts.walkThroughMeanWelfare >= kWalkThroughWelfare && facts.walkThroughViewers >= kWalkThroughViewers;
             default:
                 return false;
         }
