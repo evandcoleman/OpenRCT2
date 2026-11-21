@@ -64,7 +64,12 @@ namespace
     constexpr std::string_view kFence = "rct2.scenery_wall.wmf";
     constexpr std::string_view kTree = "rct2.scenery_small.tic";
     constexpr std::string_view kShrub = "rct2.scenery_small.ts0";
-    constexpr std::string_view kGardens = "rct2.scenery_group.scggardn";
+    constexpr std::string_view kFlowerBed = "rct2.scenery_small.tck";
+    constexpr std::string_view kHedge = "rct2.scenery_wall.whg";
+    constexpr std::string_view kPlantsGroup = "zoo.scenery_group.plants";
+    constexpr std::string_view kFencesGroup = "zoo.scenery_group.fences";
+    constexpr std::string_view kZooTree = "zoo.scenery_small.tree";
+    constexpr std::string_view kZooFence = "zoo.wall.fence_wood";
     constexpr std::string_view kWaterFeatures = "rct2.scenery_group.scgwater";
     constexpr uint8_t kLandHeight = 14;
     constexpr TileCoordsXY kCentre{ 10, 10 };
@@ -86,6 +91,15 @@ namespace
     {
         const auto index = objects.GetLoadedObjectEntryIndex(id);
         return index == kObjectEntryIndexNull ? nullptr : objects.GetLoadedObject(ObjectEntryDescriptor(id));
+    }
+
+    bool GroupHas(OpenRCT2::IObjectManager& objects, std::string_view group, ScenerySelection item)
+    {
+        const auto* entry = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(objects.GetLoadedObjectEntryIndex(group));
+        return entry != nullptr
+            && std::any_of(entry->SceneryEntries.begin(), entry->SceneryEntries.end(), [item](const ScenerySelection& member) {
+                   return member == item;
+               });
     }
 
     ScenerySelection PathItem(OpenRCT2::IObjectManager& objects, std::string_view id)
@@ -236,25 +250,100 @@ TEST_F(ZooPathFurniture, EveryStarterOffersRct2FencesButNoUpstreamDoor)
     }
 }
 
-TEST_F(ZooPathFurniture, GardensAndWaterFeaturesAreResearchedNotGivenAtTheStart)
+// D-3600: the scenery window makes a tab of every invented group, so the zoo's plants and RCT2's trees were two tabs, and
+// the zoo's fences and RCT2's fences two more. The zoo's two groups list RCT2's members beside their own, and the
+// starters do not load RCT2's own trees, shrubs, gardens or fences groups.
+TEST_F(ZooPathFurniture, EveryStarterHasOnePlantsTabHoldingZooAndRct2Plants)
 {
     for (const auto& scenario : StarterScenarios())
     {
         openStarter(scenario);
         auto& objects = context->GetObjectManager();
-        for (const auto group : { kGardens, kWaterFeatures })
+        for (const auto plant : { kZooTree, kTree, kShrub, kFlowerBed })
         {
-            const auto index = objects.GetLoadedObjectEntryIndex(group);
-            ASSERT_NE(index, kObjectEntryIndexNull) << scenario.id << " lacks " << group;
-            EXPECT_FALSE(SceneryGroupIsInvented(index)) << scenario.id << ": " << group << " is given at the start";
-            const auto& waiting = getGameState().researchItemsUninvented;
-            EXPECT_TRUE(std::any_of(
-                waiting.begin(), waiting.end(),
-                [index](const ResearchItem& item) {
-                    return item.type == Research::EntryType::scenery && item.entryIndex == index;
-                }))
-                << scenario.id << ": " << group << " is not on the research list";
+            const auto item = SmallScenery(objects, plant);
+            ASSERT_NE(item.EntryIndex, kObjectEntryIndexNull) << scenario.id << " lacks " << plant;
+            EXPECT_TRUE(GroupHas(objects, kPlantsGroup, item)) << scenario.id << ": " << plant << " is not on the plants tab";
+            EXPECT_TRUE(IsSceneryAvailableToBuild(item)) << scenario.id << ": " << plant;
         }
+        EXPECT_TRUE(GroupHas(objects, kPlantsGroup, { SCENERY_TYPE_WALL, objects.GetLoadedObjectEntryIndex(kHedge) }))
+            << scenario.id << ": the hedge is not on the plants tab";
+        for (const auto group : { "rct2.scenery_group.scgtrees", "rct2.scenery_group.scgshrub", "rct2.scenery_group.scggardn" })
+            EXPECT_EQ(objects.GetLoadedObjectEntryIndex(group), kObjectEntryIndexNull)
+                << scenario.id << " still loads " << group << " beside the zoo's plants tab";
+    }
+}
+
+TEST_F(ZooPathFurniture, EveryStarterHasOneFencesTabHoldingZooAndRct2Fences)
+{
+    for (const auto& scenario : StarterScenarios())
+    {
+        openStarter(scenario);
+        auto& objects = context->GetObjectManager();
+        for (const auto fence : { kZooFence, kFence })
+        {
+            const auto index = objects.GetLoadedObjectEntryIndex(fence);
+            ASSERT_NE(index, kObjectEntryIndexNull) << scenario.id << " lacks " << fence;
+            EXPECT_TRUE(GroupHas(objects, kFencesGroup, { SCENERY_TYPE_WALL, index }))
+                << scenario.id << ": " << fence << " is not on the fences tab";
+        }
+        EXPECT_EQ(objects.GetLoadedObjectEntryIndex("rct2.scenery_group.scgfence"), kObjectEntryIndexNull)
+            << scenario.id << " still loads RCT2's fences group beside the zoo's fences tab";
+        // The tab holds no door: a door is an open edge to the pen detector.
+        const auto* group = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(objects.GetLoadedObjectEntryIndex(kFencesGroup));
+        ASSERT_NE(group, nullptr);
+        for (const auto& member : group->SceneryEntries)
+        {
+            auto* wall = objects.GetLoadedObject<WallObject>(member.EntryIndex);
+            if (member.SceneryType != SCENERY_TYPE_WALL || wall == nullptr || wall->GetIdentifier().starts_with("zoo."))
+                continue;
+            const auto* entry = static_cast<const WallSceneryEntry*>(wall->GetLegacyData());
+            EXPECT_FALSE(entry->flags.has(WallSceneryFlag::isDoor)) << scenario.id << ": door " << wall->GetIdentifier();
+        }
+    }
+}
+
+// Exactly one invented group holds plants and one holds fences: no starter shows a second tab of either.
+TEST_F(ZooPathFurniture, NoSecondInventedGroupHoldsTheTreesOrTheFences)
+{
+    for (const auto& scenario : StarterScenarios())
+    {
+        openStarter(scenario);
+        auto& objects = context->GetObjectManager();
+        const auto tree = SmallScenery(objects, kTree);
+        const auto fence = ScenerySelection{ SCENERY_TYPE_WALL, objects.GetLoadedObjectEntryIndex(kFence) };
+        for (ObjectEntryIndex i = 0; i < kMaxSceneryGroupObjects; i++)
+        {
+            const auto* group = ObjectEntryManager::GetObjectEntry<SceneryGroupEntry>(i);
+            if (group == nullptr || !SceneryGroupIsInvented(i))
+                continue;
+            const auto id = objects.GetLoadedObject(ObjectType::sceneryGroup, i)->GetIdentifier();
+            const bool plants = std::find(group->SceneryEntries.begin(), group->SceneryEntries.end(), tree) != group->SceneryEntries.end();
+            const bool fences = std::find(group->SceneryEntries.begin(), group->SceneryEntries.end(), fence) != group->SceneryEntries.end();
+            EXPECT_EQ(plants, id == kPlantsGroup) << scenario.id << ": " << id;
+            EXPECT_EQ(fences, id == kFencesGroup) << scenario.id << ": " << id;
+        }
+    }
+}
+
+// D-3533, changed by D-3600: the flower beds moved onto the plants tab and open with it. Water features are still
+// researched, last, as RCT2's own group.
+TEST_F(ZooPathFurniture, WaterFeaturesAreResearchedNotGivenAtTheStart)
+{
+    for (const auto& scenario : StarterScenarios())
+    {
+        openStarter(scenario);
+        auto& objects = context->GetObjectManager();
+        const auto index = objects.GetLoadedObjectEntryIndex(kWaterFeatures);
+        ASSERT_NE(index, kObjectEntryIndexNull) << scenario.id << " lacks " << kWaterFeatures;
+        EXPECT_FALSE(SceneryGroupIsInvented(index)) << scenario.id << ": " << kWaterFeatures << " is given at the start";
+        const auto& waiting = getGameState().researchItemsUninvented;
+        EXPECT_TRUE(std::any_of(
+            waiting.begin(), waiting.end(),
+            [index](const ResearchItem& item) {
+                return item.type == Research::EntryType::scenery && item.entryIndex == index;
+            }))
+            << scenario.id << ": " << kWaterFeatures << " is not on the research list";
     }
 }
 
