@@ -60,19 +60,19 @@ TEST(ZooKeeperRefillChoice, PicksTheGateOfAPenWithATroughBelowHalf)
     TwoPens pens;
     // The east pen is nearer, but its trough is at half: only the west one is low.
     const std::vector<TroughLevel> westLow{ { { 3, 3 }, 112, 1 }, { { 15, 3 }, 112, kTroughCapacityDrinks / 2 } };
-    const auto gate = FindGateToRefill(pens.registry, westLow, { 12, 3 }, kAnywhere);
+    const auto gate = FindGateToRefill(pens.registry, westLow, pens.map, { 12, 3 }, kAnywhere);
     ASSERT_TRUE(gate.has_value());
     EXPECT_EQ(gate->pathTile.x, 5);
 
     const std::vector<TroughLevel> bothLow{ { { 3, 3 }, 112, 0 }, { { 15, 3 }, 112, 1 } };
-    const auto nearest = FindGateToRefill(pens.registry, bothLow, { 12, 3 }, kAnywhere);
+    const auto nearest = FindGateToRefill(pens.registry, bothLow, pens.map, { 12, 3 }, kAnywhere);
     ASSERT_TRUE(nearest.has_value());
     EXPECT_EQ(nearest->pathTile.x, 13);
 
     const std::vector<TroughLevel> full{ { { 3, 3 }, 112, kTroughCapacityDrinks } };
-    EXPECT_FALSE(FindGateToRefill(pens.registry, full, { 12, 3 }, kAnywhere).has_value());
+    EXPECT_FALSE(FindGateToRefill(pens.registry, full, pens.map, { 12, 3 }, kAnywhere).has_value());
     EXPECT_FALSE(
-        FindGateToRefill(pens.registry, westLow, { 12, 3 }, [](const TileCoordsXY& tile) { return tile.x > 10; })
+        FindGateToRefill(pens.registry, westLow, pens.map, { 12, 3 }, [](const TileCoordsXY& tile) { return tile.x > 10; })
             .has_value());
 }
 
@@ -80,7 +80,7 @@ TEST(ZooKeeperRefillChoice, GatelessPenHasNoWayIn)
 {
     TwoPens pens(false);
     const std::vector<TroughLevel> westLow{ { { 3, 3 }, 112, 0 } };
-    EXPECT_FALSE(FindGateToRefill(pens.registry, westLow, { 6, 3 }, kAnywhere).has_value());
+    EXPECT_FALSE(FindGateToRefill(pens.registry, westLow, pens.map, { 6, 3 }, kAnywhere).has_value());
 }
 
 // The m1 pen (11-15 x 14-18), its trough and its keeper, with the gate onto the path loop at (16, 16).

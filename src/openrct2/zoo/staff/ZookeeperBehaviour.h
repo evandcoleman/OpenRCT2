@@ -81,6 +81,20 @@ namespace OpenRCT2::Zoo
         const PenOpen& isOpen = {});
 
     /**
+     * The tiles of `pen` a keeper can walk to on dry land from the inside of any of its gates that do not open onto water
+     * (D-3590, D-3595): no flooded tile, no trough, no low track.
+     */
+    std::vector<TileCoordsXY> KeeperWalkableTiles(const Enclosure& pen, const IEnclosureMapView& map);
+
+    /**
+     * The troughs of `pen` below kRefillBelowDrinks that a keeper can stand beside: the tile an animal drinks from is
+     * among KeeperWalkableTiles. A trough on an island or across a stream is no refill job (D-3595 review): it would
+     * send the keeper in again and again.
+     */
+    std::vector<TroughLevel> LowTroughsKeepersCanReach(
+        const Enclosure& pen, const IEnclosureMapView& map, std::span<const TroughLevel> troughs);
+
+    /**
      * Dung per enclosure as CountDungByEnclosure counts it, less the piles a keeper cannot walk to on dry land from any
      * of the pen's gates (an island in a pond; D-3590). Cleaning is chosen by this count, so a pile no keeper can reach
      * does not keep sending them in.
@@ -100,12 +114,13 @@ namespace OpenRCT2::Zoo
     /**
      * The gate a keeper standing on `keeperTile` should go in by to refill: a gate (path side in `inPatrol`) of an
      * enclosure holding a trough below kRefillBelowDrinks in `troughs` (ZooState::troughLevels), nearest by tile
-     * distance to its path tile, the first in enclosure and gate order on a tie. A pen with no gate cannot be
-     * refilled. nullopt when no reachable pen needs water (M11, D-2102). `isOpen` as for FindGateToClean (D-3521).
+     * distance to its path tile, the first in enclosure and gate order on a tie, and with a low trough a keeper can reach
+     * (LowTroughsKeepersCanReach, read through `map`). A pen with no gate cannot be refilled. nullopt when no
+     * reachable pen needs water (M11, D-2102). `isOpen` as for FindGateToClean (D-3521).
      */
     std::optional<ViewEdge> FindGateToRefill(
-        const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const TileCoordsXY& keeperTile,
-        const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen = {});
+        const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const IEnclosureMapView& map,
+        const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen = {});
 
     // An escapee a keeper could recapture and the gate of its home pen.
     struct Recapture

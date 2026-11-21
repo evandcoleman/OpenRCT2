@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <limits>
 #include <vector>
 
@@ -35,11 +36,16 @@ namespace OpenRCT2::Zoo
             return trough.level < kRefillBelowDrinks;
         }
 
-        bool HasLowTrough(const Enclosure& pen, std::span<const TroughLevel> troughs)
+        bool InPen(const Enclosure& pen, const TroughLevel& trough)
         {
-            return std::any_of(troughs.begin(), troughs.end(), [&pen](const TroughLevel& trough) {
-                return NeedsRefill(trough) && TileInEnclosure(pen, trough.tile);
-            });
+            return NeedsRefill(trough) && TileInEnclosure(pen, trough.tile);
+        }
+
+        bool HasLowTrough(const Enclosure& pen, std::span<const TroughLevel> troughs, const IEnclosureMapView& map)
+        {
+            // Cheap test first: the reachability walk only runs for a pen that has a low trough at all.
+            return std::any_of(troughs.begin(), troughs.end(), [&pen](const TroughLevel& t) { return InPen(pen, t); })
+                && !LowTroughsKeepersCanReach(pen, map, troughs).empty();
         }
 
         // A low trough of the pen, the tile a keeper refills it from and the facing toward it.
@@ -56,10 +62,8 @@ namespace OpenRCT2::Zoo
             const auto& zoo = GetZooState(getGameState());
             const EnclosureMapView map;
             std::vector<RefillSpot> spots;
-            for (const auto& trough : zoo.troughLevels)
+            for (const auto& trough : LowTroughsKeepersCanReach(pen, map, zoo.troughLevels))
             {
-                if (!NeedsRefill(trough) || !TileInEnclosure(pen, trough.tile))
-                    continue;
                 const auto point = TroughDrinkPoint(pen, map, trough.tile, trough.baseZ);
                 spots.push_back({ trough, TileCoordsXY{ point.spot }, point.facing });
             }
@@ -131,20 +135,37 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    std::vector<TroughLevel> LowTroughsKeepersCanReach(
+        const Enclosure& pen, const IEnclosureMapView& map, std::span<const TroughLevel> troughs)
+    {
+        std::vector<TroughLevel> low;
+        std::copy_if(troughs.begin(), troughs.end(), std::back_inserter(low), [&pen](const TroughLevel& t) {
+            return InPen(pen, t);
+        });
+        if (low.empty())
+            return low;
+        const auto walkable = KeeperWalkableTiles(pen, map);
+        std::erase_if(low, [&](const TroughLevel& trough) {
+            const TileCoordsXY stand{ TroughDrinkPoint(pen, map, trough.tile, trough.baseZ).spot };
+            return !std::binary_search(walkable.begin(), walkable.end(), stand, TileOrder{});
+        });
+        return low;
+    }
+
     std::optional<ViewEdge> FindGateToRefill(
-        const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const TileCoordsXY& keeperTile,
-        const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen)
+        const EnclosureRegistry& enclosures, std::span<const TroughLevel> troughs, const IEnclosureMapView& map,
+        const TileCoordsXY& keeperTile, const std::function<bool(const TileCoordsXY&)>& inPatrol, const PenOpen& isOpen)
     {
         std::optional<ViewEdge> best;
         int32_t bestDistance = std::numeric_limits<int32_t>::max();
         for (const auto& pen : enclosures.all())
         {
-            if (!HasLowTrough(pen, troughs) || (isOpen && !isOpen(pen.id)))
+            if (!HasLowTrough(pen, troughs, map) || (isOpen && !isOpen(pen.id)))
                 continue;
             for (const auto& gate : pen.gates)
             {
                 const TileCoordsXY pathTile{ gate.pathTile.x, gate.pathTile.y };
-                if (!inPatrol(pathTile) || PenVisit::GateOpensOnWater(gate))
+                if (!inPatrol(pathTile) || PenVisit::GateOpensOnWater(gate, map))
                     continue;
                 const auto distance = std::abs(pathTile.x - keeperTile.x) + std::abs(pathTile.y - keeperTile.y);
                 if (distance < bestDistance)

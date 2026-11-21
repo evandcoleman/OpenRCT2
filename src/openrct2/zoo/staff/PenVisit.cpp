@@ -289,6 +289,11 @@ namespace OpenRCT2::Zoo::PenVisit
         return IsFlooded(InsideOf(gate));
     }
 
+    bool GateOpensOnWater(const ViewEdge& gate, const IEnclosureMapView& map)
+    {
+        return map.contents(InsideOf(gate)).waterDepth > 0;
+    }
+
     void PlayWorkAnimation(Staff& staff, PeepActionType action)
     {
         staff.action = action;

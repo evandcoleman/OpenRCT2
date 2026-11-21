@@ -11,6 +11,7 @@
 
 #include "../../entity/Peep.h"
 #include "../../world/Location.hpp"
+#include "../enclosure/IEnclosureMapView.h"
 
 #include <cstdint>
 #include <functional>
@@ -116,6 +117,8 @@ namespace OpenRCT2::Zoo
 
         // The gate opens onto a flooded tile: a staff member cannot go in without standing in the water (D-3590).
         [[nodiscard]] bool GateOpensOnWater(const ViewEdge& gate);
+        // The same read through `map`, for callers that are handed the map they work on.
+        [[nodiscard]] bool GateOpensOnWater(const ViewEdge& gate, const IEnclosureMapView& map);
         // The gate the visit leaves by (pathfindGoal), and the tile inside it.
         void SetExitGate(Staff& staff, const ViewEdge& gate);
         [[nodiscard]] std::optional<ViewEdge> ExitGate(const Staff& staff);

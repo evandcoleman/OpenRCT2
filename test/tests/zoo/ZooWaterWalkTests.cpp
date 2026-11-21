@@ -26,6 +26,7 @@
 #include <openrct2/entity/Staff.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/AnimalRoute.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
@@ -326,6 +327,122 @@ TEST_F(ZooKeeperTrough, KeeperRefillsTheTroughFromBesideItAndNeverStandsOnIt)
     EXPECT_GT(troughLevel(), 0) << "it refilled the trough";
 }
 
+// A pen whose feed tile (5,4), the one beside the viewing path, holds a trough or stands in water (review of D-3595: the
+// feed spot ignored both, so every species refused it and gave up every retry, never eating). The animal eats from a
+// dry, trough-free tile beside it.
+class ZooAnimalFeed : public ZooAnimalFixture
+{
+protected:
+    static constexpr TileCoordsXY kFeedTile{ 5, 4 };
+    EnclosureId home = EnclosureId::GetNull();
+    EntityId animalId = EntityId::GetNull();
+
+    void hungryBesideFeedTile(bool trough, bool flooded)
+    {
+        buildPark();
+        if (trough)
+        {
+            Zoo::ScriptedParkBuilder builder(gameState(), *context);
+            builder.scenery(kFeedTile, "zoo.scenery_small.water_trough");
+            ASSERT_TRUE(builder.finish().success);
+        }
+        if (flooded)
+        {
+            auto* surface = MapGetSurfaceElementAt(kFeedTile);
+            ASSERT_NE(surface, nullptr);
+            surface->setWaterHeight(surface->getBaseZ() + 16);
+        }
+        home = encloseAround({ 6, 6 });
+        ASSERT_FALSE(home.IsNull());
+        ASSERT_TRUE(GetZooState(gameState()).enclosures.get(home)->feedPoint.has_value());
+        const auto feed = GetZooState(gameState()).enclosures.get(home)->feedPoint;
+        ASSERT_EQ(TileCoordsXY(feed->pathTile) + TileCoordsXY{ CoordsDirectionDelta[feed->edge] }, kFeedTile)
+            << "the feed tile is where the fixture expects it";
+        GetZooState(gameState()).enclosures.addFood(home, 500);
+        auto* animal = spawnAnimal({ 6, 6 }, home);
+        ASSERT_NE(animal, nullptr);
+        animal->fullness = 10;
+        animalId = animal->id;
+    }
+
+    Animal& animal()
+    {
+        return *gameState().entities.getEntity<Animal>(animalId);
+    }
+
+    // Runs until the animal is eating, recording where it stood; the trace and whether it ate.
+    bool eats(WaterTrace& trace)
+    {
+        for (uint32_t i = 0; i < 4000; i++)
+        {
+            tick(1);
+            trace.push_back(WaterSampleOf(i, animal()));
+            if (animal().state == AnimalState::eating)
+                return true;
+        }
+        return false;
+    }
+};
+
+TEST_F(ZooAnimalFeed, AnAnimalEatsWhenATroughStandsOnTheFeedTile)
+{
+    hungryBesideFeedTile(true, false);
+    WaterTrace trace;
+    EXPECT_TRUE(eats(trace)) << "it ate from a tile beside the trough";
+    EXPECT_EQ(FirstOf(TroughViolations(trace)), "");
+}
+
+TEST_F(ZooAnimalFeed, AnAnimalEatsWhenTheFeedTileIsFlooded)
+{
+    hungryBesideFeedTile(false, true);
+    WaterTrace trace;
+    EXPECT_TRUE(eats(trace)) << "it ate from a dry tile beside the water";
+    EXPECT_EQ(FirstOf(WaterViolations(trace, Footing::dry)), "");
+}
+
+// A trough the keeper cannot reach (on an island ringed by pond) is not a refill job: the keeper goes on to its other
+// work instead of going in for it again and again (review of D-3595).
+class ZooKeeperUnreachableTrough : public ZooKeeperWater
+{
+protected:
+    void buildWithIslandTrough()
+    {
+        build(false); // the pond walls the island at (8,6) off; its pile is a keeper's job only once reachable
+        Zoo::ScriptedParkBuilder builder(gameState(), *context);
+        builder.scenery(kIsland, "zoo.scenery_small.water_trough");
+        auto result = builder.finish();
+        ASSERT_TRUE(result.success) << result.error;
+        tick(2);
+        for (auto& level : GetZooState(gameState()).troughLevels)
+            level.level = 0;
+        const auto centre = TileCoordsXY{ 5, 7 }.toCoordsXY().toTileCentre();
+        auto* dung = Dung::create(gameState(), { centre, TileElementHeight(centre) }, capybara, 0);
+        ASSERT_NE(dung, nullptr);
+        nearPile = dung->id;
+    }
+
+    EntityId nearPile = EntityId::GetNull();
+};
+
+TEST_F(ZooKeeperUnreachableTrough, KeeperStillCleansAndDoesNotLoopOnTheIslandTrough)
+{
+    buildWithIslandTrough();
+    ASSERT_EQ(GetZooState(gameState()).troughLevels.size(), 1u);
+    WaterTrace trace;
+    bool wentForTheTrough = false;
+    for (uint32_t i = 1; i <= kVisitTicks; i++)
+    {
+        tick(1);
+        trace.push_back(WaterSampleOf(i, keeper()));
+        wentForTheTrough = wentForTheTrough
+            || (keeper().state == PeepState::tendingEnclosure && PenVisit::KindOf(keeper()) == PenVisit::TaskKind::refill);
+    }
+    EXPECT_EQ(FirstOf(WaterViolations(trace, Footing::dry)), "");
+    EXPECT_FALSE(wentForTheTrough) << "a trough no keeper can reach is no refill visit";
+    EXPECT_EQ(gameState().entities.getEntity<Dung>(nearPile), nullptr) << "it cleaned the pile it could reach";
+    EXPECT_NE(keeper().state, PeepState::tendingEnclosure);
+}
+
 // Animals in the M21 exhibit: a pool of `depth` land steps on x 5..8, y 5..7 (one step is a shallow pond, two is deep).
 class ZooAnimalWater : public ZooExhibitFixture
 {
@@ -513,6 +630,25 @@ TEST_F(ZooAnimalWater, APenguinInAShallowPondSwims)
 // Evan's autosave (ZOO_WATER_SAVE=<file>, ZOO_WATER_MONTHS=<n, default 1>, ZOO_WATER_TRACE_DIR=<dir> for CSVs): every
 // keeper, vet and animal is traced against the map's water for the months asked, and nothing may stand where its footing
 // forbids. Skipped without the variable; the fixtures above are the permanent checks.
+// A flamingo whose only water is a deep pool drinks from the bank (review of D-3595: it was offered the deep tile itself,
+// which it may not enter, and never drank).
+TEST_F(ZooAnimalWater, AFlamingoWithOnlyADeepPoolDrinksFromTheBank)
+{
+    housed("zoo.animal.flamingo", { 4, 6 }, 2);
+    AnimalMotionTrace motion;
+    WaterTrace water;
+    thirstyTrip(motion, water);
+    ASSERT_EQ(animal().state, AnimalState::drinking) << "it reached a drink point";
+    EXPECT_EQ(FirstOf(WaterViolations(water, Footing::shallow)), "") << "and never stood in the deep end";
+    uint8_t thirstWhileDrinking = animal().thirst;
+    for (uint32_t i = 0; i < 1200 && animal().state == AnimalState::drinking; i++)
+    {
+        tick(1);
+        thirstWhileDrinking = std::max(thirstWhileDrinking, animal().thirst);
+    }
+    EXPECT_GT(thirstWhileDrinking, 0) << "the drink was taken";
+}
+
 // D-3595: "the animals just walk over the water trough too." A trough is a full-tile object: animals walk round it and
 // drink from the tile beside it, and a keeper refilling it stands beside it too.
 namespace

@@ -4372,7 +4372,7 @@ host encounter > tanks > clean.
   trough of its own, the first (in direction order) that opens onto the most of the pen, so a trough in a one-tile
   corridor is served from the side the animals are on and one beside a pond from the bank (before, the first open
   neighbour could be the pond). A pile under a trough is no keeper's to clean (counted, routed to and removed like one in
-  water). Feed points are not objects on a tile (they are a fence edge at a path), so they needed nothing. A trough with
+  water). (Corrected by D-3599: the feed spot is a fence edge at a path, but the tile in front of it can hold a trough or water, and it needed the same treatment.) A trough with
   every neighbour walled off or flooded has no reachable stand: the animal gives up that drink, as for any unreachable
   goal. Invariant: `TroughViolations` over the same per-tick trace as the water check (`WaterWalkTrace.h`), ground truth
   from the tile's scenery elements, not the registry. Fixtures: `ZooAnimalTrough` (a row of troughs across the pen, a
@@ -4421,3 +4421,19 @@ host encounter > tanks > clean.
   every departure that is not old age is an illness death (nothing else takes an animal); and at least one animal is
   still housed or aged out (`housed + old-age deaths > 0`), i.e. illness never took them all; and across seeds, at least
   one illness. Old-age deaths count against nothing. Seeds stay 1, 2, 3.
+- **D-3599 (2026-11-21): Three review findings on D-3590/D-3595, each fixed from a failing fixture.**
+  (1) *Feed tile.* The feed spot (`FeedSpot`, the tile in front of the feed point's fence edge) ignored troughs and water: a
+  trough there refuses every species, a flooded one every species that cannot swim, so the animal gave up every
+  `kFeedRetryTicks` and never ate. `FeedStand` keeps the feed spot when the animal can stand on its tile and otherwise uses
+  the first dry, trough-free neighbour (direction order, inside the pen, open across the edge); with none it keeps the spot
+  and the animal gives up as for any unreachable goal. Parks whose feed tile is clear are unchanged. Fixtures `ZooAnimalFeed`:
+  a trough on the feed tile, a flooded feed tile; the animal eats and never stands on either. (2) *Refill.* `FindGateToRefill`,
+  the pen's work-visit count (`PenWorkVisits`) and the visit's own spot list counted a low trough whether or not a keeper
+  could stand beside it, so a trough on an island sent the keeper in again and again, and refill outranks cleaning and the
+  rest of the patrol. `LowTroughsKeepersCanReach` keeps a low trough only when its drink tile is among
+  `KeeperWalkableTiles` (dry walk from a gate, the set `CountDungKeepersCanReach` already used); the map is passed in, so the
+  choice tests run on the fake map. Fixture `ZooKeeperUnreachableTrough`: an island trough, the keeper never starts a refill
+  visit and still cleans a reachable pile. (3) *Wader and a deep pool.* `NearestDrinkPoint` offered a flamingo the deep
+  tile's own drink point, which it may not enter, and never the bank. A drink point on a tile the animal may not stand in is
+  now skipped and the bank of that tile used (the bank of a shallow tile is never offered to a wader, which drinks in it).
+  Fixture: a flamingo with only a deep pool reaches a drink point, never stands in the deep and its thirst rises.

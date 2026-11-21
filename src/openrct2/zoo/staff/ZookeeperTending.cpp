@@ -90,6 +90,15 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
+    std::vector<TileCoordsXY> KeeperWalkableTiles(const Enclosure& pen, const IEnclosureMapView& map)
+    {
+        std::vector<TileCoordsXY> starts;
+        for (const auto& gate : pen.gates)
+            if (!PenVisit::GateOpensOnWater(gate, map))
+                starts.push_back(PenVisit::InsideOf(gate));
+        return ReachableTiles(pen, map, starts, WaterAccess::dry);
+    }
+
     std::vector<EnclosureDung> CountDungKeepersCanReach(const EnclosureRegistry& enclosures)
     {
         const auto all = CountDungByEnclosure(enclosures);
@@ -100,11 +109,7 @@ namespace OpenRCT2::Zoo
             const auto* pen = enclosures.get(counted.enclosure);
             if (pen == nullptr)
                 continue;
-            std::vector<TileCoordsXY> starts;
-            for (const auto& gate : pen->gates)
-                if (!PenVisit::GateOpensOnWater(gate))
-                    starts.push_back(PenVisit::InsideOf(gate));
-            const auto walkable = ReachableTiles(*pen, map, starts, WaterAccess::dry);
+            const auto walkable = KeeperWalkableTiles(*pen, map);
             uint16_t piles = 0;
             for (const auto* dung : EntityList<Dung>())
             {

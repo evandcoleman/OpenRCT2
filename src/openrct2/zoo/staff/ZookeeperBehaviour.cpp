@@ -7,6 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include "../enclosure/EnclosureMapView.h"
 #include "ZookeeperBehaviour.h"
 
 #include "../../Context.h"
@@ -117,9 +118,11 @@ namespace OpenRCT2::Zoo
         // What the other keepers already do (D-3521): a pen is skipped once it has all the keepers its work needs.
         const auto claims = KeeperClaims::Of(keeper, zoo.enclosures);
         const auto dung = CountDungKeepersCanReach(zoo.enclosures);
+        const EnclosureMapView map;
         const auto needsAnother = [&](EnclosureId id) {
             const auto* pen = zoo.enclosures.get(id);
-            return pen != nullptr && claims.visitsTo(id) < PenWorkVisits(*pen, dung, zoo.troughLevels);
+            return pen != nullptr
+                && claims.visitsTo(id) < PenWorkVisits(*pen, dung, LowTroughsKeepersCanReach(*pen, map, zoo.troughLevels));
         };
         const auto target = FindEnclosureToFeed(
             zoo.enclosures, headcounts, { here.x, here.y },
@@ -132,7 +135,7 @@ namespace OpenRCT2::Zoo
                 return keeper.isLocationInPatrol(tile.toCoordsXY());
             };
             if (const auto refill = FindGateToRefill(
-                    zoo.enclosures, zoo.troughLevels, { here.x, here.y }, inPatrol, needsAnother))
+                    zoo.enclosures, zoo.troughLevels, map, { here.x, here.y }, inPatrol, needsAnother))
                 return PenVisit::GoInBy(keeper, here, *refill, PenVisit::TaskKind::refill);
             // Then host an encounter kiosk with guests queued (M23, D-3309), ahead of cleaning.
             const auto canReach = [&keeper](const TileCoordsXYZ& goal) {
