@@ -4014,3 +4014,7 @@ host encounter > tanks > clean.
   with it and 5 of 8 without it, with the same mean of 15 animals), and the golden, title sequence and a lifecycle
   test moved too. Keeping exact arrival where it works leaves those untouched (gate 7/7, no pin moved). The earlier
   stuck-trace missed this keeper because it only flagged an unchanged x,y; it now compares state, step and tile.
+- **D-3524 (2026-11-20): a vet dropped inside a fence ring walks out too.** `VetBehaviour::doPathFinding` sent a
+  surface vet to the core's wandering, as the keeper's did (D-3520). It now calls `PenVisit::EscapeIfWalledIn` with
+  the treat kind, so the vet's own update runs the `escaping` step. Test:
+  `ZooVet.WalksOutThroughTheGateWhenDroppedInsideAPen` (two pen corners; crossed the fence away from the gate before).

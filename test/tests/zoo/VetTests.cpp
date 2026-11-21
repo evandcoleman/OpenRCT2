@@ -15,6 +15,8 @@
 #include <gtest/gtest.h>
 #include <openrct2/Context.h>
 #include <openrct2/Game.h>
+#include <openrct2/actions/GameActionResult.h>
+#include <openrct2/world/Map.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/peep/StaffHireNewAction.h>
@@ -257,4 +259,40 @@ TEST_F(ZooVet, ReloadMidTreatmentMatchesUnbroken)
     ASSERT_LT(t, kVisitTicks) << "the vet is treating its patient";
     ExpectReloadMatchesUnbroken(*context, kTicksAfterSave);
     EXPECT_EQ(zoo().careTotals.treatments, 1u) << "the treatment finished within the checked ticks";
+}
+
+// A vet the player drops inside a pen is off the path with no visit to walk out of: like the keeper (D-3520), it
+// has to walk out by the gate instead of wandering the fence for good (D-3524), crossing the fence nowhere else.
+TEST_F(ZooVet, WalksOutThroughTheGateWhenDroppedInsideAPen)
+{
+    constexpr uint32_t kMaxTicksToGetOut = 1500;
+    ASSERT_NO_FATAL_FAILURE(build());
+    auto* vet = hireVet();
+    ASSERT_NE(vet, nullptr);
+    tick(60);
+    for (const TileCoordsXY drop : { TileCoordsXY{ 11, 14 }, TileCoordsXY{ 15, 18 } })
+    {
+        SCOPED_TRACE("dropped at " + std::to_string(drop.x) + "," + std::to_string(drop.y));
+        vet->pickup();
+        const auto at = TileCoordsXYZ{ CoordsXYZ{ drop.toCoordsXY(), TileElementHeight(drop.toCoordsXY()) } };
+        ASSERT_EQ(vet->place(at, true).error, GameActions::Status::ok);
+
+        auto previous = vet->getLocation();
+        bool gotOut = false;
+        std::string violation;
+        for (uint32_t t = 0; t < kMaxTicksToGetOut && !gotOut; t++)
+        {
+            tickWithoutDung(1);
+            const auto now = vet->getLocation();
+            const TileCoordsXY before{ CoordsXY{ previous } };
+            const TileCoordsXY here{ CoordsXY{ now } };
+            const bool atGate = (before == kGateInside && here == kGatePath) || (before == kGatePath && here == kGateInside);
+            if (InPen(before) != InPen(here) && !atGate && violation.empty())
+                violation = "crossed the fence away from the gate at tick " + std::to_string(t);
+            gotOut = !InPen(here) && vet->state != PeepState::tendingEnclosure && !vet->getNextIsSurface();
+            previous = now;
+        }
+        EXPECT_TRUE(gotOut) << "still inside the fence after " << kMaxTicksToGetOut << " ticks";
+        EXPECT_TRUE(violation.empty()) << violation;
+    }
 }
