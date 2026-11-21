@@ -127,6 +127,18 @@ namespace OpenRCT2::Sim
         return context->GetSimModules().researchCategory(gameState, item).value_or(item.category);
     }
 
+    std::optional<ResearchCategory> NewRideTab(const GameState_t& gameState, ride_type_t rideType)
+    {
+        const auto& descriptor = GetRideTypeDescriptor(rideType);
+        if (descriptor.Category == RideCategory::none)
+            return std::nullopt;
+        const auto own = descriptor.GetResearchCategory();
+        const auto item = ResearchItem(Research::EntryType::ride, kObjectEntryIndexNull, rideType, own, 0);
+        const auto effective = EffectiveResearchCategory(gameState, item);
+        // The window has a tab for each ride category (transport .. shop); a research-only category has none.
+        return EnumValue(effective) <= EnumValue(ResearchCategory::shop) ? effective : own;
+    }
+
     StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category)
     {
         auto* context = GetContext();

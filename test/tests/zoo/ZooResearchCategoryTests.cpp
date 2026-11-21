@@ -22,11 +22,13 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/park/ParkFile.h>
+#include <openrct2/ride/NewRideViewOrder.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideData.h>
 #include <openrct2/sim/RideGate.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
+#include <openrct2/zoo/rides/ZooRideSet.h>
 
 #include <algorithm>
 
@@ -138,6 +140,54 @@ TEST_F(ZooResearchCategory, TheAquariumIsResearchedUnderAnimals)
     EXPECT_EQ(item.getCategoryInventionString(), STR_ZOO_RESEARCH_NEW_ANIMALS);
     EXPECT_EQ(nextDesign({ rideItem(kBurgerBar), item }, EnumToFlag(ResearchCategory::module)), item)
         << "researching Animals researches the aquarium";
+}
+
+// D-3570: the New Ride window lists a ride under the tab NewRideTab names. The aquarium is researched under Animals,
+// which has no tab, so it was invented yet listed nowhere.
+TEST_F(ZooResearchCategory, TheAquariumIsListedUnderTheShopTab)
+{
+    buildPark(true);
+    ScriptedParkBuilder aquarium(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+    ASSERT_TRUE(aquarium.loadObject(kAquarium).finish().success);
+
+    EXPECT_EQ(Sim::NewRideTab(gameState(), RIDE_TYPE_AQUARIUM), ResearchCategory::shop);
+}
+
+TEST_F(ZooResearchCategory, EveryZooRideTypeIsListedUnderAShownNewRideTab)
+{
+    buildPark(true);
+    const auto tabs = Sim::VisibleNewRideTabs(Sim::RidesHidden(gameState()));
+    ASSERT_FALSE(tabs.empty());
+    for (ride_type_t type = 0; type < RIDE_TYPE_COUNT; type++)
+    {
+        if (!IsZooRideType(type) || GetRideTypeDescriptor(type).Category == RideCategory::none)
+            continue;
+        const auto tab = Sim::NewRideTab(gameState(), type);
+        ASSERT_TRUE(tab.has_value()) << "ride type " << type;
+        EXPECT_NE(std::find(tabs.begin(), tabs.end(), *tab), tabs.end()) << "ride type " << type << " has no tab";
+    }
+}
+
+// D-3570: the window walks kNewRideTypeViewOrder, so a ride type left out of it is never offered, however it is
+// researched. The aquarium was.
+TEST_F(ZooResearchCategory, EveryZooRideTypeIsInTheNewRideViewOrder)
+{
+    for (ride_type_t type = 0; type < RIDE_TYPE_COUNT; type++)
+    {
+        if (!IsZooRideType(type) || GetRideTypeDescriptor(type).Category == RideCategory::none)
+            continue;
+        EXPECT_NE(std::count(std::begin(kNewRideTypeViewOrder), std::end(kNewRideTypeViewOrder), type), 0)
+            << "ride type " << type << " is never listed";
+    }
+}
+
+TEST_F(ZooResearchCategory, FamilyRidesStayUnderTheirRemappedTab)
+{
+    buildPark(true);
+    EXPECT_EQ(Sim::NewRideTab(gameState(), RIDE_TYPE_JUNIOR_ROLLER_COASTER), ResearchCategory::gentle);
+    EXPECT_EQ(Sim::NewRideTab(gameState(), RIDE_TYPE_BOAT_HIRE), ResearchCategory::gentle);
+    EXPECT_EQ(Sim::NewRideTab(gameState(), RIDE_TYPE_MONORAIL), ResearchCategory::transport);
+    EXPECT_EQ(Sim::NewRideTab(gameState(), RIDE_TYPE_FOOD_STALL), ResearchCategory::shop);
 }
 
 TEST_F(ZooResearchCategory, UpstreamParkKeepsUpstreamNamesAndCategories)
