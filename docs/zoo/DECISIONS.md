@@ -4709,3 +4709,20 @@ host encounter > tanks > clean.
   fences 16), the starters' parks and title were regenerated, and the door-flag test now runs over both the fences and the
   plants group (the hedges), failing if either holds no upstream wall to check. Tests (`ZooPathFurniture.*`):
   `AnOlderParksRct2GroupsAreFoldedIntoTheZooTabs` (failed first against a stub), `AnUpstreamParksGroupsKeepTheirTabs`.
+
+- **D-3602 (2026-11-21): Accepted risks below the review bar (awards, water walk, scenery tabs).** Recorded from the
+  reviews of the branches merged in the integration round, each a finding below the P0/P1 bar and outside what a real
+  player or workload reaches; none is fixed.
+  - **Awards.**
+    - Rotation starvation needs contrived timing: an earned award is skipped only when the earned set changes in step
+      with the month count, month after month.
+    - The measures are this-month snapshots (an aquarium, an exhibit or a kiosk is judged on the day the month turns,
+      not averaged over the month), so a zoo that dips on that one day misses a month.
+    - The starter earnability tests use cheats and test funding (the research cheat for the encounter hatch, funded rides
+      and tanks), because no starter's player builds them (D-3549).
+  - **Water walk.**
+    - A bank or feed neighbour an animal cannot reach is retried on a timer rather than found unreachable up front.
+    - In a pen the water splits into two streams, a keeper may use the far gate.
+    - A feed tile with no dry neighbour falls back to the retry.
+  - **Scenery tabs.** The gardens research item is gone: a park saved with it uninvented loses that entry from the
+    research list.
