@@ -7,7 +7,8 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-// Six-species plan, step I1 (D-3620..D-3629): the ring-tailed lemur and the red panda, each end to end. The real
+// Six-species plan, steps I1 and I2 (D-3620..D-3629): the ring-tailed lemur, the red panda, the giraffe and the red
+// kangaroo, each end to end. The real
 // property values, placement in a pen and refusal in the other kinds of exhibit, welfare answering to what the species
 // needs, a breeding birth, and guests watching it. The no-teleport motion trace is ZooAnimalMotion over
 // kWalkerObjectIds, and the m5 pens are ZooSpeciesScenario over kSpeciesCases.
@@ -34,10 +35,13 @@
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
+#include <openrct2/zoo/enclosure/PlacementCheck.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
 #include <openrct2/zoo/lifecycle/Lifecycle.h>
+#include <openrct2/zoo/welfare/Compatibility.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
 #include <string>
@@ -60,6 +64,7 @@ namespace
         std::string_view id;
         std::string_view plural; // "Watching the <plural>"
         uint8_t groupMin;        // its group need, and so a lone animal's social score is 255 / groupMin
+        uint8_t groupMax;
         // D-3624, D-3625, D-3620: the real values, in raw money64 (a tenth of a pound).
         money64 price;
         uint8_t appeal;
@@ -68,11 +73,14 @@ namespace
         uint8_t barrier;
         int32_t standingHeight;
         uint8_t foliagePercent; // for the bare-pen welfare check
+        bool exclusive;         // D-3622: shares a pen with its own kind only
     };
 
     constexpr PairSpecies kPair[] = {
-        { "Lemur", "zoo.animal.ring_tailed_lemur", "ring-tailed lemurs", 4, 6000, 66, 16, 2, 2, 18, 60 },
-        { "RedPanda", "zoo.animal.red_panda", "red pandas", 1, 7000, 68, 18, 4, 2, 12, 70 },
+        { "Lemur", "zoo.animal.ring_tailed_lemur", "ring-tailed lemurs", 4, 10, 6000, 66, 16, 2, 2, 18, 60, false },
+        { "RedPanda", "zoo.animal.red_panda", "red pandas", 1, 2, 7000, 68, 18, 4, 2, 12, 70, false },
+        { "Giraffe", "zoo.animal.giraffe", "giraffes", 3, 6, 14000, 76, 32, 10, 2, 32, 25, false },
+        { "RedKangaroo", "zoo.animal.red_kangaroo", "red kangaroos", 3, 10, 6500, 62, 22, 5, 2, 16, 15, true },
     };
 
     std::string CaseName(const testing::TestParamInfo<PairSpecies>& info)
@@ -160,7 +168,8 @@ TEST_P(ZooSpeciesScenarioPair, CarriesTheRealValues)
     EXPECT_EQ(s.habitat.barrierStrength, GetParam().barrier);
     EXPECT_EQ(s.standingHeight, GetParam().standingHeight);
     EXPECT_EQ(s.habitat.groupMin, GetParam().groupMin);
-    EXPECT_FALSE(s.habitat.exclusive);
+    EXPECT_EQ(s.habitat.groupMax, GetParam().groupMax);
+    EXPECT_EQ(s.habitat.exclusive, GetParam().exclusive);
 }
 
 TEST_P(ZooSpeciesScenarioPair, IsPlacedInAPenAndRefusedInAnAviaryAndAWaterExhibit)
@@ -274,6 +283,66 @@ TEST_P(ZooSpeciesScenarioPair, GuestsWatchingItSayWatchingThePlural)
         tick(1);
     ASSERT_TRUE(viewing());
     EXPECT_EQ(ActionText(*gameState().entities.getEntity<Guest>(guestId)), "Watching the " + std::string(GetParam().plural));
+}
+
+// D-3622: the kangaroo shares a pen with its own kind only, so the placement tool warns of any other resident, the
+// zebra and the lemur included; the giraffe keeps the zebra's savanna and herbivore tags, so it shares with the zebra.
+class ZooSpeciesSharing : public ZooExhibitFixture
+{
+protected:
+    // The placement warning for `newcomer` in the pen holding one `resident`, as the player's tool computes it.
+    StringId placementWarning(std::string_view newcomer, std::string_view resident)
+    {
+        buildPen();
+        const auto residentIndex = loadSpeciesObject(resident);
+        const auto newcomerIndex = loadSpeciesObject(newcomer);
+        EXPECT_NE(residentIndex, kObjectEntryIndexNull);
+        EXPECT_NE(newcomerIndex, kObjectEntryIndexNull);
+        const auto pen = encloseAround({ 5, 5 });
+        EXPECT_FALSE(pen.IsNull());
+        EXPECT_NE(spawnAnimal({ 5, 5 }, pen, residentIndex), nullptr);
+        tick(1);
+        const SpeciesLookup lookup = [this](ObjectEntryIndex index) {
+            return context->GetObjectManager().GetLoadedObject<AnimalObject>(index);
+        };
+        const auto species = SpeciesPlacementAt(GetZooState(gameState()), { 5, 5 }, newcomerIndex, lookup);
+        EXPECT_EQ(species.residents.size(), 1u);
+        const auto check = CheckAnimalPlacement(EnclosureMapView{}, { 5, 5 }, {}, species);
+        EXPECT_TRUE(check.enclosed) << "a warning, never a block";
+        return check.warning;
+    }
+};
+
+TEST_F(ZooSpeciesSharing, KangarooSharesWithKangaroosOnly)
+{
+    constexpr std::string_view kKangaroo = "zoo.animal.red_kangaroo";
+    EXPECT_EQ(placementWarning(kKangaroo, kKangaroo), kStringIdNone);
+    EXPECT_EQ(placementWarning(kKangaroo, "zoo.animal.zebra"), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning("zoo.animal.zebra", kKangaroo), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning(kKangaroo, "zoo.animal.capybara"), STR_ZOO_INCOMPATIBLE_SPECIES);
+}
+
+// The exclusive flag's whole job: a species that lists no group would otherwise mix with the kangaroo.
+TEST_F(ZooSpeciesSharing, KangarooRefusesAnUngroupedSpeciesThatTheGiraffeAccepts)
+{
+    buildPen();
+    const auto kangaroo = loadSpeciesObject("zoo.animal.red_kangaroo");
+    const auto giraffe = loadSpeciesObject("zoo.animal.giraffe");
+    ASSERT_NE(kangaroo, kObjectEntryIndexNull);
+    ASSERT_NE(giraffe, kObjectEntryIndexNull);
+    const HabitatPreferences ungrouped{};
+    auto& objects = context->GetObjectManager();
+    EXPECT_FALSE(AreCompatible(objects.GetLoadedObject<AnimalObject>(kangaroo)->getSpecies().habitat, ungrouped));
+    EXPECT_FALSE(AreCompatible(ungrouped, objects.GetLoadedObject<AnimalObject>(kangaroo)->getSpecies().habitat));
+    EXPECT_TRUE(AreCompatible(objects.GetLoadedObject<AnimalObject>(giraffe)->getSpecies().habitat, ungrouped));
+}
+
+TEST_F(ZooSpeciesSharing, GiraffeSharesWithTheZebraButNotTheFlamingo)
+{
+    constexpr std::string_view kGiraffe = "zoo.animal.giraffe";
+    EXPECT_EQ(placementWarning(kGiraffe, "zoo.animal.zebra"), kStringIdNone);
+    EXPECT_EQ(placementWarning("zoo.animal.zebra", kGiraffe), kStringIdNone);
+    EXPECT_EQ(placementWarning(kGiraffe, "zoo.animal.flamingo"), STR_ZOO_INCOMPATIBLE_SPECIES);
 }
 
 INSTANTIATE_TEST_SUITE_P(Pair, ZooSpeciesScenarioPair, testing::ValuesIn(kPair), CaseName);

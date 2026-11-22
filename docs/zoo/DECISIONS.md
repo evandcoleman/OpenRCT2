@@ -4831,3 +4831,19 @@ D-3620..D-3629 are the planned decisions as written in the plan; D-3630 on recor
   unchanged, full `OpenRCT2Tests` 1685/0, `*Long.*` 7/7, art suite 366 OK, RCT2 audit 16 tours exit 0, strict sprite
   audit clean. Accepted risks from review (P2): `StarterScenarios.cpp` `kEncounterSpecies` omits the lemur (no starter
   hits it today; fixed in I2); the red panda social test can't fail at group 1, and `groupMax` isn't asserted.
+- **D-3637 (2026-11-22): Fernley leaves out the giraffe and kangaroo.** Both go in Fernley's `absent` list instead of its
+  research queue. With the giraffe queued behind the tortoise, lemur and red panda, the aquarium research slipped past
+  Fernley's deadline: the competent player finished on day 735 and failed, against day 664 without it, on all three
+  seeds. This follows the capybara and meerkat precedent. The other four starters queue both species last, per D-3636.
+  Alternative: queue them after the aquarium research. Rejected because it would reorder Fernley's research and move a
+  pinned scenario for no player gain, since Fernley is the aquarium scenario. Accepted risk (review P2): the starter
+  research test accepts `absent` for any starter; it should be pinned to Fernley's two.
+- **D-3638: giraffe height.** The adult `modelScale` goes from 0.27 to 0.267, so the opaque top (31.94) stays within
+  `standingHeight` 32. At 32.3 the giraffe needed 33, and the tallest loaded species sets track clearance over pens, so
+  33 raised clearance by a whole 16-unit step and broke about 25 pinned tests and ride fixtures. The calf is unchanged.
+- **D-3639: walkStride.** Giraffe 13.3, measured with `measure_stride.py`; the art had copied the zebra's 4.47. Kangaroo
+  11.4, derived as hop range = 4 × rise × modelScale / tan 40°, about one body length; the script can't measure a hop.
+- **D-3640: m10 tour pen and encounter hatch.** The m10 walk's pen gets one column per `kSpeciesObjects` entry, which
+  is still 26 at 7 species. `kEncounterSpecies` gains the lemur and the giraffe; no committed park changes. I2 gates:
+  full `OpenRCT2Tests` 1718/0, `*Long.*` 7/7, art suite 366 OK, RCT2 audit 16/16 tours, strict sprite audit clean.
+  Accepted risk (review P2): `PenHasAGateOntoThePathLoop` no longer pins gate tile (16,16) for 5×5 pens.

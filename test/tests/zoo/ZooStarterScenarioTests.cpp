@@ -304,18 +304,25 @@ TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
 }
 
 // D-3636: each species step does the research work for its own pair, so a new species is never invented from day 0:
-// it waits at the end of every starter's uninvented list.
+// it waits at the end of every starter's uninvented list, or the starter leaves it out altogether (`absent`, D-3637:
+// Fernley, whose aquarium research each extra queued species delays past the deadline).
 TEST_F(ZooStarterScenarios, NewSpeciesWaitInEveryStartersResearchQueue)
 {
-    constexpr std::array<std::string_view, 2> kPairSpecies = { "zoo.animal.ring_tailed_lemur", "zoo.animal.red_panda" };
+    constexpr std::array<std::string_view, 4> kNewSpecies = {
+        "zoo.animal.ring_tailed_lemur", "zoo.animal.red_panda", "zoo.animal.giraffe", "zoo.animal.red_kangaroo"
+    };
     for (const auto& s : StarterScenarios())
     {
+        std::vector<std::string_view> queued;
+        for (const auto id : kNewSpecies)
+            if (std::ranges::find(s.absent, id) == s.absent.end())
+                queued.push_back(id);
         const std::vector<std::string_view> uninvented(s.uninvented.begin(), s.uninvented.end());
-        ASSERT_GE(uninvented.size(), kPairSpecies.size()) << s.id;
-        EXPECT_TRUE(std::equal(kPairSpecies.begin(), kPairSpecies.end(), uninvented.end() - kPairSpecies.size()))
-            << s.id << ": the pair is appended last";
+        ASSERT_GE(uninvented.size(), queued.size()) << s.id;
+        EXPECT_TRUE(std::equal(queued.begin(), queued.end(), uninvented.end() - queued.size()))
+            << s.id << ": the new species it keeps are appended last, in order";
         loadAsScenario(s);
-        for (auto id : kPairSpecies)
+        for (auto id : queued)
             EXPECT_FALSE(IsSpeciesResearched(gameState(), SpeciesIndex(id))) << s.id << " " << id << " invented at day 0";
     }
 }

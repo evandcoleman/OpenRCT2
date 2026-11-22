@@ -63,7 +63,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
         // The m1 parks own every tile but the spawn's; their path loop and pen fill x 10..16, y 13..19.
         constexpr TileCoordsXY kPenMin{ 19, 12 };
-        constexpr TileCoordsXY kPenMax{ 26, 18 };
+        // One column per pen species from kPenMin.x + 1, so a new species never lands outside the fence (the m10 walk
+        // refused the giraffe at 27 when this was a fixed 26).
+        constexpr TileCoordsXY kPenMax{ kPenMin.x + static_cast<int32_t>(Zoo::ScriptedParkBuilder::kSpeciesObjects.size()), 18 };
         constexpr int32_t kFenceColumn0 = 4;
         constexpr int32_t kFenceColumnStep = 4;
         constexpr int32_t kFenceRowDefault = 3;

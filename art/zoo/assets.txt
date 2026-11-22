@@ -8,6 +8,7 @@ flamingo
 giant_tortoise
 meerkat
 zebra
+giraffe
 bush
 tall_grass
 rock
@@ -40,3 +41,4 @@ encounter_kiosk
 aquarium
 aquarium_icons
 red_panda
+red_kangaroo
