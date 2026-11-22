@@ -39,3 +39,4 @@ monorail
 encounter_kiosk
 aquarium
 aquarium_icons
+red_panda

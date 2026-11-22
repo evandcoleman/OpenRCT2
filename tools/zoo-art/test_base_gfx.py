@@ -440,9 +440,10 @@ WORLD_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png", "sh
                 "sheets/smoothing.png")
 GROUND_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png")
 REMAP_KINDS = {"primaryRemap", "secondaryRemap"}
-# The aviary birds' signature plumage (the macaw's scarlet, the kookaburra's sky-blue patch; M21c, D-3124) is a species
-# accent, not a ramp the ground should be drawn from, so the birds stay out of the world-ramp set the ground is held to.
-PLUMAGE_ACCENT_ASSETS = ("scarlet_macaw", "kookaburra")
+# A species' signature colour (the macaw's scarlet, the kookaburra's sky-blue patch, M21c, D-3124; the red panda's rust
+# coat, on the orange ramp 14) is a species accent, not a ramp the ground should be drawn from, so those animals stay out
+# of the world-ramp set the ground is held to.
+SPECIES_ACCENT_ASSETS = ("scarlet_macaw", "kookaburra", "red_panda")
 ENGINE_INDEX_SPRITES = ("mask.", "water.")   # masks and water carry indices the engine defines (D-2511, D-2512)
 
 
@@ -454,7 +455,7 @@ class CoherenceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.m10_ramps, lumas = set(), []
         for sprite_set in art_guards.all_sprite_sets():
-            if sprite_set.asset in PLUMAGE_ACCENT_ASSETS:
+            if sprite_set.asset in SPECIES_ACCENT_ASSETS:
                 continue
             for view in sprite_set.views:
                 for index in view.pixels.values():
