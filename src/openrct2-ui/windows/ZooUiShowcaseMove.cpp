@@ -107,6 +107,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     [this] { captureCancelled(); },
                     [this] { closeWhilePickingUp(); },
                     [this] { checkClosedWhilePickingUp(); },
+                    [this] { closeupPen(); },
+                    [this] { captureCloseup(); },
                     [this] { blockedAnimal(); },
                     [this] { captureBlocked(); },
                     [this] { finish(); },
@@ -131,6 +133,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
             size_t _next{};
             uint32_t _wait{ kStartWait };
             uint32_t _tick{};
+            uint32_t _tickBefore{};
             EntityId _animal{ EntityId::GetNull() };
             EntityId _other{ EntityId::GetNull() };
             std::vector<Sample> _trace;
@@ -169,6 +172,12 @@ namespace OpenRCT2::Ui::Windows::Showcase
             void buildPark()
             {
                 GetWindowManager()->CloseAll();
+                // ZOO_UI_SHOWCASE_SPECIES names the species object to move (the capybara by default), so each new
+                // species gets its own capture through this tour.
+                const char* chosen = std::getenv("ZOO_UI_SHOWCASE_SPECIES");
+                const std::string_view species = chosen != nullptr && *chosen != '\0'
+                    ? std::string_view{ chosen }
+                    : Zoo::ScriptedParkBuilder::kDefaultSpecies;
                 Zoo::ScriptedParkBuilder builder(getGameState(), *GetContext());
                 const auto result = builder.map(24, 20)
                                         .flatLand(14)
@@ -176,9 +185,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
                                         .pathLine({ 3, 3 }, { 16, 3 })
                                         .fenceRect(kPenAMin, kPenAMax, kSteelFence)
                                         .fenceRect(kPenBMin, kPenBMax, kSteelFence)
-                                        .animal({ 5, 5 })
-                                        .animal({ 6, 6 })
-                                        .animal({ 13, 5 })
+                                        .animal({ 5, 5 }, species)
+                                        .animal({ 6, 6 }, species)
+                                        .animal({ 13, 5 }, species)
                                         .finish();
                 if (!result.success)
                 {
@@ -390,6 +399,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
             void closeWhilePickingUp()
             {
                 _positionBefore = animal(_animal)->getLocation();
+                _tickBefore = _tick;
                 ZooAnimalMovePickUp(_animal);
                 if (auto* w = animalWindow(_animal))
                     GetWindowManager()->Close(*w);
@@ -401,8 +411,36 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 const auto* a = animal(_animal);
                 if (a == nullptr || a->isHeld())
                     violation("closing the window during a pick-up stranded the animal in hand");
-                else if (a->getLocation() != _positionBefore)
-                    violation("closing the window during a pick-up moved the animal");
+                else if (const auto here = a->getLocation();
+                         std::abs(here.x - _positionBefore.x) + std::abs(here.y - _positionBefore.y)
+                         > kMaxStepPerTick * static_cast<int32_t>(_tick - _tickBefore + 1))
+                {
+                    // The animal keeps roaming until the pick-up lands, so it may walk, never jump (D-3486).
+                    violation("closing the window during a pick-up jumped the animal");
+                }
+                settle(2);
+            }
+
+            // A close-up of the first pen at zoom 0 with every window closed, for reviewing a species' sprites in its pen.
+            void closeupPen()
+            {
+                for (const auto id : { _animal, _other })
+                    if (auto* w = animalWindow(id))
+                        GetWindowManager()->Close(*w);
+                if (auto* main = WindowGetMain(); main != nullptr)
+                {
+                    const auto centre = TileCoordsXY{ (kPenAMin.x + kPenAMax.x + 1) / 2, (kPenAMin.y + kPenAMax.y + 1) / 2 }
+                                            .toCoordsXY()
+                                            .toTileCentre();
+                    WindowZoomSet(*main, ZoomLevel{ 0 }, false);
+                    WindowScrollToLocation(*main, { centre, TileElementHeight(centre) });
+                }
+                settle(kHeldTicks);
+            }
+
+            void captureCloseup()
+            {
+                SaveScreenshot(_outDir, "animalmove-closeup.png");
                 settle(2);
             }
 

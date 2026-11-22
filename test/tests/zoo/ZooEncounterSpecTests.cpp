@@ -82,6 +82,14 @@ TEST_F(ZooEncounterSpec, CommittedSpeciesCarryTheD3304Table)
     EXPECT_EQ(tortoise->price, 20);
     EXPECT_EQ(tortoise->dailyPerAnimal, 3);
 
+    // D-3625: the lemur walk is a meet; the red panda is shy and has none (D-3629).
+    const auto lemur = CommittedSpec("zoo.animal.ring_tailed_lemur");
+    ASSERT_TRUE(lemur.has_value());
+    EXPECT_EQ(lemur->kind, EncounterKind::meet);
+    EXPECT_EQ(lemur->price, 25);
+    EXPECT_EQ(lemur->dailyPerAnimal, 4);
+
+    EXPECT_FALSE(CommittedSpec("zoo.animal.red_panda").has_value());
     EXPECT_FALSE(CommittedSpec("zoo.animal.otter").has_value());
 }
 

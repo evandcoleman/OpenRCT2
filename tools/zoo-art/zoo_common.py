@@ -26,6 +26,8 @@ ASSET_IDS = {
     "giraffe": "zoo.animal.giraffe",
     "otter": "zoo.animal.otter",
     "humboldt_penguin": "zoo.animal.humboldt_penguin",
+    "ring_tailed_lemur": "zoo.animal.ring_tailed_lemur",
+    "red_panda": "zoo.animal.red_panda",
     "red_kangaroo": "zoo.animal.red_kangaroo",
     "scarlet_macaw": "zoo.animal.scarlet_macaw",
     "kookaburra": "zoo.animal.kookaburra",
@@ -238,12 +240,58 @@ def opaque_bbox(width, height, rows):
     return None if x1 < 0 else (x0, y0, x1, y1)
 
 
-def ordered_manifest_images(manifest):
-    """Images in packaged table order: per animation (manifest order), frame-major, direction-minor."""
+def table_order(anims, appended, dirs=4):
+    """(animation names in packaged table order, index of the dung slot or None). `anims` is [(name, frames)] in
+    render order. An animation in `appended` (D-3610: one a species gains after its first art pass, such as the
+    capybara's swim) is packaged after the dung pile, which keeps the index every land animal has for it, so no image
+    before it moves (D-2010). With nothing appended the order is the render order and the dung pile goes last."""
+    base = [name for name, _ in anims if name not in appended]
+    late = [name for name, _ in anims if name in appended]
+    if not late:
+        return base, None
+    frames = dict(anims)
+    return base + late, sum(frames[name] * dirs for name in base)
+
+
+def table_offsets(anims, appended, dirs=4):
+    """{animation: first image index} in the packaged table (see table_order)."""
+    order, dung = table_order(anims, appended, dirs)
+    frames, offsets, at = dict(anims), {}, 0
+    for name in order:
+        if at == dung:
+            at += 1
+        offsets[name] = at
+        at += frames[name] * dirs
+    return offsets
+
+
+def manifest_animations(manifest):
+    """{anim: {frame: {dir: img}}} in render order."""
     anims = {}
     for img in manifest["images"]:
         anims.setdefault(img["anim"], {}).setdefault(img["frame"], {})[img["dir"]] = img
-    return [anims[a][f][d] for a in anims for f in sorted(anims[a]) for d in sorted(anims[a][f])]
+    return anims
+
+
+def _image_counts(anims):
+    return [(name, sum(len(dirs) for dirs in frames.values())) for name, frames in anims.items()]
+
+
+def ordered_manifest_images(manifest):
+    """Rendered images in packaged table order: per animation (render order, appended animations last), frame-major,
+    direction-minor. The dung pile is not rendered and not listed (packaged_indices places each image)."""
+    anims = manifest_animations(manifest)
+    order, _ = table_order(_image_counts(anims), set(manifest.get("appended", [])), dirs=1)
+    return [anims[a][f][d] for a in order for f in sorted(anims[a]) for d in sorted(anims[a][f])]
+
+
+def packaged_indices(manifest):
+    """The table index of each of ordered_manifest_images: its position, plus one past the dung slot (D-3610)."""
+    anims = manifest_animations(manifest)
+    counts = _image_counts(anims)
+    order, dung = table_order(counts, set(manifest.get("appended", [])), dirs=1)
+    offsets = table_offsets(counts, set(manifest.get("appended", [])), dirs=1)
+    return [offsets[a] + i for a in order for i in range(dict(counts)[a])]
 
 
 # ---- stalls (M20, D-3001) ---------------------------------------------------------------------------------------

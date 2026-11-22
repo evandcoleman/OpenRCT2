@@ -27,18 +27,20 @@ namespace OpenRCT2::ZooTest
     constexpr auto kSpeciesObjectIds = std::to_array<std::string_view>({
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",     "zoo.animal.meerkat",
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.scarlet_macaw",
-        "zoo.animal.kookaburra",
+        "zoo.animal.kookaburra",         "zoo.animal.ring_tailed_lemur",  "zoo.animal.red_panda",
     });
     // The species that walk: the birds are left out because a flier is unhoused outside an aviary
     // (UnhouseFliersOutsideAviaries), so a ground pen can't hold them. Their flight is covered by ZooFlightTests.
     constexpr auto kWalkerObjectIds = std::to_array<std::string_view>({
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",   "zoo.animal.meerkat",
-        "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",
+        "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.ring_tailed_lemur",
+        "zoo.animal.red_panda",
     });
-    // The species whose art has swim frames, cut at the water surface (M21b, D-3117).
+    // The species whose art has swim frames, cut at the water surface (M21b, D-3117; the capybara since D-3610).
     constexpr auto kSwimmerObjectIds = std::to_array<std::string_view>({
         "zoo.animal.otter",
         "zoo.animal.humboldt_penguin",
+        "zoo.animal.capybara",
     });
 
     // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.

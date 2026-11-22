@@ -72,15 +72,23 @@ namespace OpenRCT2::Zoo
     public:
         static constexpr std::string_view kDefaultFenceObject = "rct2.scenery_wall.wpf";
         static constexpr std::string_view kDefaultSpecies = "zoo.animal.capybara";
-        // Every species object the zoo ships; map() loads them all, so a scripted park offers each
-        // one to the placement tool.
-        static constexpr std::array<std::string_view, 5> kSpeciesObjects = {
-            kDefaultSpecies, "zoo.animal.flamingo", "zoo.animal.giant_tortoise", "zoo.animal.meerkat", "zoo.animal.zebra",
+        // The pen species map() loads, so a scripted park offers each one to the placement tool. The otter, penguin and
+        // birds are not here: they need a water exhibit or an aviary, and the exhibit fixtures load them on demand
+        // (loadSpeciesObject). Add a new pen species to this list.
+        static constexpr std::array<std::string_view, 7> kSpeciesObjects = {
+            kDefaultSpecies,
+            "zoo.animal.flamingo",
+            "zoo.animal.giant_tortoise",
+            "zoo.animal.meerkat",
+            "zoo.animal.zebra",
+            "zoo.animal.ring_tailed_lemur",
+            "zoo.animal.red_panda",
         };
         // M24 (D-3415): with the aquarium's tank species, which every zoo park loads; unloading all of these leaves a
         // park with no species, as an upstream one.
-        static constexpr std::array<std::string_view, 9> kEverySpeciesObject = {
+        static constexpr std::array<std::string_view, 11> kEverySpeciesObject = {
             kSpeciesObjects[0], kSpeciesObjects[1], kSpeciesObjects[2], kSpeciesObjects[3], kSpeciesObjects[4],
+            kSpeciesObjects[5], kSpeciesObjects[6],
             "zoo.animal.clownfish", "zoo.animal.moon_jelly", "zoo.animal.giant_pacific_octopus",
             "zoo.animal.blacktip_reef_shark",
         };

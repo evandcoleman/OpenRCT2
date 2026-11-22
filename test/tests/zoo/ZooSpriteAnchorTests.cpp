@@ -166,6 +166,23 @@ namespace
     private:
         bool _previous;
     };
+
+    // D-3610: truth image i's index in the object's image table. It is its place in the truth list, except in a species
+    // that gained an animation after its first art pass (the capybara's swim): those images follow the dung pile, and
+    // every image of such a species carries its `index`.
+    ImageIndex TruthIndex(const json_t& images, size_t i)
+    {
+        return images[i].value("index", static_cast<ImageIndex>(i));
+    }
+
+    // One past the last rendered image's table index.
+    ImageIndex TruthTableEnd(const json_t& images)
+    {
+        ImageIndex end = 0;
+        for (size_t i = 0; i < images.size(); i++)
+            end = std::max(end, TruthIndex(images, i) + 1);
+        return end;
+    }
 } // namespace
 
 // Every species (M5): each one's truth file comes from its own model (tools/zoo-art/make_all.sh).
@@ -184,7 +201,7 @@ TEST_P(ZooSpriteAnchor, FeetMatchGeometryAtEntityPosition)
     auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), true);
     ASSERT_NE(object, nullptr);
     auto& animal = static_cast<AnimalObject&>(*object);
-    ASSERT_EQ(images.size(), animal.getRequiredImageCount());
+    ASSERT_EQ(TruthTableEnd(images), animal.getRequiredImageCount());
 
     ScopedGraphics graphics;
     animal.Load();
@@ -216,7 +233,7 @@ TEST_P(ZooSpriteAnchor, FeetMatchGeometryAtEntityPosition)
         ASSERT_TRUE(parsed.has_value());
         const auto frame = static_cast<uint8_t>(expected["frame"].get<int>());
         const auto view = static_cast<uint8_t>(expected["dir"].get<int>());
-        EXPECT_EQ(animal.getRelativeImage(parsed->animation, frame, view, parsed->stage), i);
+        EXPECT_EQ(animal.getRelativeImage(parsed->animation, frame, view, parsed->stage), TruthIndex(images, i));
         const auto height = expected["bbox"][3].get<double>() - expected["bbox"][1].get<double>();
         if (parsed->stage == LifeStage::juvenile)
         {
@@ -229,7 +246,7 @@ TEST_P(ZooSpriteAnchor, FeetMatchGeometryAtEntityPosition)
             adultImages++;
         }
 
-        const auto canvas = DrawAtAnchor(firstImage + static_cast<ImageIndex>(i));
+        const auto canvas = DrawAtAnchor(firstImage + TruthIndex(images, i));
         const auto extent = OpaqueExtent(canvas);
         ASSERT_FALSE(extent.empty());
 
@@ -306,7 +323,7 @@ TEST_P(ZooSwimSprite, SwimFramesAreCutAtTheWaterSurface)
         SCOPED_TRACE("swim image " + std::to_string(i));
         ASSERT_TRUE(expected.value("waterline", false));
         EXPECT_EQ(expected["zMin"].get<double>(), 0.0) << "the lowest point is not on the water surface";
-        const auto extent = OpaqueExtent(DrawAtAnchor(firstImage + static_cast<ImageIndex>(i)));
+        const auto extent = OpaqueExtent(DrawAtAnchor(firstImage + TruthIndex(truth.at("images"), i)));
         ASSERT_FALSE(extent.empty());
         EXPECT_NEAR(extent.y1, expected["bbox"][3].get<double>(), kTolerancePx) << "the waterline row";
         EXPECT_FALSE(expected["contacts"].empty()) << "nothing touches the surface";
@@ -366,7 +383,7 @@ TEST_P(ZooFlySprite, FlyFramesHaveTheirFeetOnTheAnchor)
         // The lowest point of the model projects at or below the anchor row (feet on it, never floating above it), and
         // the drawn sprite ends on that row.
         EXPECT_GE(expected["bbox"][3].get<double>(), 0.0) << "the model floats above its anchor";
-        const auto canvas = DrawAtAnchor(firstImage + static_cast<ImageIndex>(i));
+        const auto canvas = DrawAtAnchor(firstImage + TruthIndex(truth.at("images"), i));
         const auto extent = OpaqueExtent(canvas);
         ASSERT_FALSE(extent.empty());
         EXPECT_NEAR(extent.y1, expected["bbox"][3].get<double>(), kTolerancePx) << "the feet row";
@@ -498,7 +515,7 @@ TEST_P(ZooSpriteAnchor, ZoomVariantFeetOnAnchor)
     for (size_t i = 0; i < images.size(); i++)
     {
         const auto& expected = images[i];
-        const auto image = firstImage + static_cast<ImageIndex>(i);
+        const auto image = firstImage + TruthIndex(images, i);
         ASSERT_TRUE(ZoomVariant(image).has_value()) << "image " << i << " has no zoom-1 sprite";
         for (const auto& zoom : kVariantZooms)
         {
@@ -533,7 +550,8 @@ TEST_P(ZooSpriteAnchor, ZoomVariantFeetOnAnchor)
 TEST_P(ZooSpriteAnchor, ZoomVariantIsTheOneDrawn)
 {
     const auto truth = Json::ReadFromFile(SpriteTruthPath(GetParam()));
-    const auto count = truth.at("images").size();
+    const auto& images = truth.at("images");
+    const auto count = images.size();
     ScopedGraphics graphics;
     auto object = LoadAnimalWithImages(GetParam());
     ASSERT_NE(object, nullptr);
@@ -544,14 +562,15 @@ TEST_P(ZooSpriteAnchor, ZoomVariantIsTheOneDrawn)
     ASSERT_NE(dung, kImageIndexUndefined);
     const auto shadow = loaded.animal.getShadowImage();
     ASSERT_TRUE(shadow == kImageIndexUndefined || shadow == dung + 1) << "the shadow follows the dung pile";
-    const auto zoom1Base = (shadow == kImageIndexUndefined ? dung : shadow) + 1;
+    // the zoom sets follow every zoom-0 image: the dung pile and shadow, or an animation appended after them (D-3610)
+    const auto zoom1Base = std::max((shadow == kImageIndexUndefined ? dung : shadow) + 1, firstImage + TruthTableEnd(images));
     const auto zoom2Base = zoom1Base + static_cast<ImageIndex>(count);
     EXPECT_EQ(loaded.animal.GetImageTable().GetCount(), (zoom2Base - firstImage) + count);
 
     for (size_t i = 0; i < count; i++)
     {
         SCOPED_TRACE("image " + std::to_string(i));
-        const auto image = firstImage + static_cast<ImageIndex>(i);
+        const auto image = firstImage + TruthIndex(images, i);
         const auto zoom1 = ZoomVariant(image);
         ASSERT_TRUE(zoom1.has_value());
         EXPECT_EQ(*zoom1, zoom1Base + i);
