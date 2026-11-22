@@ -109,9 +109,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
             // D-3654: a pair of polar bears in a 3x3 pool, east of the capybara pen, behind glass.
             { "polar-bear", kPolarBear, { 25, 12 }, { 30, 16 }, { 27, 13 }, { 29, 15 }, { { 25, 14 }, { 26, 14 } }, {},
               { 30, 14 }, 1, 8, 96 },
-            // I-pair 3 (D-3654): a pair of hippos in a 4x5 pool and a pair of Nile crocodiles in a 3x4 pool, north of the
+            // I-pair 3 (D-3654): a pair of hippos in a 5x5 pool (49% land, inside the species' 25 to 50% band) and a pair of Nile crocodiles in a 3x4 pool, north of the
             // capybara and polar-bear pens, behind glass.
-            { "hippo", kHippo, { 18, 3 }, { 24, 9 }, { 20, 4 }, { 23, 8 }, { { 18, 6 }, { 18, 7 } }, {}, { 24, 6 }, 1, 8, 96 },
+            { "hippo", kHippo, { 18, 3 }, { 24, 9 }, { 19, 4 }, { 23, 8 }, { { 18, 6 }, { 18, 7 } }, {}, { 24, 6 }, 1, 8, 96 },
             { "crocodile", kCrocodile, { 26, 3 }, { 30, 8 }, { 27, 4 }, { 29, 7 }, { { 26, 5 }, { 26, 6 } }, {}, { 30, 5 }, 1,
               8, 96 },
         } };
