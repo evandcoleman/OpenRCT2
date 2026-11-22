@@ -110,6 +110,7 @@ photograph or third-party model was used, traced or sampled, and no RollerCoaste
 | Asset | Files | Made by | Date | Licence |
 |---|---|---|---|---|
 | Bengal tiger (adult, cub; walk, idle, eat, swim with head up and back awash) | `tools/zoo-art/models/tiger.py`, `tiger.blend`, `tiger.*.json`, `data/zoo/objects/zoo.animal.tiger/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.tiger.json` | Claude, for this project (Art-tiger) | 2026-11-22 | GPLv3 |
+| Hippopotamus (adult and calf; walk, idle yawn, eat grazing, swim with eyes, ears, nostrils and back above the water) | `tools/zoo-art/models/hippo.py`, `hippo.blend`, `hippo.*.json`, `data/zoo/objects/zoo.animal.hippo/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.hippo.json` | Claude, for this project (new species, Art-hippo) | 2026-11-22 | GPLv3 |
 
 ## Open base graphics (M15)
 

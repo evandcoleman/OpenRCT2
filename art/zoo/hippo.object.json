@@ -1,0 +1,98 @@
+{
+  "id": "zoo.animal.hippo",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 78,
+    "price": 24000,
+    "gaits": {
+      "amble": 0.21,
+      "walk": 0.42,
+      "run": 0.7,
+      "swim": 0.4
+    },
+    "walkStride": 4.32,
+    "standingHeight": 19,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 12,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 48,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.2,
+      "needsWater": true,
+      "waterDepth": 1,
+      "barrierStrength": 3,
+      "compatibilityGroups": [
+        "african_river"
+      ],
+      "exclusive": true,
+      "exhibitKinds": [
+        "water"
+      ],
+      "water": {
+        "minDeepTiles": 4,
+        "landShare": [
+          25,
+          50
+        ]
+      },
+      "groupSize": {
+        "min": 2,
+        "max": 6
+      }
+    },
+    "lifecycle": {
+      "maturityDays": 300,
+      "lifespanDays": 2000,
+      "elderShare": 0.2,
+      "gestationDays": 100,
+      "litter": [
+        1,
+        1
+      ],
+      "breedingIntervalDays": 250,
+      "conceptionChance": 12,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {},
+    "encounter": {
+      "kind": "feed",
+      "price": 40,
+      "dailyPerAnimal": 3
+    }
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Hippopotamus"
+    },
+    "plural": {
+      "en-GB": "Hippopotamuses"
+    },
+    "description": {
+      "en-GB": "A huge river grazer that spends its day in the water: it needs a deep pool with a grassy bank and the strongest fence."
+    }
+  }
+}
