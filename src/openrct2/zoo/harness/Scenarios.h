@@ -109,8 +109,9 @@ namespace OpenRCT2::Zoo
     // D-1507: a lamp-style footpath addition flagged isDonationBox.
     constexpr std::string_view kDonationBoxObject = "zoo.footpath_addition.donation_box";
     constexpr uint32_t kMinPenSize = 2;
-    // A 6x6 pen (M9's breeding pens) widens BuildPenPark's path loop by a tile; up to 5x5 it is unchanged.
-    constexpr uint32_t kMaxPenSize = 6;
+    // A pen over 5x5 (M9's 6x6 breeding pens, round 2's 8x8 and 9x9 pool exhibits for the crocodile and the hippo, whose
+    // land share needs a big pool, D-3655) widens BuildPenPark's path loop by a tile a side; up to 5x5 it is unchanged.
+    constexpr uint32_t kMaxPenSize = 9;
     // Scenery slots inside a pen: troughs fill the south row from the east, enrichment the north row.
     constexpr uint32_t kMaxPenItems = kMinPenSize;
     constexpr uint32_t kMaxPonds = kMaxPenSize - 2;
@@ -125,9 +126,11 @@ namespace OpenRCT2::Zoo
     // the troughs from one tile in from the west; foliage spreads evenly over the tiles left, skipping `keepClear`.
     PenLayout LayOutPen(
         const TileCoordsXY& min, int32_t side, const PenSpec& spec, std::optional<TileCoordsXY> keepClear = std::nullopt);
-    // M12: a pen `width` tiles east-west and `depth` north-south, laid out the same way.
+    // M12: a pen `width` tiles east-west and `depth` north-south, laid out the same way. Foliage also skips `avoid` (a
+    // water exhibit's pool tiles, which cannot carry scenery).
     PenLayout LayOutPen(
-        const TileCoordsXY& min, int32_t width, int32_t depth, const PenSpec& spec, std::optional<TileCoordsXY> keepClear);
+        const TileCoordsXY& min, int32_t width, int32_t depth, const PenSpec& spec, std::optional<TileCoordsXY> keepClear,
+        std::span<const TileCoordsXY> avoid = {});
     void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, std::string_view surface);
     // Row by row from the middle row, wrapping round the pen. Without `sex` each gets the rarer sex (D-1904).
     void PlaceAnimals(

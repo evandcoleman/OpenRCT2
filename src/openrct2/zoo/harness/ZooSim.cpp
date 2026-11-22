@@ -442,7 +442,7 @@ namespace OpenRCT2::Zoo
             { "entranceFee", "scripted parks: entrance fee, raw money (10 = £1)" },
             { "troughs", "scripted parks: water troughs in the pen (0-2)" },
             { "enrichment", "scripted parks: enrichment logs in the pen (0-2)" },
-            { "penSize", "scripted parks: pen side length in tiles (2-6)" },
+            { "penSize", "scripted parks: pen side length in tiles (2-9)" },
             { "openPen", "scripted parks: 1 removes a fence panel after the animals are in" },
             { "foliage", "scripted parks: foliage scenery items spread over the pen (0-36)" },
             { "ponds", "scripted parks: flooded tiles inside the pen (0-4)" },
