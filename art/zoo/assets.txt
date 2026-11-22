@@ -49,3 +49,4 @@ white_rhino
 tiger
 polar_bear
 hippo
+nile_crocodile
