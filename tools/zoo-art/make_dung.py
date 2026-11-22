@@ -29,7 +29,7 @@ MASKS = {  # sized to the D-1601 species scales (guest = 18 px), with 3x2 as the
         "ooooo"),
 }
 COLOURS = {"o": (58, 38, 20), "b": (104, 70, 38), "h": (150, 112, 64)}
-PILE_SIZE = {"capybara": 2, "flamingo": 1, "giant_tortoise": 2, "meerkat": 1, "zebra": 3}
+PILE_SIZE = {"capybara": 2, "flamingo": 1, "giant_tortoise": 2, "meerkat": 1, "zebra": 3, "elephant": 3}
 
 
 def draw(mask: tuple) -> tuple:
