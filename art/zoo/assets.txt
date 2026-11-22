@@ -8,6 +8,7 @@ flamingo
 giant_tortoise
 meerkat
 zebra
+giraffe
 bush
 tall_grass
 rock
