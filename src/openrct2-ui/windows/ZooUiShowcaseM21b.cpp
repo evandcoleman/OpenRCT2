@@ -105,7 +105,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
               {}, { 23, 14 }, 1, 12, 64, false },
             // D-3654: a pair of polar bears in a 3x3 pool, east of the capybara pen, behind glass.
             { "polar-bear", kPolarBear, { 25, 12 }, { 30, 16 }, { 27, 13 }, { 29, 15 }, { { 25, 14 }, { 26, 14 } }, {},
-              { 30, 14 }, 1 },
+              { 30, 14 }, 1, 8, 96 },
         } };
         constexpr TileCoordsXY kPathFrom{ 18, 24 };
         constexpr TileCoordsXY kPathTo{ 29, 24 };
