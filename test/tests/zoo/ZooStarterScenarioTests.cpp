@@ -307,13 +307,15 @@ TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
 // it waits at the end of every starter's uninvented list.
 TEST_F(ZooStarterScenarios, NewSpeciesWaitInEveryStartersResearchQueue)
 {
-    constexpr std::array<std::string_view, 2> kPairSpecies = { "zoo.animal.ring_tailed_lemur", "zoo.animal.red_panda" };
+    constexpr std::array<std::string_view, 4> kPairSpecies = {
+        "zoo.animal.ring_tailed_lemur", "zoo.animal.red_panda", "zoo.animal.giraffe", "zoo.animal.red_kangaroo"
+    };
     for (const auto& s : StarterScenarios())
     {
         const std::vector<std::string_view> uninvented(s.uninvented.begin(), s.uninvented.end());
         ASSERT_GE(uninvented.size(), kPairSpecies.size()) << s.id;
         EXPECT_TRUE(std::equal(kPairSpecies.begin(), kPairSpecies.end(), uninvented.end() - kPairSpecies.size()))
-            << s.id << ": the pair is appended last";
+            << s.id << ": the new species are appended last";
         loadAsScenario(s);
         for (auto id : kPairSpecies)
             EXPECT_FALSE(IsSpeciesResearched(gameState(), SpeciesIndex(id))) << s.id << " " << id << " invented at day 0";

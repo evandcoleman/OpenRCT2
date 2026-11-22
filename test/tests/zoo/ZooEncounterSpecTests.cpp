@@ -90,6 +90,14 @@ TEST_F(ZooEncounterSpec, CommittedSpeciesCarryTheD3304Table)
     EXPECT_EQ(lemur->dailyPerAnimal, 4);
 
     EXPECT_FALSE(CommittedSpec("zoo.animal.red_panda").has_value());
+
+    // D-3625: the giraffe is fed by hand; the kangaroo gives none.
+    const auto giraffe = CommittedSpec("zoo.animal.giraffe");
+    ASSERT_TRUE(giraffe.has_value());
+    EXPECT_EQ(giraffe->kind, EncounterKind::feed);
+    EXPECT_EQ(giraffe->price, 35);
+    EXPECT_EQ(giraffe->dailyPerAnimal, 5);
+    EXPECT_FALSE(CommittedSpec("zoo.animal.red_kangaroo").has_value());
     EXPECT_FALSE(CommittedSpec("zoo.animal.otter").has_value());
 }
 
