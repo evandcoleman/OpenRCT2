@@ -81,6 +81,7 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kKangaroo = "zoo.animal.red_kangaroo";
         constexpr std::string_view kLion = "zoo.animal.lion";
         constexpr std::string_view kElephant = "zoo.animal.elephant";
+        constexpr std::string_view kGorilla = "zoo.animal.gorilla";
         constexpr std::string_view kWhiteRhino = "zoo.animal.white_rhino";
         // M23a (D-3315, D-3319): the species that give encounters, and the scenery group their hatch is researched with.
         constexpr std::array kEncounterSpecies{ kZebra, kFlamingo, kCapybara, kTortoise, kLemur, kGiraffe, kWhiteRhino };
@@ -289,7 +290,7 @@ namespace OpenRCT2::Zoo
         // bought stock waits on the gate takings, so even good play takes most of the two years.
         constexpr uint32_t kS1Target = 18;
         constexpr std::array kS1Invented{ kFlamingo, kZebra };
-        constexpr std::array kS1Uninvented{ kCapybara, kMeerkat, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
+        constexpr std::array kS1Uninvented{ kCapybara, kMeerkat, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant, kGorilla, kWhiteRhino };
 
         void BuildDuckweedCommon(ScriptedParkBuilder& builder)
         {
@@ -309,7 +310,7 @@ namespace OpenRCT2::Zoo
         // Five species: three to buy now, two to research on a small budget, and a pen for each to pay for.
         constexpr uint32_t kS2Species = 5;
         constexpr std::array kS2Invented{ kCapybara, kMeerkat, kFlamingo };
-        constexpr std::array kS2Uninvented{ kZebra, kMacaw, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
+        constexpr std::array kS2Uninvented{ kZebra, kMacaw, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant, kGorilla, kWhiteRhino };
 
         void BuildHarebellHeights(ScriptedParkBuilder& builder)
         {
@@ -347,7 +348,7 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kS3Welfare = 176; // 69% of 255
 
         constexpr std::array kS3Invented{ kCapybara, kMeerkat, kZebra };
-        constexpr std::array kS3Uninvented{ kFlamingo, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
+        constexpr std::array kS3Uninvented{ kFlamingo, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant, kGorilla, kWhiteRhino };
 
         // What a quarry pen lacks against its species' full habitat: the last enrichment items and ponds of the full
         // layout, and its ground when that is not the species' own.
@@ -464,7 +465,8 @@ namespace OpenRCT2::Zoo
         // the giraffe alone pushes the aquarium's research past the deadline (the competent player finishes on day 735 and
         // fails, against day 664 without it), and Fernley's whole budget is the aquarium.
         // I3 (D-3637): the lion and the elephant as well; queued behind the giraffe-less list they still fail every seed.
-        constexpr std::array kA1Absent{ kCapybara, kMeerkat, kGiraffe, kKangaroo, kLion, kElephant };
+        // Round 2 pair 1 (D-3636, D-3659 revised): the gorilla and the white rhino as well, so neither is researched from day 0.
+        constexpr std::array kA1Absent{ kCapybara, kMeerkat, kGiraffe, kKangaroo, kLion, kElephant, kGorilla, kWhiteRhino };
 
         void BuildFernley(ScriptedParkBuilder& builder)
         {
@@ -580,7 +582,7 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kA2Welfare = 176; // 69%
         constexpr std::string_view kDirtSurfaceObject = "rct2.terrain_surface.dirt";
         constexpr std::array kA2Invented{ kCapybara, kZebra, kTortoise };
-        constexpr std::array kA2Uninvented{ kMeerkat, kFlamingo, kOtter, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
+        constexpr std::array kA2Uninvented{ kMeerkat, kFlamingo, kOtter, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant, kGorilla, kWhiteRhino };
         // The broken panel, on the west side of the capybara pen's middle row, and where its escapee stands.
         constexpr TileCoordsXY kA2BrokenPanel{ 8, 12 };
         constexpr Direction kA2BrokenEdge = 0;
