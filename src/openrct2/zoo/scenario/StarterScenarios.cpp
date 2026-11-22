@@ -79,6 +79,8 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kRedPanda = "zoo.animal.red_panda";
         constexpr std::string_view kGiraffe = "zoo.animal.giraffe";
         constexpr std::string_view kKangaroo = "zoo.animal.red_kangaroo";
+        constexpr std::string_view kLion = "zoo.animal.lion";
+        constexpr std::string_view kElephant = "zoo.animal.elephant";
         // M23a (D-3315, D-3319): the species that give encounters, and the scenery group their hatch is researched with.
         constexpr std::array kEncounterSpecies{ kZebra, kFlamingo, kCapybara, kTortoise, kLemur, kGiraffe };
         constexpr std::string_view kGlassWallObject = "zoo.wall.glass";
@@ -286,7 +288,7 @@ namespace OpenRCT2::Zoo
         // bought stock waits on the gate takings, so even good play takes most of the two years.
         constexpr uint32_t kS1Target = 18;
         constexpr std::array kS1Invented{ kFlamingo, kZebra };
-        constexpr std::array kS1Uninvented{ kCapybara, kMeerkat, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo };
+        constexpr std::array kS1Uninvented{ kCapybara, kMeerkat, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
 
         void BuildDuckweedCommon(ScriptedParkBuilder& builder)
         {
@@ -306,7 +308,7 @@ namespace OpenRCT2::Zoo
         // Five species: three to buy now, two to research on a small budget, and a pen for each to pay for.
         constexpr uint32_t kS2Species = 5;
         constexpr std::array kS2Invented{ kCapybara, kMeerkat, kFlamingo };
-        constexpr std::array kS2Uninvented{ kZebra, kMacaw, kLemur, kRedPanda, kGiraffe, kKangaroo };
+        constexpr std::array kS2Uninvented{ kZebra, kMacaw, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
 
         void BuildHarebellHeights(ScriptedParkBuilder& builder)
         {
@@ -344,7 +346,7 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kS3Welfare = 176; // 69% of 255
 
         constexpr std::array kS3Invented{ kCapybara, kMeerkat, kZebra };
-        constexpr std::array kS3Uninvented{ kFlamingo, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo };
+        constexpr std::array kS3Uninvented{ kFlamingo, kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
 
         // What a quarry pen lacks against its species' full habitat: the last enrichment items and ponds of the full
         // layout, and its ground when that is not the species' own.
@@ -460,7 +462,8 @@ namespace OpenRCT2::Zoo
         // I2 (D-3637): the giraffe and the kangaroo are left out as well. Queued behind the tortoise, lemur and red panda,
         // the giraffe alone pushes the aquarium's research past the deadline (the competent player finishes on day 735 and
         // fails, against day 664 without it), and Fernley's whole budget is the aquarium.
-        constexpr std::array kA1Absent{ kCapybara, kMeerkat, kGiraffe, kKangaroo };
+        // I3 (D-3637): the lion and the elephant as well; queued behind the giraffe-less list they still fail every seed.
+        constexpr std::array kA1Absent{ kCapybara, kMeerkat, kGiraffe, kKangaroo, kLion, kElephant };
 
         void BuildFernley(ScriptedParkBuilder& builder)
         {
@@ -576,7 +579,7 @@ namespace OpenRCT2::Zoo
         constexpr uint8_t kA2Welfare = 176; // 69%
         constexpr std::string_view kDirtSurfaceObject = "rct2.terrain_surface.dirt";
         constexpr std::array kA2Invented{ kCapybara, kZebra, kTortoise };
-        constexpr std::array kA2Uninvented{ kMeerkat, kFlamingo, kOtter, kLemur, kRedPanda, kGiraffe, kKangaroo };
+        constexpr std::array kA2Uninvented{ kMeerkat, kFlamingo, kOtter, kLemur, kRedPanda, kGiraffe, kKangaroo, kLion, kElephant };
         // The broken panel, on the west side of the capybara pen's middle row, and where its escapee stands.
         constexpr TileCoordsXY kA2BrokenPanel{ 8, 12 };
         constexpr Direction kA2BrokenEdge = 0;
