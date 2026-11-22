@@ -46,3 +46,5 @@ lion
 elephant
 gorilla
 white_rhino
+tiger
+polar_bear

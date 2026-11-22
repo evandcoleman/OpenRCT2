@@ -320,11 +320,37 @@ TEST_F(ZooKeeperWater, KeeperGoesRoundThePondToTheDung)
 TEST_F(ZooKeeperWater, KeeperLeavesWithoutWadingWhenThePondWallsTheDungOff)
 {
     build(false);
-    uint32_t entries = 0;
-    const auto trace = record(kVisitTicks, &entries);
+    WaterTrace trace;
+    trace.push_back(WaterSampleOf(0, keeper()));
+    // The first visit only: in, give up on the pile the pond walls off, and out. The pen's meerkat drops piles of its own
+    // as the days pass, and the keeper rightly comes back for those, so where it is at some later tick says nothing.
+    bool visited = false;
+    uint32_t ticks = 0;
+    while (ticks++ < kVisitTicks && !(visited && keeper().state != PeepState::tendingEnclosure))
+    {
+        tick(1);
+        trace.push_back(WaterSampleOf(ticks, keeper()));
+        visited = visited || keeper().state == PeepState::tendingEnclosure;
+    }
     EXPECT_EQ(FirstOf(WaterViolations(trace, Footing::dry)), "") << "the keeper never stands on a pond tile";
+    EXPECT_TRUE(visited) << "the keeper went in";
     EXPECT_NE(keeper().state, PeepState::tendingEnclosure) << "the keeper gave up and walked out";
     EXPECT_TRUE(pileLeft()) << "the pile it could not reach is still there";
+}
+
+// The pile the pond walls off is the nearest one to the gate, but a keeper must not let it hide the piles it can reach:
+// it cleans those, and leaves the island's alone. (Found when a meerkat's own pile at (5,8) was never cleaned.)
+TEST_F(ZooKeeperWater, KeeperCleansTheReachablePileEvenWhenTheWalledOffOneIsNearer)
+{
+    build(false);
+    constexpr TileCoordsXY kReachable{ 5, 8 }; // farther from the gate (6,4) than the island at (8,6)
+    const auto centre = kReachable.toCoordsXY().toTileCentre();
+    auto* dung = Dung::create(gameState(), { centre, TileElementHeight(centre) }, capybara, 0);
+    ASSERT_NE(dung, nullptr);
+    const auto reachable = dung->id;
+    record(kVisitTicks);
+    EXPECT_EQ(gameState().entities.getEntity<Dung>(reachable), nullptr) << "the pile it can reach was cleaned";
+    EXPECT_TRUE(pileLeft()) << "and the island's is still there";
 }
 
 // A dry trough at (10,5), east of the pond: the keeper has to go round the pond to refill it, and to stand beside the
@@ -699,6 +725,12 @@ TEST_F(ZooSwimmerInAPondPen, ACapybaraInAPondPenEntersTheWaterAndSwims)
 TEST_F(ZooSwimmerInAPondPen, AnElephantInAPondPenEntersTheWaterAndSwims)
 {
     expectEntersTheWaterAndSwims("zoo.animal.elephant");
+}
+
+// D-3654: the tiger swims, a pond-pen swimmer with swim 0.6.
+TEST_F(ZooSwimmerInAPondPen, ATigerInAPondPenEntersTheWaterAndSwims)
+{
+    expectEntersTheWaterAndSwims("zoo.animal.tiger");
 }
 
 TEST_F(ZooAnimalWater, APenguinInAShallowPondSwims)

@@ -128,7 +128,11 @@ TEST_F(ZooDungImage, EverySpeciesHasADungImageAfterItsFrames)
         {
             // D-3610: after its land frames; the swim frames it gained later follow the pile (D-2010)
             EXPECT_EQ(*species.dungImage, 2u * (8 + 4 + 6) * AnimalObject::kNumViews);
-            EXPECT_EQ(animal.getRelativeImage(AnimalAnimation::swim, 0, 0), *species.dungImage + 1);
+        }
+        if (std::find(kLateSwimmerObjectIds.begin(), kLateSwimmerObjectIds.end(), id) != kLateSwimmerObjectIds.end())
+        {
+            // The pile sits after the land frames and the swim frames follow it, so the land frames' ids never moved.
+            EXPECT_EQ(animal.getRelativeImage(AnimalAnimation::swim, 0, 0), *species.dungImage + 1) << id;
             continue;
         }
         EXPECT_EQ(*species.dungImage, animal.getRequiredImageCount()) << id;

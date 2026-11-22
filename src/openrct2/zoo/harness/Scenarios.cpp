@@ -50,6 +50,11 @@ namespace OpenRCT2::Zoo
                      options.foliageItems, options.ponds, options.surface };
         }
 
+        // A water exhibit's pool starts this many columns in from the west rim; the glass is the north side (-y, direction 3).
+        constexpr int32_t kPoolWestMargin = 2;
+        constexpr Direction kGlassSideTowardsPath = 3;
+        constexpr std::string_view kGlassObject = "zoo.wall.glass";
+
         // The loop's far corner: (16, 19) round a pen of up to 5x5, a tile further for a 6x6 one.
         constexpr int32_t kLoopMinSide = 5;
 
@@ -84,8 +89,18 @@ namespace OpenRCT2::Zoo
                 .pathLine(loopMin, { loopMax.x, loopMin.y })
                 .pathLine({ loopMax.x, loopMin.y }, loopMax)
                 .pathLine(loopMax, { loopMin.x, loopMax.y })
-                .pathLine({ loopMin.x, loopMax.y }, loopMin)
-                .fenceRect(kPenMin, pen.max, options.fence);
+                .pathLine({ loopMin.x, loopMax.y }, loopMin);
+            // Digging clears walls, so the pool goes in before the fence.
+            if (options.poolSteps > 0)
+            {
+                // The pool keeps off the rim and the two west columns, where the animals start.
+                for (int32_t y = kPenMin.y + 1; y <= pen.max.y - 1; y++)
+                    for (int32_t x = kPenMin.x + kPoolWestMargin; x <= pen.max.x - 1; x++)
+                        builder.pool({ x, y }, options.poolSteps);
+                builder.exhibitRect(kPenMin, pen.max, options.fence, kGlassObject, kGlassSideTowardsPath);
+            }
+            else
+                builder.fenceRect(kPenMin, pen.max, options.fence);
             PlaceHabitat(builder, pen, options.surface);
             PlaceAnimals(builder, pen, 0, options.animals, options.species, sex);
             if (!options.secondSpecies.empty())
@@ -263,6 +278,28 @@ namespace OpenRCT2::Zoo
             o.foliageItems = 6;
         });
 
+        // Round 2 pair 2 (D-3655): the Bengal tiger (40% foliage of a 6x6 pen's 36 tiles is 15 items, a pair at 10 each) behind steel,
+        // which holds its barrierStrength 3, drinking from a pond it also swims in; and the polar bear in a glass-fronted
+        // water exhibit, a 3x4 pool in a 6x6 pen (12 of 36 tiles deep, land 67%), on sand with no foliage.
+        constexpr ScenarioOptions kM5Tiger = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.tiger";
+            o.animals = 2;
+            o.penSize = 6;
+            o.fence = kSteelFenceObject;
+            o.troughs = 0;
+            o.ponds = 1;
+            o.foliageItems = 15;
+        });
+        constexpr ScenarioOptions kM5PolarBear = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.polar_bear";
+            o.animals = 2;
+            o.penSize = 6;
+            o.fence = kSteelFenceObject;
+            o.surface = "rct2.terrain_surface.sand";
+            o.troughs = 0;
+            o.poolSteps = 2;
+        });
+
         // M6 pens are 4x4: a capybara's full habitat there is 7 foliage items (40% of 16 tiles), a pond and a
         // trough; a meerkat's is sand, 2 foliage items (10%), a trough and 2 logs.
         constexpr PenSpec kM6CapybaraPen{ ScriptedParkBuilder::kDefaultSpecies, kM1Animals, 1, 1, 7, 1, {} };
@@ -365,6 +402,12 @@ namespace OpenRCT2::Zoo
             ScriptedScenario{ "m5-white-rhino",
                               "2 white rhinos in a 6x6 pen behind a steel fence with a trough, a log and 6 foliage items",
                               kM5WhiteRhino, BuildPenPark },
+            ScriptedScenario{ "m5-tiger",
+                              "2 tigers in a 6x6 pen behind a steel fence with a pond, a log and 15 foliage items", kM5Tiger,
+                              BuildPenPark },
+            ScriptedScenario{ "m5-polar-bear",
+                              "2 polar bears in a 6x6 sand water exhibit, steel with a glass front, a 3x4 pool and a log",
+                              kM5PolarBear, BuildPenPark },
             ScriptedScenario{ "m5-savanna", "2 zebras and 2 meerkats (both african_savanna) behind a steel fence",
                               With(kM5Zebra, [](ScenarioOptions& o) {
                                   o.animals = 2;

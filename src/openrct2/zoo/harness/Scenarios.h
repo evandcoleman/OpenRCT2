@@ -59,6 +59,9 @@ namespace OpenRCT2::Zoo
         std::string_view surface{}; // terrain surface of the pen; empty keeps the map's grass
         uint32_t foliageItems{};    // foliage scenery (bush, tall grass, tree in turn) spread over free tiles
         uint32_t ponds{};           // flooded tiles on the row above the troughs, from the west
+        // A water exhibit (M21): when > 0 the pen's inner pool (all but the rim and the two west columns) is dug this many
+        // land steps deep and the pen's north side, facing the path loop, is glass instead of `fence`.
+        uint8_t poolSteps{};
         std::string_view secondSpecies{}; // a second species placed after the first
         uint32_t secondAnimals{};
         // After the animals are in, the west panel on the middle row becomes a wood fence (strength 1).

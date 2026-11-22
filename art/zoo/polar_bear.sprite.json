@@ -1,0 +1,18 @@
+{
+  "asset": "polar_bear",
+  "kind": "animal",
+  "renderSize": [128, 128],
+  "footprintTiles": [1, 1],
+  "modelScale": 0.33,
+  "juvenile": { "modelScale": 0.2 },
+  "zoomSprites": [1, 2],
+  "exposure": 0.9,
+  "rampAllowlist": [17, 0],
+  "anchorWorld": [0, 0, 0],
+  "animations": {
+    "walk": { "frames": 8 },
+    "idle": { "frames": 4 },
+    "eat":  { "frames": 6 },
+    "swim": { "frames": 8, "waterline": true, "appended": true, "rampAllowlist": [17, 0, 10] }
+  }
+}

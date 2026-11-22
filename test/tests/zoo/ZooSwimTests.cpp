@@ -238,6 +238,35 @@ TEST_F(ZooOtterSwim, SwimsAtItsSwimGait)
     EXPECT_EQ(FirstOf(GaitSpeedViolations(trace, swimming, swimGait, AnimalAnimation::swim)), "");
 }
 
+// D-3654: the polar bear is a pool swimmer. It crosses the deep pool at its swim gait (0.9) with its own swim frames,
+// exactly where the water is deep, and walks out the far side without a teleport.
+TEST_F(ZooOtterSwim, APolarBearSwimsAcrossTheDeepPoolAtItsSwimGait)
+{
+    housed("zoo.animal.polar_bear", { 4, 6 });
+    AnimalMotionTrace trace;
+    leg({ 8, 6 }, trace);
+    leg({ 4, 6 }, trace);
+    EXPECT_EQ(FirstOf(MotionViolations(trace, { FastestStep(species()) })), "") << "no teleports";
+    EXPECT_EQ(FirstOf(MediumViolations(trace, [this](const AnimalMotionSample& s) { return inPool(s); })), "")
+        << "swim exactly where it is deep";
+    for (const auto& s : trace)
+        ASSERT_EQ(s.position.z, kLevelZ) << "the pool's surface is the ground around it, at tick " << s.tick;
+    EXPECT_GT(std::count_if(trace.begin(), trace.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 100);
+    const auto roaming = [](const AnimalMotionSample& s) { return s.state == AnimalState::roaming; };
+    EXPECT_EQ(FirstOf(GaitSpeedViolations(trace, roaming, UnitsPerTick(0.9), AnimalAnimation::swim)), "")
+        << "committed object.json: gaits.swim";
+    const TileCoordsXY end{ CoordsXY{ animal().x, animal().y } };
+    EXPECT_EQ(end, TileCoordsXY(4, 6)) << "it walked back out";
+    for (const auto stage : { LifeStage::adult, LifeStage::juvenile })
+    {
+        const auto& object = *context->GetObjectManager().GetLoadedObject<AnimalObject>(otter);
+        EXPECT_NE(
+            object.getRelativeImage(AnimalAnimation::swim, 0, 0, stage),
+            object.getRelativeImage(AnimalAnimation::walk, 0, 0, stage))
+            << "its own swim frames are drawn, not the walk fallback";
+    }
+}
+
 TEST_F(ZooOtterSwim, AGroundWalkerSentIntoThePoolStopsAtItsEdge)
 {
     housed("zoo.animal.meerkat", { 4, 6 }); // the capybara swims since D-3610
