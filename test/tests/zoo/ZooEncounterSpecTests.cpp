@@ -111,6 +111,17 @@ TEST_F(ZooEncounterSpec, CommittedSpeciesCarryTheD3304Table)
     EXPECT_EQ(rhino->price, 35);
     EXPECT_EQ(rhino->dailyPerAnimal, 3);
     EXPECT_FALSE(CommittedSpec("zoo.animal.gorilla").has_value());
+
+    // D-3657: the hippo is fed by hand ("Hippo breakfast": the object format has no field for a session's title); the
+    // crocodile (for safety) gives none, and neither do the tiger and the polar bear.
+    const auto hippo = CommittedSpec("zoo.animal.hippo");
+    ASSERT_TRUE(hippo.has_value());
+    EXPECT_EQ(hippo->kind, EncounterKind::feed);
+    EXPECT_EQ(hippo->price, 40);
+    EXPECT_EQ(hippo->dailyPerAnimal, 3);
+    EXPECT_FALSE(CommittedSpec("zoo.animal.nile_crocodile").has_value());
+    EXPECT_FALSE(CommittedSpec("zoo.animal.tiger").has_value());
+    EXPECT_FALSE(CommittedSpec("zoo.animal.polar_bear").has_value());
 }
 
 TEST_F(ZooEncounterSpec, MissingOrMalformedBlockMeansNoEncounters)
