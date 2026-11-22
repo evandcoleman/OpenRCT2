@@ -4582,7 +4582,7 @@ host encounter > tanks > clean.
   non-swimmer. New optional `habitat.wades` (boolean, absent = false) in `object.json` (and the flamingo's art template);
   nothing else wades. Alternative: a gait. Rejected: it has no new speed and no art. Capybaras, zebras, meerkats, tortoises,
   macaws and kookaburras are `dry`; a bird that flies lands only where a dry walker could stand.
-- **D-3593 (2026-11-21): Capybara swim art is a follow-up; capybaras stay on land.** The capybara swims in life, but the
+- **D-3593 (2026-11-21): Capybara swim art is a follow-up; capybaras stay on land.** (Superseded by D-3610: capybaras swim.) The capybara swims in life, but the
   M21 swim set is eight frames per species, per age (adult and pup), per view, rendered with the waterline cut, flagged cut in
   the sprite truth, guarded for distinctness from the otter and penguin, and packaged with a swim gait; the capybara is the
   species in every starter's pond, so giving it a swim gait also moves every starter's golden, the title sequence and the
@@ -4742,3 +4742,36 @@ host encounter > tanks > clean.
   D-3599 the keepers lead a darted animal off within a tick, which is shorter than the animal window takes to open. The tour
   now pauses the game from the tick it sees the state until its window check is done, as it already did for a staff
   member (`setPaused`), and the violation names the state it found. RCT2 audit, all 15 tours: 0 violations, 0 widget misses.
+
+- **D-3610 (2026-11-21): Capybaras swim.** Supersedes the D-3593 follow-up. `models/capybara.py` gains `pose_swim`: the
+  body, legs and head hang from a `rig` empty that sinks to z -14 and bobs, the head lifts and nods, the dark saddle is
+  hidden (with it the otter and the swimming capybara were only dE 7 apart), and a foam ring (`ripple`, ramps 0 and 4)
+  sits at the surface. `capybara.sprite.json` adds `swim` 8 frames with `waterline`, and the object `gaits.swim` 0.3, so
+  `WaterAccess` makes the capybara a swimmer: it enters flooded tiles, shows the swim pose there and drinks in the pond.
+  Layout (D-2010, append only): the land frames and the dung pile keep their indices (adult 0/32/48, juvenile 72/104/120,
+  dung 144); the new frames are appended after the pile (adult swim 145, juvenile swim 177), with the pipeline's new
+  per-animation `"appended": true` (manifest `appended`, `zoo_common.table_order`/`packaged_indices`, sprite truth
+  `index`) and per-animation `rampAllowlist` (manifest `animationRamps`). 209 zoom-0 images, 625 in all; the land PNGs
+  are byte-identical. Guards (`water_guards.py`): swim distinctness is now every pair of swimmers (otter dE >= 15.1,
+  penguin >= 21 from the capybara), and a new low-in-water guard holds the capybara's tallest column of coat to 0.6 of
+  its standing height (adult 0.56, juvenile 0.60; a capybara on all fours is ~1.0). Tests: `ZooWaterWalk.ACapybaraInAPondPenEntersTheWaterAndSwims`
+  (in, across in swim frames and out, no forbidden-water tick, no teleport), and a flicker invariant
+  (`FlickerViolations`: visible, hidden for at most 40 ticks, visible again) on the water trace. Fixtures that need a dry
+  walker now use the meerkat (the zebra, barrier strength 2, escaped the fixture fence). The m21b tour adds a capybara
+  pond pen (an ordinary steel fence: a capybara refuses a glass water exhibit). Every swimmer is first sent to its home
+  tile without frames (the capybara had roamed into its pond while the other exhibits ran), and the capybara's 64 frames
+  come every twelfth tick within a tile of the pond. RCT2 mode, `ZOO_M21B_POOL_STEPS=1`: 4935 samples, 0 violations; the
+  frames run 18 on land, 45 swimming, 1 out on the far bank (local, gitignored `docs/zoo/screenshots/rct2-capybara-*.png`). Not seen red first: `ArtImagesAppendOnly` and the
+  `ZooSwimSprite` capybara case (the art was regenerated before they first ran). Pre-existing, not fixed:
+  `ZooKeeperTending.PicksTheNearestGateOfAPenWithDung` crashes when run filtered on its own (`FindGateToClean` reads an
+  unallocated map) and passes in the full suite.
+- **D-3611 (2026-11-21): Harebell's aviary gets the macaws' foliage.** `ZooAwardStarters.BestWalkThroughExhibits`
+  (Harebell Heights, seed 1, 520 days) lost the award with D-3610. Cause: the competent player's aviary had no foliage, so
+  every adult macaw was homesick at welfare 114, and the award was earned only while chicks (welfare 255) lifted the mean;
+  swimming capybaras shift breeding and the RNG. Competent sweep, seeds 1-6: base 6/6, D-3610 before the fix 3/6 (seeds
+  1, 3 and 4 never earn it), with the fix 6/6 (first award days 398-459, macaw welfare 177-195). The macaw's FullPen
+  gets 10 foliage items, placed by `FoliageClearOf` off the perch tiles (a tree on a perch tile refused the perch). Seeds
+  unchanged. Starter parks and the title sequence regenerated; `*Long.*` 7/7 on seeds 1, 2, 3; full `OpenRCT2Tests`
+  1649/1649; art suite 358 OK (1 skipped); RCT2 audit, all 15 tours exit 0, strict sprite audit 0 widget, 0 viewport,
+  0 world misses. `ZooStarterScenarios.ResearchGatesNewSpecies` failed its 5 s CPU cap once at load 80 (6.3 s); the base
+  build measured 6.7 s against 7.1 s for this one in the same run, so it is load, and it passed in the full suite.

@@ -240,11 +240,11 @@ TEST_F(ZooOtterSwim, SwimsAtItsSwimGait)
 
 TEST_F(ZooOtterSwim, AGroundWalkerSentIntoThePoolStopsAtItsEdge)
 {
-    housed("zoo.animal.capybara", { 4, 6 });
+    housed("zoo.animal.meerkat", { 4, 6 }); // the capybara swims since D-3610
     AnimalMotionTrace trace;
     leg({ 8, 6 }, trace);
     EXPECT_EQ(std::count_if(trace.begin(), trace.end(), [this](const auto& s) { return inPool(s); }), 0)
-        << "no capybara in the deep pool";
+        << "no meerkat in the deep pool";
     EXPECT_EQ(std::count_if(trace.begin(), trace.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 0);
     EXPECT_GT(StepBetween(trace.front(), trace.back()), 0) << "it did walk up to the water";
     EXPECT_EQ(FirstOf(MotionViolations(trace, { FastestStep(species()) })), "");

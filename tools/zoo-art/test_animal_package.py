@@ -21,6 +21,28 @@ def offsets(names, frames):
 FRAMES = {"walk": 8, "idle": 4, "eat": 6, "swim": 8}
 
 
+class AppendedAnimationTests(unittest.TestCase):
+    """D-3610: a species that gains an animation after its first art pass gets it after the dung pile (D-2010)."""
+
+    LAND = [("walk", 8), ("idle", 4), ("eat", 6), ("juvenile_walk", 8), ("juvenile_idle", 4), ("juvenile_eat", 6)]
+
+    def test_without_appended_animations_the_table_is_unchanged(self):
+        order, dung = pk.table_order(self.LAND, set())
+        self.assertEqual(order, [name for name, _ in self.LAND])
+        self.assertIsNone(dung)
+
+    def test_an_appended_animation_goes_after_the_dung_slot_and_moves_nothing_before_it(self):
+        anims = self.LAND[:3] + [("swim", 8)] + self.LAND[3:] + [("juvenile_swim", 8)]
+        order, dung = pk.table_order(anims, {"swim", "juvenile_swim"})
+        self.assertEqual(order, [name for name, _ in self.LAND] + ["swim", "juvenile_swim"])
+        self.assertEqual(dung, 144)  # the M9 dung index stays where every land animal has it
+        offsets = pk.table_offsets(anims, {"swim", "juvenile_swim"})
+        self.assertEqual({name: offsets[name] for name, _ in self.LAND},
+                         {"walk": 0, "idle": 32, "eat": 48, "juvenile_walk": 72, "juvenile_idle": 104,
+                          "juvenile_eat": 120})
+        self.assertEqual((offsets["swim"], offsets["juvenile_swim"]), (145, 177))
+
+
 class AnimalSlotTests(unittest.TestCase):
     def test_a_land_animal_keeps_exactly_the_three_required_slots(self):
         adult, juvenile = pk.animal_slots(offsets(["walk", "idle", "eat"], FRAMES), "capybara")

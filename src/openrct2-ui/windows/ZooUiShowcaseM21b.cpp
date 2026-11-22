@@ -19,7 +19,11 @@
  *    surface on deep tiles and the ground elsewhere, the swim animation shows exactly where a tile is flooded, the
  *    step per tick stays within the species' fastest gait, z never jumps, and it is drawn every tick. While the
  *    swimmer is in the pool it saves a frame every second tick at zoom 0 (`otter-swim/`, `penguin-swim/`);
- *  - halfway across each pool it pauses and saves the exhibit in all four camera rotations (`<who>-r<N>.png`).
+ *  - halfway across each pool it pauses and saves the exhibit in all four camera rotations (`<who>-r<N>.png`);
+ *  - D-3610: a third pen north of the otters, an ordinary steel-fenced one (a capybara refuses a water
+ *    exhibit), holds three capybaras (one a pup) round a pond; the capybara's frames
+ *    start a tile before the water and end a tile after it (every twelfth tick, from its home tile), so the sequence shows it walk in,
+ *    swim across and climb out (`capybara-swim/`).
  * It writes m21b.json and exits 2 on any violation.
  */
 
@@ -64,14 +68,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kViewSettleTicks = 40;
         constexpr int8_t kZoom = 0;
         constexpr uint8_t kRotations = 4;
-        constexpr uint32_t kFrameEveryTicks = 2;
-        constexpr uint32_t kMaxFramesPerSwim = 48;
         constexpr uint32_t kMaxLegTicks = 3000;
         constexpr std::string_view kSteel = "zoo.wall.fence_steel";
         constexpr std::string_view kGlass = "zoo.wall.glass";
         constexpr std::string_view kShadeRock = "zoo.scenery_small.shade_rock";
         constexpr std::string_view kOtter = "zoo.animal.otter";
         constexpr std::string_view kPenguin = "zoo.animal.humboldt_penguin";
+        constexpr std::string_view kCapybara = "zoo.animal.capybara";
         // The glass faces +y, the side the camera looks at in rotation 0; the path runs along it.
         constexpr Direction kGlassSide = 1;
         constexpr uint16_t kJuvenileAgeDays = 10;
@@ -85,14 +88,20 @@ namespace OpenRCT2::Ui::Windows::Showcase
             std::vector<TileCoordsXY> homes; // where the animals are placed, the swimmer first
             std::vector<TileCoordsXY> rocks;
             TileCoordsXY swimTo; // the land tile across the pool the swimmer heads for (and back to its home)
+            int32_t edge{};      // frames are saved this many tiles out from the pool too (the walk in and the climb out)
+            uint32_t frameEvery{ 2 }; // a frame every this many game ticks
+            uint32_t maxFrames{ 48 };
+            bool glass{ true }; // a glass-fronted water exhibit; false is an ordinary steel-fenced pen with a pond
         };
 
         // The m1 parks own every tile but the spawn's; their path loop and pen fill x 10..16, y 13..19 (as m14).
-        const std::array<Exhibit, 2> kExhibits = { {
+        const std::array<Exhibit, 3> kExhibits = { {
             { "otter", kOtter, { 18, 19 }, { 23, 23 }, { 19, 20 }, { 22, 22 }, { { 18, 21 }, { 18, 20 }, { 23, 22 } }, {},
               { 23, 21 } },
             { "penguin", kPenguin, { 25, 19 }, { 29, 23 }, { 26, 20 }, { 28, 22 },
               { { 25, 21 }, { 25, 22 }, { 29, 22 }, { 29, 23 }, { 28, 23 } }, { { 25, 19 }, { 29, 19 } }, { 29, 21 } },
+            { "capybara", kCapybara, { 18, 12 }, { 23, 16 }, { 19, 13 }, { 22, 15 }, { { 18, 14 }, { 18, 13 }, { 23, 15 } },
+              {}, { 23, 14 }, 1, 12, 64, false },
         } };
         constexpr TileCoordsXY kPathFrom{ 18, 24 };
         constexpr TileCoordsXY kPathTo{ 29, 24 };
@@ -136,6 +145,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 for (size_t i = 0; i < kExhibits.size(); i++)
                 {
                     _steps.push_back([this, i] { view(i, 0); }); // the swim frames are of this exhibit
+                    // A swimmer roams while the earlier exhibits run (a capybara into its pond): home first, no frames.
+                    _steps.push_back([this, i] { startLeg(i, kExhibits[i].homes.front(), false); });
+                    _steps.push_back([this, i] { traceUntil(i, false); });
                     _steps.push_back([this, i] { startLeg(i, kExhibits[i].swimTo); });
                     _steps.push_back([this, i] { traceUntil(i, true); }); // to the middle of the pool
                     for (uint8_t rotation = 0; rotation < kRotations; rotation++)
@@ -178,9 +190,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
             std::vector<std::string> _staged;
             json_t _trace = json_t::array();
             json_t _stills = json_t::array();
-            std::array<EntityId, kExhibits.size()> _swimmer{ EntityId::GetNull(), EntityId::GetNull() };
+            std::array<EntityId, kExhibits.size()> _swimmer{ EntityId::GetNull(), EntityId::GetNull(), EntityId::GetNull() };
             std::array<uint32_t, kExhibits.size()> _frames{};
             std::array<uint32_t, kExhibits.size()> _swimTicks{};
+            bool _framesOn{ true }; // the current leg saves swim frames
             TileCoordsXY _legTarget{};
             std::optional<json_t> _last;
             uint32_t _legTicks{};
@@ -215,7 +228,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 settle();
             }
 
-            // Both exhibits as a player would build them, with no money and research ignored for the two species.
+            // The exhibits as a player would build them, with no money and research ignored for the species.
             void build()
             {
                 auto& gameState = getGameState();
@@ -230,7 +243,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     for (int32_t y = e.poolMin.y; y <= e.poolMax.y; y++)
                         for (int32_t x = e.poolMin.x; x <= e.poolMax.x; x++)
                             builder.pool({ x, y }, PoolSteps());
-                    builder.exhibitRect(e.min, e.max, kSteel, kGlass, kGlassSide);
+                    if (e.glass)
+                        builder.exhibitRect(e.min, e.max, kSteel, kGlass, kGlassSide);
+                    else
+                        builder.fenceRect(e.min, e.max, kSteel);
                     for (const auto& rock : e.rocks)
                         builder.scenery(rock, kShadeRock);
                     for (const auto& home : e.homes)
@@ -247,7 +263,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 }
                 for (size_t i = 0; i < kExhibits.size(); i++)
                     pickAnimals(i);
-                stage("two glass-fronted water exhibits: 3 otters (one a pup) and 5 penguins (one first-year)");
+                stage("two glass-fronted water exhibits, 3 otters (one a pup) and 5 penguins (one first-year), and a pond pen "
+                      "with 3 capybaras (one a pup)");
                 settle();
             }
 
@@ -279,8 +296,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     violation("build", std::string(e.who) + ": no animal on the swimmer's tile");
             }
 
-            void startLeg(size_t i, const TileCoordsXY& to)
+            void startLeg(size_t i, const TileCoordsXY& to, bool frames = true)
             {
+                _framesOn = frames;
                 auto* a = GetAnimal(_swimmer[i]);
                 if (a == nullptr)
                     return;
@@ -350,8 +368,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 const bool drawn = a.x != kLocationNull && a.spriteData.spriteRect.getWidth() > 0;
                 const bool swims = a.anim == Zoo::AnimalAnimation::swim;
                 json_t file = nullptr;
-                const bool inPool = InPool(e, TileCoordsXY{ at });
-                if (inPool && _swimTicks[i]++ % kFrameEveryTicks == 0 && _frames[i] < kMaxFramesPerSwim)
+                const TileCoordsXY tile{ at };
+                const bool nearPool = tile.x >= e.poolMin.x - e.edge && tile.x <= e.poolMax.x + e.edge
+                    && tile.y >= e.poolMin.y - e.edge && tile.y <= e.poolMax.y + e.edge;
+                if (_framesOn && nearPool && _swimTicks[i]++ % e.frameEvery == 0 && _frames[i] < e.maxFrames)
                 {
                     char name[48];
                     std::snprintf(name, sizeof(name), "%s-swim/%s-swim-%02u.png", e.who, e.who, _frames[i]++);

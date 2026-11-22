@@ -22,15 +22,25 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vehicle_kind as vk  # noqa: E402
 import zoo_common as zc  # noqa: E402
 import zoo_palette as zp  # noqa: E402
+import make_dung  # noqa: E402
 
 JUVENILE_PREFIX = "juvenile_"
 SPEC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "zoo")
 
 
-def ramp_allowlist(manifest):
-    """The manifest's `rampAllowlist` as the quantiser takes it (a tuple of ramps), or None (M14, D-2403)."""
-    ramps = manifest.get("rampAllowlist")
+def ramp_allowlist(manifest, anim=None):
+    """The manifest's `rampAllowlist` as the quantiser takes it (a tuple of ramps), or None (M14, D-2403). An
+    animation may carry its own (`animationRamps`, D-3610: the capybara's swim adds the foam's ramps to its coat's)."""
+    ramps = manifest.get("animationRamps", {}).get(anim, manifest.get("rampAllowlist"))
     return None if ramps is None else tuple(ramps)
+
+
+def table_order(anims, appended, dirs=4):
+    return zc.table_order(anims, appended, dirs)
+
+
+def table_offsets(anims, appended, dirs=4):
+    return zc.table_offsets(anims, appended, dirs)
 
 
 def crop(path, anchor, mask_path=None, ramps=None):
@@ -379,14 +389,18 @@ def main():
         entries, anims = package_building(manifest, args.render_dir, img_dir), {}
     elif manifest["kind"] == "vehicle":
         entries, anims = package_vehicle(manifest, args.render_dir, img_dir), {}
-    for anim, frames in anims.items():
+    order, dung = zc.table_order([(a, len(f)) for a, f in anims.items()], set(manifest.get("appended", [])))
+    for anim in order:
+        frames = anims[anim]
+        if len(entries) == dung:  # appended animations follow the dung pile (D-3610); make_dung keeps this slot
+            entries.append(make_dung.write_pile(args.out, manifest["asset"]))
         offsets[anim] = {"offset": len(entries), "frames": len(frames)}
         for frame in sorted(frames):
             for d in sorted(frames[frame]):
                 img = frames[frame][d]
                 mask = os.path.join(args.render_dir, img["mask"]) if "mask" in img else None
                 (w, h, rows), (x, y) = crop(os.path.join(args.render_dir, img["file"]), anchor, mask,
-                                            ramp_allowlist(manifest))
+                                            ramp_allowlist(manifest, anim))
                 name = f"{manifest['asset']}_{anim}_f{frame:02d}_d{d}.png"
                 zc.write_png(os.path.join(img_dir, name), w, h, rows)
                 entries.append({"path": f"images/{name}", "x": x, "y": y})

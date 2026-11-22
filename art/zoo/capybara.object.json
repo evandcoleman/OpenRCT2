@@ -10,7 +10,8 @@
     "gaits": {
       "amble": 0.092,
       "walk": 0.23,
-      "run": 0.23
+      "run": 0.23,
+      "swim": 0.3
     },
     "walkStride": 1.47,
     "standingHeight": 16,

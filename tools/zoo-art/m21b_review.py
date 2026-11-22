@@ -4,7 +4,7 @@
     python3 -I tools/zoo-art/m21b_review.py <tour out dir> [--out docs/zoo/screenshots]
 
 Reads <dir>/m21b.json and the game screenshots beside it (paletted PNGs at native pixels) and writes, per swimmer
-(`otter`, `penguin`):
+(`otter`, `penguin`, `capybara`):
   m21b-<who>-rotations.png   the exhibit cut from the four rotation stills, centred on the swimmer, side by side
   m21b-<who>-swim.png        every second captured swim frame, a window around the swimmer, in order
 Every crop is native pixels, enlarged SCALE x by pixel replication only (no filtering), so a pixel in the sheet is a

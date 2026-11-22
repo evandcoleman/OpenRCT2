@@ -8,6 +8,7 @@ Readability of animals and staff stays with verify_sprites, which judges the ren
 """
 import json
 import os
+import re
 import sys
 import unittest
 
@@ -125,11 +126,26 @@ class SceneryTests(unittest.TestCase):
                 self.assertNotIn("placeholder", header.lower())
 
 
+def animation_ramps(spec: dict, path: str) -> list:
+    """The ramps an image may use: its animation's own `rampAllowlist` (D-3610), else the asset's."""
+    for anim, info in spec.get("animations", {}).items():
+        if "rampAllowlist" in info and re.search(rf"_{anim}_f\d\d_d\d\.png$", path):
+            return info["rampAllowlist"]
+    return spec["rampAllowlist"]
+
+
 class RampAllowlistTests(unittest.TestCase):
+    def test_an_animation_may_widen_its_ramps_and_no_other_frame_takes_them(self):
+        spec = {"rampAllowlist": [8, 17], "animations": {"walk": {}, "swim": {"rampAllowlist": [8, 17, 0, 4]}}}
+        self.assertEqual(animation_ramps(spec, "images/capybara_swim_f03_d2.png"), [8, 17, 0, 4])
+        self.assertEqual(animation_ramps(spec, "images/capybara_z1_juvenile_swim_f03_d2.png"), [8, 17, 0, 4])
+        self.assertEqual(animation_ramps(spec, "images/capybara_walk_f03_d2.png"), [8, 17])
+        self.assertEqual(animation_ramps(spec, "images/capybara_dung.png"), [8, 17])
+
     def test_every_unmasked_pixel_of_an_allowlisted_asset_is_in_its_ramps(self):
         """D-2403: the quantiser honoured the asset's `rampAllowlist` in every packaged image, zoom images included."""
         for asset in assets_with("rampAllowlist"):
-            ramps = set(ag.sprite_spec(asset)["rampAllowlist"])
+            spec = ag.sprite_spec(asset)
             object_id = ag.zc.ASSET_IDS[asset]
             stray = {}
             dung = ag.object_json(object_id).get("properties", {}).get("dungImage")
@@ -138,6 +154,7 @@ class RampAllowlistTests(unittest.TestCase):
                     continue  # the dung pile is drawn by make_dung.py, not rendered
                 if entry["path"].startswith("images/icon_"):
                     continue  # a window icon merged in from the aquarium_icons asset, with its own ramps (D-3443)
+                ramps = set(animation_ramps(spec, entry["path"]))
                 for index in ag.load_sprite(object_id, entry["path"]).pixels.values():
                     ramp = ag.ramp_of(index)
                     if ramp not in ramps and not str(ramp).endswith("Remap"):

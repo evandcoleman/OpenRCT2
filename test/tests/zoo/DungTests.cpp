@@ -123,7 +123,15 @@ TEST_F(ZooDungImage, EverySpeciesHasADungImageAfterItsFrames)
         ASSERT_NE(object, nullptr) << id;
         const auto& species = static_cast<AnimalObject*>(object.get())->getSpecies();
         ASSERT_TRUE(species.dungImage.has_value()) << id;
-        EXPECT_EQ(*species.dungImage, static_cast<AnimalObject*>(object.get())->getRequiredImageCount()) << id;
+        const auto& animal = *static_cast<AnimalObject*>(object.get());
+        if (id == "zoo.animal.capybara")
+        {
+            // D-3610: after its land frames; the swim frames it gained later follow the pile (D-2010)
+            EXPECT_EQ(*species.dungImage, 2u * (8 + 4 + 6) * AnimalObject::kNumViews);
+            EXPECT_EQ(animal.getRelativeImage(AnimalAnimation::swim, 0, 0), *species.dungImage + 1);
+            continue;
+        }
+        EXPECT_EQ(*species.dungImage, animal.getRequiredImageCount()) << id;
     }
 }
 

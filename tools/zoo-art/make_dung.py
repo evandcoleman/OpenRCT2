@@ -42,21 +42,33 @@ def draw(mask: tuple) -> tuple:
     return len(mask[0]), len(mask), rows
 
 
-def add_dung(object_dir: str) -> None:
-    path = os.path.join(object_dir, "object.json")
-    obj = json.load(open(path))
-    asset = obj["id"].split(".")[-1]
+def write_pile(object_dir: str, asset: str) -> dict:
+    """Draws the species' pile into `object_dir`/images and returns its image entry."""
     width, height, rows = draw(MASKS[PILE_SIZE.get(asset, 2)])
     name = f"images/{asset}_dung.png"
     zc.write_png(os.path.join(object_dir, name), width, height, rows)
+    return {"path": name, "x": -(width // 2), "y": -(height - 1)}
 
-    images = [e for e in obj["images"] if e.get("path") != name]
-    images.append({"path": name, "x": -(width // 2), "y": -(height - 1)})
+
+def add_dung(object_dir: str) -> None:
+    """The pile keeps its slot when the packager already placed it (D-3610: a species with animations appended after
+    the pile); otherwise it is appended as the last image."""
+    path = os.path.join(object_dir, "object.json")
+    obj = json.load(open(path))
+    asset = obj["id"].split(".")[-1]
+    entry = write_pile(object_dir, asset)
+    images = list(obj["images"])
+    slot = next((i for i, e in enumerate(images) if e.get("path") == entry["path"]), None)
+    if slot is None:
+        images.append(entry)
+        slot = len(images) - 1
+    else:
+        images[slot] = {**entry, **{k: v for k, v in images[slot].items() if k == "zoom"}}
     obj["images"] = images
-    obj["properties"]["dungImage"] = len(images) - 1
+    obj["properties"]["dungImage"] = slot
     with open(path, "w") as fh:
         fh.write(json.dumps(obj, indent=2) + "\n")
-    print(f"dung image {len(images) - 1} -> {object_dir}")
+    print(f"dung image {slot} -> {object_dir}")
 
 
 def main() -> None:
