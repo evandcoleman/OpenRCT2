@@ -360,7 +360,7 @@ namespace OpenRCT2::Zoo
             ScriptedScenario{ "m5-elephant",
                               "2 elephants in a 6x6 pen behind a steel fence with a pond, a log and 9 foliage items",
                               kM5Elephant, BuildPenPark },
-            ScriptedScenario{ "m5-gorilla", "3 gorillas behind a steel fence with a trough, a log and 15 foliage items",
+            ScriptedScenario{ "m5-gorilla", "3 gorillas in a 5x5 pen behind a steel fence with a trough, a log and 15 foliage items",
                               kM5Gorilla, BuildPenPark },
             ScriptedScenario{ "m5-white-rhino",
                               "2 white rhinos in a 6x6 pen behind a steel fence with a trough, a log and 6 foliage items",
