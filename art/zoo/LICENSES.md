@@ -98,6 +98,7 @@ photograph or third-party model was used, traced or sampled, and no RollerCoaste
 | Giraffe (adult, calf; walk, idle, eat browsing high) | `tools/zoo-art/models/giraffe.py`, `giraffe.blend`, `giraffe.*.json`, `data/zoo/objects/zoo.animal.giraffe/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.giraffe.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 | African lion (adult male with mane, juvenile cub; walk, idle, eat) | `tools/zoo-art/models/lion.py`, `lion.blend`, `lion.*.json`, `data/zoo/objects/zoo.animal.lion/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.lion.json` | Claude, for this project (A-lion) | 2026-11-21 | GPLv3 |
 | Asian elephant (adult with tusks, calf without; walk, idle flapping its ears, eat with the trunk) | `tools/zoo-art/models/elephant.py`, `elephant.blend`, `elephant.*.json`, `data/zoo/objects/zoo.animal.elephant/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.elephant.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
+| Polar bear (adult, cub; walk, idle, eat, swim low in the water with a foam ring) | `tools/zoo-art/models/polar_bear.py`, `polar_bear.blend`, `polar_bear.*.json`, `data/zoo/objects/zoo.animal.polar_bear/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.polar_bear.json` | Claude, for this project (Art-polar_bear) | 2026-11-22 | GPLv3 |
 
 ## Species round 2 art (2026-11-22)
 
