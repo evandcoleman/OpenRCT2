@@ -7,12 +7,13 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-// Six-species plan, steps I1 to I3 (D-3620..D-3629): the ring-tailed lemur, the red panda, the giraffe, the red
-// kangaroo, the lion and the elephant, each end to end. The real
+// Six-species plan, steps I1 to I3 (D-3620..D-3629), and round 2 pair 1 (D-3655..D-3657): the ring-tailed lemur, the red
+// panda, the giraffe, the red kangaroo, the lion, the elephant, the gorilla and the white rhino, each end to end. The real
 // property values, placement in a pen and refusal in the other kinds of exhibit, welfare answering to what the species
 // needs, a breeding birth, and guests watching it. The no-teleport motion trace is ZooAnimalMotion over
 // kWalkerObjectIds, and the m5 pens are ZooSpeciesScenario over kSpeciesCases.
 
+#include "FakeEnclosureMapView.h"
 #include "ZooExhibitFixture.h"
 #include "ZooTestData.h"
 
@@ -35,6 +36,7 @@
 #include <openrct2/sim/SimModule.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
+#include <openrct2/zoo/enclosure/BarrierSecurity.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
@@ -44,6 +46,7 @@
 #include <openrct2/zoo/welfare/Compatibility.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -83,11 +86,22 @@ namespace
         { "RedKangaroo", "zoo.animal.red_kangaroo", "red kangaroos", 3, 10, 6500, 62, 22, 5, 2, 16, 15, true },
         { "Lion", "zoo.animal.lion", "African lions", 2, 5, 18000, 78, 40, 10, 3, 12, 25, true },
         { "Elephant", "zoo.animal.elephant", "Asian elephants", 2, 5, 32000, 82, 50, 16, 3, 25, 25, false },
+        // Round 2 (D-3655): the gorilla and the white rhino, neither exclusive.
+        { "Gorilla", "zoo.animal.gorilla", "Western lowland gorillas", 3, 8, 22000, 79, 34, 8, 3, 13, 60, false },
+        { "WhiteRhino", "zoo.animal.white_rhino", "Southern white rhinos", 2, 5, 21000, 76, 46, 14, 3, 22, 15, false },
     };
 
     std::string CaseName(const testing::TestParamInfo<PairSpecies>& info)
     {
         return std::string(info.param.name);
+    }
+
+    // The habitat block of a committed species, read from its object.json without loading it into a park.
+    HabitatPreferences CommittedHabitat(std::string_view id)
+    {
+        auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
+        EXPECT_NE(object, nullptr) << id;
+        return object == nullptr ? HabitatPreferences{} : static_cast<AnimalObject&>(*object).getSpecies().habitat;
     }
 
     std::string ActionText(const Guest& guest)
@@ -221,6 +235,7 @@ TEST_P(ZooSpeciesScenarioPair, WelfareAnswersToFoliageAndGroup)
 
 // A pen holds one animal per `spacePerAnimal` tiles, and a newborn needs room (Lifecycle.cpp), so the pen is big enough for a
 // pair and their young of the roomiest species: the elephant's 16 tiles each, in the 30-tile exhibit, would hold one.
+// The rhino's 14 and the gorilla's 8 fit the same 54-tile pen.
 TEST_P(ZooSpeciesScenarioPair, ABreedingPairProducesABirthInsideItsPen)
 {
     Zoo::ScriptedParkBuilder builder(gameState(), *context);
@@ -465,3 +480,90 @@ TEST_F(ZooElephantWater, ShallowPenWaterMeetsTheNeed)
 }
 
 INSTANTIATE_TEST_SUITE_P(Pair, ZooSpeciesScenarioPair, testing::ValuesIn(kPair), CaseName);
+
+// D-3656: the rhino mixes with the zebra, giraffe and meerkat through african_savanna; the gorilla has a tag of its own
+// and, not being exclusive, mixes with anyone who lists no groups: but every committed species lists one, so it is alone.
+TEST_F(ZooSpeciesSharing, WhiteRhinoSharesTheSavannaButNotTheFlamingoOrTheBigCats)
+{
+    constexpr std::string_view kRhino = "zoo.animal.white_rhino";
+    for (const std::string_view mate : std::array<std::string_view, 4>{ "zoo.animal.zebra", "zoo.animal.giraffe", "zoo.animal.meerkat", kRhino })
+    {
+        SCOPED_TRACE(std::string(mate));
+        EXPECT_EQ(placementWarning(kRhino, mate), kStringIdNone);
+        EXPECT_EQ(placementWarning(mate, kRhino), kStringIdNone);
+    }
+    for (const std::string_view other : std::array<std::string_view, 3>{ "zoo.animal.flamingo", "zoo.animal.lion", "zoo.animal.elephant" })
+    {
+        SCOPED_TRACE(std::string(other));
+        EXPECT_EQ(placementWarning(kRhino, other), STR_ZOO_INCOMPATIBLE_SPECIES);
+        EXPECT_EQ(placementWarning(other, kRhino), STR_ZOO_INCOMPATIBLE_SPECIES);
+    }
+}
+
+TEST_F(ZooSpeciesSharing, GorillaSharesWithNobodyElse)
+{
+    constexpr std::string_view kGorilla = "zoo.animal.gorilla";
+    EXPECT_EQ(placementWarning(kGorilla, kGorilla), kStringIdNone);
+    EXPECT_EQ(placementWarning(kGorilla, "zoo.animal.zebra"), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning("zoo.animal.zebra", kGorilla), STR_ZOO_INCOMPATIBLE_SPECIES);
+
+    // Every other committed species, which the pen check above does for one: none lists the gorilla's tag.
+    const auto gorilla = CommittedHabitat(kGorilla);
+    EXPECT_FALSE(gorilla.exclusive) << "kept apart by its own tag, not by the exclusive flag";
+    for (const auto other : kSpeciesObjectIds)
+    {
+        if (other == kGorilla)
+            continue;
+        SCOPED_TRACE(std::string(other));
+        const auto habitat = CommittedHabitat(other);
+        EXPECT_FALSE(habitat.compatibilityGroups.empty()) << "an ungrouped species would mix with the gorilla";
+        EXPECT_FALSE(AreCompatible(gorilla, habitat));
+        EXPECT_FALSE(AreCompatible(habitat, gorilla));
+    }
+}
+
+// D-3656: the strictest barrier wins. The rhino (3) in a pen with the zebra (2) and the meerkat (1): behind a strength-2
+// fence the zebra is kept and the rhino is not, and the placement tool refuses the rhino there however happy the housemates.
+class ZooMixedBarrier : public ZooExhibitFixture
+{
+protected:
+    static HabitatPreferences habitatOf(std::string_view id)
+    {
+        return CommittedHabitat(id);
+    }
+};
+
+TEST_F(ZooMixedBarrier, ARhinoNeedsTheSteelThatAZebraDoesNot)
+{
+    constexpr uint8_t kNetStrength = 2;
+    constexpr uint8_t kSteelStrength = 3;
+    const auto rhino = habitatOf("zoo.animal.white_rhino");
+    const auto zebra = habitatOf("zoo.animal.zebra");
+    const auto meerkat = habitatOf("zoo.animal.meerkat");
+    ASSERT_EQ(rhino.barrierStrength, kSteelStrength);
+    ASSERT_LT(zebra.barrierStrength, rhino.barrierStrength);
+    ASSERT_LT(meerkat.barrierStrength, zebra.barrierStrength);
+
+    FakeEnclosureMapView weak(16, 16);
+    weak.fenceRect({ 4, 4 }, { 8, 8 }, kNetStrength);
+    const PlacementSpecies rhinoAmongZebras{ &rhino, { &zebra, &meerkat } };
+    const auto refused = CheckAnimalPlacement(weak, { 5, 5 }, {}, rhinoAmongZebras);
+    EXPECT_FALSE(refused.enclosed);
+    EXPECT_EQ(refused.error, STR_ZOO_FENCE_TOO_WEAK);
+    const PlacementSpecies zebraAmongRhinos{ &zebra, { &rhino } };
+    EXPECT_TRUE(CheckAnimalPlacement(weak, { 5, 5 }, {}, zebraAmongRhinos).enclosed);
+
+    FakeEnclosureMapView strong(16, 16);
+    strong.fenceRect({ 4, 4 }, { 8, 8 }, kSteelStrength);
+    EXPECT_TRUE(CheckAnimalPlacement(strong, { 5, 5 }, {}, rhinoAmongZebras).enclosed);
+
+    // And an animal already behind the weak fence is unhoused if it is the rhino, kept if it is the zebra or the meerkat.
+    EnclosureRegistry registry;
+    const std::vector<Occupant> occupants(3, Occupant{ EnclosureId::GetNull(), { 5, 5 } });
+    const auto assignment = registry.recompute(weak, occupants);
+    const std::vector<uint8_t> strengths{ rhino.barrierStrength, zebra.barrierStrength, meerkat.barrierStrength };
+    const auto housed = UnhouseWhereBarriersAreTooWeak(weak, registry, assignment, strengths);
+    EXPECT_TRUE(housed[0].IsNull());
+    EXPECT_EQ(housed[1], assignment[1]);
+    EXPECT_EQ(housed[2], assignment[2]);
+}

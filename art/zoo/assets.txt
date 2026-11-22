@@ -44,5 +44,7 @@ red_panda
 red_kangaroo
 lion
 elephant
+gorilla
+white_rhino
 tiger
 polar_bear
