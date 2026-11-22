@@ -46,6 +46,7 @@
 #include <openrct2/zoo/welfare/Compatibility.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -87,7 +88,7 @@ namespace
         { "Elephant", "zoo.animal.elephant", "Asian elephants", 2, 5, 32000, 82, 50, 16, 3, 25, 25, false },
         // Round 2 (D-3655): the gorilla and the white rhino, neither exclusive.
         { "Gorilla", "zoo.animal.gorilla", "Western lowland gorillas", 3, 8, 22000, 79, 34, 8, 3, 13, 60, false },
-        { "WhiteRhino", "zoo.animal.white_rhino", "Southern white rhinos", 2, 5, 21000, 76, 46, 14, 3, 21, 15, false },
+        { "WhiteRhino", "zoo.animal.white_rhino", "Southern white rhinos", 2, 5, 21000, 76, 46, 14, 3, 22, 15, false },
     };
 
     std::string CaseName(const testing::TestParamInfo<PairSpecies>& info)
@@ -436,13 +437,13 @@ INSTANTIATE_TEST_SUITE_P(Pair, ZooSpeciesScenarioPair, testing::ValuesIn(kPair),
 TEST_F(ZooSpeciesSharing, WhiteRhinoSharesTheSavannaButNotTheFlamingoOrTheBigCats)
 {
     constexpr std::string_view kRhino = "zoo.animal.white_rhino";
-    for (const std::string_view mate : { "zoo.animal.zebra", "zoo.animal.giraffe", "zoo.animal.meerkat", kRhino })
+    for (const std::string_view mate : std::array<std::string_view, 4>{ "zoo.animal.zebra", "zoo.animal.giraffe", "zoo.animal.meerkat", kRhino })
     {
         SCOPED_TRACE(std::string(mate));
         EXPECT_EQ(placementWarning(kRhino, mate), kStringIdNone);
         EXPECT_EQ(placementWarning(mate, kRhino), kStringIdNone);
     }
-    for (const std::string_view other : { "zoo.animal.flamingo", "zoo.animal.lion", "zoo.animal.elephant" })
+    for (const std::string_view other : std::array<std::string_view, 3>{ "zoo.animal.flamingo", "zoo.animal.lion", "zoo.animal.elephant" })
     {
         SCOPED_TRACE(std::string(other));
         EXPECT_EQ(placementWarning(kRhino, other), STR_ZOO_INCOMPATIBLE_SPECIES);
