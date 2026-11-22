@@ -103,6 +103,14 @@ TEST_F(ZooEncounterSpec, CommittedSpeciesCarryTheD3304Table)
     EXPECT_FALSE(CommittedSpec("zoo.animal.lion").has_value());
     EXPECT_FALSE(CommittedSpec("zoo.animal.elephant").has_value());
     EXPECT_FALSE(CommittedSpec("zoo.animal.otter").has_value());
+
+    // D-3657: the white rhino is met at its fence; the gorilla gives none (great-ape welfare).
+    const auto rhino = CommittedSpec("zoo.animal.white_rhino");
+    ASSERT_TRUE(rhino.has_value());
+    EXPECT_EQ(rhino->kind, EncounterKind::meet);
+    EXPECT_EQ(rhino->price, 35);
+    EXPECT_EQ(rhino->dailyPerAnimal, 3);
+    EXPECT_FALSE(CommittedSpec("zoo.animal.gorilla").has_value());
 }
 
 TEST_F(ZooEncounterSpec, MissingOrMalformedBlockMeansNoEncounters)
