@@ -1,0 +1,86 @@
+{
+  "id": "zoo.animal.white_rhino",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 76,
+    "price": 21000,
+    "gaits": {
+      "amble": 0.21,
+      "walk": 0.42,
+      "run": 0.7
+    },
+    "walkStride": 3.98,
+    "standingHeight": 21,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 14,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 46,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.15,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 3,
+      "compatibilityGroups": [
+        "african_savanna"
+      ],
+      "groupSize": {
+        "min": 2,
+        "max": 5
+      }
+    },
+    "lifecycle": {
+      "maturityDays": 300,
+      "lifespanDays": 2000,
+      "elderShare": 0.2,
+      "gestationDays": 100,
+      "litter": [
+        1,
+        1
+      ],
+      "breedingIntervalDays": 250,
+      "conceptionChance": 12,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "encounter": {
+      "kind": "meet",
+      "price": 35,
+      "dailyPerAnimal": 3
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Southern white rhino"
+    },
+    "plural": {
+      "en-GB": "Southern white rhinos"
+    },
+    "description": {
+      "en-GB": "A heavy, square-lipped grazer with two horns: it wants open grass and the strongest fence."
+    }
+  }
+}
