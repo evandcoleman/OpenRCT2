@@ -7,8 +7,8 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-// Six-species plan, steps I1 and I2 (D-3620..D-3629): the ring-tailed lemur, the red panda, the giraffe and the red
-// kangaroo, each end to end. The real
+// Six-species plan, steps I1 to I3 (D-3620..D-3629): the ring-tailed lemur, the red panda, the giraffe, the red
+// kangaroo, the lion and the elephant, each end to end. The real
 // property values, placement in a pen and refusal in the other kinds of exhibit, welfare answering to what the species
 // needs, a breeding birth, and guests watching it. The no-teleport motion trace is ZooAnimalMotion over
 // kWalkerObjectIds, and the m5 pens are ZooSpeciesScenario over kSpeciesCases.
@@ -81,6 +81,8 @@ namespace
         { "RedPanda", "zoo.animal.red_panda", "red pandas", 1, 2, 7000, 68, 18, 4, 2, 12, 70, false },
         { "Giraffe", "zoo.animal.giraffe", "giraffes", 3, 6, 14000, 76, 32, 10, 2, 32, 25, false },
         { "RedKangaroo", "zoo.animal.red_kangaroo", "red kangaroos", 3, 10, 6500, 62, 22, 5, 2, 16, 15, true },
+        { "Lion", "zoo.animal.lion", "African lions", 2, 5, 18000, 78, 40, 10, 3, 12, 25, true },
+        { "Elephant", "zoo.animal.elephant", "Asian elephants", 2, 5, 32000, 82, 50, 16, 3, 25, 25, false },
     };
 
     std::string CaseName(const testing::TestParamInfo<PairSpecies>& info)
@@ -217,9 +219,16 @@ TEST_P(ZooSpeciesScenarioPair, WelfareAnswersToFoliageAndGroup)
     EXPECT_EQ(targets(pen).social, 255) << "a full group";
 }
 
+// A pen holds one animal per `spacePerAnimal` tiles, and a newborn needs room (Lifecycle.cpp), so the pen is big enough for a
+// pair and their young of the roomiest species: the elephant's 16 tiles each, in the 30-tile exhibit, would hold one.
 TEST_P(ZooSpeciesScenarioPair, ABreedingPairProducesABirthInsideItsPen)
 {
-    buildPen();
+    Zoo::ScriptedParkBuilder builder(gameState(), *context);
+    StartPark(builder);
+    builder.fenceRect(kExhibitMin, { 13, 12 }, kSteelFenceId);
+    const auto built = builder.finish();
+    ASSERT_TRUE(built.success) << built.error;
+    loadSpecies();
     load();
     ASSERT_NE(place({ 5, 5 }, AnimalSex::male), nullptr);
     auto* mother = place({ 7, 7 }, AnimalSex::female);
@@ -343,6 +352,67 @@ TEST_F(ZooSpeciesSharing, GiraffeSharesWithTheZebraButNotTheFlamingo)
     EXPECT_EQ(placementWarning(kGiraffe, "zoo.animal.zebra"), kStringIdNone);
     EXPECT_EQ(placementWarning("zoo.animal.zebra", kGiraffe), kStringIdNone);
     EXPECT_EQ(placementWarning(kGiraffe, "zoo.animal.flamingo"), STR_ZOO_INCOMPATIBLE_SPECIES);
+}
+
+// D-3622: the lion shares a pen with its own kind only: it warns of the zebra, the kangaroo and the elephant, and of a
+// species that lists no groups, which the empty-groups wildcard alone would let in.
+TEST_F(ZooSpeciesSharing, LionSharesWithLionsOnly)
+{
+    constexpr std::string_view kLion = "zoo.animal.lion";
+    EXPECT_EQ(placementWarning(kLion, kLion), kStringIdNone);
+    EXPECT_EQ(placementWarning(kLion, "zoo.animal.zebra"), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning("zoo.animal.zebra", kLion), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning(kLion, "zoo.animal.elephant"), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning(kLion, "zoo.animal.red_kangaroo"), STR_ZOO_INCOMPATIBLE_SPECIES);
+}
+
+TEST_F(ZooSpeciesSharing, LionRefusesAnUngroupedSpecies)
+{
+    buildPen();
+    const auto lion = loadSpeciesObject("zoo.animal.lion");
+    ASSERT_NE(lion, kObjectEntryIndexNull);
+    const HabitatPreferences ungrouped{};
+    const auto& habitat = context->GetObjectManager().GetLoadedObject<AnimalObject>(lion)->getSpecies().habitat;
+    EXPECT_TRUE(habitat.exclusive) << "its own tag does not stop a species with no groups, only `exclusive` does";
+    EXPECT_FALSE(AreCompatible(habitat, ungrouped));
+    EXPECT_FALSE(AreCompatible(ungrouped, habitat));
+}
+
+// D-3628: the elephant drinks from shallow pen water; no trough object is added for it. A bare pen leaves the water need
+// unmet, and one shallow pond tile meets it in full.
+class ZooElephantWater : public ZooExhibitFixture
+{
+protected:
+    uint8_t waterScoreOfAPenWith(bool pond)
+    {
+        Zoo::ScriptedParkBuilder builder(gameState(), *context);
+        StartPark(builder);
+        if (pond)
+            builder.pond({ 6, 6 });
+        builder.fenceRect(kExhibitMin, kExhibitMax, kSteelFenceId);
+        const auto built = builder.finish();
+        EXPECT_TRUE(built.success) << built.error;
+        loadSpecies();
+        const auto elephant = loadSpeciesObject("zoo.animal.elephant");
+        EXPECT_NE(elephant, kObjectEntryIndexNull);
+        const auto pen = encloseAround({ 5, 5 });
+        EXPECT_FALSE(pen.IsNull());
+        EXPECT_NE(spawnAnimal({ 5, 5 }, pen, elephant), nullptr);
+        tick(1);
+        const auto* targets = GetZooState(gameState()).findWelfareTargets(pen, elephant);
+        EXPECT_NE(targets, nullptr);
+        return targets == nullptr ? uint8_t{ 0 } : targets->habitat.water;
+    }
+};
+
+TEST_F(ZooElephantWater, ABarePenLeavesTheNeedUnmet)
+{
+    EXPECT_EQ(waterScoreOfAPenWith(false), 0) << "no water and no trough";
+}
+
+TEST_F(ZooElephantWater, ShallowPenWaterMeetsTheNeed)
+{
+    EXPECT_EQ(waterScoreOfAPenWith(true), 255) << "one shallow pond tile, no trough";
 }
 
 INSTANTIATE_TEST_SUITE_P(Pair, ZooSpeciesScenarioPair, testing::ValuesIn(kPair), CaseName);

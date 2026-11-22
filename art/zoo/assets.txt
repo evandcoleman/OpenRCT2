@@ -42,3 +42,5 @@ aquarium
 aquarium_icons
 red_panda
 red_kangaroo
+lion
+elephant

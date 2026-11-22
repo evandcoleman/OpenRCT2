@@ -98,6 +98,10 @@ TEST_F(ZooEncounterSpec, CommittedSpeciesCarryTheD3304Table)
     EXPECT_EQ(giraffe->price, 35);
     EXPECT_EQ(giraffe->dailyPerAnimal, 5);
     EXPECT_FALSE(CommittedSpec("zoo.animal.red_kangaroo").has_value());
+
+    // D-3625: the lion (for safety) and the elephant (the spec asks for none) give none; the art started as the zebra's.
+    EXPECT_FALSE(CommittedSpec("zoo.animal.lion").has_value());
+    EXPECT_FALSE(CommittedSpec("zoo.animal.elephant").has_value());
     EXPECT_FALSE(CommittedSpec("zoo.animal.otter").has_value());
 }
 

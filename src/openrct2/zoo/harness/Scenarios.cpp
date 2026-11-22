@@ -229,6 +229,24 @@ namespace OpenRCT2::Zoo
             o.fence = kSteelFenceObject;
             o.foliageItems = 4;
         });
+        // I3 (D-3620, D-3624, D-3628): the lion (25% foliage of a 5x5 pen's 25 tiles, a pride of 2 that its space need of
+        // 10 just fits) and the elephant (25% of a 6x6 pen's 36 tiles, a pair at 16 each) behind steel, which holds their
+        // barrierStrength 3. The elephant drinks from a shallow pond, not a trough.
+        constexpr ScenarioOptions kM5Lion = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.lion";
+            o.animals = 2;
+            o.fence = kSteelFenceObject;
+            o.foliageItems = 7;
+        });
+        constexpr ScenarioOptions kM5Elephant = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.elephant";
+            o.animals = 2;
+            o.penSize = 6;
+            o.fence = kSteelFenceObject;
+            o.troughs = 0;
+            o.ponds = 1;
+            o.foliageItems = 9;
+        });
 
         // M6 pens are 4x4: a capybara's full habitat there is 7 foliage items (40% of 16 tiles), a pond and a
         // trough; a meerkat's is sand, 2 foliage items (10%), a trough and 2 logs.
@@ -322,6 +340,11 @@ namespace OpenRCT2::Zoo
             ScriptedScenario{ "m5-red-kangaroo",
                               "3 red kangaroos behind a steel fence with a trough, a log and 4 foliage items",
                               kM5RedKangaroo, BuildPenPark },
+            ScriptedScenario{ "m5-lion", "2 lions behind a steel fence with a trough, a log and 7 foliage items", kM5Lion,
+                              BuildPenPark },
+            ScriptedScenario{ "m5-elephant",
+                              "2 elephants in a 6x6 pen behind a steel fence with a pond, a log and 9 foliage items",
+                              kM5Elephant, BuildPenPark },
             ScriptedScenario{ "m5-savanna", "2 zebras and 2 meerkats (both african_savanna) behind a steel fence",
                               With(kM5Zebra, [](ScenarioOptions& o) {
                                   o.animals = 2;

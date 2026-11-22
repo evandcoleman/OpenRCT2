@@ -1,0 +1,81 @@
+{
+  "id": "zoo.animal.elephant",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 82,
+    "price": 32000,
+    "gaits": {
+      "amble": 0.21,
+      "walk": 0.42,
+      "run": 0.7
+    },
+    "walkStride": 5.03,
+    "standingHeight": 25,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 16,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 50,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.25,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 3,
+      "compatibilityGroups": [
+        "asian_forest"
+      ],
+      "groupSize": {
+        "min": 2,
+        "max": 5
+      }
+    },
+    "lifecycle": {
+      "maturityDays": 300,
+      "lifespanDays": 2000,
+      "elderShare": 0.2,
+      "gestationDays": 100,
+      "litter": [
+        1,
+        1
+      ],
+      "breedingIntervalDays": 250,
+      "conceptionChance": 12,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Asian elephant"
+    },
+    "plural": {
+      "en-GB": "Asian elephants"
+    },
+    "description": {
+      "en-GB": "The largest animal in the zoo: it needs a big pen, shallow water and the strongest fence."
+    }
+  }
+}

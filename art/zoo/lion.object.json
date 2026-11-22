@@ -1,0 +1,82 @@
+{
+  "id": "zoo.animal.lion",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 78,
+    "price": 18000,
+    "gaits": {
+      "amble": 0.21,
+      "walk": 0.42,
+      "run": 0.7
+    },
+    "walkStride": 4.53,
+    "standingHeight": 12,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 10,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 40,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.25,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 3,
+      "compatibilityGroups": [
+        "big_cat"
+      ],
+      "exclusive": true,
+      "groupSize": {
+        "min": 2,
+        "max": 5
+      }
+    },
+    "lifecycle": {
+      "maturityDays": 90,
+      "lifespanDays": 700,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        3
+      ],
+      "breedingIntervalDays": 60,
+      "conceptionChance": 32,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "African lion"
+    },
+    "plural": {
+      "en-GB": "African lions"
+    },
+    "description": {
+      "en-GB": "A big cat that lives in prides; it wants grass or sand, shade, rocks and the strongest fence."
+    }
+  }
+}
