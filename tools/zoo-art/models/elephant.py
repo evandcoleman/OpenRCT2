@@ -32,8 +32,11 @@ EAR_ROOT = (0.0, 9.6, 2.0)  # front edge of each ear in the head frame; mirrored
 EAR_SIZE = (16.0, 1.8, 20.0)
 EAR_FLARE = 34.0  # degrees the back edge of each ear stands out from the head
 TRUNK_ROOT = (-12.5, 0, -6.0)  # head frame
-TRUNK = ((11.0, 9.0), (10.0, 7.2), (10.0, 5.8), (6.0, 5.0))  # (length, width) per segment, root to tip
-TRUNK_HANG = (6.0, 4.0, 6.0, 10.0)  # degrees each segment bends forward while hanging
+TRUNK = ((13.0, 9.0), (12.0, 7.2), (12.0, 5.8), (9.0, 5.0))  # (length, width) per segment, root to tip
+TRUNK_HANG = (6.0, 4.0, 6.0, 10.0)  # degrees each segment bends forward while hanging: the tip ends just above the grass
+TRUNK_GRAZE = (0.0, 0.0, 4.0, 40.0)  # eat: the trunk drops straight and its tip curls forward over the grass
+TRUNK_CURL = (-8.0, -30.0, -45.0, -50.0)  # eat: the trunk curls back and up, tip under the mouth
+CALF_TRUNK_SCALE = 0.7  # undoes most of the bigger calf head on the trunk, so a calf's trunk stays off the ground
 TUSK_ROOT = (-10.0, 5.0, -8.0)  # head frame; mirrored on y
 TUSK_SIZE = (3.0, 3.0, 15.0)
 TUSK_PITCH = 62.0  # the tusk points forward and a little down
@@ -88,6 +91,7 @@ def build():
 def juvenile(objs):
     """Calf proportions: a bigger head and ears on the same legs, feet on the ground, and no tusks."""
     objs["head"].scale = (CALF_HEAD_SCALE,) * 3
+    objs["trunk_0"].scale = (CALF_TRUNK_SCALE,) * 3
     for sy in (-1, 1):
         objs[f"ear_{sy}"].scale = (CALF_EAR_SCALE,) * 3
         objs[f"tusk_{sy}"].hide_render = True
@@ -128,11 +132,9 @@ def pose(objs, animation, frame, frames):
         _set_trunk(objs, [b + 5.0 * math.sin(t) for b in TRUNK_HANG])
         set_pitch(objs["tail"], 12.0 * math.sin(t))
     elif animation == "eat":
-        # graze: the head dips, the trunk reaches forward to the grass, then curls back up under the mouth
+        # graze: the head dips and the trunk drops to pluck the grass, then curls back up to the mouth
         reach = 0.5 - 0.5 * math.cos(t)  # 0 at the mouth, 1 at the grass
         set_pitch(objs["head"], -6.0 * reach)
-        curl = 1.0 - reach
-        _set_trunk(objs, [b + 18.0 * reach - 22.0 * curl * (i + 1) / len(TRUNK_HANG)
-                          for i, b in enumerate(TRUNK_HANG)])
+        _set_trunk(objs, [c + (g - c) * reach for c, g in zip(TRUNK_CURL, TRUNK_GRAZE)])
     else:
         raise KeyError(animation)

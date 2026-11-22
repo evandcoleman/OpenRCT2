@@ -177,13 +177,13 @@
     },
     {
       "path": "images/elephant_walk_f01_d2.png",
-      "x": -17,
+      "x": -18,
       "y": -19,
       "zoom": -145
     },
     {
       "path": "images/elephant_walk_f01_d3.png",
-      "x": -17,
+      "x": -19,
       "y": -24,
       "zoom": -145
     },
@@ -201,13 +201,13 @@
     },
     {
       "path": "images/elephant_walk_f02_d2.png",
-      "x": -17,
+      "x": -18,
       "y": -19,
       "zoom": -145
     },
     {
       "path": "images/elephant_walk_f02_d3.png",
-      "x": -17,
+      "x": -18,
       "y": -24,
       "zoom": -145
     },
@@ -369,13 +369,13 @@
     },
     {
       "path": "images/elephant_idle_f01_d2.png",
-      "x": -17,
+      "x": -18,
       "y": -19,
       "zoom": -145
     },
     {
       "path": "images/elephant_idle_f01_d3.png",
-      "x": -17,
+      "x": -18,
       "y": -24,
       "zoom": -145
     },
@@ -489,13 +489,13 @@
     },
     {
       "path": "images/elephant_eat_f02_d2.png",
-      "x": -18,
+      "x": -16,
       "y": -19,
       "zoom": -145
     },
     {
       "path": "images/elephant_eat_f02_d3.png",
-      "x": -18,
+      "x": -16,
       "y": -24,
       "zoom": -145
     },
@@ -513,13 +513,13 @@
     },
     {
       "path": "images/elephant_eat_f03_d2.png",
-      "x": -19,
+      "x": -16,
       "y": -19,
       "zoom": -145
     },
     {
       "path": "images/elephant_eat_f03_d3.png",
-      "x": -19,
+      "x": -16,
       "y": -24,
       "zoom": -145
     },
@@ -537,13 +537,13 @@
     },
     {
       "path": "images/elephant_eat_f04_d2.png",
-      "x": -18,
+      "x": -16,
       "y": -19,
       "zoom": -145
     },
     {
       "path": "images/elephant_eat_f04_d3.png",
-      "x": -18,
+      "x": -16,
       "y": -24,
       "zoom": -145
     },
@@ -591,7 +591,7 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f00_d3.png",
-      "x": -11,
+      "x": -10,
       "y": -16,
       "zoom": -145
     },
@@ -609,13 +609,13 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f01_d2.png",
-      "x": -12,
+      "x": -11,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_walk_f01_d3.png",
-      "x": -12,
+      "x": -11,
       "y": -16,
       "zoom": -145
     },
@@ -633,13 +633,13 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f02_d2.png",
-      "x": -12,
+      "x": -11,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_walk_f02_d3.png",
-      "x": -12,
+      "x": -11,
       "y": -16,
       "zoom": -145
     },
@@ -657,13 +657,13 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f03_d2.png",
-      "x": -11,
+      "x": -10,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_walk_f03_d3.png",
-      "x": -11,
+      "x": -10,
       "y": -16,
       "zoom": -145
     },
@@ -681,13 +681,13 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f04_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_walk_f04_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -705,13 +705,13 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f05_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_walk_f05_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -729,13 +729,13 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f06_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_walk_f06_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -753,13 +753,13 @@
     },
     {
       "path": "images/elephant_juvenile_walk_f07_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_walk_f07_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -783,7 +783,7 @@
     },
     {
       "path": "images/elephant_juvenile_idle_f00_d3.png",
-      "x": -11,
+      "x": -10,
       "y": -16,
       "zoom": -145
     },
@@ -801,13 +801,13 @@
     },
     {
       "path": "images/elephant_juvenile_idle_f01_d2.png",
-      "x": -12,
+      "x": -11,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_idle_f01_d3.png",
-      "x": -12,
+      "x": -11,
       "y": -16,
       "zoom": -145
     },
@@ -831,7 +831,7 @@
     },
     {
       "path": "images/elephant_juvenile_idle_f02_d3.png",
-      "x": -11,
+      "x": -10,
       "y": -16,
       "zoom": -145
     },
@@ -849,13 +849,13 @@
     },
     {
       "path": "images/elephant_juvenile_idle_f03_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_idle_f03_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -873,13 +873,13 @@
     },
     {
       "path": "images/elephant_juvenile_eat_f00_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_eat_f00_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -897,13 +897,13 @@
     },
     {
       "path": "images/elephant_juvenile_eat_f01_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_eat_f01_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -921,13 +921,13 @@
     },
     {
       "path": "images/elephant_juvenile_eat_f02_d2.png",
-      "x": -12,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_eat_f02_d3.png",
-      "x": -13,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -945,13 +945,13 @@
     },
     {
       "path": "images/elephant_juvenile_eat_f03_d2.png",
-      "x": -14,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_eat_f03_d3.png",
-      "x": -14,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -969,13 +969,13 @@
     },
     {
       "path": "images/elephant_juvenile_eat_f04_d2.png",
-      "x": -12,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_eat_f04_d3.png",
-      "x": -13,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -993,13 +993,13 @@
     },
     {
       "path": "images/elephant_juvenile_eat_f05_d2.png",
-      "x": -10,
+      "x": -9,
       "y": -12,
       "zoom": -145
     },
     {
       "path": "images/elephant_juvenile_eat_f05_d3.png",
-      "x": -10,
+      "x": -9,
       "y": -16,
       "zoom": -145
     },
@@ -1052,7 +1052,7 @@
     },
     {
       "path": "images/elephant_z1_walk_f01_d3.png",
-      "x": -9,
+      "x": -10,
       "y": -12,
       "zoom": -144
     },
@@ -1358,13 +1358,13 @@
     },
     {
       "path": "images/elephant_z1_eat_f02_d2.png",
-      "x": -9,
+      "x": -8,
       "y": -10,
       "zoom": -144
     },
     {
       "path": "images/elephant_z1_eat_f02_d3.png",
-      "x": -9,
+      "x": -8,
       "y": -12,
       "zoom": -144
     },
@@ -1382,13 +1382,13 @@
     },
     {
       "path": "images/elephant_z1_eat_f03_d2.png",
-      "x": -10,
+      "x": -8,
       "y": -10,
       "zoom": -144
     },
     {
       "path": "images/elephant_z1_eat_f03_d3.png",
-      "x": -10,
+      "x": -8,
       "y": -12,
       "zoom": -144
     },
@@ -1406,13 +1406,13 @@
     },
     {
       "path": "images/elephant_z1_eat_f04_d2.png",
-      "x": -9,
+      "x": -8,
       "y": -10,
       "zoom": -144
     },
     {
       "path": "images/elephant_z1_eat_f04_d3.png",
-      "x": -9,
+      "x": -8,
       "y": -12,
       "zoom": -144
     },
@@ -1460,7 +1460,7 @@
     },
     {
       "path": "images/elephant_z1_juvenile_walk_f00_d3.png",
-      "x": -6,
+      "x": -5,
       "y": -8,
       "zoom": -144
     },
@@ -1526,13 +1526,13 @@
     },
     {
       "path": "images/elephant_z1_juvenile_walk_f03_d2.png",
-      "x": -6,
+      "x": -5,
       "y": -6,
       "zoom": -144
     },
     {
       "path": "images/elephant_z1_juvenile_walk_f03_d3.png",
-      "x": -6,
+      "x": -5,
       "y": -8,
       "zoom": -144
     },
@@ -1652,7 +1652,7 @@
     },
     {
       "path": "images/elephant_z1_juvenile_idle_f00_d3.png",
-      "x": -6,
+      "x": -5,
       "y": -8,
       "zoom": -144
     },
@@ -1700,7 +1700,7 @@
     },
     {
       "path": "images/elephant_z1_juvenile_idle_f02_d3.png",
-      "x": -6,
+      "x": -5,
       "y": -8,
       "zoom": -144
     },
@@ -1790,13 +1790,13 @@
     },
     {
       "path": "images/elephant_z1_juvenile_eat_f02_d2.png",
-      "x": -6,
+      "x": -5,
       "y": -6,
       "zoom": -144
     },
     {
       "path": "images/elephant_z1_juvenile_eat_f02_d3.png",
-      "x": -7,
+      "x": -5,
       "y": -8,
       "zoom": -144
     },
@@ -1814,13 +1814,13 @@
     },
     {
       "path": "images/elephant_z1_juvenile_eat_f03_d2.png",
-      "x": -7,
+      "x": -5,
       "y": -6,
       "zoom": -144
     },
     {
       "path": "images/elephant_z1_juvenile_eat_f03_d3.png",
-      "x": -7,
+      "x": -5,
       "y": -8,
       "zoom": -144
     },
@@ -1838,13 +1838,13 @@
     },
     {
       "path": "images/elephant_z1_juvenile_eat_f04_d2.png",
-      "x": -6,
+      "x": -5,
       "y": -6,
       "zoom": -144
     },
     {
       "path": "images/elephant_z1_juvenile_eat_f04_d3.png",
-      "x": -7,
+      "x": -5,
       "y": -8,
       "zoom": -144
     },
@@ -2164,12 +2164,12 @@
     },
     {
       "path": "images/elephant_z2_eat_f02_d2.png",
-      "x": -5,
+      "x": -4,
       "y": -5
     },
     {
       "path": "images/elephant_z2_eat_f02_d3.png",
-      "x": -5,
+      "x": -4,
       "y": -6
     },
     {
@@ -2184,12 +2184,12 @@
     },
     {
       "path": "images/elephant_z2_eat_f03_d2.png",
-      "x": -5,
+      "x": -4,
       "y": -5
     },
     {
       "path": "images/elephant_z2_eat_f03_d3.png",
-      "x": -5,
+      "x": -4,
       "y": -6
     },
     {
@@ -2204,12 +2204,12 @@
     },
     {
       "path": "images/elephant_z2_eat_f04_d2.png",
-      "x": -5,
+      "x": -4,
       "y": -5
     },
     {
       "path": "images/elephant_z2_eat_f04_d3.png",
-      "x": -5,
+      "x": -4,
       "y": -6
     },
     {
@@ -2529,7 +2529,7 @@
     },
     {
       "path": "images/elephant_z2_juvenile_eat_f02_d3.png",
-      "x": -4,
+      "x": -3,
       "y": -4
     },
     {
@@ -2544,12 +2544,12 @@
     },
     {
       "path": "images/elephant_z2_juvenile_eat_f03_d2.png",
-      "x": -4,
+      "x": -3,
       "y": -3
     },
     {
       "path": "images/elephant_z2_juvenile_eat_f03_d3.png",
-      "x": -4,
+      "x": -3,
       "y": -4
     },
     {
@@ -2569,7 +2569,7 @@
     },
     {
       "path": "images/elephant_z2_juvenile_eat_f04_d3.png",
-      "x": -4,
+      "x": -3,
       "y": -4
     },
     {
