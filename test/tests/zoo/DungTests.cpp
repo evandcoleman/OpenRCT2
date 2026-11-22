@@ -10,7 +10,6 @@
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
-#include <set>
 #include <gtest/gtest.h>
 #include <openrct2/Game.h>
 #include <openrct2/GameState.h>
@@ -118,10 +117,6 @@ class ZooDungImage : public ZooTestFixture
 
 TEST_F(ZooDungImage, EverySpeciesHasADungImageAfterItsFrames)
 {
-    // The swimmers that gained their swim frames after their land frames: the capybara (D-3610), the elephant (D-3651), the
-    // tiger and the polar bear (D-3654).
-    const std::set<std::string_view> kSwimsAfterThePile{
-        "zoo.animal.capybara", "zoo.animal.elephant", "zoo.animal.tiger", "zoo.animal.polar_bear" };
     for (const auto id : kSpeciesObjectIds)
     {
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
@@ -134,7 +129,7 @@ TEST_F(ZooDungImage, EverySpeciesHasADungImageAfterItsFrames)
             // D-3610: after its land frames; the swim frames it gained later follow the pile (D-2010)
             EXPECT_EQ(*species.dungImage, 2u * (8 + 4 + 6) * AnimalObject::kNumViews);
         }
-        if (kSwimsAfterThePile.contains(id))
+        if (std::find(kLateSwimmerObjectIds.begin(), kLateSwimmerObjectIds.end(), id) != kLateSwimmerObjectIds.end())
         {
             // The pile sits after the land frames and the swim frames follow it, so the land frames' ids never moved.
             EXPECT_EQ(animal.getRelativeImage(AnimalAnimation::swim, 0, 0), *species.dungImage + 1) << id;

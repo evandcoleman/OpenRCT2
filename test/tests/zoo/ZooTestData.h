@@ -51,6 +51,15 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.polar_bear",
     });
 
+    // The swimmers that learned to swim after their land art (D-3610, D-3651, D-3654): their land layout is the M9 one and
+    // the swim frames follow the dung pile, adult then juvenile. The rest of kSwimmerObjectIds were born with swim frames.
+    constexpr auto kLateSwimmerObjectIds = std::to_array<std::string_view>({
+        "zoo.animal.capybara",
+        "zoo.animal.elephant",
+        "zoo.animal.tiger",
+        "zoo.animal.polar_bear",
+    });
+
     // D-3650: the water role every walker is pinned to. It must equal what the object data declares (AnimalSpecies::
     // waterAccess: swim gait, else habitat.wades, else dry); a species changes role only by changing here and in its data,
     // so the role is a decision and never an accident of a field. ZooSwimRoster.EverySpeciesHasAPinnedWaterRole.
