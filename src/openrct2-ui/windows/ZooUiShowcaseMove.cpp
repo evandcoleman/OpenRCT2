@@ -459,29 +459,39 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 settle(2);
             }
 
+            // Sends every animal in pen A to the tile `targetOf(index)` gives it, by its own walking (a roam target, as the
+            // sim sets one).
+            template<typename TargetOf>
+            static void sendPenAAnimals(TargetOf targetOf)
+            {
+                int32_t index = 0;
+                for (auto* a : EntityList<Animal>())
+                {
+                    const TileCoordsXY tile{ CoordsXY{ a->x, a->y } };
+                    if (tile.x < kPenAMin.x || tile.x > kPenAMax.x || tile.y < kPenAMin.y || tile.y > kPenAMax.y)
+                        continue;
+                    a->state = Zoo::AnimalState::roaming;
+                    a->subState = 0;
+                    a->stateTimer = 0;
+                    a->destination = targetOf(index).toCoordsXY().toTileCentre();
+                    index++;
+                }
+            }
+
             // With the pool option, a frame every kBurstGapTicks while the animals roam in and out of the water.
             void captureWaterBurst()
             {
                 if (!_waterBurst || _burstFrames >= kBurstFrames)
                     return;
-                // The first frame sends every animal still in pen A to a pool tile of its own, by its own walking (a roam
-                // target, as the sim sets one), because left to wander a wader may not enter the water in the time shown.
+                // The first frame sends each animal in pen A to a pool tile of its own, because left to wander a wader may
+                // not enter the water in the time shown; halfway, each is sent to the dry far bank (x = kPenAMax.x), so the
+                // burst shows it climb out too (a swimmer may otherwise stay in the pool the whole burst).
                 if (_burstFrames == 0)
-                {
-                    int32_t index = 0;
-                    for (auto* a : EntityList<Animal>())
-                    {
-                        const TileCoordsXY tile{ CoordsXY{ a->x, a->y } };
-                        if (tile.x < kPenAMin.x || tile.x > kPenAMax.x || tile.y < kPenAMin.y || tile.y > kPenAMax.y)
-                            continue;
-                        const TileCoordsXY target{ kPenAMin.x + 1 + (index % 2), kPenAMin.y + 1 + (index / 2) % 2 };
-                        a->state = Zoo::AnimalState::roaming;
-                        a->subState = 0;
-                        a->stateTimer = 0;
-                        a->destination = target.toCoordsXY().toTileCentre();
-                        index++;
-                    }
-                }
+                    sendPenAAnimals([](int32_t i) {
+                        return TileCoordsXY{ kPenAMin.x + 1 + (i % 2), kPenAMin.y + 1 + (i / 2) % 2 };
+                    });
+                if (_burstFrames == kBurstFrames / 2)
+                    sendPenAAnimals([](int32_t i) { return TileCoordsXY{ kPenAMax.x, kPenAMin.y + 1 + (i % 2) }; });
                 // Where each animal is and how deep the water under it, so a frame with one in the pool can be picked.
                 std::string where;
                 for (auto* a : EntityList<Animal>())
