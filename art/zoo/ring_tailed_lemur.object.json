@@ -10,7 +10,7 @@
   "objectType": "animal",
   "properties": {
     "appeal": 66,
-    "price": 3500,
+    "price": 6000,
     "gaits": {
       "amble": 0.116,
       "walk": 0.185,
@@ -26,7 +26,7 @@
     "thirstyThreshold": 128,
     "spacePerAnimal": 2,
     "enrichmentWanted": 2,
-    "feedCostPerRation": 12,
+    "feedCostPerRation": 16,
     "footprint": [
       1,
       1
@@ -39,7 +39,11 @@
       "barrierStrength": 2,
       "compatibilityGroups": [
         "ring_tailed_lemur"
-      ]
+      ],
+      "groupSize": {
+        "min": 4,
+        "max": 10
+      }
     },
     "lifecycle": {
       "maturityDays": 60,
@@ -59,6 +63,11 @@
       "injuryChance": 64,
       "illnessHealthLoss": 3,
       "injuryHealthCap": 128
+    },
+    "encounter": {
+      "kind": "meet",
+      "price": 25,
+      "dailyPerAnimal": 4
     },
     "animations": {}
   },

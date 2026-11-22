@@ -199,6 +199,22 @@ namespace OpenRCT2::Zoo
             o.fence = kSteelFenceObject;
             o.foliageItems = 7;
         });
+        // I1 (D-3620, D-3624): the lemur (60% foliage of 25 tiles, a group of 4) and the red panda (70%, a pair) behind
+        // steel, which holds their barrierStrength 2. Both want 2 enrichment items and a trough.
+        constexpr ScenarioOptions kM5Lemur = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.ring_tailed_lemur";
+            o.animals = 4;
+            o.fence = kSteelFenceObject;
+            o.enrichmentItems = 2;
+            o.foliageItems = 15;
+        });
+        constexpr ScenarioOptions kM5RedPanda = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.red_panda";
+            o.animals = 2;
+            o.fence = kSteelFenceObject;
+            o.enrichmentItems = 2;
+            o.foliageItems = 18;
+        });
 
         // M6 pens are 4x4: a capybara's full habitat there is 7 foliage items (40% of 16 tiles), a pond and a
         // trough; a meerkat's is sand, 2 foliage items (10%), a trough and 2 logs.
@@ -281,6 +297,11 @@ namespace OpenRCT2::Zoo
                               BuildPenPark },
             ScriptedScenario{ "m5-zebra", "3 zebras behind a steel fence with a trough, a log and 7 foliage items", kM5Zebra,
                               BuildPenPark },
+            ScriptedScenario{ "m5-ring-tailed-lemur",
+                              "4 ring-tailed lemurs behind a steel fence with a trough, 2 logs and 15 foliage items", kM5Lemur,
+                              BuildPenPark },
+            ScriptedScenario{ "m5-red-panda", "2 red pandas behind a steel fence with a trough, 2 logs and 18 foliage items",
+                              kM5RedPanda, BuildPenPark },
             ScriptedScenario{ "m5-savanna", "2 zebras and 2 meerkats (both african_savanna) behind a steel fence",
                               With(kM5Zebra, [](ScenarioOptions& o) {
                                   o.animals = 2;
