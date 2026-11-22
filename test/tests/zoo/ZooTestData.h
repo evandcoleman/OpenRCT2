@@ -45,6 +45,7 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.otter",
         "zoo.animal.humboldt_penguin",
         "zoo.animal.capybara",
+        "zoo.animal.elephant",
     });
 
     // D-3650: the water role every walker is pinned to. It must equal what the object data declares (AnimalSpecies::
@@ -68,7 +69,7 @@ namespace OpenRCT2::ZooTest
         { "zoo.animal.giraffe", Zoo::WaterAccess::dry },
         { "zoo.animal.red_kangaroo", Zoo::WaterAccess::dry },
         { "zoo.animal.lion", Zoo::WaterAccess::dry },
-        { "zoo.animal.elephant", Zoo::WaterAccess::dry }, // D-3627; swims from A2 (D-3651)
+        { "zoo.animal.elephant", Zoo::WaterAccess::swim }, // D-3651 (was dry, D-3627)
     });
 
     // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.

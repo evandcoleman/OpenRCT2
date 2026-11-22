@@ -378,32 +378,68 @@ TEST_F(ZooSpeciesSharing, LionRefusesAnUngroupedSpecies)
     EXPECT_FALSE(AreCompatible(ungrouped, habitat));
 }
 
-// D-3628: the elephant drinks from shallow pen water; no trough object is added for it. A bare pen leaves the water need
-// unmet, and one shallow pond tile meets it in full.
+// D-3628: no trough object is added for the elephant; shallow pen water meets its water need. A bare pen leaves the
+// need unmet, and one shallow pond tile meets it in full. D-3651: the elephant swims, so it drinks by the swimmer
+// rule (D-3610, Animal.cpp NearestDrinkPoint): standing in the pond on the flooded tile, not from a bank spot beside it
+// as it did while it was dry.
 class ZooElephantWater : public ZooExhibitFixture
 {
 protected:
-    uint8_t waterScoreOfAPenWith(bool pond)
+    static constexpr TileCoordsXY kPond{ 6, 6 };
+    static constexpr uint32_t kMaxTicksToDrink = 4800; // several crossings of the 6x5 exhibit at the elephant's gait
+
+    Zoo::EnclosureId pen = Zoo::EnclosureId::GetNull();
+    EntityId elephantId = EntityId::GetNull();
+
+    void elephantInAPenWith(bool pond)
     {
         Zoo::ScriptedParkBuilder builder(gameState(), *context);
         StartPark(builder);
         if (pond)
-            builder.pond({ 6, 6 });
+            builder.pond(kPond);
         builder.fenceRect(kExhibitMin, kExhibitMax, kSteelFenceId);
         const auto built = builder.finish();
-        EXPECT_TRUE(built.success) << built.error;
+        ASSERT_TRUE(built.success) << built.error;
         loadSpecies();
         const auto elephant = loadSpeciesObject("zoo.animal.elephant");
-        EXPECT_NE(elephant, kObjectEntryIndexNull);
-        const auto pen = encloseAround({ 5, 5 });
-        EXPECT_FALSE(pen.IsNull());
-        EXPECT_NE(spawnAnimal({ 5, 5 }, pen, elephant), nullptr);
+        ASSERT_NE(elephant, kObjectEntryIndexNull);
+        pen = encloseAround({ 5, 5 });
+        ASSERT_FALSE(pen.IsNull());
+        const auto* spawned = spawnAnimal({ 5, 5 }, pen, elephant);
+        ASSERT_NE(spawned, nullptr);
+        elephantId = spawned->id;
         tick(1);
-        const auto* targets = GetZooState(gameState()).findWelfareTargets(pen, elephant);
+    }
+
+    Animal& elephant()
+    {
+        return *gameState().entities.getEntity<Animal>(elephantId);
+    }
+
+    uint8_t waterScoreOfAPenWith(bool pond)
+    {
+        elephantInAPenWith(pond);
+        if (elephantId.IsNull())
+            return 0;
+        const auto* targets = GetZooState(gameState()).findWelfareTargets(pen, elephant().speciesIndex);
         EXPECT_NE(targets, nullptr);
         return targets == nullptr ? uint8_t{ 0 } : targets->habitat.water;
     }
 };
+
+TEST_F(ZooElephantWater, AThirstyElephantDrinksStandingInThePond)
+{
+    elephantInAPenWith(true);
+    ASSERT_FALSE(elephantId.IsNull());
+    elephant().thirst = 0;
+    for (uint32_t i = 0; i < kMaxTicksToDrink && elephant().state != AnimalState::drinking; i++)
+    {
+        elephant().fullness = Animal::kMaxNeed;
+        tick(1);
+    }
+    ASSERT_EQ(elephant().state, AnimalState::drinking) << "it reached its drink point";
+    EXPECT_EQ(TileCoordsXY(CoordsXY{ elephant().x, elephant().y }), kPond) << "in the pond: a swimmer drinks on the flooded tile";
+}
 
 TEST_F(ZooElephantWater, ABarePenLeavesTheNeedUnmet)
 {
