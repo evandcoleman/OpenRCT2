@@ -35,8 +35,9 @@ namespace OpenRCT2::ZooTest
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",   "zoo.animal.meerkat",
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",
     };
-    // The species whose art has swim frames, cut at the water surface (M21b, D-3117).
-    constexpr std::array<std::string_view, 2> kSwimmerObjectIds = { "zoo.animal.otter", "zoo.animal.humboldt_penguin" };
+    // The species whose art has swim frames, cut at the water surface (M21b, D-3117; the capybara since D-3610).
+    constexpr std::array<std::string_view, 3> kSwimmerObjectIds = { "zoo.animal.otter", "zoo.animal.humboldt_penguin",
+                                                                    "zoo.animal.capybara" };
 
     // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.
     constexpr std::array<std::string_view, 4> kTankSpeciesObjectIds = {

@@ -48,7 +48,8 @@ protected:
 
 TEST_F(ZooExhibitSpecies, ASpeciesWithoutExhibitFieldsIsAPenAnimalWithNoWaterShadeOrGroupNeeds)
 {
-    const auto object = LoadMutated("plain", [](json_t&) {});
+    // the capybara with its swim gait taken out (it swims since D-3610): every other field is a plain pen animal's
+    const auto object = LoadMutated("plain", [](json_t& p) { p["gaits"].erase("swim"); });
     ASSERT_NE(object, nullptr);
     const auto& habitat = SpeciesOf(object).habitat;
     EXPECT_EQ(habitat.exhibitKinds, std::vector<ExhibitKind>{ ExhibitKind::pen });
