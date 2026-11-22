@@ -24,30 +24,36 @@ namespace OpenRCT2::ZooTest
 {
     constexpr std::string_view kCapybaraObjectId = "zoo.animal.capybara";
     // Every committed species with pipeline art (data/zoo/objects/zoo.animal.*).
-    constexpr std::array<std::string_view, 9> kSpeciesObjectIds = {
+    constexpr auto kSpeciesObjectIds = std::to_array<std::string_view>({
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",     "zoo.animal.meerkat",
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.scarlet_macaw",
         "zoo.animal.kookaburra",
-    };
+    });
     // The species that walk: the birds are left out because a flier is unhoused outside an aviary
     // (UnhouseFliersOutsideAviaries), so a ground pen can't hold them. Their flight is covered by ZooFlightTests.
-    constexpr std::array<std::string_view, 7> kWalkerObjectIds = {
+    constexpr auto kWalkerObjectIds = std::to_array<std::string_view>({
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",   "zoo.animal.meerkat",
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",
-    };
+    });
     // The species whose art has swim frames, cut at the water surface (M21b, D-3117).
-    constexpr std::array<std::string_view, 2> kSwimmerObjectIds = { "zoo.animal.otter", "zoo.animal.humboldt_penguin" };
+    constexpr auto kSwimmerObjectIds = std::to_array<std::string_view>({
+        "zoo.animal.otter",
+        "zoo.animal.humboldt_penguin",
+    });
 
     // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.
-    constexpr std::array<std::string_view, 4> kTankSpeciesObjectIds = {
+    constexpr auto kTankSpeciesObjectIds = std::to_array<std::string_view>({
         "zoo.animal.clownfish",
         "zoo.animal.moon_jelly",
         "zoo.animal.blacktip_reef_shark",
         "zoo.animal.giant_pacific_octopus",
-    };
+    });
 
     // The species whose art has fly frames and a ground shadow (M21c).
-    constexpr std::array<std::string_view, 2> kFlierObjectIds = { "zoo.animal.scarlet_macaw", "zoo.animal.kookaburra" };
+    constexpr auto kFlierObjectIds = std::to_array<std::string_view>({
+        "zoo.animal.scarlet_macaw",
+        "zoo.animal.kookaburra",
+    });
 
     // The committed (source tree) object.json of a zoo object, as the art pipeline wrote it.
     inline std::string CommittedObjectJsonPath(std::string_view objectId)
