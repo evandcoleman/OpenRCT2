@@ -4869,3 +4869,34 @@ D-3620..D-3629 are the planned decisions as written in the plan; D-3630 on recor
   no draw order can clip it. Accepted risk (review P2): the skip also drops in-front guests at that rise, which already
   sort correctly; narrow it to `depth < centre`. I3 gates: full `OpenRCT2Tests` 1753/0, `*Long.*` 7/7, art suite 366
   OK, RCT2 audit 15 tours exit 0 (m22a skipped under RCT2 by design), strict sprite audit clean.
+
+## Species round 2 and the swim audit (D-3650..D-3666) (plan `docs/plans/2026-11-22-species-round2.md`, 2026-11-22)
+
+Evan asked: "another round with more animals, and make sure animals that can swim all have proper swim animations."
+D-3650..D-3660 are set out in the plan, which this section takes as read. Revisions and findings follow.
+
+- **D-3661: D-3656 revised, the tiger gets its own `tiger` tag.** An exclusive species still shares a pen with any
+  species that lists its tag (D-3641, `Compatibility.cpp:25-35`). Sharing `big_cat` with the lion would have let the
+  two mix. The tiger art step caught this before wiring.
+- **D-3662: D-3659 revised, each pair step queues its own species.** This follows D-3636. Pair steps regenerate the
+  starter parks because the object list grows, and a species that is missing from the uninvented list counts as
+  researched from day 0. So each pair appends its species to the end of the Duckweed, Harebell, Slatefall and
+  Marshlight queues, adds them to Fernley's `kA1Absent`, and regenerates the title sequence. Alternative: leave
+  starters to step R. Rejected because the interim parks would hand out new species on day 1 (review P1 on I1).
+- **D-3663: A2 and pair steps run in parallel, merge serially.** The plan ran A2 and I1 one at a time. They ran side
+  by side instead, and each merges alone with its own gate, so a pin move still has exactly one cause. Conflicts are
+  append-only.
+- **D-3664: swim foam off the white ramp.** The elephant, polar bear, hippo and crocodile rings use pale blue or cyan
+  (the hippo keeps an open white band). White foam quantises onto the coat ramp, and the height and distinctness
+  guards then count it as body. Accepted: the new rings look slightly different from the capybara, otter and penguin.
+- **D-3665: art taste rounds.** The hippo's first coat snapped to indigo, and its first swim read as a cyan oval. It
+  went to a warm taupe and slate coat with pink accents, and a raised head with the muzzle, eyes and ears above the
+  surface. The crocodile's first swim read as a straight stick. It got a head plate with eye knobs, a dashed scute
+  ridge sweeping in an S, and a ripple plus V-wake at the head. Accepted P2s:
+  - the rhino reads taupe rather than grey (the meerkat-pup distinctness guard pushed it there);
+  - the gorilla is a near-black silhouette on dark ground at zoom 2;
+  - the crocodile hatchling's swim is weak at 0.17 scale.
+- **D-3666: A0 soak bound.** The soak test asserts that every walker comes within 8 world units of the pool footprint.
+  A 1-tile bound would be vacuous, because the spawn tile is already within 1 tile. Waders and swimmers must also
+  show a visible sample at depth > 0 (review P1 on A0). The flamingo capture in RCT2 mode confirmed that it drew its
+  legs down to the surface, which met A3's precondition.

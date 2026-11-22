@@ -51,6 +51,13 @@ class GuardsCatchBadArt(unittest.TestCase):
         self.assertIn("rises", " ".join(wg.low_in_water_problems("capybara", walking, standing)))
         self.assertIn("no coat", " ".join(wg.low_in_water_problems("capybara", recoloured(walking, 10), standing)))
 
+    def test_an_elephant_standing_in_the_water_is_not_low_even_with_its_trunk_allowance(self):
+        standing = ag.load_sprite(ag.zc.ASSET_IDS["elephant"], ag.image_path("elephant", "idle", 0, 1))
+        walking = ag.load_sprite(ag.zc.ASSET_IDS["elephant"], ag.image_path("elephant", "walk", 0, 1))
+        self.assertGreater(wg.rise_limit("elephant"), wg.SWIM_MAX_RISE_SHARE)
+        self.assertEqual(wg.rise_limit("capybara"), wg.SWIM_MAX_RISE_SHARE)
+        self.assertIn("rises", " ".join(wg.low_in_water_problems("elephant", walking, standing)))
+
     def test_an_uncut_swimmer_fails_the_waterline(self):
         truth = next(t for t in wg.truth_images("otter") if t["anim"] == "swim" and t["frame"] == 0 and t["dir"] == 1)
         self.assertEqual(wg.waterline_problems(self.otter, truth), [])
@@ -95,8 +102,35 @@ class GuardsCatchBadArt(unittest.TestCase):
         self.assertLess(wg.pane_measures(frame, pane._replace(pixels={}))[0], wg.PANE_MIN_COVER)
         self.assertGreater(wg.pane_measures(frame, shifted(pane, 12))[1], wg.PANE_SPILL_MAX_PX)
 
+    def test_a_species_that_swims_but_is_not_listed_is_reported(self):
+        art = {"otter": {"gaits": {"swim": 0.8}}, "tiger": {"gaits": {"swim": 0.6}}, "zebra": {"gaits": {"run": 0.9}}}
+        self.assertEqual(wg.roster_problems(("otter",), art), ["tiger swims in its object data but is not in SWIMMERS"])
+
+    def test_a_listed_swimmer_that_cannot_swim_is_reported(self):
+        art = {"otter": {"gaits": {"swim": 0.8}}, "zebra": {"gaits": {"run": 0.9}}}
+        self.assertEqual(wg.roster_problems(("otter", "zebra"), art), ["zebra is in SWIMMERS but its object data has no swim gait"])
+
+    def test_a_swimmer_without_swim_frames_or_waterline_is_reported(self):
+        good = {"animations": {"swim": {"frames": 8, "waterline": True}}}
+        self.assertEqual(wg.swim_spec_problems("x", good, {"swim": {"frameOffsets": list(range(8))}}), [])
+        no_swim = {"animations": {"walk": {"frames": 8}}}
+        self.assertIn("swim", " ".join(wg.swim_spec_problems("x", no_swim, {})))
+        uncut = {"animations": {"swim": {"frames": 8}}}
+        self.assertIn("waterline", " ".join(wg.swim_spec_problems("x", uncut, {"swim": {"frameOffsets": list(range(8))}})))
+        short = {"animations": {"swim": {"frames": 6, "waterline": True}}}
+        self.assertIn("8 frames", " ".join(wg.swim_spec_problems("x", short, {"swim": {"frameOffsets": list(range(8))}})))
+        self.assertIn("juvenile", " ".join(wg.swim_spec_problems("x", good, None)))
+
 
 class SwimArtTests(unittest.TestCase):
+    def test_swimmers_match_object_data(self):
+        """D-3653: SWIMMERS is computed from each asset's object data; a species that gains a swim gait must be listed
+        and carry adult and juvenile swim at 8 frames plus a waterline."""
+        self.assertEqual(wg.roster_problems(wg.SWIMMERS, wg.art_object_properties()), [])
+        for asset in wg.swimmers_from_data():
+            with self.subTest(asset=asset):
+                self.assertEqual(wg.swim_spec_problems(asset, ag.sprite_spec(asset), wg.committed_juvenile_animations(asset)), [])
+
     def test_every_swim_frame_reads_in_every_view_and_age(self):
         for asset in wg.SWIMMERS:
             for age in AGES:
@@ -116,7 +150,7 @@ class SwimArtTests(unittest.TestCase):
                         with self.subTest(pair=(first, second), age=age, frame=frame, direction=direction):
                             self.assertTrue(ag.frames_distinct(a, b))
 
-    def test_a_swimming_capybara_shows_only_its_head_and_back(self):
+    def test_every_low_swimmer_shows_only_its_head_and_back(self):
         for asset in wg.LOW_SWIMMERS:
             for age in AGES:
                 for direction in ag.DIRECTIONS:

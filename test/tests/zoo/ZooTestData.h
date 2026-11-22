@@ -10,6 +10,7 @@
 #pragma once
 
 #include <array>
+#include <openrct2/zoo/entity/WaterAccess.h>
 #include <string>
 #include <string_view>
 
@@ -29,7 +30,7 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.scarlet_macaw",
         "zoo.animal.kookaburra",         "zoo.animal.ring_tailed_lemur",  "zoo.animal.red_panda",
         "zoo.animal.giraffe",            "zoo.animal.red_kangaroo",       "zoo.animal.lion",
-        "zoo.animal.elephant",
+        "zoo.animal.elephant",            "zoo.animal.gorilla",            "zoo.animal.white_rhino",
     });
     // The species that walk: the birds are left out because a flier is unhoused outside an aviary
     // (UnhouseFliersOutsideAviaries), so a ground pen can't hold them. Their flight is covered by ZooFlightTests.
@@ -37,13 +38,40 @@ namespace OpenRCT2::ZooTest
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",   "zoo.animal.meerkat",
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.ring_tailed_lemur",
         "zoo.animal.red_panda", "zoo.animal.giraffe",            "zoo.animal.red_kangaroo",
-        "zoo.animal.lion",  "zoo.animal.elephant",
+        "zoo.animal.lion",  "zoo.animal.elephant", "zoo.animal.gorilla", "zoo.animal.white_rhino",
     });
     // The species whose art has swim frames, cut at the water surface (M21b, D-3117; the capybara since D-3610).
     constexpr auto kSwimmerObjectIds = std::to_array<std::string_view>({
         "zoo.animal.otter",
         "zoo.animal.humboldt_penguin",
         "zoo.animal.capybara",
+        "zoo.animal.elephant",
+    });
+
+    // D-3650: the water role every walker is pinned to. It must equal what the object data declares (AnimalSpecies::
+    // waterAccess: swim gait, else habitat.wades, else dry); a species changes role only by changing here and in its data,
+    // so the role is a decision and never an accident of a field. ZooSwimRoster.EverySpeciesHasAPinnedWaterRole.
+    struct SpeciesWaterRole
+    {
+        std::string_view objectId;
+        Zoo::WaterAccess access;
+    };
+    constexpr auto kSpeciesWaterRole = std::to_array<SpeciesWaterRole>({
+        { kCapybaraObjectId, Zoo::WaterAccess::swim },
+        { "zoo.animal.flamingo", Zoo::WaterAccess::wade },
+        { "zoo.animal.giant_tortoise", Zoo::WaterAccess::dry },
+        { "zoo.animal.meerkat", Zoo::WaterAccess::dry },
+        { "zoo.animal.zebra", Zoo::WaterAccess::dry },
+        { "zoo.animal.otter", Zoo::WaterAccess::swim },
+        { "zoo.animal.humboldt_penguin", Zoo::WaterAccess::swim },
+        { "zoo.animal.ring_tailed_lemur", Zoo::WaterAccess::dry },
+        { "zoo.animal.red_panda", Zoo::WaterAccess::dry },
+        { "zoo.animal.giraffe", Zoo::WaterAccess::dry },
+        { "zoo.animal.red_kangaroo", Zoo::WaterAccess::dry },
+        { "zoo.animal.lion", Zoo::WaterAccess::dry },
+        { "zoo.animal.elephant", Zoo::WaterAccess::swim }, // D-3651 (was dry, D-3627)
+        { "zoo.animal.gorilla", Zoo::WaterAccess::dry },     // D-3654
+        { "zoo.animal.white_rhino", Zoo::WaterAccess::dry }, // D-3654: swims poorly, wallowing isn't modelled
     });
 
     // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.

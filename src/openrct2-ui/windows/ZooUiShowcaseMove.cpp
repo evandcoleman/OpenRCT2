@@ -26,6 +26,7 @@
 #include "ZooUiShowcaseTour.h"
 #include "ZooWindows.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -48,6 +49,7 @@
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalMoveAction.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <string>
@@ -63,6 +65,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kSettleTicks = 30;
         constexpr uint32_t kHeldTicks = 60;
         constexpr uint32_t kAfterTicks = 60;
+        constexpr uint32_t kBurstFrames = 40;
+        constexpr uint32_t kBurstGapTicks = 25;
         constexpr uint32_t kBeforeTicks = 40;
         // A capybara walks 0.23 tiles a game-second: well under 2 units a tick (kCapybaraTicksPerTile in the tests).
         constexpr int32_t kMaxStepPerTick = 2;
@@ -109,6 +113,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     [this] { checkClosedWhilePickingUp(); },
                     [this] { closeupPen(); },
                     [this] { captureCloseup(); },
+                    [this] { captureWaterBurst(); },
                     [this] { blockedAnimal(); },
                     [this] { captureBlocked(); },
                     [this] { finish(); },
@@ -143,6 +148,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
             uint8_t _stressBefore{};
             std::vector<std::string> _violations;
             json_t _facts = json_t::object();
+            bool _waterBurst{};
+            uint32_t _burstFrames{};
 
             void settle(uint32_t ticks = kSettleTicks)
             {
@@ -179,11 +186,19 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     ? std::string_view{ chosen }
                     : Zoo::ScriptedParkBuilder::kDefaultSpecies;
                 Zoo::ScriptedParkBuilder builder(getGameState(), *GetContext());
-                const auto result = builder.map(24, 20)
-                                        .flatLand(14)
-                                        .ownAll()
-                                        .pathLine({ 3, 3 }, { 16, 3 })
-                                        .fenceRect(kPenAMin, kPenAMax, kSteelFence)
+                builder.map(24, 20).flatLand(14).ownAll().pathLine({ 3, 3 }, { 16, 3 });
+                // ZOO_UI_SHOWCASE_POND=<land steps> digs a 2x2 pool inside pen A (before its fence: digging clears walls),
+                // so a swimmer or wader can be captured in the water (the swim audit, D-3653). Capture only: the tour's
+                // move checks assume dry pens.
+                if (const char* pond = std::getenv("ZOO_UI_SHOWCASE_POND"); pond != nullptr && *pond != '\0')
+                {
+                    const auto steps = static_cast<uint8_t>(std::max(1, std::atoi(pond)));
+                    for (int32_t y = kPenAMin.y + 1; y <= kPenAMin.y + 2; y++)
+                        for (int32_t x = kPenAMin.x + 1; x <= kPenAMin.x + 2; x++)
+                            builder.pool({ x, y }, steps);
+                    _waterBurst = true;
+                }
+                const auto result = builder.fenceRect(kPenAMin, kPenAMax, kSteelFence)
                                         .fenceRect(kPenBMin, kPenBMax, kSteelFence)
                                         .animal({ 5, 5 }, species)
                                         .animal({ 6, 6 }, species)
@@ -442,6 +457,54 @@ namespace OpenRCT2::Ui::Windows::Showcase
             {
                 SaveScreenshot(_outDir, "animalmove-closeup.png");
                 settle(2);
+            }
+
+            // Sends every animal in pen A to the tile `targetOf(index)` gives it, by its own walking (a roam target, as the
+            // sim sets one).
+            template<typename TargetOf>
+            static void sendPenAAnimals(TargetOf targetOf)
+            {
+                int32_t index = 0;
+                for (auto* a : EntityList<Animal>())
+                {
+                    const TileCoordsXY tile{ CoordsXY{ a->x, a->y } };
+                    if (tile.x < kPenAMin.x || tile.x > kPenAMax.x || tile.y < kPenAMin.y || tile.y > kPenAMax.y)
+                        continue;
+                    a->state = Zoo::AnimalState::roaming;
+                    a->subState = 0;
+                    a->stateTimer = 0;
+                    a->destination = targetOf(index).toCoordsXY().toTileCentre();
+                    index++;
+                }
+            }
+
+            // With the pool option, a frame every kBurstGapTicks while the animals roam in and out of the water.
+            void captureWaterBurst()
+            {
+                if (!_waterBurst || _burstFrames >= kBurstFrames)
+                    return;
+                // The first frame sends each animal in pen A to a pool tile of its own, because left to wander a wader may
+                // not enter the water in the time shown; halfway, each is sent to the dry far bank (x = kPenAMax.x), so the
+                // burst shows it climb out too (a swimmer may otherwise stay in the pool the whole burst).
+                if (_burstFrames == 0)
+                    sendPenAAnimals([](int32_t i) {
+                        return TileCoordsXY{ kPenAMin.x + 1 + (i % 2), kPenAMin.y + 1 + (i / 2) % 2 };
+                    });
+                if (_burstFrames == kBurstFrames / 2)
+                    sendPenAAnimals([](int32_t i) { return TileCoordsXY{ kPenAMax.x, kPenAMin.y + 1 + (i % 2) }; });
+                // Where each animal is and how deep the water under it, so a frame with one in the pool can be picked.
+                std::string where;
+                for (auto* a : EntityList<Animal>())
+                {
+                    const TileCoordsXY tile{ CoordsXY{ a->x, a->y } };
+                    const auto depth = Zoo::EnclosureMapView{}.contents(tile).waterDepth;
+                    where += " [" + std::to_string(tile.x) + "," + std::to_string(tile.y) + " water " + std::to_string(depth)
+                        + " anim " + std::to_string(static_cast<int>(a->anim)) + "]";
+                }
+                Log("water burst " + std::to_string(_burstFrames) + ":" + where);
+                SaveScreenshot(_outDir, "animalmove-water-" + std::to_string(_burstFrames++) + ".png");
+                settle(kBurstGapTicks);
+                _next--; // stay on this step until the burst is done
             }
 
             void blockedAnimal()

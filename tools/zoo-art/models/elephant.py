@@ -5,7 +5,16 @@ shell or its warm grey skin. Faces -x. About 80 units from trunk to tail, 68 tal
 zebra's bulk and the bulkiest sprite in the roster).
 
 The walk is a four-beat amble (each leg a quarter cycle after the last), the idle flaps the ears and swings the trunk,
-and the eat animation reaches the trunk down to the grass and curls it back up to the mouth."""
+and the eat animation reaches the trunk down to the grass and curls it back up to the mouth.
+
+Swim (D-3651): an elephant bathing, tilted nose up the way elephants swim, so the rump sinks and the head rides
+highest. Only the crown of the head (the twin domes, the eyes at the surface), the upper halves of the flat ears, a low
+ridge of back and the raised trunk clear the water: the trunk folds under the chin and arches up just in front of the
+face, its tip turned out. render_sprites cuts every mesh at z = 0, so the legs, tail, most of the tusks and the lower
+body are gone. A wide broken ring of foam blobs and a darker bow wave hugging the body lie on the surface, on the pale
+blue ramp (10): off the grey skin's ramp, so the coat guard tells the elephant from its foam, and broken, so the
+engine's water shows between them. The eight-frame cycle is a slow paddle: the body bobs, the head nods, the trunk tip
+sways and the foam breathes. The land frames are unchanged: the rig empty sits at the origin for them, unpitched."""
 import math
 
 from models.blender_helpers import box, ellipsoid, empty, material, model_root, set_pitch
@@ -15,6 +24,8 @@ LEG = (0.27, 0.28, 0.30)  # the pillar legs a step darker than the barrel: the s
 EAR = (0.19, 0.20, 0.21)  # a shade darker, so the flared ear reads against the head and the barrel
 IVORY = (0.92, 0.88, 0.74)
 DARK = (0.04, 0.04, 0.045)
+FOAM = (0.40, 0.74, 1.0)  # broken water, saturated enough to stay on the pale blue ramp (10), off the grey skin's ramp
+FOAM_DARK = (0.18, 0.42, 0.78)  # the wake's shaded inner edge, the same ramp a few shades down
 
 BODY_C = (3.0, 0, 42.0)
 BODY_R = (30.0, 16.0, 20.0)
@@ -42,6 +53,40 @@ TUSK_SIZE = (3.0, 3.0, 15.0)
 TUSK_PITCH = 62.0  # the tusk points forward and a little down
 CALF_HEAD_SCALE = 1.25
 CALF_EAR_SCALE = 1.15
+
+SWIM_Z = -57.5  # the rig's depth while swimming: the ridge of the back rides about 3 units out of the water
+SWIM_PITCH = 14.0  # the whole elephant tilts nose up, as a swimming elephant does: the rump sinks, the head rises
+SWIM_HEAD_DROP = 2.0  # with the tilt, the domes stand well clear and the eyes sit at the surface
+HEAD_SPAN = 32.0  # chin to crown: a calf's bigger head sinks by its extra height, so it rides no higher than an adult's
+SWIM_HEAD_PITCH = 10.0  # nose up a little
+SWIM_EAR_FLARE = 4.0  # the ears lie flat against the head; their upper halves clear the water
+# head frame, on top of the tilted, pitched head: the trunk folds under the chin (hidden in the water), then arches up
+# out of it just in front of the face, its tip turned out (about 15 units up). It meets the water about 37 units from
+# the anchor, inside the tile (the waterline cut is the ground contact).
+TRUNK_SNORKEL = (-14.0, 160.0, -20.0, -30.0)
+FOAM_CENTRE_X = -6.0  # midway between the face and the rump
+FOAM_R = (42.0, 32.0)  # the broken outer ring, well past the bulk; breathing, it stays inside the tile (59)
+FOAM_BLOBS = 24
+FOAM_BLOB = (6.5, 5.0, 0.9)
+WAKE_R = (37.0, 19.0)  # the bow wave hugging the body and the head where they meet the water
+WAKE_BLOBS = 16
+WAKE_BLOB = (6.0, 4.0, 1.0)
+
+
+def _foam_ring(prefix, radii, count, blob, mat, parent):
+    """A broken ring of flat foam blobs, so the engine's water shows between the ring and the animal."""
+    for i in range(count):
+        a = 2 * math.pi * (i + 0.5 * (i % 2)) / count
+        size = (blob[0] * (1.0 - 0.25 * (i % 3 == 1)), blob[1], blob[2])
+        ellipsoid(f"{prefix}_{i}", size, (radii[0] * math.cos(a), radii[1] * math.sin(a), 0), mat, parent,
+                  segments=8, rings=3)
+
+
+def _build_foam(root):
+    foam, foam_dark = material("ele_foam", FOAM), material("ele_foam_dark", FOAM_DARK)
+    ripple = empty("ripple", (FOAM_CENTRE_X, 0, 0), root)
+    _foam_ring("foam", FOAM_R, FOAM_BLOBS, FOAM_BLOB, foam, ripple)
+    _foam_ring("wake", WAKE_R, WAKE_BLOBS, WAKE_BLOB, foam_dark, ripple)
 
 
 def _build_body(root, skin, leg, dark):
@@ -84,8 +129,10 @@ def build():
     skin, ear_skin = material("ele_skin", SKIN), material("ele_ear", EAR)
     ivory, dark = material("ele_ivory", IVORY), material("ele_dark", DARK)
     root = model_root()
-    _build_body(root, skin, material("ele_leg", LEG), dark)
-    _build_head(root, skin, ear_skin, ivory, dark)
+    rig = empty("rig", (0, 0, 0), root)  # the whole elephant: lowered into the water to swim, at the origin on land
+    _build_body(rig, skin, material("ele_leg", LEG), dark)
+    _build_head(rig, skin, ear_skin, ivory, dark)
+    _build_foam(root)
 
 
 def juvenile(objs):
@@ -108,13 +155,40 @@ def _set_trunk(objs, bends):
         set_pitch(objs[f"trunk_{i}"], bend)
 
 
+def set_visible(objs, name, visible):
+    objs[name].hide_render = not visible
+    for child in objs[name].children_recursive:
+        child.hide_render = not visible
+
+
 def _reset(objs):
+    objs["rig"].location = (0, 0, 0)
+    set_pitch(objs["rig"], 0)
+    objs["head"].location = HEAD_C
+    objs["ripple"].scale = (1, 1, 1)
+    set_visible(objs, "ripple", False)
     for name in HIPS:
         set_pitch(objs[name], 0)
     set_pitch(objs["head"], 0)
     set_pitch(objs["tail"], 0)
     _set_flare(objs, EAR_FLARE)
     _set_trunk(objs, TRUNK_HANG)
+
+
+def pose_swim(objs, t):
+    """Sunk to the shoulders, paddling: the body bobs, the head nods, the trunk tip sways, the foam breathes."""
+    set_visible(objs, "ripple", True)
+    objs["rig"].location = (0, 0, SWIM_Z + 0.6 * math.sin(t))
+    set_pitch(objs["rig"], SWIM_PITCH)
+    grown = objs["head"].scale[2] - 1.0  # 0 for an adult, 0.25 for a calf
+    objs["head"].location = (HEAD_C[0], 0, HEAD_C[2] - SWIM_HEAD_DROP - grown * HEAD_SPAN)
+    set_pitch(objs["head"], SWIM_HEAD_PITCH + 2.0 * math.sin(t + math.pi / 2))
+    _set_flare(objs, SWIM_EAR_FLARE)
+    sway = 6.0 * math.sin(t + math.pi / 4)
+    _set_trunk(objs, [b + s * sway for b, s in zip(TRUNK_SNORKEL, (0.0, 0.3, 0.6, 1.0))])
+    for name, phase in WALK_PHASE.items():
+        set_pitch(objs[name], 20.0 * math.sin(t + phase))  # under the water, cut away; kept for the geometry truth
+    objs["ripple"].scale = (1.0 + 0.03 * math.sin(t), 1.0 + 0.06 * math.sin(t), 1.0)
 
 
 def pose(objs, animation, frame, frames):
@@ -136,5 +210,7 @@ def pose(objs, animation, frame, frames):
         reach = 0.5 - 0.5 * math.cos(t)  # 0 at the mouth, 1 at the grass
         set_pitch(objs["head"], -6.0 * reach)
         _set_trunk(objs, [c + (g - c) * reach for c, g in zip(TRUNK_CURL, TRUNK_GRAZE)])
+    elif animation == "swim":
+        pose_swim(objs, t)
     else:
         raise KeyError(animation)
