@@ -79,7 +79,7 @@ namespace
     constexpr PairSpecies kPair[] = {
         { "Lemur", "zoo.animal.ring_tailed_lemur", "ring-tailed lemurs", 4, 10, 6000, 66, 16, 2, 2, 18, 60, false },
         { "RedPanda", "zoo.animal.red_panda", "red pandas", 1, 2, 7000, 68, 18, 4, 2, 12, 70, false },
-        { "Giraffe", "zoo.animal.giraffe", "giraffes", 3, 6, 14000, 76, 32, 10, 2, 33, 25, false },
+        { "Giraffe", "zoo.animal.giraffe", "giraffes", 3, 6, 14000, 76, 32, 10, 2, 32, 25, false },
         { "RedKangaroo", "zoo.animal.red_kangaroo", "red kangaroos", 3, 10, 6500, 62, 22, 5, 2, 16, 15, true },
     };
 
