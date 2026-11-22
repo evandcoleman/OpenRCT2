@@ -64,6 +64,22 @@ class GuardsCatchBadArt(unittest.TestCase):
         problems = wg.waterline_problems(shifted(self.otter, 3), truth)
         self.assertIn("is not the projected waterline", " ".join(problems))
 
+    def test_a_flamingo_standing_on_the_water_is_not_wading(self):
+        standing = ag.load_sprite(ag.zc.ASSET_IDS["flamingo"], ag.image_path("flamingo", "idle", 0, 1))
+        self.assertIn("legs not cut", " ".join(wg.wade_problems("flamingo", standing, standing)))
+
+    def test_a_flamingo_sunk_to_its_body_is_not_wading(self):
+        standing = ag.load_sprite(ag.zc.ASSET_IDS["flamingo"], ag.image_path("flamingo", "idle", 0, 1))
+        top = min(y for _, y in standing.pixels)
+        depth = (wg.rise_above_anchor(standing) + 1) // 2
+        sunk = standing._replace(pixels={(x, y + depth): i for (x, y), i in standing.pixels.items() if y + depth < 0})
+        self.assertLess(min(y for _, y in sunk.pixels), 0)
+        self.assertGreater(min(y for _, y in sunk.pixels), top)
+        problems = " ".join(wg.wade_problems("flamingo", sunk, standing))
+        self.assertIn("body in the water", problems)
+        legless = sunk._replace(pixels={p: i for p, i in sunk.pixels.items() if ag.ramp_of(i) not in wg.WADE_LEG_RAMPS["flamingo"]})
+        self.assertIn("no legs", " ".join(wg.wade_problems("flamingo", legless, standing)))
+
     def test_a_missing_or_spilling_pane_fails(self):
         frame = wg.wall_sprite(wg.FRAME_SLOTS["x"])
         pane = wg.wall_sprite(wg.FRAME_SLOTS["x"] + wg.GLASS_OFFSET)
@@ -118,6 +134,40 @@ class SwimArtTests(unittest.TestCase):
             for truth in wg.truth_images(asset):
                 if not truth["anim"].endswith("swim"):
                     self.assertNotIn("waterline", truth, f"{asset} {truth['anim']}")
+
+
+class WadeArtTests(unittest.TestCase):
+    """D-3652: a wader's swim slot is a wade pose: cut at the surface, the body above it, the legs cut at the shins."""
+
+    def test_every_wade_frame_stands_in_the_water_to_its_shins(self):
+        for asset in wg.WADERS:
+            for age in AGES:
+                for direction in ag.DIRECTIONS:
+                    standing = ag.load_sprite(ag.zc.ASSET_IDS[asset], ag.image_path(asset, "idle", 0, direction, age))
+                    for frame in range(wg.SWIM_FRAMES):
+                        wade = wg.swim_sprite(asset, frame, direction, age)
+                        with self.subTest(asset=asset, age=age, frame=frame, direction=direction):
+                            self.assertEqual(wg.wade_problems(asset, wade, standing), [])
+                            self.assertEqual(wg.readability_problems(wade), [])
+
+    def test_every_wade_image_ends_at_the_water_surface(self):
+        for asset in wg.WADERS:
+            wades = [t for t in wg.truth_images(asset) if t["anim"].endswith("swim")]
+            self.assertEqual(len(wades), 2 * wg.SWIM_FRAMES * 4)
+            for truth in wades:
+                age = ag.JUVENILE if truth["anim"].startswith(ag.JUVENILE) else "adult"
+                sprite = wg.swim_sprite(asset, truth["frame"], truth["dir"], age)
+                with self.subTest(asset=asset, anim=truth["anim"], frame=truth["frame"], direction=truth["dir"]):
+                    self.assertEqual(wg.waterline_problems(sprite, truth), [])
+
+    def test_no_wader_land_frame_is_cut(self):
+        for asset in wg.WADERS:
+            for truth in wg.truth_images(asset):
+                if not truth["anim"].endswith("swim"):
+                    self.assertNotIn("waterline", truth, f"{asset} {truth['anim']}")
+
+    def test_a_wader_is_not_a_swimmer(self):
+        self.assertFalse(set(wg.WADERS) & set(wg.SWIMMERS))
 
 
 class GlassWallTests(unittest.TestCase):

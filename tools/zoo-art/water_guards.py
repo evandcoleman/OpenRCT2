@@ -11,6 +11,10 @@ the engine draws and need no Blender:
                      SWIM_MAX_RISE_SHARE of its tallest standing (idle frame 0, same view and age);
   waterline          a swim image ends where the water surface does: its geometry's lowest point is z = 0 (the
                      sprite-truth file), and its lowest opaque row is where that geometry's lowest point projects;
+  wading             a wader (the flamingo, D-3652) has no swim gait: its swim slot holds a wade pose for shallows, held
+                     to the waterline rule but not to the swimmers' rise rule. Its body stands above the water on legs
+                     cut at the shins: its top sits between WADE_MIN_RISE_SHARE and WADE_MAX_RISE_SHARE of its height
+                     standing (idle frame 0, same view and age), and its legs (WADE_LEG_RAMPS) still show;
   glass pane         the pane mask (slots 6 and 7, drawn as glass in the wall's colour) fills the opening between the
                      frame's posts, rail and sill, and never spills outside the frame.
 """
@@ -108,6 +112,40 @@ def waterline_problems(sprite: ag.Sprite, truth: dict) -> list:
     bottom = max(y for _, y in sprite.pixels) + 1  # exclusive, anchor relative, like the truth bbox
     if abs(bottom - truth["bbox"][3]) > WATERLINE_TOL_PX:
         problems.append(f"lowest row {bottom} is not the projected waterline {truth['bbox'][3]}")
+    return problems
+
+
+# D-3652: waders stand in shallows with the surface at their shins. They are not swimmers (no `gaits.swim`, so the
+# D-3653 roster leaves them out) and SWIM_MAX_RISE_SHARE does not apply. The swim slot holds the wade pose.
+WADERS = ("flamingo",)
+WADE_LEG_RAMPS = {"flamingo": (17,)}  # the flamingo's legs quantise to the tan ramp; its body to the pink ramp 4
+# Rise is the wade frame's top above the anchor (the water surface) over the standing frame's top above the anchor (the
+# ground). A bird drawn whole on the surface is 1.0; one sunk to its body (no legs out) is below the minimum.
+WADE_MIN_RISE_SHARE = 0.6
+WADE_MAX_RISE_SHARE = 0.92
+
+
+def rise_above_anchor(sprite: ag.Sprite) -> int:
+    """Rows from the sprite's top down to the anchor row (exclusive): how high it stands above what it stands on."""
+    return -min((y for _, y in sprite.pixels), default=0)
+
+
+def wade_problems(asset: str, wade: ag.Sprite, standing: ag.Sprite) -> list:
+    """A wade frame against the same view and age standing: the body above the water, the legs cut at the shins."""
+    if not wade.pixels:
+        return ["empty"]
+    stand = rise_above_anchor(standing)
+    if stand <= 0:
+        return ["nothing standing"]
+    problems = []
+    share = rise_above_anchor(wade) / stand
+    if share > WADE_MAX_RISE_SHARE:
+        problems.append(f"legs not cut: rises {share:.2f} of standing")
+    if share < WADE_MIN_RISE_SHARE:
+        problems.append(f"body in the water: rises {share:.2f} of standing")
+    legs = set(WADE_LEG_RAMPS[asset])
+    if not any(ag.ramp_of(index) in legs for index in wade.pixels.values()):
+        problems.append("no legs above the water")
     return problems
 
 
