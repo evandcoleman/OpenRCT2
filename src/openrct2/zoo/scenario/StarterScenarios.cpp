@@ -81,8 +81,9 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kKangaroo = "zoo.animal.red_kangaroo";
         constexpr std::string_view kLion = "zoo.animal.lion";
         constexpr std::string_view kElephant = "zoo.animal.elephant";
+        constexpr std::string_view kWhiteRhino = "zoo.animal.white_rhino";
         // M23a (D-3315, D-3319): the species that give encounters, and the scenery group their hatch is researched with.
-        constexpr std::array kEncounterSpecies{ kZebra, kFlamingo, kCapybara, kTortoise, kLemur, kGiraffe };
+        constexpr std::array kEncounterSpecies{ kZebra, kFlamingo, kCapybara, kTortoise, kLemur, kGiraffe, kWhiteRhino };
         constexpr std::string_view kGlassWallObject = "zoo.wall.glass";
         constexpr std::string_view kNetWallObject = "zoo.wall.net";
         constexpr std::string_view kNetDoorObject = "zoo.wall.net_door";
