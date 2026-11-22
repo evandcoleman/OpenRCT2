@@ -20,7 +20,14 @@ namespace OpenRCT2::Zoo
     {
         const auto& left = a.compatibilityGroups;
         const auto& right = b.compatibilityGroups;
-        if (left.empty() || right.empty())
+        // A species with no groups mixes with anyone, unless one of the two is exclusive (D-3622): then the pair needs a
+        // group in common, or to be the same kind, which an exclusive species is always at ease with.
+        if (a.exclusive || b.exclusive)
+        {
+            if (a == b)
+                return true;
+        }
+        else if (left.empty() || right.empty())
             return true;
         // Both lists are sorted and unique (AnimalObject's loader).
         std::vector<std::string> shared;

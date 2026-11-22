@@ -82,6 +82,9 @@ namespace OpenRCT2::Zoo
         bool wades{};                  // D-3590: stands in shallow flooded tiles with its ordinary frames (the flamingo)
         uint8_t barrierStrength{ kMinBarrierStrength }; // weakest wall that holds it (1-3)
         std::vector<std::string> compatibilityGroups;   // sorted, unique; empty = mixes with anyone
+        // D-3622: shares an enclosure only with its own species, and with a species that lists one of its groups.
+        // Without it, a species with no groups mixes with anyone; with it, an empty list does not. The lion and the kangaroo.
+        bool exclusive{};
         // M21 (D-3104): the exhibit kinds it lives in (`exhibitKinds`; sorted, unique, never empty; a pen by default),
         // what a water exhibit must offer it, the share of tiles that must be shade (percent), and how many of its own
         // kind make a group (0 = no group need).

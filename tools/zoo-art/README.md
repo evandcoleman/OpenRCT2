@@ -157,6 +157,7 @@ capybara too.
 | `habitat.waterDepth` | 0 = a trough is enough, 1 = needs a flooded tile |
 | `habitat.barrierStrength` | 0-3 minimum barrier strength the species is held by |
 | `habitat.compatibilityGroups` | tags; the engine decides which groups may share an enclosure |
+| `habitat.exclusive` | bool, default false: shares only with its own species and with species that list one of its groups. Without it a species with no groups mixes with anyone (D-3622) |
 | wall `properties.barrierStrength` | strength a wall provides: wood fence 1, gate 1, steel fence 3 |
 
 Space per animal (tiles) and enrichment count already exist as the top-level `spacePerAnimal` and `enrichmentWanted`

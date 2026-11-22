@@ -288,6 +288,16 @@ TEST(ZooHabitatNeeds, SpeciesCardListsTheTargetsAndNoVerdicts)
     EXPECT_TRUE(Find(rows, HabitatNeed::penMates).has_value());
 }
 
+// D-3622: an exclusive species with no groups does not mix with anyone, so its card must not say it does.
+TEST(ZooHabitatNeeds, AnExclusiveSpeciesWithNoGroupsDoesNotMixWithAnyone)
+{
+    HabitatPreferences prefs = Grassland(40);
+    prefs.compatibilityGroups = {};
+    EXPECT_TRUE(Find(DescribeSpeciesTargets(prefs, kSelf, {}, {}), HabitatNeed::penMates)->anyone);
+    prefs.exclusive = true;
+    EXPECT_FALSE(Find(DescribeSpeciesTargets(prefs, kSelf, {}, {}), HabitatNeed::penMates)->anyone);
+}
+
 // The window's data, from a real pen.
 class ZooEnclosureNeeds : public ZooAnimalFixture
 {

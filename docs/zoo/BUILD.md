@@ -611,6 +611,24 @@ done
 (zsh does not split the command substitution: use `${=args}`.) The stills are gitignored.
 
 
+### Animal sort capture (D-3623)
+
+The sort box of an animal is tested headless (`ZooAnimalPaint.*`, `test/tests/zoo/ZooAnimalPaintTests.cpp`). The capture needs
+RCT2 data (`game_path`, see "Running with RCT2 data") and shows the zebra and the flamingo in a steel pen, at the corner nearest
+the viewer (a guest just outside the fence in front) and the corner farthest from it (the fence behind, and a guest behind that,
+on land one step higher in the `-bank` parks), at all four rotations. Run it before and after a paint change and compare:
+
+```sh
+export SCRATCH=...   # a scratch dir; its user/config.ini needs game_path set
+ZOO_SORT_CAPTURE="$SCRATCH/cap" ZOO_USER_DATA_PATH="$SCRATCH/user" build/OpenRCT2Tests --gtest_filter='*WritesTheSortCapture'
+for j in "$SCRATCH"/cap/sort-*.json; do for v in front back; do   # unset ZOO_NO_RCT2 and ZOO_G1_OPEN_PATH
+  build/openrct2-cli screenshot "${j%.json}.park" "${j%.json}-$v.png" $(python3 -I -c "import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$j" $v)
+done; done
+magick compare -metric AE before.png after.png null:    # 0 = no pixel moved
+```
+
+(zsh does not split the command substitution: use `${=args}`.) The stills are gitignored.
+
 ### The build window's tabs on any park: the newride tour (D-3573)
 
 `ZOO_UI_SHOWCASE_TOUR=newride` loads any park, logs for every loaded ride object whether it is invented, its tab and whether the
