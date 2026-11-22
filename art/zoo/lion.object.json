@@ -9,14 +9,14 @@
   ],
   "objectType": "animal",
   "properties": {
-    "appeal": 70,
-    "price": 8000,
+    "appeal": 78,
+    "price": 18000,
     "gaits": {
       "amble": 0.21,
       "walk": 0.42,
       "run": 0.7
     },
-    "walkStride": 4.47,
+    "walkStride": 4.53,
     "standingHeight": 12,
     "foodDecayPer128Ticks": 2,
     "mealSize": 64,
@@ -24,9 +24,9 @@
     "thirstDecayPer128Ticks": 2,
     "drinkSize": 192,
     "thirstyThreshold": 128,
-    "spacePerAnimal": 8,
+    "spacePerAnimal": 10,
     "enrichmentWanted": 1,
-    "feedCostPerRation": 28,
+    "feedCostPerRation": 40,
     "footprint": [
       1,
       1
@@ -38,19 +38,23 @@
       "waterDepth": 0,
       "barrierStrength": 3,
       "compatibilityGroups": [],
-      "exclusive": true
+      "exclusive": true,
+      "groupSize": {
+        "min": 2,
+        "max": 5
+      }
     },
     "lifecycle": {
-      "maturityDays": 180,
-      "lifespanDays": 1000,
+      "maturityDays": 90,
+      "lifespanDays": 700,
       "elderShare": 0.2,
-      "gestationDays": 90,
+      "gestationDays": 30,
       "litter": [
         1,
-        1
+        3
       ],
-      "breedingIntervalDays": 150,
-      "conceptionChance": 16,
+      "breedingIntervalDays": 60,
+      "conceptionChance": 32,
       "minBreedingWelfare": 160
     },
     "care": {

@@ -9,24 +9,24 @@
   ],
   "objectType": "animal",
   "properties": {
-    "appeal": 70,
-    "price": 8000,
+    "appeal": 82,
+    "price": 32000,
     "gaits": {
       "amble": 0.21,
       "walk": 0.42,
       "run": 0.7
     },
-    "walkStride": 4.47,
-    "standingHeight": 24,
+    "walkStride": 5.03,
+    "standingHeight": 25,
     "foodDecayPer128Ticks": 2,
     "mealSize": 64,
     "hungryThreshold": 96,
     "thirstDecayPer128Ticks": 2,
     "drinkSize": 192,
     "thirstyThreshold": 128,
-    "spacePerAnimal": 8,
+    "spacePerAnimal": 16,
     "enrichmentWanted": 1,
-    "feedCostPerRation": 28,
+    "feedCostPerRation": 50,
     "footprint": [
       1,
       1
@@ -38,21 +38,24 @@
       "waterDepth": 0,
       "barrierStrength": 3,
       "compatibilityGroups": [
-        "african_savanna",
-        "herbivore"
-      ]
+        "asian_forest"
+      ],
+      "groupSize": {
+        "min": 2,
+        "max": 5
+      }
     },
     "lifecycle": {
-      "maturityDays": 180,
-      "lifespanDays": 1000,
+      "maturityDays": 300,
+      "lifespanDays": 2000,
       "elderShare": 0.2,
-      "gestationDays": 90,
+      "gestationDays": 100,
       "litter": [
         1,
         1
       ],
-      "breedingIntervalDays": 150,
-      "conceptionChance": 16,
+      "breedingIntervalDays": 250,
+      "conceptionChance": 12,
       "minBreedingWelfare": 160
     },
     "care": {
@@ -60,11 +63,6 @@
       "injuryChance": 64,
       "illnessHealthLoss": 3,
       "injuryHealthCap": 128
-    },
-    "encounter": {
-      "kind": "feed",
-      "price": 30,
-      "dailyPerAnimal": 6
     },
     "animations": {}
   },
