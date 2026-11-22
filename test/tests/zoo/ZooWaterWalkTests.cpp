@@ -619,18 +619,36 @@ TEST_F(ZooAnimalWater, AWalkerStrandedInAPondWadesOutAndStaysOut)
     EXPECT_EQ(FirstOf(MotionViolations(motion, { fastestStep(), 2 * kMaxZStepPerTick })), "");
 }
 
-// The flamingo wades (D-3590): it may stand in the shallows with its ordinary frames, and keeps out of the deep end.
-TEST_F(ZooAnimalWater, AFlamingoWadesInTheShallowsWithItsWalkFrames)
+// The flamingo wades (D-3590) and keeps out of the deep end. In the shallows it shows its wade pose (D-3652), drawn in its
+// swim slot: legs cut at the shins, a ripple round them. With its walk frames it stood on top of the water. It walks there
+// at its ordinary gait: a wader has no swim gait.
+TEST_F(ZooAnimalWater, AFlamingoInShallowsShowsItsWadePose)
 {
     housed("zoo.animal.flamingo", { 4, 6 }, 1);
     EXPECT_TRUE(species().habitat.wades) << "the flamingo's object says it wades";
+    ASSERT_FALSE(species().canSwim()) << "a wader, not a swimmer";
     AnimalMotionTrace motion;
     WaterTrace water;
     leg({ 8, 6 }, motion, water);
-    EXPECT_GT(std::count_if(water.begin(), water.end(), [](const auto& s) { return s.depth > 0; }), 0)
+    leg({ 4, 6 }, motion, water);
+    EXPECT_GT(std::count_if(water.begin(), water.end(), [](const auto& s) { return s.visible && s.depth > 0; }), 60)
         << "it waded into the pond";
-    EXPECT_EQ(std::count_if(motion.begin(), motion.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 0);
+    EXPECT_GT(
+        std::count_if(motion.begin(), motion.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 60)
+        << "with its wade pose";
+    EXPECT_FALSE(Flooded(motion.back())) << "and waded out again";
+    EXPECT_EQ(FirstOf(MediumViolations(motion, Flooded)), "") << "the wade pose exactly where the tile is flooded";
     EXPECT_EQ(FirstOf(WaterViolations(water, Footing::shallow)), "");
+    EXPECT_EQ(FirstOf(FlickerViolations(water)), "") << "no visible-hidden-visible at the water's edge";
+    EXPECT_EQ(FirstOf(MotionViolations(motion, { fastestStep() })), "") << "no teleports at the water's edge";
+    const auto& object = *context->GetObjectManager().GetLoadedObject<AnimalObject>(speciesIndex);
+    for (const auto stage : { LifeStage::adult, LifeStage::juvenile })
+    {
+        EXPECT_NE(
+            object.getRelativeImage(AnimalAnimation::swim, 0, 0, stage),
+            object.getRelativeImage(AnimalAnimation::walk, 0, 0, stage))
+            << "its own wade frames are drawn, not the walk fallback";
+    }
 }
 
 TEST_F(ZooAnimalWater, AFlamingoSentIntoADeepPoolStopsAtItsEdge)

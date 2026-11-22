@@ -286,12 +286,13 @@ class ZooSwimSprite
 
 // D-3653: a swimmer whose swim slot silently holds its walk frames (D-3104) swims on walk art drawn on top of the water.
 // Every swimmer in the object data, not only the ones a list remembers: eight swim frames per age, none of them a walk image.
+// D-3652: a wader's swim slot holds its wade pose, shown in shallows, so the same holds for every wader.
 TEST_P(ZooSwimSprite, SwimFramesAreNotTheWalkFallback)
 {
     auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), false);
     ASSERT_NE(object, nullptr);
     const auto& animal = static_cast<const AnimalObject&>(*object);
-    ASSERT_TRUE(animal.getSpecies().canSwim());
+    ASSERT_NE(animal.getSpecies().waterAccess(), WaterAccess::dry) << "a swimmer or a wader";
     const auto problems = SwimFallbackProblems(animal);
     EXPECT_TRUE(problems.empty()) << problems.front();
 }
@@ -346,6 +347,13 @@ TEST_P(ZooSwimSprite, SwimFramesAreCutAtTheWaterSurface)
 
 INSTANTIATE_TEST_SUITE_P(
     Swimmers, ZooSwimSprite, testing::ValuesIn(SwimmerIdsFromData()),
+    [](const testing::TestParamInfo<std::string>& info) {
+        return std::string(info.param.substr(info.param.rfind('.') + 1));
+    });
+
+// D-3652: a wader in shallows is drawn at the water surface too, with its wade pose: the same checks.
+INSTANTIATE_TEST_SUITE_P(
+    Waders, ZooSwimSprite, testing::ValuesIn(WaderIdsFromData()),
     [](const testing::TestParamInfo<std::string>& info) {
         return std::string(info.param.substr(info.param.rfind('.') + 1));
     });

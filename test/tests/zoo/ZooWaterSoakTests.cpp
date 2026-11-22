@@ -12,8 +12,8 @@
 // dry north row, a crossing straight through the pond, a forced drink, then free wandering. Every tick, from the map
 // under the animal, never from the animal's own idea of where it is:
 //   - it never stands where its water access refuses (WaterRefuses on the depth under it),
-//   - it shows the swim animation exactly when it is a swimmer on a flooded tile (a wader or a dry walker never does;
-//     A3 widens this to the wade pose),
+//   - it shows the in-water animation (the swim slot) exactly when it is on a flooded tile it may enter: a swimmer swims,
+//     a wader shows its wade pose (D-3652), a dry walker never does,
 //   - no teleports (AnimalMotionInvariants.h) and no flicker at the water's edge.
 
 #include "AnimalMotionInvariants.h"
@@ -199,12 +199,13 @@ protected:
         const auto footing = access == WaterAccess::swim ? Footing::any
             : access == WaterAccess::wade                ? Footing::shallow
                                                          : Footing::dry;
-        const bool swims = access == WaterAccess::swim;
+        const bool entersWater = access != WaterAccess::dry;
         const auto flooded = [](const AnimalMotionSample& s) {
             return WaterDepthAt(CoordsXY{ s.position.x, s.position.y }) > 0;
         };
-        // The in-water pose is the swim animation, for a swimmer only: "deep" here means "where the pose belongs".
-        const auto poseBelongs = [&](const AnimalMotionSample& s) { return swims && flooded(s); };
+        // The in-water pose is the swim slot, a swimmer's swim and a wader's wade (D-3652): "deep" here means "where the
+        // pose belongs".
+        const auto poseBelongs = [&](const AnimalMotionSample& s) { return entersWater && flooded(s); };
 
         EXPECT_EQ(FirstOf(WaterViolations(water, footing)), "") << "stood in water its access refuses";
         // The same rule through the game's own predicate, so a divergence between it and the test's footing shows too.
@@ -213,7 +214,7 @@ protected:
         });
         EXPECT_EQ(refused, water.end()) << "WaterRefuses says it stood on water " << refused->depth << " deep at tick "
                                         << refused->tick;
-        EXPECT_EQ(FirstOf(MediumViolations(motion, poseBelongs)), "") << "swim frames exactly where it swims";
+        EXPECT_EQ(FirstOf(MediumViolations(motion, poseBelongs)), "") << "in-water frames exactly where it is in the water";
         EXPECT_EQ(FirstOf(MotionViolations(motion, { 2 * species().gaits.maxStepPerTick() })), "") << "no teleports";
         EXPECT_EQ(FirstOf(FlickerViolations(water)), "") << "hidden for up to a second and back";
 

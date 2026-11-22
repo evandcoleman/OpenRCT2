@@ -48,6 +48,12 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.elephant",
     });
 
+    // D-3652: the species that wade (`habitat.wades`, no swim gait): in shallows they show the wade pose drawn in their
+    // swim slot. The C++ twin of tools/zoo-art/water_guards.WADERS; ZooSwimRoster.WaderListMatchesObjectData.
+    constexpr auto kWaderObjectIds = std::to_array<std::string_view>({
+        "zoo.animal.flamingo",
+    });
+
     // D-3650: the water role every walker is pinned to. It must equal what the object data declares (AnimalSpecies::
     // waterAccess: swim gait, else habitat.wades, else dry); a species changes role only by changing here and in its data,
     // so the role is a decision and never an accident of a field. ZooSwimRoster.EverySpeciesHasAPinnedWaterRole.
