@@ -701,6 +701,12 @@ TEST_F(ZooSwimmerInAPondPen, AnElephantInAPondPenEntersTheWaterAndSwims)
     expectEntersTheWaterAndSwims("zoo.animal.elephant");
 }
 
+// D-3654: the tiger swims, a pond-pen swimmer with swim 0.6.
+TEST_F(ZooSwimmerInAPondPen, ATigerInAPondPenEntersTheWaterAndSwims)
+{
+    expectEntersTheWaterAndSwims("zoo.animal.tiger");
+}
+
 TEST_F(ZooAnimalWater, APenguinInAShallowPondSwims)
 {
     housed(kPenguinId, { 4, 6 }, 1);

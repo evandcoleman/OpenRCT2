@@ -366,6 +366,19 @@ TEST_F(ZooSpeciesSharing, LionSharesWithLionsOnly)
     EXPECT_EQ(placementWarning(kLion, "zoo.animal.red_kangaroo"), STR_ZOO_INCOMPATIBLE_SPECIES);
 }
 
+// D-3656 (revised): the tiger carries a tag of its own. Sharing the lion's `big_cat` would have let the two mix, because an
+// exclusive species still shares with any species that lists its tag (D-3641). Neither goes in the other's pen.
+TEST_F(ZooSpeciesSharing, TigerAndLionNeverShareAPenEitherWayRound)
+{
+    constexpr std::string_view kTiger = "zoo.animal.tiger";
+    constexpr std::string_view kLion = "zoo.animal.lion";
+    EXPECT_EQ(placementWarning(kTiger, kLion), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning(kLion, kTiger), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning(kTiger, kTiger), kStringIdNone) << "but tigers share with tigers";
+    EXPECT_EQ(placementWarning(kTiger, "zoo.animal.zebra"), STR_ZOO_INCOMPATIBLE_SPECIES);
+    EXPECT_EQ(placementWarning("zoo.animal.zebra", kTiger), STR_ZOO_INCOMPATIBLE_SPECIES);
+}
+
 TEST_F(ZooSpeciesSharing, LionRefusesAnUngroupedSpecies)
 {
     buildPen();
