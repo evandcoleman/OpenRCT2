@@ -373,7 +373,7 @@ TEST_F(ZooSpeciesSharing, LionRefusesAnUngroupedSpecies)
     ASSERT_NE(lion, kObjectEntryIndexNull);
     const HabitatPreferences ungrouped{};
     const auto& habitat = context->GetObjectManager().GetLoadedObject<AnimalObject>(lion)->getSpecies().habitat;
-    EXPECT_TRUE(habitat.compatibilityGroups.empty()) << "the lion lists no groups, so only `exclusive` keeps it apart";
+    EXPECT_TRUE(habitat.exclusive) << "its own tag does not stop a species with no groups, only `exclusive` does";
     EXPECT_FALSE(AreCompatible(habitat, ungrouped));
     EXPECT_FALSE(AreCompatible(ungrouped, habitat));
 }

@@ -37,7 +37,9 @@
       "needsWater": true,
       "waterDepth": 0,
       "barrierStrength": 3,
-      "compatibilityGroups": [],
+      "compatibilityGroups": [
+        "big_cat"
+      ],
       "exclusive": true,
       "groupSize": {
         "min": 2,
