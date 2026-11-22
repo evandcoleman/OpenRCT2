@@ -37,6 +37,8 @@ namespace
     constexpr SpeciesExhibit kExhibitSpecies[] = {
         { kOtterId, true, STR_ZOO_NEEDS_WATER_EXHIBIT },
         { kPenguinId, true, STR_ZOO_NEEDS_WATER_EXHIBIT },
+        { "zoo.animal.hippo", true, STR_ZOO_NEEDS_WATER_EXHIBIT },          // round 2 pair 3 (D-3654)
+        { "zoo.animal.nile_crocodile", true, STR_ZOO_NEEDS_WATER_EXHIBIT }, // round 2 pair 3 (D-3654)
         { kMacawId, false, STR_ZOO_NEEDS_AVIARY },
         { kKookaburraId, false, STR_ZOO_NEEDS_AVIARY },
     };

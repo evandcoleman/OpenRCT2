@@ -39,6 +39,7 @@
 #include <openrct2/zoo/enclosure/BarrierSecurity.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
+#include <openrct2/zoo/enclosure/ExhibitKind.h>
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
@@ -567,3 +568,173 @@ TEST_F(ZooMixedBarrier, ARhinoNeedsTheSteelThatAZebraDoesNot)
     EXPECT_EQ(housed[1], assignment[1]);
     EXPECT_EQ(housed[2], assignment[2]);
 }
+
+// Round 2 pair 3 (D-3654..D-3658): the hippopotamus and the Nile crocodile, the pool species that live in a water exhibit
+// (placement and refusal are ZooExhibitPlacement, the pens ZooSpeciesScenario, the pool swim ZooPoolSwimmer).
+namespace
+{
+    struct PoolSpecies
+    {
+        std::string_view name; // the gtest case name
+        std::string_view id;
+        std::string_view tag; // the one compatibility group it carries
+        // D-3655, in raw money64 (a tenth of a pound).
+        money64 price;
+        uint8_t appeal;
+        money64 feedCost;
+        uint8_t space;
+        uint8_t groupMin;
+        uint8_t groupMax;
+        uint8_t minDeepTiles;
+        uint8_t landShareMin;
+        uint8_t landShareMax;
+        std::string_view preferredSurface;
+    };
+
+    constexpr PoolSpecies kPoolSpecies[] = {
+        { "Hippo", "zoo.animal.hippo", "african_river", 24000, 78, 48, 12, 2, 6, 4, 25, 50, "rct2.terrain_surface.grass" },
+        { "NileCrocodile", "zoo.animal.nile_crocodile", "crocodilian", 16000, 72, 30, 6, 1, 4, 3, 30, 60,
+          "rct2.terrain_surface.sand" },
+    };
+
+    std::string PoolCaseName(const testing::TestParamInfo<PoolSpecies>& info)
+    {
+        return std::string(info.param.name);
+    }
+} // namespace
+
+class ZooPoolSpecies : public ZooExhibitFixture, public testing::WithParamInterface<PoolSpecies>
+{
+protected:
+    ObjectEntryIndex species = kObjectEntryIndexNull;
+
+    void load()
+    {
+        species = loadSpeciesObject(GetParam().id);
+        ASSERT_NE(species, kObjectEntryIndexNull);
+    }
+
+    const AnimalSpecies& data()
+    {
+        return context->GetObjectManager().GetLoadedObject<AnimalObject>(species)->getSpecies();
+    }
+
+    Animal* place(const TileCoordsXY& tile, AnimalSex sex)
+    {
+        gInUpdateCode = true;
+        const AnimalPlaceAction action(tile.toCoordsXY(), species, static_cast<uint8_t>(sex));
+        const auto result = GameActions::Execute(&action, gameState());
+        gInUpdateCode = false;
+        EXPECT_EQ(result.error, GameActions::Status::ok);
+        if (result.error != GameActions::Status::ok)
+            return nullptr;
+        return gameState().entities.getEntity<Animal>(result.getData<AnimalPlaceActionResult>().animalId);
+    }
+
+    // The placement warning for `newcomer` in the water exhibit holding one `resident`.
+    StringId warningFor(std::string_view newcomer, std::string_view resident)
+    {
+        buildWaterExhibit();
+        const auto residentIndex = loadSpeciesObject(resident);
+        const auto newcomerIndex = loadSpeciesObject(newcomer);
+        EXPECT_NE(residentIndex, kObjectEntryIndexNull);
+        EXPECT_NE(newcomerIndex, kObjectEntryIndexNull);
+        const auto pen = encloseAround({ 4, 4 });
+        EXPECT_FALSE(pen.IsNull());
+        EXPECT_NE(spawnAnimal({ 4, 4 }, pen, residentIndex), nullptr);
+        tick(1);
+        const SpeciesLookup lookup = [this](ObjectEntryIndex index) {
+            return context->GetObjectManager().GetLoadedObject<AnimalObject>(index);
+        };
+        const auto residents = SpeciesPlacementAt(GetZooState(gameState()), { 4, 4 }, newcomerIndex, lookup);
+        EXPECT_EQ(residents.residents.size(), 1u);
+        return CheckAnimalPlacement(EnclosureMapView{}, { 4, 4 }, {}, residents).warning;
+    }
+};
+
+TEST_P(ZooPoolSpecies, CarriesTheRealValues)
+{
+    load();
+    const auto& s = data();
+    EXPECT_EQ(s.price, GetParam().price);
+    EXPECT_EQ(s.appeal, GetParam().appeal);
+    EXPECT_EQ(s.feedCostPerRation, GetParam().feedCost);
+    EXPECT_EQ(s.spacePerAnimal, GetParam().space);
+    EXPECT_EQ(s.habitat.barrierStrength, 3) << "steel, the strongest";
+    EXPECT_EQ(s.habitat.groupMin, GetParam().groupMin);
+    EXPECT_EQ(s.habitat.groupMax, GetParam().groupMax);
+    EXPECT_TRUE(s.habitat.exclusive);
+    EXPECT_EQ(s.habitat.preferredSurface, GetParam().preferredSurface);
+    EXPECT_EQ(s.habitat.compatibilityGroups, std::vector<std::string>{ std::string(GetParam().tag) });
+    EXPECT_EQ(s.habitat.exhibitKinds, std::vector<ExhibitKind>{ ExhibitKind::water });
+    ASSERT_TRUE(s.habitat.water.has_value());
+    EXPECT_EQ(s.habitat.water->minDeepTiles, GetParam().minDeepTiles);
+    EXPECT_EQ(s.habitat.water->landShareMin, GetParam().landShareMin);
+    EXPECT_EQ(s.habitat.water->landShareMax, GetParam().landShareMax);
+    EXPECT_EQ(s.waterAccess(), WaterAccess::swim);
+}
+
+// Both are exclusive: each shares with its own kind only. Neither carries the other's tag, and neither shares with a
+// species that lists no group (the empty-groups wildcard an exclusive species refuses).
+TEST_P(ZooPoolSpecies, SharesAnExhibitWithItsOwnKindAndNothingElse)
+{
+    const auto id = GetParam().id;
+    EXPECT_EQ(warningFor(id, id), kStringIdNone);
+    for (const auto other : { "zoo.animal.hippo", "zoo.animal.nile_crocodile", "zoo.animal.polar_bear", "zoo.animal.otter",
+                              "zoo.animal.humboldt_penguin", "zoo.animal.capybara", "zoo.animal.giant_tortoise",
+                              "zoo.animal.elephant" })
+    {
+        if (other == id)
+            continue;
+        EXPECT_EQ(warningFor(id, other), STR_ZOO_INCOMPATIBLE_SPECIES) << id << " in " << other << "'s exhibit";
+        EXPECT_EQ(warningFor(other, id), STR_ZOO_INCOMPATIBLE_SPECIES) << other << " in " << id << "'s exhibit";
+    }
+}
+
+// A pair breeds in a pool exhibit and the young are born where the mother stands: on the bank or in the water, inside
+// the exhibit either way. The exhibit holds a pair and the crocodile's least litter (6 tiles each, the 30-tile exhibit).
+TEST_P(ZooPoolSpecies, ABreedingPairProducesABirthInTheWaterExhibit)
+{
+    buildWaterExhibit();
+    load();
+    ASSERT_NE(place({ 4, 4 }, AnimalSex::male), nullptr);
+    auto* mother = place({ 9, 8 }, AnimalSex::female);
+    ASSERT_NE(mother, nullptr);
+    const auto& life = *data().lifecycle;
+    mother->litter = life.litterMin;
+    mother->pregnancyDays = static_cast<uint16_t>(life.gestationDays - 1);
+    const auto motherId = mother->id;
+    const auto pen = encloseAround({ 4, 4 });
+    ASSERT_FALSE(pen.IsNull());
+
+    std::vector<EntityId> young;
+    for (uint32_t t = 0; t < kMaxTicksToBirth && young.empty(); t++)
+    {
+        for (auto* animal : EntityList<Animal>())
+        {
+            animal->fullness = animal->thirst = animal->space = animal->enrichment = Animal::kMaxNeed;
+            animal->health = animal->habitat = animal->social = animal->welfare = Animal::kMaxNeed;
+        }
+        gameStateUpdateLogic();
+        clearDung();
+        for (auto* animal : EntityList<Animal>())
+            if (animal->ageDays == 0 && animal->lifespanDays > 0)
+                young.push_back(animal->id);
+    }
+    ASSERT_EQ(young.size(), life.litterMin) << "no birth in the exhibit";
+    EXPECT_EQ(GetZooState(gameState()).lifecycleTotals.births, life.litterMin);
+    mother = gameState().entities.getEntity<Animal>(motherId);
+    ASSERT_NE(mother, nullptr);
+    EXPECT_FALSE(mother->isPregnant());
+    const auto* object = context->GetObjectManager().GetLoadedObject<AnimalObject>(species);
+    for (const auto id : young)
+    {
+        const auto* baby = gameState().entities.getEntity<Animal>(id);
+        ASSERT_NE(baby, nullptr);
+        EXPECT_EQ(baby->getLocation(), mother->getLocation()) << "born where its mother stands";
+        EXPECT_EQ(baby->enclosure, pen);
+        EXPECT_EQ(baby->lifeStage(object), LifeStage::juvenile);
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(Round2Pair3, ZooPoolSpecies, testing::ValuesIn(kPoolSpecies), PoolCaseName);

@@ -58,6 +58,7 @@ namespace OpenRCT2::ZooTest
     constexpr std::string_view kEncounterHatchId = "zoo.wall.encounter_kiosk";
     constexpr std::string_view kEncounterSteelId = "zoo.wall.fence_steel";
     constexpr std::string_view kEncounterZebraId = "zoo.animal.zebra";
+    constexpr std::string_view kEncounterGlassId = "zoo.wall.glass";
 
     constexpr int32_t kPenWest = 4;    // the first pen's west column; pens sit 8 tiles apart
     constexpr int32_t kPenTop = 4;     // the pen row against the path
@@ -76,10 +77,15 @@ namespace OpenRCT2::ZooTest
     constexpr int32_t kMaxAnimalStepPerTick = Zoo::kEncounterMaxAnimalStep;
     constexpr int32_t kMaxKeeperStepPerTick = Zoo::kEncounterMaxKeeperStep;
 
+    // A pool pen (poolSteps > 0) is a water exhibit holding `species`: a glass pane on the path side, a 3x3 pool of
+    // `poolSteps` land steps on columns west + 1..west + 3 and rows kPenTop + 1..kPenTop + 3, and its animals on the dry
+    // east column (west + 4), clear of the hatch's tile and the gate's.
     struct PenSpec
     {
         int32_t west{ kPenWest };
         bool hasHatch{ true };
+        std::string_view species{ kEncounterZebraId };
+        uint8_t poolSteps{ 0 };
     };
 
     struct KioskPen
@@ -157,6 +163,8 @@ namespace OpenRCT2::ZooTest
             builder.map(32, 16).flatLand(14).ownAll().pathLine({ 3, 3 }, { 28, 3 });
             for (const auto& spec : specs)
             {
+                for (int32_t i = 0; spec.poolSteps > 0 && i < 9; i++)
+                    builder.pool({ spec.west + 1 + i % 3, kPenTop + 1 + i / 3 }, spec.poolSteps);
                 KioskPen pen;
                 pen.spec = spec;
                 pen.hatchTile = { spec.west + 2, kPenTop };
@@ -166,6 +174,11 @@ namespace OpenRCT2::ZooTest
                 if (spec.hasHatch)
                     builder.removeFence(pen.hatchTile, kEncounterTowardPath).fence(pen.hatchTile, kEncounterTowardPath, kEncounterHatchId);
                 builder.fence(pen.gateTile, kEncounterTowardPath, Zoo::kGateObject);
+                if (spec.poolSteps > 0)
+                {
+                    const TileCoordsXY glassTile{ spec.west + 3, kPenTop };
+                    builder.removeFence(glassTile, kEncounterTowardPath).fence(glassTile, kEncounterTowardPath, kEncounterGlassId);
+                }
                 pens.push_back(pen);
             }
             const auto result = builder.finish();
@@ -177,8 +190,16 @@ namespace OpenRCT2::ZooTest
             {
                 pen.id = encloseAround({ pen.spec.west + 1, kPenTop + 1 });
                 ASSERT_FALSE(pen.id.IsNull());
-                spawnAnimal({ pen.spec.west + 2, kPenTop + 2 }, pen.id, zebra);
-                spawnAnimal({ pen.spec.west + 3, kPenTop + 2 }, pen.id, zebra);
+                if (pen.spec.poolSteps == 0)
+                {
+                    spawnAnimal({ pen.spec.west + 2, kPenTop + 2 }, pen.id, zebra);
+                    spawnAnimal({ pen.spec.west + 3, kPenTop + 2 }, pen.id, zebra);
+                    continue;
+                }
+                const auto occupant = loadSpeciesObject(pen.spec.species);
+                ASSERT_NE(occupant, kObjectEntryIndexNull);
+                spawnAnimal({ pen.spec.west + 4, kPenTop + 2 }, pen.id, occupant);
+                spawnAnimal({ pen.spec.west + 4, kPenTop + 3 }, pen.id, occupant);
             }
             if (noMoney)
                 gameState().park.flags.set(ParkFlag::noMoney);
