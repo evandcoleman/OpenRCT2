@@ -49,6 +49,57 @@ PANE_MIN_COVER = 0.85
 PANE_SPILL_MAX_PX = 4
 
 
+def art_object_properties() -> dict:
+    """asset -> `properties` of art/zoo/<asset>.object.json, for every asset that has one with gaits (the animals)."""
+    found = {}
+    for asset in sorted(ag.zc.ASSET_IDS):
+        path = os.path.join(ag.ART, f"{asset}.object.json")
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as handle:
+            properties = json.load(handle).get("properties", {})
+        if "gaits" in properties:
+            found[asset] = properties
+    return found
+
+
+def swimmers_from_data(art: dict = None) -> tuple:
+    """D-3653: the assets whose object data gives them a swim gait. SWIMMERS must equal this."""
+    art = art_object_properties() if art is None else art
+    return tuple(asset for asset, properties in art.items() if properties["gaits"].get("swim", 0) > 0)
+
+
+def roster_problems(listed: tuple, art: dict) -> list:
+    """Differences between a hand-kept swimmer list and what the object data says."""
+    from_data = set(swimmers_from_data(art))
+    return [f"{a} swims in its object data but is not in SWIMMERS" for a in sorted(from_data - set(listed))] + [
+        f"{a} is in SWIMMERS but its object data has no swim gait" for a in sorted(set(listed) - from_data)
+    ]
+
+
+def committed_juvenile_animations(asset: str):
+    """The packaged object's `juvenileAnimations`, or None when it has none."""
+    return ag.object_json(ag.zc.ASSET_IDS[asset])["properties"].get("juvenileAnimations")
+
+
+def swim_spec_problems(asset: str, spec: dict, juvenile) -> list:
+    """A swimmer's sprite spec and packaged juvenile set: swim at SWIM_FRAMES frames, cut at the waterline (adult), and a
+    juvenile swim of the same length."""
+    problems = []
+    swim = spec.get("animations", {}).get("swim")
+    if swim is None:
+        problems.append(f"{asset}: the sprite spec has no swim animation")
+    else:
+        if swim.get("frames") != SWIM_FRAMES:
+            problems.append(f"{asset}: swim has {swim.get('frames')} frames, wants {SWIM_FRAMES} frames")
+        if not swim.get("waterline"):
+            problems.append(f"{asset}: swim has no waterline")
+    juvenile_swim = (juvenile or {}).get("swim")
+    if juvenile_swim is None or len(juvenile_swim.get("frameOffsets", [])) != SWIM_FRAMES:
+        problems.append(f"{asset}: no juvenile swim of {SWIM_FRAMES} frames")
+    return problems
+
+
 def swim_sprite(asset: str, frame: int, direction: int, age: str = "adult") -> ag.Sprite:
     return ag.load_sprite(ag.zc.ASSET_IDS[asset], ag.image_path(asset, "swim", frame, direction, age))
 
