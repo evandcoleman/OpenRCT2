@@ -75,9 +75,16 @@ class GuardsCatchBadArt(unittest.TestCase):
         sunk = standing._replace(pixels={(x, y + depth): i for (x, y), i in standing.pixels.items() if y + depth < 0})
         self.assertLess(min(y for _, y in sunk.pixels), 0)
         self.assertGreater(min(y for _, y in sunk.pixels), top)
-        problems = " ".join(wg.wade_problems("flamingo", sunk, standing))
-        self.assertIn("body in the water", problems)
-        legless = sunk._replace(pixels={p: i for p, i in sunk.pixels.items() if ag.ramp_of(i) not in wg.WADE_LEG_RAMPS["flamingo"]})
+        self.assertIn("body in the water", " ".join(wg.wade_problems("flamingo", sunk, standing)))
+
+    def test_a_flamingo_without_shins_above_the_water_is_not_wading(self):
+        standing = ag.load_sprite(ag.zc.ASSET_IDS["flamingo"], ag.image_path("flamingo", "idle", 0, 1))
+        self.assertTrue(wg.legs_above_water("flamingo", standing))
+        rows = {}
+        for (_, y) in standing.pixels:
+            rows[y] = rows.get(y, 0) + 1
+        belly = max(y for y, width in rows.items() if width > wg.WADE_SHIN_MAX_PX)  # the body's lowest row
+        legless = standing._replace(pixels={p: i for p, i in standing.pixels.items() if p[1] <= belly})
         self.assertIn("no legs", " ".join(wg.wade_problems("flamingo", legless, standing)))
 
     def test_a_missing_or_spilling_pane_fails(self):

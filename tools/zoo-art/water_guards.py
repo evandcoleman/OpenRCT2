@@ -14,11 +14,12 @@ the engine draws and need no Blender:
   wading             a wader (the flamingo, D-3652) has no swim gait: its swim slot holds a wade pose for shallows, held
                      to the waterline rule but not to the swimmers' rise rule. Its body stands above the water on legs
                      cut at the shins: its top sits between WADE_MIN_RISE_SHARE and WADE_MAX_RISE_SHARE of its height
-                     standing (idle frame 0, same view and age), and its legs (WADE_LEG_RAMPS) still show;
+                     standing (idle frame 0, same view and age), and a row of bare shins shows just above the water;
   glass pane         the pane mask (slots 6 and 7, drawn as glass in the wall's colour) fills the opening between the
                      frame's posts, rail and sill, and never spills outside the frame.
 """
 import json
+import math
 import os
 import sys
 
@@ -118,9 +119,17 @@ def waterline_problems(sprite: ag.Sprite, truth: dict) -> list:
 # D-3652: waders stand in shallows with the surface at their shins. They are not swimmers (no `gaits.swim`, so the
 # D-3653 roster leaves them out) and SWIM_MAX_RISE_SHARE does not apply. The swim slot holds the wade pose.
 WADERS = ("flamingo",)
-WADE_LEG_RAMPS = {"flamingo": (17,)}  # the flamingo's legs quantise to the tan ramp; its body to the pink ramp 4
+# The ramps a wader's legs quantise to: the flamingo's lit legs go pink (4, the body's ramp too), peach (8) or tan (17,
+# the bill's too). Colour alone cannot tell a leg, so the shins are found by shape: in the band just above the water
+# (WADE_LEG_BAND of the rise, up from the anchor row) a row holds only the shins, 1 to WADE_SHIN_MAX_PX leg-coloured
+# pixels, where a body sunk to the surface is wider (the adult flamingo's body is 4 to 6 px, its two shins 1 or 2).
+WADE_LEG_RAMPS = {"flamingo": (4, 8, 17)}
+WADE_LEG_BAND = 0.3
+WADE_SHIN_MAX_PX = 3
 # Rise is the wade frame's top above the anchor (the water surface) over the standing frame's top above the anchor (the
-# ground). A bird drawn whole on the surface is 1.0; one sunk to its body (no legs out) is below the minimum.
+# ground). A bird drawn whole on the surface is 1.0; one sunk to its body (no legs out) is below the minimum: the
+# flamingo's belly is at 16 of its 36 units (0.56 out with the belly on the surface). Committed (2026-11-22, D-3652):
+# adult 0.83 to 0.89, chick 0.83 to 0.88 (5.5 units of water on 17-unit legs, the neck's sway moving the top 1 px).
 WADE_MIN_RISE_SHARE = 0.6
 WADE_MAX_RISE_SHARE = 0.92
 
@@ -128,6 +137,16 @@ WADE_MAX_RISE_SHARE = 0.92
 def rise_above_anchor(sprite: ag.Sprite) -> int:
     """Rows from the sprite's top down to the anchor row (exclusive): how high it stands above what it stands on."""
     return -min((y for _, y in sprite.pixels), default=0)
+
+
+def legs_above_water(asset: str, wade: ag.Sprite) -> bool:
+    """A row of bare shins in the band just above the water surface (the anchor row): the body stands clear of it."""
+    legs, top = set(WADE_LEG_RAMPS[asset]), -math.ceil(rise_above_anchor(wade) * WADE_LEG_BAND)
+    widths = {}
+    for (_, y), index in wade.pixels.items():
+        if top <= y <= 0 and ag.ramp_of(index) in legs:
+            widths[y] = widths.get(y, 0) + 1
+    return any(width <= WADE_SHIN_MAX_PX for width in widths.values())
 
 
 def wade_problems(asset: str, wade: ag.Sprite, standing: ag.Sprite) -> list:
@@ -143,8 +162,7 @@ def wade_problems(asset: str, wade: ag.Sprite, standing: ag.Sprite) -> list:
         problems.append(f"legs not cut: rises {share:.2f} of standing")
     if share < WADE_MIN_RISE_SHARE:
         problems.append(f"body in the water: rises {share:.2f} of standing")
-    legs = set(WADE_LEG_RAMPS[asset])
-    if not any(ag.ramp_of(index) in legs for index in wade.pixels.values()):
+    if not legs_above_water(asset, wade):
         problems.append("no legs above the water")
     return problems
 
