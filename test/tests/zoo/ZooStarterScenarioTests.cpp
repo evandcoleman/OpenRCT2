@@ -15,6 +15,8 @@
 #include "ZooTestFixture.h"
 
 #include <algorithm>
+#include <array>
+#include <vector>
 #include <chrono>
 #include <cstdlib>
 #include <ctime>
@@ -298,6 +300,23 @@ TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
         for (auto id : s.uninvented)
             EXPECT_FALSE(IsSpeciesResearched(gs, SpeciesIndex(id))) << s.id << " " << id;
         EXPECT_EQ(FindStarterScenarioFor(gs), &s);
+    }
+}
+
+// D-3636: each species step does the research work for its own pair, so a new species is never invented from day 0:
+// it waits at the end of every starter's uninvented list.
+TEST_F(ZooStarterScenarios, NewSpeciesWaitInEveryStartersResearchQueue)
+{
+    constexpr std::array<std::string_view, 2> kPairSpecies = { "zoo.animal.ring_tailed_lemur", "zoo.animal.red_panda" };
+    for (const auto& s : StarterScenarios())
+    {
+        const std::vector<std::string_view> uninvented(s.uninvented.begin(), s.uninvented.end());
+        ASSERT_GE(uninvented.size(), kPairSpecies.size()) << s.id;
+        EXPECT_TRUE(std::equal(kPairSpecies.begin(), kPairSpecies.end(), uninvented.end() - kPairSpecies.size()))
+            << s.id << ": the pair is appended last";
+        loadAsScenario(s);
+        for (auto id : kPairSpecies)
+            EXPECT_FALSE(IsSpeciesResearched(gameState(), SpeciesIndex(id))) << s.id << " " << id << " invented at day 0";
     }
 }
 

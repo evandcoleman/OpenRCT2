@@ -4775,3 +4775,59 @@ host encounter > tanks > clean.
   1649/1649; art suite 358 OK (1 skipped); RCT2 audit, all 15 tours exit 0, strict sprite audit 0 widget, 0 viewport,
   0 world misses. `ZooStarterScenarios.ResearchGatesNewSpecies` failed its 5 s CPU cap once at load 80 (6.3 s); the base
   build measured 6.7 s against 7.1 s for this one in the same run, so it is load, and it passed in the full suite.
+
+## Six new species (D-3620..D-3636) (plan `docs/plans/2026-11-21-new-species.md`, spec `docs/zoo/specs/2026-11-21-new-species.md`, 2026-11-21)
+
+D-3620..D-3629 are the planned decisions as written in the plan; D-3630 on record what the build found.
+
+- **D-3620, lion barrier.** Lion and elephant get `barrierStrength 3`, which `fence_steel` and `fence_gate` satisfy. Giraffe, kangaroo, lemur and red panda get 2. The existing deterministic unhousing and escape code needs no change.
+- **D-3621, diet.** Lion feed is the generic ration at the roster's top `feedCostPerRation` (£4.00), logged as "meat cost, no diet system". A real diet means a save-format change to the chunk read at `park/ZooParkChunk.cpp:72`; that becomes a follow-up proposal to Evan.
+- **D-3622, kangaroo compatibility and the wildcard problem.** No emu exists, so the kangaroo follows solitary-species rules.
+  - Under the current rule, any species with empty groups mixes with everything, which would break "the lion shares with nothing".
+  - Add a habitat flag `exclusive: true` meaning "shares only with its own species", which overrides the empty-groups wildcard. Test it first.
+  - Lion and kangaroo are exclusive.
+  - The giraffe reuses zebra's existing tag, or `savanna` if zebra's list is empty. Zebra data is not edited.
+  - Lemur and red panda get their own species tags.
+- **D-3623, tall-sprite paint.** The sort-box height becomes `max(16, standingHeight)` per species. The footprint is unchanged.
+  - A new invariant: for every species, the opaque top in sprite-truth is at most the top of the sort box.
+  - It also checks that the animal sorts after the back fence and before the front fence and a guest on the next tile, absolutely against its footprint tile and the terrain height there.
+  - This is presentation only, so determinism is unaffected.
+  - Zebra and flamingo (standingHeight 32) benefit too; check their captures don't regress.
+- **D-3624, prices and appeal.** The spec's "elephant is the highest price and top draw" has to clear the blacktip shark (£3,000, appeal 80).
+  - Values (price/appeal/feed £/space): lemur 600/66/1.60/2, red panda 700/68/1.80/4, kangaroo 650/62/2.20/5, giraffe 1400/76/3.20/10, lion 1800/78/4.00/10, elephant 3200/82/5.00/16.
+  - Lifecycle values are modelled on the nearest existing species: giraffe and elephant on zebra and tortoise, lemur on meerkat, the rest on capybara.
+- **D-3625, encounters.** Giraffe gets `feed` at £3.50, 5 per animal per day. Lemur gets `meet` ("Lemur walk") at £2.50, 4 per day.
+  - Lion and red panda get none, for safety and shyness. Kangaroo and elephant get none, as the spec doesn't ask.
+  - Where the M23 encounter label is just the plural, no `en-GB` string is needed.
+- **D-3626, research and starters.** Each pair step leaves the starter lists alone, so species are available through object selection and no research day or committed park moves.
+  - One final step appends all six at the end of every starter's Animals uninvented list.
+  - That step regenerates the parks and title once and logs any pin move, following the `kChecksumAfter500Ticks` precedent. There is no early unlock.
+- **D-3627, animation set.** "Every animation the roster uses" means walk, idle and eat (graze) for adult and juvenile, × 4 views.
+  - Drink and sleep aren't in the roster and aren't added; log it.
+  - No swim for the elephant (it is a pen species).
+  - The kangaroo's walk is a hop cycle drawn in the frames only, with no sim z change, so motion traces stay continuous.
+- **D-3628, elephant water and size.** Pen kind with `needsWater` set, satisfied by shallow pen water; no new trough object.
+  - The footprint keeps current per-animal semantics. If `footprint` already supports more than one tile, use it with a test. Otherwise "largest" means `spacePerAnimal` 16 plus the biggest sprite, logged.
+- **D-3629, red panda shyness.** If no viewer-crowding welfare mechanic exists, ship data only and log it. Adding one is out of scope.
+- **D-3630 (2026-11-22): lemur group size.** The lemur gets `groupSize` {4,10}, from the spec; the plan's value table left
+  group size out. Red panda keeps {1,2}.
+- **D-3631: money units.** Object prices are raw money64 (tenths of a pound), so £600 is stored as 6000 and £1.60 feed as
+  16, the same scale as the shark's 30000 (£3,000).
+- **D-3632: lemur and red panda m5 pens.** The m5 scenario pens are steel (barrier 2). Lemur: 4 animals, 15 foliage,
+  2 enrichment. Red panda: 2 animals, 18 foliage, 2 enrichment.
+- **D-3633: `kSpeciesObjects` meaning.** `ScriptedParkBuilder::kSpeciesObjects` lists the pen species `map()` loads (7 after
+  I1); `kEverySpeciesObject` is 11. Its stale comment now says this. `TrackOverPen.SteelFenceRaisesTheBar` unloads every
+  `kSpeciesObjects` entry except the meerkat, so taller new species can't silently raise the clearance bar it pins.
+- **D-3634: animalmove tour per species.** `ZOO_UI_SHOWCASE_SPECIES` picks the tour's species. Its close-during-pickup check
+  now accepts walking up to 2 units/tick (the trace invariant's limit) and fails only on a jump, because the animal keeps
+  roaming until the pickup lands; the old check passed the capybara by phase luck and failed the lemur and panda. The
+  tour also saves `animalmove-closeup.png`.
+- **D-3635: red panda shyness.** No viewer-crowding welfare mechanic exists, so the red panda ships as data only (D-3629).
+- **D-3636: each pair does its own starter step.** Supersedes D-3626's single final append. Adding a species to
+  `kSpeciesObjects` changes every committed starter and the title, so a pair step can't leave them alone. If it did, the
+  committed parks would mismatch the builder, or the species would be invented at day 0 until step R. Each I-step
+  therefore appends its pair to the end of every starter's uninvented list, regenerates the parks and title, and proves
+  it with `ZooStarterScenarios.NewSpeciesWaitInEveryStartersResearchQueue`. Step R shrinks to a final check. I1: pins
+  unchanged, full `OpenRCT2Tests` 1685/0, `*Long.*` 7/7, art suite 366 OK, RCT2 audit 16 tours exit 0, strict sprite
+  audit clean. Accepted risks from review (P2): `StarterScenarios.cpp` `kEncounterSpecies` omits the lemur (no starter
+  hits it today; fixed in I2); the red panda social test can't fail at group 1, and `groupMax` isn't asserted.

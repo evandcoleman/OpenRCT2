@@ -247,6 +247,7 @@
     <ClCompile Include="zoo\ZooScenarioBalanceTests.cpp" />
     <ClCompile Include="zoo\ZooSimPlayerTests.cpp" />
     <ClCompile Include="zoo\ZooSimTests.cpp" />
+    <ClCompile Include="zoo\ZooSpeciesPairScenarioTests.cpp" />
     <ClCompile Include="zoo\ZooSpeciesScenarioTests.cpp" />
     <ClCompile Include="zoo\ZooSpriteAnchorTests.cpp" />
     <ClCompile Include="zoo\ZooSpriteRemapTests.cpp" />

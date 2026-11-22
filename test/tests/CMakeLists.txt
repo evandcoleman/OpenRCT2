@@ -43,6 +43,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTestFixture.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTestFixture.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ScriptedParkBuilderTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSpeciesPairScenarioTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooSpeciesScenarioTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/HabitatScoreTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/HabitatNeedsTests.cpp"
