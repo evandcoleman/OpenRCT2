@@ -101,6 +101,7 @@ TEST_F(ZooSwimRoster, FallbackDetectorFlagsASwimmerWithoutSwimFrames)
     ASSERT_TRUE(AsAnimal(synthetic).getSpecies().canSwim()) << "the synthetic species still has a swim gait";
     const auto problems = SwimFallbackProblems(AsAnimal(synthetic));
     EXPECT_EQ(problems.size(), 2u * kSwimFrames * AnimalObject::kNumViews) << "every adult and juvenile image";
+    ASSERT_FALSE(problems.empty());
     EXPECT_NE(problems.front().find("the swim image is the walk image"), std::string::npos) << problems.front();
 
     const auto committed = LoadCommitted(std::string(kCapybaraObjectId));

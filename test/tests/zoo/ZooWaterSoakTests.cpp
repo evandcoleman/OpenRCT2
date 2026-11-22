@@ -48,6 +48,9 @@ namespace
     constexpr TileCoordsXY kFarBank{ 9, 6 };
     constexpr int32_t kLongestLegTiles = 5;
     constexpr int32_t kMinTravelTiles = 4;
+    // How close to the pool's footprint the scripted day must bring every species: a quarter tile. The first tile (4,6) is
+    // already beside the pool, so a bound in tiles would be met before anything moved.
+    constexpr int32_t kPoolEdgeUnits = 8;
     constexpr uint32_t kWanderTicks = 600;
     // A leg that has not arrived after this many times what the species' amble needs has failed to move.
     constexpr uint32_t kLegSlack = 2;
@@ -178,6 +181,15 @@ protected:
         wander(kWanderTicks);
     }
 
+    // World units from `position` to the pool's footprint (0 over it): the larger of the two axis gaps.
+    static int32_t DistanceToPool(const CoordsXYZ& position)
+    {
+        const auto gap = [](int32_t at, int32_t firstTile, int32_t lastTile) {
+            return std::max({ firstTile * 32 - at, at - ((lastTile + 1) * 32 - 1), 0 });
+        };
+        return std::max(gap(position.x, kPoolMin.x, kPoolMax.x), gap(position.y, kPoolMin.y, kPoolMax.y));
+    }
+
     void check(const std::string& objectId)
     {
         SCOPED_TRACE(objectId);
@@ -211,11 +223,17 @@ protected:
             return StepBetween({ 0, from }, a) < StepBetween({ 0, from }, b);
         });
         EXPECT_GE(StepBetween({ 0, from }, *farthest), kMinTravelTiles * 32) << "the scripted day never went anywhere";
-        if (swims)
+        // The north-row lap alone clears the bound above, so the pool itself must have been met: every species came
+        // to its edge (a dry walker stops there, a wader and a swimmer go on), and one that may enter went in.
+        const auto closest = std::min_element(motion.begin(), motion.end(), [](const auto& a, const auto& b) {
+            return DistanceToPool(a.position) < DistanceToPool(b.position);
+        });
+        EXPECT_LE(DistanceToPool(closest->position), kPoolEdgeUnits) << "never came to the pool's edge";
+        if (access != WaterAccess::dry)
         {
             EXPECT_GT(
                 std::count_if(water.begin(), water.end(), [](const WaterSample& s) { return s.visible && s.depth > 0; }), 0)
-                << "a swimmer that never went in";
+                << "a species that may enter the water never did";
         }
     }
 };
