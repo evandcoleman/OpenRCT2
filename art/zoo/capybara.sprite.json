@@ -17,6 +17,7 @@
   "animations": {
     "walk": { "frames": 8 },
     "idle": { "frames": 4 },
-    "eat":  { "frames": 6 }
+    "eat":  { "frames": 6 },
+    "swim": { "frames": 8, "waterline": true, "appended": true, "rampAllowlist": [8, 17, 0, 4] }
   }
 }
