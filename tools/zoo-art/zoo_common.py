@@ -25,6 +25,7 @@ ASSET_IDS = {
     "zebra": "zoo.animal.zebra",
     "otter": "zoo.animal.otter",
     "humboldt_penguin": "zoo.animal.humboldt_penguin",
+    "red_kangaroo": "zoo.animal.red_kangaroo",
     "scarlet_macaw": "zoo.animal.scarlet_macaw",
     "kookaburra": "zoo.animal.kookaburra",
     "zookeeper": "zoo.peep_animations.zookeeper",

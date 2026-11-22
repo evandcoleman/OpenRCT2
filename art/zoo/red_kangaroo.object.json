@@ -1,0 +1,77 @@
+{
+  "id": "zoo.animal.red_kangaroo",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 62,
+    "price": 6500,
+    "gaits": {
+      "amble": 0.15,
+      "walk": 0.35,
+      "run": 0.6
+    },
+    "walkStride": 3.0,
+    "standingHeight": 16,
+    "foodDecayPer128Ticks": 1,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 5,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 22,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.15,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 2,
+      "compatibilityGroups": [
+        "australian_grassland"
+      ]
+    },
+    "lifecycle": {
+      "maturityDays": 90,
+      "lifespanDays": 700,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        3
+      ],
+      "breedingIntervalDays": 60,
+      "conceptionChance": 32,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Red kangaroo"
+    },
+    "plural": {
+      "en-GB": "red kangaroos"
+    },
+    "description": {
+      "en-GB": "A big hopping grazer from the Australian grasslands that lives in mobs and wants open grass."
+    }
+  }
+}
