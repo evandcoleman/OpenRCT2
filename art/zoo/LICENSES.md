@@ -98,6 +98,7 @@ photograph or third-party model was used, traced or sampled, and no RollerCoaste
 | Giraffe (adult, calf; walk, idle, eat browsing high) | `tools/zoo-art/models/giraffe.py`, `giraffe.blend`, `giraffe.*.json`, `data/zoo/objects/zoo.animal.giraffe/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.giraffe.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 | African lion (adult male with mane, juvenile cub; walk, idle, eat) | `tools/zoo-art/models/lion.py`, `lion.blend`, `lion.*.json`, `data/zoo/objects/zoo.animal.lion/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.lion.json` | Claude, for this project (A-lion) | 2026-11-21 | GPLv3 |
 | Asian elephant (adult with tusks, calf without; walk, idle flapping its ears, eat with the trunk) | `tools/zoo-art/models/elephant.py`, `elephant.blend`, `elephant.*.json`, `data/zoo/objects/zoo.animal.elephant/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.elephant.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
+| Western lowland gorilla (silverback adult with saddle and crest, infant with white rump tuft; knuckle-walk, idle, eat plucking by hand) | `tools/zoo-art/models/gorilla.py`, `gorilla.blend`, `gorilla.*.json`, `data/zoo/objects/zoo.animal.gorilla/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.gorilla.json` | Claude, for this project (Art-gorilla) | 2026-11-22 | GPLv3 |
 
 ## Open base graphics (M15)
 
