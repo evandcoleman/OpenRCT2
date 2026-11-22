@@ -5,10 +5,11 @@ the engine draws and need no Blender:
 
   swim readability   a swim frame shows only what is above the water, so it is judged on its own: tall enough to see,
                      two tone groups that each cover a real share, and a light-to-dark span (the D-2008 measures);
-  swim distinctness  every two swimmers (the otter, the penguin, the capybara) are told apart in the water, view for
-                     view and age for age;
-  low in the water   the capybara (D-3610) shows only its head and back: its tallest column of coat is at most
-                     SWIM_MAX_RISE_SHARE of its tallest standing (idle frame 0, same view and age);
+  swim distinctness  every two swimmers (the otter, the penguin, the capybara, the elephant) are told apart in the
+                     water, view for view and age for age;
+  low in the water   the capybara (D-3610) and the elephant (D-3651) show only their head and back: the tallest column
+                     of coat is at most SWIM_MAX_RISE_SHARE of the tallest standing (idle frame 0, same view and age),
+                     or the species' named SWIM_RISE_ALLOWANCE;
   waterline          a swim image ends where the water surface does: its geometry's lowest point is z = 0 (the
                      sprite-truth file), and its lowest opaque row is where that geometry's lowest point projects;
   glass pane         the pane mask (slots 6 and 7, drawn as glass in the wall's colour) fills the opening between the
@@ -43,6 +44,11 @@ WATERLINE_TOL_PX = 1.0
 # D-3610: geometry puts the capybara's saddle crown 3.6 and its ears 6.4 units out of the water against 17 units standing
 # (0.38), and the projection adds the head's length; 0.6 refuses a capybara swimming on all fours (the walk frame: ~1.0).
 SWIM_MAX_RISE_SHARE = 0.6
+# D-3660: per-species allowances, each with its reason; the global rule is not loosened.
+#   elephant  the raised trunk (D-3651) stands clear of the water in front of the face. Adult views 0 and 3 measure 0.64
+#             (16 of 25 px) with it and 0.56 / 0.60 with the trunk hanging in the water; 0.65 refuses one px more, and
+#             an elephant standing on all fours (~1.0) still fails.
+SWIM_RISE_ALLOWANCE = {"elephant": 0.65}
 # The pane covers at least this share of the opening (the frame's bbox less the frame's own pixels) and spills outside
 # the frame's bbox by at most PANE_SPILL_MAX_PX pixels. Committed: 1.0 cover and 0 spill on both edges.
 PANE_MIN_COVER = 0.85
@@ -79,6 +85,11 @@ def coat_height(sprite: ag.Sprite, ramps: set) -> int:
     return max((max(ys) - min(ys) + 1 for ys in columns.values()), default=0)
 
 
+def rise_limit(asset: str) -> float:
+    """The highest share of its standing height a swimmer's coat may rise out of the water."""
+    return SWIM_RISE_ALLOWANCE.get(asset, SWIM_MAX_RISE_SHARE)
+
+
 def low_in_water_problems(asset: str, swim: ag.Sprite, standing: ag.Sprite) -> list:
     """A swim frame against the same view and age standing: only the head and back clear the water."""
     ramps = set(ag.sprite_spec(asset)["rampAllowlist"])
@@ -88,7 +99,7 @@ def low_in_water_problems(asset: str, swim: ag.Sprite, standing: ag.Sprite) -> l
     if rise <= 0:
         return ["no coat above the water"]
     share = rise / stand
-    return [] if share <= SWIM_MAX_RISE_SHARE else [f"rises {rise} px of {stand} standing ({share:.2f})"]
+    return [] if share <= rise_limit(asset) else [f"rises {rise} px of {stand} standing ({share:.2f})"]
 
 
 def truth_images(asset: str) -> list:

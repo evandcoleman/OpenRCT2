@@ -51,6 +51,13 @@ class GuardsCatchBadArt(unittest.TestCase):
         self.assertIn("rises", " ".join(wg.low_in_water_problems("capybara", walking, standing)))
         self.assertIn("no coat", " ".join(wg.low_in_water_problems("capybara", recoloured(walking, 10), standing)))
 
+    def test_an_elephant_standing_in_the_water_is_not_low_even_with_its_trunk_allowance(self):
+        standing = ag.load_sprite(ag.zc.ASSET_IDS["elephant"], ag.image_path("elephant", "idle", 0, 1))
+        walking = ag.load_sprite(ag.zc.ASSET_IDS["elephant"], ag.image_path("elephant", "walk", 0, 1))
+        self.assertGreater(wg.rise_limit("elephant"), wg.SWIM_MAX_RISE_SHARE)
+        self.assertEqual(wg.rise_limit("capybara"), wg.SWIM_MAX_RISE_SHARE)
+        self.assertIn("rises", " ".join(wg.low_in_water_problems("elephant", walking, standing)))
+
     def test_an_uncut_swimmer_fails_the_waterline(self):
         truth = next(t for t in wg.truth_images("otter") if t["anim"] == "swim" and t["frame"] == 0 and t["dir"] == 1)
         self.assertEqual(wg.waterline_problems(self.otter, truth), [])
@@ -93,7 +100,7 @@ class SwimArtTests(unittest.TestCase):
                         with self.subTest(pair=(first, second), age=age, frame=frame, direction=direction):
                             self.assertTrue(ag.frames_distinct(a, b))
 
-    def test_a_swimming_capybara_shows_only_its_head_and_back(self):
+    def test_every_low_swimmer_shows_only_its_head_and_back(self):
         for asset in wg.LOW_SWIMMERS:
             for age in AGES:
                 for direction in ag.DIRECTIONS:
