@@ -124,9 +124,10 @@ TEST_F(ZooDungImage, EverySpeciesHasADungImageAfterItsFrames)
         const auto& species = static_cast<AnimalObject*>(object.get())->getSpecies();
         ASSERT_TRUE(species.dungImage.has_value()) << id;
         const auto& animal = *static_cast<AnimalObject*>(object.get());
-        if (id == "zoo.animal.capybara")
+        if (id == "zoo.animal.capybara" || id == "zoo.animal.elephant" || id == "zoo.animal.flamingo")
         {
-            // D-3610: after its land frames; the swim frames it gained later follow the pile (D-2010)
+            // D-3610, D-3651, D-3652: after its land frames; the swim-slot frames it gained later (the capybara's and the
+            // elephant's swim, the flamingo's wade) follow the pile (D-2010)
             EXPECT_EQ(*species.dungImage, 2u * (8 + 4 + 6) * AnimalObject::kNumViews);
             EXPECT_EQ(animal.getRelativeImage(AnimalAnimation::swim, 0, 0), *species.dungImage + 1);
             continue;
