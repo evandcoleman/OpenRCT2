@@ -107,6 +107,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     [this] { captureCancelled(); },
                     [this] { closeWhilePickingUp(); },
                     [this] { checkClosedWhilePickingUp(); },
+                    [this] { closeupPen(); },
+                    [this] { captureCloseup(); },
                     [this] { blockedAnimal(); },
                     [this] { captureBlocked(); },
                     [this] { finish(); },
@@ -416,6 +418,29 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     // The animal keeps roaming until the pick-up lands, so it may walk, never jump (D-3486).
                     violation("closing the window during a pick-up jumped the animal");
                 }
+                settle(2);
+            }
+
+            // A close-up of the first pen at zoom 0 with every window closed, for reviewing a species' sprites in its pen.
+            void closeupPen()
+            {
+                for (const auto id : { _animal, _other })
+                    if (auto* w = animalWindow(id))
+                        GetWindowManager()->Close(*w);
+                if (auto* main = WindowGetMain(); main != nullptr)
+                {
+                    const auto centre = TileCoordsXY{ (kPenAMin.x + kPenAMax.x + 1) / 2, (kPenAMin.y + kPenAMax.y + 1) / 2 }
+                                            .toCoordsXY()
+                                            .toTileCentre();
+                    WindowZoomSet(*main, ZoomLevel{ 0 }, false);
+                    WindowScrollToLocation(*main, { centre, TileElementHeight(centre) });
+                }
+                settle(kHeldTicks);
+            }
+
+            void captureCloseup()
+            {
+                SaveScreenshot(_outDir, "animalmove-closeup.png");
                 settle(2);
             }
 
