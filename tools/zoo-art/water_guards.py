@@ -5,7 +5,10 @@ the engine draws and need no Blender:
 
   swim readability   a swim frame shows only what is above the water, so it is judged on its own: tall enough to see,
                      two tone groups that each cover a real share, and a light-to-dark span (the D-2008 measures);
-  swim distinctness  the otter and the penguin are told apart in the water, view for view and age for age;
+  swim distinctness  every two swimmers (the otter, the penguin, the capybara) are told apart in the water, view for
+                     view and age for age;
+  low in the water   the capybara (D-3610) shows only its head and back: its tallest column of coat is at most
+                     SWIM_MAX_RISE_SHARE of its tallest standing (idle frame 0, same view and age);
   waterline          a swim image ends where the water surface does: its geometry's lowest point is z = 0 (the
                      sprite-truth file), and its lowest opaque row is where that geometry's lowest point projects;
   glass pane         the pane mask (slots 6 and 7, drawn as glass in the wall's colour) fills the opening between the
@@ -19,7 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import art_guards as ag  # noqa: E402
 
-SWIMMERS = ("otter", "humboldt_penguin")
+SWIMMERS = ("otter", "humboldt_penguin", "capybara")
+LOW_SWIMMERS = ("capybara",)  # swimmers whose coat ramps (`rampAllowlist`) tell the animal from its foam
 SWIM_FRAMES = 8
 TRUTH = os.path.join(ag.ROOT, "test", "tests", "testdata", "zoo", "sprite-truth")
 GLASS_WALL = "glass_wall"
@@ -36,6 +40,9 @@ SWIM_MIN_GROUPS = 2
 SWIM_MIN_GROUP_SHARE = 0.15
 SWIM_MIN_LUMA_SPAN = 64.0
 WATERLINE_TOL_PX = 1.0
+# D-3610: geometry puts the capybara's saddle crown 3.6 and its ears 6.4 units out of the water against 17 units standing
+# (0.38), and the projection adds the head's length; 0.6 refuses a capybara swimming on all fours (the walk frame: ~1.0).
+SWIM_MAX_RISE_SHARE = 0.6
 # The pane covers at least this share of the opening (the frame's bbox less the frame's own pixels) and spills outside
 # the frame's bbox by at most PANE_SPILL_MAX_PX pixels. Committed: 1.0 cover and 0 spill on both edges.
 PANE_MIN_COVER = 0.85
@@ -60,6 +67,28 @@ def readability_problems(sprite: ag.Sprite, min_height: int = SWIM_MIN_HEIGHT) -
     if max(lumas) - min(lumas) < SWIM_MIN_LUMA_SPAN:
         problems.append(f"luma span {max(lumas) - min(lumas):.1f}")
     return problems
+
+
+def coat_height(sprite: ag.Sprite, ramps: set) -> int:
+    """The tallest column of coat (pixels in the asset's own ramps, not the foam), in px: how far the animal stands up
+    from what it stands on (or in), measured per column so the body's length in the projection does not count."""
+    columns = {}
+    for (x, y), index in sprite.pixels.items():
+        if ag.ramp_of(index) in ramps:
+            columns.setdefault(x, []).append(y)
+    return max((max(ys) - min(ys) + 1 for ys in columns.values()), default=0)
+
+
+def low_in_water_problems(asset: str, swim: ag.Sprite, standing: ag.Sprite) -> list:
+    """A swim frame against the same view and age standing: only the head and back clear the water."""
+    ramps = set(ag.sprite_spec(asset)["rampAllowlist"])
+    rise, stand = coat_height(swim, ramps), coat_height(standing, ramps)
+    if stand <= 0:
+        return ["no coat standing"]
+    if rise <= 0:
+        return ["no coat above the water"]
+    share = rise / stand
+    return [] if share <= SWIM_MAX_RISE_SHARE else [f"rises {rise} px of {stand} standing ({share:.2f})"]
 
 
 def truth_images(asset: str) -> list:

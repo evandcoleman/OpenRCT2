@@ -121,7 +121,7 @@ namespace OpenRCT2::Zoo
             if (species == kTortoise)
                 return { species, animals, 1, 1, 8, 0, {} };
             if (species == kMacaw)
-                return { species, animals, 1, 0, 0, 0, {} };
+                return { species, animals, 1, 0, 10, 0, {} }; // foliageDensity 0.4, as the capybara (D-3611)
             if (species == kOtter)
                 return { species, animals, 0, 2, 0, 0, {} };
             return { species, animals, 1, 1, 10, 1, {} }; // capybara
@@ -134,21 +134,45 @@ namespace OpenRCT2::Zoo
             return species == kZebra || species == kTortoise ? kSteelFenceObject : kWoodFenceObject;
         }
 
-        // An aviary (M21, D-3112): the pen netted on every side, a net door on the spine, a trough, and two perches
-        // for the birds, a tall post and a low branch.
+        // The pen's foliage kept off `keep` (D-3611): an item laid out on one of those tiles moves to the first tile of
+        // the pen (row by row) that no item, pond or the gate uses.
+        PenLayout FoliageClearOf(PenLayout pen, const std::vector<TileCoordsXY>& keep, const TileCoordsXY& gate)
+        {
+            const auto Contains = [](const std::vector<TileCoordsXY>& tiles, const TileCoordsXY& tile) {
+                return std::find(tiles.begin(), tiles.end(), tile) != tiles.end();
+            };
+            const auto used = [&pen, &keep, &gate, &Contains](const TileCoordsXY& tile) {
+                return tile == gate || Contains(keep, tile) || Contains(pen.foliage, tile) || Contains(pen.troughs, tile)
+                    || Contains(pen.enrichment, tile) || Contains(pen.ponds, tile);
+            };
+            for (auto& tile : pen.foliage)
+            {
+                if (!Contains(keep, tile))
+                    continue;
+                for (int32_t y = pen.min.y; y <= pen.max.y && Contains(keep, tile); y++)
+                    for (int32_t x = pen.min.x; x <= pen.max.x && Contains(keep, tile); x++)
+                        if (!used({ x, y }))
+                            tile = { x, y };
+            }
+            return pen;
+        }
+
+        // An aviary (M21, D-3112): the pen netted on every side, a net door on the spine, a trough, the macaws' foliage
+        // (D-3611) and two perches for the birds, a tall post and a low branch.
         void Aviary(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
         {
             const auto& min = kPenSlots[slot];
-            const auto pen = LayOutPen(
-                min, kPenSide, kPenDepth, spec, SpineGate(min, kPenDepth, kSpineY));
-            const bool isNorth = min.y < kSpineY;
             const auto gate = SpineGate(min, kPenDepth, kSpineY);
+            const TileCoordsXY post{ min.x + 1, min.y + 2 };
+            const TileCoordsXY branch{ min.x + 2, min.y + 4 };
+            const auto pen = FoliageClearOf(LayOutPen(min, kPenSide, kPenDepth, spec, gate), { post, branch }, gate);
+            const bool isNorth = min.y < kSpineY;
             const Direction towardsSpine = isNorth ? 1 : 3;
             builder.fenceRect(pen.min, pen.max, kNetWallObject);
             PlaceHabitat(builder, pen, spec.surface);
             PlaceAnimals(builder, pen, 0, spec.animals, spec.species);
             builder.removeFence(gate, towardsSpine).fence(gate, towardsSpine, kNetDoorObject);
-            builder.scenery({ min.x + 1, min.y + 2 }, kPerchPostObject).scenery({ min.x + 2, min.y + 4 }, kPerchBranchObject);
+            builder.scenery(post, kPerchPostObject).scenery(branch, kPerchBranchObject);
         }
 
         // A water exhibit (M21, D-3112): the pen with a glass pane on the spine side and an eight-tile pool, two steps

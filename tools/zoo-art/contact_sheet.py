@@ -82,8 +82,10 @@ def blit(dst, src, ox, oy):
 def asset_blocks(obj_dir, manifest):
     obj = json.load(open(os.path.join(obj_dir, "object.json")))
     imgs = zc.stall_packaged_images(manifest) if manifest["kind"] == "stall" else zc.ordered_manifest_images(manifest)
+    entries = ([obj["images"][k] for k in zc.packaged_indices(manifest)] if manifest.get("appended")
+               else obj["images"])  # D-3610: an appended animation sits past the dung pile
     blocks = {}
-    for entry, img in zip(obj["images"], imgs):
+    for entry, img in zip(entries, imgs):
         if img.get("preview"):  # the new-ride close-up is not drawn in the world
             continue
         blocks.setdefault(img["anim"], {}).setdefault(img["dir"], {})[img["frame"]] = (entry, img)

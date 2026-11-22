@@ -137,7 +137,7 @@ def package(render_dir: str, out: str) -> None:
             key = (img["anim"], img["frame"], img["dir"])
             mask = os.path.join(render_dir, img["mask"]) if "mask" in img else None
             (w, h, rows), (x, y) = crop(os.path.join(render_dir, img["file"]), (anchor[0] // factor, anchor[1] // factor),
-                                        mask, ramp_allowlist(manifest))
+                                        mask, ramp_allowlist(manifest, img["anim"]))
             path = packaged_name(asset, *key, level=level)
             zc.write_png(os.path.join(out, path), w, h, rows)
             current[key] = len(images)

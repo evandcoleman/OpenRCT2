@@ -192,11 +192,13 @@ TEST_F(ZooAnimalObject, ImageCountMatchesFramesTimesFourViews)
     ASSERT_NE(object, nullptr);
     auto* animal = static_cast<AnimalObject*>(object.get());
 
-    // The adult set, then the juvenile set with the same frames (D-1907).
-    constexpr uint32_t kExpected = 2 * (8 + 4 + 6) * AnimalObject::kNumViews;
-    EXPECT_EQ(animal->getRequiredImageCount(), kExpected);
-    // Plus the dung pile after the frames (D-1408), then the zoom-1 and zoom-2 variants of every frame (D-2004).
-    EXPECT_EQ(animal->GetImageTable().GetCount(), kExpected + 1 + 2 * kExpected);
+    // The adult set, then the juvenile set with the same frames (D-1907), the dung pile (D-1408), then the swim frames
+    // the capybara gained later, adult and juvenile (D-3610), so the frames reach one past the pile.
+    constexpr uint32_t kLand = 2 * (8 + 4 + 6) * AnimalObject::kNumViews;
+    constexpr uint32_t kFrames = kLand + 2 * 8 * AnimalObject::kNumViews;
+    EXPECT_EQ(animal->getRequiredImageCount(), kFrames + 1);
+    // Then the zoom-1 and zoom-2 variants of every frame (D-2004).
+    EXPECT_EQ(animal->GetImageTable().GetCount(), kFrames + 1 + 2 * kFrames);
 }
 
 TEST_F(ZooAnimalObject, RepositoryFindsInstalledCapybara)
@@ -292,9 +294,12 @@ TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
         ASSERT_NE(object, nullptr);
         auto* animal = static_cast<AnimalObject*>(object.get());
-        // + dung pile (+ the ground shadow of a flier, M21c), + a zoom-1 and a zoom-2 variant of every frame (D-2004)
+        // + dung pile (+ the ground shadow of a flier, M21c), + a zoom-1 and a zoom-2 variant of every frame (D-2004).
+        // A species with frames appended after the pile (the capybara's swim, D-3610) counts the pile among them.
         const auto extras = 1u + (animal->getSpecies().shadowImage.has_value() ? 1u : 0u);
-        EXPECT_EQ(animal->GetImageTable().GetCount(), 3 * animal->getRequiredImageCount() + extras);
+        const bool pileInside = animal->getSpecies().dungImage.value_or(UINT32_MAX) < animal->getRequiredImageCount();
+        const auto frames = animal->getRequiredImageCount() - (pileInside ? 1u : 0u);
+        EXPECT_EQ(animal->GetImageTable().GetCount(), frames + 2 * frames + extras);
         EXPECT_TRUE(animal->hasJuvenileImages());
         EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
         EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());
@@ -484,7 +489,8 @@ TEST_F(ZooAnimalObject, JuvenileSetMustMatchAdultFrames)
     const auto& shortAnimal = *static_cast<AnimalObject*>(shortWalk.get());
     EXPECT_FALSE(shortAnimal.hasJuvenileImages());
     ExpectJuvenileUsesAdultImages(shortAnimal);
-    EXPECT_EQ(shortAnimal.getRequiredImageCount(), (8 + 4 + 6) * AnimalObject::kNumViews);
+    // the adult set alone: walk, idle and eat, then its swim frames after the dung pile (D-3610)
+    EXPECT_EQ(shortAnimal.getRequiredImageCount(), 145 + 8 * AnimalObject::kNumViews);
 
     // A missing animation drops it too; a malformed one does not fail the object.
     auto noEat = LoadMutatedCapybara("juvenile-no-eat", [](json_t& root) { root["properties"]["juvenileAnimations"].erase("eat"); });
@@ -582,10 +588,16 @@ TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
                               { { "walk", 104, 8 }, { "idle", 136, 4 }, { "eat", 152, 6 }, { "fly", 176, 8 } },
                               208,
                               209 };
+    // The capybara learned to swim after its land art (D-3610): its land layout is the M9 one, and the swim frames
+    // follow the dung pile, adult then juvenile.
+    const PinnedLayout lateSwimmer{ { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 }, { "swim", 145, 8 } },
+                                    { { "walk", 72, 8 }, { "idle", 104, 4 }, { "eat", 120, 6 }, { "swim", 177, 8 } },
+                                    144,
+                                    std::nullopt };
     for (const auto id : kSpeciesObjectIds)
     {
         const bool swims = std::find(kSwimmerObjectIds.begin(), kSwimmerObjectIds.end(), id) != kSwimmerObjectIds.end();
         const bool flies = std::find(kFlierObjectIds.begin(), kFlierObjectIds.end(), id) != kFlierObjectIds.end();
-        ExpectPinnedLayout(id, flies ? flier : swims ? swimmer : land);
+        ExpectPinnedLayout(id, id == "zoo.animal.capybara" ? lateSwimmer : flies ? flier : swims ? swimmer : land);
     }
 }

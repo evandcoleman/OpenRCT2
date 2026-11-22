@@ -46,6 +46,13 @@ using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
 using namespace OpenRCT2::ZooTest;
 
+namespace
+{
+    // A species with no swim gait and no wading, for the dry-walker fixtures (the capybara swims since D-3610): the
+    // meerkat, small and kept in by the same fence as the capybara (the zebra needs a stronger one and escapes).
+    constexpr std::string_view kDryWalkerId = "zoo.animal.meerkat";
+} // namespace
+
 TEST(ZooWaterTrace, ASyntheticTraceOnWaterBreaksTheCheck)
 {
     const auto at = [](uint32_t tick, int32_t depth) {
@@ -73,6 +80,36 @@ TEST(ZooWaterTrace, ASyntheticTraceOnWaterBreaksTheCheck)
     EXPECT_EQ(FromFirstOffTrough(onTrough).size(), 3u);
     onTrough[0].onTrough = true;
     EXPECT_EQ(FromFirstOffTrough(onTrough).size(), 1u) << "the trace starts at the first tick off the trough";
+}
+
+// D-3610 (game-presentation rules: no teleports): an entity seen, then gone, then seen again within a second is a
+// flicker, wherever it happens; the land/water edge is where a swimmer would show one.
+TEST(ZooWaterTrace, AShortGapInVisibilityIsAFlicker)
+{
+    const auto at = [](uint32_t tick, bool visible) {
+        return WaterSample{ tick, { 100 + static_cast<int32_t>(tick), 40, 0 }, 0, visible };
+    };
+    WaterTrace steady;
+    for (uint32_t t = 0; t < 10; t++)
+        steady.push_back(at(t, true));
+    EXPECT_TRUE(FlickerViolations(steady).empty());
+
+    auto blink = steady;
+    blink[4].visible = false;
+    blink[5].visible = false;
+    EXPECT_EQ(FlickerViolations(blink).size(), 1u) << "visible, hidden for two ticks, visible again";
+
+    auto leaves = steady;
+    for (uint32_t t = 6; t < 10; t++)
+        leaves[t].visible = false;
+    EXPECT_TRUE(FlickerViolations(leaves).empty()) << "hidden to the end is not a flicker (it left the map)";
+
+    WaterTrace away;
+    away.push_back(at(0, true));
+    for (uint32_t t = 1; t <= kFlickerWindowTicks + 1; t++)
+        away.push_back(at(t, false));
+    away.push_back(at(kFlickerWindowTicks + 2, true));
+    EXPECT_TRUE(FlickerViolations(away).empty()) << "hidden for longer than the window is not a flicker";
 }
 
 // Routing against a fake map: a 5 x 3 pen (x 4..8, y 4..6) with a band of shallow pond across x = 6 for y 4..5, so the
@@ -359,7 +396,8 @@ protected:
         ASSERT_EQ(TileCoordsXY(feed->pathTile) + TileCoordsXY{ CoordsDirectionDelta[feed->edge] }, kFeedTile)
             << "the feed tile is where the fixture expects it";
         GetZooState(gameState()).enclosures.addFood(home, 500);
-        auto* animal = spawnAnimal({ 6, 6 }, home);
+        // a flooded feed tile is a problem for a species that cannot swim: the meerkat (the capybara swims, D-3610)
+        auto* animal = flooded ? spawnAnimal({ 6, 6 }, home, loadSpeciesObject(kDryWalkerId)) : spawnAnimal({ 6, 6 }, home);
         ASSERT_NE(animal, nullptr);
         animal->fullness = 10;
         animalId = animal->id;
@@ -535,17 +573,18 @@ TEST_F(ZooAnimalWater, EachSpeciesHasTheWaterAccessItsObjectDeclares)
     const auto access = [this](std::string_view id) {
         return context->GetObjectManager().GetLoadedObject<AnimalObject>(loadSpeciesObject(id))->getSpecies().waterAccess();
     };
-    EXPECT_EQ(access("zoo.animal.capybara"), WaterAccess::dry);
+    EXPECT_EQ(access("zoo.animal.capybara"), WaterAccess::swim) << "D-3610: the capybara swims";
     EXPECT_EQ(access("zoo.animal.zebra"), WaterAccess::dry);
     EXPECT_EQ(access("zoo.animal.flamingo"), WaterAccess::wade);
     EXPECT_EQ(access(kOtterId), WaterAccess::swim);
     EXPECT_EQ(access(kPenguinId), WaterAccess::swim);
 }
 
-// "The capybara walks across the pond": a species with no swim gait never enters a flooded tile, shallow or not.
+// "The capybara walks across the pond": a species with no swim gait never enters a flooded tile, shallow or not. Since
+// D-3610 the capybara swims, so the meerkat stands for every dry walker.
 TEST_F(ZooAnimalWater, AWalkerSentAcrossAShallowPondStaysOnTheBank)
 {
-    housed("zoo.animal.capybara", { 4, 6 }, 1);
+    housed(kDryWalkerId, { 4, 6 }, 1);
     AnimalMotionTrace motion;
     WaterTrace water;
     leg({ 8, 6 }, motion, water);
@@ -556,7 +595,7 @@ TEST_F(ZooAnimalWater, AWalkerSentAcrossAShallowPondStaysOnTheBank)
 
 TEST_F(ZooAnimalWater, AThirstyWalkerDrinksFromTheEdgeNotFromInsideThePond)
 {
-    housed("zoo.animal.capybara", { 4, 4 }, 1);
+    housed(kDryWalkerId, { 4, 4 }, 1);
     AnimalMotionTrace motion;
     WaterTrace water;
     thirstyTrip(motion, water);
@@ -568,7 +607,7 @@ TEST_F(ZooAnimalWater, AThirstyWalkerDrinksFromTheEdgeNotFromInsideThePond)
 // A walker already in a pond (a player's drop, or a pond dug under it) wades out and does not go back in.
 TEST_F(ZooAnimalWater, AWalkerStrandedInAPondWadesOutAndStaysOut)
 {
-    housed("zoo.animal.capybara", { 6, 6 }, 1);
+    housed(kDryWalkerId, { 6, 6 }, 1);
     AnimalMotionTrace motion;
     WaterTrace water;
     thirstyTrip(motion, water);
@@ -614,6 +653,34 @@ TEST_F(ZooAnimalWater, AnOtterInAShallowPondSwims)
     EXPECT_EQ(FirstOf(MediumViolations(motion, Flooded)), "") << "swim exactly where the tile is flooded";
     EXPECT_EQ(FirstOf(MotionViolations(motion, { fastestStep() })), "") << "no teleports at the water's edge";
     EXPECT_GT(std::count_if(motion.begin(), motion.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 60);
+}
+
+// D-3610: the capybara swims. In a pond pen (one land step, as every starter's) it walks into the water, swims across
+// with its swim frames, and climbs out on the far bank and back, every tick visible and within its gait.
+TEST_F(ZooAnimalWater, ACapybaraInAPondPenEntersTheWaterAndSwims)
+{
+    housed("zoo.animal.capybara", { 4, 6 }, 1);
+    AnimalMotionTrace motion;
+    WaterTrace water;
+    leg({ 8, 6 }, motion, water);
+    leg({ 4, 6 }, motion, water);
+    const auto inWater = std::count_if(water.begin(), water.end(), [](const auto& s) { return s.visible && s.depth > 0; });
+    EXPECT_GT(inWater, 60) << "it entered the pond";
+    EXPECT_GT(std::count_if(motion.begin(), motion.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 60)
+        << "with its swim frames";
+    EXPECT_FALSE(Flooded(motion.back())) << "and climbed out again";
+    EXPECT_EQ(FirstOf(MediumViolations(motion, Flooded)), "") << "swim exactly where the tile is flooded";
+    EXPECT_EQ(FirstOf(WaterViolations(water, Footing::any)), "");
+    EXPECT_EQ(FirstOf(FlickerViolations(water)), "") << "no visible-hidden-visible at the water's edge";
+    EXPECT_EQ(FirstOf(MotionViolations(motion, { fastestStep() })), "") << "no teleports at the water's edge";
+    const auto& object = *context->GetObjectManager().GetLoadedObject<AnimalObject>(speciesIndex);
+    for (const auto stage : { LifeStage::adult, LifeStage::juvenile })
+    {
+        EXPECT_NE(
+            object.getRelativeImage(AnimalAnimation::swim, 0, 0, stage),
+            object.getRelativeImage(AnimalAnimation::walk, 0, 0, stage))
+            << "its own swim frames are drawn, not the walk fallback";
+    }
 }
 
 TEST_F(ZooAnimalWater, APenguinInAShallowPondSwims)
@@ -730,7 +797,7 @@ TEST_F(ZooAnimalTrough, ATroughBesideAPondIsServedFromTheBank)
     Zoo::ScriptedParkBuilder builder(gameState(), *context);
     builder.scenery({ 4, 6 }, kTrough); // west bank of the pool x 5..8; its neighbours are the pool, the wall and dry land
     ASSERT_TRUE(builder.finish().success);
-    speciesIndex = loadSpeciesObject("zoo.animal.capybara");
+    speciesIndex = loadSpeciesObject(kDryWalkerId);
     const auto pen = encloseAround({ 4, 8 });
     auto* spawned = spawnAnimal({ 4, 8 }, pen, speciesIndex);
     ASSERT_NE(spawned, nullptr);
