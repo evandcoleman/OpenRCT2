@@ -441,9 +441,9 @@ WORLD_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png", "sh
 GROUND_SHEETS = ("sheets/terrain.png", "sheets/edges.png", "sheets/path.png")
 REMAP_KINDS = {"primaryRemap", "secondaryRemap"}
 # A species' signature colour (the macaw's scarlet, the kookaburra's sky-blue patch, M21c, D-3124; the red panda's rust
-# coat, on the orange ramp 14) is a species accent, not a ramp the ground should be drawn from, so those animals stay out
-# of the world-ramp set the ground is held to.
-SPECIES_ACCENT_ASSETS = ("scarlet_macaw", "kookaburra", "red_panda")
+# coat and the tiger's orange, both on the orange ramp 14) is a species accent, not a ramp the ground should be drawn
+# from, so those animals stay out of the world-ramp set the ground is held to.
+SPECIES_ACCENT_ASSETS = ("scarlet_macaw", "kookaburra", "red_panda", "tiger")
 ENGINE_INDEX_SPRITES = ("mask.", "water.")   # masks and water carry indices the engine defines (D-2511, D-2512)
 
 

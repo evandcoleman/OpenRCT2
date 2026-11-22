@@ -1,0 +1,18 @@
+{
+  "asset": "tiger",
+  "kind": "animal",
+  "renderSize": [128, 128],
+  "footprintTiles": [1, 1],
+  "modelScale": 0.45,
+  "juvenile": { "modelScale": 0.29 },
+  "zoomSprites": [1, 2],
+  "exposure": 0.8,
+  "rampAllowlist": [14, 17],
+  "anchorWorld": [0, 0, 0],
+  "animations": {
+    "walk": { "frames": 8 },
+    "idle": { "frames": 4 },
+    "eat":  { "frames": 6 },
+    "swim": { "frames": 8, "waterline": true, "appended": true, "rampAllowlist": [14, 17, 0, 10] }
+  }
+}

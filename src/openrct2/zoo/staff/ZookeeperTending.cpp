@@ -38,15 +38,18 @@ namespace OpenRCT2::Zoo
             return nullptr;
         }
 
-        // Nearest pile in the pen by tile distance (row-major first on a tie).
+        // Nearest pile in the pen by tile distance (row-major first on a tie), among those a keeper can walk to: a pile the
+        // water walls off must not hide the reachable ones behind it.
         std::optional<TileCoordsXY> NearestPile(const Enclosure& pen, const TileCoordsXY& from)
         {
             std::optional<TileCoordsXY> best;
             int32_t bestDistance = std::numeric_limits<int32_t>::max();
+            const auto walkable = KeeperWalkableTiles(pen, EnclosureMapView{});
             for (const auto* dung : EntityList<Dung>())
             {
                 const TileCoordsXY tile{ CoordsXY{ dung->x, dung->y } };
-                if (!TileInEnclosure(pen, tile) || IsOffLimitsToStaff(tile))
+                if (!TileInEnclosure(pen, tile) || IsOffLimitsToStaff(tile)
+                    || !std::binary_search(walkable.begin(), walkable.end(), tile, TileOrder{}))
                     continue;
                 const auto distance = std::abs(tile.x - from.x) + std::abs(tile.y - from.y);
                 if (distance < bestDistance || (distance == bestDistance && TileOrder{}(tile, *best)))

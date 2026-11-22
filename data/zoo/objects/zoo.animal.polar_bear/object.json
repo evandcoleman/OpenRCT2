@@ -1,0 +1,3731 @@
+{
+  "id": "zoo.animal.polar_bear",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 80,
+    "price": 28000,
+    "gaits": {
+      "amble": 0.21,
+      "walk": 0.42,
+      "run": 0.7,
+      "swim": 0.9
+    },
+    "walkStride": 5.28,
+    "standingHeight": 13,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 192,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 12,
+    "enrichmentWanted": 1,
+    "feedCostPerRation": 45,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.sand",
+      "foliageDensity": 0,
+      "needsWater": true,
+      "waterDepth": 1,
+      "barrierStrength": 3,
+      "compatibilityGroups": [
+        "arctic"
+      ],
+      "exclusive": true,
+      "exhibitKinds": [
+        "water"
+      ],
+      "water": {
+        "minDeepTiles": 4,
+        "landShare": [
+          40,
+          70
+        ]
+      },
+      "groupSize": {
+        "min": 1,
+        "max": 3
+      }
+    },
+    "lifecycle": {
+      "maturityDays": 90,
+      "lifespanDays": 700,
+      "elderShare": 0.2,
+      "gestationDays": 30,
+      "litter": [
+        1,
+        3
+      ],
+      "breedingIntervalDays": 60,
+      "conceptionChance": 32,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {
+      "walk": {
+        "offset": 0,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "idle": {
+        "offset": 32,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "eat": {
+        "offset": 48,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "swim": {
+        "offset": 145,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    "juvenileAnimations": {
+      "walk": {
+        "offset": 72,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "idle": {
+        "offset": 104,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "eat": {
+        "offset": 120,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "swim": {
+        "offset": 177,
+        "frameOffsets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    "dungImage": 144
+  },
+  "images": [
+    {
+      "path": "images/polar_bear_walk_f00_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f00_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f00_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f00_d3.png",
+      "x": -10,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f01_d0.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f01_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f01_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f01_d3.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f02_d0.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f02_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f02_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f02_d3.png",
+      "x": -10,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f03_d0.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f03_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f03_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f03_d3.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f04_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f04_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f04_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f04_d3.png",
+      "x": -10,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f05_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f05_d1.png",
+      "x": -8,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f05_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f05_d3.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f06_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f06_d1.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f06_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f06_d3.png",
+      "x": -10,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f07_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f07_d1.png",
+      "x": -8,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f07_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_walk_f07_d3.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f00_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f00_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f00_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f00_d3.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f01_d0.png",
+      "x": -7,
+      "y": -13,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f01_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f01_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f01_d3.png",
+      "x": -11,
+      "y": -13,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f02_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f02_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f02_d2.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f02_d3.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f03_d0.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f03_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f03_d2.png",
+      "x": -10,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_idle_f03_d3.png",
+      "x": -11,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f00_d0.png",
+      "x": -7,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f00_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f00_d2.png",
+      "x": -10,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f00_d3.png",
+      "x": -9,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f01_d0.png",
+      "x": -7,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f01_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f01_d2.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f01_d3.png",
+      "x": -9,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f02_d0.png",
+      "x": -7,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f02_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f02_d2.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f02_d3.png",
+      "x": -9,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f03_d0.png",
+      "x": -7,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f03_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f03_d2.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f03_d3.png",
+      "x": -9,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f04_d0.png",
+      "x": -7,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f04_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f04_d2.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f04_d3.png",
+      "x": -9,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f05_d0.png",
+      "x": -7,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f05_d1.png",
+      "x": -7,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f05_d2.png",
+      "x": -9,
+      "y": -12,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_eat_f05_d3.png",
+      "x": -9,
+      "y": -11,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f00_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f00_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f00_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f00_d3.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f01_d0.png",
+      "x": -5,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f01_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f01_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f01_d3.png",
+      "x": -7,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f02_d0.png",
+      "x": -5,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f02_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f02_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f02_d3.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f03_d0.png",
+      "x": -5,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f03_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f03_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f03_d3.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f04_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f04_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f04_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f04_d3.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f05_d0.png",
+      "x": -4,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f05_d1.png",
+      "x": -5,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f05_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f05_d3.png",
+      "x": -7,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f06_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f06_d1.png",
+      "x": -5,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f06_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f06_d3.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f07_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f07_d1.png",
+      "x": -5,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f07_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_walk_f07_d3.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f00_d0.png",
+      "x": -4,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f00_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f00_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f00_d3.png",
+      "x": -7,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f01_d0.png",
+      "x": -4,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f01_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f01_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f01_d3.png",
+      "x": -7,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f02_d0.png",
+      "x": -4,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f02_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f02_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f02_d3.png",
+      "x": -7,
+      "y": -8,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f03_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f03_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f03_d2.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_idle_f03_d3.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f00_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f00_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f00_d2.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f00_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f01_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f01_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f01_d2.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f01_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f02_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f02_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f02_d2.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f02_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f03_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f03_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f03_d2.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f03_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f04_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f04_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f04_d2.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f04_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f05_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f05_d1.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f05_d2.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_juvenile_eat_f05_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -209
+    },
+    {
+      "path": "images/polar_bear_dung.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_swim_f00_d0.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f00_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f00_d2.png",
+      "x": -10,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f00_d3.png",
+      "x": -10,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f01_d0.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f01_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f01_d2.png",
+      "x": -11,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f01_d3.png",
+      "x": -11,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f02_d0.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f02_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f02_d2.png",
+      "x": -11,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f02_d3.png",
+      "x": -11,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f03_d0.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f03_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f03_d2.png",
+      "x": -11,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f03_d3.png",
+      "x": -11,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f04_d0.png",
+      "x": -7,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f04_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f04_d2.png",
+      "x": -10,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f04_d3.png",
+      "x": -10,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f05_d0.png",
+      "x": -7,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f05_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f05_d2.png",
+      "x": -10,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f05_d3.png",
+      "x": -10,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f06_d0.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f06_d1.png",
+      "x": -7,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f06_d2.png",
+      "x": -10,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f06_d3.png",
+      "x": -10,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f07_d0.png",
+      "x": -7,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f07_d1.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f07_d2.png",
+      "x": -10,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_swim_f07_d3.png",
+      "x": -10,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f00_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f00_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f00_d2.png",
+      "x": -6,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f00_d3.png",
+      "x": -6,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f01_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f01_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f01_d2.png",
+      "x": -6,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f01_d3.png",
+      "x": -6,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f02_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f02_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f02_d2.png",
+      "x": -7,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f02_d3.png",
+      "x": -6,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f03_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f03_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f03_d2.png",
+      "x": -7,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f03_d3.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f04_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f04_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f04_d2.png",
+      "x": -7,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f04_d3.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f05_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f05_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f05_d2.png",
+      "x": -7,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f05_d3.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f06_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f06_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f06_d2.png",
+      "x": -7,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f06_d3.png",
+      "x": -7,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f07_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f07_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f07_d2.png",
+      "x": -7,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_juvenile_swim_f07_d3.png",
+      "x": -6,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f00_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f00_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f00_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f00_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f01_d0.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f01_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f01_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f01_d3.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f02_d0.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f02_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f02_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f02_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f03_d0.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f03_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f03_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f03_d3.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f04_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f04_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f04_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f04_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f05_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f05_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f05_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f05_d3.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f06_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f06_d1.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f06_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f06_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f07_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f07_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f07_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_walk_f07_d3.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f00_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f00_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f00_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f00_d3.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f01_d0.png",
+      "x": -4,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f01_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f01_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f01_d3.png",
+      "x": -6,
+      "y": -7,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f02_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f02_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f02_d2.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f02_d3.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f03_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f03_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f03_d2.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_idle_f03_d3.png",
+      "x": -6,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f00_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f00_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f00_d2.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f00_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f01_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f01_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f01_d2.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f01_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f02_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f02_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f02_d2.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f02_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f03_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f03_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f03_d2.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f03_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f04_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f04_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f04_d2.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f04_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f05_d0.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f05_d1.png",
+      "x": -4,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f05_d2.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_eat_f05_d3.png",
+      "x": -5,
+      "y": -6,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f00_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f00_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f00_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f00_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f01_d0.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f01_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f01_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f01_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f02_d0.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f02_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f02_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f02_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f03_d0.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f03_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f03_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f03_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f04_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f04_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f04_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f04_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f05_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f05_d1.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f05_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f05_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f06_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f06_d1.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f06_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f06_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f07_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f07_d1.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f07_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_walk_f07_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f00_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f00_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f00_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f00_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f01_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f01_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f01_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f01_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f02_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f02_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f02_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f02_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f03_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f03_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f03_d2.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_idle_f03_d3.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f00_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f00_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f00_d2.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f00_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f01_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f01_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f01_d2.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f01_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f02_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f02_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f02_d2.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f02_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f03_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f03_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f03_d2.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f03_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f04_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f04_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f04_d2.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f04_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f05_d0.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f05_d1.png",
+      "x": -2,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f05_d2.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_eat_f05_d3.png",
+      "x": -3,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f00_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f00_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f00_d2.png",
+      "x": -5,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f00_d3.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f01_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f01_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f01_d2.png",
+      "x": -6,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f01_d3.png",
+      "x": -6,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f02_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f02_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f02_d2.png",
+      "x": -6,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f02_d3.png",
+      "x": -6,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f03_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f03_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f03_d2.png",
+      "x": -6,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f03_d3.png",
+      "x": -6,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f04_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f04_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f04_d2.png",
+      "x": -5,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f04_d3.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f05_d0.png",
+      "x": -4,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f05_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f05_d2.png",
+      "x": -5,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f05_d3.png",
+      "x": -5,
+      "y": -3,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f06_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f06_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f06_d2.png",
+      "x": -5,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f06_d3.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f07_d0.png",
+      "x": -4,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f07_d1.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f07_d2.png",
+      "x": -5,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_swim_f07_d3.png",
+      "x": -5,
+      "y": -4,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f00_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f00_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f00_d2.png",
+      "x": -3,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f00_d3.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f01_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f01_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f01_d2.png",
+      "x": -3,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f01_d3.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f02_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f02_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f02_d2.png",
+      "x": -4,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f02_d3.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f03_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f03_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f03_d2.png",
+      "x": -4,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f03_d3.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f04_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f04_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f04_d2.png",
+      "x": -4,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f04_d3.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f05_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f05_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f05_d2.png",
+      "x": -4,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f05_d3.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f06_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f06_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f06_d2.png",
+      "x": -4,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f06_d3.png",
+      "x": -4,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f07_d0.png",
+      "x": -2,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f07_d1.png",
+      "x": -2,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f07_d2.png",
+      "x": -4,
+      "y": -1,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z1_juvenile_swim_f07_d3.png",
+      "x": -3,
+      "y": -2,
+      "zoom": -208
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f00_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f00_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f00_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f00_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f01_d0.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f01_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f01_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f01_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f02_d0.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f02_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f02_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f02_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f03_d0.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f03_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f03_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f03_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f04_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f04_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f04_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f04_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f05_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f05_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f05_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f05_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f06_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f06_d1.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f06_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f06_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f07_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f07_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f07_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_walk_f07_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f00_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f00_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f00_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f00_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f01_d0.png",
+      "x": -2,
+      "y": -4
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f01_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f01_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f01_d3.png",
+      "x": -3,
+      "y": -4
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f02_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f02_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f02_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f02_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f03_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f03_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f03_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_idle_f03_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f00_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f00_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f00_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f00_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f01_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f01_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f01_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f01_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f02_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f02_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f02_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f02_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f03_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f03_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f03_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f03_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f04_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f04_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f04_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f04_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f05_d0.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f05_d1.png",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f05_d2.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_eat_f05_d3.png",
+      "x": -3,
+      "y": -3
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f00_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f00_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f00_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f00_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f01_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f01_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f01_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f02_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f02_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f02_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f02_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f03_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f03_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f03_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f03_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f04_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f04_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f04_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f04_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f05_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f05_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f05_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f05_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f06_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f06_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f06_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f06_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f07_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f07_d1.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f07_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_walk_f07_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f00_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f00_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f00_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f00_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f01_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f01_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f01_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f01_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f02_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f02_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f02_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f02_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f03_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f03_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f03_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_idle_f03_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f00_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f00_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f00_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f00_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f01_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f01_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f01_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f01_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f02_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f02_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f02_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f02_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f03_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f03_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f03_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f03_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f04_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f04_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f04_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f04_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f05_d0.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f05_d1.png",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f05_d2.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_eat_f05_d3.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f00_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f00_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f00_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f00_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f01_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f01_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f01_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f01_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f02_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f02_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f02_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f02_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f03_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f03_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f03_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f03_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f04_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f04_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f04_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f04_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f05_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f05_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f05_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f05_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f06_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f06_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f06_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f06_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f07_d0.png",
+      "x": -2,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f07_d1.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f07_d2.png",
+      "x": -3,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_swim_f07_d3.png",
+      "x": -3,
+      "y": -2
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f00_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f00_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f00_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f00_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f01_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f01_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f01_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f01_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f02_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f02_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f02_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f02_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f03_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f03_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f03_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f03_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f04_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f04_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f04_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f04_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f05_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f05_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f05_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f05_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f06_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f06_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f06_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f06_d3.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f07_d0.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f07_d1.png",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f07_d2.png",
+      "x": -2,
+      "y": -1
+    },
+    {
+      "path": "images/polar_bear_z2_juvenile_swim_f07_d3.png",
+      "x": -2,
+      "y": -1
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Polar bear"
+    },
+    "plural": {
+      "en-GB": "Polar bears"
+    },
+    "description": {
+      "en-GB": "The largest land carnivore, a strong swimmer; it wants a deep pool, a sandy shore and the strongest barrier."
+    }
+  }
+}
