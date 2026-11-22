@@ -80,10 +80,11 @@ part of OpenRCT2, not RCT2 data).
 ## New species art (2026-11-21)
 
 Original procedural models written for this project and rendered by `tools/zoo-art/make_all.sh`; no reference image,
-photograph or third-party model was used, traced or sampled.
+photograph or third-party model was used, traced or sampled, and no RollerCoaster Tycoon 2 data was read.
 
 | Asset | Files | Made by | Date | Licence |
 |---|---|---|---|---|
+| Red kangaroo (adult, joey; walk as a hop drawn in the frames, idle, eat) | `tools/zoo-art/models/red_kangaroo.py`, `red_kangaroo.blend`, `red_kangaroo.*.json`, `data/zoo/objects/zoo.animal.red_kangaroo/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.red_kangaroo.json` | Claude, for this project (new species, A-sp) | 2026-11-21 | GPLv3 |
 | Giraffe (adult, calf; walk, idle, eat browsing high) | `tools/zoo-art/models/giraffe.py`, `giraffe.blend`, `giraffe.*.json`, `data/zoo/objects/zoo.animal.giraffe/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.giraffe.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 
 ## Open base graphics (M15)
