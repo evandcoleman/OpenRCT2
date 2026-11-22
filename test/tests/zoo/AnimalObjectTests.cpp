@@ -251,6 +251,22 @@ TEST_F(ZooAnimalObject, HabitatValuesAreSanitised)
     EXPECT_EQ(habitat.compatibilityGroups, (std::vector<std::string>{ "aardvark", "bird" }));
 }
 
+// D-3622: `exclusive` is off unless the object sets it to a boolean true.
+TEST_F(ZooAnimalObject, ExclusiveHabitatFlagIsReadAsABoolean)
+{
+    const auto exclusiveWith = [&](const char* name, json_t value) {
+        auto object = LoadMutatedCapybara(name, [&](json_t& root) { root["properties"]["habitat"]["exclusive"] = value; });
+        EXPECT_NE(object, nullptr);
+        return object != nullptr && static_cast<AnimalObject*>(object.get())->getSpecies().habitat.exclusive;
+    };
+    EXPECT_TRUE(exclusiveWith("exclusive-true", true));
+    EXPECT_FALSE(exclusiveWith("exclusive-false", false));
+    EXPECT_FALSE(exclusiveWith("exclusive-text", "yes"));
+    auto plain = LoadCapybara(false);
+    ASSERT_NE(plain, nullptr);
+    EXPECT_FALSE(static_cast<AnimalObject*>(plain.get())->getSpecies().habitat.exclusive);
+}
+
 TEST_F(ZooAnimalObject, NegativeHabitatValuesClampToTheLowestSetting)
 {
     auto object = LoadMutatedCapybara("negative-habitat", [](json_t& root) {

@@ -530,6 +530,13 @@ namespace OpenRCT2::Zoo
                     list.erase(std::unique(list.begin(), list.end()), list.end());
                 }
             }
+            if (const auto* exclusive = FindMember(json, "exclusive"); exclusive != nullptr)
+            {
+                if (exclusive->is_boolean())
+                    habitat.exclusive = exclusive->get<bool>();
+                else
+                    LogHabitatWarning(context, "'exclusive' is not a boolean; using false.");
+            }
             ReadExhibitFields(context, json, habitat);
             return habitat;
         }

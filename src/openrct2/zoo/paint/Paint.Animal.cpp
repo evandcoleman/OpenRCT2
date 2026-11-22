@@ -30,10 +30,19 @@ namespace OpenRCT2::Zoo
         constexpr ZoomLevel kMaxAnimalZoom{ 2 };
         // Half-extent of the bounding box per footprint tile, in world units.
         constexpr int32_t kTileHalfExtent = 12;
-        constexpr int32_t kBoundingHeight = 16;
+        // The least a sort box is high. A tall species' box reaches its sprite's top (D-3623).
+        constexpr int32_t kMinBoundingHeight = 16;
         constexpr int32_t kShadowBoundingHeight = 1; // a shadow is flat
         constexpr int32_t kWallClear = 3;            // tile-local units a box keeps from a walled edge
     } // namespace
+
+    // The sort treats a struct whose base is above this box's top as above the animal, and draws it over the animal. A box
+    // as high as the species stands keeps a fence, a guest on higher ground or a lift behind a giraffe from clipping its
+    // head (D-3623); species that stand lower than the minimum keep the minimum box.
+    static int32_t SortBoxHeight(const AnimalSpecies& species)
+    {
+        return std::max(kMinBoundingHeight, species.standingHeight);
+    }
 
     AnimalBox AnimalBoundBox(const AnimalSpecies& species, int32_t z, bool besideSupport)
     {
@@ -44,11 +53,11 @@ namespace OpenRCT2::Zoo
             int32_t half = 1;
             while (2 * (half + 1) * (half + 1) < clearance * clearance)
                 half++;
-            return { { -half, -half, z }, { 2 * half, 2 * half, kBoundingHeight } };
+            return { { -half, -half, z }, { 2 * half, 2 * half, SortBoxHeight(species) } };
         }
         const CoordsXYZ offset{ -kTileHalfExtent * species.footprintX, -kTileHalfExtent * species.footprintY, z };
         const CoordsXYZ length{ 2 * kTileHalfExtent * species.footprintX, 2 * kTileHalfExtent * species.footprintY,
-                                kBoundingHeight };
+                                SortBoxHeight(species) };
         return { offset, length };
     }
 
