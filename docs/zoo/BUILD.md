@@ -646,7 +646,7 @@ builds two glass-fronted water exhibits with pools two steps deep, three otters 
 (one first-year) with two shade rocks, and a capybara pen with a pond (D-3610), then for each sends the animal on the
 first home tile across its pool and back (the capybara walks in from the bank, swims across and climbs out the far side). Every game tick it records the swimmer's position, z, ground and water height, flooded, swim, anim, state and
 screen point (`m21b.json`), and saves a zoom-0 frame every second tick while it is in the pool
-(`<who>-swim/<who>-swim-NN.png`, up to 48; the capybara every fourth tick within a tile of its pond, up to 64, so
+(`<who>-swim/<who>-swim-NN.png`, up to 48; the capybara, sent to its home tile first, every twelfth tick within a tile of its pond, up to 64, so
 the frames show it walk in and climb out); paused mid-pool it saves `<who>-r<R>.png` at rotations 0-3. A swimmer
 not drawn, z off the surface it is on (`max(ground, water)`), a swim pose not exactly where the tile is flooded (D-3591), a step over
 twice the gait's per-tick bound, a z change, or a move in a standing pose is a violation (exit 2).
