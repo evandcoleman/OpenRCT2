@@ -10,6 +10,7 @@
 #pragma once
 
 #include <array>
+#include <openrct2/zoo/entity/WaterAccess.h>
 #include <string>
 #include <string_view>
 
@@ -44,6 +45,30 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.otter",
         "zoo.animal.humboldt_penguin",
         "zoo.animal.capybara",
+    });
+
+    // D-3650: the water role every walker is pinned to. It must equal what the object data declares (AnimalSpecies::
+    // waterAccess: swim gait, else habitat.wades, else dry); a species changes role only by changing here and in its data,
+    // so the role is a decision and never an accident of a field. ZooSwimRoster.EverySpeciesHasAPinnedWaterRole.
+    struct SpeciesWaterRole
+    {
+        std::string_view objectId;
+        Zoo::WaterAccess access;
+    };
+    constexpr auto kSpeciesWaterRole = std::to_array<SpeciesWaterRole>({
+        { kCapybaraObjectId, Zoo::WaterAccess::swim },
+        { "zoo.animal.flamingo", Zoo::WaterAccess::wade },
+        { "zoo.animal.giant_tortoise", Zoo::WaterAccess::dry },
+        { "zoo.animal.meerkat", Zoo::WaterAccess::dry },
+        { "zoo.animal.zebra", Zoo::WaterAccess::dry },
+        { "zoo.animal.otter", Zoo::WaterAccess::swim },
+        { "zoo.animal.humboldt_penguin", Zoo::WaterAccess::swim },
+        { "zoo.animal.ring_tailed_lemur", Zoo::WaterAccess::dry },
+        { "zoo.animal.red_panda", Zoo::WaterAccess::dry },
+        { "zoo.animal.giraffe", Zoo::WaterAccess::dry },
+        { "zoo.animal.red_kangaroo", Zoo::WaterAccess::dry },
+        { "zoo.animal.lion", Zoo::WaterAccess::dry },
+        { "zoo.animal.elephant", Zoo::WaterAccess::dry }, // D-3627; swims from A2 (D-3651)
     });
 
     // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.

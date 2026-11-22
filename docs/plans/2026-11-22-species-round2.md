@@ -37,7 +37,7 @@ Guard gaps:
 
 | Species | id | Price | Appeal | Space | Barrier | Exhibit | Water | Compat | Excl | Group | Feed £ | Encounter |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Bengal tiger | zoo.animal.tiger | 20000 | 79 | 10 | 3 | ground, pond | swim 0.6, needsWater | big_cat | Y | 1–3 | 4.00 | none |
+| Bengal tiger | zoo.animal.tiger | 20000 | 79 | 10 | 3 | ground, pond | swim 0.6, needsWater | tiger | Y | 1–3 | 4.00 | none |
 | Polar bear | zoo.animal.polar_bear | 28000 | 80 | 12 | 3 | water pool (minDeep 4, land 40–70%) | swim 0.9 | arctic | Y | 1–3 | 4.50 | none |
 | Hippopotamus | zoo.animal.hippo | 24000 | 78 | 12 | 3 | water pool (minDeep 4, land 25–50%) | swim 0.4 | african_river | Y | 2–6 | 4.80 | feed 40/3 |
 | Nile crocodile | zoo.animal.nile_crocodile | 16000 | 72 | 6 | 3 | water pool (minDeep 3, land 30–60%) | swim 0.7 | crocodilian | Y | 1–4 | 3.00 | none |
@@ -46,7 +46,7 @@ Guard gaps:
 
   - Surface/foliage: tiger grass 0.4, polar bear sand 0, hippo grass 0.2, crocodile sand 0.1, gorilla grass 0.6, rhino grass 0.15. Polar bear uses rock/snow only if the loader already has it (I2 checks).
   - Lifecycle copies the nearest existing species: tiger and polar bear from lion; hippo, rhino, gorilla from elephant; crocodile from tortoise.
-- **D-3656, compatibility.** Tiger shares `big_cat` with the lion but `exclusive` (D-3622) keeps them apart. Rhino mixes with zebra, giraffe, meerkat via `african_savanna`; strictest barrier wins. Gorilla has its own tag, not exclusive; solitary in practice.
+- **D-3656, compatibility.** Tiger gets its own `tiger` tag (revised: an exclusive species still shares with any species listing its tag, D-3641, so sharing `big_cat` would let tiger and lion mix). Rhino mixes with zebra, giraffe, meerkat via `african_savanna`; strictest barrier wins. Gorilla has its own tag, not exclusive; solitary in practice.
 - **D-3657, encounters.** Hippo feed £4.00, 3/animal/day ("Hippo breakfast"). Rhino meet £3.50, 3/day. None for tiger, polar bear, crocodile (safety) or gorilla (great-ape welfare). I3 pins kiosk behaviour while a hippo swims (`EncounterKiosk.cpp:87` reads `anim == swim`).
 - **D-3658, diet and climate.** Carnivores get the generic ration at their `feedCostPerRation` (D-3621). No climate model, so the polar bear has no cold need.
 - **D-3659, research and starters.** Pair steps leave starters alone. R appends the six, in merge order, to the end of the Duckweed, Harebell, Slatefall and Marshlight uninvented lists. Fernley's absent set (`kA1Absent`, `StarterScenarios.cpp:461-466`) gains all six (D-3637/D-3643). No early unlock.
