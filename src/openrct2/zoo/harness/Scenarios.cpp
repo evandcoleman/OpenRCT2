@@ -247,6 +247,21 @@ namespace OpenRCT2::Zoo
             o.ponds = 1;
             o.foliageItems = 9;
         });
+        // Round 2 pair 1 (D-3655): the gorilla (60% foliage of a 5x5 pen's 25 tiles, a troop of 3 at 8 tiles each) and the
+        // white rhino (15% of a 6x6 pen's 36 tiles, a pair at 14 each) behind steel, which holds their barrierStrength 3.
+        constexpr ScenarioOptions kM5Gorilla = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.gorilla";
+            o.animals = 3;
+            o.fence = kSteelFenceObject;
+            o.foliageItems = 15;
+        });
+        constexpr ScenarioOptions kM5WhiteRhino = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.white_rhino";
+            o.animals = 2;
+            o.penSize = 6;
+            o.fence = kSteelFenceObject;
+            o.foliageItems = 6;
+        });
 
         // M6 pens are 4x4: a capybara's full habitat there is 7 foliage items (40% of 16 tiles), a pond and a
         // trough; a meerkat's is sand, 2 foliage items (10%), a trough and 2 logs.
@@ -345,6 +360,11 @@ namespace OpenRCT2::Zoo
             ScriptedScenario{ "m5-elephant",
                               "2 elephants in a 6x6 pen behind a steel fence with a pond, a log and 9 foliage items",
                               kM5Elephant, BuildPenPark },
+            ScriptedScenario{ "m5-gorilla", "3 gorillas in a 5x5 pen behind a steel fence with a trough, a log and 15 foliage items",
+                              kM5Gorilla, BuildPenPark },
+            ScriptedScenario{ "m5-white-rhino",
+                              "2 white rhinos in a 6x6 pen behind a steel fence with a trough, a log and 6 foliage items",
+                              kM5WhiteRhino, BuildPenPark },
             ScriptedScenario{ "m5-savanna", "2 zebras and 2 meerkats (both african_savanna) behind a steel fence",
                               With(kM5Zebra, [](ScenarioOptions& o) {
                                   o.animals = 2;
