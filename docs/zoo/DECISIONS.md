@@ -4900,3 +4900,13 @@ D-3650..D-3660 are set out in the plan, which this section takes as read. Revisi
   A 1-tile bound would be vacuous, because the spawn tile is already within 1 tile. Waders and swimmers must also
   show a visible sample at depth > 0 (review P1 on A0). The flamingo capture in RCT2 mode confirmed that it drew its
   legs down to the surface, which met A3's precondition.
+- **D-3667: pair 3, the hippo and the crocodile in the water.** Both are pool species, so they stay out of `kSpeciesObjects`
+  and `kEverySpeciesObject` like the polar bear. Their land bands need more pool than a 6x6 pen's 12 tiles (hippo 25 to 50%,
+  crocodile 30 to 60%), so `kMaxPenSize` is 9: `m5-hippo` is 9x9 with a 6x7 pool (48% land), `m5-nile-crocodile` 8x8 with a
+  5x6 pool (53%), and `LayOutPen` keeps foliage off the pool.
+- **D-3668: a serving animal swims to the hatch.** `ServerCandidateOf` ruled out any swimming animal. A hippo sent to the spot
+  through its own pool turned to the swim pose, the pen's offer emptied, and `IsSessionIntact` aborted the session; no hippo
+  breakfast could finish where the route crosses water. Swimming now rules out only an animal not yet booked. A hippo in the
+  pool is still never picked, and with every hippo swimming the kiosk shuts rather than breaks (open about 90% of ten days in the
+  test pen). "Hippo breakfast" has no field in the object format (an encounter block is kind, price and daily allowance), so the
+  session has no title of its own.
