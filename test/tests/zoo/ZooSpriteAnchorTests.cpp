@@ -12,6 +12,7 @@
 // (tools/zoo-art/export_sprite_truth.py), within 1 px. Absolute: nothing here compares a
 // sprite with another sprite.
 
+#include "ZooSpeciesRoster.h"
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
 
@@ -279,9 +280,21 @@ TEST_P(ZooSpriteAnchor, FeetMatchGeometryAtEntityPosition)
 // opaque row is where that point projects. The species' own frames are drawn, never the walk fallback.
 class ZooSwimSprite
     : public ZooTestFixture
-    , public testing::WithParamInterface<std::string_view>
+    , public testing::WithParamInterface<std::string>
 {
 };
+
+// D-3653: a swimmer whose swim slot silently holds its walk frames (D-3104) swims on walk art drawn on top of the water.
+// Every swimmer in the object data, not only the ones a list remembers: eight swim frames per age, none of them a walk image.
+TEST_P(ZooSwimSprite, SwimFramesAreNotTheWalkFallback)
+{
+    auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(GetParam()), false);
+    ASSERT_NE(object, nullptr);
+    const auto& animal = static_cast<const AnimalObject&>(*object);
+    ASSERT_TRUE(animal.getSpecies().canSwim());
+    const auto problems = SwimFallbackProblems(animal);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+}
 
 TEST_P(ZooSwimSprite, SwimFramesAreCutAtTheWaterSurface)
 {
@@ -332,8 +345,8 @@ TEST_P(ZooSwimSprite, SwimFramesAreCutAtTheWaterSurface)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    Swimmers, ZooSwimSprite, testing::ValuesIn(kSwimmerObjectIds),
-    [](const testing::TestParamInfo<std::string_view>& info) {
+    Swimmers, ZooSwimSprite, testing::ValuesIn(SwimmerIdsFromData()),
+    [](const testing::TestParamInfo<std::string>& info) {
         return std::string(info.param.substr(info.param.rfind('.') + 1));
     });
 
