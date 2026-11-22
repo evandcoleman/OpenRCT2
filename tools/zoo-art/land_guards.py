@@ -18,7 +18,7 @@ sys.path.insert(0, HERE)
 import art_guards as ag  # noqa: E402
 import aviary_guards as vg  # noqa: E402
 
-WALKERS = ("capybara", "flamingo", "giant_tortoise", "meerkat", "zebra", "otter", "humboldt_penguin")
+WALKERS = ("capybara", "flamingo", "giant_tortoise", "meerkat", "zebra", "otter", "humboldt_penguin", "red_panda")
 ASSETS_TXT = os.path.join(ag.ART, "assets.txt")
 
 READ_MIN_HEIGHT = 3  # px; calibrated on the committed walkers: the smallest (meerkat pup, side views) is 3 tall
