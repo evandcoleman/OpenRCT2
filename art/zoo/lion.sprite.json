@@ -1,0 +1,17 @@
+{
+  "asset": "lion",
+  "kind": "animal",
+  "renderSize": [128, 128],
+  "footprintTiles": [1, 1],
+  "modelScale": 0.3,
+  "juvenile": { "modelScale": 0.19 },
+  "zoomSprites": [1, 2],
+  "exposure": 0.8,
+  "rampAllowlist": [2, 17],
+  "anchorWorld": [0, 0, 0],
+  "animations": {
+    "walk": { "frames": 8 },
+    "idle": { "frames": 4 },
+    "eat":  { "frames": 6 }
+  }
+}
