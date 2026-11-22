@@ -27,7 +27,8 @@
     },
     "eat": {
       "frames": 6
-    }
+    },
+    "swim": { "frames": 8, "waterline": true, "appended": true }
   },
   "centroidStepMax": {
     "eat": 2.0

@@ -116,6 +116,14 @@ TEST_F(ZooSwimRoster, SwimmerListMatchesObjectData)
     EXPECT_EQ(AsSet(SwimmerIdsFromData()), fromObjects) << "the JSON shortcut the parameter lists use drifted from the loader";
 }
 
+TEST_F(ZooSwimRoster, WaderListMatchesObjectData)
+{
+    const auto fromObjects = PickedFromObjects([](const AnimalSpecies& s) { return s.waterAccess() == WaterAccess::wade; });
+    EXPECT_FALSE(fromObjects.empty()) << "the flamingo wades";
+    EXPECT_EQ(AsSetOf(kWaderObjectIds), fromObjects) << "kWaderObjectIds in ZooTestData.h against every committed wader";
+    EXPECT_EQ(AsSet(WaderIdsFromData()), fromObjects) << "the JSON shortcut the parameter lists use drifted from the loader";
+}
+
 TEST_F(ZooSwimRoster, WalkerListMatchesObjectData)
 {
     const auto fromObjects = PickedFromObjects([](const AnimalSpecies& s) { return !s.isTankSpecies() && !s.canFly(); });

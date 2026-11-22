@@ -726,7 +726,9 @@ TEST_P(ZooPoolSpecies, ABreedingPairProducesABirthInTheWaterExhibit)
         for (int32_t x = kExhibitMin.x + 1; x < exhibitMax.x; x++)
             builder.pool({ x, y }, 2);
     builder.exhibitRect(kExhibitMin, exhibitMax, kSteelFenceId, kGlassWallId, kPathSide);
-    finish(builder);
+    const auto built = builder.finish();
+    ASSERT_TRUE(built.success) << built.error;
+    loadSpecies();
     load();
     ASSERT_NE(place(kExhibitMin, AnimalSex::male), nullptr);
     auto* mother = place(exhibitMax, AnimalSex::female);

@@ -108,7 +108,7 @@ namespace OpenRCT2::Zoo
                 const auto* object = SpeciesObject(animal->speciesIndex);
                 if (object == nullptr || object->getSpecies().canFly())
                     continue;
-                candidates.push_back(ServerCandidateOf(*animal));
+                candidates.push_back(ServerCandidateOf(*animal, object->getSpecies()));
             }
             return candidates;
         }

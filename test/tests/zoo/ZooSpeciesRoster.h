@@ -30,6 +30,7 @@ namespace OpenRCT2::ZooTest
         bool isTank{};
         bool flies{};
         bool swims{};
+        bool wades{}; // `habitat.wades` (D-3590)
     };
 
     // Every committed zoo.animal.* object, read straight from its object.json (usable at static-init time, so gtest
@@ -51,7 +52,8 @@ namespace OpenRCT2::ZooTest
                 const auto gait = [&](const char* name) {
                     return properties.contains("gaits") ? properties["gaits"].value(name, 0.0) : 0.0;
                 };
-                roster.push_back({ id, properties.contains("aquarium"), gait("fly") > 0, gait("swim") > 0 });
+                const bool wades = properties.contains("habitat") && properties["habitat"].value("wades", false);
+                roster.push_back({ id, properties.contains("aquarium"), gait("fly") > 0, gait("swim") > 0, wades });
             }
             catch (const std::exception&)
             {
@@ -77,6 +79,17 @@ namespace OpenRCT2::ZooTest
         std::vector<std::string> ids;
         for (const auto& entry : CommittedAnimalRoster())
             if (entry.swims)
+                ids.push_back(entry.id);
+        return ids;
+    }
+
+    // D-3652: the committed species that wade, with no swim gait (a swimmer that wades is a swimmer). Their swim slot holds
+    // the wade pose they show standing in shallows, so it needs art of its own as a swimmer's does.
+    inline std::vector<std::string> WaderIdsFromData()
+    {
+        std::vector<std::string> ids;
+        for (const auto& entry : CommittedAnimalRoster())
+            if (entry.wades && !entry.swims)
                 ids.push_back(entry.id);
         return ids;
     }

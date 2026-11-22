@@ -593,6 +593,11 @@ protected:
         return *animalById(hippoIds[index]);
     }
 
+    const AnimalSpecies& hippoData()
+    {
+        return context->GetObjectManager().GetLoadedObject<AnimalObject>(hippoSpecies)->getSpecies();
+    }
+
     static bool InWater(const Zoo::Animal& animal)
     {
         return animal.anim == Zoo::AnimalAnimation::swim;
@@ -639,7 +644,7 @@ TEST_F(ZooHippoEncounter, TheKioskSellsBreakfastForFortyWhileOneHippoSwimsAndThe
     ASSERT_TRUE(InWater(hippoAt(0)));
     ASSERT_FALSE(InWater(hippoAt(1)));
     EXPECT_EQ(PenOffer(pens[0].id), (KioskOffer{ hippoSpecies, EncounterKind::feed, kHippoPrice }));
-    const std::vector<ServerCandidate> candidates{ ServerCandidateOf(hippoAt(0)), ServerCandidateOf(hippoAt(1)) };
+    const std::vector<ServerCandidate> candidates{ ServerCandidateOf(hippoAt(0), hippoData()), ServerCandidateOf(hippoAt(1), hippoData()) };
     EXPECT_TRUE(candidates[0].isSwimming);
     EXPECT_EQ(PickServer(candidates), hippoIds[1].ToUnderlying()) << "the one on the bank serves, never the swimmer";
 }

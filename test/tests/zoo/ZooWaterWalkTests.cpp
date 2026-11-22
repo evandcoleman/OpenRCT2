@@ -320,11 +320,37 @@ TEST_F(ZooKeeperWater, KeeperGoesRoundThePondToTheDung)
 TEST_F(ZooKeeperWater, KeeperLeavesWithoutWadingWhenThePondWallsTheDungOff)
 {
     build(false);
-    uint32_t entries = 0;
-    const auto trace = record(kVisitTicks, &entries);
+    WaterTrace trace;
+    trace.push_back(WaterSampleOf(0, keeper()));
+    // The first visit only: in, give up on the pile the pond walls off, and out. The pen's meerkat drops piles of its own
+    // as the days pass, and the keeper rightly comes back for those, so where it is at some later tick says nothing.
+    bool visited = false;
+    uint32_t ticks = 0;
+    while (ticks++ < kVisitTicks && !(visited && keeper().state != PeepState::tendingEnclosure))
+    {
+        tick(1);
+        trace.push_back(WaterSampleOf(ticks, keeper()));
+        visited = visited || keeper().state == PeepState::tendingEnclosure;
+    }
     EXPECT_EQ(FirstOf(WaterViolations(trace, Footing::dry)), "") << "the keeper never stands on a pond tile";
+    EXPECT_TRUE(visited) << "the keeper went in";
     EXPECT_NE(keeper().state, PeepState::tendingEnclosure) << "the keeper gave up and walked out";
     EXPECT_TRUE(pileLeft()) << "the pile it could not reach is still there";
+}
+
+// The pile the pond walls off is the nearest one to the gate, but a keeper must not let it hide the piles it can reach:
+// it cleans those, and leaves the island's alone. (Found when a meerkat's own pile at (5,8) was never cleaned.)
+TEST_F(ZooKeeperWater, KeeperCleansTheReachablePileEvenWhenTheWalledOffOneIsNearer)
+{
+    build(false);
+    constexpr TileCoordsXY kReachable{ 5, 8 }; // farther from the gate (6,4) than the island at (8,6)
+    const auto centre = kReachable.toCoordsXY().toTileCentre();
+    auto* dung = Dung::create(gameState(), { centre, TileElementHeight(centre) }, capybara, 0);
+    ASSERT_NE(dung, nullptr);
+    const auto reachable = dung->id;
+    record(kVisitTicks);
+    EXPECT_EQ(gameState().entities.getEntity<Dung>(reachable), nullptr) << "the pile it can reach was cleaned";
+    EXPECT_TRUE(pileLeft()) << "and the island's is still there";
 }
 
 // A dry trough at (10,5), east of the pond: the keeper has to go round the pond to refill it, and to stand beside the
@@ -619,18 +645,36 @@ TEST_F(ZooAnimalWater, AWalkerStrandedInAPondWadesOutAndStaysOut)
     EXPECT_EQ(FirstOf(MotionViolations(motion, { fastestStep(), 2 * kMaxZStepPerTick })), "");
 }
 
-// The flamingo wades (D-3590): it may stand in the shallows with its ordinary frames, and keeps out of the deep end.
-TEST_F(ZooAnimalWater, AFlamingoWadesInTheShallowsWithItsWalkFrames)
+// The flamingo wades (D-3590) and keeps out of the deep end. In the shallows it shows its wade pose (D-3652), drawn in its
+// swim slot: legs cut at the shins, a ripple round them. With its walk frames it stood on top of the water. It walks there
+// at its ordinary gait: a wader has no swim gait.
+TEST_F(ZooAnimalWater, AFlamingoInShallowsShowsItsWadePose)
 {
     housed("zoo.animal.flamingo", { 4, 6 }, 1);
     EXPECT_TRUE(species().habitat.wades) << "the flamingo's object says it wades";
+    ASSERT_FALSE(species().canSwim()) << "a wader, not a swimmer";
     AnimalMotionTrace motion;
     WaterTrace water;
     leg({ 8, 6 }, motion, water);
-    EXPECT_GT(std::count_if(water.begin(), water.end(), [](const auto& s) { return s.depth > 0; }), 0)
+    leg({ 4, 6 }, motion, water);
+    EXPECT_GT(std::count_if(water.begin(), water.end(), [](const auto& s) { return s.visible && s.depth > 0; }), 60)
         << "it waded into the pond";
-    EXPECT_EQ(std::count_if(motion.begin(), motion.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 0);
+    EXPECT_GT(
+        std::count_if(motion.begin(), motion.end(), [](const auto& s) { return s.anim == AnimalAnimation::swim; }), 60)
+        << "with its wade pose";
+    EXPECT_FALSE(Flooded(motion.back())) << "and waded out again";
+    EXPECT_EQ(FirstOf(MediumViolations(motion, Flooded)), "") << "the wade pose exactly where the tile is flooded";
     EXPECT_EQ(FirstOf(WaterViolations(water, Footing::shallow)), "");
+    EXPECT_EQ(FirstOf(FlickerViolations(water)), "") << "no visible-hidden-visible at the water's edge";
+    EXPECT_EQ(FirstOf(MotionViolations(motion, { fastestStep() })), "") << "no teleports at the water's edge";
+    const auto& object = *context->GetObjectManager().GetLoadedObject<AnimalObject>(speciesIndex);
+    for (const auto stage : { LifeStage::adult, LifeStage::juvenile })
+    {
+        EXPECT_NE(
+            object.getRelativeImage(AnimalAnimation::swim, 0, 0, stage),
+            object.getRelativeImage(AnimalAnimation::walk, 0, 0, stage))
+            << "its own wade frames are drawn, not the walk fallback";
+    }
 }
 
 TEST_F(ZooAnimalWater, AFlamingoSentIntoADeepPoolStopsAtItsEdge)

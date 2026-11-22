@@ -16,7 +16,7 @@ namespace OpenRCT2::Zoo
     /**
      * How far into flooded tiles a walker goes (D-3590). Keepers, vets and species with no swim gait are `dry`: they
      * never stand on a flooded tile and drink from its edge. A wading species (the flamingo) stands in shallow water
-     * with its ordinary frames and keeps out of the deep end. A swimmer (the otter, the penguin) goes anywhere.
+     * in its wade pose (drawn in the swim slot, D-3652) and keeps out of the deep end. A swimmer (the otter, the penguin) goes anywhere.
      */
     enum class WaterAccess : uint8_t
     {

@@ -74,7 +74,7 @@ namespace OpenRCT2::Zoo
         return KioskOffer{ lead->first, lead->second.spec.kind, lead->second.spec.price };
     }
 
-    ServerCandidate ServerCandidateOf(const Animal& animal)
+    ServerCandidate ServerCandidateOf(const Animal& animal, const AnimalSpecies& species)
     {
         ServerCandidate candidate;
         candidate.id = animal.id.ToUnderlying();
@@ -84,10 +84,9 @@ namespace OpenRCT2::Zoo
         candidate.hasCondition = animal.condition != AnimalCondition::none;
         candidate.isInCare = animal.isInCare();
         candidate.isFlying = animal.state == AnimalState::flying;
-        // An animal that is already serving swims through a pool on its way to the hatch's spot (a hippo's route across its own
-        // exhibit): that must not shut the kiosk and abort its own session, so only an animal not yet booked is ruled out by
-        // swimming (D-3657).
-        candidate.isSwimming = animal.anim == AnimalAnimation::swim && !animal.isInEncounter();
+        // A swimmer that is not yet serving is ruled out. An animal already serving swims through a pool on its way to the
+        // hatch's spot (a hippo's route across its own exhibit): that must not shut the kiosk and abort its own session (D-3657).
+        candidate.isSwimming = animal.anim == AnimalAnimation::swim && species.canSwim() && !animal.isInEncounter();
         return candidate;
     }
 
@@ -105,7 +104,7 @@ namespace OpenRCT2::Zoo
             const auto* species = objects.GetLoadedObject<AnimalObject>(animal->speciesIndex);
             if (species == nullptr)
                 continue;
-            pen.push_back({ animal->speciesIndex, species->getSpecies().encounter, ServerCandidateOf(*animal) });
+            pen.push_back({ animal->speciesIndex, species->getSpecies().encounter, ServerCandidateOf(*animal, species->getSpecies()) });
         }
         return LeadingOffer(pen);
     }

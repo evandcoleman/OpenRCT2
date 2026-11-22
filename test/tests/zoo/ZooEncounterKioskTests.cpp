@@ -32,6 +32,7 @@ namespace
     constexpr std::string_view kSteelId = "zoo.wall.fence_steel";
     constexpr std::string_view kZebraId = "zoo.animal.zebra";
     constexpr std::string_view kMeerkatId = "zoo.animal.meerkat";
+    constexpr std::string_view kCapybaraId = "zoo.animal.capybara";
 
     constexpr TileCoordsXY kPenMin{ 4, 4 };
     constexpr TileCoordsXY kPenMax{ 9, 8 };
@@ -242,6 +243,34 @@ TEST_F(ZooEncounterKiosk, TheKioskIsClosedWhenTheOnlyZebraIsBelowTheServingWelfa
     animals[0]->welfare = kServerMinWelfare - 1;
 
     EXPECT_FALSE(PenOffer(pen).has_value());
+}
+
+// D-3652: a flamingo in shallows shows its wade pose, drawn in the swim slot. It is standing, not swimming: it can still
+// be served (only a swimmer in the water is out of reach, D-3311).
+TEST_F(ZooEncounterKiosk, TheKioskIsOpenWithAFlamingoWadingInTheShallows)
+{
+    buildPen(kHatchPenTile, kTowardPath, Side::penTile);
+    const auto flamingo = loadSpeciesObject("zoo.animal.flamingo");
+    ASSERT_NE(flamingo, kObjectEntryIndexNull);
+    addPenAnimals({ flamingo });
+    animals[0]->anim = AnimalAnimation::swim; // the wade pose settleLocomotion gives it on a flooded tile
+
+    const auto offer = PenOffer(pen);
+    ASSERT_TRUE(offer.has_value()) << "a wading flamingo still serves";
+    EXPECT_EQ(offer->species, flamingo);
+}
+
+// A swimmer in the water is out of reach of the hatch (D-3311): the capybara serves on land and not while it swims.
+TEST_F(ZooEncounterKiosk, TheKioskIsClosedWhenTheOnlyCapybaraIsSwimming)
+{
+    buildPen(kHatchPenTile, kTowardPath, Side::penTile);
+    const auto capybara = loadSpeciesObject(kCapybaraId);
+    ASSERT_NE(capybara, kObjectEntryIndexNull);
+    addPenAnimals({ capybara });
+    ASSERT_TRUE(PenOffer(pen).has_value()) << "on land it serves";
+
+    animals[0]->anim = AnimalAnimation::swim;
+    EXPECT_FALSE(PenOffer(pen).has_value()) << "swimming it does not";
 }
 
 TEST_F(ZooEncounterKiosk, TheKioskIsClosedForAnUnknownPen)

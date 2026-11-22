@@ -567,7 +567,9 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    // The medium is derived, never saved: a swimmer on a flooded tile swims, anything else on its feet walks (D-3591: any
+    // The medium is derived, never saved: a swimmer on a flooded tile swims, a wader on a flooded tile it may stand in shows
+    // its wade pose, drawn in the same swim slot (D-3652; it keeps its walk gait, gaitSpeed reads the swim gait for a
+    // swimmer only), anything else on its feet walks (D-3591: any
     // flooded tile, a pond as much as a pool; D-3108 had the deep only). Runs after the
     // state logic so the pose a tick ends in always matches the tile it ends on (M21, D-3108). In the deep every pose is
     // the swim pose, a pause, a drink and care included: a land pose there would stand on the water surface (M21b,
@@ -575,10 +577,12 @@ namespace OpenRCT2::Zoo
     // holds swim frame 0 (setAnimation resets the frame and a sedated animal's frames do not advance, D-2112).
     void Animal::settleLocomotion(const AnimalEnvironment& env)
     {
-        const bool inDeep = env.species->getSpecies().canSwim() && WaterDepthOn(env, TileCoordsXY{ CoordsXY{ x, y } }) > 0;
-        if (inDeep && anim != AnimalAnimation::fly)
+        const auto access = env.species->getSpecies().waterAccess();
+        const auto depth = WaterDepthOn(env, TileCoordsXY{ CoordsXY{ x, y } });
+        const bool inWater = access != WaterAccess::dry && depth > 0 && !WaterRefuses(access, depth);
+        if (inWater && anim != AnimalAnimation::fly)
             setAnimation(AnimalAnimation::swim);
-        else if (!inDeep && anim == AnimalAnimation::swim)
+        else if (!inWater && anim == AnimalAnimation::swim)
             setAnimation(AnimalAnimation::walk);
     }
 

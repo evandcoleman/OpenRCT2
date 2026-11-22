@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <openrct2/zoo/entity/WaterAccess.h>
 #include <string>
@@ -54,6 +55,31 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.hippo",
         "zoo.animal.nile_crocodile",
     });
+
+    // The swimmers that learned to swim after their land art (D-3610, D-3651, D-3654): their land layout is the M9 one and
+    // the swim frames follow the dung pile, adult then juvenile. The rest of kSwimmerObjectIds were born with swim frames.
+    constexpr auto kLateSwimmerObjectIds = std::to_array<std::string_view>({
+        "zoo.animal.capybara",
+        "zoo.animal.elephant",
+        "zoo.animal.tiger",
+        "zoo.animal.polar_bear",
+        "zoo.animal.hippo",
+        "zoo.animal.nile_crocodile",
+    });
+
+    // D-3652: the species that wade (`habitat.wades`, no swim gait): in shallows they show the wade pose drawn in their
+    // swim slot. The C++ twin of tools/zoo-art/water_guards.WADERS; ZooSwimRoster.WaderListMatchesObjectData.
+    constexpr auto kWaderObjectIds = std::to_array<std::string_view>({
+        "zoo.animal.flamingo",
+    });
+
+    // The species whose swim slot was filled after their land art, so its frames follow the dung pile and the land frames'
+    // ids never moved: the late swimmers' swim, and every wader's wade pose (D-3652).
+    constexpr bool HasLateSwimSlot(std::string_view id)
+    {
+        return std::find(kLateSwimmerObjectIds.begin(), kLateSwimmerObjectIds.end(), id) != kLateSwimmerObjectIds.end()
+            || std::find(kWaderObjectIds.begin(), kWaderObjectIds.end(), id) != kWaderObjectIds.end();
+    }
 
     // D-3650: the water role every walker is pinned to. It must equal what the object data declares (AnimalSpecies::
     // waterAccess: swim gait, else habitat.wades, else dry); a species changes role only by changing here and in its data,
