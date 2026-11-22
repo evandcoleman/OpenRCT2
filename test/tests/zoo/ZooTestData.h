@@ -28,7 +28,8 @@ namespace OpenRCT2::ZooTest
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",     "zoo.animal.meerkat",
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.scarlet_macaw",
         "zoo.animal.kookaburra",         "zoo.animal.ring_tailed_lemur",  "zoo.animal.red_panda",
-        "zoo.animal.giraffe",            "zoo.animal.red_kangaroo",
+        "zoo.animal.giraffe",            "zoo.animal.red_kangaroo",       "zoo.animal.lion",
+        "zoo.animal.elephant",
     });
     // The species that walk: the birds are left out because a flier is unhoused outside an aviary
     // (UnhouseFliersOutsideAviaries), so a ground pen can't hold them. Their flight is covered by ZooFlightTests.
@@ -36,6 +37,7 @@ namespace OpenRCT2::ZooTest
         kCapybaraObjectId,  "zoo.animal.flamingo", "zoo.animal.giant_tortoise",   "zoo.animal.meerkat",
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.ring_tailed_lemur",
         "zoo.animal.red_panda", "zoo.animal.giraffe",            "zoo.animal.red_kangaroo",
+        "zoo.animal.lion",  "zoo.animal.elephant",
     });
     // The species whose art has swim frames, cut at the water surface (M21b, D-3117; the capybara since D-3610).
     constexpr auto kSwimmerObjectIds = std::to_array<std::string_view>({

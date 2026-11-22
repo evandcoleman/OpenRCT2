@@ -196,6 +196,9 @@ protected:
         gOpenRCT2NoGraphics = true;
         ZooTestFixture::TearDown();
     }
+
+    // Runs the real sort over `species`' own box (its footprint tile and the terrain height there) among fences and a guest.
+    void ExpectSortsBetweenFences(const AnimalSpecies& species);
 };
 
 // The sort box never ends below the top of any sprite the species draws (opaque top, from the model geometry).
@@ -228,12 +231,9 @@ TEST_F(ZooAnimalPaint, SortBoxCoversSpriteTop)
 // A tall animal in a pen sorts after the fence behind it and anything behind that, and before the fence in front of it
 // and a guest on the next tile, in every view, whichever order the paint calls arrive in, whatever the ground does under
 // the neighbours: a guest on a path above the pen is behind the animal, not above it.
-TEST_F(ZooAnimalPaint, TallAnimalSortsBetweenFrontAndBackFence)
+void ZooAnimalPaint::ExpectSortsBetweenFences(const AnimalSpecies& species)
 {
-    buildPark();
-    ASSERT_FALSE(HasFatalFailure());
     constexpr TileCoordsXY kTile{ 8, 8 }; // the animal's footprint tile
-    const auto species = SpeciesOfHeight(kTallStandingHeight);
     const auto ground = tileCentre(kTile); // the terrain height at the footprint tile
     const std::array<bool, 4> walled{ true, true, true, true };
     const auto box = ClearOfWalls(AnimalBoundBox(species, ground.z, false), ground, walled);
@@ -254,6 +254,10 @@ TEST_F(ZooAnimalPaint, TallAnimalSortsBetweenFrontAndBackFence)
                         continue;
                     for (const auto rise : kRises)
                     {
+                        // A guest standing at or above the animal's sort-box top has its feet clear of the head, so no
+                        // sort order can clip the head: only a guest whose feet are below the top can be drawn over it.
+                        if (rise >= box.length.z)
+                            continue;
                         SCOPED_TRACE(
                             "rotation " + std::to_string(rotation) + ", guest tile step " + std::to_string(dx) + "," + std::to_string(dy)
                             + ", rise " + std::to_string(rise) + (neighbourOwnsFence ? ", fences owned by the neighbours" : ""));
@@ -305,6 +309,36 @@ TEST_F(ZooAnimalPaint, TallAnimalSortsBetweenFrontAndBackFence)
                 }
             }
         }
+    }
+}
+
+TEST_F(ZooAnimalPaint, TallAnimalSortsBetweenFrontAndBackFence)
+{
+    buildPark();
+    ASSERT_FALSE(HasFatalFailure());
+    ExpectSortsBetweenFences(SpeciesOfHeight(kTallStandingHeight));
+}
+
+// D-3623, I3: the same check on the real giraffe and elephant sprites rather than a synthetic height. Their opaque tops
+// (sprite-truth) must fit the box that sorts them, and that box, set from their footprint tile and its terrain height,
+// must sort between the fences and the guests so no head is drawn under a fence behind it.
+TEST_F(ZooAnimalPaint, RealGiraffeAndElephantSortBetweenFrontAndBackFence)
+{
+    buildPark();
+    ASSERT_FALSE(HasFatalFailure());
+    for (const std::string_view id : { "zoo.animal.giraffe", "zoo.animal.elephant" })
+    {
+        SCOPED_TRACE(std::string(id));
+        auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);
+        ASSERT_NE(object, nullptr);
+        const auto& species = static_cast<AnimalObject&>(*object).getSpecies();
+        double spriteTop = 0;
+        for (const auto& image : Json::ReadFromFile(SpriteTruthPath(id)).at("images"))
+            spriteTop = std::max(spriteTop, -image.at("bbox")[1].get<double>());
+        EXPECT_GE(AnimalBoundBox(species, 0, false).length.z, spriteTop) << "the head reaches above its sort box";
+        ExpectSortsBetweenFences(species);
+        if (HasFailure())
+            return;
     }
 }
 
