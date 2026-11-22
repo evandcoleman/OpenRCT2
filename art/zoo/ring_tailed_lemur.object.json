@@ -1,0 +1,86 @@
+{
+  "id": "zoo.animal.ring_tailed_lemur",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 66,
+    "price": 6000,
+    "gaits": {
+      "amble": 0.116,
+      "walk": 0.185,
+      "run": 0.231
+    },
+    "walkStride": 1.48,
+    "standingHeight": 18,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 128,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 2,
+    "enrichmentWanted": 2,
+    "feedCostPerRation": 16,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.6,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 2,
+      "compatibilityGroups": [
+        "ring_tailed_lemur"
+      ],
+      "groupSize": {
+        "min": 4,
+        "max": 10
+      }
+    },
+    "lifecycle": {
+      "maturityDays": 60,
+      "lifespanDays": 650,
+      "elderShare": 0.2,
+      "gestationDays": 25,
+      "litter": [
+        2,
+        4
+      ],
+      "breedingIntervalDays": 45,
+      "conceptionChance": 40,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "encounter": {
+      "kind": "meet",
+      "price": 25,
+      "dailyPerAnimal": 4
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Ring-tailed lemur"
+    },
+    "plural": {
+      "en-GB": "ring-tailed lemurs"
+    },
+    "description": {
+      "en-GB": "A sociable primate that walks with its black-and-white ringed tail held high like a flag."
+    }
+  }
+}

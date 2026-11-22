@@ -49,6 +49,7 @@ other zoo sprites, D-3107) under the same object ids.
 |---|---|---|---|---|
 | Asian small-clawed otter (adult, juvenile; walk, idle, eat, swim with a dive) | `tools/zoo-art/models/otter.py`, `otter.blend`, `otter.*.json`, `data/zoo/objects/zoo.animal.otter/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.otter.json` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
 | Humboldt penguin (adult, first-year juvenile; walk, idle, eat, swim) | `tools/zoo-art/models/humboldt_penguin.py`, `humboldt_penguin.blend`, `humboldt_penguin.*.json`, `data/zoo/objects/zoo.animal.humboldt_penguin/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.humboldt_penguin.json` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
+| Ring-tailed lemur (adult, juvenile; walk, idle, eat) | `tools/zoo-art/models/ring_tailed_lemur.py`, `ring_tailed_lemur.blend`, `ring_tailed_lemur.*.json`, `data/zoo/objects/zoo.animal.ring_tailed_lemur/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.ring_tailed_lemur.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 | Glass viewing wall (frame and pane, both edges) | `tools/zoo-art/models/glass_wall.py`, `glass_wall.blend`, `glass_wall.*.json`, `data/zoo/objects/zoo.wall.glass/` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
 | Shade rock (four views) | `tools/zoo-art/models/shade_rock.py`, `shade_rock.blend`, `shade_rock.*.json`, `data/zoo/objects/zoo.scenery_small.shade_rock/` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
 
@@ -77,13 +78,24 @@ the same object ids, so `tools/zoo-art/make_m21_placeholders.py` is retired.
 The flier's shadow is a mask: the engine darkens the ground through OpenRCT2's own darken palette (`palettes.dat`,
 part of OpenRCT2, not RCT2 data).
 
-## New species art (2026-11-21)
+## Red panda (new species, A-redpanda)
 
-Original procedural models written for this project and rendered by `tools/zoo-art/make_all.sh`; no reference image,
+An original procedural model written for this project and rendered by `tools/zoo-art/make_all.sh`; no reference image,
 photograph or third-party model was used, traced or sampled.
 
 | Asset | Files | Made by | Date | Licence |
 |---|---|---|---|---|
+| Red panda (adult, cub; walk, idle, eat with a bamboo stalk) | `tools/zoo-art/models/red_panda.py`, `red_panda.blend`, `red_panda.*.json`, `data/zoo/objects/zoo.animal.red_panda/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.red_panda.json` | Claude, for this project | 2026-11-21 | GPLv3 |
+
+## New species art (2026-11-21)
+
+Original procedural models written for this project and rendered by `tools/zoo-art/make_all.sh`; no reference image,
+photograph or third-party model was used, traced or sampled, and no RollerCoaster Tycoon 2 data was read.
+
+| Asset | Files | Made by | Date | Licence |
+|---|---|---|---|---|
+| Red kangaroo (adult, joey; walk as a hop drawn in the frames, idle, eat) | `tools/zoo-art/models/red_kangaroo.py`, `red_kangaroo.blend`, `red_kangaroo.*.json`, `data/zoo/objects/zoo.animal.red_kangaroo/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.red_kangaroo.json` | Claude, for this project (new species, A-sp) | 2026-11-21 | GPLv3 |
+| Giraffe (adult, calf; walk, idle, eat browsing high) | `tools/zoo-art/models/giraffe.py`, `giraffe.blend`, `giraffe.*.json`, `data/zoo/objects/zoo.animal.giraffe/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.giraffe.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 | African lion (adult male with mane, juvenile cub; walk, idle, eat) | `tools/zoo-art/models/lion.py`, `lion.blend`, `lion.*.json`, `data/zoo/objects/zoo.animal.lion/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.lion.json` | Claude, for this project (A-lion) | 2026-11-21 | GPLv3 |
 | Asian elephant (adult with tusks, calf without; walk, idle flapping its ears, eat with the trunk) | `tools/zoo-art/models/elephant.py`, `elephant.blend`, `elephant.*.json`, `data/zoo/objects/zoo.animal.elephant/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.elephant.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 

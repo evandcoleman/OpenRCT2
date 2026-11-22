@@ -267,16 +267,18 @@ def cut_at_waterline(enabled):
 
 def render_animations(spec, module, objs, yaw, aw, anchor_px, out, manifest, prefix):
     """Every animation, frame and direction of the spec at the model's current scale; images named `prefix + anim`.
-    An animation with `"waterline": true` is cut at the water surface (z = 0) and recorded as such."""
+    An animation with `"waterline": true` is cut at the water surface (z = 0) and recorded as such; one with
+    `"appended": true` is packaged after the dung pile (D-3610), and its own `rampAllowlist` overrides the asset's."""
     dirs = spec.get("directions", 4)
     masked = has_remap_materials()
     for anim, a in spec["animations"].items():
         name = prefix + anim
         waterline = bool(a.get("waterline", False))
-        if waterline:
-            manifest.setdefault("waterline", [])
-            if name not in manifest["waterline"]:
-                manifest["waterline"].append(name)
+        for key, flagged in (("waterline", waterline), ("appended", bool(a.get("appended", False)))):
+            if flagged and name not in manifest.setdefault(key, []):
+                manifest[key].append(name)
+        if "rampAllowlist" in a:
+            manifest.setdefault("animationRamps", {})[name] = list(a["rampAllowlist"])
         cut_at_waterline(waterline)
         for frame in range(a["frames"]):
             module.pose(objs, anim, frame, a["frames"])

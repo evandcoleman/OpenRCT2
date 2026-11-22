@@ -45,6 +45,12 @@ class GuardsCatchBadArt(unittest.TestCase):
         self.assertFalse(ag.frames_distinct(self.otter, twin))
         self.assertFalse(ag.frames_distinct(recoloured(self.otter, 10), recoloured(self.otter, 10)))
 
+    def test_a_capybara_swimming_on_all_fours_is_not_low_in_the_water(self):
+        standing = ag.load_sprite(ag.zc.ASSET_IDS["capybara"], ag.image_path("capybara", "idle", 0, 1))
+        walking = ag.load_sprite(ag.zc.ASSET_IDS["capybara"], ag.image_path("capybara", "walk", 0, 1))
+        self.assertIn("rises", " ".join(wg.low_in_water_problems("capybara", walking, standing)))
+        self.assertIn("no coat", " ".join(wg.low_in_water_problems("capybara", recoloured(walking, 10), standing)))
+
     def test_an_uncut_swimmer_fails_the_waterline(self):
         truth = next(t for t in wg.truth_images("otter") if t["anim"] == "swim" and t["frame"] == 0 and t["dir"] == 1)
         self.assertEqual(wg.waterline_problems(self.otter, truth), [])
@@ -76,14 +82,26 @@ class SwimArtTests(unittest.TestCase):
                         with self.subTest(asset=asset, age=age, frame=frame, direction=direction):
                             self.assertEqual(wg.readability_problems(wg.swim_sprite(asset, frame, direction, age)), [])
 
-    def test_the_otter_and_the_penguin_are_told_apart_in_the_water(self):
-        for age in AGES:
-            for frame in range(wg.SWIM_FRAMES):
+    def test_every_two_swimmers_are_told_apart_in_the_water(self):
+        pairs = [(a, b) for i, a in enumerate(wg.SWIMMERS) for b in wg.SWIMMERS[i + 1:]]
+        for first, second in pairs:
+            for age in AGES:
+                for frame in range(wg.SWIM_FRAMES):
+                    for direction in ag.DIRECTIONS:
+                        a = wg.swim_sprite(first, frame, direction, age)
+                        b = wg.swim_sprite(second, frame, direction, age)
+                        with self.subTest(pair=(first, second), age=age, frame=frame, direction=direction):
+                            self.assertTrue(ag.frames_distinct(a, b))
+
+    def test_a_swimming_capybara_shows_only_its_head_and_back(self):
+        for asset in wg.LOW_SWIMMERS:
+            for age in AGES:
                 for direction in ag.DIRECTIONS:
-                    a = wg.swim_sprite("otter", frame, direction, age)
-                    b = wg.swim_sprite("humboldt_penguin", frame, direction, age)
-                    with self.subTest(age=age, frame=frame, direction=direction):
-                        self.assertTrue(ag.frames_distinct(a, b))
+                    standing = ag.load_sprite(ag.zc.ASSET_IDS[asset], ag.image_path(asset, "idle", 0, direction, age))
+                    for frame in range(wg.SWIM_FRAMES):
+                        swim = wg.swim_sprite(asset, frame, direction, age)
+                        with self.subTest(asset=asset, age=age, frame=frame, direction=direction):
+                            self.assertEqual(wg.low_in_water_problems(asset, swim, standing), [])
 
     def test_every_swim_image_ends_at_the_water_surface(self):
         for asset in wg.SWIMMERS:

@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <map>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,10 @@ namespace
         { "m5-giant-tortoise", "zoo.animal.giant_tortoise", 2, "rct2.terrain_surface.grass" },
         { "m5-meerkat", "zoo.animal.meerkat", 4, "rct2.terrain_surface.sand" },
         { "m5-zebra", "zoo.animal.zebra", 3, "rct2.terrain_surface.grass" },
+        { "m5-ring-tailed-lemur", "zoo.animal.ring_tailed_lemur", 4, "rct2.terrain_surface.grass" },
+        { "m5-red-panda", "zoo.animal.red_panda", 2, "rct2.terrain_surface.grass" },
+        { "m5-giraffe", "zoo.animal.giraffe", 3, "rct2.terrain_surface.grass" },
+        { "m5-red-kangaroo", "zoo.animal.red_kangaroo", 3, "rct2.terrain_surface.grass" },
     };
 
     std::string CaseName(const testing::TestParamInfo<SpeciesCase>& info)
@@ -211,8 +216,14 @@ TEST_P(ZooSpeciesScenario, PenHasAGateOntoThePathLoop)
     ASSERT_EQ(zoo.enclosures.all().size(), 1u);
     const auto& gates = zoo.enclosures.all().front().gates;
     ASSERT_EQ(gates.size(), 1u);
-    EXPECT_EQ(gates.front().pathTile.x, 16);
-    EXPECT_EQ(gates.front().pathTile.y, 16);
+    // The gate's path tile is the loop tile beside the pen's east column, on a row of the pen: whatever the pen's size.
+    const auto& tiles = zoo.enclosures.all().front().tiles;
+    ASSERT_FALSE(tiles.empty());
+    const auto eastColumn = std::ranges::max(tiles | std::views::transform([](const auto& t) { return t.x; }));
+    const auto beside = std::ranges::any_of(
+        tiles, [&](const auto& t) { return t.x == eastColumn && t.y == gates.front().pathTile.y; });
+    EXPECT_EQ(gates.front().pathTile.x, eastColumn + 1);
+    EXPECT_TRUE(beside) << "the gate is on a row of the pen";
     EXPECT_EQ(gates.front().edge, 0); // the path tile's west edge faces the pen
     for (const auto* animal : EntityList<Animal>())
         EXPECT_TRUE(animal->isHoused());

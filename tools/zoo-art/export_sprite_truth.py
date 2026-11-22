@@ -5,7 +5,8 @@
 The truth comes from the model geometry recorded in the render manifest, never from pixels, so
 `test/tests/zoo/ZooSpriteAnchorTests.cpp` can compare what the engine draws (packaged image + offsets)
 against it. Images are listed in packaged table order (adult animations, then any `juvenile_<anim>` set; each
-frame-major, direction-minor). Coordinates are
+frame-major, direction-minor; an animation appended after the dung pile last, D-3610). When an animation is appended,
+every image also carries `index`, its packaged table index (one past the dung pile for the appended ones). Coordinates are
 screen px relative to the entity position (the anchor), view rotation 0:
   bbox     [x0, y0, x1, y1]  analytic projection of every model vertex (continuous, exclusive max)
   contacts [[x, y], ...]     projected ground-contact vertices (z = 0)
@@ -54,6 +55,10 @@ def main() -> int:
         "footprintTiles": manifest["footprintTiles"],
         "images": [image_truth(img, set(manifest.get("waterline", []))) for img in zc.ordered_manifest_images(manifest)],
     }
+    if manifest.get("appended"):
+        # D-3610: past the dung pile an image's table index is not its place in this list, so every image says it
+        for entry, index in zip(truth["images"], zc.packaged_indices(manifest)):
+            entry["index"] = index
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w") as fh:
         fh.write(json.dumps(truth, indent=1, sort_keys=True) + "\n")

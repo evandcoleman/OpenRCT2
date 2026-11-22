@@ -15,6 +15,8 @@
 #include "ZooTestFixture.h"
 
 #include <algorithm>
+#include <array>
+#include <vector>
 #include <chrono>
 #include <cstdlib>
 #include <ctime>
@@ -298,6 +300,30 @@ TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
         for (auto id : s.uninvented)
             EXPECT_FALSE(IsSpeciesResearched(gs, SpeciesIndex(id))) << s.id << " " << id;
         EXPECT_EQ(FindStarterScenarioFor(gs), &s);
+    }
+}
+
+// D-3636: each species step does the research work for its own pair, so a new species is never invented from day 0:
+// it waits at the end of every starter's uninvented list, or the starter leaves it out altogether (`absent`, D-3637:
+// Fernley, whose aquarium research each extra queued species delays past the deadline).
+TEST_F(ZooStarterScenarios, NewSpeciesWaitInEveryStartersResearchQueue)
+{
+    constexpr std::array<std::string_view, 4> kNewSpecies = {
+        "zoo.animal.ring_tailed_lemur", "zoo.animal.red_panda", "zoo.animal.giraffe", "zoo.animal.red_kangaroo"
+    };
+    for (const auto& s : StarterScenarios())
+    {
+        std::vector<std::string_view> queued;
+        for (const auto id : kNewSpecies)
+            if (std::ranges::find(s.absent, id) == s.absent.end())
+                queued.push_back(id);
+        const std::vector<std::string_view> uninvented(s.uninvented.begin(), s.uninvented.end());
+        ASSERT_GE(uninvented.size(), queued.size()) << s.id;
+        EXPECT_TRUE(std::equal(queued.begin(), queued.end(), uninvented.end() - queued.size()))
+            << s.id << ": the new species it keeps are appended last, in order";
+        loadAsScenario(s);
+        for (auto id : queued)
+            EXPECT_FALSE(IsSpeciesResearched(gameState(), SpeciesIndex(id))) << s.id << " " << id << " invented at day 0";
     }
 }
 

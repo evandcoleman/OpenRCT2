@@ -1,0 +1,33 @@
+{
+  "asset": "ring_tailed_lemur",
+  "kind": "animal",
+  "renderSize": [
+    128,
+    128
+  ],
+  "footprintTiles": [
+    1,
+    1
+  ],
+  "modelScale": 0.32,
+  "juvenile": { "modelScale": 0.22 },
+  "zoomSprites": [1, 2],
+  "exposure": 0.6,
+  "rampAllowlist": [0, 17],
+  "anchorWorld": [
+    0,
+    0,
+    0
+  ],
+  "animations": {
+    "walk": {
+      "frames": 8
+    },
+    "idle": {
+      "frames": 4
+    },
+    "eat": {
+      "frames": 6
+    }
+  }
+}

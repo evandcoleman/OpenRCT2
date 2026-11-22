@@ -18,6 +18,7 @@
 #include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/welfare/Habitat.h>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -104,6 +105,31 @@ namespace OpenRCT2::ZooTest
                     "on water " + std::to_string(s.depth) + " deep at tile " + std::to_string(s.position.x / 32) + ","
                     + std::to_string(s.position.y / 32) + " at tick " + std::to_string(s.tick));
             }
+        }
+        return violations;
+    }
+
+    // D-3610 (no teleports): visible, then hidden, then visible again within about a second (40 ticks) is a flicker by
+    // definition. A gap longer than that is a real absence (held, led off the map); hidden to the end of the trace is
+    // leaving, not a flicker.
+    constexpr uint32_t kFlickerWindowTicks = 40;
+
+    inline std::vector<std::string> FlickerViolations(const WaterTrace& trace)
+    {
+        std::vector<std::string> violations;
+        std::optional<size_t> lastSeen;
+        for (size_t i = 0; i < trace.size(); i++)
+        {
+            if (!trace[i].visible)
+                continue;
+            if (lastSeen.has_value() && i > *lastSeen + 1
+                && trace[i].tick - trace[*lastSeen].tick <= kFlickerWindowTicks + 1)
+            {
+                violations.push_back(
+                    "hidden from tick " + std::to_string(trace[*lastSeen + 1].tick) + " to " + std::to_string(trace[i].tick)
+                    + " at tile " + std::to_string(trace[i].position.x / 32) + "," + std::to_string(trace[i].position.y / 32));
+            }
+            lastSeen = i;
         }
         return violations;
     }

@@ -1,0 +1,81 @@
+{
+  "id": "zoo.animal.red_panda",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 68,
+    "price": 7000,
+    "gaits": {
+      "amble": 0.12,
+      "walk": 0.22,
+      "run": 0.35
+    },
+    "walkStride": 2.45,
+    "standingHeight": 12,
+    "foodDecayPer128Ticks": 2,
+    "mealSize": 64,
+    "hungryThreshold": 96,
+    "thirstDecayPer128Ticks": 2,
+    "drinkSize": 128,
+    "thirstyThreshold": 128,
+    "spacePerAnimal": 4,
+    "enrichmentWanted": 2,
+    "feedCostPerRation": 18,
+    "footprint": [
+      1,
+      1
+    ],
+    "habitat": {
+      "preferredSurface": "rct2.terrain_surface.grass",
+      "foliageDensity": 0.7,
+      "needsWater": true,
+      "waterDepth": 0,
+      "barrierStrength": 2,
+      "compatibilityGroups": [
+        "red_panda"
+      ],
+      "groupSize": {
+        "min": 1,
+        "max": 2
+      }
+    },
+    "lifecycle": {
+      "maturityDays": 120,
+      "lifespanDays": 700,
+      "elderShare": 0.2,
+      "gestationDays": 25,
+      "litter": [
+        1,
+        2
+      ],
+      "breedingIntervalDays": 120,
+      "conceptionChance": 40,
+      "minBreedingWelfare": 160
+    },
+    "care": {
+      "illnessChance": 30,
+      "injuryChance": 64,
+      "illnessHealthLoss": 3,
+      "injuryHealthCap": 128
+    },
+    "animations": {}
+  },
+  "images": [],
+  "strings": {
+    "name": {
+      "en-GB": "Red panda"
+    },
+    "plural": {
+      "en-GB": "red pandas"
+    },
+    "description": {
+      "en-GB": "A shy, rust-red tree climber with a white face and a bushy ringed tail that lives on bamboo."
+    }
+  }
+}

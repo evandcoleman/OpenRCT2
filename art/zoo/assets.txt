@@ -8,6 +8,7 @@ flamingo
 giant_tortoise
 meerkat
 zebra
+giraffe
 bush
 tall_grass
 rock
@@ -25,6 +26,7 @@ stall_first_aid
 stall_gift
 otter
 humboldt_penguin
+ring_tailed_lemur
 glass_wall
 shade_rock
 scarlet_macaw
@@ -38,5 +40,7 @@ monorail
 encounter_kiosk
 aquarium
 aquarium_icons
+red_panda
+red_kangaroo
 lion
 elephant
