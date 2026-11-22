@@ -49,6 +49,7 @@ other zoo sprites, D-3107) under the same object ids.
 |---|---|---|---|---|
 | Asian small-clawed otter (adult, juvenile; walk, idle, eat, swim with a dive) | `tools/zoo-art/models/otter.py`, `otter.blend`, `otter.*.json`, `data/zoo/objects/zoo.animal.otter/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.otter.json` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
 | Humboldt penguin (adult, first-year juvenile; walk, idle, eat, swim) | `tools/zoo-art/models/humboldt_penguin.py`, `humboldt_penguin.blend`, `humboldt_penguin.*.json`, `data/zoo/objects/zoo.animal.humboldt_penguin/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.humboldt_penguin.json` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
+| Ring-tailed lemur (adult, juvenile; walk, idle, eat) | `tools/zoo-art/models/ring_tailed_lemur.py`, `ring_tailed_lemur.blend`, `ring_tailed_lemur.*.json`, `data/zoo/objects/zoo.animal.ring_tailed_lemur/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.ring_tailed_lemur.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 | Glass viewing wall (frame and pane, both edges) | `tools/zoo-art/models/glass_wall.py`, `glass_wall.blend`, `glass_wall.*.json`, `data/zoo/objects/zoo.wall.glass/` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
 | Shade rock (four views) | `tools/zoo-art/models/shade_rock.py`, `shade_rock.blend`, `shade_rock.*.json`, `data/zoo/objects/zoo.scenery_small.shade_rock/` | Claude, for this project (M21b) | 2026-11-19 | GPLv3 |
 
