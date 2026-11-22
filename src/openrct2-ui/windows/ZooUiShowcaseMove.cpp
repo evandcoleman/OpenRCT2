@@ -49,6 +49,7 @@
 #include <openrct2/world/Map.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/actions/AnimalMoveAction.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <string>
@@ -64,8 +65,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr uint32_t kSettleTicks = 30;
         constexpr uint32_t kHeldTicks = 60;
         constexpr uint32_t kAfterTicks = 60;
-        constexpr uint32_t kBurstFrames = 16;
-        constexpr uint32_t kBurstGapTicks = 20;
+        constexpr uint32_t kBurstFrames = 40;
+        constexpr uint32_t kBurstGapTicks = 25;
         constexpr uint32_t kBeforeTicks = 40;
         // A capybara walks 0.23 tiles a game-second: well under 2 units a tick (kCapybaraTicksPerTile in the tests).
         constexpr int32_t kMaxStepPerTick = 2;
@@ -463,6 +464,34 @@ namespace OpenRCT2::Ui::Windows::Showcase
             {
                 if (!_waterBurst || _burstFrames >= kBurstFrames)
                     return;
+                // The first frame sends every animal still in pen A to a pool tile of its own, by its own walking (a roam
+                // target, as the sim sets one), because left to wander a wader may not enter the water in the time shown.
+                if (_burstFrames == 0)
+                {
+                    int32_t index = 0;
+                    for (auto* a : EntityList<Animal>())
+                    {
+                        const TileCoordsXY tile{ CoordsXY{ a->x, a->y } };
+                        if (tile.x < kPenAMin.x || tile.x > kPenAMax.x || tile.y < kPenAMin.y || tile.y > kPenAMax.y)
+                            continue;
+                        const TileCoordsXY target{ kPenAMin.x + 1 + (index % 2), kPenAMin.y + 1 + (index / 2) % 2 };
+                        a->state = Zoo::AnimalState::roaming;
+                        a->subState = 0;
+                        a->stateTimer = 0;
+                        a->destination = target.toCoordsXY().toTileCentre();
+                        index++;
+                    }
+                }
+                // Where each animal is and how deep the water under it, so a frame with one in the pool can be picked.
+                std::string where;
+                for (auto* a : EntityList<Animal>())
+                {
+                    const TileCoordsXY tile{ CoordsXY{ a->x, a->y } };
+                    const auto depth = Zoo::EnclosureMapView{}.contents(tile).waterDepth;
+                    where += " [" + std::to_string(tile.x) + "," + std::to_string(tile.y) + " water " + std::to_string(depth)
+                        + " anim " + std::to_string(static_cast<int>(a->anim)) + "]";
+                }
+                Log("water burst " + std::to_string(_burstFrames) + ":" + where);
                 SaveScreenshot(_outDir, "animalmove-water-" + std::to_string(_burstFrames++) + ".png");
                 settle(kBurstGapTicks);
                 _next--; // stay on this step until the burst is done
