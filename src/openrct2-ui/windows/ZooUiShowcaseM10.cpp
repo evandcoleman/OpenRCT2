@@ -18,6 +18,7 @@
 
 #include "ZooUiShowcaseTour.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <fstream>
@@ -63,9 +64,16 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
         // The m1 parks own every tile but the spawn's; their path loop and pen fill x 10..16, y 13..19.
         constexpr TileCoordsXY kPenMin{ 19, 12 };
-        // One column per pen species from kPenMin.x + 1, so a new species never lands outside the fence (the m10 walk
-        // refused the giraffe at 27 when this was a fixed 26).
-        constexpr TileCoordsXY kPenMax{ kPenMin.x + static_cast<int32_t>(Zoo::ScriptedParkBuilder::kSpeciesObjects.size()), 18 };
+        // One column per pen species from kPenMin.x + 1, in as many bands as the map's width needs, so a new species never
+        // lands outside the fence or off the owned land (the m10 walk refused the giraffe at 27 when this was a fixed 26,
+        // and the 14th species at x 33 on a 32-wide map when it was one band). A band is two animals a species apart,
+        // kBandRows rows tall.
+        constexpr int32_t kMaxPenColumns = 7;
+        constexpr int32_t kBandRows = 5;
+        constexpr int32_t kSpeciesCount = static_cast<int32_t>(Zoo::ScriptedParkBuilder::kSpeciesObjects.size());
+        constexpr int32_t kPenColumns = std::min(kSpeciesCount, kMaxPenColumns);
+        constexpr int32_t kPenBands = (kSpeciesCount + kMaxPenColumns - 1) / kMaxPenColumns;
+        constexpr TileCoordsXY kPenMax{ kPenMin.x + kPenColumns, kPenMin.y + 2 + kBandRows * (kPenBands - 1) + 4 + 2 };
         constexpr int32_t kFenceColumn0 = 4;
         constexpr int32_t kFenceColumnStep = 4;
         constexpr int32_t kFenceRowDefault = 3;
@@ -243,8 +251,9 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 const auto& species = Zoo::ScriptedParkBuilder::kSpeciesObjects;
                 for (size_t i = 0; i < species.size(); i++)
                 {
-                    const auto x = kPenMin.x + 1 + static_cast<int32_t>(i);
-                    builder.animal({ x, kPenMin.y + 2 }, species[i]).animal({ x, kPenMin.y + 4 }, species[i]);
+                    const auto x = kPenMin.x + 1 + static_cast<int32_t>(i) % kMaxPenColumns;
+                    const auto y = kPenMin.y + 2 + kBandRows * (static_cast<int32_t>(i) / kMaxPenColumns);
+                    builder.animal({ x, y }, species[i]).animal({ x, y + 2 }, species[i]);
                 }
                 for (size_t i = 0; i < kFences.size(); i++)
                 {
