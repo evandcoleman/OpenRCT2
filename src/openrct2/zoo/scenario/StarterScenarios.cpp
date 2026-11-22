@@ -456,8 +456,11 @@ namespace OpenRCT2::Zoo
         constexpr uint32_t kA1FlockHens = 3;
         constexpr uint32_t kA1FlockMales = 1;
         constexpr std::array kA1Invented{ kFlamingo, kZebra };
-        constexpr std::array kA1Uninvented{ kTortoise, kLemur, kRedPanda, kGiraffe, kKangaroo };
-        constexpr std::array kA1Absent{ kCapybara, kMeerkat };
+        constexpr std::array kA1Uninvented{ kTortoise, kLemur, kRedPanda };
+        // I2 (D-3637): the giraffe and the kangaroo are left out as well. Queued behind the tortoise, lemur and red panda,
+        // the giraffe alone pushes the aquarium's research past the deadline (the competent player finishes on day 735 and
+        // fails, against day 664 without it), and Fernley's whole budget is the aquarium.
+        constexpr std::array kA1Absent{ kCapybara, kMeerkat, kGiraffe, kKangaroo };
 
         void BuildFernley(ScriptedParkBuilder& builder)
         {
