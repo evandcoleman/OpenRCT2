@@ -48,6 +48,7 @@
 #include <openrct2/zoo/object/AnimalObject.h>
 
 #include <array>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -631,8 +632,9 @@ protected:
         return gameState().entities.getEntity<Animal>(result.getData<AnimalPlaceActionResult>().animalId);
     }
 
-    // The placement warning for `newcomer` in the water exhibit holding one `resident`.
-    StringId warningFor(std::string_view newcomer, std::string_view resident)
+    // The placement check for `newcomer` in the water exhibit holding one `resident`: a warning for a species that can
+    // live in a water exhibit, an error for one that cannot (a capybara, a tortoise, an elephant).
+    PlacementCheck checkFor(std::string_view newcomer, std::string_view resident)
     {
         buildWaterExhibit();
         const auto residentIndex = loadSpeciesObject(resident);
@@ -648,7 +650,20 @@ protected:
         };
         const auto residents = SpeciesPlacementAt(GetZooState(gameState()), { 4, 4 }, newcomerIndex, lookup);
         EXPECT_EQ(residents.residents.size(), 1u);
-        return CheckAnimalPlacement(EnclosureMapView{}, { 4, 4 }, {}, residents).warning;
+        return CheckAnimalPlacement(EnclosureMapView{}, { 4, 4 }, {}, residents);
+    }
+
+    StringId warningFor(std::string_view newcomer, std::string_view resident)
+    {
+        return checkFor(newcomer, resident).warning;
+    }
+
+    bool livesInAWaterExhibit(std::string_view id)
+    {
+        const auto index = loadSpeciesObject(id);
+        EXPECT_NE(index, kObjectEntryIndexNull) << id;
+        return context->GetObjectManager().GetLoadedObject<AnimalObject>(index)->getSpecies().habitat.acceptsKind(
+            ExhibitKind::water);
     }
 };
 
@@ -687,24 +702,39 @@ TEST_P(ZooPoolSpecies, SharesAnExhibitWithItsOwnKindAndNothingElse)
         if (other == id)
             continue;
         EXPECT_EQ(warningFor(id, other), STR_ZOO_INCOMPATIBLE_SPECIES) << id << " in " << other << "'s exhibit";
-        EXPECT_EQ(warningFor(other, id), STR_ZOO_INCOMPATIBLE_SPECIES) << other << " in " << id << "'s exhibit";
+        if (livesInAWaterExhibit(other))
+            EXPECT_EQ(warningFor(other, id), STR_ZOO_INCOMPATIBLE_SPECIES) << other << " in " << id << "'s exhibit";
+        else
+            EXPECT_NE(checkFor(other, id).error, kStringIdNone) << other << " cannot enter a water exhibit at all";
     }
 }
 
 // A pair breeds in a pool exhibit and the young are born where the mother stands: on the bank or in the water, inside
-// the exhibit either way. The exhibit holds a pair and the crocodile's least litter (6 tiles each, the 30-tile exhibit).
+// the exhibit either way. A newborn needs room (Lifecycle.cpp, PenCapacity = tiles / spacePerAnimal), so the square exhibit
+// is sized from the species: a pair and its least litter at `spacePerAnimal` tiles each, plus a tile of margin on the side.
+// The shared 30-tile exhibit holds two hippos (12 each) and no calf.
 TEST_P(ZooPoolSpecies, ABreedingPairProducesABirthInTheWaterExhibit)
 {
-    buildWaterExhibit();
     load();
-    ASSERT_NE(place({ 4, 4 }, AnimalSex::male), nullptr);
-    auto* mother = place({ 9, 8 }, AnimalSex::female);
-    ASSERT_NE(mother, nullptr);
     const auto& life = *data().lifecycle;
+    const auto tilesNeeded = static_cast<int32_t>(data().spacePerAnimal) * (2 + life.litterMin);
+    const auto side = static_cast<int32_t>(std::ceil(std::sqrt(static_cast<double>(tilesNeeded)))) + 1;
+    const TileCoordsXY exhibitMax{ kExhibitMin.x + side - 1, kExhibitMin.y + side - 1 };
+    Zoo::ScriptedParkBuilder builder(gameState(), *context);
+    StartPark(builder);
+    for (int32_t y = kExhibitMin.y + 1; y < exhibitMax.y; y++)
+        for (int32_t x = kExhibitMin.x + 1; x < exhibitMax.x; x++)
+            builder.pool({ x, y }, 2);
+    builder.exhibitRect(kExhibitMin, exhibitMax, kSteelFenceId, kGlassWallId, kPathSide);
+    finish(builder);
+    load();
+    ASSERT_NE(place(kExhibitMin, AnimalSex::male), nullptr);
+    auto* mother = place(exhibitMax, AnimalSex::female);
+    ASSERT_NE(mother, nullptr);
     mother->litter = life.litterMin;
     mother->pregnancyDays = static_cast<uint16_t>(life.gestationDays - 1);
     const auto motherId = mother->id;
-    const auto pen = encloseAround({ 4, 4 });
+    const auto pen = encloseAround(kExhibitMin);
     ASSERT_FALSE(pen.IsNull());
 
     std::vector<EntityId> young;
