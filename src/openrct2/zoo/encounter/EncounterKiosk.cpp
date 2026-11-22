@@ -84,7 +84,10 @@ namespace OpenRCT2::Zoo
         candidate.hasCondition = animal.condition != AnimalCondition::none;
         candidate.isInCare = animal.isInCare();
         candidate.isFlying = animal.state == AnimalState::flying;
-        candidate.isSwimming = animal.anim == AnimalAnimation::swim;
+        // An animal that is already serving swims through a pool on its way to the hatch's spot (a hippo's route across its own
+        // exhibit): that must not shut the kiosk and abort its own session, so only an animal not yet booked is ruled out by
+        // swimming (D-3657).
+        candidate.isSwimming = animal.anim == AnimalAnimation::swim && !animal.isInEncounter();
         return candidate;
     }
 

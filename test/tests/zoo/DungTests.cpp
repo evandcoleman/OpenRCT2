@@ -121,7 +121,8 @@ TEST_F(ZooDungImage, EverySpeciesHasADungImageAfterItsFrames)
     // The swimmers that gained their swim frames after their land frames: the capybara (D-3610), the elephant (D-3651), the
     // tiger and the polar bear (D-3654).
     const std::set<std::string_view> kSwimsAfterThePile{
-        "zoo.animal.capybara", "zoo.animal.elephant", "zoo.animal.tiger", "zoo.animal.polar_bear" };
+        "zoo.animal.capybara", "zoo.animal.elephant", "zoo.animal.tiger", "zoo.animal.polar_bear", "zoo.animal.hippo",
+        "zoo.animal.nile_crocodile" };
     for (const auto id : kSpeciesObjectIds)
     {
         auto object = ObjectFactory::CreateObjectFromJsonFile(CommittedObjectJsonPath(id), true);

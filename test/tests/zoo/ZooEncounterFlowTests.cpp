@@ -575,7 +575,7 @@ protected:
     static constexpr std::string_view kHippoId = "zoo.animal.hippo";
     static constexpr money64 kHippoPrice = 40; // data/zoo/objects/zoo.animal.hippo: feed, £4
     static constexpr uint32_t kMoodSwingTicks = 10 * 546;
-    static constexpr uint32_t kMinOpenPercent = 0; // set from the measured share
+    static constexpr uint32_t kMinOpenPercent = 50; // measured: open about 90% of the time in the 3x3 pool pen
 
     void buildPoolPen()
     {
@@ -585,7 +585,7 @@ protected:
         hippoIds = { hippos[0]->id, hippos[1]->id };
         for (auto* hippo : hippos)
             hippo->welfare = Zoo::Animal::kMaxNeed;
-        hippo = context->GetObjectManager().GetLoadedObjectEntryIndex(kHippoId);
+        hippoSpecies = context->GetObjectManager().GetLoadedObjectEntryIndex(kHippoId);
     }
 
     Zoo::Animal& hippoAt(size_t index)
@@ -598,14 +598,23 @@ protected:
         return animal.anim == Zoo::AnimalAnimation::swim;
     }
 
+    // Idle in `pose` until the timer, which is as long as it goes, runs out.
+    static void rest(Zoo::Animal& animal, Zoo::AnimalAnimation pose)
+    {
+        animal.state = Zoo::AnimalState::idle;
+        animal.subState = 0;
+        animal.stateTimer = UINT16_MAX;
+        animal.anim = pose;
+        animal.frame = 0;
+    }
+
     // In the middle of the pool, at rest in its swim pose, for as long as its idle timer lasts.
     void sink(Zoo::Animal& animal)
     {
         const TileCoordsXY pool{ pens[0].spec.west + 2, kPenTop + 2 };
         const auto centre = pool.toCoordsXY().toTileCentre();
         animal.moveTo({ centre.x, centre.y, animal.z });
-        animal.setState(Zoo::AnimalState::idle, UINT16_MAX);
-        animal.setAnimation(Zoo::AnimalAnimation::swim);
+        rest(animal, Zoo::AnimalAnimation::swim);
     }
 
     // Out on the dry east column, standing.
@@ -614,12 +623,11 @@ protected:
         const TileCoordsXY bank{ pens[0].spec.west + 4, kPenTop + 2 };
         const auto centre = bank.toCoordsXY().toTileCentre();
         animal.moveTo({ centre.x, centre.y, animal.z });
-        animal.setState(Zoo::AnimalState::idle, UINT16_MAX);
-        animal.setAnimation(Zoo::AnimalAnimation::idle);
+        rest(animal, Zoo::AnimalAnimation::idle);
     }
 
     std::array<EntityId, 2> hippoIds{};
-    ObjectEntryIndex hippo = kObjectEntryIndexNull;
+    ObjectEntryIndex hippoSpecies = kObjectEntryIndexNull;
 };
 
 TEST_F(ZooHippoEncounter, TheKioskSellsBreakfastForFortyWhileOneHippoSwimsAndTheOtherStandsOnTheBank)
@@ -630,7 +638,7 @@ TEST_F(ZooHippoEncounter, TheKioskSellsBreakfastForFortyWhileOneHippoSwimsAndThe
     tick(1);
     ASSERT_TRUE(InWater(hippoAt(0)));
     ASSERT_FALSE(InWater(hippoAt(1)));
-    EXPECT_EQ(PenOffer(pens[0].id), (KioskOffer{ hippo, EncounterKind::feed, kHippoPrice }));
+    EXPECT_EQ(PenOffer(pens[0].id), (KioskOffer{ hippoSpecies, EncounterKind::feed, kHippoPrice }));
     const std::vector<ServerCandidate> candidates{ ServerCandidateOf(hippoAt(0)), ServerCandidateOf(hippoAt(1)) };
     EXPECT_TRUE(candidates[0].isSwimming);
     EXPECT_EQ(PickServer(candidates), hippoIds[1].ToUnderlying()) << "the one on the bank serves, never the swimmer";
@@ -645,7 +653,7 @@ TEST_F(ZooHippoEncounter, TheKioskShutsWhileEveryHippoSwimsAndOpensAgainWhenOneC
     EXPECT_FALSE(PenOffer(pens[0].id).has_value()) << "no hippo can be fed from the bank while all are in the water";
     climbOut(hippoAt(0));
     tick(1);
-    EXPECT_EQ(PenOffer(pens[0].id), (KioskOffer{ hippo, EncounterKind::feed, kHippoPrice }));
+    EXPECT_EQ(PenOffer(pens[0].id), (KioskOffer{ hippoSpecies, EncounterKind::feed, kHippoPrice }));
 }
 
 TEST_F(ZooHippoEncounter, AGuestIsServedByTheHippoOnTheBankAndTheSwimmerStaysInThePool)
