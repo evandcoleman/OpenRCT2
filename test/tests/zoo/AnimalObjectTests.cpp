@@ -589,7 +589,8 @@ TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
                               208,
                               209 };
     // The capybara learned to swim after its land art (D-3610), the elephant (D-3651), the tiger and the polar bear
-    // (D-3654) after theirs: their land layout is the M9 one, and the swim frames follow the dung pile, adult then juvenile.
+    // (D-3654) after theirs, and the flamingo to wade (D-3652, its wade pose in the swim slot): their land layout is the M9
+    // one, and the swim-slot frames follow the dung pile, adult then juvenile.
     const PinnedLayout lateSwimmer{ { { "walk", 0, 8 }, { "idle", 32, 4 }, { "eat", 48, 6 }, { "swim", 145, 8 } },
                                     { { "walk", 72, 8 }, { "idle", 104, 4 }, { "eat", 120, 6 }, { "swim", 177, 8 } },
                                     144,
@@ -598,8 +599,6 @@ TEST_F(ZooAnimalObject, ArtImagesAppendOnly)
     {
         const bool swims = std::find(kSwimmerObjectIds.begin(), kSwimmerObjectIds.end(), id) != kSwimmerObjectIds.end();
         const bool flies = std::find(kFlierObjectIds.begin(), kFlierObjectIds.end(), id) != kFlierObjectIds.end();
-        const bool lateSwims = std::find(kLateSwimmerObjectIds.begin(), kLateSwimmerObjectIds.end(), id)
-            != kLateSwimmerObjectIds.end();
-        ExpectPinnedLayout(id, lateSwims ? lateSwimmer : flies ? flier : swims ? swimmer : land);
+        ExpectPinnedLayout(id, HasLateSwimSlot(id) ? lateSwimmer : flies ? flier : swims ? swimmer : land);
     }
 }

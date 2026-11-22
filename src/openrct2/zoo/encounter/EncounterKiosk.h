@@ -26,6 +26,7 @@
 namespace OpenRCT2::Zoo
 {
     struct Animal;
+    struct AnimalSpecies;
     struct Enclosure;
     class IEnclosureMapView;
 
@@ -101,8 +102,9 @@ namespace OpenRCT2::Zoo
      */
     [[nodiscard]] std::optional<KioskOffer> LeadingOffer(std::span<const PenAnimal> pen);
 
-    // `animal` as a serving candidate (D-3311).
-    [[nodiscard]] ServerCandidate ServerCandidateOf(const Animal& animal);
+    // `animal`, of `species`, as a serving candidate (D-3311). It is swimming only in the swim slot as a swimmer: a wader
+    // shows its wade pose in that slot, standing in shallows, and still serves (D-3652).
+    [[nodiscard]] ServerCandidate ServerCandidateOf(const Animal& animal, const AnimalSpecies& species);
 
     // The offer of enclosure `id`'s kiosks right now, from its animals; nothing when closed or the pen is unknown.
     [[nodiscard]] std::optional<KioskOffer> PenOffer(EnclosureId id);

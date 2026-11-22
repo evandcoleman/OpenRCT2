@@ -74,7 +74,7 @@ namespace OpenRCT2::Zoo
         return KioskOffer{ lead->first, lead->second.spec.kind, lead->second.spec.price };
     }
 
-    ServerCandidate ServerCandidateOf(const Animal& animal)
+    ServerCandidate ServerCandidateOf(const Animal& animal, const AnimalSpecies& species)
     {
         ServerCandidate candidate;
         candidate.id = animal.id.ToUnderlying();
@@ -84,7 +84,7 @@ namespace OpenRCT2::Zoo
         candidate.hasCondition = animal.condition != AnimalCondition::none;
         candidate.isInCare = animal.isInCare();
         candidate.isFlying = animal.state == AnimalState::flying;
-        candidate.isSwimming = animal.anim == AnimalAnimation::swim;
+        candidate.isSwimming = animal.anim == AnimalAnimation::swim && species.canSwim();
         return candidate;
     }
 
@@ -102,7 +102,7 @@ namespace OpenRCT2::Zoo
             const auto* species = objects.GetLoadedObject<AnimalObject>(animal->speciesIndex);
             if (species == nullptr)
                 continue;
-            pen.push_back({ animal->speciesIndex, species->getSpecies().encounter, ServerCandidateOf(*animal) });
+            pen.push_back({ animal->speciesIndex, species->getSpecies().encounter, ServerCandidateOf(*animal, species->getSpecies()) });
         }
         return LeadingOffer(pen);
     }

@@ -79,7 +79,7 @@ namespace OpenRCT2::Zoo
         uint8_t foliagePercent{};      // 0-100: share of tiles that should carry foliage-tagged scenery
         bool needsWater{ true };       // wants a water source in the enclosure
         bool needsFloodedWater{};      // `waterDepth` 1: a flooded tile, not just a trough
-        bool wades{};                  // D-3590: stands in shallow flooded tiles with its ordinary frames (the flamingo)
+        bool wades{};                  // D-3590: stands in shallow flooded tiles (the flamingo), in its wade pose (D-3652)
         uint8_t barrierStrength{ kMinBarrierStrength }; // weakest wall that holds it (1-3)
         std::vector<std::string> compatibilityGroups;   // sorted, unique; empty = mixes with anyone
         // D-3622: shares an enclosure only with its own species, and with a species that lists one of its groups.
