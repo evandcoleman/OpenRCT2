@@ -219,7 +219,7 @@ namespace OpenRCT2::Zoo
             rows.push_back(Row(HabitatNeed::group, NeedMark::target, prefs.groupMin, 0, prefs.groupMax));
 
         auto mates = Row(HabitatNeed::penMates, NeedMark::target);
-        mates.anyone = prefs.compatibilityGroups.empty();
+        mates.anyone = prefs.compatibilityGroups.empty() && !prefs.exclusive; // an exclusive species mixes with no one
         if (!mates.anyone)
         {
             for (const auto other : others)

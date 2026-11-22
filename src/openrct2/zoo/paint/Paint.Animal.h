@@ -31,7 +31,8 @@ namespace OpenRCT2::Zoo
 
     // Most of its footprint tiles; beside a track support (on a footing tile, D-2827) only its body, so the box never
     // takes in the support's anchor, which the lane keeps the animal clear of. A box that did would leave the sort free
-    // to draw the pylon, or a fence behind it, over an animal in front.
+    // to draw the pylon, or a fence behind it, over an animal in front. It is as high as the species stands, and at least
+    // 16: the box reaches the sprite's top, so a tall animal's head is not drawn under what is behind it (D-3623).
     [[nodiscard]] AnimalBox AnimalBoundBox(const AnimalSpecies& species, int32_t z, bool besideSupport);
 
     // The box kept out of the fence plane on each edge of the animal's tile that holds a barrier (`walled`, by

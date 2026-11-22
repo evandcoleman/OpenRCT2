@@ -81,3 +81,29 @@ TEST(ZooCompatibility, GroupScoreRisesToTheMinimumAndFallsPastTheMaximum)
     EXPECT_EQ(GroupScore(6, 3, 6), 255);
     EXPECT_EQ(GroupScore(12, 3, 6), 127);
 }
+
+// D-3622: a species with no groups mixes with anyone, which would let a lion share a pen with it. `exclusive` takes the
+// wildcard away from the species that sets it, and from the partner it would have met.
+TEST(SpeciesCompatibility, ExclusiveRefusesWildcardPartner)
+{
+    auto lion = Groups({ "big_cat" });
+    lion.exclusive = true;
+    auto loner = Groups({}); // exclusive, and lists no group at all
+    loner.exclusive = true;
+    const auto wildcard = Groups({}); // a species with no groups
+
+    EXPECT_FALSE(AreCompatible(lion, wildcard));
+    EXPECT_FALSE(AreCompatible(wildcard, lion));
+    EXPECT_FALSE(AreCompatible(loner, wildcard));
+    EXPECT_FALSE(AreCompatible(wildcard, loner));
+    EXPECT_FALSE(AreCompatible(lion, kZebra));
+    EXPECT_FALSE(AreCompatible(kZebra, loner));
+    EXPECT_FALSE(AreCompatible(lion, loner));
+
+    // its own kind is not a stranger, with a group or without one
+    EXPECT_TRUE(AreCompatible(lion, lion));
+    EXPECT_TRUE(AreCompatible(loner, loner));
+    // and the wildcard still mixes with everyone else
+    EXPECT_TRUE(AreCompatible(wildcard, kZebra));
+    EXPECT_TRUE(AreCompatible(wildcard, wildcard));
+}
