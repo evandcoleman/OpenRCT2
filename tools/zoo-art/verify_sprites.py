@@ -280,7 +280,7 @@ def verify_zoom_package(obj, object_dir, render_dir, manifest, rendered_count):
           f"{len(levels)} x {rendered_count}")
     ax, ay = manifest["anchorPx"]
     zoom_entries = {(z["anim"], z["frame"], z["dir"], z["zoom"]): z for z in manifest.get("zoomImages", [])}
-    for i, img in enumerate(zc.ordered_manifest_images(manifest)):
+    for i, img in zip(zc.packaged_indices(manifest), zc.ordered_manifest_images(manifest)):
         index = i
         linked = True
         for level in levels:
@@ -451,15 +451,19 @@ def verify_package(object_dir, render_dir, manifest):
             else zc.flatride_packaged_images(manifest) if manifest["kind"] == "flatride"
             else vehicle_kind.packaged_images(manifest) if manifest["kind"] == "vehicle"
             else zc.ordered_manifest_images(manifest))
-    # Images from properties.dungImage on are drawn by make_dung.py, not rendered: not checked here.
-    rendered = [e for e in obj["images"][: obj.get("properties", {}).get("dungImage", len(obj["images"]))]
-                if not is_zoom_path(e["path"])]
+    # The dung pile and the shadow are drawn by make_dung.py and make_shadow.py, not rendered: not checked here. An
+    # animation appended after the dung pile (D-3610) sits one past it, where packaged_indices places it.
+    props = obj.get("properties", {})
+    drawn = {props.get("dungImage"), props.get("shadowImage")}
+    rendered = [e for k, e in enumerate(obj["images"]) if not is_zoom_path(e["path"]) and k not in drawn]
     check(len(rendered) == len(imgs), f"{name} package: {len(rendered)} images != {len(imgs)} rendered")
+    indices = zc.packaged_indices(manifest) if manifest.get("appended") else range(len(imgs))
+    entries = [obj["images"][k] for k in indices if k < len(obj["images"])]
     text = open(os.path.join(object_dir, "object.json")).read()
     check('"$' not in text, f"{name} package: contains a $-prefixed reference")
     ax, ay = manifest["anchorPx"]
     masked_px = 0
-    for entry, img in zip(obj["images"], imgs):
+    for entry, img in zip(entries, imgs):
         w, h, rows = zc.read_png(os.path.join(object_dir, entry["path"]))
         if img.get("preview"):
             size = zc.STALL_PREVIEW_SIZE
