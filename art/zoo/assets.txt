@@ -39,3 +39,4 @@ encounter_kiosk
 aquarium
 aquarium_icons
 lion
+elephant

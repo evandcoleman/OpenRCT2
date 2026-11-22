@@ -77,7 +77,7 @@ the same object ids, so `tools/zoo-art/make_m21_placeholders.py` is retired.
 The flier's shadow is a mask: the engine darkens the ground through OpenRCT2's own darken palette (`palettes.dat`,
 part of OpenRCT2, not RCT2 data).
 
-## New species (2026-11-21)
+## New species art (2026-11-21)
 
 Original procedural models written for this project and rendered by `tools/zoo-art/make_all.sh`; no reference image,
 photograph or third-party model was used, traced or sampled.
@@ -85,6 +85,7 @@ photograph or third-party model was used, traced or sampled.
 | Asset | Files | Made by | Date | Licence |
 |---|---|---|---|---|
 | African lion (adult male with mane, juvenile cub; walk, idle, eat) | `tools/zoo-art/models/lion.py`, `lion.blend`, `lion.*.json`, `data/zoo/objects/zoo.animal.lion/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.lion.json` | Claude, for this project (A-lion) | 2026-11-21 | GPLv3 |
+| Asian elephant (adult with tusks, calf without; walk, idle flapping its ears, eat with the trunk) | `tools/zoo-art/models/elephant.py`, `elephant.blend`, `elephant.*.json`, `data/zoo/objects/zoo.animal.elephant/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.elephant.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 
 ## Open base graphics (M15)
 
