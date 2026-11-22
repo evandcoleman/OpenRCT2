@@ -44,3 +44,4 @@ red_panda
 red_kangaroo
 lion
 elephant
+tiger

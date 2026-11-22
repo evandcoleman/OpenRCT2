@@ -32,7 +32,7 @@ COLOURS = {"o": (58, 38, 20), "b": (104, 70, 38), "h": (150, 112, 64)}
 PILE_SIZE = {"capybara": 2, "flamingo": 1, "giant_tortoise": 2, "meerkat": 1, "zebra": 3, "ring_tailed_lemur": 1,
              "red_panda": 1, "giraffe": 3,
              "red_kangaroo": 2, "lion": 3,
-             "elephant": 3}
+             "elephant": 3, "tiger": 3}
 
 
 def draw(mask: tuple) -> tuple:
