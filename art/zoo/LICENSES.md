@@ -99,6 +99,7 @@ photograph or third-party model was used, traced or sampled, and no RollerCoaste
 | African lion (adult male with mane, juvenile cub; walk, idle, eat) | `tools/zoo-art/models/lion.py`, `lion.blend`, `lion.*.json`, `data/zoo/objects/zoo.animal.lion/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.lion.json` | Claude, for this project (A-lion) | 2026-11-21 | GPLv3 |
 | Asian elephant (adult with tusks, calf without; walk, idle flapping its ears, eat with the trunk) | `tools/zoo-art/models/elephant.py`, `elephant.blend`, `elephant.*.json`, `data/zoo/objects/zoo.animal.elephant/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.elephant.json` | Claude, for this project (new species) | 2026-11-21 | GPLv3 |
 | Western lowland gorilla (silverback adult with saddle and crest, infant with white rump tuft; knuckle-walk, idle, eat plucking by hand) | `tools/zoo-art/models/gorilla.py`, `gorilla.blend`, `gorilla.*.json`, `data/zoo/objects/zoo.animal.gorilla/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.gorilla.json` | Claude, for this project (Art-gorilla) | 2026-11-22 | GPLv3 |
+| Southern white rhino (adult with two horns, calf with horn nubs; walk, idle swivelling its ears, eat grazing with the square lip) | `tools/zoo-art/models/white_rhino.py`, `white_rhino.blend`, `white_rhino.*.json`, `data/zoo/objects/zoo.animal.white_rhino/`, `test/tests/testdata/zoo/sprite-truth/zoo.animal.white_rhino.json` | Claude, for this project (new species round 2, Art-rhino) | 2026-11-22 | GPLv3 |
 
 ## Open base graphics (M15)
 

@@ -45,3 +45,4 @@ red_kangaroo
 lion
 elephant
 gorilla
+white_rhino
