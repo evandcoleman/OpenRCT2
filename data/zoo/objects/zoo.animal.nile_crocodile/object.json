@@ -1046,20 +1046,20 @@
     },
     {
       "path": "images/nile_crocodile_swim_f00_d0.png",
-      "x": -14,
-      "y": -5,
+      "x": -13,
+      "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f00_d1.png",
-      "x": -14,
-      "y": -8,
+      "x": -11,
+      "y": -7,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f00_d2.png",
-      "x": -11,
-      "y": -7,
+      "x": -10,
+      "y": -6,
       "zoom": -208
     },
     {
@@ -1070,13 +1070,13 @@
     },
     {
       "path": "images/nile_crocodile_swim_f01_d0.png",
-      "x": -14,
+      "x": -12,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f01_d1.png",
-      "x": -14,
+      "x": -12,
       "y": -7,
       "zoom": -208
     },
@@ -1089,90 +1089,90 @@
     {
       "path": "images/nile_crocodile_swim_f01_d3.png",
       "x": -11,
-      "y": -6,
+      "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f02_d0.png",
-      "x": -14,
-      "y": -6,
+      "x": -11,
+      "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f02_d1.png",
-      "x": -14,
-      "y": -7,
+      "x": -13,
+      "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f02_d2.png",
       "x": -11,
-      "y": -8,
+      "y": -7,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f02_d3.png",
-      "x": -11,
+      "x": -10,
       "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f03_d0.png",
-      "x": -14,
+      "x": -11,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f03_d1.png",
       "x": -14,
-      "y": -7,
+      "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f03_d2.png",
       "x": -11,
-      "y": -8,
+      "y": -7,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f03_d3.png",
-      "x": -11,
+      "x": -10,
       "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f04_d0.png",
-      "x": -14,
+      "x": -11,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f04_d1.png",
-      "x": -14,
-      "y": -7,
+      "x": -13,
+      "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f04_d2.png",
       "x": -11,
-      "y": -8,
+      "y": -7,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f04_d3.png",
-      "x": -11,
-      "y": -5,
+      "x": -10,
+      "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f05_d0.png",
-      "x": -14,
+      "x": -12,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f05_d1.png",
-      "x": -14,
+      "x": -12,
       "y": -7,
       "zoom": -208
     },
@@ -1190,20 +1190,20 @@
     },
     {
       "path": "images/nile_crocodile_swim_f06_d0.png",
-      "x": -14,
+      "x": -13,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f06_d1.png",
-      "x": -14,
-      "y": -8,
+      "x": -11,
+      "y": -7,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f06_d2.png",
       "x": -10,
-      "y": -7,
+      "y": -6,
       "zoom": -208
     },
     {
@@ -1214,37 +1214,37 @@
     },
     {
       "path": "images/nile_crocodile_swim_f07_d0.png",
-      "x": -14,
-      "y": -5,
+      "x": -13,
+      "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f07_d1.png",
-      "x": -14,
-      "y": -8,
+      "x": -11,
+      "y": -7,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f07_d2.png",
       "x": -10,
-      "y": -7,
+      "y": -6,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_swim_f07_d3.png",
-      "x": -10,
+      "x": -11,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f00_d0.png",
-      "x": -9,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f00_d1.png",
-      "x": -9,
+      "x": -8,
       "y": -5,
       "zoom": -208
     },
@@ -1256,85 +1256,85 @@
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f00_d3.png",
-      "x": -7,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f01_d0.png",
-      "x": -9,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f01_d1.png",
-      "x": -9,
+      "x": -8,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f01_d2.png",
-      "x": -7,
+      "x": -8,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f01_d3.png",
-      "x": -7,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f02_d0.png",
-      "x": -9,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f02_d1.png",
       "x": -9,
-      "y": -5,
+      "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f02_d2.png",
-      "x": -7,
+      "x": -8,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f02_d3.png",
-      "x": -7,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f03_d0.png",
-      "x": -9,
+      "x": -7,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f03_d1.png",
       "x": -9,
-      "y": -5,
+      "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f03_d2.png",
-      "x": -7,
+      "x": -8,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f03_d3.png",
-      "x": -7,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f04_d0.png",
-      "x": -9,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
@@ -1346,7 +1346,7 @@
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f04_d2.png",
-      "x": -7,
+      "x": -8,
       "y": -5,
       "zoom": -208
     },
@@ -1358,13 +1358,13 @@
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f05_d0.png",
-      "x": -9,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f05_d1.png",
-      "x": -9,
+      "x": -8,
       "y": -5,
       "zoom": -208
     },
@@ -1388,19 +1388,19 @@
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f06_d1.png",
-      "x": -9,
+      "x": -7,
       "y": -5,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f06_d2.png",
-      "x": -6,
+      "x": -7,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f06_d3.png",
-      "x": -7,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
@@ -1412,7 +1412,7 @@
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f07_d1.png",
-      "x": -9,
+      "x": -7,
       "y": -5,
       "zoom": -208
     },
@@ -1424,7 +1424,7 @@
     },
     {
       "path": "images/nile_crocodile_juvenile_swim_f07_d3.png",
-      "x": -7,
+      "x": -8,
       "y": -4,
       "zoom": -208
     },
@@ -2300,14 +2300,14 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f00_d1.png",
-      "x": -7,
+      "x": -6,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f00_d2.png",
-      "x": -6,
-      "y": -4,
+      "x": -5,
+      "y": -3,
       "zoom": -208
     },
     {
@@ -2318,13 +2318,13 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f01_d0.png",
-      "x": -7,
+      "x": -6,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f01_d1.png",
-      "x": -7,
+      "x": -6,
       "y": -4,
       "zoom": -208
     },
@@ -2342,14 +2342,14 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f02_d0.png",
-      "x": -7,
+      "x": -6,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f02_d1.png",
       "x": -7,
-      "y": -4,
+      "y": -3,
       "zoom": -208
     },
     {
@@ -2360,20 +2360,20 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f02_d3.png",
-      "x": -6,
+      "x": -5,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f03_d0.png",
-      "x": -7,
+      "x": -6,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f03_d1.png",
       "x": -7,
-      "y": -4,
+      "y": -3,
       "zoom": -208
     },
     {
@@ -2384,20 +2384,20 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f03_d3.png",
-      "x": -6,
+      "x": -5,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f04_d0.png",
-      "x": -7,
+      "x": -6,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f04_d1.png",
       "x": -7,
-      "y": -4,
+      "y": -3,
       "zoom": -208
     },
     {
@@ -2408,19 +2408,19 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f04_d3.png",
-      "x": -6,
+      "x": -5,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f05_d0.png",
-      "x": -7,
+      "x": -6,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f05_d1.png",
-      "x": -7,
+      "x": -6,
       "y": -4,
       "zoom": -208
     },
@@ -2444,14 +2444,14 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f06_d1.png",
-      "x": -7,
+      "x": -6,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f06_d2.png",
       "x": -5,
-      "y": -4,
+      "y": -3,
       "zoom": -208
     },
     {
@@ -2468,31 +2468,31 @@
     },
     {
       "path": "images/nile_crocodile_z1_swim_f07_d1.png",
-      "x": -7,
+      "x": -6,
       "y": -4,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f07_d2.png",
       "x": -5,
-      "y": -4,
+      "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_swim_f07_d3.png",
-      "x": -5,
+      "x": -6,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f00_d0.png",
-      "x": -5,
+      "x": -4,
       "y": -2,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f00_d1.png",
-      "x": -5,
+      "x": -4,
       "y": -3,
       "zoom": -208
     },
@@ -2510,13 +2510,13 @@
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f01_d0.png",
-      "x": -5,
+      "x": -4,
       "y": -2,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f01_d1.png",
-      "x": -5,
+      "x": -4,
       "y": -3,
       "zoom": -208
     },
@@ -2534,14 +2534,14 @@
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f02_d0.png",
-      "x": -5,
+      "x": -4,
       "y": -2,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f02_d1.png",
       "x": -5,
-      "y": -3,
+      "y": -2,
       "zoom": -208
     },
     {
@@ -2558,14 +2558,14 @@
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f03_d0.png",
-      "x": -5,
+      "x": -4,
       "y": -2,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f03_d1.png",
       "x": -5,
-      "y": -3,
+      "y": -2,
       "zoom": -208
     },
     {
@@ -2582,7 +2582,7 @@
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f04_d0.png",
-      "x": -5,
+      "x": -4,
       "y": -2,
       "zoom": -208
     },
@@ -2606,13 +2606,13 @@
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f05_d0.png",
-      "x": -5,
+      "x": -4,
       "y": -2,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f05_d1.png",
-      "x": -5,
+      "x": -4,
       "y": -3,
       "zoom": -208
     },
@@ -2636,13 +2636,13 @@
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f06_d1.png",
-      "x": -5,
+      "x": -4,
       "y": -3,
       "zoom": -208
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f06_d2.png",
-      "x": -3,
+      "x": -4,
       "y": -2,
       "zoom": -208
     },
@@ -2660,7 +2660,7 @@
     },
     {
       "path": "images/nile_crocodile_z1_juvenile_swim_f07_d1.png",
-      "x": -5,
+      "x": -4,
       "y": -3,
       "zoom": -208
     },
@@ -3403,7 +3403,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f00_d1.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3418,12 +3418,12 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f01_d0.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
       "path": "images/nile_crocodile_z2_swim_f01_d1.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3438,7 +3438,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f02_d0.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3458,7 +3458,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f03_d0.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3478,7 +3478,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f04_d0.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3498,12 +3498,12 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f05_d0.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
       "path": "images/nile_crocodile_z2_swim_f05_d1.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3523,7 +3523,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f06_d1.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3543,7 +3543,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_swim_f07_d1.png",
-      "x": -4,
+      "x": -3,
       "y": -2
     },
     {
@@ -3558,12 +3558,12 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f00_d0.png",
-      "x": -3,
+      "x": -2,
       "y": -1
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f00_d1.png",
-      "x": -3,
+      "x": -2,
       "y": -2
     },
     {
@@ -3578,12 +3578,12 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f01_d0.png",
-      "x": -3,
+      "x": -2,
       "y": -1
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f01_d1.png",
-      "x": -3,
+      "x": -2,
       "y": -2
     },
     {
@@ -3598,13 +3598,13 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f02_d0.png",
-      "x": -3,
+      "x": -2,
       "y": -1
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f02_d1.png",
       "x": -3,
-      "y": -2
+      "y": -1
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f02_d2.png",
@@ -3618,13 +3618,13 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f03_d0.png",
-      "x": -3,
+      "x": -2,
       "y": -1
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f03_d1.png",
       "x": -3,
-      "y": -2
+      "y": -1
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f03_d2.png",
@@ -3638,7 +3638,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f04_d0.png",
-      "x": -3,
+      "x": -2,
       "y": -1
     },
     {
@@ -3658,12 +3658,12 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f05_d0.png",
-      "x": -3,
+      "x": -2,
       "y": -1
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f05_d1.png",
-      "x": -3,
+      "x": -2,
       "y": -2
     },
     {
@@ -3683,7 +3683,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f06_d1.png",
-      "x": -3,
+      "x": -2,
       "y": -2
     },
     {
@@ -3703,7 +3703,7 @@
     },
     {
       "path": "images/nile_crocodile_z2_juvenile_swim_f07_d1.png",
-      "x": -3,
+      "x": -2,
       "y": -2
     },
     {

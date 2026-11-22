@@ -9,12 +9,14 @@ Land: the walk is a belly crawl (the body a little off the ground, legs paddling
 the tail sway from side to side against each other); the idle is the basking gape (the upper jaw raised over a pale
 mouth, the lower jaw on the ground); eat is a snap and toss.
 
-Swim (D-3660): the crocodile floats almost wholly submerged, as it does: only the eye knobs, the nostril knob, the
-paired scutes of the back and the tip of the tail's crest clear the surface. render_sprites cuts every mesh at z = 0,
-so the legs, the flanks and the jaws are gone. A narrow ripple, a pale blue rim round a solid dark teal middle (no
-white: white foam merged into the coat on other species), hugs the floating line of bumps from snout to tail tip. The
-eight-frame cycle is a slow tail scull: the tail sweeps side to side, the body bobs and the ripple ring breathes with
-the strokes. Land frames are unchanged: the rig empty sits at the origin and the ripple is hidden for them."""
+Swim (D-3660): the crocodile floats almost wholly submerged, as it does, and the head end is the focal point: a
+broad flat snout plate just breaks the surface with a raised nostril bump at its tip and two eye knobs behind it,
+about a pixel higher than the back. The back and the tail show only as a dashed line of separated bumps. An S-wave
+travels down the body over the eight frames (small at the head, growing to the tail tip), so the line of bumps
+sweeps and the head turns with it. The water is a small oval ripple round the head (a pale teal rim round a teal
+middle; no white: white foam merged into the coat on other species) and a V-wake trailing from the snout; both
+breathe with the stroke. render_sprites cuts every mesh at z = 0, so the land body (sunk whole) is gone. The swim
+parts are swim-only meshes (prefixed sw_), hidden on land, so the land frames are unchanged."""
 import math
 
 from models.blender_helpers import box, cylinder, ellipsoid, empty, material, model_root
@@ -26,8 +28,10 @@ TOOTH = (0.86, 0.84, 0.6)  # teeth and the gaping mouth's pale lining
 EYE = (0.75, 0.68, 0.16)  # yellow eye knobs: the two bright points that say "crocodile" in the water
 NOSTRIL = (0.03, 0.035, 0.02)
 JUV_COAT = (0.32, 0.3, 0.07)  # a hatchling is olive-yellow with dark crossbands (D-2007)
-FOAM = (0.6, 0.82, 0.95)  # the ripple ring's pale blue rim (ramp 10), clear of the olive coat ramps
-FOAM_DARK = (0.0, 0.07, 0.06)  # the ripple's middle: dark teal water (ramp 15), so the bumps stand out on it
+FOAM = (0.3, 0.9, 0.82)  # the ripple's light teal rim and wake (ramp 15, the middle's ramp), saturated so that their
+# shaded edges and blends stay teal: a dim grey-teal quantises to the coat's olive and counts as the croc rising
+FOAM_DARK = (0.0, 0.16, 0.14)  # the ripple's middle: teal water (ramp 15), light enough that its shaded edges stay
+# teal and never quantise to the coat's darkest olive (that would count as coat rising out of the water)
 
 BODY_C = (1.0, 0, 4.4)
 BODY_R = (12.5, 6.0, 3.4)
@@ -40,16 +44,40 @@ TAIL_ROOT = (13.0, 0, 4.2)
 TAIL_SEGMENTS = ((9.0, 4.4, 4.0), (9.0, 3.4, 3.0), (8.0, 2.4, 2.2), (8.0, 1.6, 1.6))  # (length, width, height)
 TAIL_DROOP = 2.2  # degrees per segment: the tail sags until its tip just rests on the ground
 SCUTE_XS = (-8.0, -5.0, -2.0, 1.0, 4.0, 7.0, 10.0)
-SWIM_Z = -6.6  # the rig's depth while swimming: the back just breaks the surface, the paired scutes ride ~2.2 out
-SWIM_HEAD_LIFT = 2.6  # the head rides higher than the back so the eye and nostril knobs stay out
-SWIM_TAIL_RISE = 3.0  # degrees per segment upward: only the last third of the tail's crest reaches the surface
-SWIM_TAIL_SWAY = 6.0  # degrees per segment: a slow scull that keeps the tip inside the ripple
-# The ripple: a narrow stadium (a slab with round ends) hugging the line of bumps from the snout to the tail tip; a
-# pale blue rim round a solid dark teal middle. The middle sits higher than the rim so the rim never shows through it.
-FOAM_X = (-37.0, 50.0)
-FOAM_HALF_WIDTH = 5.6
-FOAM_RIM = 1.3
-FOAM_Z = (0.2, 0.35)  # rim, middle: flat and thin, under every bump
+SWIM_Z = -9.5  # the rig's depth while swimming: the whole land body, scutes and crest included, is under the water
+# Swim-only parts (prefixed sw_, hidden on land so the land frames are unchanged). Heights are above the water, adult.
+PLATE_TOP = 1.2  # the broad snout plate just breaks the surface
+PLATE_REL_TOP = 2.2  # its top relative to the head pivot, at head scale 1
+EYE_REL = (-4.0, 2.1, 3.0)  # the eye knobs behind the plate: tops 5.2 above the pivot (4.2 out of the water, about
+# 2 units over the back bumps); higher breaks the 0.6 rise rule in views 0 and 3, where the head stacks in a column
+EYE_R = (2.2, 1.5, 2.2)  # on the plate, not hanging over its sides (that stacks the head in a column)
+NOSTRIL_REL = (-18.8, 0, 2.6)  # the nostril bump at the plate's tip
+NOSTRIL_R = (1.8, 1.6, 1.6)
+# The back and the tail show as separated bumps along an S-wave that travels down the body over the 8 frames; each
+# bump is (x, length, width), half above and half below the water, 2 units out. The line starts a little behind the
+# head (x -2), so no bump projects under the head's own pixel columns (that would read as the head rising, water_guards
+# low_in_water measures each column's full span).
+BUMPS = ((-2.0, 3.4, 3.2), (5.5, 3.4, 3.2), (13.0, 3.2, 3.0), (20.5, 3.0, 2.8), (28.0, 3.0, 2.6), (35.5, 2.9, 2.6),
+         (43.0, 2.9, 2.6))
+BUMP_HALF_HEIGHT = 2.0
+WAVE_LENGTH = 70.0
+WAVE_AMP = (0.8, 5.0)  # sideways sway at the head, and how much more by the tail tip
+WAVE_SPAN = (-20.0, 70.0)  # the amplitude grows from the first x over this length
+# The water: a small oval ripple round the head (a pale teal rim round a teal middle, both ramp 15; no white)
+# and a V-wake trailing from the snout, its arms hidden under the oval's middle and showing behind it.
+OVAL_X = -22.0
+OVAL_R = (15.0, 8.0)
+OVAL_RIM = 2.2  # ~0.6 px: a thinner rim drops out at the oval's ends
+OVAL_Z = (0.1, 0.18)  # rim, middle: flat and thin, so their shaded sides are under a pixel
+WAKE_TIP_X = -34.0
+WAKE_LEN = 32.0
+WAKE_WIDTH = 5.0  # ~1.35 px at 0.27: thinner arms drop out at their ends
+WAKE_ANGLE = 27.0  # degrees each side of the heading
+WAKE_Z = 0.15  # under the oval's middle, over its rim
+JUV_BUMP = 1.8  # a hatchling's bumps are bigger so they stay a pixel at 0.17
+JUV_OVAL = 1.4  # and its head ripple wider, so the water still reads beside the bigger bumps (two tone groups)
+JUV_EYE_Z = 0.7  # its eye knobs lower: its bigger head would otherwise lift them past 0.6 of its standing height
+JUV_FACE = (1.0, 0.7, 0.55)  # and its whole swim face flatter and narrower, for the same reason
 JUV_THICKEN = 1.5  # a hatchling's crest, legs and knobs are thickened so they stay a pixel wide at 0.17
 JUV_TAIL_THICKEN = 2.0  # and its tail more, so the tip does not drop out
 
@@ -88,6 +116,7 @@ def build_head(rig, coat, flank, tooth, eye, nostril, scute):
     jaw = empty("jaw", JAW_PIVOT, head)
     box("jaw_mesh", (19.0, 4.4, 1.4), (-9.0, 0, -0.9), coat, jaw)
     box("throat", (12.0, 4.6, 0.8), (-5.0, 0, -1.4), flank, jaw)
+    return head
 
 
 def build_tail(rig, coat, scute):
@@ -119,26 +148,45 @@ def build():
         for sy in (-1, 1):
             box(f"scute_{i}_{sy}", (1.8, 1.3, 1.4), (x, sy * 1.7, back_top(x, 1.7) + 0.3), scute, body)
     build_legs(rig, coat, flank)
-    build_head(rig, coat, flank, tooth, eye, nostril, scute)
+    head = build_head(rig, coat, flank, tooth, eye, nostril, scute)
     build_tail(rig, coat, scute)
-    build_ripple(root, foam, foam_dark)
+    build_swim_head(head, coat, eye, nostril)
+    build_swim_water(root, coat, foam, foam_dark)
 
 
-def build_ripple(root, foam, foam_dark):
-    centre = (FOAM_X[0] + FOAM_X[1]) / 2
-    half_len = (FOAM_X[1] - FOAM_X[0]) / 2 - FOAM_HALF_WIDTH  # the straight part between the round ends
-    ripple = empty("ripple", (centre, 0, 0), root)
-    for name, mat, inset, z in (("foam", foam, 0.0, FOAM_Z[0]), ("foam_inner", foam_dark, FOAM_RIM, FOAM_Z[1])):
-        r = FOAM_HALF_WIDTH - inset
-        box(name + "_mid", (2 * half_len, 2 * r, 2 * z), (0, 0, 0), mat, ripple)
-        for sx in (-1, 1):  # flat-topped round ends, so the middle sits cleanly over the rim everywhere
-            cylinder(f"{name}_end_{sx}", r, 2 * z, (sx * half_len, 0, 0), mat, ripple, vertices=16)
+def build_swim_head(head, coat, eye, nostril):
+    """The croc-in-water face: a broad flat snout plate, a raised nostril bump at its tip, two eye knobs behind."""
+    sw = empty("sw_head", (0, 0, 0), head)
+    box("sw_plate", (14.0, 5.4, 2.0), (-11.5, 0, PLATE_REL_TOP - 1.0), coat, sw)
+    ellipsoid("sw_plate_tip", (3.0, 2.7, 1.0), (-18.4, 0, PLATE_REL_TOP - 1.0), coat, sw, segments=12, rings=5)
+    ellipsoid("sw_nostril", NOSTRIL_R, NOSTRIL_REL, nostril, sw, segments=10, rings=5)
+    for sy in (-1, 1):
+        ellipsoid(f"sw_eye_{sy}", EYE_R, (EYE_REL[0], sy * EYE_REL[1], EYE_REL[2]), eye, sw, segments=10, rings=5)
+
+
+def flat_oval(name, radii, half_height, mat, parent):
+    obj = cylinder(name, 1.0, 1.0, (0, 0, 0), mat, parent, vertices=20)
+    obj.scale = (radii[0], radii[1], 2 * half_height)
+    return obj
+
+
+def build_swim_water(root, coat, foam, foam_dark):
+    sw = empty("sw_water", (0, 0, 0), root)
+    for i, (x, length, width) in enumerate(BUMPS):
+        box(f"sw_bump_{i}", (length, width, 2 * BUMP_HALF_HEIGHT), (x, 0, 0), coat, sw)
+    oval = empty("sw_oval", (OVAL_X, 0, 0), sw)
+    flat_oval("sw_oval_rim", OVAL_R, OVAL_Z[0], foam, oval)
+    flat_oval("sw_oval_mid", (OVAL_R[0] - OVAL_RIM, OVAL_R[1] - OVAL_RIM), OVAL_Z[1], foam_dark, oval)
+    for sy in (-1, 1):
+        arm = empty(f"sw_wake_{sy}", (WAKE_TIP_X, 0, 0), sw)
+        box(f"sw_wake_{sy}_mesh", (WAKE_LEN, WAKE_WIDTH, 2 * WAKE_Z), (WAKE_LEN / 2, 0, 0), foam, arm)
 
 
 def juvenile(objs):
     """Hatchling (D-2007): a bigger head on the same legs, feet on the ground; olive-yellow with the dark crossbands
     and scutes standing out, as a young Nile crocodile is coloured."""
     objs["head"].scale = (1.25, 1.25, 1.25)
+    objs["sw_head"].scale = JUV_FACE
     objs["trunk"].data.materials[0].diffuse_color = (*JUV_COAT, 1.0)
     for name, o in objs.items():
         if o.type != "MESH":
@@ -148,6 +196,14 @@ def juvenile(objs):
             o.scale = (o.scale[0], o.scale[1] * k, o.scale[2] * k)
         elif name.startswith("leg_") and not name.endswith("_upper"):  # stouter, with the feet still on the ground
             o.scale = (o.scale[0] * JUV_THICKEN, o.scale[1] * JUV_THICKEN, o.scale[2])
+        elif name.startswith("sw_bump_"):
+            o.scale = tuple(c * JUV_BUMP for c in o.scale)
+        elif name.startswith("sw_wake_") and name.endswith("_mesh"):  # wider arms, so their ends stay a pixel
+            o.scale = (o.scale[0], o.scale[1] * JUV_THICKEN, o.scale[2])
+        elif name.startswith("sw_oval_"):
+            o.scale = (o.scale[0] * JUV_OVAL, o.scale[1] * JUV_OVAL, o.scale[2])
+        elif name.startswith("sw_eye_"):
+            o.scale = (o.scale[0], o.scale[1], o.scale[2] * JUV_EYE_Z)
 
 
 def set_visible(objs, name, visible):
@@ -161,25 +217,60 @@ def pose_tail(objs, droop, sway, phase, lag=0.9):
         rotate(objs[f"tail_{i}"], pitch=droop, yaw=sway * math.sin(phase - lag * i))
 
 
+def wave(x, t):
+    """The S-wave's sideways offset at x and its slope there: small at the head, growing down the tail."""
+    grow = min(1.0, max(0.0, (x - WAVE_SPAN[0]) / WAVE_SPAN[1])) ** 2
+    amp = WAVE_AMP[0] + WAVE_AMP[1] * grow
+    phase = 2 * math.pi * x / WAVE_LENGTH - t
+    return amp * math.sin(phase), amp * 2 * math.pi / WAVE_LENGTH * math.cos(phase)
+
+
+LAND_FACE = ("eye_-1", "eye_1", "nostril", "brow", "skull", "snout", "snout_tip")  # replaced by the swim face
+
+
+def show_swim(objs, swimming):
+    set_visible(objs, "sw_head", swimming)
+    set_visible(objs, "sw_water", swimming)
+    for name in LAND_FACE:
+        objs[name].hide_render = swimming
+
+
 def pose_swim(objs, t):
-    """Floating with only the knobs, the scutes and the crest tip out; the tail sculls, the ripple breathes."""
-    set_visible(objs, "ripple", True)
-    objs["rig"].location = (0, 0, SWIM_Z + 0.3 * math.sin(t))
-    grown = objs["head"].scale[2] - 1.0  # 0 for an adult; a hatchling's bigger head is carried no higher
-    objs["head"].location = (HEAD_PIVOT[0], 0, HEAD_PIVOT[2] + SWIM_HEAD_LIFT - grown * 3.0)
-    rotate(objs["head"], pitch=2.0, yaw=2.0 * math.sin(t + math.pi))
+    """Only the face and a dashed line of bumps out of the water; an S-wave runs down the body, the head ripple and
+    the V-wake breathe with it."""
+    show_swim(objs, True)
+    objs["rig"].location = (0, 0, SWIM_Z)
+    scale = objs["head"].scale[2]  # 1 for an adult, 1.25 for a hatchling: its bigger head is carried no higher
+    head_x = HEAD_PIVOT[0]
+    y, slope = wave(head_x, t)
+    bob = 0.25 * math.sin(t)
+    objs["head"].location = (head_x, y, PLATE_TOP - PLATE_REL_TOP * scale - SWIM_Z + bob)
+    heading = math.degrees(math.atan(slope))
+    rotate(objs["head"], yaw=heading)
     for name in HIPS:
         rotate(objs[name], pitch=-50.0 if name.startswith("leg_h") else -35.0)  # tucked back, under the water
-    pose_tail(objs, -SWIM_TAIL_RISE, SWIM_TAIL_SWAY, t)
-    objs["ripple"].scale = (1.0 + 0.02 * math.sin(t), 1.0 + 0.1 * math.sin(t), 1.0)  # the ripple breathes
+    pose_tail(objs, 0.0, 0.0, 0.0)
+    for i, (x, _, _) in enumerate(BUMPS):
+        by, bslope = wave(x, t)
+        bump = objs[f"sw_bump_{i}"]
+        bump.location = (x, by, 0.0)
+        rotate(bump, yaw=math.degrees(math.atan(bslope)))
+    oy, _ = wave(OVAL_X, t)
+    objs["sw_oval"].location = (OVAL_X, oy, 0)
+    objs["sw_oval"].scale = (1.0 + 0.04 * math.sin(t), 1.0 + 0.1 * math.sin(t), 1.0)  # the ripple breathes
+    rotate(objs["sw_oval"], yaw=heading)
+    ty, _ = wave(WAKE_TIP_X, t)
+    for sy in (-1, 1):
+        arm = objs[f"sw_wake_{sy}"]
+        arm.location = (WAKE_TIP_X, ty, 0)
+        rotate(arm, yaw=heading - sy * (WAKE_ANGLE + 3.0 * math.sin(t)))
 
 
 def pose(objs, animation, frame, frames):
     t = 2 * math.pi * frame / frames
     head, jaw, body = objs["head"], objs["jaw"], objs["body"]
     objs["rig"].location = (0, 0, 0)
-    objs["ripple"].scale = (1, 1, 1)
-    set_visible(objs, "ripple", False)
+    show_swim(objs, False)
     body.location = (0, 0, 0)
     head.location = HEAD_PIVOT
     rotate(head)
