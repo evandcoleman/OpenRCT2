@@ -4847,3 +4847,25 @@ D-3620..D-3629 are the planned decisions as written in the plan; D-3630 on recor
   is still 26 at 7 species. `kEncounterSpecies` gains the lemur and the giraffe; no committed park changes. I2 gates:
   full `OpenRCT2Tests` 1718/0, `*Long.*` 7/7, art suite 366 OK, RCT2 audit 16/16 tours, strict sprite audit clean.
   Accepted risk (review P2): `PenHasAGateOntoThePathLoop` no longer pins gate tile (16,16) for 5×5 pens.
+- **D-3641 (2026-11-22): lion values.** 18000 / appeal 78 / feed 40 / space 10 / barrier 3 / group 2–5, `exclusive`,
+  no encounter, capybara lifecycle, walkStride 4.53 (measured). The loader requires at least one compatibility group,
+  so the lion gets its own `big_cat` tag. An exclusive species still shares with any species that lists one of its tags
+  (`Compatibility.cpp:25-35`), so this holds only while no other species lists `big_cat`. Accepted risk (review P2):
+  a future big cat tagged `big_cat` could share the lion's pen. The fix is a test that no other committed species
+  shares an exclusive species' tag.
+- **D-3642: elephant values.** 32000 / appeal 82 / feed 50 / space 16 / barrier 3 / group 2–5, tag `asian_forest`, no
+  encounter. Lifecycle blends zebra and tortoise: maturity 300, lifespan 2000, gestation 100, interval 250, chance 12.
+  walkStride 5.03 (measured). The value is identical in each of the 8 frames by design, because the four legs are a
+  quarter-cycle apart; the legs do swing. `footprint` is paint-only, so it stays [1,1], and "largest" means space 16
+  plus the bulkiest sprite (D-3628). `needsWater` is met by shallow pen water (`waterDepth` 0, so a trough meets it
+  too). standingHeight is 25, because the art's 24 sat below the 24.44 opaque top; the tallest species stays 32.
+- **D-3643: Fernley also leaves out the lion and elephant** (per D-3637). With them queued, its competent run fails
+  the objective on seeds 1–3. The other four starters queue both last. `NewSpeciesWaitInEveryStartersResearchQueue`
+  now pins each starter's allowed `absent` set exactly, which closes D-3637's accepted risk.
+- **D-3644: elephant breeding test pen.** It is 10×9, holding 5 at space 16. A 30-tile exhibit holds one elephant
+  before welfare drops. Space only shifts welfare and caps births; it never blocks placement.
+- **D-3645: real-sprite sort test.** The test skips guest rises at or above the sort-box top (rise 32 for the elephant
+  and the giraffe). A guest one tile behind at that rise stands at least 48 px higher on screen than the head's top, so
+  no draw order can clip it. Accepted risk (review P2): the skip also drops in-front guests at that rise, which already
+  sort correctly; narrow it to `depth < centre`. I3 gates: full `OpenRCT2Tests` 1753/0, `*Long.*` 7/7, art suite 366
+  OK, RCT2 audit 15 tours exit 0 (m22a skipped under RCT2 by design), strict sprite audit clean.
