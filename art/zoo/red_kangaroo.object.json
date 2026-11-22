@@ -16,7 +16,7 @@
       "walk": 0.35,
       "run": 0.6
     },
-    "walkStride": 3.0,
+    "walkStride": 11.4,
     "standingHeight": 16,
     "foodDecayPer128Ticks": 1,
     "mealSize": 64,
@@ -39,7 +39,12 @@
       "barrierStrength": 2,
       "compatibilityGroups": [
         "australian_grassland"
-      ]
+      ],
+      "exclusive": true,
+      "groupSize": {
+        "min": 3,
+        "max": 10
+      }
     },
     "lifecycle": {
       "maturityDays": 90,

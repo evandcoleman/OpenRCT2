@@ -9,24 +9,24 @@
   ],
   "objectType": "animal",
   "properties": {
-    "appeal": 70,
-    "price": 8000,
+    "appeal": 76,
+    "price": 14000,
     "gaits": {
       "amble": 0.21,
       "walk": 0.42,
       "run": 0.7
     },
-    "walkStride": 4.47,
-    "standingHeight": 32,
+    "walkStride": 13.3,
+    "standingHeight": 33,
     "foodDecayPer128Ticks": 2,
     "mealSize": 64,
     "hungryThreshold": 96,
     "thirstDecayPer128Ticks": 2,
     "drinkSize": 192,
     "thirstyThreshold": 128,
-    "spacePerAnimal": 8,
+    "spacePerAnimal": 10,
     "enrichmentWanted": 1,
-    "feedCostPerRation": 28,
+    "feedCostPerRation": 32,
     "footprint": [
       1,
       1
@@ -40,7 +40,11 @@
       "compatibilityGroups": [
         "african_savanna",
         "herbivore"
-      ]
+      ],
+      "groupSize": {
+        "min": 3,
+        "max": 6
+      }
     },
     "lifecycle": {
       "maturityDays": 180,
@@ -63,8 +67,8 @@
     },
     "encounter": {
       "kind": "feed",
-      "price": 30,
-      "dailyPerAnimal": 6
+      "price": 35,
+      "dailyPerAnimal": 5
     },
     "animations": {
       "walk": {
