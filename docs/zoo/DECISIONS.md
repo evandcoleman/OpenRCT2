@@ -4910,3 +4910,34 @@ D-3650..D-3660 are set out in the plan, which this section takes as read. Revisi
   pool is still never picked, and with every hippo swimming the kiosk shuts rather than breaks (open about 90% of ten days in the
   test pen). "Hippo breakfast" has no field in the object format (an encounter block is kind, price and daily allowance), so the
   session has no title of its own.
+- **D-3669: the keeper targets only reachable dung.** `NearestPile` now looks only at piles inside
+  `KeeperWalkableTiles`, the same set `CountDungKeepersCanReach` uses. Before this, a pile the pond walled off could be
+  nearer the gate than a reachable one, and the keeper would loop between the two and never clean the reachable pile.
+  The bug was already there; the larger species roster changed an RNG draw and exposed it at the 581f9e6ac5 gate.
+  Accepted P2: the reachable set merges every dry gate, the same gap the dispatcher has.
+- **D-3670: late swimmers in the image-layout pins.** Elephant, tiger, polar bear, hippo and crocodile gained swim
+  frames after their land art, as the capybara did. Their swim frames go after the dung pile (145/177) through
+  `kLateSwimmerObjectIds`. Waders reuse the same slot. Land indices stay pinned.
+- **D-3671: the m10 showcase wraps to two bands of seven.** The 14th pen species (the tiger) ran past the 32-wide
+  map.
+- **D-3672: the kiosk composes the swim rules.** An animal is excluded as swimming only when all three hold:
+  `anim == swim`, `species.canSwim()`, and it is not already in an encounter. A wading flamingo can still serve, and a
+  booked hippo that swims on its way to the hatch keeps its session. An unbooked swimmer is never picked.
+- **D-3673: gates and accepted risks for round 2.** Final gate at 06b673d52b:
+  - full suite 1873 passed, 0 failed;
+  - `*Long.*` 7/7 with no seed edits;
+  - art suite 378 OK;
+  - RCT2 audit: 15 tours exit 0, strict sprite audit clean.
+
+  Accepted P2s:
+  - the crocodile reads faint in water at native zoom;
+  - the polar bear is small in water at 1x;
+  - the flamingo's ripple is a flat pale bar, and its legs keep stepping while it stands still in shallows;
+  - a standing elephant overhangs the edge of a pond (D-3642 footprint);
+  - `ResearchGatesNewSpecies` goes over its 5 s CPU cap under heavy host load;
+  - the animalmove tour with the capture-only `ZOO_UI_SHOWCASE_POND` reported one "moved while held" pickup violation
+    for the tiger (the move checks assume dry pens, and the gate doesn't run that tour);
+  - "Hippo breakfast" has no title field in the encounter format.
+
+  Lesson: TEST_P names are prefixed (`Round2Pair3/…`), so targeted filters need `*Name*`. Two implementers reported
+  green on filters that skipped their own tests.
