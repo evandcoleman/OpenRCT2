@@ -55,6 +55,16 @@ namespace OpenRCT2::Zoo
         constexpr Direction kGlassSideTowardsPath = 3;
         constexpr std::string_view kGlassObject = "zoo.wall.glass";
 
+        // The pool keeps off the rim and the two west columns, where the animals start.
+        std::vector<TileCoordsXY> PoolTiles(const TileCoordsXY& min, int32_t side, uint8_t poolSteps)
+        {
+            std::vector<TileCoordsXY> tiles;
+            for (int32_t y = min.y + 1; poolSteps > 0 && y <= min.y + side - 2; y++)
+                for (int32_t x = min.x + kPoolWestMargin; x <= min.x + side - 2; x++)
+                    tiles.push_back({ x, y });
+            return tiles;
+        }
+
         // The loop's far corner: (16, 19) round a pen of up to 5x5, a tile further for a 6x6 one.
         constexpr int32_t kLoopMinSide = 5;
 
@@ -73,7 +83,8 @@ namespace OpenRCT2::Zoo
         ScriptedParkResult BuildPenPark(GameState_t& gameState, IContext& context, const ScenarioOptions& options)
         {
             const auto side = static_cast<int32_t>(std::clamp(options.penSize, kMinPenSize, kMaxPenSize));
-            const auto pen = LayOutPen(kPenMin, side, PenOf(options));
+            const auto poolTiles = PoolTiles(kPenMin, side, options.poolSteps);
+            const auto pen = LayOutPen(kPenMin, side, side, PenOf(options), std::nullopt, poolTiles);
             const TileCoordsXY loopMin{ kPenMin.x - 1, kPenMin.y - 1 };
             const TileCoordsXY loopMax{ kPenMin.x + std::max(side, kLoopMinSide), kPenMin.y + std::max(side, kLoopMinSide) };
             const auto sex = options.allFemale ? std::optional{ AnimalSex::female } : std::nullopt;
@@ -93,10 +104,8 @@ namespace OpenRCT2::Zoo
             // Digging clears walls, so the pool goes in before the fence.
             if (options.poolSteps > 0)
             {
-                // The pool keeps off the rim and the two west columns, where the animals start.
-                for (int32_t y = kPenMin.y + 1; y <= pen.max.y - 1; y++)
-                    for (int32_t x = kPenMin.x + kPoolWestMargin; x <= pen.max.x - 1; x++)
-                        builder.pool({ x, y }, options.poolSteps);
+                for (const auto& tile : poolTiles)
+                    builder.pool(tile, options.poolSteps);
                 builder.exhibitRect(kPenMin, pen.max, options.fence, kGlassObject, kGlassSideTowardsPath);
             }
             else
@@ -300,6 +309,30 @@ namespace OpenRCT2::Zoo
             o.poolSteps = 2;
         });
 
+        // Round 2 pair 3 (D-3655): the hippopotamus and the Nile crocodile in glass-fronted water exhibits. Their land
+        // shares (hippo 25 to 50%, crocodile 30 to 60%) need more pool than a 6x6 pen's 12 tiles: the hippo's 9x9 pen digs
+        // 42 of 81 (48% land) and carries 17 foliage items (20%, none in the pool); the crocodile's 8x8 digs 30 of 64
+        // (53% land) on sand with 7 items (10%).
+        constexpr ScenarioOptions kM5Hippo = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.hippo";
+            o.animals = 2;
+            o.penSize = 9;
+            o.fence = kSteelFenceObject;
+            o.troughs = 0;
+            o.poolSteps = 2;
+            o.foliageItems = 17;
+        });
+        constexpr ScenarioOptions kM5NileCrocodile = With(kM1Defaults, [](ScenarioOptions& o) {
+            o.species = "zoo.animal.nile_crocodile";
+            o.animals = 2;
+            o.penSize = 8;
+            o.fence = kSteelFenceObject;
+            o.surface = "rct2.terrain_surface.sand";
+            o.troughs = 0;
+            o.poolSteps = 2;
+            o.foliageItems = 7;
+        });
+
         // M6 pens are 4x4: a capybara's full habitat there is 7 foliage items (40% of 16 tiles), a pond and a
         // trough; a meerkat's is sand, 2 foliage items (10%), a trough and 2 logs.
         constexpr PenSpec kM6CapybaraPen{ ScriptedParkBuilder::kDefaultSpecies, kM1Animals, 1, 1, 7, 1, {} };
@@ -408,6 +441,12 @@ namespace OpenRCT2::Zoo
             ScriptedScenario{ "m5-polar-bear",
                               "2 polar bears in a 6x6 sand water exhibit, steel with a glass front, a 3x4 pool and a log",
                               kM5PolarBear, BuildPenPark },
+            ScriptedScenario{ "m5-hippo",
+                              "2 hippos in a 9x9 water exhibit, steel with a glass front, a 6x7 pool, a log and 17 foliage items",
+                              kM5Hippo, BuildPenPark },
+            ScriptedScenario{ "m5-nile-crocodile",
+                              "2 Nile crocodiles in an 8x8 sand water exhibit, steel with a glass front, a 5x6 pool, a log and 7 foliage items",
+                              kM5NileCrocodile, BuildPenPark },
             ScriptedScenario{ "m5-savanna", "2 zebras and 2 meerkats (both african_savanna) behind a steel fence",
                               With(kM5Zebra, [](ScenarioOptions& o) {
                                   o.animals = 2;
@@ -467,7 +506,8 @@ namespace OpenRCT2::Zoo
     }
 
     PenLayout LayOutPen(
-        const TileCoordsXY& min, int32_t width, int32_t depth, const PenSpec& spec, std::optional<TileCoordsXY> keepClear)
+        const TileCoordsXY& min, int32_t width, int32_t depth, const PenSpec& spec, std::optional<TileCoordsXY> keepClear,
+        std::span<const TileCoordsXY> avoid)
     {
         PenLayout pen;
         pen.min = min;
@@ -493,7 +533,7 @@ namespace OpenRCT2::Zoo
             {
                 const TileCoordsXY tile{ x, y };
                 if (!Contains(pen.troughs, tile) && !Contains(pen.enrichment, tile) && !Contains(pen.ponds, tile)
-                    && tile != keepClear)
+                    && tile != keepClear && std::find(avoid.begin(), avoid.end(), tile) == avoid.end())
                     free.push_back(tile);
             }
         const auto count = std::min<size_t>(spec.foliageItems, free.size());

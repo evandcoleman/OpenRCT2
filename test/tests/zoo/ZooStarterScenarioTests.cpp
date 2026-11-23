@@ -309,16 +309,17 @@ TEST_F(ZooStarterScenarios, LoadedAsAScenarioTheyStartAsSpecified)
 // out are pinned here per starter, so a new one cannot be dropped from a queue unnoticed.
 TEST_F(ZooStarterScenarios, NewSpeciesWaitInEveryStartersResearchQueue)
 {
-    constexpr std::array<std::string_view, 10> kNewSpecies = {
+    constexpr std::array<std::string_view, 12> kNewSpecies = {
         "zoo.animal.ring_tailed_lemur", "zoo.animal.red_panda", "zoo.animal.giraffe",
         "zoo.animal.red_kangaroo",      "zoo.animal.lion",      "zoo.animal.elephant",
         "zoo.animal.gorilla",           "zoo.animal.white_rhino", "zoo.animal.tiger",
-        "zoo.animal.polar_bear",
+        "zoo.animal.polar_bear",        "zoo.animal.hippo",     "zoo.animal.nile_crocodile",
     };
     const std::map<std::string_view, std::vector<std::string_view>> kAllowedAbsent = {
         { "fernley",
           { "zoo.animal.giraffe", "zoo.animal.red_kangaroo", "zoo.animal.lion", "zoo.animal.elephant", "zoo.animal.gorilla",
-            "zoo.animal.white_rhino", "zoo.animal.tiger", "zoo.animal.polar_bear" } },
+            "zoo.animal.white_rhino", "zoo.animal.tiger", "zoo.animal.polar_bear", "zoo.animal.hippo",
+            "zoo.animal.nile_crocodile" } },
     };
     for (const auto& s : StarterScenarios())
     {

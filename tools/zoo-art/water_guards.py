@@ -28,8 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import art_guards as ag  # noqa: E402
 
-SWIMMERS = ("otter", "humboldt_penguin", "capybara", "elephant", "tiger", "polar_bear")
-LOW_SWIMMERS = ("capybara", "elephant", "tiger", "polar_bear")  # swimmers whose coat ramps (`rampAllowlist`) tell the animal from its foam
+SWIMMERS = ("otter", "humboldt_penguin", "capybara", "elephant", "tiger", "polar_bear", "hippo", "nile_crocodile")
+LOW_SWIMMERS = ("capybara", "elephant", "tiger", "polar_bear", "hippo", "nile_crocodile")  # swimmers whose coat ramps (`rampAllowlist`) tell the animal from its foam
 SWIM_FRAMES = 8
 TRUTH = os.path.join(ag.ROOT, "test", "tests", "testdata", "zoo", "sprite-truth")
 GLASS_WALL = "glass_wall"

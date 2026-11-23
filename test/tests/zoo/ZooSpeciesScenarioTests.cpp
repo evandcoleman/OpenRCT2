@@ -57,6 +57,8 @@ namespace
         { "m5-white-rhino", "zoo.animal.white_rhino", 2, "rct2.terrain_surface.grass" },
         { "m5-tiger", "zoo.animal.tiger", 2, "rct2.terrain_surface.grass" },
         { "m5-polar-bear", "zoo.animal.polar_bear", 2, "rct2.terrain_surface.sand" },
+        { "m5-hippo", "zoo.animal.hippo", 2, "rct2.terrain_surface.grass" },
+        { "m5-nile-crocodile", "zoo.animal.nile_crocodile", 2, "rct2.terrain_surface.sand" },
     };
 
     std::string CaseName(const testing::TestParamInfo<SpeciesCase>& info)

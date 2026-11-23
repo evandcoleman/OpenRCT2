@@ -19,10 +19,12 @@
 #include "SaveReloadCheck.h"
 #include "ZooEncounterFixture.h"
 
+#include <array>
 #include <gtest/gtest.h>
 #include <openrct2/core/MemoryStream.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/park/ParkFile.h>
+#include <openrct2/zoo/encounter/EncounterKiosk.h>
 #include <openrct2/zoo/encounter/EncounterRules.h>
 #include <openrct2/zoo/guest/EnclosureAttractionProvider.h>
 #include <openrct2/zoo/welfare/Welfare.h>
@@ -561,4 +563,155 @@ TEST_F(ZooEncounterSave, SaveWhileTheAnimalIsWalkingAndReloadMatches)
     expectReloadMatches(kSessionTicks + 400);
     EXPECT_EQ(encountersRow(), kZebraPrice) << "paid once across the reload";
     (void)scene;
+}
+
+// Round 2 pair 3 (D-3657): "Hippo breakfast", a feed session of 40 at 3 a day, at a water exhibit. A hippo in the pool is
+// swimming (settleLocomotion, any flooded tile), and the kiosk never serves a swimmer (IsEligibleServer, as for the
+// capybara's meet): the dry hippo serves, and with none dry the kiosk shuts rather than breaks. Pinned here: neither an
+// offer nor a session ever involves an animal in the water.
+class ZooHippoEncounter : public ZooEncounterFlowFixture
+{
+protected:
+    static constexpr std::string_view kHippoId = "zoo.animal.hippo";
+    static constexpr money64 kHippoPrice = 40; // data/zoo/objects/zoo.animal.hippo: feed, £4
+    static constexpr uint32_t kMoodSwingTicks = 10 * 546;
+    static constexpr uint32_t kMinOpenPercent = 50; // measured: open about 90% of the time in the 3x3 pool pen
+
+    void buildPoolPen()
+    {
+        buildPens({ { kPenWest, true, kHippoId, 2 } });
+        const auto hippos = animalsOf(pens[0]);
+        ASSERT_EQ(hippos.size(), 2u);
+        hippoIds = { hippos[0]->id, hippos[1]->id };
+        for (auto* hippo : hippos)
+            hippo->welfare = Zoo::Animal::kMaxNeed;
+        hippoSpecies = context->GetObjectManager().GetLoadedObjectEntryIndex(kHippoId);
+    }
+
+    Zoo::Animal& hippoAt(size_t index)
+    {
+        return *animalById(hippoIds[index]);
+    }
+
+    const AnimalSpecies& hippoData()
+    {
+        return context->GetObjectManager().GetLoadedObject<AnimalObject>(hippoSpecies)->getSpecies();
+    }
+
+    static bool InWater(const Zoo::Animal& animal)
+    {
+        return animal.anim == Zoo::AnimalAnimation::swim;
+    }
+
+    // Idle in `pose` until the timer, which is as long as it goes, runs out.
+    static void rest(Zoo::Animal& animal, Zoo::AnimalAnimation pose)
+    {
+        animal.state = Zoo::AnimalState::idle;
+        animal.subState = 0;
+        animal.stateTimer = UINT16_MAX;
+        animal.anim = pose;
+        animal.frame = 0;
+    }
+
+    // In the middle of the pool, at rest in its swim pose, for as long as its idle timer lasts.
+    void sink(Zoo::Animal& animal)
+    {
+        const TileCoordsXY pool{ pens[0].spec.west + 2, kPenTop + 2 };
+        const auto centre = pool.toCoordsXY().toTileCentre();
+        animal.moveTo({ centre.x, centre.y, animal.z });
+        rest(animal, Zoo::AnimalAnimation::swim);
+    }
+
+    // Out on the dry east column, standing.
+    void climbOut(Zoo::Animal& animal)
+    {
+        const TileCoordsXY bank{ pens[0].spec.west + 4, kPenTop + 2 };
+        const auto centre = bank.toCoordsXY().toTileCentre();
+        animal.moveTo({ centre.x, centre.y, animal.z });
+        rest(animal, Zoo::AnimalAnimation::idle);
+    }
+
+    std::array<EntityId, 2> hippoIds{};
+    ObjectEntryIndex hippoSpecies = kObjectEntryIndexNull;
+};
+
+TEST_F(ZooHippoEncounter, TheKioskSellsBreakfastForFortyWhileOneHippoSwimsAndTheOtherStandsOnTheBank)
+{
+    buildPoolPen();
+    sink(hippoAt(0));
+    climbOut(hippoAt(1));
+    tick(1);
+    ASSERT_TRUE(InWater(hippoAt(0)));
+    ASSERT_FALSE(InWater(hippoAt(1)));
+    EXPECT_EQ(PenOffer(pens[0].id), (KioskOffer{ hippoSpecies, EncounterKind::feed, kHippoPrice }));
+    const std::vector<ServerCandidate> candidates{ ServerCandidateOf(hippoAt(0), hippoData()), ServerCandidateOf(hippoAt(1), hippoData()) };
+    EXPECT_TRUE(candidates[0].isSwimming);
+    EXPECT_EQ(PickServer(candidates), hippoIds[1].ToUnderlying()) << "the one on the bank serves, never the swimmer";
+}
+
+TEST_F(ZooHippoEncounter, TheKioskShutsWhileEveryHippoSwimsAndOpensAgainWhenOneClimbsOut)
+{
+    buildPoolPen();
+    sink(hippoAt(0));
+    sink(hippoAt(1));
+    tick(1);
+    EXPECT_FALSE(PenOffer(pens[0].id).has_value()) << "no hippo can be fed from the bank while all are in the water";
+    climbOut(hippoAt(0));
+    tick(1);
+    EXPECT_EQ(PenOffer(pens[0].id), (KioskOffer{ hippoSpecies, EncounterKind::feed, kHippoPrice }));
+}
+
+TEST_F(ZooHippoEncounter, AGuestIsServedByTheHippoOnTheBankAndTheSwimmerStaysInThePool)
+{
+    buildPoolPen();
+    sink(hippoAt(0));
+    climbOut(hippoAt(1));
+    const auto guests = queueGuests(0, 1);
+    ASSERT_NE(hireKeeper(kKeeperStart), nullptr);
+    const auto rowBefore = encountersRow();
+
+    AnimalMotionTrace trace;
+    std::optional<EntityId> serving;
+    for (uint32_t t = 0; t < kSessionLimitTicks && zoo().encounters.totals.sold < 1; t++)
+    {
+        tick(1);
+        if (!serving.has_value() && phase(0) == EncounterPhase::waitingForAnimal)
+            serving = record(0)->animal;
+        if (serving.has_value())
+            trace.push_back(SampleOf(t, *animalById(*serving)));
+        if (phase(0) == EncounterPhase::inSession)
+        {
+            ASSERT_TRUE(serving.has_value());
+            EXPECT_FALSE(InWater(*animalById(*serving))) << "the hippo in session stands on the spot";
+            EXPECT_EQ(animalById(*serving)->anim, AnimalAnimation::eat) << "a feed session plays eat";
+        }
+    }
+    ASSERT_TRUE(serving.has_value()) << "no hippo was sent";
+    EXPECT_EQ(*serving, hippoIds[1]) << "the dry hippo, not the swimmer";
+    EXPECT_EQ(zoo().encounters.totals.sold, 1u);
+    EXPECT_EQ(encountersRow() - rowBefore, kHippoPrice);
+    EXPECT_EQ(guest(guests[0]).cashInPocket, kEncounterRichCash - kHippoPrice);
+    EXPECT_TRUE(InWater(hippoAt(0))) << "the swimmer was never called out of the pool";
+    EXPECT_EQ(hippoAt(0).encountersToday, 0);
+    EXPECT_EQ(hippoAt(1).encountersToday, 1);
+    EXPECT_EQ(FirstOf(MotionViolations(trace, { kMaxAnimalStepPerTick })), "") << "no teleports on the way to the spot";
+}
+
+// A hippo spends its day in the water, so the invariant a player would notice: left to themselves for ten days, the
+// kiosk must be open for a good share of the time, not shut by the animals' own swimming.
+TEST_F(ZooHippoEncounter, LeftAloneForTenDaysTheKioskIsOpenForAGoodShareOfTheTime)
+{
+    buildPoolPen();
+    uint32_t open = 0;
+    for (uint32_t t = 0; t < kMoodSwingTicks; t++)
+    {
+        for (auto id : hippoIds)
+        {
+            animalById(id)->welfare = Zoo::Animal::kMaxNeed;
+            animalById(id)->fullness = animalById(id)->thirst = Zoo::Animal::kMaxNeed;
+        }
+        tick(1);
+        open += PenOffer(pens[0].id).has_value() ? 1 : 0;
+    }
+    EXPECT_GE(open * 100 / kMoodSwingTicks, kMinOpenPercent) << "open " << open << " of " << kMoodSwingTicks << " ticks";
 }

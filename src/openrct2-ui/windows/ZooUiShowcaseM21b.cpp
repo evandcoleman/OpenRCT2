@@ -14,7 +14,8 @@
  *    pen, each with a pool two land steps deep: three otters (one a pup) in the west one, a colony of five Humboldt
  *    penguins (one a first-year bird) and two shade rocks in the east one;
  *  - scripts an otter's swim: from the land on the pool's west side across the pool to the east side and back, and a
- *    penguin's swim across its pool, and (D-3654) a polar bear's across a 3x3 pool of its own east of the capybara pen. Every game tick it records the swimmer's position, z, the ground and water height
+ *    penguin's swim across its pool, and (D-3654) a polar bear's across a 3x3 pool of its own east of the capybara pen, a hippo's and a Nile crocodile's across
+ *    pools north of those two pens. Every game tick it records the swimmer's position, z, the ground and water height
  *    under it, its animation and frame and whether it is drawn (`trace`), and checks, absolutely: z is the water
  *    surface on deep tiles and the ground elsewhere, the swim animation shows exactly where a tile is flooded, the
  *    step per tick stays within the species' fastest gait, z never jumps, and it is drawn every tick. While the
@@ -76,6 +77,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
         constexpr std::string_view kPenguin = "zoo.animal.humboldt_penguin";
         constexpr std::string_view kCapybara = "zoo.animal.capybara";
         constexpr std::string_view kPolarBear = "zoo.animal.polar_bear";
+        constexpr std::string_view kHippo = "zoo.animal.hippo";
+        constexpr std::string_view kCrocodile = "zoo.animal.nile_crocodile";
         // The glass faces +y, the side the camera looks at in rotation 0; the path runs along it.
         constexpr Direction kGlassSide = 1;
         constexpr uint16_t kJuvenileAgeDays = 10;
@@ -96,7 +99,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
         };
 
         // The m1 parks own every tile but the spawn's; their path loop and pen fill x 10..16, y 13..19 (as m14).
-        const std::array<Exhibit, 4> kExhibits = { {
+        const std::array<Exhibit, 6> kExhibits = { {
             { "otter", kOtter, { 18, 19 }, { 23, 23 }, { 19, 20 }, { 22, 22 }, { { 18, 21 }, { 18, 20 }, { 23, 22 } }, {},
               { 23, 21 } },
             { "penguin", kPenguin, { 25, 19 }, { 29, 23 }, { 26, 20 }, { 28, 22 },
@@ -106,6 +109,11 @@ namespace OpenRCT2::Ui::Windows::Showcase
             // D-3654: a pair of polar bears in a 3x3 pool, east of the capybara pen, behind glass.
             { "polar-bear", kPolarBear, { 25, 12 }, { 30, 16 }, { 27, 13 }, { 29, 15 }, { { 25, 14 }, { 26, 14 } }, {},
               { 30, 14 }, 1, 8, 96 },
+            // I-pair 3 (D-3654): a pair of hippos in a 5x5 pool (49% land, inside the species' 25 to 50% band) and a pair of Nile crocodiles in a 3x4 pool, north of the
+            // capybara and polar-bear pens, behind glass.
+            { "hippo", kHippo, { 18, 3 }, { 24, 9 }, { 19, 4 }, { 23, 8 }, { { 18, 6 }, { 18, 7 } }, {}, { 24, 6 }, 1, 8, 96 },
+            { "crocodile", kCrocodile, { 26, 3 }, { 30, 8 }, { 27, 4 }, { 29, 7 }, { { 26, 5 }, { 26, 6 } }, {}, { 30, 5 }, 1,
+              8, 96 },
         } };
         constexpr TileCoordsXY kPathFrom{ 18, 24 };
         constexpr TileCoordsXY kPathTo{ 29, 24 };
@@ -143,6 +151,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 : _outDir(std::move(outDir))
             {
                 std::error_code ec;
+                _swimmer.fill(EntityId::GetNull());
                 for (const auto& e : kExhibits)
                     std::filesystem::create_directories(_outDir / (std::string(e.who) + "-swim"), ec);
                 _steps = { [this] { settle(); }, [this] { clearGuests(); }, [this] { build(); } };
@@ -194,8 +203,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
             std::vector<std::string> _staged;
             json_t _trace = json_t::array();
             json_t _stills = json_t::array();
-            std::array<EntityId, kExhibits.size()> _swimmer{ EntityId::GetNull(), EntityId::GetNull(), EntityId::GetNull(),
-                EntityId::GetNull() };
+            std::array<EntityId, kExhibits.size()> _swimmer{};
             std::array<uint32_t, kExhibits.size()> _frames{};
             std::array<uint32_t, kExhibits.size()> _swimTicks{};
             bool _framesOn{ true }; // the current leg saves swim frames
@@ -268,8 +276,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 }
                 for (size_t i = 0; i < kExhibits.size(); i++)
                     pickAnimals(i);
-                stage("three glass-fronted water exhibits, 3 otters (one a pup), 5 penguins (one first-year) and 2 polar bears "
-                      "(one a juvenile), and a pond pen with 3 capybaras (one a pup)");
+                stage("five glass-fronted water exhibits, 3 otters (one a pup), 5 penguins (one first-year), 2 polar bears, 2 hippos "
+                      "and 2 Nile crocodiles (one a juvenile each), and a pond pen with 3 capybaras (one a pup)");
                 settle();
             }
 

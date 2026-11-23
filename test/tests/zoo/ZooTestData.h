@@ -33,6 +33,7 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.giraffe",            "zoo.animal.red_kangaroo",       "zoo.animal.lion",
         "zoo.animal.elephant",            "zoo.animal.gorilla",            "zoo.animal.white_rhino",
         "zoo.animal.tiger",              "zoo.animal.polar_bear",
+        "zoo.animal.hippo",              "zoo.animal.nile_crocodile",
     });
     // The species that walk: the birds are left out because a flier is unhoused outside an aviary
     // (UnhouseFliersOutsideAviaries), so a ground pen can't hold them. Their flight is covered by ZooFlightTests.
@@ -41,6 +42,7 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.zebra", "zoo.animal.otter",    "zoo.animal.humboldt_penguin",   "zoo.animal.ring_tailed_lemur",
         "zoo.animal.red_panda", "zoo.animal.giraffe",            "zoo.animal.red_kangaroo",
         "zoo.animal.lion",  "zoo.animal.elephant", "zoo.animal.gorilla", "zoo.animal.white_rhino", "zoo.animal.tiger", "zoo.animal.polar_bear",
+        "zoo.animal.hippo", "zoo.animal.nile_crocodile",
     });
     // The species whose art has swim frames, cut at the water surface (M21b, D-3117; the capybara since D-3610).
     constexpr auto kSwimmerObjectIds = std::to_array<std::string_view>({
@@ -50,6 +52,8 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.elephant",
         "zoo.animal.tiger",
         "zoo.animal.polar_bear",
+        "zoo.animal.hippo",
+        "zoo.animal.nile_crocodile",
     });
 
     // The swimmers that learned to swim after their land art (D-3610, D-3651, D-3654): their land layout is the M9 one and
@@ -59,6 +63,8 @@ namespace OpenRCT2::ZooTest
         "zoo.animal.elephant",
         "zoo.animal.tiger",
         "zoo.animal.polar_bear",
+        "zoo.animal.hippo",
+        "zoo.animal.nile_crocodile",
     });
 
     // D-3652: the species that wade (`habitat.wades`, no swim gait): in shallows they show the wade pose drawn in their
@@ -101,6 +107,8 @@ namespace OpenRCT2::ZooTest
         { "zoo.animal.white_rhino", Zoo::WaterAccess::dry }, // D-3654: swims poorly, wallowing isn't modelled
         { "zoo.animal.tiger", Zoo::WaterAccess::swim },      // D-3654: a pond-pen swimmer, swim 0.6
         { "zoo.animal.polar_bear", Zoo::WaterAccess::swim }, // D-3654: a pool swimmer, swim 0.9
+        { "zoo.animal.hippo", Zoo::WaterAccess::swim },          // D-3654: a pool swimmer, swim 0.4
+        { "zoo.animal.nile_crocodile", Zoo::WaterAccess::swim }, // D-3654: a pool swimmer, swim 0.7
     });
 
     // The aquarium's tank-only species (M24, D-3405): never entities, no animations, image 0 is the window icon.
