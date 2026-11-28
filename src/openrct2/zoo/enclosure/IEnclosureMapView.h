@@ -70,6 +70,9 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] virtual bool isInPark(const TileCoordsXY& tile) const = 0;
         // World z of the surface. Only called for valid tiles.
         [[nodiscard]] virtual int32_t surfaceZ(const TileCoordsXY& tile) const = 0;
+        // World z of the lowest point of the tile's edge in `direction`: the surface, or one land step up where both corners
+        // of the edge are raised. Valid tiles only. The moat rule compares edges (M26, D-3736).
+        [[nodiscard]] virtual int32_t edgeLowZ(const TileCoordsXY& tile, Direction direction) const = 0;
         // World z of the highest point of the tile's edge in `direction` (its surface plus the
         // slope: +16 for a raised or sloped edge, +32 at a steep corner). Valid tiles only.
         [[nodiscard]] virtual int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const = 0;

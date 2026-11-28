@@ -11,6 +11,8 @@
 
 #include <gtest/gtest.h>
 #include <openrct2/zoo/enclosure/EnclosureDetector.h>
+#include <openrct2/zoo/enclosure/MoatEdge.h>
+#include <openrct2/zoo/welfare/Habitat.h>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -256,4 +258,276 @@ TEST(ZooEnclosureDetector, FenceOnRidgeBlocks)
     auto result = DetectRegion(view, { 3, 3 });
     ASSERT_TRUE(result.enclosed);
     EXPECT_EQ(result.tiles, Rect({ 2, 2 }, { 4, 4 }));
+}
+
+// M26 B2 (D-3737, D-3741): moats close an edge in a second pass that runs only when the walls alone do not.
+namespace
+{
+    constexpr int32_t kMoatStep = 2 * kCoordsZStep;
+
+    // A 3x3 pen at (3,3)..(5,5) fenced on three sides; the south edge (toward y = 2) has no wall.
+    FakeEnclosureMapView Horseshoe()
+    {
+        FakeEnclosureMapView view(10, 10);
+        for (int32_t y = 3; y <= 5; y++)
+            view.wall({ 3, y }, kWest).wall({ 5, y }, kEast);
+        for (int32_t x = 3; x <= 5; x++)
+            view.wall({ x, 5 }, kNorth);
+        return view;
+    }
+
+    void DigTrench(FakeEnclosureMapView& view)
+    {
+        for (int32_t x = 3; x <= 5; x++)
+            view.height({ x, 2 }, kFakeGroundZ - 2 * kMoatStep);
+    }
+
+    void FloodStrip(FakeEnclosureMapView& view)
+    {
+        for (int32_t x = 3; x <= 5; x++)
+            view.water({ x, 2 }, kDeepWaterDepthZ);
+    }
+
+    DetectorOptions WithMoats(MoatMode mode)
+    {
+        DetectorOptions options;
+        options.moats = mode;
+        return options;
+    }
+} // namespace
+
+TEST(ZooEnclosureDetector, AFenceHorseshoeClosedByADryMoat)
+{
+    auto view = Horseshoe();
+    DigTrench(view);
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    EXPECT_TRUE(result.enclosed);
+    EXPECT_EQ(result.tiles, Rect({ 3, 3 }, { 5, 5 }));
+    EXPECT_FALSE(DetectRegion(view, { 4, 4 }, WithMoats(MoatMode::off)).enclosed) << "walls alone leave it open";
+}
+
+TEST(ZooEnclosureDetector, AFenceHorseshoeClosedByAWaterMoat)
+{
+    auto view = Horseshoe();
+    FloodStrip(view);
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    EXPECT_TRUE(result.enclosed);
+    EXPECT_EQ(result.tiles, Rect({ 3, 3 }, { 5, 5 }));
+}
+
+TEST(ZooEnclosureDetector, AWallClosedPenIgnoresAnInteriorCliff)
+{
+    FakeEnclosureMapView view(10, 10);
+    view.fenceRect({ 3, 3 }, { 5, 5 });
+    view.height({ 4, 4 }, kFakeGroundZ - 2 * kMoatStep).water({ 5, 4 }, kDeepWaterDepthZ);
+
+    const auto withMoats = DetectRegion(view, { 3, 3 });
+
+    EXPECT_TRUE(withMoats.enclosed);
+    EXPECT_EQ(withMoats.tiles, Rect({ 3, 3 }, { 5, 5 })) << "the pit and the pool stay in the region";
+    EXPECT_EQ(withMoats, DetectRegion(view, { 3, 3 }, WithMoats(MoatMode::off))) << "byte for byte what walls alone give";
+}
+
+TEST(ZooEnclosureDetector, ASwimmerLeaksThroughAWaterMoat)
+{
+    auto water = Horseshoe();
+    FloodStrip(water);
+    auto dry = Horseshoe();
+    DigTrench(dry);
+
+    EXPECT_FALSE(DetectRegion(water, { 4, 4 }, WithMoats(MoatMode::blockDryOnly)).enclosed);
+    EXPECT_TRUE(DetectRegion(dry, { 4, 4 }, WithMoats(MoatMode::blockDryOnly)).enclosed) << "a dry moat holds a swimmer";
+}
+
+TEST(ZooEnclosureDetector, AMoatPenIsNotAnAviary)
+{
+    FakeEnclosureMapView view(10, 10);
+    for (int32_t y = 3; y <= 5; y++)
+        view.wall({ 3, y }, kWest, 0, 1, false, BarrierClass::net).wall({ 5, y }, kEast, 0, 1, false, BarrierClass::net);
+    for (int32_t x = 3; x <= 5; x++)
+        view.wall({ x, 5 }, kNorth, 0, 1, false, BarrierClass::net);
+    DigTrench(view);
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_EQ(result.kind, ExhibitKind::pen) << "net on three sides and a moat is not all net";
+}
+
+TEST(ZooEnclosureDetector, AMoatBesideGlassIsAWaterExhibit)
+{
+    auto view = Horseshoe();
+    view.wall({ 3, 3 }, kWest, 0, 1, false, BarrierClass::glass);
+    DigTrench(view);
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_EQ(result.kind, ExhibitKind::water) << "the existing rule: a pane and no net";
+}
+
+TEST(ZooEnclosureDetector, ProvablyOpenAgreesWithTheMoatPass)
+{
+    const auto expectAgreement = [](const FakeEnclosureMapView& view, MoatMode mode) {
+        const auto options = WithMoats(mode);
+        for (int32_t y = 0; y < 10; y++)
+            for (int32_t x = 0; x < 10; x++)
+                if (ProvablyOpen(view, { x, y }, options))
+                    EXPECT_FALSE(DetectRegion(view, { x, y }, options).enclosed) << "(" << x << "," << y << ")";
+    };
+    auto trench = Horseshoe();
+    DigTrench(trench);
+    auto water = Horseshoe();
+    FloodStrip(water);
+    auto gapped = Horseshoe();
+    DigTrench(gapped);
+    gapped.height({ 4, 2 }, kFakeGroundZ); // a ramp across the trench
+
+    for (const auto mode : { MoatMode::off, MoatMode::blockAll, MoatMode::blockDryOnly })
+        for (const auto* view : { &trench, &water, &gapped })
+            expectAgreement(*view, mode);
+    EXPECT_FALSE(ProvablyOpen(trench, { 4, 4 })) << "a seed the moat pass encloses is never provably open";
+    EXPECT_TRUE(ProvablyOpen(gapped, { 4, 4 })) << "the ramp leaks, and a straight line proves it";
+}
+
+// M26 B5 (D-3740): a footpath past a moat views across it. The pen is Horseshoe(): (3,3)..(5,5), its moat the y = 2 row.
+namespace
+{
+    bool HasViewFrom(const RegionResult& result, const TileCoordsXY& pathTile)
+    {
+        return std::any_of(result.viewEdges.begin(), result.viewEdges.end(), [&](const ViewEdge& edge) {
+            return edge.pathTile.x == pathTile.x && edge.pathTile.y == pathTile.y;
+        });
+    }
+
+    // A moat `width` tiles wide (rows y = 2 down to 3 - width) across the open side, and nothing else beside the pen.
+    FakeEnclosureMapView WideMoat(MoatKind kind, int32_t width)
+    {
+        auto view = Horseshoe();
+        for (int32_t row = 0; row < width; row++)
+            for (int32_t x = 3; x <= 5; x++)
+            {
+                if (kind == MoatKind::dry)
+                    view.height({ x, 2 - row }, kFakeGroundZ - 2 * kMoatStep);
+                else
+                    view.water({ x, 2 - row }, kDeepWaterDepthZ);
+            }
+        return view;
+    }
+} // namespace
+
+TEST(ZooEnclosureDetector, APathPastADryMoatViewsAcrossIt)
+{
+    auto view = WideMoat(MoatKind::dry, 1);
+    view.path({ 4, 1 }); // the far bank: one moat tile away
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    ASSERT_EQ(result.viewEdges.size(), 1u);
+    EXPECT_EQ(result.viewEdges.front().pathTile, TileCoordsXYZ(4, 1, kFakeGroundZ / kCoordsZStep));
+    EXPECT_EQ(result.viewEdges.front().edge, kNorth) << "the path's +y edge faces the pen";
+}
+
+TEST(ZooEnclosureDetector, APathPastAWaterMoatTwoTilesWideViewsAcrossIt)
+{
+    auto view = WideMoat(MoatKind::water, 2);
+    view.path({ 3, 0 }).path({ 5, 0 });
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_TRUE(HasViewFrom(result, { 3, 0 }));
+    EXPECT_TRUE(HasViewFrom(result, { 5, 0 }));
+    EXPECT_FALSE(HasViewFrom(result, { 4, 0 }));
+    EXPECT_EQ(result.viewEdges.size(), 2u);
+}
+
+TEST(ZooEnclosureDetector, AMoatWiderThanTheReachHasNoView)
+{
+    // A pen at (3,6)..(5,8), open to the south, with a trench three tiles wide (y = 5..3) and a path just past it (y = 2).
+    FakeEnclosureMapView view(10, 10);
+    for (int32_t y = 6; y <= 8; y++)
+        view.wall({ 3, y }, kWest).wall({ 5, y }, kEast);
+    for (int32_t x = 3; x <= 5; x++)
+    {
+        view.wall({ x, 8 }, kNorth);
+        for (int32_t y = 3; y <= 5; y++)
+            view.height({ x, y }, kFakeGroundZ - 2 * kMoatStep);
+    }
+    view.path({ 4, 2 });
+    ASSERT_EQ(kMoatViewReach, 2);
+
+    const auto result = DetectRegion(view, { 4, 7 });
+
+    EXPECT_TRUE(result.enclosed);
+    EXPECT_TRUE(result.viewEdges.empty());
+}
+
+TEST(ZooEnclosureDetector, APathBesideTheMoatsPenEdgeAcrossNothingIsNotAMoatView)
+{
+    auto view = Horseshoe();
+    DigTrench(view);
+    view.path({ 4, 2 }); // in the trench: adjacent to the pen, so an ordinary view edge, once
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_EQ(result.viewEdges.size(), 1u);
+}
+
+TEST(ZooEnclosureDetector, AWalledEdgeHasNoMoatView)
+{
+    auto view = WideMoat(MoatKind::dry, 1);
+    for (int32_t x = 3; x <= 5; x++)
+        view.wall({ x, 3 }, kSouth);
+    view.path({ 4, 1 });
+
+    // Walls alone close the pen now, so the moat is never consulted: its views are not collected either.
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_TRUE(result.viewEdges.empty());
+}
+
+TEST(ZooEnclosureDetector, AMoatViewIsNeverAGate)
+{
+    auto view = WideMoat(MoatKind::dry, 1);
+    view.path({ 4, 1 });
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_EQ(result.viewEdges.size(), 1u);
+    EXPECT_TRUE(result.gates.empty());
+}
+
+// Review fix (D-3737): a deep pool inside a moat-closed pen is part of the pen, wherever the flood starts.
+TEST(ZooEnclosureDetector, APoolInsideAMoatPenIsInTheRegionSeededFromLandOrFromThePool)
+{
+    auto view = Horseshoe();
+    FloodStrip(view);
+    view.water({ 4, 4 }, kDeepWaterDepthZ);
+
+    const auto fromLand = DetectRegion(view, { 3, 3 });
+    const auto fromPool = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(fromLand.enclosed);
+    EXPECT_EQ(fromLand.tiles, Rect({ 3, 3 }, { 5, 5 })) << "the pool is in";
+    EXPECT_EQ(fromPool, fromLand) << "one region whatever the seed";
+}
+
+TEST(ZooEnclosureDetector, APoolThatMeetsTheMoatIsPartOfTheMoatNotThePen)
+{
+    auto view = Horseshoe();
+    FloodStrip(view);
+    view.water({ 4, 3 }, kDeepWaterDepthZ); // touches the moat strip at (4,2)
+
+    const auto fromLand = DetectRegion(view, { 3, 3 });
+
+    ASSERT_TRUE(fromLand.enclosed);
+    EXPECT_EQ(fromLand.tiles.size(), 8u) << "the water that leads out to the moat stays out of the pen";
 }

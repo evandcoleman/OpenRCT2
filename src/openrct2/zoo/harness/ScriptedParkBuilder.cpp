@@ -598,13 +598,24 @@ namespace OpenRCT2::Zoo
             return *this;
         // Dug land steps into the ground and filled to the old surface, so the water lies level with the pen
         // around it instead of standing a step above it (M17). Lowering the land removes any wall on the tile.
-        constexpr int32_t kLandStepZ = 2 * kCoordsZStep;
-        const auto bedHeight = static_cast<uint8_t>((z - depthSteps * kLandStepZ) / kCoordsZStep);
-        execute(GameActions::LandSetHeightAction(tile.toCoordsXY(), bedHeight, 0), "pond bed at " + TileName(tile));
+        trench(tile, depthSteps);
         if (!canContinue())
             return *this;
         const auto waterHeight = static_cast<uint8_t>(z / kCoordsZStep);
         execute(GameActions::WaterSetHeightAction(tile.toCoordsXY(), waterHeight), "pond at " + TileName(tile));
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::trench(const TileCoordsXY& tile, uint8_t depthSteps)
+    {
+        if (!canContinue())
+            return *this;
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        constexpr int32_t kLandStepZ = 2 * kCoordsZStep;
+        const auto bedHeight = static_cast<uint8_t>((z - depthSteps * kLandStepZ) / kCoordsZStep);
+        execute(GameActions::LandSetHeightAction(tile.toCoordsXY(), bedHeight, 0), "pond bed at " + TileName(tile));
         return *this;
     }
 

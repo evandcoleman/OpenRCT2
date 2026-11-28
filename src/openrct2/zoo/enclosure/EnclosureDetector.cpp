@@ -10,12 +10,16 @@
 #include "EnclosureDetector.h"
 
 #include "../../world/Direction.hpp"
+#include "../welfare/Habitat.h"
+#include "MoatEdge.h"
 
 #include <algorithm>
 #include <array>
 #include <deque>
+#include <optional>
 #include <set>
 #include <tuple>
+#include <vector>
 
 namespace OpenRCT2::Zoo
 {
@@ -67,6 +71,21 @@ namespace OpenRCT2::Zoo
             });
         }
 
+        // The moat on the edge holds under `mode` (D-3737, D-3738).
+        bool MoatBlocks(const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction, MoatMode mode)
+        {
+            if (mode == MoatMode::off)
+                return false;
+            const auto moat = MoatOnEdge(view, from, direction);
+            return moat.has_value() && (mode == MoatMode::blockAll || *moat == MoatKind::dry);
+        }
+
+        // The mode a flood runs its moat pass under: a keeper's ring (no empty tiles needed) is bounded by walls alone.
+        MoatMode MoatModeOf(const DetectorOptions& options)
+        {
+            return options.requireEmptyTiles ? options.moats : MoatMode::off;
+        }
+
         // Why a tile cannot be part of an enclosure, or `enclosed` if it can.
         RegionReason TileReason(const IEnclosureMapView& view, const TileCoordsXY& tile, bool allowPaths = false)
         {
@@ -87,7 +106,8 @@ namespace OpenRCT2::Zoo
         // The class of every perimeter edge: each region tile's side whose neighbour is outside the region, reduced over
         // the barrier walls standing on it (either tile's side) in the ground band. Tile order, then direction.
         std::vector<BarrierClass> PerimeterClasses(
-            const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region, const DetectorOptions& options)
+            const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region, const DetectorOptions& options,
+            MoatMode moats)
         {
             const auto required = std::max(options.minBarrierStrength, kMinAnimalBarrierStrength);
             std::vector<BarrierClass> perimeter;
@@ -108,7 +128,8 @@ namespace OpenRCT2::Zoo
                     gather(tile, d);
                     if (view.isValid(outside))
                         gather(outside, DirectionReverse(d));
-                    perimeter.push_back(EdgeClass(classes));
+                    // A perimeter edge with no wall is held by a moat (D-3741).
+                    perimeter.push_back(classes.empty() && MoatBlocks(view, tile, d, moats) ? BarrierClass::moat : EdgeClass(classes));
                 }
             }
             return perimeter;
@@ -190,6 +211,51 @@ namespace OpenRCT2::Zoo
             std::sort(edges.begin(), edges.end(), ViewEdgeLess);
             return edges;
         }
+
+        // Whether `tile` is more of the moat that `kind` names, beside a pen edge whose lower corner stands at `penLowZ`.
+        bool IsMoatTile(const IEnclosureMapView& view, const TileCoordsXY& tile, MoatKind kind, int32_t penLowZ)
+        {
+            const auto depth = view.contents(tile).waterDepth;
+            if (kind == MoatKind::water)
+                return depth >= kDeepWaterDepthZ;
+            return depth < kDeepWaterDepthZ && view.surfaceZ(tile) + kMoatMinDropZ <= penLowZ;
+        }
+
+        // D-3740: past a moat edge, a footpath at most kMoatViewReach moat tiles beyond the pen views across it. Only the
+        // edges that moats alone hold (no wall) count; the pen side of the view is not a wall, so it is never a gate.
+        std::vector<ViewEdge> CollectMoatViewEdges(
+            const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region, const DetectorOptions& options)
+        {
+            const auto mode = MoatModeOf(options);
+            std::vector<ViewEdge> edges;
+            for (const auto& tile : region)
+            {
+                for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+                {
+                    if (region.contains(Neighbour(tile, d)) || !MoatBlocks(view, tile, d, mode)
+                        || IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength))
+                        continue;
+                    const auto kind = *MoatOnEdge(view, tile, d);
+                    const auto penLowZ = view.edgeLowZ(tile, d);
+                    auto at = Neighbour(tile, d);
+                    for (int32_t moatTiles = 1; moatTiles <= kMoatViewReach + 1 && view.isValid(at); moatTiles++, at = Neighbour(at, d))
+                    {
+                        if (const auto pathZ = view.contents(at).lowestPathZ; pathZ.has_value())
+                        {
+                            // A path on the first tile is beside the pen already (CollectViewEdges).
+                            if (moatTiles > 1)
+                                edges.push_back({ TileCoordsXYZ{ at, *pathZ / kCoordsZStep }, DirectionReverse(d) });
+                            break;
+                        }
+                        if (moatTiles > kMoatViewReach || !IsMoatTile(view, at, kind, penLowZ))
+                            break;
+                    }
+                }
+            }
+            std::sort(edges.begin(), edges.end(), ViewEdgeLess);
+            edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+            return edges;
+        }
     } // namespace
 
     bool IsEdgeBlocked(
@@ -229,9 +295,12 @@ namespace OpenRCT2::Zoo
     {
         if (options.requireEmptyTiles && TileReason(view, seed) != RegionReason::enclosed)
             return true;
+        // A line the moat pass cannot cross proves nothing about it, so lines stop at the edges either pass holds.
+        const auto moats = MoatModeOf(options);
         for (Direction d = 0; d < kNumOrthogonalDirections; d++)
         {
-            for (auto tile = seed; !IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength);)
+            for (auto tile = seed; !IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength)
+                 && !MoatBlocks(view, tile, d, moats);)
             {
                 tile = Neighbour(tile, d);
                 const auto reason = options.requireEmptyTiles ? TileReason(view, tile)
@@ -245,23 +314,98 @@ namespace OpenRCT2::Zoo
 
     namespace
     {
-        RegionResult Flood(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths);
+        RegionResult Flood(
+            const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths,
+            MoatMode moats);
     }
 
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
     {
-        auto result = Flood(view, seed, options, false);
+        auto result = Flood(view, seed, options, false, MoatMode::off);
         // A path inside is fine in one case only (D-3108): the region turns out to be an aviary. Every other outcome is
         // the answer the pen detector always gave, byte for byte.
-        if (result.reason != RegionReason::pathInside || !options.allowGuestPaths || !options.requireEmptyTiles)
+        if (result.reason == RegionReason::pathInside && options.allowGuestPaths && options.requireEmptyTiles)
+        {
+            auto withPaths = Flood(view, seed, options, true, MoatMode::off);
+            if (withPaths.enclosed && withPaths.kind == ExhibitKind::aviary)
+                return withPaths;
+        }
+        // M26 (D-3737): only a region the walls do not close gets the moat pass, so every wall-closed region is unchanged.
+        const auto moats = MoatModeOf(options);
+        if (result.enclosed || moats == MoatMode::off)
             return result;
-        auto withPaths = Flood(view, seed, options, true);
-        return withPaths.enclosed && withPaths.kind == ExhibitKind::aviary ? withPaths : result;
+        auto moated = Flood(view, seed, options, false, moats);
+        return moated.enclosed ? moated : result;
     }
 
     namespace
     {
-    RegionResult Flood(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths)
+    // A deep pool inside the pen is not a moat (D-3736 review fix). The moat pass blocks every step from shallow onto deep
+    // water, so a flood from land cuts such a pool out while a flood from the pool takes the land too. Whether a deep tile
+    // is moat depends on what lies outside, not on the step: a body of deep water whose every dry neighbour is already in
+    // the region is inside it, and joins it. A body that reaches the map edge, a tile outside the region or `maxTiles`
+    // is moat. The result is the same whichever tile the flood started from.
+    template<typename TReasonAt>
+    std::optional<RegionReason> AbsorbEnclosedPools(
+        const IEnclosureMapView& view, const DetectorOptions& options, const TReasonAt& reasonAt,
+        std::set<TileCoordsXY, TileOrder>& region)
+    {
+        const auto isDeep = [&](const TileCoordsXY& tile) { return view.contents(tile).waterDepth >= kDeepWaterDepthZ; };
+        std::set<TileCoordsXY, TileOrder> seen;
+        std::vector<std::set<TileCoordsXY, TileOrder>> pools;
+        for (const auto& tile : region)
+        {
+            for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+            {
+                const auto start = Neighbour(tile, d);
+                if (region.contains(start) || seen.contains(start)
+                    || MoatOnEdge(view, tile, d) != std::optional{ MoatKind::water }
+                    || IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength))
+                    continue;
+                std::set<TileCoordsXY, TileOrder> body{ start };
+                std::deque<TileCoordsXY> frontier{ start };
+                bool reachesOutside = false;
+                while (!frontier.empty())
+                {
+                    const auto at = frontier.front();
+                    frontier.pop_front();
+                    for (Direction e = 0; e < kNumOrthogonalDirections; e++)
+                    {
+                        const auto next = Neighbour(at, e);
+                        if (IsEdgeBlocked(view, at, e, options.animalClearance, options.minBarrierStrength)
+                            || body.contains(next))
+                            continue;
+                        if (!view.isValid(next) || (!isDeep(next) && !region.contains(next)))
+                            reachesOutside = true;
+                        else if (isDeep(next) && !region.contains(next))
+                        {
+                            reachesOutside = reachesOutside || body.size() >= options.maxTiles;
+                            body.insert(next);
+                            frontier.push_back(next);
+                        }
+                    }
+                }
+                seen.insert(body.begin(), body.end());
+                if (!reachesOutside)
+                    pools.push_back(std::move(body));
+            }
+        }
+        for (const auto& pool : pools)
+        {
+            for (const auto& tile : pool)
+            {
+                if (auto reason = reasonAt(tile); reason != RegionReason::enclosed)
+                    return reason;
+                if (region.size() >= options.maxTiles)
+                    return RegionReason::tooLarge;
+                region.insert(tile);
+            }
+        }
+        return std::nullopt;
+    }
+
+    RegionResult Flood(
+        const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths, MoatMode moats)
     {
         const auto reasonAt = [&](const TileCoordsXY& tile) {
             if (options.requireEmptyTiles)
@@ -279,7 +423,8 @@ namespace OpenRCT2::Zoo
             frontier.pop_front();
             for (Direction d = 0; d < kNumOrthogonalDirections; d++)
             {
-                if (IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength))
+                if (IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength)
+                    || MoatBlocks(view, tile, d, moats))
                     continue;
                 const auto next = Neighbour(tile, d);
                 if (region.contains(next))
@@ -293,8 +438,14 @@ namespace OpenRCT2::Zoo
             }
         }
 
+        if (moats == MoatMode::blockAll)
+        {
+            if (const auto reason = AbsorbEnclosedPools(view, options, reasonAt, region); reason.has_value())
+                return NotEnclosed(*reason);
+        }
+
         RegionResult result;
-        result.kind = ClassifyKind(PerimeterClasses(view, region, options));
+        result.kind = ClassifyKind(PerimeterClasses(view, region, options, moats));
         if (allowPaths)
             result.interiorPaths = CollectInteriorPaths(view, region);
         result.enclosed = true;
@@ -302,6 +453,12 @@ namespace OpenRCT2::Zoo
         result.tiles.assign(region.begin(), region.end());
         result.viewEdges = CollectViewEdges(view, region);
         result.gates = CollectGates(view, result.viewEdges);
+        if (moats != MoatMode::off)
+        {
+            auto views = CollectMoatViewEdges(view, region, options);
+            result.viewEdges.insert(result.viewEdges.end(), views.begin(), views.end());
+            std::sort(result.viewEdges.begin(), result.viewEdges.end(), ViewEdgeLess);
+        }
         return result;
     }
     } // namespace

@@ -74,3 +74,41 @@ TEST_F(ZooEscapeTerrain, LandOutsideTheParkBlocks)
     view.unowned(kTo);
     EXPECT_FALSE(canStep());
 }
+
+// M26 (D-3738, D-3739): a swimmer crosses a water moat, nothing crosses a dry one.
+namespace
+{
+    constexpr int32_t kLandStepZ = 2 * kCoordsZStep;
+} // namespace
+
+TEST_F(ZooEscapeTerrain, ASwimmingEscapeeCrossesDeepWater)
+{
+    // A pool dug two steps below the ground, its surface level with the land around it.
+    view.height(kTo, kFakeGroundZ - 2 * kLandStepZ).water(kTo, 2 * kLandStepZ);
+
+    EXPECT_TRUE(CanEscapeeStep(view, kFrom, kTo, kEast, kMinAnimalBarrierStrength, WaterAccess::swim));
+}
+
+TEST_F(ZooEscapeTerrain, ASwimmerLeavesTheWaterOnTheFarBank)
+{
+    view.height(kFrom, kFakeGroundZ - 2 * kLandStepZ).water(kFrom, 2 * kLandStepZ);
+
+    EXPECT_TRUE(CanEscapeeStep(view, kFrom, kTo, kEast, kMinAnimalBarrierStrength, WaterAccess::swim));
+}
+
+TEST_F(ZooEscapeTerrain, AWalkingEscapeeStillRefusesDeepWater)
+{
+    view.height(kTo, kFakeGroundZ - 2 * kLandStepZ).water(kTo, 2 * kLandStepZ);
+
+    EXPECT_FALSE(canStep());
+    EXPECT_FALSE(CanEscapeeStep(view, kFrom, kTo, kEast, kMinAnimalBarrierStrength, WaterAccess::wade));
+    EXPECT_FALSE(CanEscapeeStep(view, kFrom, kTo, kEast, kMinAnimalBarrierStrength, WaterAccess::dry));
+}
+
+TEST_F(ZooEscapeTerrain, ATwoStepDropStopsAnEscapee)
+{
+    view.height(kTo, kFakeGroundZ - 2 * kLandStepZ);
+
+    EXPECT_FALSE(canStep());
+    EXPECT_FALSE(CanEscapeeStep(view, kFrom, kTo, kEast, kMinAnimalBarrierStrength, WaterAccess::swim)) << "a dry moat holds a swimmer";
+}

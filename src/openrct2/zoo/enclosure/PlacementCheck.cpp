@@ -64,6 +64,14 @@ namespace OpenRCT2::Zoo
             if (!DetectRegion(map, tile, strong).enclosed)
                 return { false, StringId{ STR_ZOO_FENCE_TOO_WEAK }, kStringIdNone, {} };
         }
+        // A swimmer crosses a water moat, so only walls and dry moats keep it (D-3738).
+        if (species.canSwim && options.moats == MoatMode::blockAll)
+        {
+            auto swimmersCross = options;
+            swimmersCross.moats = MoatMode::blockDryOnly;
+            if (!DetectRegion(map, tile, swimmersCross).enclosed)
+                return { false, StringId{ STR_ZOO_FENCE_TOO_WEAK }, kStringIdNone, {} };
+        }
         const bool clashes = species.species != nullptr
             && std::any_of(species.residents.begin(), species.residents.end(), [&species](const HabitatPreferences* resident) {
                    return resident != nullptr && !AreCompatible(*species.species, *resident);
@@ -79,6 +87,7 @@ namespace OpenRCT2::Zoo
         if (placed == nullptr)
             return result;
         result.species = &placed->getSpecies().habitat;
+        result.canSwim = placed->getSpecies().canSwim();
         const auto enclosure = zoo.enclosures.findByTile(tile);
         if (!enclosure.has_value())
             return result;

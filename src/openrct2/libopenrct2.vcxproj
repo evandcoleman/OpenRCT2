@@ -780,6 +780,7 @@
     <ClInclude Include="zoo\enclosure\EnclosureMapView.h" />
     <ClInclude Include="zoo\enclosure\EnclosureRegistry.h" />
     <ClInclude Include="zoo\enclosure\IEnclosureMapView.h" />
+    <ClInclude Include="zoo\enclosure\MoatEdge.h" />
     <ClInclude Include="zoo\enclosure\PlacementCheck.h" />
     <ClInclude Include="zoo\enclosure\TrackClearance.h" />
     <ClInclude Include="zoo\enclosure\ServiceOnFootings.h" />
@@ -1492,6 +1493,7 @@
     <ClCompile Include="zoo\enclosure\BarrierSecurity.cpp" />
     <ClCompile Include="zoo\enclosure\EnclosureDetector.cpp" />
     <ClCompile Include="zoo\enclosure\ExhibitKind.cpp" />
+    <ClCompile Include="zoo\enclosure\MoatEdge.cpp" />
     <ClCompile Include="zoo\enclosure\EnclosureMapView.cpp" />
     <ClCompile Include="zoo\enclosure\EnclosureRegistry.cpp" />
     <ClCompile Include="zoo\enclosure\PlacementCheck.cpp" />

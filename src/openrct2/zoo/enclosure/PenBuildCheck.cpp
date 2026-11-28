@@ -40,6 +40,10 @@ namespace OpenRCT2::Zoo
             {
                 return _inner.surfaceZ(tile);
             }
+            int32_t edgeLowZ(const TileCoordsXY& tile, Direction direction) const override
+            {
+                return _inner.edgeLowZ(tile, direction);
+            }
             int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const override
             {
                 return _inner.edgeTopZ(tile, direction);

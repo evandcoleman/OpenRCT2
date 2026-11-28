@@ -137,20 +137,24 @@ namespace OpenRCT2::Zoo
         return surface == nullptr ? 0 : surface->getBaseZ();
     }
 
+    int32_t EnclosureMapView::edgeLowZ(const TileCoordsXY& tile, Direction direction) const
+    {
+        const auto* surface = MapGetSurfaceElementAt(tile);
+        if (surface == nullptr)
+            return 0;
+        // The table WallPlaceAction uses: an elevated edge starts one land step up.
+        const auto edgeSlope = GetWallSlopeFromEdgeSlope(surface->getSlope(), direction & 3);
+        return surface->getBaseZ() + ((edgeSlope & EDGE_SLOPE_ELEVATED) ? kLandStep : 0);
+    }
+
     int32_t EnclosureMapView::edgeTopZ(const TileCoordsXY& tile, Direction direction) const
     {
         const auto* surface = MapGetSurfaceElementAt(tile);
         if (surface == nullptr)
             return 0;
-        // The table WallPlaceAction uses: an elevated edge starts one land step up, and a
-        // sloped edge rises one more step from its start.
+        // A sloped edge rises one more step from its start.
         const auto edgeSlope = GetWallSlopeFromEdgeSlope(surface->getSlope(), direction & 3);
-        auto top = surface->getBaseZ();
-        if (edgeSlope & EDGE_SLOPE_ELEVATED)
-            top += kLandStep;
-        if (edgeSlope & (EDGE_SLOPE_UPWARDS | EDGE_SLOPE_DOWNWARDS))
-            top += kLandStep;
-        return top;
+        return edgeLowZ(tile, direction) + ((edgeSlope & (EDGE_SLOPE_UPWARDS | EDGE_SLOPE_DOWNWARDS)) ? kLandStep : 0);
     }
 
     int32_t EnclosureMapView::trackClearanceZ(const TileCoordsXY& tile) const

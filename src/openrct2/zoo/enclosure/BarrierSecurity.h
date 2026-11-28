@@ -28,6 +28,16 @@ namespace OpenRCT2::Zoo
         std::span<const uint8_t> strengths, const DetectorOptions& options = {});
 
     /**
+     * A water moat does not hold a swimmer (M26, D-3738): the enclosure registry finds pens with every moat closing them,
+     * so an animal whose species swims is housed only if its enclosure is also closed with water moats open. Otherwise its
+     * assignment becomes null and it escapes across the water. A pen the walls or dry moats close is unaffected.
+     * isSwimmer[i] is non-zero when the animal assigned assignment[i] has a swim gait.
+     */
+    [[nodiscard]] std::vector<EnclosureId> UnhouseWhereMoatsDoNotHold(
+        const IEnclosureMapView& view, const EnclosureRegistry& enclosures, std::span<const EnclosureId> assignment,
+        std::span<const uint8_t> isSwimmer, const DetectorOptions& options = {});
+
+    /**
      * A bird is kept only by an aviary (M21, D-3109): its whole boundary is net. An enclosure of any other kind (a net
      * panel swapped for a fence, a glass pane in the ring) no longer holds a flier, so its assignment becomes null and it
      * escapes. A net panel taken away opens the region altogether, which the detector already reports as not enclosed.

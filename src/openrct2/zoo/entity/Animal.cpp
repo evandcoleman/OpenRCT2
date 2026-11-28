@@ -796,7 +796,8 @@ namespace OpenRCT2::Zoo
     {
         if (refusesWater(env, from, to))
             return false;
-        return CanEscapeeStep(env.map, from, to, direction, env.species->getSpecies().habitat.barrierStrength);
+        const auto& species = env.species->getSpecies();
+        return CanEscapeeStep(env.map, from, to, direction, species.habitat.barrierStrength, species.waterAccess());
     }
 
     WalkResult Animal::walkLane(const AnimalEnvironment& env, const TileCoordsXY& footing, const CoordsXY& anchor)

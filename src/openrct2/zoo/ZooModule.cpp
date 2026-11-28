@@ -107,6 +107,7 @@ namespace OpenRCT2::Zoo
             std::vector<Occupant> occupants;
             std::vector<uint8_t> strengths;
             std::vector<uint8_t> fliers;
+            std::vector<uint8_t> swimmers;
             for (auto* animal : EntityList<Animal>())
             {
                 animals.push_back(animal);
@@ -121,6 +122,7 @@ namespace OpenRCT2::Zoo
                 strengths.push_back(
                     species == nullptr ? kMinAnimalBarrierStrength : species->getSpecies().habitat.barrierStrength);
                 fliers.push_back(species != nullptr && species->getSpecies().canFly() ? 1 : 0);
+                swimmers.push_back(species != nullptr && species->getSpecies().canSwim() ? 1 : 0);
             }
             if (zoo.enclosures.all().empty() && occupants.empty())
             {
@@ -136,7 +138,8 @@ namespace OpenRCT2::Zoo
             const EnclosureMapView map;
             const auto kept = UnhouseWhereBarriersAreTooWeak(
                 map, zoo.enclosures, zoo.enclosures.recompute(map, occupants), strengths);
-            const auto assignment = UnhouseFliersOutsideAviaries(zoo.enclosures, kept, fliers);
+            const auto held = UnhouseWhereMoatsDoNotHold(map, zoo.enclosures, kept, swimmers);
+            const auto assignment = UnhouseFliersOutsideAviaries(zoo.enclosures, held, fliers);
             // Pens only change here: piles left outside every pen go with them (D-1413), and so do goals (D-1504).
             RemoveStrayDung(gameState, zoo.enclosures);
             zoo.attractionGoals.dropUnless([&zoo](Sim::AttractionRef ref) {

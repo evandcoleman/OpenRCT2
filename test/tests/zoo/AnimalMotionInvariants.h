@@ -48,6 +48,24 @@ namespace OpenRCT2::ZooTest
         return violations;
     }
 
+    // M26 B4: z follows the water. On a flooded tile the animal rides the surface of the water, never the bed under it,
+    // and on land it stands on the ground, so `surfaceZ` (the ground, or the water's surface where flooded) is the one
+    // truth for every sample.
+    inline std::vector<std::string> WaterSurfaceViolations(
+        const AnimalMotionTrace& trace, const std::function<int32_t(const AnimalMotionSample&)>& surfaceZ)
+    {
+        std::vector<std::string> violations;
+        for (const auto& sample : trace)
+        {
+            const auto expected = surfaceZ(sample);
+            if (sample.position.z != expected)
+                violations.push_back(
+                    "z " + std::to_string(sample.position.z) + " not the surface " + std::to_string(expected) + " at tick "
+                    + std::to_string(sample.tick));
+        }
+        return violations;
+    }
+
     // The swim animation shows exactly where the water is deep, and walk and swim only change at the water's edge:
     // never a swim frame on dry ground, never a land pose (walk, idle, eat) in the deep, where it would stand on the
     // water surface (M21b, D-3121), never a switch in mid-pool.

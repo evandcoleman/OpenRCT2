@@ -9,6 +9,8 @@
 
 #include "EnclosureRegistry.h"
 
+#include "../../world/Map.h"
+
 #include <algorithm>
 #include <limits>
 #include <map>
@@ -97,7 +99,15 @@ namespace OpenRCT2::Zoo
         Enclosure MakeEnclosure(
             EnclosureId id, RegionResult&& detected, uint16_t foodStock, EnclosureStats stats = {}, bool breedingAllowed = true)
         {
-            auto feedPoint = ChooseFeedPoint(detected.tiles, detected.viewEdges);
+            // Keepers feed from beside the fence, not across a moat (D-3740): only an edge facing a pen tile counts.
+            std::vector<ViewEdge> besideTheFence;
+            for (const auto& edge : detected.viewEdges)
+            {
+                const TileCoordsXY facing = TileCoordsXY{ edge.pathTile.x, edge.pathTile.y } + TileCoordsXY{ CoordsDirectionDelta[edge.edge] };
+                if (std::binary_search(detected.tiles.begin(), detected.tiles.end(), facing, TileOrder{}))
+                    besideTheFence.push_back(edge);
+            }
+            auto feedPoint = ChooseFeedPoint(detected.tiles, besideTheFence);
             return { id,       std::move(detected.tiles), std::move(detected.viewEdges), feedPoint,
                      foodStock, stats,                     std::move(detected.gates), breedingAllowed,
                      detected.kind, std::move(detected.interiorPaths) };

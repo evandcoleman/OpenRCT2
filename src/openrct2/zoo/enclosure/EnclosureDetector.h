@@ -26,6 +26,14 @@ namespace OpenRCT2::Zoo
     // A keeper steps through a gate only onto ground within this height of the path (world z).
     constexpr int32_t kGateMaxStep = 2 * kCoordsZStep;
 
+    // M26 (D-3737): which moat edges close a region that walls alone do not.
+    enum class MoatMode : uint8_t
+    {
+        off,          // walls only
+        blockAll,     // dry and water moats both hold (the default: a walker is held by either)
+        blockDryOnly, // a swimmer crosses water moats (D-3738)
+    };
+
     struct DetectorOptions
     {
         size_t maxTiles = kDefaultMaxEnclosureTiles;
@@ -39,6 +47,8 @@ namespace OpenRCT2::Zoo
         // boundary edge is net; for any other kind the region is still pathInside, so pens are unchanged. Only a
         // region that needs empty tiles cares (a keeper's ring ignores paths anyway).
         bool allowGuestPaths = true;
+        // M26: only a region that needs empty tiles cares (a keeper's ring is bounded by walls alone).
+        MoatMode moats = MoatMode::blockAll;
     };
 
     enum class RegionReason : uint8_t
