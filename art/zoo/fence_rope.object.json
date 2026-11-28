@@ -12,7 +12,7 @@
     "price": 12,
     "height": 2,
     "cursor": "fence_down",
-    "isAllowedOnSlope": false,
+    "isAllowedOnSlope": true,
     "isTransparent": true,
     "barrierStrength": 1,
     "hasPrimaryColour": true,

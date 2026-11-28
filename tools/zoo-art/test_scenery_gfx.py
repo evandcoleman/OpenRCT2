@@ -1,4 +1,5 @@
-"""Guards for the open walls, park boundary fence, park entrance and burger bar (M15 step 7, D-2515).
+"""Guards for the open walls, park boundary fence, park entrance and burger bar (M15 step 7, D-2515), and the zoo
+fences' sloped frames (M25b).
 
 Ground truth is the paint calls: the line a wall or fence is painted on and its height (Paint.Wall.cpp,
 Paint.Surface.cpp `_tileSurfaceBoundaries`), the tiles and bounding boxes of the park entrance (Paint.Entrance.cpp,
@@ -11,6 +12,8 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import g1_open  # noqa: E402
+import stall_guards as sg  # noqa: E402
+import zoo_palette as zp  # noqa: E402
 from test_base_gfx import project  # noqa: E402
 from test_path_gfx import TOL, check_line, columns, solid_pixels  # noqa: E402
 
@@ -84,6 +87,99 @@ class WallTests(unittest.TestCase):
         for offset, (axis, span, high) in BOUNDARY_IMAGES.items():
             px = set(gfx.g1_pixels(BOUNDARY + offset))
             self.check_run(px, "boundary fence %d" % (BOUNDARY + offset), axis, span, high, FENCE_TOP)
+
+
+# The zoo fences (M25b): every pen fence has sloped frames 2..5 and is allowed on a slope; gates and net doors stay
+# flat (PaintWallDoor has no slope frames). A zoo panel is authored 1 unit in from the tile edge (models.wall_helpers),
+# so its line sits `across` = 1 off the paint offset's for y-runs, and x-runs span x 0..32 from the (2, 1) offset.
+ZOO_WALL_X, ZOO_WALL_Y = ((-2.0, 30.0), 0.0), ((0.0, 32.0), 1.0)
+ZOO_WALL_IMAGES = {0: ("x", None), 1: ("y", None), 2: ("x", 0), 4: ("x", 1), 3: ("y", 0), 5: ("y", 1)}
+# id -> (how far a part may stand off the line, half the depth of its posts, extra headroom on a slope). The feet are
+# measured at the posts' front face. The rope's posts are 2.6 deep; the aviary net's canopy reaches 5 either side of
+# its top cable; the kiosk booth stays level over the high end (its posts and counter reach down to the ground), so on
+# a slope its top is a step higher than the sheared envelope at the low end.
+SLOPED_ZOO_WALLS = {"zoo.wall.fence_bamboo": (1.0, 1.0, 0), "zoo.wall.fence_wood": (1.0, 1.0, 0),
+                    "zoo.wall.fence_rope": (1.5, 1.3, 0), "zoo.wall.fence_steel": (1.0, 1.0, 0),
+                    "zoo.wall.fence_stone": (1.0, 1.0, 0), "zoo.wall.net": (5.5, 1.0, 0),
+                    "zoo.wall.encounter_kiosk": (1.0, 1.0, Z_STEP), "zoo.wall.glass": (1.0, 1.0, 0)}
+FLAT_ONLY_ZOO_WALLS = ("zoo.wall.fence_gate", "zoo.wall.net_door")
+GLASS_PANE = 6           # a hasGlass wall draws its pane at image + 6 (PaintWallWall)
+PANE_INSET = 2.0         # the glass pane spans between the posts, 2 in from each end of the edge
+# A pixel whose centre lies exactly on the ground line meets the ground; the envelope's nudged pixel centres would
+# drop it on edges at certain angles, so the envelope's base is lowered by this much z (far below a pixel).
+GROUND_TIE = 0.05
+HEADROOM = 8             # a frame may stand up to this far above its wall height
+MIN_RAMP_SHARE = 0.03    # a ramp this much of a sloped frame uses must be one its flat frame uses too
+REMAP_SHARE_RATIO = (0.6, 1.6)  # a sloped frame's primary-remap share against its flat frame's
+
+
+def zoo_wall_pixels(obj_dir, obj, index):
+    """{(x, y): rgb} of an image placed by its offsets: screen pixels relative to the paint offset."""
+    entry = obj["images"][index]
+    return {(x + entry["x"], y + entry["y"]): rgb for (x, y), rgb in sg.load_image(obj_dir, entry).items()}
+
+
+def _palette_groups():
+    """rgb -> "primary" for a primary-remap shade, else its 12-shade ramp number (or the index itself)."""
+    groups = {}
+    for index, rgb in enumerate(zp.standard_palette()):
+        if 243 <= index <= 254:
+            groups[rgb] = "primary"
+        elif zp.index_type(index) == "normal" and rgb not in groups:
+            groups[rgb] = (index - zp.RAMP_FIRST) // zp.RAMP_SIZE if zp.RAMP_FIRST <= index <= 225 else index
+    return groups
+
+
+def group_shares(pixels):
+    groups = _palette_groups()
+    counts = {}
+    for rgb in pixels.values():
+        key = groups.get(rgb, rgb)
+        counts[key] = counts.get(key, 0) + 1
+    return {key: n / float(len(pixels)) for key, n in counts.items()}
+
+
+class ZooWallSlopeTests(unittest.TestCase):
+    def test_pen_fences_are_allowed_on_slopes_and_gates_are_not(self):
+        for object_id in SLOPED_ZOO_WALLS:
+            self.assertTrue(sg.load_object(object_id)[1]["properties"].get("isAllowedOnSlope"), object_id)
+        for object_id in FLAT_ONLY_ZOO_WALLS:
+            self.assertFalse(sg.load_object(object_id)[1]["properties"].get("isAllowedOnSlope"), object_id)
+
+    def test_every_frame_runs_its_edge_and_stands_on_the_ground_at_both_ends(self):
+        for object_id, (thick, post_half, slope_extra) in SLOPED_ZOO_WALLS.items():
+            obj_dir, obj = sg.load_object(object_id)
+            panes = (0, GLASS_PANE) if obj["properties"].get("hasGlass") else (0,)
+            self.assertEqual(len(obj["images"]), 6 * len(panes), object_id)
+            for pane in panes:
+                for index, (axis, high) in ZOO_WALL_IMAGES.items():
+                    (a, b), across = ZOO_WALL_X if axis == "x" else ZOO_WALL_Y
+                    ground = flat if high is None else rise(a, b, (a, b)[high])
+                    inset = PANE_INSET if pane else 0.0
+
+                    def base(u, ground=ground):
+                        return ground(u) - GROUND_TIE
+                    top = obj["properties"]["height"] * 8 + HEADROOM + (0 if high is None else slope_extra)
+                    px = set(zoo_wall_pixels(obj_dir, obj, pane + index))
+                    check_line(self, px, "%s %d" % (object_id, pane + index), axis, a + inset, b - inset, base, top,
+                               across, thick, across + post_half)
+
+    def test_sloped_frames_keep_the_flat_frames_palette_and_recolour(self):
+        for object_id in SLOPED_ZOO_WALLS:
+            obj_dir, obj = sg.load_object(object_id)
+            for index in (2, 3, 4, 5):
+                label = "%s %d" % (object_id, index)
+                flat_shares = group_shares(zoo_wall_pixels(obj_dir, obj, index % 2))
+                sloped_shares = group_shares(zoo_wall_pixels(obj_dir, obj, index))
+                new = {k for k, share in sloped_shares.items() if share >= MIN_RAMP_SHARE and k not in flat_shares}
+                self.assertEqual(new, set(), label + " brings in ramps its flat frame does not use")
+                flat_remap, sloped_remap = flat_shares.get("primary", 0.0), sloped_shares.get("primary", 0.0)
+                if flat_remap == 0.0:
+                    self.assertEqual(sloped_remap, 0.0, label + " recolours where its flat frame does not")
+                else:
+                    ratio = sloped_remap / flat_remap
+                    lo, hi = REMAP_SHARE_RATIO
+                    self.assertTrue(lo <= ratio <= hi, "%s primary remap share %.2f of the flat frame's" % (label, ratio))
 
 
 class EntranceTests(unittest.TestCase):

@@ -12,7 +12,7 @@
     "price": 30,
     "height": 14,
     "cursor": "fence_down",
-    "isAllowedOnSlope": false,
+    "isAllowedOnSlope": true,
     "isTransparent": true,
     "barrierStrength": 2,
     "zooBarrier": "net"
@@ -27,6 +27,26 @@
       "path": "images/net_wall_panel_y_f00_d0.png",
       "x": -4,
       "y": -113
+    },
+    {
+      "path": "images/net_wall_slope_x_a_f00_d0.png",
+      "x": -33,
+      "y": -129
+    },
+    {
+      "path": "images/net_wall_slope_y_a_f00_d0.png",
+      "x": -4,
+      "y": -128
+    },
+    {
+      "path": "images/net_wall_slope_x_b_f00_d0.png",
+      "x": -33,
+      "y": -115
+    },
+    {
+      "path": "images/net_wall_slope_y_b_f00_d0.png",
+      "x": -4,
+      "y": -114
     }
   ],
   "strings": {

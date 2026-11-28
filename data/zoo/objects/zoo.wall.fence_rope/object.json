@@ -12,7 +12,7 @@
     "price": 12,
     "height": 2,
     "cursor": "fence_down",
-    "isAllowedOnSlope": false,
+    "isAllowedOnSlope": true,
     "isTransparent": true,
     "barrierStrength": 1,
     "hasPrimaryColour": true,
@@ -28,6 +28,26 @@
     },
     {
       "path": "images/fence_rope_panel_y_f00_d0.png",
+      "x": -2,
+      "y": -11
+    },
+    {
+      "path": "images/fence_rope_slope_x_a_f00_d0.png",
+      "x": -31,
+      "y": -28
+    },
+    {
+      "path": "images/fence_rope_slope_y_a_f00_d0.png",
+      "x": -2,
+      "y": -27
+    },
+    {
+      "path": "images/fence_rope_slope_x_b_f00_d0.png",
+      "x": -31,
+      "y": -12
+    },
+    {
+      "path": "images/fence_rope_slope_y_b_f00_d0.png",
       "x": -2,
       "y": -11
     }

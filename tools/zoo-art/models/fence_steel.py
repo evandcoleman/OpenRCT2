@@ -1,7 +1,8 @@
 """Steel barrier fence: two posts + three rails + closely spaced vertical bars per tile edge, 32 units tall
 (wall height 4; the strong barrier for larger animals). Rails and bars are a primary recolour mask, the paint
-(M10, D-2009); the posts stay baked dark steel. Same two variants and anchors as fence_wood."""
+(M10, D-2009); the posts stay baked dark steel. Same variants and anchors as fence_wood (M25b: four sloped ones)."""
 from models.blender_helpers import box, empty, material, model_root
+from models.wall_helpers import build_variants, pose  # noqa: F401  (pose is the model's entry point)
 
 STEEL = (0.45, 0.5, 0.56)
 STEEL_DARK = (0.26, 0.29, 0.34)
@@ -33,19 +34,10 @@ def _panel(name, root, along_x, post, rail):
     while a <= 28.0:
         place(f"bar_{int(a)}", 1.0, 1.0, RAIL_TOPS[0] - 3.0, a, 1.5 + (RAIL_TOPS[0] - 3.0) / 2)
         a += BAR_STEP
+    return parent
 
 
 def build():
     post, rail = material("fs_post", STEEL_DARK), material("fs_rail", STEEL, remap="primary")
     root = model_root()
-    _panel("panel_x", root, True, post, rail)
-    _panel("panel_y", root, False, post, rail)
-
-
-def pose(objs, animation, frame, frames):
-    """Variant selection: animation names are variant names."""
-    for name in ("panel_x", "panel_y"):
-        visible = name == animation
-        objs[name].hide_render = not visible
-        for child in objs[name].children:
-            child.hide_render = not visible
+    build_variants("fence_steel", root, lambda name, root, along_x: _panel(name, root, along_x, post, rail))

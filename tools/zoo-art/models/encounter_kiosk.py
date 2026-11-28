@@ -1,13 +1,17 @@
 """The encounter kiosk (M23b, D-3348): the booth front in `kiosk_parts.py`, built for both edge axes like the panel
 fences, panel_x along x at y 0..2 and panel_y along y at x 0..2 (wall_helpers). Sign parts carry `zoo_sign` ("field"
-or "glyph") for the sign-truth pass the readability guard reads (render_sprites.render_sign_mask_to)."""
+or "glyph") for the sign-truth pass the readability guard reads (render_sprites.render_sign_mask_to).
+
+M25b: on a sloped edge (wall_helpers.VARIANTS) the booth stays level, a land step up, so its sign reads straight; the
+posts and the counter reach down to the ground under them along the run."""
 import bpy
 
 from models import kiosk_parts as kp
 from models.blender_helpers import box, material, model_root
-from models.wall_helpers import centred, panel
+from models.wall_helpers import SLOPE_MODE, build_variants, centred, panel, pose  # noqa: F401  (pose: entry point)
 
-VARIANTS = {"panel_x": True, "panel_y": False}
+# parts that stand on the ground on a slope; the rest of the booth stays level above the high end
+GROUNDED = ("post_a", "post_b", "counter")
 
 
 def _to_tile(u, c, along_x):
@@ -41,22 +45,18 @@ def _pediment(part, name, parent, along_x, mat):
 def build():
     root = model_root()
     materials = {key: material(f"ek_{key}", rgb) for key, rgb in kp.COLOURS.items()}
-    for vname, along_x in VARIANTS.items():
+
+    def make_panel(vname, root, along_x):
         parent = panel(vname, root)
         for part in kp.kiosk():
             name = f"{vname}_{part['name']}"
             make = _box if part["kind"] == "box" else _pediment
             obj = make(part, name, parent, along_x, materials[part["colour"]])
+            obj[SLOPE_MODE] = "ground" if part["name"] in GROUNDED else "level"
             for sign in ("field", "glyph"):
                 if sign in part["tags"]:
                     obj["zoo_sign"] = sign
+        return parent
+
+    build_variants("encounter_kiosk", root, make_panel)
     return root
-
-
-def pose(objs, animation, frame, frames):
-    """Variant selection: animation names are variant names."""
-    for name in VARIANTS:
-        visible = name == animation
-        objs[name].hide_render = not visible
-        for child in objs[name].children:
-            child.hide_render = not visible

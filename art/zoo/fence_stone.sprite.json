@@ -8,6 +8,10 @@
   "modelScale": [1, 1, 0.6],
   "variants": [
     { "name": "panel_x", "anchorTile": [2, 1] },
-    { "name": "panel_y", "anchorTile": [0, 0] }
+    { "name": "panel_y", "anchorTile": [0, 0] },
+    { "name": "slope_x_a", "anchorTile": [2, 1] },
+    { "name": "slope_y_a", "anchorTile": [0, 0] },
+    { "name": "slope_x_b", "anchorTile": [2, 1] },
+    { "name": "slope_y_b", "anchorTile": [0, 0] }
   ]
 }

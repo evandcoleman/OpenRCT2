@@ -12,7 +12,7 @@
     "price": 30,
     "height": 14,
     "cursor": "fence_down",
-    "isAllowedOnSlope": false,
+    "isAllowedOnSlope": true,
     "isTransparent": true,
     "barrierStrength": 2,
     "zooBarrier": "net"

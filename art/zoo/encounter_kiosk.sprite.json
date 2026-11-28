@@ -35,6 +35,34 @@
         0,
         0
       ]
+    },
+    {
+      "name": "slope_x_a",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "slope_y_a",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "slope_x_b",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "slope_y_b",
+      "anchorTile": [
+        0,
+        0
+      ]
     }
   ],
   "exposure": 0.4
