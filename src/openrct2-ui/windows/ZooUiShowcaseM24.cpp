@@ -160,6 +160,21 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 std::filesystem::create_directories(_outDir);
                 _plan.assign(kTanks.begin(), kTanks.end());
                 _species.assign(kTankSpecies.begin(), kTankSpecies.end());
+                // M27 capture gate: ZOO_M27_HOUSE=<species id> opens the Displays page of the house the loaded park stocks that
+                // species in (a replica house, not a fresh build) and photographs it as m27-<ZOO_M27_NAME>-displays.png.
+                if (const char* species = std::getenv("ZOO_M27_HOUSE"); species != nullptr && species[0] != '\0')
+                {
+                    const char* name = std::getenv("ZOO_M27_NAME");
+                    _theme = "m27";
+                    _replicaSpecies = species;
+                    const std::string file = std::string("m27-") + (name != nullptr && name[0] != '\0' ? name : "house")
+                        + "-displays.png";
+                    _steps.push_back([this] { findReplicaHouse(); });
+                    _steps.push_back([this] { openTanks(); });
+                    _steps.push_back([this, file] { captureTanks(file, "displays"); });
+                    _steps.push_back([this] { finish(); });
+                    return;
+                }
                 if (const char* theme = std::getenv("ZOO_M24_THEME"); theme != nullptr && theme[0] != '\0')
                 {
                     const auto it = std::find_if(
@@ -264,6 +279,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
         private:
             std::filesystem::path _outDir;
             std::string _theme;
+            std::string _replicaSpecies; // set: the house of a loaded replica park that stocks it (M27)
             std::string _house{ kAquarium };
             std::vector<TankPlan> _plan;
             std::vector<std::string_view> _species;
@@ -373,6 +389,31 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 stage("an aquarium with four stocked tanks at " + std::to_string(kCentre.x) + "," + std::to_string(kCentre.y)
                       + ", ground z " + std::to_string(groundZ));
                 settle();
+            }
+
+            // The house of the loaded park that stocks `_replicaSpecies` in one of its displays (M27 capture gate).
+            void findReplicaHouse()
+            {
+                auto& gameState = getGameState();
+                const auto index = GetContext()->GetObjectManager().GetLoadedObjectEntryIndex(_replicaSpecies);
+                for (const auto& record : Zoo::GetZooState(gameState).aquariums.aquariums)
+                {
+                    for (const auto& tank : record.tanks)
+                    {
+                        for (const auto& stock : tank.stock)
+                        {
+                            if (index != kObjectEntryIndexNull && stock.species == index)
+                            {
+                                _ride = record.ride;
+                                stage("the house stocking " + _replicaSpecies + ": ride " + std::to_string(_ride.ToUnderlying()));
+                                settle();
+                                return;
+                            }
+                        }
+                    }
+                }
+                violation("house", "no house in the park stocks " + _replicaSpecies);
+                abort();
             }
 
             void view(uint8_t rotation, int8_t zoom)

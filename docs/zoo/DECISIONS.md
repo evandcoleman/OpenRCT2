@@ -5198,3 +5198,19 @@ Product calls are open to veto. RCT2 data mode only.
   guard (`SPECIES_IOU_MAX` 0.75) now spans the M26 and M27 species together. It caught the spoonbill and ibis (0.77) and
   the iguana and giant tortoise (0.80) on the first drafts; their poses changed until the guard passed. The closest pair
   left is gorilla and dart frog at 0.74, which their colours tell apart.
+
+- **D-3757: icon ids and the merge.** The icon branch drew its icons for the spec's names. The sources
+  (`display_icon_parts.py`, the guard test) now use the objects' ROSTER ids: `andean_cock_of_the_rock`, `lettered_aracari`,
+  `white_throated_bee_eater`, `tufted_puffin` (the draws are unchanged, so the bee-eater is still drawn carmine and
+  turquoise, the puffin Atlantic-styled and the aracari collared; redrawing them is a follow-up). `make_all.sh display_icons`
+  packaged each icon as its species' image 0, replacing S1's placeholders, and `art/zoo/staged/` is gone. The new test
+  `EveryDisplayOnlySpeciesHasItsOwnIcon` fails on an empty icon or one byte-identical to another species'.
+- **D-3758: M27 gates** (zoo/m27-species, RelWithDebInfo, macOS arm64): suite 2069 passed, 0 failed, 14 skipped; `*Long.*`
+  8/8; 403 zoo-art tests OK; install, `scan-objects` and `check_import` clean; RCT2-mode audit: 15 tours exit 0 (m22a
+  skipped under RCT2 data), strict audit 0 widget, 0 viewport, 0 load and 0 world misses; replica `buildpark` clean and
+  `zoo-sim --days 30 --seed 4 --check` exit 0, 39 animals, 0 deaths. Captures (RCT2 mode,
+  `~/.leo/agents/zoo-screenshots/m27/`, never committed): the Displays page of the four replica reptile and bird houses
+  (helper `ZOO_M27_HOUSE`, BUILD.md). Known blemish: the Displays page lists only `kMaxStockLines` (4) species per
+  display, so the first four species that fit the kind are the only ones a player can buy; terrarium takes 8 species and
+  the aviary room 8, so the anaconda, Komodo dragon and others cannot be added from the window (stocked by the replica
+  and tests only). A scrolling or paged species list is the fix, left for a follow-up.
