@@ -299,7 +299,10 @@ TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
         const auto extras = 1u + (animal->getSpecies().shadowImage.has_value() ? 1u : 0u);
         const bool pileInside = animal->getSpecies().dungImage.value_or(UINT32_MAX) < animal->getRequiredImageCount();
         const auto frames = animal->getRequiredImageCount() - (pileInside ? 1u : 0u);
-        EXPECT_EQ(animal->GetImageTable().GetCount(), frames + 2 * frames + extras);
+        // + the display icon an exhibit-house species appends after the zoom sets (M26; a tank species' icon is image 0).
+        const auto& display = animal->getSpecies().display;
+        const auto iconImages = display.has_value() && display->icon != 0 ? 1u : 0u;
+        EXPECT_EQ(animal->GetImageTable().GetCount(), frames + 2 * frames + extras + iconImages);
         EXPECT_TRUE(animal->hasJuvenileImages());
         EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
         EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());

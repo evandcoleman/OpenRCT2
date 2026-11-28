@@ -586,7 +586,10 @@ TEST_P(ZooSpriteAnchor, ZoomVariantIsTheOneDrawn)
     // the zoom sets follow every zoom-0 image: the dung pile and shadow, or an animation appended after them (D-3610)
     const auto zoom1Base = std::max((shadow == kImageIndexUndefined ? dung : shadow) + 1, firstImage + TruthTableEnd(images));
     const auto zoom2Base = zoom1Base + static_cast<ImageIndex>(count);
-    EXPECT_EQ(loaded.animal.GetImageTable().GetCount(), (zoom2Base - firstImage) + count);
+    // an exhibit-house species appends its display icon after the zoom sets (M26)
+    const auto& display = loaded.animal.getSpecies().display;
+    const auto iconImages = display.has_value() && display->icon != 0 ? 1u : 0u;
+    EXPECT_EQ(loaded.animal.GetImageTable().GetCount(), (zoom2Base - firstImage) + count + iconImages);
 
     for (size_t i = 0; i < count; i++)
     {
