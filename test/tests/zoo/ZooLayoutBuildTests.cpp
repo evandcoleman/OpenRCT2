@@ -1,0 +1,325 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// M25 (D-3706, D-3709, D-3710): a layout file builds a park through the builder, and a failure names its element.
+
+#include "ZooParkChunks.h"
+#include "ZooTestFixture.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <gtest/gtest.h>
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/core/FileStream.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/world/Park.h>
+#include <openrct2/world/tile_element/Slope.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureDetector.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
+#include <openrct2/zoo/enclosure/EnclosureRegistry.h>
+#include <openrct2/zoo/layout/LayoutBuilder.h>
+#include <openrct2/zoo/layout/LayoutParse.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::Zoo::Layout;
+using namespace OpenRCT2::ZooTest;
+
+
+namespace
+{
+    // A small zoo: the spine path with its entrance, a keeper, and one capybara pen north of the spine.
+    json_t BasePark()
+    {
+        return json_t::parse(R"({
+          "schemaVersion": 1, "map": { "width": 32, "height": 32 },
+          "ownership": { "ownAll": true, "unown": [[1, 16, 2, 16]] },
+          "entrance": { "tile": [3, 16], "facing": "east" },
+          "paths": [ { "from": [1, 16], "to": [2, 16] }, { "from": [4, 16], "to": [25, 16] } ],
+          "peepSpawns": [ { "tile": [1, 16], "facing": "west" } ],
+          "scenario": { "name": "Layout Test", "details": "d", "category": "beginner",
+                        "objective": { "kind": "animalsBy", "year": 2, "target": 4 } },
+          "pens": [ { "rects": [[8, 10, 11, 15]], "barrier": "zoo.wall.fence_wood",
+                      "gate": { "tile": [8, 15], "edge": "south" },
+                      "habitat": { "troughs": 1, "enrichment": 1, "foliage": 3 },
+                      "animals": [ { "species": "zoo.animal.capybara", "count": 2 } ] } ],
+          "staff": { "zookeepers": 1 },
+          "finances": { "cash": 5000.00, "loan": 0.00, "maxLoan": 5000.00 }, "entranceFee": 3.00 })");
+    }
+
+    json_t LPen(const char* barrier = "zoo.wall.fence_wood")
+    {
+        return json_t::parse(
+            R"({ "rects": [[14, 10, 17, 15], [18, 13, 20, 15]], "barrier": ")" + std::string(barrier)
+            + R"(", "gate": { "tile": [14, 15], "edge": "south" },
+                 "habitat": { "troughs": 1, "foliage": 5 },
+                 "animals": [ { "species": "zoo.animal.capybara", "count": 2 } ] })");
+    }
+
+    std::string Describe(const std::vector<LayoutError>& errors)
+    {
+        std::string text;
+        for (const auto& error : errors)
+            text += "\n  " + FormatLayoutError("test.json", error);
+        return text;
+    }
+} // namespace
+
+class ZooLayoutBuild : public ZooTestFixture
+{
+protected:
+    ParkLayout parse(const json_t& document)
+    {
+        auto parsed = ParseLayout(document, "/layouts", [](const std::string&) -> World::MapGenerator::HeightMap {
+            throw std::runtime_error("no PNG");
+        });
+        EXPECT_TRUE(parsed.errors.empty()) << Describe(parsed.errors);
+        const auto objectErrors = CheckLayoutObjects(parsed.layout, context->GetObjectRepository());
+        EXPECT_TRUE(objectErrors.empty()) << Describe(objectErrors);
+        return std::move(parsed.layout);
+    }
+
+    LayoutBuildResult build(const json_t& document)
+    {
+        return BuildLayoutPark(gameState(), *context, parse(document));
+    }
+
+    // The enclosure holding `tile`, once the registry has seen the park.
+    const Enclosure* enclosureAt(const TileCoordsXY& tile)
+    {
+        const auto& registry = GetZooState(gameState()).enclosures;
+        const auto id = registry.findByTile(tile);
+        return id.has_value() ? registry.get(*id) : nullptr;
+    }
+};
+
+TEST_F(ZooLayoutBuild, AMinimalLayoutBuildsAnOpenPark)
+{
+    const auto built = build(BasePark());
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    EXPECT_TRUE(built.errorPath.empty());
+
+    EXPECT_TRUE(gameState().park.flags.has(ParkFlag::parkOpen));
+    EXPECT_EQ(gameState().mapSize.x, 32);
+    EXPECT_EQ(gameState().scenarioOptions.name, "Layout Test");
+    EXPECT_EQ(gameState().park.cash, 5000.00_GBP);
+    EXPECT_EQ(countPathTiles(), 2u + 22u);
+    EXPECT_NE(MapGetFirstElementAt(TileCoordsXY{ 3, 16 }), nullptr);
+    tick(1);
+    ASSERT_NE(enclosureAt({ 9, 12 }), nullptr) << "the pen's animals are housed";
+}
+
+TEST_F(ZooLayoutBuild, EveryPenIsOneEnclosureOfItsTiles)
+{
+    auto doc = BasePark();
+    doc["pens"].push_back(LPen());
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    const auto layout = parse(doc);
+    for (const auto& pen : layout.pens)
+    {
+        std::vector<TileCoordsXY> tiles;
+        for (const auto& rect : pen.rects)
+            for (int32_t y = rect.y0; y <= rect.y1; y++)
+                for (int32_t x = rect.x0; x <= rect.x1; x++)
+                    if (std::find(tiles.begin(), tiles.end(), TileCoordsXY{ x, y }) == tiles.end())
+                        tiles.emplace_back(x, y);
+        std::sort(tiles.begin(), tiles.end(), TileOrder{});
+
+        const auto* enclosure = enclosureAt(tiles.front());
+        ASSERT_NE(enclosure, nullptr);
+        EXPECT_EQ(enclosure->tiles, tiles) << "the L-shaped pen is one enclosure of exactly its tiles";
+    }
+    EXPECT_EQ(GetZooState(gameState()).enclosures.all().size(), 2u);
+}
+
+TEST_F(ZooLayoutBuild, APenOnASlopeIsStillOneEnclosure)
+{
+    auto doc = BasePark();
+    // The ground rises two steps east of x = 13: the pen at x 14..17 sits on the plateau, the first one on the low side.
+    doc["terrain"] = { { "regions", { { { "rect", { 14, 1, 30, 30 } }, { "raise", 2 } } } } };
+    doc["pens"].push_back(LPen());
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    const auto* enclosure = enclosureAt({ 15, 12 });
+    ASSERT_NE(enclosure, nullptr);
+    EXPECT_EQ(enclosure->tiles.size(), 4u * 6u + 3u * 3u);
+}
+
+TEST_F(ZooLayoutBuild, TerrainAndWaterReachTheMapTileForTile)
+{
+    auto doc = BasePark();
+    doc["pens"] = json_t::array();
+    doc["staff"] = { { "zookeepers", 0 } };
+    doc["terrain"] = { { "regions",
+                         { { { "rect", { 20, 3, 28, 9 } }, { "raise", 4 } }, { { "rect", { 5, 20, 12, 26 } }, { "height", 10 } } } } };
+    doc["water"] = { { { "level", 12 }, { "rects", { { 4, 19, 13, 27 } } } } };
+    const auto parsed = parse(doc);
+    const auto built = BuildLayoutPark(gameState(), *context, parsed);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    bool hasWater = false;
+    bool hasSlope = false;
+    for (int32_t y = 1; y < 31; y++)
+    {
+        for (int32_t x = 1; x < 31; x++)
+        {
+            const TileCoordsXY tile{ x, y };
+            const auto* surface = MapGetSurfaceElementAt(tile);
+            ASSERT_NE(surface, nullptr);
+            EXPECT_EQ(surface->baseHeight, parsed.settledTerrain.height.at(tile)) << x << "," << y;
+            EXPECT_EQ(surface->getSlope(), parsed.settledTerrain.slopeAt(tile)) << x << "," << y;
+            hasSlope |= surface->getSlope() != kTileSlopeFlat;
+            const bool isInPond = x >= 5 && x <= 12 && y >= 20 && y <= 26;
+            const bool isFlooded = surface->getWaterHeight() > 0;
+            // Water at level 12 floods the tiles dug to 10 and nothing at 14 or above.
+            if (isInPond)
+                EXPECT_TRUE(isFlooded) << x << "," << y;
+            else if (surface->baseHeight >= 12)
+                EXPECT_FALSE(isFlooded) << x << "," << y;
+            hasWater |= isFlooded;
+        }
+    }
+    EXPECT_TRUE(hasWater);
+    EXPECT_TRUE(hasSlope);
+}
+
+TEST_F(ZooLayoutBuild, AWaterExhibitPenGetsItsPoolAndGlass)
+{
+    auto doc = BasePark();
+    doc["pens"] = json_t::parse(R"([ { "rects": [[8, 10, 11, 15]], "barrier": "zoo.wall.fence_wood",
+        "gate": { "tile": [8, 15], "edge": "south" },
+        "habitat": { "enrichment": 2 },
+        "pool": { "rects": [[9, 11, 10, 14]], "depth": 2, "glass": "south" },
+        "animals": [ { "species": "zoo.animal.otter", "count": 3 } ] } ])");
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    for (int32_t y = 11; y <= 14; y++)
+        for (int32_t x = 9; x <= 10; x++)
+        {
+            const auto* surface = MapGetSurfaceElementAt(TileCoordsXY{ x, y });
+            ASSERT_NE(surface, nullptr);
+            EXPECT_EQ(surface->baseHeight, 14 - 2 * 2) << "pool tile " << x << "," << y << " is dug two steps";
+            EXPECT_GT(surface->getWaterHeight(), 0) << "pool tile " << x << "," << y << " holds water";
+        }
+    const auto region = DetectRegion(EnclosureMapView{}, { 9, 12 });
+    ASSERT_TRUE(region.enclosed);
+    EXPECT_EQ(region.kind, ExhibitKind::water) << "the glass side makes it a water exhibit";
+}
+
+TEST_F(ZooLayoutBuild, ABuildFailureNamesTheElementBeingBuilt)
+{
+    auto doc = BasePark();
+    // A hippo needs a pool; in a dry pen the placement is refused.
+    auto pen = LPen();
+    pen["animals"] = json_t::parse(R"([ { "species": "zoo.animal.hippo", "count": 1 } ])");
+    doc["pens"].push_back(pen);
+    const auto built = build(doc);
+
+    EXPECT_FALSE(built.success());
+    EXPECT_EQ(built.errorPath, "$.pens[1].animals[0]");
+    EXPECT_FALSE(built.park.error.empty());
+}
+
+TEST_F(ZooLayoutBuild, APenThatDoesNotReadBackAsAnEnclosureFailsWithItsPath)
+{
+    auto doc = BasePark();
+    // No park land: the pen is fenced, but its flood fill reaches land the park does not own. With no animals in it
+    // nothing else stops the build first, so only the read-back catches it.
+    doc["ownership"]["ownAll"] = false;
+    doc["pens"][0]["animals"] = json_t::array();
+    const auto built = build(doc);
+
+    EXPECT_FALSE(built.success());
+    EXPECT_EQ(built.errorPath, "$.pens[0]");
+    EXPECT_NE(built.park.error.find("not enclosed"), std::string::npos) << built.park.error;
+}
+
+class ZooLayoutWrite : public ZooTestFixture
+{
+protected:
+    void SetUp() override
+    {
+        ZooTestFixture::SetUp();
+        _dir = fs::temp_directory_path() / ("zoo-layout-write-" + std::to_string(::getpid()));
+        fs::remove_all(_dir);
+        fs::create_directories(_dir);
+    }
+
+    void TearDown() override
+    {
+        fs::remove_all(_dir);
+        ZooTestFixture::TearDown();
+    }
+
+    std::string write(const std::string& name, const json_t& document)
+    {
+        const auto path = (_dir / name).string();
+        std::ofstream(path) << document.dump();
+        return path;
+    }
+
+    std::string out(const std::string& name) const
+    {
+        return (_dir / name).string();
+    }
+
+    bool exists(const std::string& path) const
+    {
+        return fs::exists(path);
+    }
+
+    fs::path _dir;
+};
+
+TEST_F(ZooLayoutWrite, NoFileIsWrittenWhenValidationOrTheBuildFails)
+{
+    auto invalid = BasePark();
+    invalid["pens"][0]["bogus"] = 1;
+    const auto invalidErrors = WriteLayoutPark(*context, write("invalid.json", invalid), out("invalid.park"));
+    ASSERT_FALSE(invalidErrors.empty());
+    EXPECT_EQ(invalidErrors[0].path, "$.pens[0].bogus");
+    EXPECT_FALSE(exists(out("invalid.park")));
+    EXPECT_FALSE(exists(out("invalid.park.tmp")));
+
+    auto unknownObject = BasePark();
+    unknownObject["pens"][0]["barrier"] = "zoo.wall.not_there";
+    const auto objectErrors = WriteLayoutPark(*context, write("object.json", unknownObject), out("object.park"));
+    ASSERT_FALSE(objectErrors.empty());
+    EXPECT_EQ(objectErrors[0].path, "$.pens[0].barrier");
+    EXPECT_FALSE(exists(out("object.park")));
+
+    auto failing = BasePark();
+    failing["pens"][0]["animals"] = json_t::parse(R"([ { "species": "zoo.animal.hippo", "count": 1 } ])");
+    const auto buildErrors = WriteLayoutPark(*context, write("build.json", failing), out("build.park"));
+    ASSERT_EQ(buildErrors.size(), 1u);
+    EXPECT_EQ(buildErrors[0].path, "$.pens[0].animals[0]");
+    EXPECT_FALSE(exists(out("build.park")));
+    EXPECT_FALSE(exists(out("build.park.tmp")));
+}
+
+TEST_F(ZooLayoutWrite, AValidLayoutIsSavedAsAWholePark)
+{
+    const auto errors = WriteLayoutPark(*context, write("good.json", BasePark()), out("good.park"));
+    ASSERT_TRUE(errors.empty()) << Describe(errors);
+
+    EXPECT_TRUE(exists(out("good.park")));
+    EXPECT_FALSE(exists(out("good.park.tmp")));
+    FileStream stream(out("good.park"), FileMode::open);
+    EXPECT_FALSE(ParkChunks(stream).empty());
+}

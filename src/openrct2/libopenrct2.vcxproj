@@ -830,6 +830,7 @@
     <ClInclude Include="zoo\harness\ZooSimStats.h" />
     <ClInclude Include="zoo\layout\TerrainGrid.h" />
     <ClInclude Include="zoo\layout\ParkLayout.h" />
+    <ClInclude Include="zoo\layout\LayoutBuilder.h" />
     <ClInclude Include="zoo\layout\LayoutParse.h" />
     <ClInclude Include="zoo\layout\LayoutJson.h" />
     <ClInclude Include="zoo\layout\LayoutInternal.h" />
@@ -1536,6 +1537,7 @@
     <ClCompile Include="zoo\harness\ZooSimStats.cpp" />
     <ClCompile Include="zoo\layout\TerrainGrid.cpp" />
     <ClCompile Include="zoo\layout\LayoutParse.cpp" />
+    <ClCompile Include="zoo\layout\LayoutBuilder.cpp" />
     <ClCompile Include="zoo\layout\LayoutJson.cpp" />
     <ClCompile Include="zoo\layout\LayoutTerrain.cpp" />
     <ClCompile Include="zoo\layout\LayoutValidate.cpp" />
