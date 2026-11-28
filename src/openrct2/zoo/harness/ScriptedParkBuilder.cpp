@@ -38,6 +38,7 @@
 #include "../../object/ObjectLimits.h"
 #include "../../object/SceneryGroupEntry.h"
 #include "../../object/SceneryGroupObject.h"
+#include "../../object/SmallSceneryObject.h"
 #include "../../object/ObjectManager.h"
 #include "../../ride/Ride.h"
 #include "../../ride/RideData.h"
@@ -511,25 +512,54 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
-    ScriptedParkBuilder& ScriptedParkBuilder::scenery(
-        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction)
+    bool ScriptedParkBuilder::sceneryNeedsFlatGround(std::string_view sceneryObject)
+    {
+        if (!canContinue())
+            return false;
+        auto* object = dynamic_cast<SmallSceneryObject*>(_context.GetObjectManager().LoadObject(sceneryObject));
+        if (object == nullptr)
+        {
+            fail("not a small scenery object: " + std::string(sceneryObject));
+            return false;
+        }
+        return static_cast<const SmallSceneryEntry*>(object->GetLegacyData())->flags.has(SmallSceneryFlag::requiresFlatSurface);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::scenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction)
+    {
+        return placeScenery(tile, sceneryObject, direction, 0, false);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::sceneryOnGround(
+        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction, uint8_t quadrant)
+    {
+        return placeScenery(tile, sceneryObject, direction, quadrant, true);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::placeScenery(
+        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction, uint8_t quadrant, bool isOnGround)
     {
         if (!canContinue())
             return *this;
         auto& objectManager = _context.GetObjectManager();
-        if (objectManager.LoadObject(sceneryObject) == nullptr)
+        auto* loaded = objectManager.LoadObject(sceneryObject);
+        if (loaded == nullptr)
         {
             fail("missing object: " + std::string(sceneryObject));
             return *this;
         }
-        const auto z = surfaceZ(tile);
+        const auto z = isOnGround ? 0 : surfaceZ(tile);
         if (!canContinue())
             return *this;
         const auto index = objectManager.GetLoadedObjectEntryIndex(sceneryObject);
-        constexpr uint8_t kFullTileQuadrant = 0;
+        // A full-tile object has no quadrant to stand in; leave it 0 as it always was.
+        const auto* entry = dynamic_cast<SmallSceneryObject*>(loaded) != nullptr
+            ? static_cast<const SmallSceneryEntry*>(loaded->GetLegacyData())
+            : nullptr;
+        const uint8_t placedQuadrant = entry != nullptr && entry->flags.has(SmallSceneryFlag::occupiesFullTile) ? 0 : quadrant;
         execute(
             GameActions::SmallSceneryPlaceAction(
-                { tile.toCoordsXY(), z, direction }, kFullTileQuadrant, index, Drawing::Colour::black, Drawing::Colour::black,
+                { tile.toCoordsXY(), z, direction }, placedQuadrant, index, Drawing::Colour::black, Drawing::Colour::black,
                 Drawing::Colour::black),
             std::string(sceneryObject) + " at " + TileName(tile));
         return *this;

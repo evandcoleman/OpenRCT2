@@ -28,6 +28,9 @@
 #include <openrct2/world/Map.h>
 #include <openrct2/world/Park.h>
 #include <openrct2/world/tile_element/Slope.h>
+#include <openrct2/world/tile_element/SmallSceneryElement.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/zoo/ZooState.h>
@@ -38,6 +41,7 @@
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
+#include <openrct2/zoo/layout/Scatter.h>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -221,6 +225,94 @@ TEST_F(ZooLayoutBuild, AFoliageCountThatOnlyFitsOnUnevenGroundIsRefused)
     });
     ASSERT_FALSE(parsed.errors.empty());
     EXPECT_EQ(parsed.errors.front().path, "$.pens[0].habitat.foliage");
+}
+
+namespace
+{
+    constexpr const char* kTree = "rct2.scenery_small.tcf"; // slope-safe
+    constexpr const char* kBed = "rct2.scenery_small.tg1";  // flat-only
+
+    // Small scenery elements on `tile` by object entry index.
+    std::vector<ObjectEntryIndex> SceneryOn(const TileCoordsXY& tile)
+    {
+        std::vector<ObjectEntryIndex> entries;
+        for (const auto* element : TileElementsView<SmallSceneryElement>(tile))
+            entries.push_back(element->getEntryIndex());
+        return entries;
+    }
+} // namespace
+
+TEST_F(ZooLayoutBuild, ScatterBuildsExactlyThePlannedItems)
+{
+    auto doc = BasePark();
+    // A hill in the north-east: its flanks are sloped, so the flat-only bed has to keep off them.
+    doc["terrain"] = { { "regions", { { { "rect", { 20, 3, 24, 8 } }, { "raise", 2 } } } } };
+    doc["scatter"] = json_t::parse(R"([ { "region": { "rects": [[14, 2, 29, 9]] },
+        "objects": [ { "id": "rct2.scenery_small.tcf", "weight": 2 }, { "id": "rct2.scenery_small.tg1", "weight": 1 } ],
+        "density": 0.5, "seed": 77 } ])");
+    const auto parsed = parse(doc);
+    const auto built = BuildLayoutPark(gameState(), *context, parsed);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    std::vector<TileCoordsXY> region;
+    for (int32_t y = 2; y <= 9; y++)
+        for (int32_t x = 14; x <= 29; x++)
+            region.emplace_back(x, y);
+    const std::vector<ScatterObjectSpec> specs{ { 2, false }, { 1, true } };
+    const auto isFlat = [&parsed](const TileCoordsXY& tile) { return parsed.settledTerrain.slopeAt(tile) == kTileSlopeFlat; };
+    const auto planned = PlanScatter({ region, specs, 0.5, 77, {}, {}, 0, isFlat });
+    ASSERT_GT(planned.size(), 10u);
+    ASSERT_TRUE(std::any_of(planned.begin(), planned.end(), [&](const ScatterItem& item) { return item.object == 1; }));
+    ASSERT_TRUE(std::any_of(region.begin(), region.end(), [&](const TileCoordsXY& tile) { return !isFlat(tile); }))
+        << "the fixture must slope some of the region";
+
+    auto& objects = context->GetObjectManager();
+    const ObjectEntryIndex entries[]{ objects.GetLoadedObjectEntryIndex(kTree), objects.GetLoadedObjectEntryIndex(kBed) };
+    for (const auto& tile : region)
+    {
+        std::vector<ObjectEntryIndex> expected;
+        for (const auto& item : planned)
+            if (item.tile == tile)
+                expected.push_back(entries[item.object]);
+        EXPECT_EQ(SceneryOn(tile), expected) << tile.x << "," << tile.y;
+    }
+}
+
+TEST_F(ZooLayoutBuild, APenScatterFurnishesASlopedPen)
+{
+    auto doc = BasePark();
+    // The ground rises one step along x = 9/10, so the pen (x 8..11, y 10..15) has a ramp column that the habitat's
+    // flat-only foliage cannot use.
+    doc["terrain"] = { { "regions", { { { "rect", { 10, 1, 30, 30 } }, { "raise", 2 } } } } };
+    doc["pens"][0]["scatter"] = json_t::parse(R"({ "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 5 })");
+    const auto parsed = parse(doc);
+    const auto built = BuildLayoutPark(gameState(), *context, parsed);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    const auto tree = context->GetObjectManager().GetLoadedObjectEntryIndex(kTree);
+    size_t slopedTiles = 0;
+    size_t slopedTrees = 0;
+    for (int32_t y = 10; y <= 15; y++)
+        for (int32_t x = 8; x <= 11; x++)
+        {
+            if (parsed.settledTerrain.slopeAt({ x, y }) == kTileSlopeFlat)
+                continue;
+            slopedTiles++;
+            const auto here = SceneryOn({ x, y });
+            slopedTrees += std::count(here.begin(), here.end(), tree) > 0 ? 1 : 0;
+        }
+    ASSERT_GT(slopedTiles, 0u) << "the fixture must put sloped ground inside the pen";
+    EXPECT_EQ(slopedTrees, slopedTiles) << "every sloped tile of the pen carries a tree";
+
+    // What the player sees: the habitat counts the trees as foliage (the pen's 3 flat-ground bushes come on top).
+    const auto* enclosure = enclosureAt({ 9, 12 });
+    ASSERT_NE(enclosure, nullptr);
+    EXPECT_EQ(enclosure->tiles.size(), 4u * 6u) << "the pen is still one enclosure of exactly its tiles";
+    const auto& habitats = GetZooState(gameState()).habitats;
+    const auto habitat = std::find_if(habitats.begin(), habitats.end(), [&](const auto& h) { return h.id == enclosure->id; });
+    ASSERT_NE(habitat, habitats.end());
+    EXPECT_GE(habitat->foliageTiles, slopedTiles + 3u);
 }
 
 TEST_F(ZooLayoutBuild, TerrainAndWaterReachTheMapTileForTile)

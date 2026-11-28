@@ -12,8 +12,10 @@
 #include "../harness/Scenarios.h"
 #include "LayoutJson.h"
 #include "LayoutParse.h"
+#include "Scatter.h"
 
 #include <map>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -54,6 +56,20 @@ namespace OpenRCT2::Zoo::Layout::Detail
     std::vector<PenEdge> NetCrossings(const ParkLayout& layout, const LayoutPen& pen);
     // The checks for houses, moats and net pens; `owner` is each pen tile's first pen.
     void ValidateExhibits(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors);
+
+    // M29 (D-3777): scatter, the scenery a layout strews over a region. `ParseScatter` reads one `scatter[]` entry,
+    // `ParsePenScatter` the `scatter` block of a pen.
+    std::optional<LayoutScatter> ParseScatter(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors);
+    std::optional<LayoutScatterSpec> ParsePenScatter(const json_t& json, const std::string& path, ErrorSink& errors);
+
+    // The items a top-level scatter plants, from the layout's own structs (never the live map): `objects` are its objects'
+    // flat-only flags, in order. It keeps off paths, pens, houses, shops and water and the always-avoided tiles.
+    std::vector<ScatterItem> PlanRegionScatter(
+        const ParkLayout& layout, const LayoutScatter& scatter, std::span<const ScatterObjectSpec> objects);
+    // The items a pen's own scatter plants on the pen's free tiles: not the pool, the water, the gate's tile or what the
+    // habitat (`laidOut`) already put there.
+    std::vector<ScatterItem> PlanPenScatter(
+        const ParkLayout& layout, const LayoutPen& pen, const PenLayout& laidOut, std::span<const ScatterObjectSpec> objects);
 
     // The tiles a pen covers, row-major without duplicates.
     std::vector<TileCoordsXY> PenTiles(const std::vector<TileRect>& rects);

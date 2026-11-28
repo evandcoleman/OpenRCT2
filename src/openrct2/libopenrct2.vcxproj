@@ -837,6 +837,7 @@
     <ClInclude Include="zoo\layout\LayoutParse.h" />
     <ClInclude Include="zoo\layout\LayoutJson.h" />
     <ClInclude Include="zoo\layout\LayoutInternal.h" />
+    <ClInclude Include="zoo\layout\Scatter.h" />
     <ClInclude Include="zoo\lifecycle\AnimalLifecycle.h" />
     <ClInclude Include="zoo\lifecycle\Lifecycle.h" />
     <ClInclude Include="zoo\lifecycle\PopulationLimits.h" />
@@ -1548,6 +1549,9 @@
     <ClCompile Include="zoo\layout\LayoutValidate.cpp" />
     <ClCompile Include="zoo\layout\LayoutExhibits.cpp" />
     <ClCompile Include="zoo\layout\LayoutObjects.cpp" />
+    <ClCompile Include="zoo\layout\Scatter.cpp" />
+    <ClCompile Include="zoo\layout\LayoutScatter.cpp" />
+    <ClCompile Include="zoo\layout\LayoutScatterParse.cpp" />
     <ClCompile Include="zoo\lifecycle\AnimalLifecycle.cpp" />
     <ClCompile Include="zoo\lifecycle\Lifecycle.cpp" />
     <ClCompile Include="zoo\MinimalPark.cpp" />
