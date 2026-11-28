@@ -1,0 +1,347 @@
+{
+ "note": "staged art (M26): the object does not exist yet; at merge, append these images to it in this order, or re-run tools/zoo-art/make_all.sh for its assets once it exists",
+ "staged": {
+  "zoo.animal.aye_aye": [
+   {
+    "path": "images/icon_display_aye_aye.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.chinchilla": [
+   {
+    "path": "images/icon_display_chinchilla.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.common_vampire_bat": [
+   {
+    "path": "images/icon_display_common_vampire_bat.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.coquerels_sifaka": [
+   {
+    "path": "images/icon_display_coquerels_sifaka.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.ebony_langur": [
+   {
+    "path": "images/icon_display_ebony_langur.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.egyptian_fruit_bat": [
+   {
+    "path": "images/icon_display_egyptian_fruit_bat.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.fosa": [
+   {
+    "path": "images/icon_display_fosa.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.giant_cloud_rat": [
+   {
+    "path": "images/icon_display_giant_cloud_rat.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.giant_elephant_shrew": [
+   {
+    "path": "images/icon_display_giant_elephant_shrew.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.indian_gharial": [
+   {
+    "path": "images/icon_display_indian_gharial.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.malayan_tapir": [
+   {
+    "path": "images/icon_display_malayan_tapir.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.matschies_tree_kangaroo": [
+   {
+    "path": "images/icon_display_matschies_tree_kangaroo.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.naked_mole_rat": [
+   {
+    "path": "images/icon_display_naked_mole_rat.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.panther_chameleon": [
+   {
+    "path": "images/icon_display_panther_chameleon.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.radiated_tortoise": [
+   {
+    "path": "images/icon_display_radiated_tortoise.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.red_ruffed_lemur": [
+   {
+    "path": "images/icon_display_red_ruffed_lemur.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.rodrigues_fruit_bat": [
+   {
+    "path": "images/icon_display_rodrigues_fruit_bat.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.sand_cat": [
+   {
+    "path": "images/icon_display_sand_cat.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.slow_loris": [
+   {
+    "path": "images/icon_display_slow_loris.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.two_toed_sloth": [
+   {
+    "path": "images/icon_display_two_toed_sloth.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.white_cheeked_gibbon": [
+   {
+    "path": "images/icon_display_white_cheeked_gibbon.png",
+    "x": 0,
+    "y": 0
+   }
+  ]
+ },
+ "displayIcons": {
+  "zoo.animal.ring_tailed_lemur": {
+   "path": "images/icon_display_ring_tailed_lemur.png",
+   "index": 433
+  },
+  "zoo.animal.nile_crocodile": {
+   "path": "images/icon_display_nile_crocodile.png",
+   "index": 625
+  },
+  "zoo.animal.humboldt_penguin": {
+   "path": "images/icon_display_humboldt_penguin.png",
+   "index": 625
+  },
+  "zoo.animal.scarlet_macaw": {
+   "path": "images/icon_display_scarlet_macaw.png",
+   "index": 626
+  },
+  "zoo.animal.gorilla": {
+   "path": "images/icon_display_gorilla.png",
+   "index": 433
+  },
+  "zoo.animal.giant_tortoise": {
+   "path": "images/icon_display_giant_tortoise.png",
+   "index": 433
+  },
+  "zoo.animal.green_anaconda": {
+   "path": "images/icon_display_green_anaconda.png",
+   "index": 0
+  },
+  "zoo.animal.king_cobra": {
+   "path": "images/icon_display_king_cobra.png",
+   "index": 0
+  },
+  "zoo.animal.blue_iguana": {
+   "path": "images/icon_display_blue_iguana.png",
+   "index": 0
+  },
+  "zoo.animal.fly_river_turtle": {
+   "path": "images/icon_display_fly_river_turtle.png",
+   "index": 0
+  },
+  "zoo.animal.eastern_hellbender": {
+   "path": "images/icon_display_eastern_hellbender.png",
+   "index": 0
+  },
+  "zoo.animal.poison_dart_frog": {
+   "path": "images/icon_display_poison_dart_frog.png",
+   "index": 0
+  },
+  "zoo.animal.komodo_dragon": {
+   "path": "images/icon_display_komodo_dragon.png",
+   "index": 0
+  },
+  "zoo.animal.andean_cock_of_the_rock": {
+   "path": "images/icon_display_andean_cock_of_the_rock.png",
+   "index": 0
+  },
+  "zoo.animal.nicobar_pigeon": {
+   "path": "images/icon_display_nicobar_pigeon.png",
+   "index": 0
+  },
+  "zoo.animal.lettered_aracari": {
+   "path": "images/icon_display_lettered_aracari.png",
+   "index": 0
+  },
+  "zoo.animal.white_throated_bee_eater": {
+   "path": "images/icon_display_white_throated_bee_eater.png",
+   "index": 0
+  },
+  "zoo.animal.maleo": {
+   "path": "images/icon_display_maleo.png",
+   "index": 0
+  },
+  "zoo.animal.inca_tern": {
+   "path": "images/icon_display_inca_tern.png",
+   "index": 0
+  },
+  "zoo.animal.tufted_puffin": {
+   "path": "images/icon_display_tufted_puffin.png",
+   "index": 0
+  },
+  "zoo.animal.roseate_spoonbill": {
+   "path": "images/icon_display_roseate_spoonbill.png",
+   "index": 0
+  },
+  "zoo.animal.scarlet_ibis": {
+   "path": "images/icon_display_scarlet_ibis.png",
+   "index": 0
+  },
+  "zoo.animal.red_ruffed_lemur": {
+   "path": "images/icon_display_red_ruffed_lemur.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.red_ruffed_lemur/images/icon_display_red_ruffed_lemur.png"
+  },
+  "zoo.animal.coquerels_sifaka": {
+   "path": "images/icon_display_coquerels_sifaka.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.coquerels_sifaka/images/icon_display_coquerels_sifaka.png"
+  },
+  "zoo.animal.fosa": {
+   "path": "images/icon_display_fosa.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.fosa/images/icon_display_fosa.png"
+  },
+  "zoo.animal.radiated_tortoise": {
+   "path": "images/icon_display_radiated_tortoise.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.radiated_tortoise/images/icon_display_radiated_tortoise.png"
+  },
+  "zoo.animal.panther_chameleon": {
+   "path": "images/icon_display_panther_chameleon.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.panther_chameleon/images/icon_display_panther_chameleon.png"
+  },
+  "zoo.animal.white_cheeked_gibbon": {
+   "path": "images/icon_display_white_cheeked_gibbon.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.white_cheeked_gibbon/images/icon_display_white_cheeked_gibbon.png"
+  },
+  "zoo.animal.ebony_langur": {
+   "path": "images/icon_display_ebony_langur.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.ebony_langur/images/icon_display_ebony_langur.png"
+  },
+  "zoo.animal.malayan_tapir": {
+   "path": "images/icon_display_malayan_tapir.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.malayan_tapir/images/icon_display_malayan_tapir.png"
+  },
+  "zoo.animal.indian_gharial": {
+   "path": "images/icon_display_indian_gharial.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.indian_gharial/images/icon_display_indian_gharial.png"
+  },
+  "zoo.animal.matschies_tree_kangaroo": {
+   "path": "images/icon_display_matschies_tree_kangaroo.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.matschies_tree_kangaroo/images/icon_display_matschies_tree_kangaroo.png"
+  },
+  "zoo.animal.rodrigues_fruit_bat": {
+   "path": "images/icon_display_rodrigues_fruit_bat.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.rodrigues_fruit_bat/images/icon_display_rodrigues_fruit_bat.png"
+  },
+  "zoo.animal.naked_mole_rat": {
+   "path": "images/icon_display_naked_mole_rat.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.naked_mole_rat/images/icon_display_naked_mole_rat.png"
+  },
+  "zoo.animal.giant_cloud_rat": {
+   "path": "images/icon_display_giant_cloud_rat.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.giant_cloud_rat/images/icon_display_giant_cloud_rat.png"
+  },
+  "zoo.animal.chinchilla": {
+   "path": "images/icon_display_chinchilla.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.chinchilla/images/icon_display_chinchilla.png"
+  },
+  "zoo.animal.giant_elephant_shrew": {
+   "path": "images/icon_display_giant_elephant_shrew.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.giant_elephant_shrew/images/icon_display_giant_elephant_shrew.png"
+  },
+  "zoo.animal.aye_aye": {
+   "path": "images/icon_display_aye_aye.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.aye_aye/images/icon_display_aye_aye.png"
+  },
+  "zoo.animal.slow_loris": {
+   "path": "images/icon_display_slow_loris.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.slow_loris/images/icon_display_slow_loris.png"
+  },
+  "zoo.animal.common_vampire_bat": {
+   "path": "images/icon_display_common_vampire_bat.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.common_vampire_bat/images/icon_display_common_vampire_bat.png"
+  },
+  "zoo.animal.egyptian_fruit_bat": {
+   "path": "images/icon_display_egyptian_fruit_bat.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.egyptian_fruit_bat/images/icon_display_egyptian_fruit_bat.png"
+  },
+  "zoo.animal.sand_cat": {
+   "path": "images/icon_display_sand_cat.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.sand_cat/images/icon_display_sand_cat.png"
+  },
+  "zoo.animal.two_toed_sloth": {
+   "path": "images/icon_display_two_toed_sloth.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.two_toed_sloth/images/icon_display_two_toed_sloth.png"
+  }
+ }
+}
