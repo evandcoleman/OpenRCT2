@@ -4941,3 +4941,67 @@ D-3650..D-3660 are set out in the plan, which this section takes as read. Revisi
 
   Lesson: TEST_P names are prefixed (`Round2Pair3/…`), so targeted filters need `*Name*`. Two implementers reported
   green on filters that skipped their own tests.
+
+## M25 data-driven park layouts (D-3700..D-3713) (plan docs/plans/2026-11-27-m25-layout-parks.md, spec docs/zoo/specs/2026-11-27-m25-layout-parks.md, 2026-11-27)
+
+D-3674..D-3699 stay unused: the spec reserves the 37xx block.
+
+- **D-3700: schema v1.** Strict keys: an unknown key is an error. Tiles are `[x,y]` and rects `[x0,y0,x1,y1]`, inclusive;
+  usable tiles are 1..size-2. Heights and water levels use land-height units, must be even and inside the engine's
+  min/max. Money is in pounds, converted as the `_GBP` literal converts, so it is in multiples of 0.10. Directions are
+  `west|south|east|north` = `Direction 0|1|2|3`. The map border is not editable. Entrance and shops need flat ground.
+- **D-3701: terrain.** One height grid, folded in order: `baseHeight`, `heightmap`, then `regions` (absolute `height`
+  or relative `raise`, which may be negative). `SettleSlopes` raises a corner when any of its three corner neighbours
+  is at least one step higher; a tile with all four corners raised becomes one step higher and flat, repeated until
+  stable. Larger drops stay cliffs on the high side. Every tile is applied through `LandSetHeightAction`; no direct
+  writes and no mountain tool (`LandRaise`/`LandLower`/`LandSmooth` cannot set an arbitrary height field).
+- **D-3702: PNG heightmaps.** The pixel decode is a free function shared by `PngTerrainGenerator` and the loader;
+  generator behaviour is unchanged and its height mapping (wrap bug), direct writes and UI errors are not reused. The path
+  is relative to the layout file and must stay inside its directory. Mapping is linear from `low` to `high`, floored to
+  even (v=0 gives `low`, v=255 gives `high`). No blur in v1 (follow-up).
+- **D-3703: water bodies.** `{level, rects}`; only tiles whose surface is below the level flood. Bodies may not touch
+  pen tiles, paths, the entrance or shops. Water goes in before fences, because floods strip walls. Pen pools stay a
+  per-pen feature.
+- **D-3704: pen cap.** `kMaxPenSize = 32`, with `static_assert(kMaxPenSize*kMaxPenSize <= kDefaultMaxEnclosureTiles)`.
+  `BuildPenPark`'s map is `max(32, side + 16)`, so pens of 9 or less keep their 32x32 map and pins. A shaped pen's 32
+  cap applies per rect, with 1024 tiles in total.
+- **D-3705: shaped pens.** A pen is a union of 1..n rects, at most 1024 tiles in total. A single rect fences with
+  `fenceRect` and goes through `LayOutPen` unchanged; a multi-rect pen fences the union's outer boundary edges. Troughs,
+  enrichment and ponds are laid out on `rects[0]` and must sit on flat in-pen tiles. Foliage spreads over the union's
+  free tiles in row-major order and skips uneven tiles.
+- **D-3706: pens on terrain.** Sloped pens are allowed. After building, every pen must be detected as one enclosure
+  whose tiles equal its own, or the build fails with the pen's JSON path.
+- **D-3707: paths follow terrain.** Path segments are straight runs. Allowed under a path: flat, an along-run ramp, and a
+  single-corner-down tile. A valley or other corner slope under a path is a validation error.
+- **D-3708: rides deferred.** Track pieces have no declarative form yet; shops and kiosks use `builder.shop`.
+- **D-3709: loader phase order** (fixed, mirrors `BuildStarterScenario`): seed, map, terrain; ownership, entrance, paths,
+  spawns; scenario info, `unloadSpecies`, objects, scenery groups; water; pens in file order (pool, fence or glass,
+  habitat, animals, gate); scenery, path additions, shops; staff; entrance fee, uninvented groups, research, funding;
+  finances, open, finish. Parity with the C++ starter is checked chunk by chunk on Duckweed Common.
+- **D-3710: validation and output.** Every error is collected, capped at 50, as `<file>: <json-path>: <message>`. Build
+  failures carry the path of the element being built. `buildpark` writes `<out>.tmp` and renames on success, so a failed
+  build saves nothing.
+- **D-3711: fixtures.** Layouts live in `test/tests/testdata/zoo/layouts/`. The scale fixture comes from a deterministic
+  stdlib script; the parity starter is Duckweed Common.
+- **D-3712: measured runtimes and final gates** (RelWithDebInfo, macOS arm64, 160x160 with 74 animals):
+  - `buildpark` 0.26 s; `zoo-sim` 10 days 0.93 s, 30 days 4.5 s;
+  - a 32-pen park costs about 2.4x per sim day vs a 9-pen park (under the 3x stop line);
+  - fast scale test 1.3 s.
+
+  Gates at zoo/m25-gate (develop-side merge e99fe33dc0):
+  - build, install and `scan-objects` clean;
+  - full suite 1945 passed, 0 failed, 12 skipped;
+  - `*Long.*` 8/8 including `ZooLayoutScaleLong`, no seed edits;
+  - RCT2-mode audit: 15 tours exit 0, strict sprite audit 0 widget, 0 world and 0 load misses;
+  - determinism pins (ReplayTests, ZooUpstreamParity, ZooFormatPin, `CommittedParksMatchTheBuilder`, scenario pins) unchanged.
+
+  Accepted risks:
+  - money above about £429M wraps;
+  - unsigned JSON values above INT64_MAX;
+  - land animals can be placed on pool tiles, as the C++ starter does;
+  - stacked walls on one edge in `removeFence`;
+  - the libstdc++ empty-directory fix is untested on Linux;
+  - the scale-fixture terrain is blocky.
+- **D-3713: fences on terrain.** Layout fences use z=0 auto-height, like the in-game wall tool. Zoo fences cannot cross a
+  continuous ramp: `isAllowedOnSlope` is false and there are no sloped fence sprites (D-1411). Hillside pens must be
+  terraced or fenced along ridges; sloped fence art is a follow-up.
