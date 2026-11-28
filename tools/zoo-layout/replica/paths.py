@@ -28,6 +28,7 @@ JOG = 2  # a run this short between two corners is a staircase step and gets col
 MIN_DEAD_END = 4
 TARGET_REACH = 2  # a dead end this close to a target is the stub to it
 PEN_COST, WATER_COST, TURN_COST = 3, 30, 3
+BLOCKED_COST = 400  # tiles the emitter reserved (pens, footprints): a join route only crosses one when nothing else links
 JOIN_MAX_COST = 24  # a loose piece farther than this from the network (and with no target) is dropped
 DECK_CLEARANCE = 2  # bridge deck sits this many height steps above the higher of water level and rim
 DIP_DEPTH = 2  # ground this far under both landings counts as a dip
@@ -402,14 +403,22 @@ class Network:
     bridges: tuple
 
 
-def build_network(polylines, soft, plazas, targets, wet, ground=None, water_level=None):
-    """The full pipeline. `soft` = tiles to route around (water, pens); `targets` = tiles the network must reach."""
+def build_network(polylines, soft, plazas, targets, wet, ground=None, water_level=None, blocked=frozenset()):
+    """The full pipeline. `soft` = tiles to route around (water, pens); `targets` = tiles the network must reach;
+    `blocked` = tiles the network must not use at all (the emitter's fixed pens and footprints): they are cut out of the
+    snapped footways and joins route around them."""
+    blocked = frozenset(blocked)
     tiles = set()
     for line in polylines:
         tiles |= corners_to_tiles(snap_polyline(line, soft))
+    tiles -= blocked
     tiles = prune(thin(tiles, set(targets) | set(plazas)), targets)
-    cost = lambda t: (WATER_COST if t in wet else PEN_COST if t in soft else 0)  # noqa: E731
+    cost = lambda t: (BLOCKED_COST if t in blocked else WATER_COST if t in wet else PEN_COST if t in soft else 0)  # noqa: E731
     tiles = _join_all(destair(_join_all(tiles, targets, cost), soft), targets, cost)  # destair may cut a target stub
+    for _ in range(3):  # destair and the joins may still have stepped on a blocked tile
+        if not tiles & blocked:
+            break
+        tiles = _join_all(tiles - blocked, targets, cost)
     tiles = prune(tiles, targets)
     return Network(frozenset(tiles), tuple(bridge_candidates(tiles, wet, ground, water_level)))
 
