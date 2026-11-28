@@ -5188,10 +5188,14 @@ Product calls are open to veto. RCT2 data mode only.
   the iguana sky blue with its spiked crest, the Fly River turtle three quarters on, mid-stroke, flippers out and pig snout
   forward, the hellbender from above, splayed, with a pale ridged flank fold, the dart frog strawberry red with blue legs (the red-and-blue morph, so it is
   not a second blue reptile beside the iguana), the Komodo dragon from above, heavy, tail curled round, yellow forked tongue out; the
-  cock-of-the-rock's half-disc crest, the Nicobar pigeon's green body and white tail, the aracari's bill and red band,
-  the bee-eater's carmine and turquoise, the maleo's black casque over a pink breast, the Inca tern's white moustache,
-  the puffin's bill, the spoonbill pink and feeding with its spoon low, the ibis scarlet on one leg. The palette has
+  cock-of-the-rock's half-disc crest, the Nicobar pigeon's green body and white tail, the maleo's black casque over a pink breast, the Inca tern's white moustache,
+  the spoonbill pink and feeding with its spoon low, the ibis scarlet on one leg. The palette has
   no usable yellow (ramp 3 is a remap ramp), so yellows (aracari belly, maleo face) sit in the orange and olive ramps.
+  The first drafts of the bee-eater, puffin and aracari were drawn for the spec's names (carmine, Atlantic, collared);
+  `zoo/m27-icons2` (D-3757) redrew them as the ROSTER species: the white-throated bee-eater is green with a black cap and
+  mask, a white throat over a black band and long tail streamers; the tufted puffin is black all over with a white face,
+  an orange-red bill and pale yellow tufts; the lettered aracari has a blackish head, an olive back, a yellow-green belly
+  and a pale bill with dark "lettered" marks rising from its upper edge.
 - **D-3756: packaging.** A display-only species' icon is its image 0 (slot `image0`, as the tank species, D-3419), and
   its `display.icon` is 0. The asset `display_icons` is staged into `art/zoo/staged/` while the species objects do not
   exist; at merge, `make_all.sh display_icons` packages into them and the stages are deleted. The species silhouette
@@ -5201,8 +5205,9 @@ Product calls are open to veto. RCT2 data mode only.
 
 - **D-3757: icon ids and the merge.** The icon branch drew its icons for the spec's names. The sources
   (`display_icon_parts.py`, the guard test) now use the objects' ROSTER ids: `andean_cock_of_the_rock`, `lettered_aracari`,
-  `white_throated_bee_eater`, `tufted_puffin` (the draws are unchanged, so the bee-eater is still drawn carmine and
-  turquoise, the puffin Atlantic-styled and the aracari collared; redrawing them is a follow-up). `make_all.sh display_icons`
+  `white_throated_bee_eater`, `tufted_puffin` (the draws were first unchanged, so the bee-eater was still carmine and
+  turquoise, the puffin Atlantic-styled and the aracari collared; `zoo/m27-icons2` then redrew the three as the
+  white-throated bee-eater, tufted puffin and lettered aracari, merged here with their images packaged, D-3755). `make_all.sh display_icons`
   packaged each icon as its species' image 0, replacing S1's placeholders, and `art/zoo/staged/` is gone. The new test
   `EveryDisplayOnlySpeciesHasItsOwnIcon` fails on an empty icon or one byte-identical to another species'.
 - **D-3758: M27 gates** (zoo/m27-species, RelWithDebInfo, macOS arm64): suite 2069 passed, 0 failed, 14 skipped; `*Long.*`
