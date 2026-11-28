@@ -258,6 +258,60 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::terrain(const Layout::TerrainGrid& grid)
+    {
+        if (!canContinue())
+            return *this;
+        const auto size = _gameState.mapSize;
+        if (grid.height.width != size.x || grid.height.height != size.y)
+        {
+            fail(
+                "terrain grid is " + std::to_string(grid.height.width) + "x" + std::to_string(grid.height.height)
+                + " but the map is " + std::to_string(size.x) + "x" + std::to_string(size.y));
+            return *this;
+        }
+        for (int32_t y = 1; y < size.y - 1 && canContinue(); y++)
+        {
+            for (int32_t x = 1; x < size.x - 1 && canContinue(); x++)
+            {
+                const TileCoordsXY tile{ x, y };
+                const auto* surface = MapGetSurfaceElementAt(tile);
+                if (surface == nullptr)
+                {
+                    fail("no surface at tile " + TileName(tile));
+                    break;
+                }
+                const auto landHeight = grid.height.at(tile);
+                const auto slope = grid.slopeAt(tile);
+                if (surface->baseHeight == landHeight && surface->getSlope() == slope)
+                    continue;
+                execute(GameActions::LandSetHeightAction(tile.toCoordsXY(), landHeight, slope), "terrain at " + TileName(tile));
+            }
+        }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::water(const TileCoordsXY& tile, uint8_t level)
+    {
+        if (!canContinue())
+            return *this;
+        const auto* surface = MapGetSurfaceElementAt(tile);
+        if (surface == nullptr)
+        {
+            fail("no surface at tile " + TileName(tile));
+            return *this;
+        }
+        if (surface->baseHeight >= level)
+            return *this;
+        execute(GameActions::WaterSetHeightAction(tile.toCoordsXY(), level), "water at " + TileName(tile));
+        return *this;
+    }
+
+    bool ScriptedParkBuilder::failed() const
+    {
+        return !_error.empty();
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::ownAll()
     {
         if (!canContinue())
@@ -350,25 +404,55 @@ namespace OpenRCT2::Zoo
         const auto railingsIndex = objectManager.GetLoadedObjectEntryIndex(kPathRailingsObject);
         const TileCoordsXY step{ (to.x > from.x) - (to.x < from.x), (to.y > from.y) - (to.y < from.y) };
         const auto length = std::max(std::abs(to.x - from.x), std::abs(to.y - from.y));
-        for (int32_t i = 0; i <= length && canContinue(); i++)
+
+        // M25 (D-3707): check the whole run against the ground first, so a refused run lays nothing.
+        struct Placement
+        {
+            TileCoordsXY tile;
+            FootpathPlacementResult onTerrain;
+        };
+        std::vector<Placement> placements;
+        for (int32_t i = 0; i <= length; i++)
         {
             const TileCoordsXY tile{ from.x + step.x * i, from.y + step.y * i };
             if (!MapIsLocationValid(tile.toCoordsXY()))
             {
                 fail("path tile off map: " + TileName(tile));
-                break;
+                return *this;
             }
             if (HasPath(tile))
                 continue;
-            const auto z = surfaceZ(tile);
+            const auto onTerrain = FootpathGetOnTerrainPlacement(tile);
+            if (onTerrain.baseZ <= 0)
+            {
+                fail("no surface at tile " + TileName(tile));
+                return *this;
+            }
+            if (onTerrain.slope.type != FootpathSlopeType::flat && onTerrain.slope.type != FootpathSlopeType::sloped)
+            {
+                fail("path on uneven ground at " + TileName(tile) + " (a corner or valley slope)");
+                return *this;
+            }
+            // A sloped piece joins its neighbours along the slope only.
+            const bool isRunAlongX = step.x != 0;
+            const bool isSlopeAlongX = (onTerrain.slope.direction & 1) == 0;
+            if (onTerrain.slope.type == FootpathSlopeType::sloped && length > 0 && isRunAlongX != isSlopeAlongX)
+            {
+                fail("path crosses a slope sideways at " + TileName(tile));
+                return *this;
+            }
+            placements.push_back({ tile, onTerrain });
+        }
+        for (const auto& placement : placements)
+        {
             if (!canContinue())
                 break;
-            const FootpathSlope flat{ FootpathSlopeType::flat, 0 };
             execute(
                 GameActions::FootpathPlaceAction(
-                    { tile.toCoordsXY(), z }, flat, surfaceIndex, railingsIndex, kInvalidDirection,
+                    { placement.tile.toCoordsXY(), placement.onTerrain.baseZ }, placement.onTerrain.slope, surfaceIndex,
+                    railingsIndex, kInvalidDirection,
                     surfaceObject == kQueueSurfaceObject ? PathConstructFlag::IsQueue : PathConstructFlags{}),
-                "path at " + TileName(tile));
+                "path at " + TileName(placement.tile));
         }
         return *this;
     }
