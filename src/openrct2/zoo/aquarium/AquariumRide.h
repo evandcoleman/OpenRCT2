@@ -23,6 +23,8 @@
 #include <string_view>
 #include <vector>
 
+struct RideObjectEntry;
+
 namespace OpenRCT2
 {
     struct GameState_t;
@@ -45,6 +47,10 @@ namespace OpenRCT2::Zoo
     [[nodiscard]] HouseTheme HouseThemeOf(const Ride& ride);
     // The display kinds the house holds, in the theme's order (the order of its object's last icons).
     [[nodiscard]] std::vector<DisplayKind> HouseDisplayKinds(const Ride& ride);
+
+    // Whether a house built from `entry` (an aquarium-type ride object) holds every display of `record` (null: none):
+    // each display's kind is one the object's theme allows and its `zooHouse` display set names (M26 review).
+    [[nodiscard]] bool HouseObjectCoversDisplays(const RideObjectEntry& entry, const AquariumRecord* record);
 
     // The aquarium with this id (M24, D-3402); null when no ride has the id or the ride is of another type.
     [[nodiscard]] Ride* GetAquarium(RideId ride);

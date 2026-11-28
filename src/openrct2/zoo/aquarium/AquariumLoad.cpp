@@ -10,6 +10,7 @@
 #include "AquariumLoad.h"
 
 #include "../../GameState.h"
+#include "../../Diagnostic.h"
 #include "../../Limits.h"
 #include "../park/ZooParkChunk.h"
 #include "AquariumRide.h"
@@ -71,10 +72,15 @@ namespace OpenRCT2::Zoo
             if (!IsServicingKeeper(gameState, record.serviceKeeper))
                 record.serviceKeeper = EntityId::GetNull();
             const auto theme = HouseThemeOf(*GetAquarium(record.ride));
+            // A display its house does not hold goes the way a removed display goes, with its stock: a park a mod or a
+            // ride-object swap left like that loads without it rather than not at all (M26 review).
+            const auto dropped = std::erase_if(record.tanks, [theme](const AquariumTank& tank) {
+                return !ThemeAllows(theme, tank.kind);
+            });
+            if (dropped != 0)
+                LOG_WARNING("Dropped %zu display(s) ride %u's house does not hold", dropped, static_cast<unsigned>(record.ride.ToUnderlying()));
             for (auto& tank : record.tanks)
             {
-                if (!ThemeAllows(theme, tank.kind))
-                    Refuse("an aquarium holds a display its house does not");
                 std::erase_if(tank.stock, [&lookup](const TankStockRow& row) { return lookup(row.species) == nullptr; });
                 if (TankLoad(tank, lookup) > GetTankSpec(tank.kind).capacity)
                     Refuse("an aquarium tank is stocked past its capacity");

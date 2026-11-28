@@ -334,19 +334,28 @@ TEST_F(ZooAquariumSave, ASchemaTwelveKindAboveTheTankRangeIsCorrupt)
     EXPECT_TRUE(load(current)) << "the same record is fine at schema 13";
 }
 
-TEST_F(ZooAquariumSave, AKindTheThemeDoesNotAllowIsCorrupt)
+// M26 review: one display its house's theme does not hold is dropped on load (with its stock, as removing it would),
+// rather than refusing the whole park.
+TEST_F(ZooAquariumSave, AKindTheThemeDoesNotAllowIsDroppedOnLoad)
 {
     houseObject = kReptileHouse;
+    extraSpecies = { kCrocodile };
     buildWithKeeper();
     AquariumRecord record;
     record.ride = ride;
-    record.tanks = { AquariumTank{ .kind = DisplayKind::reef } };
+    AquariumTank reef{ .kind = DisplayKind::reef };
+    reef.stock = { { loadedIndex(kClownfish), 4 } };
+    AquariumTank terrarium{ .kind = DisplayKind::terrarium };
+    terrarium.stock = { { loadedIndex(kCrocodile), 1 } };
+    AquariumTank aviary{ .kind = DisplayKind::aviaryRoom };
+    record.tanks = { reef, terrarium, aviary };
+    aquariums().aquariums = { record };
+    auto ms = save();
 
-    expectRefused({ { record } });
+    ASSERT_TRUE(load(ms));
 
-    auto aviary = record;
-    aviary.tanks = { AquariumTank{ .kind = DisplayKind::aviaryRoom } };
-    expectRefused({ { aviary } });
+    ASSERT_EQ(aquariums().aquariums.size(), 1u);
+    EXPECT_EQ(aquariums().aquariums.front().tanks, (std::vector<AquariumTank>{ terrarium }));
 }
 
 TEST_F(ZooAquariumSave, RecordsTheParkNoLongerBacksAreDroppedOnLoad)

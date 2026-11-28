@@ -15,6 +15,8 @@
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
+#include <openrct2/actions/ride/RideSetStatusAction.h>
+#include <openrct2/actions/ride/RideSetVehicleAction.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/entity/Guest.h>
 #include <openrct2/localisation/StringIds.h>
@@ -288,4 +290,79 @@ TEST_F(ZooExhibitHouse, AReptileHouseRunsADayLikeAnAquarium)
     tickDays(1);
     EXPECT_EQ(record()->tanks[0].water, Decayed(before.water, DailyWaterDecay(DisplayKind::terrarium, load)));
     EXPECT_EQ(record()->tanks[0].food, Decayed(before.food, DailyFoodDecay(load)));
+}
+
+// M26 review P1: swapping a house's object in play must not strand displays the new theme refuses (the park would
+// fail to load).
+class ZooHouseSwap : public ZooExhibitHouse
+{
+protected:
+    // A closed house of `object` holding `kinds`, with the other house objects loaded and open to a swap.
+    void buildClosedHouse(std::string_view object, std::initializer_list<DisplayKind> kinds)
+    {
+        houseObject = object;
+        buildHouse(object);
+        ASSERT_FALSE(HasFatalFailure());
+        for (const auto kind : kinds)
+            ASSERT_EQ(addTank(kind).error, GameActions::Status::ok);
+        auto& objects = context->GetObjectManager();
+        for (const auto& theme : kThemeObjects)
+            ASSERT_NE(objects.LoadObject(theme.id), nullptr);
+        ASSERT_NE(objects.LoadObject(kAquariumObjectId), nullptr);
+        gameState().cheats.ignoreResearchStatus = true;
+        ASSERT_EQ(run(GameActions::RideSetStatusAction(ride, RideStatus::closed)).error, GameActions::Status::ok);
+    }
+
+    GameActions::Result swapTo(std::string_view object)
+    {
+        return run(GameActions::RideSetVehicleAction(
+            ride, GameActions::RideSetVehicleType::rideEntry, loadedRideIndex(object), 0));
+    }
+
+    uint16_t loadedRideIndex(std::string_view object)
+    {
+        return static_cast<uint16_t>(loadedIndex(object));
+    }
+};
+
+TEST_F(ZooHouseSwap, AnObjectWhoseThemeDoesNotCoverTheDisplaysIsRefused)
+{
+    buildClosedHouse("zoo.ride.house_reptile", { DisplayKind::terrarium, DisplayKind::habitatCase });
+    ASSERT_FALSE(HasFatalFailure());
+
+    const auto toBird = swapTo("zoo.ride.house_bird");
+    const auto toAquarium = swapTo(kAquariumObjectId);
+
+    EXPECT_NE(toBird.error, GameActions::Status::ok) << "a bird house has no terrarium";
+    EXPECT_EQ(messageIdOf(toBird), STR_ZOO_HOUSE_CANT_HOLD_DISPLAYS);
+    EXPECT_NE(toAquarium.error, GameActions::Status::ok);
+    EXPECT_EQ(HouseThemeOf(*GetRide(ride)), HouseTheme::reptile) << "the refused swap changed nothing";
+}
+
+TEST_F(ZooHouseSwap, AnObjectThatCoversEveryDisplayIsAllowed)
+{
+    buildClosedHouse("zoo.ride.house_reptile", { DisplayKind::terrarium, DisplayKind::habitatCase });
+    ASSERT_FALSE(HasFatalFailure());
+
+    const auto toJungle = swapTo("zoo.ride.house_jungle");
+
+    EXPECT_EQ(toJungle.error, GameActions::Status::ok);
+    EXPECT_EQ(HouseThemeOf(*GetRide(ride)), HouseTheme::jungle);
+    EXPECT_EQ(record()->tanks.size(), 2u);
+}
+
+TEST_F(ZooHouseSwap, AHouseWithNoDisplaysMayTakeAnyTheme)
+{
+    buildClosedHouse("zoo.ride.house_reptile", {});
+    ASSERT_FALSE(HasFatalFailure());
+
+    EXPECT_EQ(swapTo("zoo.ride.house_bird").error, GameActions::Status::ok);
+}
+
+TEST_F(ZooHouseSwap, AnAquariumWithATankRefusesAReptileObject)
+{
+    buildClosedHouse(kAquariumObjectId, { DisplayKind::reef });
+    ASSERT_FALSE(HasFatalFailure());
+
+    EXPECT_NE(swapTo("zoo.ride.house_reptile").error, GameActions::Status::ok);
 }

@@ -2027,6 +2027,7 @@ enum : StringId
     STR_ZOO_DISPLAY_NOCTURNAL_CASE = 7982,
     STR_ZOO_DISPLAY_AVIARY_ROOM = 7983,
     STR_ZOO_DISPLAY_NOT_FOR_HOUSE = 7984,
+    STR_ZOO_HOUSE_CANT_HOLD_DISPLAYS = 7985,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

@@ -17,25 +17,49 @@
 #include "../../ride/RideEntry.h"
 #include "../../world/Map.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace OpenRCT2::Zoo
 {
+    namespace
+    {
+        HouseTheme ThemeOfEntry(const RideObjectEntry* entry)
+        {
+            if (entry == nullptr || entry->zooHouseTheme >= kHouseThemeCount)
+                return HouseTheme::aquarium;
+            return static_cast<HouseTheme>(entry->zooHouseTheme);
+        }
+
+        // An object with no block holds all of its theme's kinds (the aquarium's four).
+        DisplayKindSet HeldKinds(const RideObjectEntry* entry)
+        {
+            const auto theme = ThemeOfEntry(entry);
+            return entry == nullptr || entry->zooDisplayKinds == 0
+                ? AllowedDisplayKinds(theme)
+                : static_cast<DisplayKindSet>(entry->zooDisplayKinds & AllowedDisplayKinds(theme));
+        }
+    } // namespace
+
     HouseTheme HouseThemeOf(const Ride& ride)
     {
-        const auto* entry = ride.getRideEntry();
-        if (entry == nullptr || entry->zooHouseTheme >= kHouseThemeCount)
-            return HouseTheme::aquarium;
-        return static_cast<HouseTheme>(entry->zooHouseTheme);
+        return ThemeOfEntry(ride.getRideEntry());
+    }
+
+    bool HouseObjectCoversDisplays(const RideObjectEntry& entry, const AquariumRecord* record)
+    {
+        if (record == nullptr)
+            return true;
+        const auto held = HeldKinds(&entry);
+        return std::ranges::all_of(record->tanks, [held](const AquariumTank& tank) {
+            return tank.kind < DisplayKind::count && (held & DisplayKindBit(tank.kind)) != 0;
+        });
     }
 
     std::vector<DisplayKind> HouseDisplayKinds(const Ride& ride)
     {
         const auto theme = HouseThemeOf(ride);
-        const auto* entry = ride.getRideEntry();
-        // An object with no block holds all of its theme's kinds (the aquarium's four).
-        const DisplayKindSet held = entry == nullptr || entry->zooDisplayKinds == 0 ? AllowedDisplayKinds(theme)
-                                                                                  : entry->zooDisplayKinds;
+        const DisplayKindSet held = HeldKinds(ride.getRideEntry());
         std::vector<DisplayKind> kinds;
         for (const auto kind : DisplayKindsOf(theme))
         {
