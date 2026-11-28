@@ -16,8 +16,10 @@
 #include <algorithm>
 #include <array>
 #include <deque>
+#include <optional>
 #include <set>
 #include <tuple>
+#include <vector>
 
 namespace OpenRCT2::Zoo
 {
@@ -338,6 +340,70 @@ namespace OpenRCT2::Zoo
 
     namespace
     {
+    // A deep pool inside the pen is not a moat (D-3736 review fix). The moat pass blocks every step from shallow onto deep
+    // water, so a flood from land cuts such a pool out while a flood from the pool takes the land too. Whether a deep tile
+    // is moat depends on what lies outside, not on the step: a body of deep water whose every dry neighbour is already in
+    // the region is inside it, and joins it. A body that reaches the map edge, a tile outside the region or `maxTiles`
+    // is moat. The result is the same whichever tile the flood started from.
+    template<typename TReasonAt>
+    std::optional<RegionReason> AbsorbEnclosedPools(
+        const IEnclosureMapView& view, const DetectorOptions& options, const TReasonAt& reasonAt,
+        std::set<TileCoordsXY, TileOrder>& region)
+    {
+        const auto isDeep = [&](const TileCoordsXY& tile) { return view.contents(tile).waterDepth >= kDeepWaterDepthZ; };
+        std::set<TileCoordsXY, TileOrder> seen;
+        std::vector<std::set<TileCoordsXY, TileOrder>> pools;
+        for (const auto& tile : region)
+        {
+            for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+            {
+                const auto start = Neighbour(tile, d);
+                if (region.contains(start) || seen.contains(start)
+                    || MoatOnEdge(view, tile, d) != std::optional{ MoatKind::water }
+                    || IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength))
+                    continue;
+                std::set<TileCoordsXY, TileOrder> body{ start };
+                std::deque<TileCoordsXY> frontier{ start };
+                bool reachesOutside = false;
+                while (!frontier.empty())
+                {
+                    const auto at = frontier.front();
+                    frontier.pop_front();
+                    for (Direction e = 0; e < kNumOrthogonalDirections; e++)
+                    {
+                        const auto next = Neighbour(at, e);
+                        if (IsEdgeBlocked(view, at, e, options.animalClearance, options.minBarrierStrength)
+                            || body.contains(next))
+                            continue;
+                        if (!view.isValid(next) || (!isDeep(next) && !region.contains(next)))
+                            reachesOutside = true;
+                        else if (isDeep(next) && !region.contains(next))
+                        {
+                            reachesOutside = reachesOutside || body.size() >= options.maxTiles;
+                            body.insert(next);
+                            frontier.push_back(next);
+                        }
+                    }
+                }
+                seen.insert(body.begin(), body.end());
+                if (!reachesOutside)
+                    pools.push_back(std::move(body));
+            }
+        }
+        for (const auto& pool : pools)
+        {
+            for (const auto& tile : pool)
+            {
+                if (auto reason = reasonAt(tile); reason != RegionReason::enclosed)
+                    return reason;
+                if (region.size() >= options.maxTiles)
+                    return RegionReason::tooLarge;
+                region.insert(tile);
+            }
+        }
+        return std::nullopt;
+    }
+
     RegionResult Flood(
         const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths, MoatMode moats)
     {
@@ -370,6 +436,12 @@ namespace OpenRCT2::Zoo
                 region.insert(next);
                 frontier.push_back(next);
             }
+        }
+
+        if (moats == MoatMode::blockAll)
+        {
+            if (const auto reason = AbsorbEnclosedPools(view, options, reasonAt, region); reason.has_value())
+                return NotEnclosed(*reason);
         }
 
         RegionResult result;

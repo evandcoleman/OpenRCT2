@@ -504,3 +504,30 @@ TEST(ZooEnclosureDetector, AMoatViewIsNeverAGate)
     ASSERT_EQ(result.viewEdges.size(), 1u);
     EXPECT_TRUE(result.gates.empty());
 }
+
+// Review fix (D-3737): a deep pool inside a moat-closed pen is part of the pen, wherever the flood starts.
+TEST(ZooEnclosureDetector, APoolInsideAMoatPenIsInTheRegionSeededFromLandOrFromThePool)
+{
+    auto view = Horseshoe();
+    FloodStrip(view);
+    view.water({ 4, 4 }, kDeepWaterDepthZ);
+
+    const auto fromLand = DetectRegion(view, { 3, 3 });
+    const auto fromPool = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(fromLand.enclosed);
+    EXPECT_EQ(fromLand.tiles, Rect({ 3, 3 }, { 5, 5 })) << "the pool is in";
+    EXPECT_EQ(fromPool, fromLand) << "one region whatever the seed";
+}
+
+TEST(ZooEnclosureDetector, APoolThatMeetsTheMoatIsPartOfTheMoatNotThePen)
+{
+    auto view = Horseshoe();
+    FloodStrip(view);
+    view.water({ 4, 3 }, kDeepWaterDepthZ); // touches the moat strip at (4,2)
+
+    const auto fromLand = DetectRegion(view, { 3, 3 });
+
+    ASSERT_TRUE(fromLand.enclosed);
+    EXPECT_EQ(fromLand.tiles.size(), 8u) << "the water that leads out to the moat stays out of the pen";
+}

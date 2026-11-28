@@ -91,3 +91,21 @@ TEST(ZooMoatContainment, PlacingASwimmerBehindAWaterMoatIsRefused)
     EXPECT_TRUE(CheckAnimalPlacement(view, { 4, 4 }, {}, walker).enclosed);
     EXPECT_TRUE(CheckAnimalPlacement(MoatedPen(MoatKind::dry), { 4, 4 }, {}, swimmer).enclosed);
 }
+
+// Review fix: a moat pen with a deep pool inside holds a land animal and a swimmer in one enclosure, in either order.
+TEST(ZooMoatContainment, APoolInsideAMoatPenIsOneEnclosureWhateverTheOccupantOrder)
+{
+    auto view = MoatedPen(MoatKind::water);
+    view.water({ 4, 4 }, kDeepWaterDepthZ);
+    const Occupant onLand{ EnclosureId::GetNull(), { 3, 3 } };
+    const Occupant inThePool{ EnclosureId::GetNull(), { 4, 4 } };
+
+    for (const auto& occupants : { std::vector<Occupant>{ onLand, inThePool }, std::vector<Occupant>{ inThePool, onLand } })
+    {
+        EnclosureRegistry registry;
+        const auto assignment = registry.recompute(view, occupants);
+        EXPECT_EQ(registry.all().size(), 1u);
+        EXPECT_FALSE(assignment[0].IsNull());
+        EXPECT_EQ(assignment[0], assignment[1]);
+    }
+}
