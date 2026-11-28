@@ -69,6 +69,15 @@ namespace OpenRCT2::Zoo
         return kinds;
     }
 
+    std::optional<size_t> HouseDisplayKindPosition(const Ride& ride, DisplayKind kind)
+    {
+        const auto kinds = HouseDisplayKinds(ride);
+        const auto at = std::ranges::find(kinds, kind);
+        if (at == kinds.end())
+            return std::nullopt;
+        return static_cast<size_t>(at - kinds.begin());
+    }
+
     Ride* GetAquarium(RideId ride)
     {
         auto* found = GetRide(ride);

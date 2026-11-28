@@ -104,12 +104,12 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         {
             const auto* object = GetContext()->GetObjectManager().GetLoadedObject<RideObject>(ride.subtype);
             const auto* entry = GetRideEntryByIndex(ride.subtype);
-            const auto kinds = HouseDisplayKinds(ride);
-            const auto at = std::ranges::find(kinds, kind);
-            if (object == nullptr || entry == nullptr || at == kinds.end() || object->GetNumImages() < kinds.size())
+            const auto position = HouseDisplayKindPosition(ride, kind);
+            const auto count = HouseDisplayKinds(ride).size();
+            if (object == nullptr || entry == nullptr || !position.has_value() || object->GetNumImages() < count)
                 return kImageIndexUndefined;
-            return entry->images_offset + object->GetNumImages() - static_cast<uint32_t>(kinds.size())
-                + static_cast<uint32_t>(at - kinds.begin());
+            return entry->images_offset + object->GetNumImages() - static_cast<uint32_t>(count)
+                + static_cast<uint32_t>(*position);
         }
 
         ImageIndex SpeciesIcon(ObjectEntryIndex species)

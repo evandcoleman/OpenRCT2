@@ -275,210 +275,210 @@
   },
   "images": [
     {
-      "path": "images/aquarium_preview.png",
+      "path": "images/house_small_mammal_preview.png",
       "x": 0,
       "y": 0,
       "format": "raw"
     },
     {
-      "path": "images/aquarium_preview.png",
+      "path": "images/house_small_mammal_preview.png",
       "x": 0,
       "y": 0,
       "format": "raw"
     },
     {
-      "path": "images/aquarium_preview.png",
+      "path": "images/house_small_mammal_preview.png",
       "x": 0,
       "y": 0,
       "format": "raw"
     },
     {
-      "path": "images/aquarium_v0_t0.png",
+      "path": "images/house_small_mammal_v0_t0.png",
       "x": -32,
-      "y": -73
+      "y": -85
     },
     {
-      "path": "images/aquarium_v0_t1.png",
+      "path": "images/house_small_mammal_v0_t1.png",
       "x": -32,
-      "y": -78
+      "y": -76
     },
     {
-      "path": "images/aquarium_v0_t2.png",
+      "path": "images/house_small_mammal_v0_t2.png",
       "x": 0,
-      "y": -80
+      "y": -92
     },
     {
-      "path": "images/aquarium_v0_t3.png",
+      "path": "images/house_small_mammal_v0_t3.png",
       "x": 32,
-      "y": -46
+      "y": -58
     },
     {
-      "path": "images/aquarium_v0_t4.png",
+      "path": "images/house_small_mammal_v0_t4.png",
       "x": -64,
-      "y": -62
+      "y": -60
     },
     {
-      "path": "images/aquarium_v0_t5.png",
+      "path": "images/house_small_mammal_v0_t5.png",
       "x": 0,
-      "y": -34
+      "y": -42
     },
     {
-      "path": "images/aquarium_v0_t6.png",
+      "path": "images/house_small_mammal_v0_t6.png",
       "x": -96,
-      "y": -46
+      "y": -60
     },
     {
-      "path": "images/aquarium_v0_t7.png",
+      "path": "images/house_small_mammal_v0_t7.png",
       "x": -32,
-      "y": -15
+      "y": -26
     },
     {
-      "path": "images/aquarium_v0_t8.png",
+      "path": "images/house_small_mammal_v0_t8.png",
       "x": -64,
-      "y": -57
+      "y": -69
     },
     {
-      "path": "images/aquarium_v1_t0.png",
+      "path": "images/house_small_mammal_v1_t0.png",
       "x": -32,
-      "y": -73
+      "y": -85
     },
     {
-      "path": "images/aquarium_v1_t1.png",
+      "path": "images/house_small_mammal_v1_t1.png",
       "x": -32,
-      "y": -78
+      "y": -90
     },
     {
-      "path": "images/aquarium_v1_t2.png",
+      "path": "images/house_small_mammal_v1_t2.png",
       "x": 0,
-      "y": -62
+      "y": -60
     },
     {
-      "path": "images/aquarium_v1_t3.png",
+      "path": "images/house_small_mammal_v1_t3.png",
       "x": 32,
-      "y": -46
+      "y": -44
     },
     {
-      "path": "images/aquarium_v1_t4.png",
+      "path": "images/house_small_mammal_v1_t4.png",
       "x": -64,
-      "y": -80
+      "y": -92
     },
     {
-      "path": "images/aquarium_v1_t5.png",
+      "path": "images/house_small_mammal_v1_t5.png",
       "x": 0,
-      "y": -57
+      "y": -69
     },
     {
-      "path": "images/aquarium_v1_t6.png",
+      "path": "images/house_small_mammal_v1_t6.png",
       "x": -96,
-      "y": -46
+      "y": -58
     },
     {
-      "path": "images/aquarium_v1_t7.png",
+      "path": "images/house_small_mammal_v1_t7.png",
       "x": -32,
-      "y": -15
+      "y": -26
     },
     {
-      "path": "images/aquarium_v1_t8.png",
+      "path": "images/house_small_mammal_v1_t8.png",
       "x": -64,
-      "y": -34
+      "y": -42
     },
     {
-      "path": "images/aquarium_v2_t0.png",
+      "path": "images/house_small_mammal_v2_t0.png",
       "x": -32,
-      "y": -73
+      "y": -85
     },
     {
-      "path": "images/aquarium_v2_t1.png",
+      "path": "images/house_small_mammal_v2_t1.png",
       "x": -32,
-      "y": -78
+      "y": -76
     },
     {
-      "path": "images/aquarium_v2_t2.png",
+      "path": "images/house_small_mammal_v2_t2.png",
       "x": 0,
-      "y": -80
+      "y": -92
     },
     {
-      "path": "images/aquarium_v2_t3.png",
+      "path": "images/house_small_mammal_v2_t3.png",
       "x": 32,
-      "y": -46
+      "y": -63
     },
     {
-      "path": "images/aquarium_v2_t4.png",
+      "path": "images/house_small_mammal_v2_t4.png",
       "x": -64,
-      "y": -62
+      "y": -60
     },
     {
-      "path": "images/aquarium_v2_t5.png",
+      "path": "images/house_small_mammal_v2_t5.png",
       "x": 0,
-      "y": -34
+      "y": -42
     },
     {
-      "path": "images/aquarium_v2_t6.png",
+      "path": "images/house_small_mammal_v2_t6.png",
       "x": -96,
-      "y": -46
+      "y": -44
     },
     {
-      "path": "images/aquarium_v2_t7.png",
+      "path": "images/house_small_mammal_v2_t7.png",
       "x": -32,
-      "y": -15
+      "y": -26
     },
     {
-      "path": "images/aquarium_v2_t8.png",
+      "path": "images/house_small_mammal_v2_t8.png",
       "x": -64,
-      "y": -57
+      "y": -69
     },
     {
-      "path": "images/aquarium_v3_t0.png",
+      "path": "images/house_small_mammal_v3_t0.png",
       "x": -32,
-      "y": -73
+      "y": -85
     },
     {
-      "path": "images/aquarium_v3_t1.png",
+      "path": "images/house_small_mammal_v3_t1.png",
       "x": -32,
-      "y": -78
+      "y": -76
     },
     {
-      "path": "images/aquarium_v3_t2.png",
+      "path": "images/house_small_mammal_v3_t2.png",
       "x": 0,
-      "y": -62
+      "y": -60
     },
     {
-      "path": "images/aquarium_v3_t3.png",
+      "path": "images/house_small_mammal_v3_t3.png",
       "x": 32,
-      "y": -46
+      "y": -44
     },
     {
-      "path": "images/aquarium_v3_t4.png",
+      "path": "images/house_small_mammal_v3_t4.png",
       "x": -64,
-      "y": -80
+      "y": -92
     },
     {
-      "path": "images/aquarium_v3_t5.png",
+      "path": "images/house_small_mammal_v3_t5.png",
       "x": 0,
-      "y": -57
+      "y": -69
     },
     {
-      "path": "images/aquarium_v3_t6.png",
+      "path": "images/house_small_mammal_v3_t6.png",
       "x": -96,
-      "y": -46
+      "y": -58
     },
     {
-      "path": "images/aquarium_v3_t7.png",
+      "path": "images/house_small_mammal_v3_t7.png",
       "x": -32,
-      "y": -15
+      "y": -33
     },
     {
-      "path": "images/aquarium_v3_t8.png",
+      "path": "images/house_small_mammal_v3_t8.png",
       "x": -64,
-      "y": -34
+      "y": -42
     },
     {
-      "path": "images/icon_tank_reef.png",
+      "path": "images/icon_kind_habitatCase.png",
       "x": 0,
       "y": 0
     },
     {
-      "path": "images/icon_tank_jellyfish.png",
+      "path": "images/icon_kind_nocturnalCase.png",
       "x": 0,
       "y": 0
     }

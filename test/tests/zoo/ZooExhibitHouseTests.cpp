@@ -13,6 +13,7 @@
 #include "ZooAquariumFixture.h"
 
 #include <filesystem>
+#include <optional>
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/ride/RideSetStatusAction.h>
@@ -137,6 +138,32 @@ TEST_F(ZooExhibitHouse, TheThemeComesFromTheRideObject)
         ASSERT_NE(house, nullptr);
         EXPECT_EQ(HouseThemeOf(*house), object.theme);
     }
+}
+
+// The icons a house object carries follow the theme's kind list (D-3732), not the DisplayKind enum: a nocturnal house
+// lists its nocturnal case first although the terrarium has the smaller enum value.
+TEST_F(ZooExhibitHouse, ADisplayIconIsFoundByItsPositionInTheThemesKindList)
+{
+    buildHouse("zoo.ride.house_nocturnal");
+    if (HasFatalFailure())
+        return;
+    const auto* house = GetRide(ride);
+    ASSERT_NE(house, nullptr);
+    EXPECT_EQ(HouseDisplayKindPosition(*house, DisplayKind::nocturnalCase), std::optional<size_t>(0));
+    EXPECT_EQ(HouseDisplayKindPosition(*house, DisplayKind::terrarium), std::optional<size_t>(1));
+    EXPECT_EQ(HouseDisplayKindPosition(*house, DisplayKind::reef), std::nullopt) << "a kind the house lacks has no icon";
+}
+
+TEST_F(ZooExhibitHouse, TheJungleHouseListsItsKindsHabitatCaseFirst)
+{
+    buildHouse("zoo.ride.house_jungle");
+    if (HasFatalFailure())
+        return;
+    const auto* house = GetRide(ride);
+    ASSERT_NE(house, nullptr);
+    EXPECT_EQ(HouseDisplayKindPosition(*house, DisplayKind::habitatCase), std::optional<size_t>(0));
+    EXPECT_EQ(HouseDisplayKindPosition(*house, DisplayKind::terrarium), std::optional<size_t>(1));
+    EXPECT_EQ(HouseDisplayKindPosition(*house, DisplayKind::aviaryRoom), std::optional<size_t>(2));
 }
 
 TEST_F(ZooExhibitHouse, AnAquariumObjectWithoutABlockIsTheAquariumTheme)

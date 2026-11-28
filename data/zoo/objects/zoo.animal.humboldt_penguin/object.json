@@ -23,7 +23,7 @@
       "groupMin": 4,
       "maxPerDisplay": 0,
       "escapeArtist": false,
-      "icon": 0
+      "icon": 625
     },
     "gaits": {
       "amble": 0.12,

@@ -47,6 +47,9 @@ namespace OpenRCT2::Zoo
     [[nodiscard]] HouseTheme HouseThemeOf(const Ride& ride);
     // The display kinds the house holds, in the theme's order (the order of its object's last icons).
     [[nodiscard]] std::vector<DisplayKind> HouseDisplayKinds(const Ride& ride);
+    // Where `kind` sits in HouseDisplayKinds: the slot of its icon among the object's last images (D-3732 order, not the
+    // DisplayKind enum's). Empty for a kind the house does not hold.
+    [[nodiscard]] std::optional<size_t> HouseDisplayKindPosition(const Ride& ride, DisplayKind kind);
 
     // Whether a house built from `entry` (an aquarium-type ride object) holds every display of `record` (null: none):
     // each display's kind is one the object's theme allows and its `zooHouse` display set names (M26 review).
