@@ -176,6 +176,7 @@
     <ClCompile Include="zoo\DungTests.cpp" />
     <ClCompile Include="zoo\EnclosureChoiceTests.cpp" />
     <ClCompile Include="zoo\EnclosureDetectorTests.cpp" />
+    <ClCompile Include="zoo\ZooLayoutPenTests.cpp" />
     <ClCompile Include="zoo\ExhibitKindTests.cpp" />
     <ClCompile Include="zoo\ExhibitSpeciesTests.cpp" />
     <ClCompile Include="zoo\ZooExhibitTests.cpp" />

@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../../core/Money.hpp"
+#include "../enclosure/EnclosureDetector.h"
 #include "ScriptedParkBuilder.h"
 
 #include <array>
@@ -102,6 +103,25 @@ namespace OpenRCT2::Zoo
         std::vector<TileCoordsXY> enrichment;
         std::vector<TileCoordsXY> ponds;
         std::vector<TileCoordsXY> foliage;
+        // M25 (D-3705): a pen of several rectangles lists its tiles here, row-major. `min` and `max` are then the
+        // first rectangle's corners, where troughs, enrichment, ponds and animals go. Empty for a single rectangle.
+        std::vector<TileCoordsXY> tiles{};
+    };
+
+    // M25 (D-3705): one inclusive rectangle of a shaped pen.
+    struct PenRect
+    {
+        TileCoordsXY min;
+        TileCoordsXY max;
+    };
+
+    // One wall position: `edge` of `tile`, as ScriptedParkBuilder::fence takes it (0 = -x, 1 = +y, 2 = +x, 3 = -y).
+    struct PenEdge
+    {
+        TileCoordsXY tile;
+        Direction edge;
+
+        bool operator==(const PenEdge&) const = default;
     };
 
     constexpr std::string_view kTroughObject = "zoo.scenery_small.water_trough";
@@ -111,7 +131,9 @@ namespace OpenRCT2::Zoo
     constexpr uint32_t kMinPenSize = 2;
     // A pen over 5x5 (M9's 6x6 breeding pens, round 2's 8x8 and 9x9 pool exhibits for the crocodile and the hippo, whose
     // land share needs a big pool, D-3655) widens BuildPenPark's path loop by a tile a side; up to 5x5 it is unchanged.
-    constexpr uint32_t kMaxPenSize = 9;
+    // M25 (D-3704): up to 32, whose 1024 tiles are exactly what the enclosure detector accepts.
+    constexpr uint32_t kMaxPenSize = 32;
+    static_assert(kMaxPenSize * kMaxPenSize <= kDefaultMaxEnclosureTiles, "a square pen at the cap must stay one enclosure");
     // Scenery slots inside a pen: troughs fill the south row from the east, enrichment the north row.
     constexpr uint32_t kMaxPenItems = kMinPenSize;
     constexpr uint32_t kMaxPonds = kMaxPenSize - 2;
@@ -131,6 +153,16 @@ namespace OpenRCT2::Zoo
     PenLayout LayOutPen(
         const TileCoordsXY& min, int32_t width, int32_t depth, const PenSpec& spec, std::optional<TileCoordsXY> keepClear,
         std::span<const TileCoordsXY> avoid = {});
+    // M25 (D-3705): the union of `rects` as one pen. One rectangle is LayOutPen itself. Several lay troughs, enrichment
+    // and ponds on `rects[0]` as LayOutPen does and spread foliage over the union's free tiles, skipping `keepClear` and
+    // `avoid`. The rectangles must be non-empty and the caller keeps the union within a pen's limits; no rectangles give
+    // an empty layout.
+    PenLayout LayOutShapedPen(
+        std::span<const PenRect> rects, const PenSpec& spec, std::optional<TileCoordsXY> keepClear = std::nullopt,
+        std::span<const TileCoordsXY> avoid = {});
+    // Every edge of a tile in `tiles` whose neighbour across it is not in `tiles`: the walls that fence the union.
+    // Row-major by tile, then edge 0..3.
+    std::vector<PenEdge> PenBoundaryEdges(std::span<const TileCoordsXY> tiles);
     void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, std::string_view surface);
     // Row by row from the middle row, wrapping round the pen. Without `sex` each gets the rarer sex (D-1904).
     void PlaceAnimals(

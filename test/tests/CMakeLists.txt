@@ -63,6 +63,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/CoreSeamTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/FakeEnclosureMapView.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureDetectorTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutPenTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ExhibitKindTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ExhibitSpeciesTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooExhibitTests.cpp"

@@ -13,6 +13,7 @@
 #include <array>
 #include <initializer_list>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace OpenRCT2::Zoo
@@ -30,6 +31,8 @@ namespace OpenRCT2::Zoo
         // its north and west fences always face a path (view edges and the feed point). At the full
         // 5x5 size every inner loop tile is a view edge. Animals start on the pen's middle row.
         constexpr TileCoordsXY kPenMin{ 11, 14 };
+        constexpr int32_t kBaseMapSide = 32;
+        constexpr int32_t kMapMargin = 16;
         // M4: the M1 pen gains one trough and one log (D-1008).
         constexpr uint32_t kM1Troughs = 1;
         constexpr uint32_t kM1EnrichmentItems = 1;
@@ -37,6 +40,24 @@ namespace OpenRCT2::Zoo
         bool Contains(const std::vector<TileCoordsXY>& tiles, const TileCoordsXY& tile)
         {
             return std::find(tiles.begin(), tiles.end(), tile) != tiles.end();
+        }
+
+        bool RowMajorBefore(const TileCoordsXY& a, const TileCoordsXY& b)
+        {
+            return a.y != b.y ? a.y < b.y : a.x < b.x;
+        }
+
+        // The tiles of the rectangles' union, row-major, each once.
+        std::vector<TileCoordsXY> RectUnion(std::span<const PenRect> rects)
+        {
+            std::vector<TileCoordsXY> tiles;
+            for (const auto& rect : rects)
+                for (int32_t y = rect.min.y; y <= rect.max.y; y++)
+                    for (int32_t x = rect.min.x; x <= rect.max.x; x++)
+                        tiles.emplace_back(x, y);
+            std::sort(tiles.begin(), tiles.end(), RowMajorBefore);
+            tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
+            return tiles;
         }
 
         ScriptedParkBuilder& OpenIfAsked(ScriptedParkBuilder& builder, const ScenarioOptions& options)
@@ -83,13 +104,16 @@ namespace OpenRCT2::Zoo
         ScriptedParkResult BuildPenPark(GameState_t& gameState, IContext& context, const ScenarioOptions& options)
         {
             const auto side = static_cast<int32_t>(std::clamp(options.penSize, kMinPenSize, kMaxPenSize));
+            // D-3704: the loop is at most kPenMin + side + 1 on a side and the map's outer ring is unusable, so a pen of 16
+            // or less keeps the 32x32 map (and every pin) and a bigger one grows it.
+            const auto mapSide = std::max(kBaseMapSide, side + kMapMargin);
             const auto poolTiles = PoolTiles(kPenMin, side, options.poolSteps);
             const auto pen = LayOutPen(kPenMin, side, side, PenOf(options), std::nullopt, poolTiles);
             const TileCoordsXY loopMin{ kPenMin.x - 1, kPenMin.y - 1 };
             const TileCoordsXY loopMax{ kPenMin.x + std::max(side, kLoopMinSide), kPenMin.y + std::max(side, kLoopMinSide) };
             const auto sex = options.allFemale ? std::optional{ AnimalSex::female } : std::nullopt;
             ScriptedParkBuilder builder(gameState, context);
-            builder.map(32, 32)
+            builder.map(mapSide, mapSide)
                 .flatLand(14)
                 .ownAll()
                 .unown({ 1, 16 }, { 2, 16 })
@@ -542,6 +566,54 @@ namespace OpenRCT2::Zoo
         return pen;
     }
 
+    PenLayout LayOutShapedPen(
+        std::span<const PenRect> rects, const PenSpec& spec, std::optional<TileCoordsXY> keepClear,
+        std::span<const TileCoordsXY> avoid)
+    {
+        if (rects.empty())
+            return {};
+        const auto& first = rects.front();
+        const auto width = first.max.x - first.min.x + 1;
+        const auto depth = first.max.y - first.min.y + 1;
+        if (rects.size() == 1)
+            return LayOutPen(first.min, width, depth, spec, keepClear, avoid);
+
+        // Fixtures go on the first rectangle exactly as for a plain pen; only the foliage spreads over the union.
+        auto fixtureSpec = spec;
+        fixtureSpec.foliageItems = 0;
+        auto pen = LayOutPen(first.min, width, depth, fixtureSpec, keepClear, avoid);
+        pen.tiles = RectUnion(rects);
+
+        std::vector<TileCoordsXY> free;
+        for (const auto& tile : pen.tiles)
+            if (!Contains(pen.troughs, tile) && !Contains(pen.enrichment, tile) && !Contains(pen.ponds, tile)
+                && tile != keepClear && std::find(avoid.begin(), avoid.end(), tile) == avoid.end())
+                free.push_back(tile);
+        const auto count = std::min<size_t>(spec.foliageItems, free.size());
+        for (size_t i = 0; i < count; i++)
+            pen.foliage.push_back(free[i * free.size() / count]);
+        return pen;
+    }
+
+    std::vector<PenEdge> PenBoundaryEdges(std::span<const TileCoordsXY> tiles)
+    {
+        // Direction: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
+        constexpr std::array<TileCoordsXY, 4> kStep{ TileCoordsXY{ -1, 0 }, TileCoordsXY{ 0, 1 }, TileCoordsXY{ 1, 0 },
+                                                     TileCoordsXY{ 0, -1 } };
+        std::vector<TileCoordsXY> sorted(tiles.begin(), tiles.end());
+        std::sort(sorted.begin(), sorted.end(), RowMajorBefore);
+        sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
+        std::vector<PenEdge> edges;
+        for (const auto& tile : sorted)
+            for (Direction edge = 0; edge < kStep.size(); edge++)
+            {
+                const TileCoordsXY across{ tile.x + kStep[edge].x, tile.y + kStep[edge].y };
+                if (!std::binary_search(sorted.begin(), sorted.end(), across, RowMajorBefore))
+                    edges.push_back({ tile, edge });
+            }
+        return edges;
+    }
+
     void PlaceAnimals(
         ScriptedParkBuilder& builder, const PenLayout& pen, uint32_t first, uint32_t count, std::string_view species,
         std::optional<AnimalSex> sex)
@@ -559,8 +631,11 @@ namespace OpenRCT2::Zoo
 
     void PlaceHabitat(ScriptedParkBuilder& builder, const PenLayout& pen, std::string_view surface)
     {
-        if (!surface.empty())
+        if (!surface.empty() && pen.tiles.empty())
             builder.surface(pen.min, pen.max, surface);
+        else if (!surface.empty())
+            for (const auto& tile : pen.tiles)
+                builder.surface(tile, tile, surface);
         for (const auto& tile : pen.ponds)
             builder.pond(tile);
         for (const auto& tile : pen.troughs)
