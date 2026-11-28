@@ -82,6 +82,10 @@ ASSET_IDS = {
     "house_small_mammal": "zoo.ride.house_small_mammal",
     "house_jungle": "zoo.ride.house_jungle",
     "house_icons": "zoo.ride.house_reptile",
+    # M27: the display-only species' icons, each its species' image 0 (staged while the species object does not
+    # exist, merge_target). Packaging reads only the objects root from the id, and the guards class an asset by its
+    # id, so it is the reptile house's (as house_icons), not a species'.
+    "display_icons": "zoo.ride.house_reptile",
 }
 
 
