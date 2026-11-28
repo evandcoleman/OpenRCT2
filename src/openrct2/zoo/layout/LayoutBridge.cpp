@@ -24,6 +24,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
     namespace
     {
         constexpr int32_t kLandStep = 2;
+        constexpr int32_t kPathClearanceUnits = 4; // kPathClearance (4 * kCoordsZStep) in land-height units
 
         int64_t Key(const TileCoordsXY& tile)
         {
@@ -124,9 +125,9 @@ namespace OpenRCT2::Zoo::Layout::Detail
         }
 
         void CheckDeckWater(
-            const std::string& path, const std::vector<TileCoordsXY>& tiles, int32_t deck, const ParkLayout& layout, ErrorSink& errors)
+            const std::string& path, const std::vector<TileCoordsXY>& tiles, int32_t deck, const std::map<int64_t, int32_t>& levels,
+            ErrorSink& errors)
         {
-            const auto levels = WaterLevels(layout);
             for (const auto& tile : tiles)
             {
                 const auto it = levels.find(Key(tile));
@@ -137,6 +138,44 @@ namespace OpenRCT2::Zoo::Layout::Detail
                     "the water at tile " + TileName(tile) + " is at level " + std::to_string(it->second)
                         + ", which is not a step under the deck at " + std::to_string(deck));
                 return;
+            }
+        }
+
+        // ---- other paths ----
+        // The top of the ground path piece on `tile`: its own height on flat ground, one step more on a ramp or a raised corner.
+        int32_t GroundPathTop(const ParkLayout& layout, const TileCoordsXY& tile)
+        {
+            const int32_t base = layout.settledTerrain.height.at(tile);
+            return layout.settledTerrain.slopeAt(tile) == kTileSlopeFlat ? base : base + kLandStep;
+        }
+
+        // A deck and another path on the same tile need kPathClearance between them, or FootpathPlaceAction refuses the
+        // deck. Two decks are checked once, from the lower index.
+        void CheckDeckAgainstPaths(
+            const std::string& path, size_t index, const std::vector<TileCoordsXY>& tiles, const ParkLayout& layout, ErrorSink& errors)
+        {
+            const int32_t deck = layout.paths[index].bridge->height;
+            for (size_t j = 0; j < layout.paths.size(); j++)
+            {
+                const auto& other = layout.paths[j];
+                if (j == index || (other.bridge.has_value() && j < index))
+                    continue;
+                for (const auto& tile : RunTiles(other))
+                {
+                    if (std::find(tiles.begin(), tiles.end(), tile) == tiles.end())
+                        continue;
+                    const int32_t otherTop = other.bridge.has_value() ? other.bridge->height : GroundPathTop(layout, tile);
+                    const bool isClear = deck >= otherTop + kPathClearanceUnits
+                        || (other.bridge.has_value() && otherTop >= deck + kPathClearanceUnits);
+                    if (isClear)
+                        continue;
+                    errors.add(
+                        path,
+                        "the deck at height " + std::to_string(deck) + " shares tile " + TileName(tile) + " with "
+                            + IndexPath("$.paths", j) + ", which is at height " + std::to_string(otherTop) + "; the two need "
+                            + std::to_string(kPathClearanceUnits) + " units between them");
+                    break;
+                }
             }
         }
 
@@ -243,6 +282,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
     void CheckBridges(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors)
     {
         const auto blockers = DeckBlockers(layout, owner);
+        const auto levels = WaterLevels(layout);
         for (size_t i = 0; i < layout.paths.size(); i++)
         {
             if (!layout.paths[i].bridge.has_value())
@@ -252,7 +292,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
             const int32_t deck = layout.paths[i].bridge->height;
             CheckDeckBlockers(path, tiles, blockers, errors);
             CheckDeckClearance(path, tiles, deck, layout, errors);
-            CheckDeckWater(path, tiles, deck, layout, errors);
+            CheckDeckWater(path, tiles, deck, levels, errors);
+            CheckDeckAgainstPaths(path, i, tiles, layout, errors);
             CheckLandings(path, layout, i, errors);
         }
     }

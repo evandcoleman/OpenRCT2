@@ -424,12 +424,47 @@ namespace OpenRCT2::Zoo::Layout::Detail
         // ---- water ----
         // M29 (D-3774, D-3775): the checks for the syntax that came with polygons and shore. A rect-only body keeps the
         // old rule, where a tile the ground already stands at or above the level is silently left dry.
+        // Land beside a body must not be lower than the water: ShoreRings only brings land down, so a bank under the level
+        // would have the water standing above it.
+        void CheckBank(
+            const LayoutWater& body, const std::string& path, const std::vector<TileCoordsXY>& tiles, const ParkLayout& layout,
+            ErrorSink& errors)
+        {
+            std::set<int64_t> wet;
+            for (const auto& other : layout.water)
+                for (const auto& tile : WaterTiles(other, layout.width, layout.height))
+                    wet.insert(Key(tile));
+            for (const auto& moat : layout.moats)
+                if (moat.kind == MoatKind::water)
+                    for (const auto& tile : PenTiles(moat.rects))
+                        wet.insert(Key(tile));
+            for (const auto& tile : tiles)
+            {
+                for (int32_t dy = -1; dy <= 1; dy++)
+                {
+                    for (int32_t dx = -1; dx <= 1; dx++)
+                    {
+                        const TileCoordsXY bank{ tile.x + dx, tile.y + dy };
+                        const bool isInterior = bank.x >= 1 && bank.y >= 1 && bank.x <= layout.width - 2 && bank.y <= layout.height - 2;
+                        if (!isInterior || wet.contains(Key(bank)) || layout.settledTerrain.height.at(bank) >= body.level)
+                            continue;
+                        errors.add(
+                            path,
+                            "the land at tile " + TileName(bank) + " beside the water is at height "
+                                + std::to_string(layout.settledTerrain.height.at(bank)) + ", below the water level "
+                                + std::to_string(body.level) + ", so the water would stand above it; raise the bank to the level");
+                        return;
+                    }
+                }
+            }
+        }
+
         void CheckWaterShape(const LayoutWater& body, const std::string& path, const std::vector<TileCoordsXY>& tiles, const ParkLayout& layout, ErrorSink& errors)
         {
             for (size_t j = 0; j < body.polygons.size(); j++)
             {
-                if (RasterisePolygon(body.polygons[j], layout.width, layout.height).empty())
-                    errors.add(IndexPath(path + ".polygons", j), "the polygon covers no tile centre");
+                if (PolygonTiles(body.polygons[j], layout.width, layout.height).empty())
+                    errors.add(IndexPath(path + ".polygons", j), "the polygon covers no tile centre on the usable map");
             }
             if (body.polygons.empty() && !body.shore)
                 return;
@@ -441,6 +476,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
                     "tile " + TileName(*dry) + " of the water body stands at height " + std::to_string(layout.settledTerrain.height.at(*dry))
                         + ", not below the water level " + std::to_string(body.level) + " (" + std::to_string(std::count_if(tiles.begin(), tiles.end(), isDry))
                         + " tiles would stay dry)");
+            CheckBank(body, path, tiles, layout, errors);
         }
 
         void CheckWater(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors)

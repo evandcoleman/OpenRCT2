@@ -752,11 +752,48 @@ TEST(ZooLayoutParse, APolygonOffTheMapOrWithUnder3VerticesNamesItsPath)
     empty["water"] = { { { "level", 14 } } };
     ExpectRefusedAt(empty, "$.water[0]", "rectangle or polygon");
 
-    // A vertex is a tile corner, so the far edge of the map (x = width) is on the map.
-    const auto atEdge = Parse(lake({ { { 20, 20 }, { kSize, 20 }, { kSize, kSize }, { 20, kSize } } }));
+    // A vertex is a tile corner, so the far edge of the map (x = width) is on the map. The lake is dug, and its bank is at
+    // the water level.
+    auto edge = Minimal();
+    edge["terrain"] = { { "baseHeight", 14 }, { "regions", { { { "rect", { 20, 20, kSize - 2, kSize - 2 } }, { "height", 10 } } } } };
+    edge["water"] = { { { "level", 14 }, { "polygons", { { { 20, 20 }, { kSize, 20 }, { kSize, kSize }, { 20, kSize } } } } } };
+    const auto atEdge = Parse(edge);
     EXPECT_TRUE(atEdge.errors.empty()) << Describe(atEdge);
     ASSERT_EQ(atEdge.layout.water.size(), 1u);
     EXPECT_EQ(atEdge.layout.water[0].polygons.size(), 1u);
+}
+
+TEST(ZooLayoutParse, PolygonLimitsAndRangesNameTheirPath)
+{
+    auto doc = Minimal();
+    doc["terrain"] = { { "baseHeight", 10 } };
+    const json_t triangle = { { 4, 4 }, { 8, 4 }, { 8, 8 } };
+
+    json_t tooMany = json_t::array();
+    for (int i = 0; i < 65; i++)
+        tooMany.push_back(triangle);
+    doc["water"] = { { { "level", 14 }, { "polygons", tooMany } } };
+    ExpectRefusedAt(doc, "$.water[0].polygons", "at most 64");
+
+    json_t longRing = json_t::array();
+    for (int i = 0; i < 4097; i++)
+        longRing.push_back(json_t::array({ 4 + i % 2, 4 + (i / 2) % 2 }));
+    doc["water"] = { { { "level", 14 }, { "polygons", { longRing } } } };
+    ExpectRefusedAt(doc, "$.water[0].polygons[0]", "at most 4096 vertices");
+
+    doc["water"] = { { { "level", 14 }, { "polygons", { { { 4, 4 }, { 8, 4 }, { 99999999, 8 } } } } } };
+    ExpectRefusedAt(doc, "$.water[0].polygons[0][2]", "out of range");
+}
+
+// M29: water stands at its level, so land beside a body that is lower than the level would sit under it.
+TEST(ZooLayoutParse, ABankBelowTheWaterLevelIsRefused)
+{
+    auto doc = Minimal();
+    doc["terrain"] = { { "baseHeight", 10 } };
+    doc["water"] = { { { "level", 14 }, { "polygons", { { { 6, 6 }, { 12, 6 }, { 12, 12 }, { 6, 12 } } } } } };
+    ExpectRefusedAt(doc, "$.water[0]", "below the water level");
+    doc["water"][0]["shore"] = true;
+    ExpectRefusedAt(doc, "$.water[0]", "below the water level");
 }
 
 TEST(ZooLayoutParse, CreditsAreKept)

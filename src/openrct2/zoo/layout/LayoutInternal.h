@@ -14,6 +14,7 @@
 #include "LayoutParse.h"
 
 #include <map>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // The tiles a water body covers: its rects together with its polygons' rasterised tiles, on the usable part of the map,
     // row-major without duplicates.
     std::vector<TileCoordsXY> WaterTiles(const LayoutWater& body, int32_t width, int32_t height);
+    // The usable tiles one polygon covers (the map border is left out), row-major.
+    std::vector<TileCoordsXY> PolygonTiles(std::span<const TileCoordsXY> ring, int32_t width, int32_t height);
 
     // M29 (D-3776): the checks for bridge decks (blockers, clearance, water, landings). `owner` is each pen tile's first pen.
     void CheckBridges(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors);

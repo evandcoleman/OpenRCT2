@@ -393,15 +393,18 @@ TEST(ZooLayoutTerrain, EveryWetTileStaysBelowItsLevel)
 
 TEST(ZooLayoutTerrain, WithoutShoreTheGridIsUnchanged)
 {
-    // Land below the level, so the water is legal either way. Without `shore` the terrain is exactly what it is without
-    // the water body; with it, the bank is cut.
-    const auto plain = Resolve({ { "schemaVersion", 1 },
-                                 { "map", { { "width", kShoreMap }, { "height", kShoreMap } } },
-                                 { "terrain", { { "baseHeight", 10 } } } });
-    const auto withLake = Resolve(LakeDoc(10, kSquareLake, false));
+    // A lake dug into land at the water level, so the water is legal either way. Without `shore` the terrain is exactly
+    // what it is without the water body; with it, the bed is cut to a step under the surface.
+    const json_t dig = { { "rect", { 6, 6, 15, 15 } }, { "height", 10 } };
+    const json_t terrain = { { "baseHeight", kLevel }, { "regions", { dig } } };
+    const auto plain = Resolve({ { "schemaVersion", 1 }, { "map", { { "width", kShoreMap }, { "height", kShoreMap } } }, { "terrain", terrain } });
+    auto lakeDoc = LakeDoc(kLevel, kSquareLake, false);
+    lakeDoc["terrain"] = terrain;
+    const auto withLake = Resolve(lakeDoc);
     EXPECT_EQ(withLake.settledTerrain.height.cells, plain.settledTerrain.height.cells);
     EXPECT_EQ(withLake.settledTerrain.slope, plain.settledTerrain.slope);
 
-    const auto shored = Resolve(LakeDoc(10, kSquareLake, true));
+    lakeDoc["water"][0]["shore"] = true;
+    const auto shored = Resolve(lakeDoc);
     EXPECT_NE(shored.settledTerrain.height.cells, plain.settledTerrain.height.cells);
 }

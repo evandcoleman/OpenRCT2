@@ -263,3 +263,31 @@ TEST_F(ZooLayoutBridge, ABridgeThatNeverLeavesTheGroundIsRefused)
         WithPaths({ Road(1, 2), Road(4, 5), Road(10, 11), Road(15, 25), BridgePath(6, 9, kDeckHeight) }), "$.paths[4].bridge",
         "never leaves the ground");
 }
+
+// A ground path under the deck needs the deck's clearance above it (kPathClearance, 4 units), or the engine refuses the deck.
+TEST_F(ZooLayoutBridge, ADeckOverAGroundPathNeedsFourUnitsOfHeadroom)
+{
+    // A dry dip with a ground path along x=13 across it. The dip is at 8 there, so the deck at 14 clears the path by 6.
+    auto doc = RiverPark();
+    doc["water"] = json_t::array();
+    doc["paths"].push_back({ { "from", { 13, 10 } }, { "to", { 13, 22 } } });
+    const auto fine = ParseOnly(doc);
+    EXPECT_TRUE(fine.errors.empty()) << Describe(fine.errors);
+
+    // A raised strip along x=13 puts that path at 12: only 2 units under the deck.
+    doc["terrain"]["regions"].push_back({ { "rect", { 13, 1, 13, 30 } }, { "height", 12 } });
+    ExpectRefusedAt(doc, "$.paths[3].bridge", "$.paths[4]");
+}
+
+TEST_F(ZooLayoutBridge, ADeckFourUnitsAboveAGroundPathIsBuilt)
+{
+    auto doc = RiverPark();
+    doc["water"] = json_t::array();
+    doc["paths"].push_back({ { "from", { 13, 10 } }, { "to", { 13, 22 } } });
+    doc["terrain"]["regions"][0]["height"] = 10;
+    auto parsed = ParseOnly(doc);
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed.errors);
+    const auto built = BuildLayoutPark(gameState(), *context, parsed.layout);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    EXPECT_EQ(PathNodesAt({ 13, kRoadY }).size(), 2u) << "the ground path and the deck over it";
+}
