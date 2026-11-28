@@ -5312,3 +5312,15 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   The contract test pins the 21 M28 ids. The species objects are S1's, so the icons are staged in
   `art/zoo/staged/zoo.animal.<id>/` with `art/zoo/staged/manifest.json`; at merge, `make_all.sh display_icons` packages
   each as its species' image 0 (`display.icon` 0) and the stage is deleted, as M27 (D-3756).
+
+- **D-3767: M28 gates** (zoo/m28-species, RelWithDebInfo, macOS arm64): suite 2084 passed, 0 failed, 14 skipped;
+  `*Long.*` 8/8; 403 zoo-art tests OK; install, `scan-objects` and `check_import` clean (12633 files byte-equal);
+  `EveryDisplayOnlySpeciesHasItsOwnIcon` passes with the icon merge. The M27 icons are byte-identical after
+  `make_all.sh display_icons` (only the 21 M28 PNGs changed). RCT2-mode audit: 15 tours exit 0 (m22a skipped under RCT2 data),
+  strict audit 0 widget, 0 viewport, 0 load and 0 world misses; replica `buildpark` clean and `zoo-sim --days 30 --seed 4
+  --check` exit 0, 39 animals, 0 unhoused, 0 deaths. Captures (RCT2 mode, `~/.leo/agents/zoo-screenshots/m28/`, never
+  committed): the Displays page of Madagascar!, JungleWorld, Mouse House and World of Darkness, each titled with its zone
+  name (helper `ZOO_M27_HOUSE`, BUILD.md), plus the icon contact sheets. Known blemish: the Displays page offers species
+  in loaded order whatever the house theme, so a Mouse House habitat case opens on the hellbender, iguana, tern and
+  puffin and the chinchilla is on a later page (5 pages for the Mouse House, 9 for a jungle habitat case). A per-theme species filter
+  would fix it; it is not done here.
