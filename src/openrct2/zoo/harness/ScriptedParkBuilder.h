@@ -94,9 +94,8 @@ namespace OpenRCT2::Zoo
             "zoo.animal.tiger", // a pond-pen swimmer; the polar bear, like the otter, needs a water exhibit and loads on demand
         };
         // M24 (D-3415): with the aquarium's tank species, which every zoo park loads; unloading all of these leaves a
-        // park with no species, as an upstream one. M27 (D-3751) adds the reptile and bird houses' display species.
-        static constexpr size_t kEverySpeciesCount = kSpeciesObjects.size() + 4 + kReptileHouseSpecies.size()
-            + kBirdHouseSpecies.size();
+        // park with no species, as an upstream one. M27 (D-3751) and M28 (D-3760) add the houses' display species.
+        static constexpr size_t kEverySpeciesCount = kSpeciesObjects.size() + 4 + kHouseSpeciesCount;
         static constexpr std::array<std::string_view, kEverySpeciesCount> kEverySpeciesObject = [] {
             std::array<std::string_view, kEverySpeciesCount> all{};
             size_t next = 0;
@@ -105,10 +104,9 @@ namespace OpenRCT2::Zoo
             for (const auto id : { "zoo.animal.clownfish", "zoo.animal.moon_jelly", "zoo.animal.giant_pacific_octopus",
                                    "zoo.animal.blacktip_reef_shark" })
                 all[next++] = id;
-            for (const auto id : kReptileHouseSpecies)
-                all[next++] = id;
-            for (const auto id : kBirdHouseSpecies)
-                all[next++] = id;
+            for (const auto& step : kHouseResearchOrder)
+                for (const auto id : step.species)
+                    all[next++] = id;
             return all;
         }();
 
@@ -240,6 +238,8 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& rideExit(const TileCoordsXY& tile);
         // Opens the current ride at `price`.
         ScriptedParkBuilder& openRide(money64 price = 0);
+        // Names the current ride through the game's rename action (M28, D-3763); the build fails if the game refuses it.
+        ScriptedParkBuilder& rideName(const std::string& name);
         // A shop or stall from `objectId` on `tile`, facing `direction`, open at its default prices; it becomes the
         // current ride.
         ScriptedParkBuilder& shop(std::string_view objectId, const TileCoordsXY& tile, Direction direction);

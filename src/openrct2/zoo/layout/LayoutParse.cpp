@@ -9,6 +9,7 @@
 
 #include "../../core/Imaging.h"
 #include "../../core/Path.hpp"
+#include "../../localisation/Formatting.h"
 #include "../../management/Research.h"
 #include "../../world/MapLimits.h"
 #include "../../world/map_generator/PngTerrainGenerator.h"
@@ -419,6 +420,25 @@ namespace OpenRCT2::Zoo::Layout
             return display;
         }
 
+        static_assert(kMaxHouseNameCharacters == kUserStringMaxLength, "a house name fits the ride rename window");
+
+        // M28 (D-3763): why `name` cannot name a ride, or an empty string. The rename action takes any text, so the
+        // layout keeps the names a player could type and read: not blank, no control characters, within the window's limit.
+        std::string HouseNameProblem(const std::string& name)
+        {
+            const auto isSpace = [](unsigned char c) { return c == ' ' || (c >= '\t' && c <= '\r'); };
+            if (std::all_of(name.begin(), name.end(), isSpace))
+                return "a house name must not be empty or blank";
+            if (std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 0x20 || c == 0x7F; }))
+                return "a house name must not hold control characters";
+            // Code points, not bytes: a UTF-8 continuation byte is 10xxxxxx.
+            const auto characters = std::count_if(name.begin(), name.end(), [](unsigned char c) { return (c & 0xC0) != 0x80; });
+            if (static_cast<size_t>(characters) > kMaxHouseNameCharacters)
+                return "a house name is at most " + std::to_string(kMaxHouseNameCharacters) + " characters, not "
+                    + std::to_string(characters);
+            return {};
+        }
+
         std::optional<LayoutHouse> ParseHouse(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
         {
             ObjectReader reader(json, path, errors);
@@ -426,6 +446,10 @@ namespace OpenRCT2::Zoo::Layout
             const auto* tileValue = reader.get("tile", true);
             const auto tile = tileValue != nullptr ? ReadTile(*tileValue, reader.pathOf("tile"), map, errors) : std::nullopt;
             const auto facing = reader.choice("facing", DirectionNames(), true);
+            const auto name = reader.string("name", false);
+            if (name.has_value())
+                if (const auto problem = HouseNameProblem(*name); !problem.empty())
+                    errors.add(reader.pathOf("name"), problem);
             LayoutHouse house;
             house.displays = ReadList<LayoutDisplay>(
                 reader.get("displays"), reader.pathOf("displays"), errors,
@@ -439,6 +463,7 @@ namespace OpenRCT2::Zoo::Layout
             house.object = *object;
             house.tile = *tile;
             house.facing = ToDirection(*facing);
+            house.name = name;
             return house;
         }
 

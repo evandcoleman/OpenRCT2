@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.rodrigues_fruit_bat",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 58,
+    "price": 2400,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 1,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 4,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_rodrigues_fruit_bat.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Rodrigues fruit bat"
+    },
+    "plural": {
+      "en-GB": "Rodrigues fruit bats"
+    },
+    "description": {
+      "en-GB": "A rare island bat that roosts in a noisy, hanging group and feeds on fruit."
+    }
+  }
+}

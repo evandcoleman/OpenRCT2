@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.white_cheeked_gibbon",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 74,
+    "price": 9500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 6,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 4,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_white_cheeked_gibbon.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "White-cheeked gibbon"
+    },
+    "plural": {
+      "en-GB": "white-cheeked gibbons"
+    },
+    "description": {
+      "en-GB": "A black gibbon with pale cheeks that swings through the branches and sings in duets."
+    }
+  }
+}

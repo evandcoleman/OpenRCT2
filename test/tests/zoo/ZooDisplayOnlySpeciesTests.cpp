@@ -9,7 +9,8 @@
 
 // M27 (D-3750..D-3753): `properties.displayOnly` makes any species with a `display` block display-only, as the legacy
 // `aquarium` block does for the tank species. The reptile and bird houses' sixteen species use it: they are refused
-// everywhere a tank species is, fit every kind they allow, and are researched after their house theme.
+// everywhere a tank species is, fit every kind they allow, and are researched after their house theme. M28 (D-3760..)
+// adds the jungle, small mammal and nocturnal houses' twenty-one.
 
 #include "ZooAquariumFixture.h"
 #include "ZooExhibitFixture.h"
@@ -88,10 +89,14 @@ namespace
         std::string_view id;
         DisplayKindSet kinds;
         HouseTheme theme;
+        // A species may be shown by a second theme's houses (the naked mole-rat's nocturnal case stands in the Mouse House
+        // and in World of Darkness); `theme` is where it is researched.
+        std::optional<HouseTheme> alsoIn{};
     };
     constexpr DisplayKindSet kTerrarium = DisplayKindBit(DisplayKind::terrarium);
     constexpr DisplayKindSet kHabitatCase = DisplayKindBit(DisplayKind::habitatCase);
     constexpr DisplayKindSet kAviaryRoom = DisplayKindBit(DisplayKind::aviaryRoom);
+    constexpr DisplayKindSet kNocturnalCase = DisplayKindBit(DisplayKind::nocturnalCase);
     constexpr BatchSpecies kBatch[] = {
         { "zoo.animal.green_anaconda", kTerrarium, HouseTheme::reptile },
         { "zoo.animal.king_cobra", kTerrarium, HouseTheme::reptile },
@@ -109,7 +114,55 @@ namespace
         { "zoo.animal.tufted_puffin", kHabitatCase, HouseTheme::bird },
         { "zoo.animal.roseate_spoonbill", kAviaryRoom, HouseTheme::bird },
         { "zoo.animal.scarlet_ibis", kAviaryRoom, HouseTheme::bird },
+        // M28 (D-3760..): jungle (Madagascar!, JungleWorld), small mammal (Mouse House) and nocturnal (World of Darkness).
+        { "zoo.animal.red_ruffed_lemur", kTerrarium | kHabitatCase, HouseTheme::jungle },
+        { "zoo.animal.coquerels_sifaka", kTerrarium | kHabitatCase, HouseTheme::jungle },
+        { "zoo.animal.fosa", kTerrarium, HouseTheme::jungle },
+        { "zoo.animal.radiated_tortoise", kTerrarium | kHabitatCase, HouseTheme::jungle },
+        { "zoo.animal.panther_chameleon", kTerrarium, HouseTheme::jungle },
+        { "zoo.animal.white_cheeked_gibbon", kTerrarium, HouseTheme::jungle },
+        { "zoo.animal.ebony_langur", kTerrarium, HouseTheme::jungle },
+        { "zoo.animal.malayan_tapir", kTerrarium, HouseTheme::jungle },
+        { "zoo.animal.indian_gharial", kTerrarium, HouseTheme::jungle },
+        { "zoo.animal.matschies_tree_kangaroo", kTerrarium, HouseTheme::jungle },
+        { "zoo.animal.rodrigues_fruit_bat", kAviaryRoom, HouseTheme::jungle },
+        { "zoo.animal.giant_elephant_shrew", kHabitatCase | kNocturnalCase, HouseTheme::smallMammal },
+        { "zoo.animal.giant_cloud_rat", kNocturnalCase, HouseTheme::smallMammal },
+        { "zoo.animal.chinchilla", kHabitatCase, HouseTheme::smallMammal },
+        { "zoo.animal.naked_mole_rat", kNocturnalCase, HouseTheme::smallMammal, HouseTheme::nocturnal },
+        { "zoo.animal.aye_aye", kNocturnalCase, HouseTheme::nocturnal },
+        { "zoo.animal.slow_loris", kNocturnalCase, HouseTheme::nocturnal },
+        { "zoo.animal.common_vampire_bat", kNocturnalCase, HouseTheme::nocturnal },
+        { "zoo.animal.egyptian_fruit_bat", kNocturnalCase, HouseTheme::nocturnal },
+        { "zoo.animal.sand_cat", kNocturnalCase | kTerrarium, HouseTheme::nocturnal },
+        { "zoo.animal.two_toed_sloth", kNocturnalCase | kTerrarium, HouseTheme::nocturnal },
     };
+
+    // The house object that shows a theme, as the ride objects name it.
+    std::string_view HouseObjectOf(HouseTheme theme)
+    {
+        switch (theme)
+        {
+            case HouseTheme::reptile:
+                return "zoo.ride.house_reptile";
+            case HouseTheme::bird:
+                return "zoo.ride.house_bird";
+            case HouseTheme::nocturnal:
+                return "zoo.ride.house_nocturnal";
+            case HouseTheme::smallMammal:
+                return "zoo.ride.house_small_mammal";
+            case HouseTheme::jungle:
+                return "zoo.ride.house_jungle";
+            default:
+                return {};
+        }
+    }
+
+    // Whether any theme that shows `species` holds `kind`.
+    bool ShownIn(const BatchSpecies& species, DisplayKind kind)
+    {
+        return ThemeAllows(species.theme, kind) || (species.alsoIn.has_value() && ThemeAllows(*species.alsoIn, kind));
+    }
 
     // The balance bands of the existing display species (D-3405, D-3735): appeal 45..80, price £30..£3,000 in tenths.
     constexpr uint8_t kMinAppeal = 40;
@@ -184,7 +237,10 @@ TEST_F(ZooDisplayOnlySpecies, FalseLeavesAnEntitySpeciesAnEntity)
 
 TEST_F(ZooDisplayOnlySpecies, TheBatchLoadsAsDisplayOnlySpeciesWithAnIcon)
 {
-    ASSERT_EQ(std::size(kBatch), kReptileHouseSpecies.size() + kBirdHouseSpecies.size());
+    size_t researched = 0;
+    for (const auto& step : kHouseResearchOrder)
+        researched += step.species.size();
+    ASSERT_EQ(std::size(kBatch), researched) << "the batch and the research order list the same species";
     for (const auto& expected : kBatch)
     {
         SCOPED_TRACE(std::string(expected.id));
@@ -208,7 +264,7 @@ TEST_F(ZooDisplayOnlySpecies, EverySpeciesAllowsOnlyKindsItsThemeHolds)
         const auto object = LoadCommitted(expected.id);
         ASSERT_NE(object, nullptr);
         for (const auto kind : KindsIn(SpeciesOf(object).display->kinds))
-            EXPECT_TRUE(ThemeAllows(expected.theme, kind)) << DisplayKindName(kind);
+            EXPECT_TRUE(ShownIn(expected, kind)) << DisplayKindName(kind);
     }
 }
 
@@ -347,31 +403,41 @@ protected:
     }
 };
 
+// Each theme's houses hold their own kinds: the species stocks in every one of them its `kinds` names and is refused
+// (with the wrong-kind message) in the others, and a kind the house does not hold is not tried at all.
 TEST_F(ZooDisplayOnlyHouse, EverySpeciesIsStockedInEachKindItAllowsAndRefusedInOthers)
 {
     for (const auto& expected : kBatch)
     {
         SCOPED_TRACE(std::string(expected.id));
-        buildHouse(expected.theme == HouseTheme::reptile ? "zoo.ride.house_reptile" : "zoo.ride.house_bird");
-        if (HasFatalFailure())
-            return;
-        const auto* house = GetRide(ride);
-        ASSERT_NE(house, nullptr);
-        const auto kinds = HouseDisplayKinds(*house);
-        ASSERT_EQ(kinds.size(), 2u);
         const auto object = LoadCommitted(expected.id);
+        ASSERT_NE(object, nullptr);
         const auto& traits = *SpeciesOf(object).display;
-        for (const auto kind : kinds)
+        std::vector<HouseTheme> themes{ expected.theme };
+        if (expected.alsoIn.has_value())
+            themes.push_back(*expected.alsoIn);
+        for (const auto theme : themes)
         {
-            ASSERT_EQ(addTank(kind).error, GameActions::Status::ok);
-            const auto tank = static_cast<uint8_t>(record()->tanks.size() - 1);
-            const auto result = stock(tank, expected.id, traits.groupMin);
-            if ((expected.kinds & DisplayKindBit(kind)) != 0)
-                EXPECT_EQ(result.error, GameActions::Status::ok) << DisplayKindName(kind);
-            else
+            SCOPED_TRACE(std::string(HouseThemeName(theme)));
+            buildHouse(HouseObjectOf(theme));
+            if (HasFatalFailure())
+                return;
+            const auto* house = GetRide(ride);
+            ASSERT_NE(house, nullptr);
+            const auto kinds = HouseDisplayKinds(*house);
+            ASSERT_GE(kinds.size(), 2u);
+            for (const auto kind : kinds)
             {
-                EXPECT_NE(result.error, GameActions::Status::ok) << DisplayKindName(kind);
-                EXPECT_EQ(messageIdOf(result), STR_ZOO_WRONG_TANK_KIND) << DisplayKindName(kind);
+                ASSERT_EQ(addTank(kind).error, GameActions::Status::ok);
+                const auto tank = static_cast<uint8_t>(record()->tanks.size() - 1);
+                const auto result = stock(tank, expected.id, traits.groupMin);
+                if ((expected.kinds & DisplayKindBit(kind)) != 0)
+                    EXPECT_EQ(result.error, GameActions::Status::ok) << DisplayKindName(kind);
+                else
+                {
+                    EXPECT_NE(result.error, GameActions::Status::ok) << DisplayKindName(kind);
+                    EXPECT_EQ(messageIdOf(result), STR_ZOO_WRONG_TANK_KIND) << DisplayKindName(kind);
+                }
             }
         }
     }

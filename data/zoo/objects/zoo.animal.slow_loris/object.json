@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.slow_loris",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 60,
+    "price": 3200,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "nocturnal_case"
+      ],
+      "size": 2,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 3,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_slow_loris.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Slow loris"
+    },
+    "plural": {
+      "en-GB": "slow lorises"
+    },
+    "description": {
+      "en-GB": "A round-eyed, slow-climbing night primate whose bite is venomous."
+    }
+  }
+}

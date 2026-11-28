@@ -441,6 +441,25 @@ TEST_F(ZooLayoutBuild, EveryHouseThemeBuildsOpenWithItsDisplays)
     EXPECT_EQ(themes.size(), static_cast<size_t>(kHouseThemeCount)) << "one house of every theme";
 }
 
+// M28 (D-3763): a named house is renamed through the game's ride-rename action; an unnamed one keeps its default name.
+TEST_F(ZooLayoutBuild, ANamedHouseIsRenamedAndAnUnnamedOneIsNot)
+{
+    auto doc = ExhibitFixture();
+    ASSERT_GE(doc["houses"].size(), 2u);
+    doc["houses"][0]["name"] = "World of Reptiles";
+    doc["houses"][1].erase("name");
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    const auto* named = GetRide(built.park.rides[0]);
+    const auto* unnamed = GetRide(built.park.rides[1]);
+    ASSERT_NE(named, nullptr);
+    ASSERT_NE(unnamed, nullptr);
+    EXPECT_EQ(named->customName, "World of Reptiles");
+    EXPECT_TRUE(unnamed->customName.empty()) << "the default name stays";
+    EXPECT_TRUE(Ride::nameExists("World of Reptiles", unnamed->id)) << "the engine sees the name as taken";
+}
+
 TEST_F(ZooLayoutBuild, AMoatPenIsHousedAndViewedAcrossTheMoat)
 {
     const auto built = build(ExhibitFixture());

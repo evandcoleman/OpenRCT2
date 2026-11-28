@@ -55,6 +55,14 @@ def A(species):
     return "zoo.animal." + species
 
 
+def display_species(entry):
+    """The (species id, count) pairs of a house display entry: (kind, id, count) or (kind, [(id, count), ...], 0)."""
+    _, species, count = entry
+    if species is None:
+        return []
+    return list(species) if isinstance(species, list) else [(species, count)]
+
+
 # ---- tables transcribed from REFERENCE.md ------------------------------------------------------------------------------
 # Water. level is in metres (REFERENCE section 5); shapes are ("line", points, half width) or ("oval", cx, cy, rx, ry).
 WATER = [
@@ -151,28 +159,43 @@ PENS = [
     ("wild-asia-horse-gaur", 28, [(58, 101, 66, 108)], None, 0, STEEL, None, (1, 0, 8, 0), None, "Przewalski's horse, gaur"),
     ("bison-range", 29, [(65, 40, 68, 49)], None, 0, STEEL, None, (1, 0, 8, 0), None, "American bison"),
 ]
-# Exhibit houses (M26): reserved footprint id -> (house object, displays). A display is (kind, species or None, count). A house is a
-# 3x3 ride on the footprint's flat ground with its two doors on the side that is cheapest to reach by path. Species marked
-# HAVE† in the reserved list above are stand-ins; a display with no species stays an empty case.
+# Exhibit houses (M26): reserved footprint id -> (house object, ride name, displays). A display is (kind, species or None,
+# count). A house is a 3x3 ride on the footprint's flat ground with its two doors on the side that is cheapest to reach by
+# path. Species marked HAVE† in the reserved list above are stand-ins; a display with no species stays an empty case. The
+# ride name is the zone's name in ROSTER (M28, D-3763); the layout sets it through the game's rename action.
 HOUSES = {
-    "madagascar": ("zoo.ride.house_jungle", [("habitat_case", A("ring_tailed_lemur"), 2), ("terrarium", A("nile_crocodile"), 1)]),
+    # M28 (D-3761): Madagascar!, JungleWorld, the Mouse House and World of Darkness hold their real display-only species.
+    # The ring-tailed lemur and the Nile crocodile are real Madagascar animals (ROSTER rows 5 and 9), so they stay; the two
+    # lemurs share a case (a display may hold several species). JungleWorld's crocodile stand-in is gone.
+    "madagascar": ("zoo.ride.house_jungle", "Madagascar!", [
+        ("habitat_case", [(A("ring_tailed_lemur"), 3), (A("red_ruffed_lemur"), 2)], 0), ("habitat_case", A("coquerels_sifaka"), 2),
+        ("terrarium", A("fosa"), 1), ("terrarium", A("radiated_tortoise"), 2),
+        ("terrarium", A("panther_chameleon"), 1), ("terrarium", A("nile_crocodile"), 1)]),
     # M27 (D-3750): the reptile and bird houses hold their real display-only species; their stand-ins are gone.
-    "world-of-birds": ("zoo.ride.house_bird", [
+    "world-of-birds": ("zoo.ride.house_bird", "World of Birds", [
         ("aviary_room", A("andean_cock_of_the_rock"), 3), ("aviary_room", A("nicobar_pigeon"), 2),
         ("aviary_room", A("lettered_aracari"), 2), ("aviary_room", A("white_throated_bee_eater"), 4),
         ("aviary_room", A("maleo"), 2)]),
-    "aquatic-bird-house": ("zoo.ride.house_bird", [
+    "aquatic-bird-house": ("zoo.ride.house_bird", "Aquatic Bird House", [
         ("habitat_case", A("tufted_puffin"), 6), ("habitat_case", A("inca_tern"), 4),
         ("aviary_room", A("scarlet_ibis"), 3), ("aviary_room", A("roseate_spoonbill"), 2)]),
-    "world-of-reptiles": ("zoo.ride.house_reptile", [
+    "world-of-reptiles": ("zoo.ride.house_reptile", "World of Reptiles", [
         ("terrarium", A("green_anaconda"), 1), ("terrarium", A("king_cobra"), 1),
         ("terrarium", A("poison_dart_frog"), 6), ("terrarium", A("fly_river_turtle"), 2),
         ("habitat_case", A("eastern_hellbender"), 2), ("habitat_case", A("blue_iguana"), 2)]),
-    "zoo-center": ("zoo.ride.house_reptile", [("terrarium", A("komodo_dragon"), 2)]),
-    "gorilla-hall": ("zoo.ride.house_jungle", [("habitat_case", A("gorilla"), 1)]),
-    "jungleworld": ("zoo.ride.house_jungle", [("terrarium", A("nile_crocodile"), 1)]),
-    "mouse-house": ("zoo.ride.house_small_mammal", [("habitat_case", None, 0)]),
-    "world-of-darkness": ("zoo.ride.house_nocturnal", [("nocturnal_case", None, 0)]),
+    "zoo-center": ("zoo.ride.house_reptile", "Amazing Amphibians", [("terrarium", A("komodo_dragon"), 2)]),
+    "gorilla-hall": ("zoo.ride.house_jungle", "Congo Gorilla Forest", [("habitat_case", A("gorilla"), 1)]),
+    "jungleworld": ("zoo.ride.house_jungle", "JungleWorld", [
+        ("terrarium", A("white_cheeked_gibbon"), 2), ("terrarium", A("ebony_langur"), 2),
+        ("terrarium", A("malayan_tapir"), 1), ("terrarium", A("indian_gharial"), 1),
+        ("terrarium", A("matschies_tree_kangaroo"), 1), ("aviary_room", A("rodrigues_fruit_bat"), 6)]),
+    "mouse-house": ("zoo.ride.house_small_mammal", "Mouse House", [
+        ("habitat_case", A("chinchilla"), 4), ("habitat_case", A("giant_elephant_shrew"), 2),
+        ("nocturnal_case", A("giant_cloud_rat"), 2), ("nocturnal_case", A("naked_mole_rat"), 8)]),
+    "world-of-darkness": ("zoo.ride.house_nocturnal", "World of Darkness", [
+        ("nocturnal_case", A("aye_aye"), 1), ("nocturnal_case", A("slow_loris"), 1),
+        ("nocturnal_case", A("common_vampire_bat"), 6), ("nocturnal_case", A("egyptian_fruit_bat"), 6),
+        ("nocturnal_case", A("sand_cat"), 1), ("nocturnal_case", A("two_toed_sloth"), 1)]),
 }
 # Pens whose guest side is a moat instead of a fence (M26): pen id -> moat kind. The moat is one tile wide, outside the pen.
 MOATS = {"tiger-mountain": "dry", "lions": "dry", "giraffe-yard": "water", "zebra-yard": "water"}
@@ -180,7 +203,7 @@ MOAT_DEPTH = 2  # land steps below the surrounding ground (dry) or below the wat
 # The Sea Bird Aviary is a walk-through net pen: reserved footprint id, species, count, foliage.
 AVIARY = ("sea-bird-aviary", A("kookaburra"), 3, 4)
 NET, NET_DOOR = "zoo.wall.net", "zoo.wall.net_door"
-STAND_INS = {A("scarlet_macaw"), A("humboldt_penguin"), A("nile_crocodile"), A("giant_tortoise")}  # HAVE† in the reserved notes
+STAND_INS = {A("scarlet_macaw"), A("humboldt_penguin"), A("giant_tortoise")}  # HAVE† in the reserved notes
 # Kiosks: (object, zone, wanted tile). Each goes to the nearest free tile beside the path network.
 SHOPS = [
     ("zoo.ride.info_kiosk", 1, (49, 21)),
@@ -1083,12 +1106,13 @@ def layout_json(park, heights, low, high):
     for h in park.houses:
         spec = HOUSES[h["piece"]["id"]]
         displays = []
-        for kind, species_id, count in spec[1]:
-            display = {"kind": kind}
-            if species_id:
-                display["species"] = [{"id": species_id, "count": count}]
+        for entry in spec[2]:
+            display = {"kind": entry[0]}
+            if display_species(entry):
+                display["species"] = [{"id": sid, "count": count} for sid, count in display_species(entry)]
             displays.append(display)
-        houses.append({"object": spec[0], "tile": list(h["nw"]), "facing": DIR_NAME[h["facing"]], "displays": displays})
+        houses.append({"object": spec[0], "name": spec[1], "tile": list(h["nw"]), "facing": DIR_NAME[h["facing"]],
+                       "displays": displays})
     for m in park.moats:
         entry = {"kind": m["kind"], "rects": [list(m["rect"])], "depth": MOAT_DEPTH}
         if m["kind"] == "water":
@@ -1096,7 +1120,7 @@ def layout_json(park, heights, low, high):
         moats.append(entry)
     stock = [(AVIARY[1], AVIARY[2])] if park.aviary else []
     stock += [(p["species"], p["count"]) for p in park.pens if p["species"]]
-    shown = [(sid, c) for h in park.houses for _, sid, c in HOUSES[h["piece"]["id"]][1] if sid]
+    shown = [pair for h in park.houses for entry in HOUSES[h["piece"]["id"]][2] for pair in display_species(entry)]
     # Animals in a house display are not animals for the goal (D-3416, D-3750): only the pens' count towards "animalsBy".
     animals = sum(c for _, c in stock)
     species = len({sid for sid, _ in stock + shown})
@@ -1144,13 +1168,15 @@ def todo_text(park):
     for h in park.houses:
         piece = h["piece"]
         shown = []
-        for kind, species_id, count in HOUSES[piece["id"]][1]:
-            if species_id is None:
-                shown.append(f"{kind} (empty)")
+        for entry in HOUSES[piece["id"]][2]:
+            pairs = display_species(entry)
+            if not pairs:
+                shown.append(f"{entry[0]} (empty)")
             else:
-                shown.append(f"{kind}: {count} {species_id.split('.')[-1]}" + ("†" if species_id in STAND_INS else ""))
+                shown.append(f"{entry[0]}: " + " + ".join(
+                    f"{count} {sid.split('.')[-1]}" + ("†" if sid in STAND_INS else "") for sid, count in pairs))
         lines.append(f"- Z{piece['zone']} `{piece['id']}` at {h['nw']} facing {DIR_NAME[h['facing']]}, "
-                     f"{HOUSES[piece['id']][0].split('.')[-1]}: {'; '.join(shown)}")
+                     f"{HOUSES[piece['id']][0].split('.')[-1]}, named \"{HOUSES[piece['id']][1]}\": {'; '.join(shown)}")
     if park.aviary:
         lines.append(f"- Z3 `{AVIARY[0]}`: walk-through net pen, {AVIARY[2]} {AVIARY[1].split('.')[-1]}, a path through its centre")
     lines += ["", "Footprints larger than the 3x3 house stay flat and bare: the layout has no scenery-only element yet.", ""]
@@ -1169,14 +1195,12 @@ def todo_text(park):
         lines += ["", "## Pens on slopes: foliage cut to the flat ground free for it (small scenery needs flat tiles)", ""]
         lines += [f"- `{pid}`: {want} planned, {room} placed" for pid, want, room in cut]
     lines += ["", "## Species still missing from the houses", "",
-              "- Z5 Madagascar!: fosa, sifaka (no objects); the lemur and a Nile crocodile are in",
               "- Z3 Aquatic Bird House: the Magellanic penguin (no object; the Humboldt penguin† is not in this house)",
               "- Z10 World of Birds: the parrots (no object; the macaw† is not in this house)",
               "- Z15 World of Reptiles: the Cuban crocodile (no object; the Nile crocodile† is not in this house)",
               "- Z9 Amazing Amphibians: the Aldabra tortoise (giant_tortoise† is not in this house)",
-              "- Z27 Jungle World: gibbons, langurs, tapir (no objects); Nile crocodile† stands for the gharial",
               "- Z24 Congo Gorilla Forest: the hall holds one gorilla; the outdoor yard holds the rest",
-              "- Z16 Mouse House and Z21 World of Darkness: empty cases until their species exist", ""]
+              "- Z21 World of Darkness: the naked mole-rat is in the Mouse House (six displays a house); the nocturnal case would take it too", ""]
     lines += ["", "## Not modelled", "",
               "- Z6 Monkey House, Z25 Carter Giraffe Building: houses kept as footprints (closed or indoor winter quarters only).",
               "- Z11 Tiger Valley Pavilion (50, 59): no room between the Northern Ponds and the Tiger Mountain pen.",

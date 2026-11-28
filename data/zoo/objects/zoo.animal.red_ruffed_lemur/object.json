@@ -1,0 +1,54 @@
+{
+  "id": "zoo.animal.red_ruffed_lemur",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 68,
+    "price": 6200,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium",
+        "habitat_case"
+      ],
+      "size": 3,
+      "temperature": [
+        "tropical",
+        "temperate"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 6,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_red_ruffed_lemur.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Red-ruffed lemur"
+    },
+    "plural": {
+      "en-GB": "red-ruffed lemurs"
+    },
+    "description": {
+      "en-GB": "A rust-red lemur with a black face and a loud, rolling call, always in a group."
+    }
+  }
+}

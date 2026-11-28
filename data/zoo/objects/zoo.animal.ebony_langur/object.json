@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.ebony_langur",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 58,
+    "price": 5200,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 4,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 4,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_ebony_langur.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Ebony langur"
+    },
+    "plural": {
+      "en-GB": "ebony langurs"
+    },
+    "description": {
+      "en-GB": "A glossy black leaf-eating monkey with a long tail that keeps to a troop."
+    }
+  }
+}

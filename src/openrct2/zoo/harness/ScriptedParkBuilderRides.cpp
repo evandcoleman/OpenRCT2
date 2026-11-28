@@ -18,6 +18,7 @@
 #include "../../actions/GameActionRunner.h"
 #include "../../actions/ride/RideCreateAction.h"
 #include "../../actions/ride/RideEntranceExitPlaceAction.h"
+#include "../../actions/ride/RideSetNameAction.h"
 #include "../../actions/ride/RideSetPriceAction.h"
 #include "../../actions/ride/RideSetStatusAction.h"
 #include "../../actions/track/TrackPlaceAction.h"
@@ -216,6 +217,19 @@ namespace OpenRCT2::Zoo
         if (current != nullptr && current->price[0] != price)
             execute(GameActions::RideSetPriceAction(rideId, price, true), "set ride price");
         execute(GameActions::RideSetStatusAction(rideId, RideStatus::open), "open ride");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::rideName(const std::string& name)
+    {
+        if (!canContinue())
+            return *this;
+        if (_rides.empty())
+        {
+            fail("rideName() needs a ride()");
+            return *this;
+        }
+        execute(GameActions::RideSetNameAction(_rides.back(), name), "name ride " + name);
         return *this;
     }
 

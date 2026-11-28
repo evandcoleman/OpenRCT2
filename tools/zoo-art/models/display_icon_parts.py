@@ -7,13 +7,18 @@ camera and outline, the species' colours chosen from their real counterparts and
 Each icon is its species' image 0, like a tank species' (D-3419, package_parkobj.merge_icon_entries slot "image0"),
 and the object's `display.icon` is 0. While a species object does not exist the icon is staged in
 art/zoo/staged/<id>/ (zoo_common.merge_target); `make_all.sh display_icons` packages into the objects once they do.
+
+M28 adds 21 more species (display_icon_parts_m28.py), merged into ICONS, COLOURS, BUILDERS and DISPLAY_SPECIES at the
+end of this module, so the one `display_icons` asset holds every display-only species' icon.
 """
 import math
 
 try:  # Blender imports the models as a package; the guards put models/ on the path
+    from models import display_icon_parts_m28 as m28
     from models.aquarium_icon_parts import SIDE_ON, SPECIES_CELL, box, cyl, ell, fin
     from models.house_icon_parts import HouseIcon, Placement, species_icon_name
 except ImportError:
+    import display_icon_parts_m28 as m28
     from aquarium_icon_parts import SIDE_ON, SPECIES_CELL, box, cyl, ell, fin
     from house_icon_parts import HouseIcon, Placement, species_icon_name
 
@@ -474,6 +479,14 @@ BUILDERS = {
         ("inca_tern", inca_tern), ("tufted_puffin", tufted_puffin), ("roseate_spoonbill", roseate_spoonbill),
         ("scarlet_ibis", scarlet_ibis))
 }
+
+
+# M28 (spec docs/zoo/specs/2026-11-28-m28-display-species-batch2.md, S2): 21 more display-only species, drawn in
+# display_icon_parts_m28.py and merged here, after M27's, so one asset holds every display-only icon.
+COLOURS = {**COLOURS, **m28.COLOURS}
+DISPLAY_SPECIES = {**DISPLAY_SPECIES, **m28.DISPLAY_SPECIES}
+ICONS = ICONS + m28.ICONS
+BUILDERS = {**BUILDERS, **{species_icon_name(name): fn for name, fn in m28.BUILDERS.items()}}
 
 
 def parts(name):

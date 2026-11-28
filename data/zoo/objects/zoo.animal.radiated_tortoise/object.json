@@ -1,0 +1,54 @@
+{
+  "id": "zoo.animal.radiated_tortoise",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 62,
+    "price": 4800,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium",
+        "habitat_case"
+      ],
+      "size": 5,
+      "temperature": [
+        "tropical",
+        "temperate"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 3,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_radiated_tortoise.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Radiated tortoise"
+    },
+    "plural": {
+      "en-GB": "radiated tortoises"
+    },
+    "description": {
+      "en-GB": "A star-patterned dome of a tortoise from Madagascar's dry thorn forest."
+    }
+  }
+}

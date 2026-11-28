@@ -5226,3 +5226,101 @@ Product calls are open to veto. RCT2 data mode only.
   to page 1 when another display is selected or added, and maps +/- through the view of the page on screen, so a button
   always acts on the line beside it. The kind-fitting species all come before any that do not, so each fits on some
   page. Capture helper: `ZOO_M27_PAGE=<n>` presses next n times.
+
+## M28: display species, batch 2 (jungle, small mammal and nocturnal houses) and named houses (D-3760..) (spec docs/zoo/specs/2026-11-28-m28-display-species-batch2.md, 2026-11-28)
+
+Product calls are open to veto. RCT2 data mode only. Twenty-one display-only species on M27's pattern (D-3750..D-3752);
+ids, names and zones are the spec's pinned table, which follows ROSTER.
+
+- **D-3760: species numbers.** Money in tenths of a pound; display capacity 24 for the terrarium (tropical) and the habitat
+  case (temperate), 16 for the nocturnal case (tropical, first used here), 32 for the aviary room (tropical). Appeal stays
+  in 45..80 and price in 500..17000 (the M27 bands), so none is dearer than the Komodo dragon. A "colony" species has no
+  cap and only the display's capacity limits it. Species with two kinds list the temperature bands of both (as the blue
+  iguana, D-3752). Houses and kinds follow where the species lives in the real zoo.
+  - Jungle houses (Madagascar!, JungleWorld; terrarium, habitat case, aviary room):
+    - Panther chameleon: terrarium, tropical, size 1, one a display (males fight), appeal 56, 1500. Cheap and small, a reptile of the jungle house's first rung.
+    - Rodrigues fruit bat: aviary room (the only flier), tropical, size 1, a colony of 4, appeal 58, 2400.
+    - Radiated tortoise: terrarium or habitat case, tropical and temperate, size 5 (about 10 kg, a domed 35 cm shell), max 3, appeal 62, 4800 (the giant tortoise is 9000 and much larger).
+    - Ebony langur: terrarium, tropical, size 4 (6 kg), a troop of 2 to 4, appeal 58, 5200. The least showy primate of the batch.
+    - Red-ruffed lemur: terrarium or habitat case, tropical and temperate, size 3, a group of 2 to 6, appeal 68, 6200 (the ring-tailed lemur is 66 and 6000: this one is rarer and louder).
+    - Coquerel's sifaka: terrarium or habitat case, tropical and temperate, size 4, a group of 2 to 4, appeal 70 (the dancing hop is a visitor favourite), 6800.
+    - Fosa: terrarium, tropical, size 5 (6 to 10 kg), alone, appeal 66, 7500. Madagascar's top predator, so dearer than the lemurs it eats, and it does not share.
+    - Matschie's tree kangaroo: terrarium, tropical, size 5 (10 kg), max 2, appeal 72, 8000 (the red kangaroo is 62 and 6500; the tree kangaroo is rarer and cuter).
+    - White-cheeked gibbon: terrarium, tropical, size 6 (7 kg, but it needs room to swing), a pair to a family of 4, appeal 74, 9500. The batch's top primate.
+    - Indian gharial: terrarium, tropical, size 12 as the Nile crocodile and green anaconda, max 2 (24 fills it), appeal 66, 11000 (the crocodile is 72 and 16000: thin snout, shy, less menacing).
+    - Malayan tapir: terrarium, tropical, size 11 (250 to 300 kg, the biggest in the batch), max 2 (22 of 24), appeal 70, 12000.
+  - Mouse House (habitat case, nocturnal case):
+    - Naked mole-rat: nocturnal case, tropical, size 1, a colony of 6, no cap (16 fill it), appeal 54 (a curiosity), 700. It is researched with the Mouse House; World of Darkness' nocturnal case holds it too.
+    - Chinchilla: habitat case (cool Andes), temperate, size 1, a group of 3, no cap, appeal 62 (soft and popular), 1200.
+    - Giant cloud rat: nocturnal case, tropical, size 2 (1.5 kg, an arboreal Philippine rat), max 4, appeal 52, 1600.
+    - Giant elephant shrew: habitat case or nocturnal case, tropical and temperate, size 1, a pair to 6, appeal 56, 1800.
+  - World of Darkness (nocturnal case, terrarium):
+    - Egyptian fruit bat: nocturnal case, tropical, size 1, a colony of 4, appeal 56, 1600.
+    - Common vampire bat: nocturnal case, tropical, size 1, a colony of 4, appeal 64 (the crowd-pleaser), 1800.
+    - Slow loris: nocturnal case, tropical, size 2, max 3, appeal 60, 3200.
+    - Sand cat: nocturnal case or terrarium (a hot, dry desert animal), tropical, size 3 (2 to 3 kg), max 2, appeal 70 (small, fluffy and widely loved), 5000.
+    - Aye-aye: nocturnal case, tropical, size 3 (2.5 kg, but a large lemur's range), max 2, appeal 66, 6000. Shy and mostly asleep, so dear for how little the visitor sees.
+    - Two-toed sloth: nocturnal case or terrarium, tropical, size 4, max 2, appeal 72 (a visitor favourite), 6500.
+- **D-3761: names and ids follow the pinned table.** The spec's "silvered langur" and "gibbon or the ROSTER gibbon" are the
+  ROSTER ebony langur and white-cheeked gibbon (rows 71 and 72); the spec's "two ROSTER bats" are the common vampire bat and
+  the Egyptian fruit bat (rows 87 and 88). The big-yard animals (okapi, mandrill, red river hog) stay out, as the spec says.
+- **D-3762: research.** `kHouseResearchOrder` gains the jungle, small mammal and nocturnal houses, each followed by its
+  species, cheapest first, after M27's two. Those three houses were never loaded or researched by a zoo park before (only
+  the layout builder used them), so every starter now researches them last, `MinimalPark` loads them and
+  `kEverySpeciesObject` grows by the twenty-one. The naked mole-rat is on the Mouse House's list only, since a species has one
+  research item; World of Darkness is researched after the Mouse House, so the mole-rat is available there.
+  The committed starter parks and the title sequence were regenerated.
+- **D-3763: named houses.** `houses[i].name` is optional and is set through `RideSetNameAction`, the game's own rename
+  action, right after the house is built (so the game's checks apply; a refusal fails the build at `$.houses[i].name`).
+  Parse errors, each at the name's JSON path: empty or blank, a control character, more than 32 characters (the ride
+  rename window truncates to 32 code points, so the count is characters, not bytes), and a name another house already has
+  (the later house is blamed; names compare exactly, as the game's `nameExists` does, so "Madagascar!" and "madagascar!"
+  differ). Unnamed houses keep the game's default name.
+- **D-3764: replica.** Every replica house is named for its zone (World of Reptiles, Madagascar!, Mouse House,
+  JungleWorld, ...). Madagascar! holds a lemur case (3 ring-tailed and 2 red-ruffed together), sifakas, a fosa, radiated
+  tortoises, a panther chameleon and its Nile crocodile (ROSTER row 9: a real Madagascar animal, not a stand-in); the
+  lemur and the crocodile were already in, so only the stand-in logic changes. JungleWorld holds gibbons, langurs, a
+  tapir, a gharial (replacing the Nile crocodile stand-in), a tree kangaroo and 6 Rodrigues fruit bats. The Mouse House
+  holds chinchillas, elephant shrews (habitat cases), cloud rats and naked mole-rats (nocturnal cases). World of Darkness
+  holds an aye-aye, a slow loris, vampire and Egyptian fruit bats, a sand cat and a sloth, one display each (six: a house's
+  cap). The naked mole-rat stays in the Mouse House only for the same reason.
+
+## M28 S2 display species icons (D-3765..D-3766) (spec docs/zoo/specs/2026-11-28-m28-display-species-batch2.md, 2026-11-28)
+
+- **D-3765: icons.** Twenty-one original icons (D-3206) for the spec's pinned ids, drawn in
+  `tools/zoo-art/models/display_icon_parts_m28.py` and merged into `display_icon_parts.py`'s one parts list, so the
+  `display_icons` asset holds every display-only species (M27 and M28; the M27 icons render byte-identical). Same style
+  as M27: 20 x 20, outline, RCT2 palette ramps only. The tree dwellers differ by pose, not colour alone: the red-ruffed
+  lemur clings to an upright grey trunk looking back (red body, black face, white ruff, black tail), the tree kangaroo
+  sits upright on a branch with a gold belly and hanging gold tail, the ebony langur walks along a branch with its tail
+  hanging, the gibbon swings from one arm with white cheeks, the sloth hangs beneath a branch, the slow loris clings
+  to a slanting branch with its big face turned out (large gold eyes in dark rings, a white stripe between them), the
+  aye-aye sits face on with its huge ears spread, orange eyes, and one hand held out with the long, pale, thin middle
+  finger, exaggerated so it reads at 1x,
+  and Coquerel's sifaka dances face on with its arms flung up. The three bats are three poses: Rodrigues spreads its
+  wings wide and arched, face on, the near-black membrane between its finger bones, a golden-brown mantle and head and a
+  dark fox muzzle under pointed ears; the Egyptian fruit bat flies, tan, wings raised in a V; the vampire bat stands on
+  all fours with its folded wings' elbows high. The radiated tortoise is seen from above in front, a near-black
+  dome with yellow star rays (ramps 17, 1, 0, so it cannot read as the giant tortoise's brown); the gharial from above
+  on a diagonal, its very thin snout to the near corner; the naked mole-rat is a plump pink tube with yellow teeth; the
+  tapir stands on straight legs with the belly clear between them. Red needed ramps 13/14/4 only: with the wood ramp
+  allowed, the lit red body quantised to brown, so the lemur's trunk is a grey bark colour.
+- **D-3766: guard and staging.** The species silhouette guard (`SPECIES_IOU_MAX` 0.75, unchanged) now spans M26, M27
+  and M28 (43 icons). It caught the tapir against the giant tortoise (0.87, then 0.79) and the radiated tortoise (0.77),
+  and the lemur against the tree kangaroo (0.80) and the penguin (0.77), on the drafts; poses changed until it passed.
+  The closest M28 pairs left are radiated tortoise with the dart frog and with the tapir (0.74), told apart by colour.
+  The contract test pins the 21 M28 ids. The species objects are S1's, so the icons are staged in
+  `art/zoo/staged/zoo.animal.<id>/` with `art/zoo/staged/manifest.json`; at merge, `make_all.sh display_icons` packages
+  each as its species' image 0 (`display.icon` 0) and the stage is deleted, as M27 (D-3756).
+
+- **D-3767: M28 gates** (zoo/m28-species, RelWithDebInfo, macOS arm64): suite 2084 passed, 0 failed, 14 skipped;
+  `*Long.*` 8/8; 403 zoo-art tests OK; install, `scan-objects` and `check_import` clean (12633 files byte-equal);
+  `EveryDisplayOnlySpeciesHasItsOwnIcon` passes with the icon merge. The M27 icons are byte-identical after
+  `make_all.sh display_icons` (only the 21 M28 PNGs changed). RCT2-mode audit: 15 tours exit 0 (m22a skipped under RCT2 data),
+  strict audit 0 widget, 0 viewport, 0 load and 0 world misses; replica `buildpark` clean and `zoo-sim --days 30 --seed 4
+  --check` exit 0, 39 animals, 0 unhoused, 0 deaths. Captures (RCT2 mode, `~/.leo/agents/zoo-screenshots/m28/`, never
+  committed): the Displays page of Madagascar!, JungleWorld, Mouse House and World of Darkness, each titled with its zone
+  name (helper `ZOO_M27_HOUSE`, BUILD.md), plus the icon contact sheets. Known blemish: the Displays page offers species
+  in loaded order whatever the house theme, so a Mouse House habitat case opens on the hellbender, iguana, tern and
+  puffin and the chinchilla is on a later page (5 pages for the Mouse House, 9 for a jungle habitat case). A per-theme species filter
+  would fix it; it is not done here.

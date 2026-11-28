@@ -238,6 +238,9 @@ namespace OpenRCT2::Zoo::Layout
                     .rideExit(doors.exit)
                     .openRide();
             });
+            // M28 (D-3763): the name goes through the game's rename action, so the game's own checks apply to it.
+            if (house.name.has_value())
+                steps.run(path + ".name", [&] { builder.rideName(*house.name); });
             for (size_t d = 0; d < house.displays.size(); d++)
             {
                 const auto& display = house.displays[d];

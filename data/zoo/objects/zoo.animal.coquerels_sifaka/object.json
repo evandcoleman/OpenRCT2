@@ -1,0 +1,54 @@
+{
+  "id": "zoo.animal.coquerels_sifaka",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 70,
+    "price": 6800,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium",
+        "habitat_case"
+      ],
+      "size": 4,
+      "temperature": [
+        "tropical",
+        "temperate"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 4,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_coquerels_sifaka.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Coquerel's sifaka"
+    },
+    "plural": {
+      "en-GB": "Coquerel's sifakas"
+    },
+    "description": {
+      "en-GB": "A cream-white lemur that crosses the ground in sideways dancing hops."
+    }
+  }
+}

@@ -169,8 +169,13 @@ namespace OpenRCT2::Zoo::Layout
         std::string object;
         TileCoordsXY tile;
         Direction facing{};
+        // M28 (D-3763): the ride's name, set through the game's rename action; unnamed houses keep the default name.
+        std::optional<std::string> name;
         std::vector<LayoutDisplay> displays;
     };
+    // The longest a ride name may be, in characters: the ride rename window truncates to this many code points
+    // (kUserStringMaxLength).
+    constexpr size_t kMaxHouseNameCharacters = 32;
 
     // M26 (D-3743): a trench (dry) or a flooded strip (water) that stands in for a fence on the pen edges that face it. The
     // builder cuts every tile `depth` land steps below the ground it stands on (water: below `level`).
