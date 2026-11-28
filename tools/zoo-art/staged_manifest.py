@@ -8,7 +8,8 @@ For each staged object: its images array, in order (3 previews, 9 tile slices fo
 display-kind icons), each PNG under art/zoo/staged/<id>/images/. Wiring it once the object exists: re-run
 `tools/zoo-art/make_all.sh <assets>`, which then packages into the object itself, and delete the stage; or by hand,
 copy the PNGs into the object's images/ and set its `images` to this array. For each display species: the icon's path
-and index (its last image), which `display.icon` names.
+and index (its last image; an M27 display-only species' only image), which `display.icon` names, and for a staged
+species the repo-relative file that holds it.
 """
 import argparse
 import json
@@ -16,9 +17,10 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "models"))
-import house_icon_parts as hip  # noqa: E402
+import house_icon_guards as hig  # noqa: E402
 import stall_guards as sg  # noqa: E402
 import zoo_common as zc  # noqa: E402
 
@@ -31,14 +33,17 @@ def manifest(objects, staged=zc.STAGED):
             if os.path.isfile(path):
                 with open(path) as fh:
                     out["staged"][object_id] = json.load(fh)["images"]
-    for icon in hip.ICONS:
+    for icon in hig.ALL_ICONS:
         if icon.group != "species":
             continue
-        _, obj = sg.load_object(icon.targets[0], objects)
+        folder, obj = hig.load_target(icon.targets[0], objects)
         images = [e["path"] for e in obj["images"]]
         name = f"images/icon_{icon.name}.png"
         if name in images:
-            out["displayIcons"][icon.targets[0]] = {"path": name, "index": images.index(name)}
+            entry = {"path": name, "index": images.index(name)}
+            if obj.get("staged"):  # where the PNG waits (repo-relative) until the species object exists
+                entry["file"] = os.path.relpath(os.path.join(folder, name), REPO)
+            out["displayIcons"][icon.targets[0]] = entry
     return out
 
 

@@ -5179,3 +5179,22 @@ Product calls are open to veto. RCT2 data mode only.
   four houses (macaw, Humboldt penguin, Nile crocodile, giant tortoise) are dropped, as the spec says, so the Aquatic Bird
   House has no penguins; the other houses keep theirs. The `animalsBy` goal now counts pen animals only: animals in house
   displays are not animals for the goal (D-3416), and counting fifty of them would have made it unreachable.
+
+## M27 S2 display species icons (D-3755..D-3756) (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, 2026-11-28)
+
+- **D-3755: icons.** Sixteen original icons (D-3206) from one parts list, `tools/zoo-art/models/display_icon_parts.py`,
+  in the M26 species style (20 x 20, side on, outline, RCT2 palette ramps only). Each species is drawn by the trait a
+  visitor knows it by: the cobra reared with its hood spread to the viewer, the anaconda an olive S with black ovals,
+  the iguana sky blue with its spiked crest, the Fly River turtle three quarters on, mid-stroke, flippers out and pig snout
+  forward, the hellbender from above, splayed, with a pale ridged flank fold, the dart frog strawberry red with blue legs (the red-and-blue morph, so it is
+  not a second blue reptile beside the iguana), the Komodo dragon from above, heavy, tail curled round, yellow forked tongue out; the
+  cock-of-the-rock's half-disc crest, the Nicobar pigeon's green body and white tail, the aracari's bill and red band,
+  the bee-eater's carmine and turquoise, the maleo's black casque over a pink breast, the Inca tern's white moustache,
+  the puffin's bill, the spoonbill pink and feeding with its spoon low, the ibis scarlet on one leg. The palette has
+  no usable yellow (ramp 3 is a remap ramp), so yellows (aracari belly, maleo face) sit in the orange and olive ramps.
+- **D-3756: packaging.** A display-only species' icon is its image 0 (slot `image0`, as the tank species, D-3419), and
+  its `display.icon` is 0. The asset `display_icons` is staged into `art/zoo/staged/` while the species objects do not
+  exist; at merge, `make_all.sh display_icons` packages into them and the stages are deleted. The species silhouette
+  guard (`SPECIES_IOU_MAX` 0.75) now spans the M26 and M27 species together. It caught the spoonbill and ibis (0.77) and
+  the iguana and giant tortoise (0.80) on the first drafts; their poses changed until the guard passed. The closest pair
+  left is gorilla and dart frog at 0.74, which their colours tell apart.

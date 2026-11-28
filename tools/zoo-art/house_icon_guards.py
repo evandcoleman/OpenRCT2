@@ -2,7 +2,7 @@
 draws them. Stdlib only.
 
 A kind icon follows each house theme's building images, in the theme's order (house_guards.THEME_KINDS); a species
-display icon is the last image of the species' object, and the object's `display.icon` points at it once track A's
+display icon is the last image of the species' object (an M27 display-only species' only image), and the object's `display.icon` points at it once track A's
 display block exists. Each is packaged on its window cell (x = y = 0). The page colour, the outline and the
 measurements are the aquarium icons' (aquarium_icon_guards.py); the thresholds are in test_house_icon_guards.py.
 """
@@ -14,11 +14,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "models"))
 import aquarium_icon_guards as aig  # noqa: E402
+import display_icon_parts as dip  # noqa: E402
 import house_icon_parts as hip  # noqa: E402
 import stall_guards as sg  # noqa: E402
 import zoo_common as zc  # noqa: E402
 
 page_colour, extent, page_contrast, colour_count = aig.page_colour, aig.extent, aig.page_contrast, aig.colour_count
+
+# Every display icon: M26's kinds and species, then the M27 display-only species (display_icon_parts.py), whose icon is
+# their only image, so it is also their last.
+ALL_ICONS = hip.ICONS + dip.ICONS
 
 
 def icon_path(name):
@@ -54,7 +59,7 @@ def display_misses(objects=sg.OBJECTS):
     """[(species, why)] for every display species whose icon is not its last image, or whose display block (when
     present) does not point at it."""
     out = []
-    for icon in hip.ICONS:
+    for icon in ALL_ICONS:
         if icon.group != "species":
             continue
         _, obj = load_target(icon.targets[0], objects)
@@ -70,7 +75,7 @@ def display_misses(objects=sg.OBJECTS):
 
 def group_pairs(group, measure, objects=sg.OBJECTS):
     """[(a, b, measure(pixels a, pixels b))] over every pair of icons in `group`."""
-    px = {i.name: first_pixels(i, objects) for i in hip.ICONS if i.group == group}
+    px = {i.name: first_pixels(i, objects) for i in ALL_ICONS if i.group == group}
     return [(a, b, measure(px[a], px[b])) for a, b in itertools.combinations(sorted(px), 2)]
 
 
