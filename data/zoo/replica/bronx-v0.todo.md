@@ -27,15 +27,15 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 
 ## Exhibit houses placed (M26: a 3x3 house on the flat footprint, its doors on the cheapest side to reach)
 
-- Z3 `aquatic-bird-house` at (28, 28) facing east, house_bird: habitat_case: 6 tufted_puffin; habitat_case: 4 inca_tern; aviary_room: 3 scarlet_ibis; aviary_room: 2 roseate_spoonbill
-- Z24 `gorilla-hall` at (11, 95) facing east, house_jungle: habitat_case: 1 gorilla
-- Z27 `jungleworld` at (51, 128) facing west, house_jungle: terrarium: 1 nile_crocodile†
-- Z5 `madagascar` at (32, 45) facing south, house_jungle: habitat_case: 2 ring_tailed_lemur; terrarium: 1 nile_crocodile†
-- Z16 `mouse-house` at (26, 82) facing west, house_small_mammal: habitat_case (empty)
-- Z10 `world-of-birds` at (57, 43) facing north, house_bird: aviary_room: 3 andean_cock_of_the_rock; aviary_room: 2 nicobar_pigeon; aviary_room: 2 lettered_aracari; aviary_room: 4 white_throated_bee_eater; aviary_room: 2 maleo
-- Z21 `world-of-darkness` at (42, 97) facing south, house_nocturnal: nocturnal_case (empty)
-- Z15 `world-of-reptiles` at (33, 78) facing west, house_reptile: terrarium: 1 green_anaconda; terrarium: 1 king_cobra; terrarium: 6 poison_dart_frog; terrarium: 2 fly_river_turtle; habitat_case: 2 eastern_hellbender; habitat_case: 2 blue_iguana
-- Z9 `zoo-center` at (30, 55) facing east, house_reptile: terrarium: 2 komodo_dragon
+- Z3 `aquatic-bird-house` at (28, 28) facing east, house_bird, named "Aquatic Bird House": habitat_case: 6 tufted_puffin; habitat_case: 4 inca_tern; aviary_room: 3 scarlet_ibis; aviary_room: 2 roseate_spoonbill
+- Z24 `gorilla-hall` at (11, 95) facing east, house_jungle, named "Congo Gorilla Forest": habitat_case: 1 gorilla
+- Z27 `jungleworld` at (51, 128) facing west, house_jungle, named "JungleWorld": terrarium: 2 white_cheeked_gibbon; terrarium: 2 ebony_langur; terrarium: 1 malayan_tapir; terrarium: 1 indian_gharial; terrarium: 1 matschies_tree_kangaroo; aviary_room: 6 rodrigues_fruit_bat
+- Z5 `madagascar` at (32, 45) facing south, house_jungle, named "Madagascar!": habitat_case: 3 ring_tailed_lemur + 2 red_ruffed_lemur; habitat_case: 2 coquerels_sifaka; terrarium: 1 fosa; terrarium: 2 radiated_tortoise; terrarium: 1 panther_chameleon; terrarium: 1 nile_crocodile
+- Z16 `mouse-house` at (26, 82) facing west, house_small_mammal, named "Mouse House": habitat_case: 4 chinchilla; habitat_case: 2 giant_elephant_shrew; nocturnal_case: 2 giant_cloud_rat; nocturnal_case: 8 naked_mole_rat
+- Z10 `world-of-birds` at (57, 43) facing north, house_bird, named "World of Birds": aviary_room: 3 andean_cock_of_the_rock; aviary_room: 2 nicobar_pigeon; aviary_room: 2 lettered_aracari; aviary_room: 4 white_throated_bee_eater; aviary_room: 2 maleo
+- Z21 `world-of-darkness` at (42, 97) facing south, house_nocturnal, named "World of Darkness": nocturnal_case: 1 aye_aye; nocturnal_case: 1 slow_loris; nocturnal_case: 6 common_vampire_bat; nocturnal_case: 6 egyptian_fruit_bat; nocturnal_case: 1 sand_cat; nocturnal_case: 1 two_toed_sloth
+- Z15 `world-of-reptiles` at (33, 78) facing west, house_reptile, named "World of Reptiles": terrarium: 1 green_anaconda; terrarium: 1 king_cobra; terrarium: 6 poison_dart_frog; terrarium: 2 fly_river_turtle; habitat_case: 2 eastern_hellbender; habitat_case: 2 blue_iguana
+- Z9 `zoo-center` at (30, 55) facing east, house_reptile, named "Amazing Amphibians": terrarium: 2 komodo_dragon
 - Z3 `sea-bird-aviary`: walk-through net pen, 3 kookaburra, a path through its centre
 
 Footprints larger than the 3x3 house stay flat and bare: the layout has no scenery-only element yet.
@@ -70,14 +70,12 @@ Footprints larger than the 3x3 house stay flat and bare: the layout has no scene
 
 ## Species still missing from the houses
 
-- Z5 Madagascar!: fosa, sifaka (no objects); the lemur and a Nile crocodile are in
 - Z3 Aquatic Bird House: the Magellanic penguin (no object; the Humboldt penguin† is not in this house)
 - Z10 World of Birds: the parrots (no object; the macaw† is not in this house)
 - Z15 World of Reptiles: the Cuban crocodile (no object; the Nile crocodile† is not in this house)
 - Z9 Amazing Amphibians: the Aldabra tortoise (giant_tortoise† is not in this house)
-- Z27 Jungle World: gibbons, langurs, tapir (no objects); Nile crocodile† stands for the gharial
 - Z24 Congo Gorilla Forest: the hall holds one gorilla; the outdoor yard holds the rest
-- Z16 Mouse House and Z21 World of Darkness: empty cases until their species exist
+- Z21 World of Darkness: the naked mole-rat is in the Mouse House (six displays a house); the nocturnal case would take it too
 
 
 ## Not modelled

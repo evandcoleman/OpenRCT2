@@ -25,12 +25,12 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 | 3 | Komodo dragon | Z9 | H | HAVE (display) | medium | land | map |
 | 4 | White rhinoceros | Z9 | H | HAVE | | | map ("Rhinoceros, White" under Zoo Center) |
 | 5 | Ring-tailed lemur | Z5 | H | HAVE | | | map (page also names collared and red-ruffed lemurs) |
-| 6 | Red-ruffed lemur | Z5 | H | MISSING | small | climb | conf. Reskin of ring_tailed_lemur |
-| 7 | Coquerel's sifaka | Z5 | H | MISSING | small | climb | conf. Leaps; needs tall perches |
-| 8 | Fosa | Z5 | H | MISSING | medium | land, climb | conf |
+| 6 | Red-ruffed lemur | Z5 | H | HAVE (display) | small | climb | conf. Reskin of ring_tailed_lemur |
+| 7 | Coquerel's sifaka | Z5 | H | HAVE (display) | small | climb | conf. Leaps; needs tall perches |
+| 8 | Fosa | Z5 | H | HAVE (display) | medium | land, climb | conf |
 | 9 | Nile crocodile | Z5 | H | HAVE | | | conf |
-| 10 | Radiated tortoise | Z5 | H | MISSING | small | land | conf. Reskin of giant_tortoise |
-| 11 | Panther chameleon | Z5 | H | MISSING | small | climb | conf |
+| 10 | Radiated tortoise | Z5 | H | HAVE (display) | small | land | conf. Reskin of giant_tortoise |
+| 11 | Panther chameleon | Z5 | H | HAVE (display) | small | climb | conf |
 
 ### Z8 Children's Zoo · Z14 Flamingo pond
 
@@ -38,7 +38,7 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 |---|---|---|---|---|---|---|---|
 | 12 | Prairie dog | Z8 | H | MISSING | small | land | conf. Colony pen, burrow art |
 | 13 | Giant anteater | Z8 | H | MISSING | medium | land | conf |
-| 14 | Two-toed sloth | Z8, Z21 | H | MISSING | small | climb | conf (also in World of Darkness) |
+| 14 | Two-toed sloth | Z8, Z21 | H | HAVE (display) | small | climb | conf (also in World of Darkness) |
 | 15 | Fennec fox | Z8 | H | MISSING | small | land | conf. Reskin of meerkat |
 | 16 | Squirrel monkey | Z8 | H | MISSING | small | climb | conf |
 | 17 | Coatimundi | Z8 | H | MISSING | small | land, climb | conf |
@@ -125,12 +125,12 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 
 | # | Species | Zone | Tier | Status | Size | Habitat | Note |
 |---|---|---|---|---|---|---|---|
-| 71 | White-cheeked gibbon | Z27 | H | MISSING | medium | climb | conf. Brachiating; needs aerial branches |
-| 72 | Ebony langur | Z27 | H | MISSING | medium | climb | conf |
-| 73 | Malayan tapir | Z27 | H | MISSING | large | land, wade, swim | conf |
-| 74 | Indian gharial | Z27 | H | MISSING | large | swim, land | conf. Reskin of nile_crocodile |
-| 75 | Matschie's tree kangaroo | Z27 | H | MISSING | medium | climb | conf. Reskin of red_kangaroo |
-| 76 | Rodrigues fruit bat | Z27 | H | MISSING | small | fly | conf |
+| 71 | White-cheeked gibbon | Z27 | H | HAVE (display) | medium | climb | conf. Brachiating; needs aerial branches |
+| 72 | Ebony langur | Z27 | H | HAVE (display) | medium | climb | conf |
+| 73 | Malayan tapir | Z27 | H | HAVE (display) | large | land, wade, swim | conf |
+| 74 | Indian gharial | Z27 | H | HAVE (display) | large | swim, land | conf. Reskin of nile_crocodile |
+| 75 | Matschie's tree kangaroo | Z27 | H | HAVE (display) | medium | climb | conf. Reskin of red_kangaroo |
+| 76 | Rodrigues fruit bat | Z27 | H | HAVE (display) | small | fly | conf |
 
 ### Z15 World of Reptiles
 
@@ -149,15 +149,15 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 
 | # | Species | Zone | Tier | Status | Size | Habitat | Note |
 |---|---|---|---|---|---|---|---|
-| 85 | Aye-aye | Z21 | H | MISSING | small | climb | conf |
-| 86 | Slow loris | Z21 | T | MISSING | small | climb | conf |
-| 87 | Common vampire bat | Z21 | T | MISSING | small | fly | conf |
-| 88 | Egyptian fruit bat | Z21 | T | MISSING | small | fly | conf |
-| 89 | Sand cat | Z21 | T | MISSING | small | land | conf |
-| 90 | Naked mole rat | Z21, Z16 | T | MISSING | small | land | conf. Tunnel-tube display |
-| 91 | Giant cloud rat | Z16 | T | MISSING | small | climb | conf |
-| 92 | Chinchilla | Z16 | T | MISSING | small | land | map |
-| 93 | Giant elephant shrew | Z16 | T | MISSING | small | land | conf |
+| 85 | Aye-aye | Z21 | H | HAVE (display) | small | climb | conf |
+| 86 | Slow loris | Z21 | T | HAVE (display) | small | climb | conf |
+| 87 | Common vampire bat | Z21 | T | HAVE (display) | small | fly | conf |
+| 88 | Egyptian fruit bat | Z21 | T | HAVE (display) | small | fly | conf |
+| 89 | Sand cat | Z21 | T | HAVE (display) | small | land | conf |
+| 90 | Naked mole rat | Z21, Z16 | T | HAVE (display) | small | land | conf. Tunnel-tube display |
+| 91 | Giant cloud rat | Z16 | T | HAVE (display) | small | climb | conf |
+| 92 | Chinchilla | Z16 | T | HAVE (display) | small | land | map |
+| 93 | Giant elephant shrew | Z16 | T | HAVE (display) | small | land | conf |
 | 94 | Monarch butterfly | Z17 | H | MISSING | small | fly | map |
 | 95 | Zebra longwing | Z17 | T | MISSING | small | fly | conf |
 

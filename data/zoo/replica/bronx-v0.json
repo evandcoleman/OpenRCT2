@@ -2635,7 +2635,7 @@
  ],
  "scenario": {
   "name": "Bronx Zoo, replica v0",
-  "details": "A first playable layout of the Bronx Zoo: 32 pens and 9 exhibit houses on the real ground, 30 species housed and the empty pens waiting for their animals. House 57 animals by the end of year 3.",
+  "details": "A first playable layout of the Bronx Zoo: 32 pens and 9 exhibit houses on the real ground, 51 species housed and the empty pens waiting for their animals. House 57 animals by the end of year 3.",
   "category": "challenging",
   "objective": {
    "kind": "animalsBy",
@@ -3565,6 +3565,7 @@
  "houses": [
   {
    "object": "zoo.ride.house_bird",
+   "name": "Aquatic Bird House",
    "tile": [
     28,
     28
@@ -3611,6 +3612,7 @@
   },
   {
    "object": "zoo.ride.house_jungle",
+   "name": "Congo Gorilla Forest",
    "tile": [
     11,
     95
@@ -3630,6 +3632,7 @@
   },
   {
    "object": "zoo.ride.house_jungle",
+   "name": "JungleWorld",
    "tile": [
     51,
     128
@@ -3640,8 +3643,53 @@
      "kind": "terrarium",
      "species": [
       {
-       "id": "zoo.animal.nile_crocodile",
+       "id": "zoo.animal.white_cheeked_gibbon",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.ebony_langur",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.malayan_tapir",
        "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.indian_gharial",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.matschies_tree_kangaroo",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.rodrigues_fruit_bat",
+       "count": 6
       }
      ]
     }
@@ -3649,6 +3697,7 @@
   },
   {
    "object": "zoo.ride.house_jungle",
+   "name": "Madagascar!",
    "tile": [
     32,
     45
@@ -3660,7 +3709,47 @@
      "species": [
       {
        "id": "zoo.animal.ring_tailed_lemur",
+       "count": 3
+      },
+      {
+       "id": "zoo.animal.red_ruffed_lemur",
        "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.coquerels_sifaka",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.fosa",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.radiated_tortoise",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.panther_chameleon",
+       "count": 1
       }
      ]
     },
@@ -3677,6 +3766,7 @@
   },
   {
    "object": "zoo.ride.house_small_mammal",
+   "name": "Mouse House",
    "tile": [
     26,
     82
@@ -3684,12 +3774,46 @@
    "facing": "west",
    "displays": [
     {
-     "kind": "habitat_case"
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.chinchilla",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.giant_elephant_shrew",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.giant_cloud_rat",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.naked_mole_rat",
+       "count": 8
+      }
+     ]
     }
    ]
   },
   {
    "object": "zoo.ride.house_bird",
+   "name": "World of Birds",
    "tile": [
     57,
     43
@@ -3745,6 +3869,7 @@
   },
   {
    "object": "zoo.ride.house_nocturnal",
+   "name": "World of Darkness",
    "tile": [
     42,
     97
@@ -3752,12 +3877,64 @@
    "facing": "south",
    "displays": [
     {
-     "kind": "nocturnal_case"
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.aye_aye",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.slow_loris",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.common_vampire_bat",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.egyptian_fruit_bat",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.sand_cat",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "nocturnal_case",
+     "species": [
+      {
+       "id": "zoo.animal.two_toed_sloth",
+       "count": 1
+      }
+     ]
     }
    ]
   },
   {
    "object": "zoo.ride.house_reptile",
+   "name": "World of Reptiles",
    "tile": [
     33,
     78
@@ -3822,6 +3999,7 @@
   },
   {
    "object": "zoo.ride.house_reptile",
+   "name": "Amazing Amphibians",
    "tile": [
     30,
     55
