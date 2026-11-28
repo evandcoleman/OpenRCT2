@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.malayan_tapir",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 70,
+    "price": 12000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 11,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_malayan_tapir.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Malayan tapir"
+    },
+    "plural": {
+      "en-GB": "Malayan tapirs"
+    },
+    "description": {
+      "en-GB": "A bulky black-and-white forest browser with a short, flexible trunk."
+    }
+  }
+}

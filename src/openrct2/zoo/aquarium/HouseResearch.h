@@ -15,7 +15,7 @@
 
 namespace OpenRCT2::Zoo
 {
-    // M27 (D-3751): a house theme's ride object and its display-only species, in the order a park researches them: the
+    // M27 (D-3751), M28 (D-3760): a house theme's ride object and its display-only species, in the order a park researches them: the
     // house first, then the species (cheapest first).
     struct HouseResearchStep
     {
@@ -42,8 +42,43 @@ namespace OpenRCT2::Zoo
         "zoo.animal.maleo",
         "zoo.animal.andean_cock_of_the_rock",
     };
-    constexpr std::array<HouseResearchStep, 2> kHouseResearchOrder{ {
+    // M28 (D-3760): the jungle houses (Madagascar!, JungleWorld), the Mouse House and World of Darkness.
+    constexpr std::array<std::string_view, 11> kJungleHouseSpecies{
+        "zoo.animal.panther_chameleon",
+        "zoo.animal.rodrigues_fruit_bat",
+        "zoo.animal.radiated_tortoise",
+        "zoo.animal.ebony_langur",
+        "zoo.animal.red_ruffed_lemur",
+        "zoo.animal.coquerels_sifaka",
+        "zoo.animal.fosa",
+        "zoo.animal.matschies_tree_kangaroo",
+        "zoo.animal.white_cheeked_gibbon",
+        "zoo.animal.indian_gharial",
+        "zoo.animal.malayan_tapir",
+    };
+    // The naked mole-rat is researched with the Mouse House; its nocturnal case also stands in World of Darkness.
+    constexpr std::array<std::string_view, 4> kSmallMammalHouseSpecies{
+        "zoo.animal.naked_mole_rat",
+        "zoo.animal.chinchilla",
+        "zoo.animal.giant_cloud_rat",
+        "zoo.animal.giant_elephant_shrew",
+    };
+    constexpr std::array<std::string_view, 6> kNocturnalHouseSpecies{
+        "zoo.animal.egyptian_fruit_bat",
+        "zoo.animal.common_vampire_bat",
+        "zoo.animal.slow_loris",
+        "zoo.animal.sand_cat",
+        "zoo.animal.aye_aye",
+        "zoo.animal.two_toed_sloth",
+    };
+    constexpr std::array<HouseResearchStep, 5> kHouseResearchOrder{ {
         { "zoo.ride.house_reptile", kReptileHouseSpecies },
         { "zoo.ride.house_bird", kBirdHouseSpecies },
+        { "zoo.ride.house_jungle", kJungleHouseSpecies },
+        { "zoo.ride.house_small_mammal", kSmallMammalHouseSpecies },
+        { "zoo.ride.house_nocturnal", kNocturnalHouseSpecies },
     } };
+    // How many display-only species the houses research in all.
+    constexpr size_t kHouseSpeciesCount = kReptileHouseSpecies.size() + kBirdHouseSpecies.size()
+        + kJungleHouseSpecies.size() + kSmallMammalHouseSpecies.size() + kNocturnalHouseSpecies.size();
 } // namespace OpenRCT2::Zoo

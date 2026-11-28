@@ -1,0 +1,54 @@
+{
+  "id": "zoo.animal.giant_elephant_shrew",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 56,
+    "price": 1800,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "habitat_case",
+        "nocturnal_case"
+      ],
+      "size": 1,
+      "temperature": [
+        "tropical",
+        "temperate"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 6,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_giant_elephant_shrew.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Giant elephant shrew"
+    },
+    "plural": {
+      "en-GB": "giant elephant shrews"
+    },
+    "description": {
+      "en-GB": "A quick, long-nosed forest dweller that sniffs out insects under the leaf litter."
+    }
+  }
+}

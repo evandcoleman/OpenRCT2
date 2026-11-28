@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.egyptian_fruit_bat",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 56,
+    "price": 1600,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "nocturnal_case"
+      ],
+      "size": 1,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 4,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_egyptian_fruit_bat.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Egyptian fruit bat"
+    },
+    "plural": {
+      "en-GB": "Egyptian fruit bats"
+    },
+    "description": {
+      "en-GB": "A dog-faced bat that roosts in a crowd and hunts fruit in the dark."
+    }
+  }
+}

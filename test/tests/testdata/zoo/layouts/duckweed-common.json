@@ -336,6 +336,72 @@
             "zoo.animal.andean_cock_of_the_rock"
           ]
         }
+      },
+      {
+        "rides": {
+          "invented": [],
+          "uninvented": [
+            "zoo.ride.house_jungle"
+          ]
+        }
+      },
+      {
+        "animals": {
+          "invented": [],
+          "uninvented": [
+            "zoo.animal.panther_chameleon",
+            "zoo.animal.rodrigues_fruit_bat",
+            "zoo.animal.radiated_tortoise",
+            "zoo.animal.ebony_langur",
+            "zoo.animal.red_ruffed_lemur",
+            "zoo.animal.coquerels_sifaka",
+            "zoo.animal.fosa",
+            "zoo.animal.matschies_tree_kangaroo",
+            "zoo.animal.white_cheeked_gibbon",
+            "zoo.animal.indian_gharial",
+            "zoo.animal.malayan_tapir"
+          ]
+        }
+      },
+      {
+        "rides": {
+          "invented": [],
+          "uninvented": [
+            "zoo.ride.house_small_mammal"
+          ]
+        }
+      },
+      {
+        "animals": {
+          "invented": [],
+          "uninvented": [
+            "zoo.animal.naked_mole_rat",
+            "zoo.animal.chinchilla",
+            "zoo.animal.giant_cloud_rat",
+            "zoo.animal.giant_elephant_shrew"
+          ]
+        }
+      },
+      {
+        "rides": {
+          "invented": [],
+          "uninvented": [
+            "zoo.ride.house_nocturnal"
+          ]
+        }
+      },
+      {
+        "animals": {
+          "invented": [],
+          "uninvented": [
+            "zoo.animal.egyptian_fruit_bat",
+            "zoo.animal.common_vampire_bat",
+            "zoo.animal.slow_loris",
+            "zoo.animal.sand_cat",
+            "zoo.animal.aye_aye",
+            "zoo.animal.two_toed_sloth"
+          ]
+        }
       }
     ]
   },

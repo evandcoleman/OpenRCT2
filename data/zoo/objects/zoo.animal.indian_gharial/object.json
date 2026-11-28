@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.indian_gharial",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 66,
+    "price": 11000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 12,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_indian_gharial.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Indian gharial"
+    },
+    "plural": {
+      "en-GB": "Indian gharials"
+    },
+    "description": {
+      "en-GB": "A river crocodilian with a long, thin snout made for catching fish."
+    }
+  }
+}

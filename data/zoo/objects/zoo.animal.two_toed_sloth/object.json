@@ -1,0 +1,53 @@
+{
+  "id": "zoo.animal.two_toed_sloth",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 72,
+    "price": 6500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "nocturnal_case",
+        "terrarium"
+      ],
+      "size": 4,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_two_toed_sloth.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Two-toed sloth"
+    },
+    "plural": {
+      "en-GB": "two-toed sloths"
+    },
+    "description": {
+      "en-GB": "A shaggy tree-hanger that moves slowly and sleeps most of the day."
+    }
+  }
+}

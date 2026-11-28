@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.chinchilla",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 62,
+    "price": 1200,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "habitat_case"
+      ],
+      "size": 1,
+      "temperature": [
+        "temperate"
+      ],
+      "groupMin": 3,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_chinchilla.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Chinchilla"
+    },
+    "plural": {
+      "en-GB": "chinchillas"
+    },
+    "description": {
+      "en-GB": "A very soft, silver-grey rodent from the cold Andes that lives in a colony."
+    }
+  }
+}

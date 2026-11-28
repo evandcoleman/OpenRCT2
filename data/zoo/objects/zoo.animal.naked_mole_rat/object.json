@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.naked_mole_rat",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 54,
+    "price": 700,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "nocturnal_case"
+      ],
+      "size": 1,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 6,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_naked_mole_rat.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Naked mole-rat"
+    },
+    "plural": {
+      "en-GB": "naked mole-rats"
+    },
+    "description": {
+      "en-GB": "A hairless, buck-toothed digger that lives in a crowded colony of tunnels."
+    }
+  }
+}

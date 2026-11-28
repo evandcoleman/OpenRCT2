@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.giant_cloud_rat",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 52,
+    "price": 1600,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "nocturnal_case"
+      ],
+      "size": 2,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 4,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_giant_cloud_rat.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Giant cloud rat"
+    },
+    "plural": {
+      "en-GB": "giant cloud rats"
+    },
+    "description": {
+      "en-GB": "A shaggy, slow-moving tree rat from the Philippine forests that wakes at night."
+    }
+  }
+}

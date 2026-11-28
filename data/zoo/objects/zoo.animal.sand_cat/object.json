@@ -1,0 +1,53 @@
+{
+  "id": "zoo.animal.sand_cat",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 70,
+    "price": 5000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "nocturnal_case",
+        "terrarium"
+      ],
+      "size": 3,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_sand_cat.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Sand cat"
+    },
+    "plural": {
+      "en-GB": "sand cats"
+    },
+    "description": {
+      "en-GB": "A small, fluffy desert cat with dark-tipped ears that hunts after dusk."
+    }
+  }
+}
