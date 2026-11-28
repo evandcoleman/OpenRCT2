@@ -11,6 +11,20 @@
   "properties": {
     "appeal": 66,
     "price": 6000,
+    "display": {
+      "kinds": [
+        "habitat_case"
+      ],
+      "size": 4,
+      "temperature": [
+        "temperate",
+        "tropical"
+      ],
+      "groupMin": 3,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 433
+    },
     "gaits": {
       "amble": 0.116,
       "walk": 0.185,
@@ -2594,6 +2608,11 @@
       "path": "images/ring_tailed_lemur_z2_juvenile_eat_f05_d3.png",
       "x": -1,
       "y": -2
+    },
+    {
+      "path": "images/icon_display_ring_tailed_lemur.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {

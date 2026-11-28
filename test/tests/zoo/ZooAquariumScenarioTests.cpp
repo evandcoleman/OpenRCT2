@@ -106,7 +106,7 @@ TEST_F(ZooAquariumScenario, StartersLeaveTheAquariumToResearchInOrder)
 TEST_F(ZooAquariumScenario, TankSpeciesCountAsSpeciesButNotAsAnimals)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
 
     const auto facts = CollectZooObjectiveFacts(gameState());
@@ -148,7 +148,7 @@ TEST_F(ZooAquariumScenario, TheAquariumScenarioNeedsASpeciesInAnAquariumBesideIt
                             .rideEntrance(kSlotEntrance)
                             .rideExit(kSlotExit)
                             .openRide()
-                            .aquariumTank(TankKind::reef)
+                            .aquariumTank(DisplayKind::reef)
                             .stockTank(0, kClownfish, 4)
                             .finish();
     ASSERT_TRUE(opened.success) << opened.error;

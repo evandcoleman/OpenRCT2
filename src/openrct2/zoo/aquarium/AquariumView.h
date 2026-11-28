@@ -12,6 +12,7 @@
 #include "../../core/Money.hpp"
 #include "../../localisation/StringIdType.h"
 #include "AquariumState.h"
+#include "HouseTheme.h"
 
 #include <array>
 #include <cstdint>
@@ -31,7 +32,7 @@ namespace OpenRCT2::Zoo
     struct TankSpeciesEntry
     {
         ObjectEntryIndex index{ kObjectEntryIndexNull };
-        TankSpeciesTraits traits;
+        DisplaySpeciesTraits traits;
         bool invented{};
         money64 price{};
     };
@@ -57,7 +58,7 @@ namespace OpenRCT2::Zoo
 
     struct TankRowView
     {
-        TankKind kind{};
+        DisplayKind kind{};
         StringId name{ kStringIdNone };
         StringId temperature{ kStringIdNone };
         uint32_t load{};
@@ -76,7 +77,7 @@ namespace OpenRCT2::Zoo
 
     struct AddTankOptionView
     {
-        TankKind kind{};
+        DisplayKind kind{};
         StringId name{ kStringIdNone };
         money64 cost{};
         bool affordable{};
@@ -110,15 +111,18 @@ namespace OpenRCT2::Zoo
         std::vector<TankRowView> rows;
         bool canAddTank{};
         StringId addRefusal{ kStringIdNone };
-        std::array<AddTankOptionView, kTankKindCount> addOptions{};
+        // One per display kind the house may hold, in the theme's order (M26, D-3732).
+        std::vector<AddTankOptionView> addOptions;
         AquariumFooterView footer;
     };
 
-    // The page for an aquarium with `record` (null when it has no tanks yet).
+    // The page for an aquarium with `record` (null when it has no tanks yet). `kinds` are the display kinds the house
+    // may add, the aquarium's tanks by default.
     [[nodiscard]] AquariumView BuildAquariumView(
-        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money);
+        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
+        std::span<const DisplayKind> kinds = DisplayKindsOf(HouseTheme::aquarium));
 
     // The name of a tank kind ("Reef tank") and of a water temperature band ("Tropical").
-    [[nodiscard]] StringId TankKindNameString(TankKind kind);
+    [[nodiscard]] StringId TankKindNameString(DisplayKind kind);
     [[nodiscard]] StringId WaterTemperatureString(WaterTemperature temperature);
 } // namespace OpenRCT2::Zoo

@@ -546,7 +546,7 @@ namespace OpenRCT2::Zoo
                 .rideEntrance(kA1AquariumEntrance)
                 .rideExit(kA1AquariumExit)
                 .openRide()
-                .aquariumTank(TankKind::reef)
+                .aquariumTank(DisplayKind::reef)
                 .stockTank(0, kClownfish, kA1Clownfish);
         }
 

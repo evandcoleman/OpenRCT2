@@ -64,7 +64,9 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             return GetContext()->GetObjectManager().GetLoadedObject<AnimalObject>(index);
         }
 
-        std::vector<TankSpeciesEntry> LoadedTankSpecies()
+        // The species that can live in a display of one of the house's kinds (M26): an aquarium lists its tank species
+        // only, a reptile house the animals with terrarium or habitat case blocks.
+        std::vector<TankSpeciesEntry> LoadedDisplaySpecies(DisplayKindSet houseKinds)
         {
             std::vector<TankSpeciesEntry> species;
             const auto count = getObjectEntryGroupCount(ObjectType::animal);
@@ -72,10 +74,11 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             {
                 const auto index = static_cast<ObjectEntryIndex>(i);
                 const auto* object = SpeciesObject(index);
-                if (object == nullptr || !object->getSpecies().aquarium.has_value())
+                if (object == nullptr || !object->getSpecies().display.has_value()
+                    || (object->getSpecies().display->kinds & houseKinds) == 0)
                     continue;
                 species.push_back(
-                    { index, *object->getSpecies().aquarium, IsSpeciesAvailable(getGameState(), index),
+                    { index, *object->getSpecies().display, IsSpeciesAvailable(getGameState(), index),
                       object->getSpecies().price });
             }
             return species;
@@ -84,21 +87,29 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         AquariumView ViewOf(const Ride& ride)
         {
             auto& gameState = getGameState();
-            const auto species = LoadedTankSpecies();
+            const auto kinds = HouseDisplayKinds(ride);
+            DisplayKindSet houseKinds = 0;
+            for (const auto kind : kinds)
+                houseKinds = static_cast<DisplayKindSet>(houseKinds | DisplayKindBit(kind));
+            const auto species = LoadedDisplaySpecies(houseKinds);
             const AquariumMoneyInput money{ .parkHasMoney = !gameState.park.flags.has(ParkFlag::noMoney),
                                             .cash = gameState.park.cash,
                                             .ticketPrice = RideGetPrice(ride) };
-            return BuildAquariumView(GetZooState(gameState).aquariums.find(ride.id), species, money);
+            return BuildAquariumView(GetZooState(gameState).aquariums.find(ride.id), species, money, kinds);
         }
 
-        // The aquarium object's tank icons are its last kTankKindCount images, in TankKind order (D-3419).
-        ImageIndex TankIcon(const Ride& ride, TankKind kind)
+        // A house object's display icons are its last images, one per display kind it holds, in the theme's order
+        // (D-3419, M26). Undefined for a kind the house does not hold.
+        ImageIndex TankIcon(const Ride& ride, DisplayKind kind)
         {
             const auto* object = GetContext()->GetObjectManager().GetLoadedObject<RideObject>(ride.subtype);
             const auto* entry = GetRideEntryByIndex(ride.subtype);
-            if (object == nullptr || entry == nullptr || object->GetNumImages() < kTankKindCount)
+            const auto position = HouseDisplayKindPosition(ride, kind);
+            const auto count = HouseDisplayKinds(ride).size();
+            if (object == nullptr || entry == nullptr || !position.has_value() || object->GetNumImages() < count)
                 return kImageIndexUndefined;
-            return entry->images_offset + object->GetNumImages() - kTankKindCount + static_cast<uint8_t>(kind);
+            return entry->images_offset + object->GetNumImages() - static_cast<uint32_t>(count)
+                + static_cast<uint32_t>(*position);
         }
 
         ImageIndex SpeciesIcon(ObjectEntryIndex species)
@@ -264,7 +275,8 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
     ImageId TabImage(RideId rideId)
     {
         const auto* ride = GetAquarium(rideId);
-        const auto image = ride == nullptr ? kImageIndexUndefined : TankIcon(*ride, TankKind::reef);
+        const auto kinds = ride == nullptr ? std::vector<DisplayKind>{} : HouseDisplayKinds(*ride);
+        const auto image = kinds.empty() ? kImageIndexUndefined : TankIcon(*ride, kinds.front());
         return image == kImageIndexUndefined ? ImageId() : ImageId(image);
     }
 
@@ -369,8 +381,8 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         const auto& button = w.widgets[widget];
         WindowDropdownShowTextCustomWidth(
             { w.windowPos.x + button.left, w.windowPos.y + button.top }, button.height(), w.colours[1], 0,
-            { Dropdown::Flag::autoClose }, kTankKindCount, button.width());
-        for (uint8_t i = 0; i < kTankKindCount; i++)
+            { Dropdown::Flag::autoClose }, static_cast<int32_t>(view.addOptions.size()), button.width());
+        for (size_t i = 0; i < view.addOptions.size(); i++)
         {
             Formatter ft;
             ft.Add<StringId>(view.addOptions[i].name);
@@ -383,11 +395,14 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
     void OnDropdown(WindowBase& w, RideId rideId, PageState& state, WidgetIndex widget, int32_t selected, WidgetIndex first)
     {
         const auto* ride = GetAquarium(rideId);
-        if (ride == nullptr || widget != first + kAddTank || selected < 0 || selected >= kTankKindCount)
+        if (ride == nullptr || widget != first + kAddTank || selected < 0)
             return;
-        // Select the new tank: it goes at the end of the list.
-        state.selectedTank = static_cast<uint8_t>(ViewOf(*ride).rows.size());
-        auto action = AquariumTankAddAction(rideId, static_cast<TankKind>(selected));
+        const auto view = ViewOf(*ride);
+        if (static_cast<size_t>(selected) >= view.addOptions.size())
+            return;
+        // Select the new display: it goes at the end of the list.
+        state.selectedTank = static_cast<uint8_t>(view.rows.size());
+        auto action = AquariumTankAddAction(rideId, view.addOptions[selected].kind);
         GameActions::Execute(&action, getGameState());
         w.invalidate();
     }

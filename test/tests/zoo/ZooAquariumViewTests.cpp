@@ -31,14 +31,14 @@ namespace
     {
         return {
             { kClownfish,
-              { .tankKinds = TankKindBit(TankKind::reef),
+              { .kinds = DisplayKindBit(DisplayKind::reef),
                 .size = 2,
                 .temperature = TemperatureBit(WaterTemperature::tropical),
                 .groupMin = 2 },
               true,
               400 },
             { kJelly,
-              { .tankKinds = TankKindBit(TankKind::jellyfish),
+              { .kinds = DisplayKindBit(DisplayKind::jellyfish),
                 .size = 2,
                 .temperature = static_cast<TemperatureBands>(
                     TemperatureBit(WaterTemperature::temperate) | TemperatureBit(WaterTemperature::cold)),
@@ -46,16 +46,16 @@ namespace
               true,
               300 },
             { kOctopus,
-              { .tankKinds = TankKindBit(TankKind::octopusDen),
+              { .kinds = DisplayKindBit(DisplayKind::octopusDen),
                 .size = 4,
                 .temperature = TemperatureBit(WaterTemperature::cold),
                 .groupMin = 1,
-                .maxPerTank = 1,
+                .maxPerDisplay = 1,
                 .escapeArtist = true },
               true,
               15000 },
             { kShark,
-              { .tankKinds = TankKindBit(TankKind::sharkTunnel),
+              { .kinds = DisplayKindBit(DisplayKind::sharkTunnel),
                 .size = 10,
                 .temperature = TemperatureBit(WaterTemperature::tropical),
                 .groupMin = 1 },
@@ -64,7 +64,7 @@ namespace
         };
     }
 
-    AquariumTank Tank(TankKind kind, std::vector<TankStockRow> stock = {})
+    AquariumTank Tank(DisplayKind kind, std::vector<TankStockRow> stock = {})
     {
         AquariumTank tank;
         tank.kind = kind;
@@ -101,9 +101,9 @@ TEST(ZooAquariumView, AnAquariumWithNoRecordHasNoRowsAndOffersEveryTank)
     EXPECT_TRUE(view.rows.empty());
     EXPECT_TRUE(view.canAddTank);
     EXPECT_EQ(view.addRefusal, kStringIdNone);
-    EXPECT_EQ(view.addOptions[0].kind, TankKind::reef);
-    EXPECT_EQ(view.addOptions[0].cost, GetTankSpec(TankKind::reef).cost);
-    EXPECT_EQ(view.addOptions[2].kind, TankKind::sharkTunnel);
+    EXPECT_EQ(view.addOptions[0].kind, DisplayKind::reef);
+    EXPECT_EQ(view.addOptions[0].cost, GetTankSpec(DisplayKind::reef).cost);
+    EXPECT_EQ(view.addOptions[2].kind, DisplayKind::sharkTunnel);
     EXPECT_EQ(view.addOptions[2].name, STR_ZOO_TANK_SHARK_TUNNEL);
     for (const auto& option : view.addOptions)
         EXPECT_TRUE(option.affordable);
@@ -112,7 +112,7 @@ TEST(ZooAquariumView, AnAquariumWithNoRecordHasNoRowsAndOffersEveryTank)
 TEST(ZooAquariumView, ARowNamesItsTankItsWaterAndWhatLivesInIt)
 {
     const auto species = Species();
-    auto reef = Tank(TankKind::reef, { { kClownfish, 6 } });
+    auto reef = Tank(DisplayKind::reef, { { kClownfish, 6 } });
     reef.water = 200;
     reef.food = 100;
     const auto record = Record({ reef });
@@ -121,7 +121,7 @@ TEST(ZooAquariumView, ARowNamesItsTankItsWaterAndWhatLivesInIt)
 
     ASSERT_EQ(view.rows.size(), 1u);
     const auto& row = view.rows[0];
-    EXPECT_EQ(row.kind, TankKind::reef);
+    EXPECT_EQ(row.kind, DisplayKind::reef);
     EXPECT_EQ(row.name, STR_ZOO_TANK_REEF);
     EXPECT_EQ(row.temperature, STR_ZOO_WATER_TROPICAL);
     EXPECT_EQ(row.load, 12u);
@@ -141,11 +141,11 @@ TEST(ZooAquariumView, ARowNamesItsTankItsWaterAndWhatLivesInIt)
 TEST(ZooAquariumView, BarsShowTheLevelsAndCallAKeeperWhenLow)
 {
     const auto species = Species();
-    auto den = Tank(TankKind::octopusDen, { { kOctopus, 1 } });
+    auto den = Tank(DisplayKind::octopusDen, { { kOctopus, 1 } });
     den.water = kServiceWaterBelow;
     den.food = kServiceFoodBelow - 1;
     den.denSecurity = 40;
-    const auto record = Record({ Tank(TankKind::reef), den });
+    const auto record = Record({ Tank(DisplayKind::reef), den });
 
     const auto view = BuildAquariumView(&record, species, kRich);
 
@@ -168,7 +168,7 @@ TEST(ZooAquariumView, BarsShowTheLevelsAndCallAKeeperWhenLow)
 TEST(ZooAquariumView, EveryTankListsEverySpeciesAndAWrongTankSaysWhy)
 {
     const auto species = Species();
-    const auto record = Record({ Tank(TankKind::reef) });
+    const auto record = Record({ Tank(DisplayKind::reef) });
 
     const auto row = BuildAquariumView(&record, species, kRich).rows[0];
 
@@ -187,7 +187,7 @@ TEST(ZooAquariumView, AWrongTemperatureIsRefusedWithItsOwnReason)
     // A jelly that only takes tropical water, in a jellyfish tank (temperate): the kind fits, the water does not.
     auto species = Species();
     species[1].traits.temperature = TemperatureBit(WaterTemperature::tropical);
-    const auto record = Record({ Tank(TankKind::jellyfish) });
+    const auto record = Record({ Tank(DisplayKind::jellyfish) });
 
     const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kJelly);
 
@@ -199,7 +199,7 @@ TEST(ZooAquariumView, AFullTankRefusesMoreButLetsThemOut)
 {
     const auto species = Species();
     // 12 clownfish of size 2 fill a reef tank's 24.
-    const auto record = Record({ Tank(TankKind::reef, { { kClownfish, 12 } }) });
+    const auto record = Record({ Tank(DisplayKind::reef, { { kClownfish, 12 } }) });
 
     const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kClownfish);
 
@@ -212,7 +212,7 @@ TEST(ZooAquariumView, AFullTankRefusesMoreButLetsThemOut)
 TEST(ZooAquariumView, ASecondOctopusIsRefused)
 {
     const auto species = Species();
-    const auto record = Record({ Tank(TankKind::octopusDen, { { kOctopus, 1 } }) });
+    const auto record = Record({ Tank(DisplayKind::octopusDen, { { kOctopus, 1 } }) });
 
     const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kOctopus);
 
@@ -224,7 +224,7 @@ TEST(ZooAquariumView, AnUninventedSpeciesCantGoInEvenWhereItFits)
 {
     auto species = Species();
     species[0].invented = false;
-    const auto record = Record({ Tank(TankKind::reef) });
+    const auto record = Record({ Tank(DisplayKind::reef) });
 
     const auto& line = Line(BuildAquariumView(&record, species, kRich).rows[0], kClownfish);
 
@@ -235,7 +235,7 @@ TEST(ZooAquariumView, AnUninventedSpeciesCantGoInEvenWhereItFits)
 TEST(ZooAquariumView, AFullBuildingOffersNoMoreTanks)
 {
     const auto species = Species();
-    std::vector<AquariumTank> tanks(kMaxTanksPerAquarium, Tank(TankKind::reef));
+    std::vector<AquariumTank> tanks(kMaxTanksPerAquarium, Tank(DisplayKind::reef));
     const auto record = Record(tanks);
 
     const auto view = BuildAquariumView(&record, species, kRich);
@@ -248,7 +248,7 @@ TEST(ZooAquariumView, AFullBuildingOffersNoMoreTanks)
 TEST(ZooAquariumView, ATankThePlayerCantAffordIsMarked)
 {
     const auto species = Species();
-    const AquariumMoneyInput poor{ .parkHasMoney = true, .cash = GetTankSpec(TankKind::reef).cost, .ticketPrice = 0 };
+    const AquariumMoneyInput poor{ .parkHasMoney = true, .cash = GetTankSpec(DisplayKind::reef).cost, .ticketPrice = 0 };
     const AquariumMoneyInput noMoney{ .parkHasMoney = false, .cash = 0, .ticketPrice = 0 };
 
     const auto view = BuildAquariumView(nullptr, species, poor);
@@ -263,7 +263,7 @@ TEST(ZooAquariumView, ATankThePlayerCantAffordIsMarked)
 TEST(ZooAquariumView, TheFooterShowsTheTicketOrTheDonations)
 {
     const auto species = Species();
-    auto record = Record({ Tank(TankKind::reef) });
+    auto record = Record({ Tank(DisplayKind::reef) });
     record.totals.donations = 1234;
     record.totals.visits = 56;
 

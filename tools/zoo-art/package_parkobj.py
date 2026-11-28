@@ -205,6 +205,31 @@ def package_building(manifest, render_dir, img_dir):
     return entries
 
 
+def merge_building(manifest, render_dir, objects_root):
+    """A house (M26, D-3746): its building images become the first images of its object, which keeps every other field
+    and its window icons (after them, `package_icons`); the object's other PNGs are replaced. The object is the
+    theme's ride object when it exists, else its stage (zoo_common.merge_target)."""
+    object_id = zc.ASSET_IDS[manifest["asset"]]
+    folder, obj = zc.merge_target(objects_root, object_id)
+    img_dir = os.path.join(folder, "images")
+    icons = [e for e in obj.get("images", []) if e.get("path", "").startswith(ICON_PREFIX)]
+    for entry in obj.get("images", []):
+        path = os.path.normpath(os.path.join(folder, entry.get("path", "")))
+        if entry in icons or os.path.dirname(path) != os.path.normpath(img_dir):
+            continue  # an icon, or a placeholder borrowed from another object
+        if os.path.isfile(path):
+            os.remove(path)
+    os.makedirs(img_dir, exist_ok=True)
+    merged = {**obj, "images": package_building(manifest, render_dir, img_dir) + icons}
+    merged.pop("placeholderArt", None)
+    text = json.dumps(merged, indent=2) + "\n"
+    if '"$' in text:
+        raise SystemExit(f"{object_id}: contains a '$' reference")
+    with open(os.path.join(folder, "object.json"), "w", encoding="utf-8") as fh:
+        fh.write(text)
+    print(f"merged {len(merged['images']) - len(icons)} building images -> {folder}")
+
+
 def package_vehicle(manifest, render_dir, img_dir):
     """A vehicle's image entries in the order RideObject.cpp allocates them (vehicle_kind.packaged_images): three
     previews, then each car's 104 images. A rear cab's entries point at the front cab's PNGs (D-3209)."""
@@ -260,17 +285,26 @@ def outlined_icon(path, ramps):
 
 
 def merge_icon_entries(obj, slot, entries):
-    """`obj` with its icon images set: a species' only image (image 0), or the aquarium's tail (after its own images,
-    replacing any earlier icons). An object whose only image is the icon is final art, so its placeholder flag goes;
-    the aquarium keeps its own (its building is another asset's)."""
+    """`obj` with its icon images set: a species' only image (image 0), the aquarium's or a house's tail (after its own
+    images, replacing any earlier icons), or an entity species' display icon (M26, D-3733: after every other image,
+    with `display.icon` pointing at it when the species has a display block). An object whose only image is the icon
+    is final art, so its placeholder flag goes; the aquarium keeps its own (its building is another asset's)."""
     merged = dict(obj)
+    kept = [e for e in obj.get("images", []) if not e.get("path", "").startswith(ICON_PREFIX)]
     if slot == "image0":
         if len(entries) != 1:
             raise SystemExit(f"{obj['id']}: {len(entries)} icons for image 0")
         merged.pop("placeholderArt", None)
         merged["images"] = entries
     elif slot == "tail":
-        merged["images"] = [e for e in obj.get("images", []) if not e.get("path", "").startswith(ICON_PREFIX)] + entries
+        merged["images"] = kept + entries
+    elif slot == "display":
+        if len(entries) != 1:
+            raise SystemExit(f"{obj['id']}: {len(entries)} display icons")
+        merged["images"] = kept + entries
+        display = obj.get("properties", {}).get("display")
+        if display is not None:
+            merged["properties"] = {**obj["properties"], "display": {**display, "icon": len(kept)}}
     else:
         raise SystemExit(f"{obj['id']}: unknown icon slot {slot!r}")
     return merged
@@ -283,9 +317,9 @@ def package_icons(manifest, render_dir, objects_root):
     for img in manifest["images"]:
         by_target.setdefault(img["target"], []).append(img)
     for target, imgs in by_target.items():
-        folder = os.path.join(objects_root, target)
-        with open(os.path.join(folder, "object.json"), encoding="utf-8") as fh:
-            obj = json.load(fh)
+        # a target that does not exist yet (an M26 house theme) is staged (zoo_common.merge_target); a species must
+        # exist, its icon going after its own images
+        folder, obj = zc.merge_target(objects_root, target)
         img_dir = os.path.join(folder, "images")
         os.makedirs(img_dir, exist_ok=True)
         slots = {img["slot"] for img in imgs}
@@ -362,7 +396,9 @@ def animal_slots(offsets, asset):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("render_dir")
-    ap.add_argument("--object", required=True)
+    ap.add_argument("--object", help="the object.json template (not with --merge)")
+    ap.add_argument("--merge", action="store_true",
+                    help="a building (M26 house): set the images of the object at --out, keeping everything else")
     ap.add_argument("--out", required=True)
     ap.add_argument("--zip", action="store_true")
     args = ap.parse_args()
@@ -372,6 +408,13 @@ def main():
         # merged into existing objects, not packaged from a template (M24b): --out is any object dir under the root
         package_icons(manifest, args.render_dir, os.path.dirname(os.path.normpath(args.out)))
         return
+    if args.merge:
+        if manifest["kind"] != "building":
+            raise SystemExit(f"{manifest['asset']}: only a building merges its images into its object")
+        merge_building(manifest, args.render_dir, os.path.dirname(os.path.normpath(args.out)))
+        return
+    if not args.object:
+        raise SystemExit("package_parkobj: --object is required without --merge")
     obj = json.load(open(args.object))
     anchor = tuple(manifest["anchorPx"])
     anims = ordered_images(manifest)

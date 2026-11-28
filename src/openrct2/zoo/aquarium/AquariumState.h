@@ -33,7 +33,7 @@ namespace OpenRCT2::Zoo
     // One tank in an aquarium (D-3404): its kind, its condition (D-3407) and what lives in it.
     struct AquariumTank
     {
-        TankKind kind{ TankKind::reef };
+        DisplayKind kind{ DisplayKind::reef };
         uint8_t water{ kTankFull };
         uint8_t food{ kTankFull };
         // Only the octopus den uses it (D-3408); the others keep it full.
@@ -82,7 +82,7 @@ namespace OpenRCT2::Zoo
     };
 
     // A tank species' traits by object index; null for anything that is not a loaded tank species.
-    using TankSpeciesLookup = std::function<const TankSpeciesTraits*(ObjectEntryIndex)>;
+    using TankSpeciesLookup = std::function<const DisplaySpeciesTraits*(ObjectEntryIndex)>;
 
     // How many of `species` the tank holds.
     [[nodiscard]] uint16_t CountOf(const AquariumTank& tank, ObjectEntryIndex species);
@@ -93,7 +93,7 @@ namespace OpenRCT2::Zoo
     [[nodiscard]] uint32_t DistinctSpecies(const AquariumRecord& record);
 
     // A new tank of `kind`, full of water and food, at the end of the aquarium's list; the record is made when missing.
-    [[nodiscard]] AquariumState WithTankAdded(AquariumState state, RideId ride, TankKind kind);
+    [[nodiscard]] AquariumState WithTankAdded(AquariumState state, RideId ride, DisplayKind kind);
     // The tank at `index` gone with its stock. The record stays, with its totals, even with no tanks left.
     [[nodiscard]] AquariumState WithTankRemoved(AquariumState state, RideId ride, size_t index);
     // `delta` more (or fewer) of `species` in the tank at `index`; a row reaching 0 is dropped. The caller checks the

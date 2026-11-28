@@ -50,8 +50,8 @@ protected:
         build();
         if (HasFatalFailure())
             return;
-        ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-        ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+        ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+        ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
         ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
         ASSERT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
         auto& records = GetZooState(gameState()).aquariums.aquariums;
@@ -160,7 +160,7 @@ TEST_F(ZooAquariumKeeper, AKeeperServicesADirtyAquariumHiddenOnlyAtItsEntrance)
     ASSERT_FALSE(trace.empty());
     EXPECT_TRUE(trace.back().visible()) << "the keeper never came out";
     // Both tanks were in need; each is serviced once and needs nothing now (a day start may have nibbled one since).
-    const auto expectedCost = GetTankSpec(TankKind::reef).serviceCost + GetTankSpec(TankKind::jellyfish).serviceCost;
+    const auto expectedCost = GetTankSpec(DisplayKind::reef).serviceCost + GetTankSpec(DisplayKind::jellyfish).serviceCost;
     EXPECT_EQ(feedSpend(), spendBefore - expectedCost);
     for (const auto& tank : record()->tanks)
         EXPECT_FALSE(NeedsService(tank)) << "water " << int(tank.water) << " food " << int(tank.food);
@@ -187,7 +187,7 @@ TEST_F(ZooAquariumKeeper, WithNoKeeperTheTanksAreLeftAlone)
 TEST_F(ZooAquariumKeeper, CleanTanksDrawNoKeeper)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     auto* keeper = hireKeeper();
     ASSERT_NE(keeper, nullptr);
     const auto trace = traceKeeper(keeper->id, [] { return false; });

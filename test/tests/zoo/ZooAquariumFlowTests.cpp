@@ -46,17 +46,17 @@ namespace
 
     struct Stage
     {
-        TankKind kind;
+        DisplayKind kind;
         std::string_view species;
         int16_t count;
     };
 
     // In rising appeal, so each stage adds a better tank and a new species.
     constexpr Stage kStages[] = {
-        { TankKind::reef, kClownfish, 6 },
-        { TankKind::jellyfish, kMoonJelly, 4 },
-        { TankKind::octopusDen, kOctopus, 1 },
-        { TankKind::sharkTunnel, kShark, 1 },
+        { DisplayKind::reef, kClownfish, 6 },
+        { DisplayKind::jellyfish, kMoonJelly, 4 },
+        { DisplayKind::octopusDen, kOctopus, 1 },
+        { DisplayKind::sharkTunnel, kShark, 1 },
     };
 
     // A rider's visit, sampled every tick.
@@ -250,8 +250,8 @@ TEST_F(ZooAquariumFlow, TheLongestVisitDoesNotBoreTheRider)
         ASSERT_EQ(addTank(stage.kind).error, GameActions::Status::ok);
         ASSERT_EQ(stock(tank, stage.species, stage.count).error, GameActions::Status::ok);
     }
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(VisitTicks(6, DistinctSpecies(*record())), kMaxVisitTicks);
 
     const auto visit = followRider(sendRider());
@@ -263,8 +263,8 @@ TEST_F(ZooAquariumFlow, TheLongestVisitDoesNotBoreTheRider)
 TEST_F(ZooAquariumFlow, NeglectLowersWelfareAndRating)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     ASSERT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
     const auto excitement = excitementAfterAPass();
@@ -282,7 +282,7 @@ TEST_F(ZooAquariumFlow, NeglectLowersWelfareAndRating)
 TEST_F(ZooAquariumFlow, WrongTankRefused)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     const auto cash = gameState().park.cash;
 
     const auto shark = stock(0, kShark, 1);
@@ -299,7 +299,7 @@ TEST_F(ZooAquariumFlow, WrongTankRefused)
 TEST_F(ZooAquariumFlow, SaveMidVisitReloadMatches)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     const auto rider = sendRider();
     ASSERT_FALSE(rider.IsNull());

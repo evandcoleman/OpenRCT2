@@ -67,7 +67,8 @@ def palette_index() -> dict:
 
 @lru_cache(maxsize=None)
 def object_json(object_id: str, objects_root: str = OBJECTS) -> dict:
-    with open(os.path.join(objects_root, object_id, "object.json"), encoding="utf-8") as handle:
+    """An object's json: the object, or its stage while it does not exist yet (M26, zoo_common.packaged_dir)."""
+    with open(os.path.join(zc.packaged_dir(objects_root, object_id), "object.json"), encoding="utf-8") as handle:
         return json.load(handle)
 
 
@@ -92,7 +93,7 @@ def asset_kind(asset: str) -> str:
 def load_sprite(object_id: str, path: str, objects_root: str = OBJECTS) -> Sprite:
     """The packaged image `path` of `object_id`, placed at its x/y offset, as palette indices."""
     entry = next(e for e in object_json(object_id, objects_root)["images"] if e["path"] == path)
-    width, height, rows = zc.read_png(os.path.join(objects_root, object_id, path))
+    width, height, rows = zc.read_png(os.path.join(zc.packaged_dir(objects_root, object_id), path))
     index_of = palette_index()
     pixels = {}
     for j, row in enumerate(rows):

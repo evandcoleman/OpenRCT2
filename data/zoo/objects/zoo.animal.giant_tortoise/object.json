@@ -11,6 +11,19 @@
   "properties": {
     "appeal": 60,
     "price": 9000,
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 8,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 3,
+      "escapeArtist": false,
+      "icon": 433
+    },
     "gaits": {
       "amble": 0.05,
       "walk": 0.08,
@@ -2591,6 +2604,11 @@
       "path": "images/giant_tortoise_z2_juvenile_eat_f05_d3.png",
       "x": -1,
       "y": -1
+    },
+    {
+      "path": "images/icon_display_giant_tortoise.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {

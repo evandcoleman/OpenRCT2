@@ -2021,6 +2021,14 @@ enum : StringId
     STR_ZOO_NEWS_AWARD_BEST_ANIMAL_ENCOUNTERS = 7968,
     STR_ZOO_NEWS_AWARD_BEST_WALK_THROUGH_EXHIBITS = 7969,
 
+    // M26 exhibit houses (7980..7999).
+    STR_ZOO_DISPLAY_TERRARIUM = 7980,
+    STR_ZOO_DISPLAY_HABITAT_CASE = 7981,
+    STR_ZOO_DISPLAY_NOCTURNAL_CASE = 7982,
+    STR_ZOO_DISPLAY_AVIARY_ROOM = 7983,
+    STR_ZOO_DISPLAY_NOT_FOR_HOUSE = 7984,
+    STR_ZOO_HOUSE_CANT_HOLD_DISPLAYS = 7985,
+
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings
 };

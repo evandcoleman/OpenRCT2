@@ -59,6 +59,7 @@ namespace OpenRCT2
         void ReadLegacyCar(IReadObjectContext* context, IStream* stream, CarEntry& car);
 
         void ReadJsonVehicleInfo(IReadObjectContext* context, json_t& properties);
+        void ReadJsonZooHouse(IReadObjectContext* context, json_t& properties);
         std::vector<CarEntry> ReadJsonCars([[maybe_unused]] IReadObjectContext* context, json_t& jCars);
         CarEntry ReadJsonCar([[maybe_unused]] IReadObjectContext* context, json_t& jCar);
         VehicleColourPresetList ReadJsonCarColours(json_t& jCarColours);

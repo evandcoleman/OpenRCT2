@@ -1,0 +1,14 @@
+entityChecksum=e2001cb17189539e
+day=0/30
+cash=754286
+parkRating=767
+guestsInPark=1
+admissions=0
+ride=Aquarium 1
+ratings=295/30/0
+customers=8
+visits=8 donations=155 escapes=1
+tank kind=0 water=0 food=0 den=255 stock=0x6,
+tank kind=1 water=0 food=0 den=255 stock=1x4,
+tank kind=3 water=75 food=127 den=0 stock=
+tank kind=2 water=0 food=0 den=255 stock=3x1,

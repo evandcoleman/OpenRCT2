@@ -56,7 +56,7 @@ namespace OpenRCT2::Zoo
         AquariumAwardFacts AquariumOf(const AquariumRecord& record)
         {
             AquariumAwardFacts facts;
-            std::set<TankKind> kinds;
+            std::set<DisplayKind> kinds;
             for (const auto& tank : record.tanks)
             {
                 if (tank.stock.empty())

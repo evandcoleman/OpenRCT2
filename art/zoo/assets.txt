@@ -50,3 +50,9 @@ tiger
 polar_bear
 hippo
 nile_crocodile
+house_reptile
+house_bird
+house_nocturnal
+house_small_mammal
+house_jungle
+house_icons

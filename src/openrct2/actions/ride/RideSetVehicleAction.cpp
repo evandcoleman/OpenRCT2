@@ -21,6 +21,8 @@
 #include "../../ride/Ride.h"
 #include "../../ride/RideData.h"
 #include "../../windows/Intent.h"
+#include "../../zoo/ZooState.h"
+#include "../../zoo/aquarium/AquariumRide.h"
 #include "../../world/Map.h"
 
 namespace OpenRCT2::GameActions
@@ -103,6 +105,11 @@ namespace OpenRCT2::GameActions
                     LOG_ERROR("Ride entry not found for _value %d", _value);
                     return Result(Status::invalidParameters, errTitle, kStringIdNone);
                 }
+
+                // A house keeps its displays: refuse an object whose theme or display set leaves one without a home.
+                if (ride->type == RIDE_TYPE_AQUARIUM
+                    && !Zoo::HouseObjectCoversDisplays(*rideEntry, Zoo::GetZooState(gameState).aquariums.find(ride->id)))
+                    return Result(Status::disallowed, errTitle, STR_ZOO_HOUSE_CANT_HOLD_DISPLAYS);
 
                 // Validate preset
                 VehicleColourPresetList* presetList = rideEntry->vehicle_preset_list;

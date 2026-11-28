@@ -16,33 +16,33 @@ using namespace OpenRCT2::Zoo;
 namespace
 {
     // D-3405's four species as the rules see them.
-    TankSpeciesTraits Clownfish()
+    DisplaySpeciesTraits Clownfish()
     {
-        return { .tankKinds = TankKindBit(TankKind::reef),
+        return { .kinds = DisplayKindBit(DisplayKind::reef),
                  .size = 2,
                  .temperature = TemperatureBit(WaterTemperature::tropical),
                  .groupMin = 2 };
     }
-    TankSpeciesTraits MoonJelly()
+    DisplaySpeciesTraits MoonJelly()
     {
-        return { .tankKinds = TankKindBit(TankKind::jellyfish),
+        return { .kinds = DisplayKindBit(DisplayKind::jellyfish),
                  .size = 2,
                  .temperature = static_cast<TemperatureBands>(
                      TemperatureBit(WaterTemperature::temperate) | TemperatureBit(WaterTemperature::cold)),
                  .groupMin = 4 };
     }
-    TankSpeciesTraits Octopus()
+    DisplaySpeciesTraits Octopus()
     {
-        return { .tankKinds = TankKindBit(TankKind::octopusDen),
+        return { .kinds = DisplayKindBit(DisplayKind::octopusDen),
                  .size = 4,
                  .temperature = TemperatureBit(WaterTemperature::cold),
                  .groupMin = 1,
-                 .maxPerTank = 1,
+                 .maxPerDisplay = 1,
                  .escapeArtist = true };
     }
-    TankSpeciesTraits Shark()
+    DisplaySpeciesTraits Shark()
     {
-        return { .tankKinds = TankKindBit(TankKind::sharkTunnel),
+        return { .kinds = DisplayKindBit(DisplayKind::sharkTunnel),
                  .size = 10,
                  .temperature = TemperatureBit(WaterTemperature::tropical),
                  .groupMin = 1 };
@@ -52,22 +52,22 @@ namespace
 TEST(ZooAquariumRules, TankTableMatchesTheDecision)
 {
     // D-3404, money in tenths of a pound.
-    const auto& reef = GetTankSpec(TankKind::reef);
+    const auto& reef = GetTankSpec(DisplayKind::reef);
     EXPECT_EQ(reef.cost, 20000);
     EXPECT_EQ(reef.capacity, 24);
     EXPECT_EQ(reef.temperature, WaterTemperature::tropical);
     EXPECT_EQ(reef.serviceCost, 200);
-    const auto& jelly = GetTankSpec(TankKind::jellyfish);
+    const auto& jelly = GetTankSpec(DisplayKind::jellyfish);
     EXPECT_EQ(jelly.cost, 25000);
     EXPECT_EQ(jelly.capacity, 24);
     EXPECT_EQ(jelly.temperature, WaterTemperature::temperate);
     EXPECT_EQ(jelly.serviceCost, 100);
-    const auto& shark = GetTankSpec(TankKind::sharkTunnel);
+    const auto& shark = GetTankSpec(DisplayKind::sharkTunnel);
     EXPECT_EQ(shark.cost, 120000);
     EXPECT_EQ(shark.capacity, 40);
     EXPECT_EQ(shark.temperature, WaterTemperature::tropical);
     EXPECT_EQ(shark.serviceCost, 600);
-    const auto& den = GetTankSpec(TankKind::octopusDen);
+    const auto& den = GetTankSpec(DisplayKind::octopusDen);
     EXPECT_EQ(den.cost, 30000);
     EXPECT_EQ(den.capacity, 4);
     EXPECT_EQ(den.temperature, WaterTemperature::cold);
@@ -76,13 +76,13 @@ TEST(ZooAquariumRules, TankTableMatchesTheDecision)
 
 TEST(ZooAquariumRules, NamesRoundTrip)
 {
-    for (uint8_t i = 0; i < kTankKindCount; i++)
+    for (uint8_t i = 0; i < kDisplayKindCount; i++)
     {
-        const auto kind = static_cast<TankKind>(i);
-        EXPECT_EQ(TankKindFromName(TankKindName(kind)), kind);
+        const auto kind = static_cast<DisplayKind>(i);
+        EXPECT_EQ(DisplayKindFromName(DisplayKindName(kind)), kind);
     }
-    EXPECT_EQ(TankKindName(TankKind::sharkTunnel), "shark_tunnel");
-    EXPECT_FALSE(TankKindFromName("pond").has_value());
+    EXPECT_EQ(DisplayKindName(DisplayKind::sharkTunnel), "shark_tunnel");
+    EXPECT_FALSE(DisplayKindFromName("pond").has_value());
     EXPECT_EQ(WaterTemperatureFromName("cold"), WaterTemperature::cold);
     EXPECT_FALSE(WaterTemperatureFromName("lukewarm").has_value());
 }
@@ -90,48 +90,48 @@ TEST(ZooAquariumRules, NamesRoundTrip)
 TEST(ZooAquariumRules, StockingAcceptsTheRightTankUpToCapacity)
 {
     // A reef holds 24 load units; a clownfish is 2, so 12 fit and the 13th does not.
-    EXPECT_EQ(CanStock(TankKind::reef, 0, 0, Clownfish(), 12), StockRefusal::none);
-    EXPECT_EQ(CanStock(TankKind::reef, 22, 11, Clownfish(), 1), StockRefusal::none);
-    EXPECT_EQ(CanStock(TankKind::reef, 24, 12, Clownfish(), 1), StockRefusal::tankFull);
-    EXPECT_EQ(CanStock(TankKind::reef, 0, 0, Clownfish(), 13), StockRefusal::tankFull);
+    EXPECT_EQ(CanStock(DisplayKind::reef, 0, 0, Clownfish(), 12), StockRefusal::none);
+    EXPECT_EQ(CanStock(DisplayKind::reef, 22, 11, Clownfish(), 1), StockRefusal::none);
+    EXPECT_EQ(CanStock(DisplayKind::reef, 24, 12, Clownfish(), 1), StockRefusal::tankFull);
+    EXPECT_EQ(CanStock(DisplayKind::reef, 0, 0, Clownfish(), 13), StockRefusal::tankFull);
     // A shark is 10 in a 40 tunnel.
-    EXPECT_EQ(CanStock(TankKind::sharkTunnel, 30, 3, Shark(), 1), StockRefusal::none);
-    EXPECT_EQ(CanStock(TankKind::sharkTunnel, 31, 3, Shark(), 1), StockRefusal::tankFull);
+    EXPECT_EQ(CanStock(DisplayKind::sharkTunnel, 30, 3, Shark(), 1), StockRefusal::none);
+    EXPECT_EQ(CanStock(DisplayKind::sharkTunnel, 31, 3, Shark(), 1), StockRefusal::tankFull);
 }
 
 TEST(ZooAquariumRules, EachWrongTankHasItsOwnReason)
 {
-    EXPECT_EQ(CanStock(TankKind::jellyfish, 0, 0, Clownfish(), 1), StockRefusal::wrongKind);
-    EXPECT_EQ(CanStock(TankKind::reef, 0, 0, Shark(), 1), StockRefusal::wrongKind) << "the shark needs the tunnel";
+    EXPECT_EQ(CanStock(DisplayKind::jellyfish, 0, 0, Clownfish(), 1), StockRefusal::wrongKind);
+    EXPECT_EQ(CanStock(DisplayKind::reef, 0, 0, Shark(), 1), StockRefusal::wrongKind) << "the shark needs the tunnel";
 
     // A species that lists the kind but not its water: clownfish data that also claims the jellyfish tank.
     auto confused = Clownfish();
-    confused.tankKinds |= TankKindBit(TankKind::jellyfish);
-    EXPECT_EQ(CanStock(TankKind::jellyfish, 0, 0, confused, 1), StockRefusal::wrongTemperature);
+    confused.kinds |= DisplayKindBit(DisplayKind::jellyfish);
+    EXPECT_EQ(CanStock(DisplayKind::jellyfish, 0, 0, confused, 1), StockRefusal::wrongTemperature);
 
     // The den holds 4 load units, exactly one octopus; a second is refused for the species' limit before capacity.
-    EXPECT_EQ(CanStock(TankKind::octopusDen, 0, 0, Octopus(), 1), StockRefusal::none);
-    EXPECT_EQ(CanStock(TankKind::octopusDen, 4, 1, Octopus(), 1), StockRefusal::tooManyOfSpecies);
-    EXPECT_EQ(CanStock(TankKind::octopusDen, 0, 0, Octopus(), 2), StockRefusal::tooManyOfSpecies);
-    EXPECT_EQ(CanStock(TankKind::jellyfish, 0, 0, MoonJelly(), 4), StockRefusal::none);
-    EXPECT_EQ(CanStock(TankKind::reef, 0, 0, MoonJelly(), 1), StockRefusal::wrongKind);
+    EXPECT_EQ(CanStock(DisplayKind::octopusDen, 0, 0, Octopus(), 1), StockRefusal::none);
+    EXPECT_EQ(CanStock(DisplayKind::octopusDen, 4, 1, Octopus(), 1), StockRefusal::tooManyOfSpecies);
+    EXPECT_EQ(CanStock(DisplayKind::octopusDen, 0, 0, Octopus(), 2), StockRefusal::tooManyOfSpecies);
+    EXPECT_EQ(CanStock(DisplayKind::jellyfish, 0, 0, MoonJelly(), 4), StockRefusal::none);
+    EXPECT_EQ(CanStock(DisplayKind::reef, 0, 0, MoonJelly(), 1), StockRefusal::wrongKind);
 }
 
 TEST(ZooAquariumRules, WaterDecaysByBaseAndLoad)
 {
     // Empty tanks lose their base rate; a full one 16 more; the den is flat.
-    EXPECT_EQ(DailyWaterDecay(TankKind::reef, 0), 8);
-    EXPECT_EQ(DailyWaterDecay(TankKind::reef, 24), 24);
-    EXPECT_EQ(DailyWaterDecay(TankKind::reef, 12), 16);
-    EXPECT_EQ(DailyWaterDecay(TankKind::reef, 23), 8 + 16 * 23 / 24);
-    EXPECT_EQ(DailyWaterDecay(TankKind::jellyfish, 0), 6);
-    EXPECT_EQ(DailyWaterDecay(TankKind::jellyfish, 24), 22);
-    EXPECT_EQ(DailyWaterDecay(TankKind::sharkTunnel, 0), 10);
-    EXPECT_EQ(DailyWaterDecay(TankKind::sharkTunnel, 40), 26);
-    EXPECT_EQ(DailyWaterDecay(TankKind::octopusDen, 0), 6);
-    EXPECT_EQ(DailyWaterDecay(TankKind::octopusDen, 4), 6);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::reef, 0), 8);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::reef, 24), 24);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::reef, 12), 16);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::reef, 23), 8 + 16 * 23 / 24);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::jellyfish, 0), 6);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::jellyfish, 24), 22);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::sharkTunnel, 0), 10);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::sharkTunnel, 40), 26);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::octopusDen, 0), 6);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::octopusDen, 4), 6);
     // Overstocked data (a load past capacity) never decays faster than a full tank.
-    EXPECT_EQ(DailyWaterDecay(TankKind::reef, 1000), 24);
+    EXPECT_EQ(DailyWaterDecay(DisplayKind::reef, 1000), 24);
 
     EXPECT_EQ(DailyFoodDecay(0), 0u);
     EXPECT_EQ(DailyFoodDecay(24), 48u);

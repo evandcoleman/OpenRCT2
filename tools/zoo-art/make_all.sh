@@ -56,6 +56,16 @@ for asset in $ASSETS; do
     python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object /dev/null --out "$OBJECTS/$id/"
     continue
   fi
+  package=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("package", "template"))' "$ART/$asset.sprite.json")
+  if [ "$package" = merge ]; then
+    # an exhibit house (M26, D-3746, spec "package": "merge") has no template: its images merge into its theme object,
+    # which track A's object data owns, or into art/zoo/staged/<id>/ while that object does not exist
+    # (zoo_common.merge_target); the house's display icons (`house_icons`, after it in assets.txt) merge back after its
+    # images. No zoom sprites.
+    python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --merge --out "$OBJECTS/$id/"
+    python3 -I tools/zoo-art/house_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json"
+    continue
+  fi
   # zoom-1 and zoom-2 sprites from the zoom-0 renders (D-2004); a no-op for assets without `zoomSprites`
   python3 -I tools/zoo-art/zoom_sprites.py render "$BUILD/$asset/" --spec "$ART/$asset.sprite.json"
   python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object "$ART/$asset.object.json" --out "$OBJECTS/$id/"
@@ -100,6 +110,9 @@ done
 
 # the award icons (D-3561) are drawn, not rendered: images 2.. of the care scenery group, after its own two
 python3 -I tools/zoo-art/make_award_icons.py --objects "$OBJECTS"
+
+# which staged images go to which object, in order (M26: house art packaged before its theme object exists)
+python3 -I tools/zoo-art/staged_manifest.py --objects "$OBJECTS"
 
 python3 -I tools/zoo-art/verify_sprites.py --objects "$OBJECTS" "$BUILD"/*/manifest.json
 python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/art-contact-sheet.png \

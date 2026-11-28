@@ -11,6 +11,19 @@
   "properties": {
     "appeal": 72,
     "price": 16000,
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 12,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 625
+    },
     "gaits": {
       "amble": 0.06,
       "walk": 0.15,
@@ -3715,6 +3728,11 @@
       "path": "images/nile_crocodile_z2_juvenile_swim_f07_d3.png",
       "x": -2,
       "y": -1
+    },
+    {
+      "path": "images/icon_display_nile_crocodile.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {

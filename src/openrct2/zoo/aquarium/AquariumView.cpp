@@ -21,7 +21,7 @@ namespace OpenRCT2::Zoo
     {
         TankSpeciesLookup LookupOf(std::span<const TankSpeciesEntry> species)
         {
-            return [species](ObjectEntryIndex index) -> const TankSpeciesTraits* {
+            return [species](ObjectEntryIndex index) -> const DisplaySpeciesTraits* {
                 const auto it = std::find_if(
                     species.begin(), species.end(), [index](const TankSpeciesEntry& entry) { return entry.index == index; });
                 return it == species.end() ? nullptr : &it->traits;
@@ -58,7 +58,7 @@ namespace OpenRCT2::Zoo
             row.capacity = spec.capacity;
             row.water = { tank.water, tank.water < kServiceWaterBelow };
             row.food = { tank.food, tank.food < kServiceFoodBelow };
-            if (tank.kind == TankKind::octopusDen)
+            if (tank.kind == DisplayKind::octopusDen)
                 row.den = TankBarView{ tank.denSecurity, tank.denSecurity < kServiceDenBelow };
             row.welfare = TankWelfare(tank, lookup);
             row.stock = tank.stock;
@@ -90,7 +90,8 @@ namespace OpenRCT2::Zoo
     } // namespace
 
     AquariumView BuildAquariumView(
-        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money)
+        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
+        std::span<const DisplayKind> kinds)
     {
         AquariumView view;
         const auto lookup = LookupOf(species);
@@ -102,29 +103,36 @@ namespace OpenRCT2::Zoo
         }
         view.canAddTank = view.rows.size() < kMaxTanksPerAquarium;
         view.addRefusal = view.canAddTank ? kStringIdNone : STR_ZOO_AQUARIUM_NO_ROOM;
-        for (uint8_t i = 0; i < kTankKindCount; i++)
+        for (const auto kind : kinds)
         {
-            const auto kind = static_cast<TankKind>(i);
             const auto cost = GetTankSpec(kind).cost;
-            view.addOptions[i] = { kind, TankKindNameString(kind), cost, !money.parkHasMoney || money.cash >= cost };
+            view.addOptions.push_back({ kind, TankKindNameString(kind), cost, !money.parkHasMoney || money.cash >= cost });
         }
         view.footer = FooterFor(record, money);
         return view;
     }
 
-    StringId TankKindNameString(TankKind kind)
+    StringId TankKindNameString(DisplayKind kind)
     {
         switch (kind)
         {
-            case TankKind::reef:
+            case DisplayKind::reef:
                 return STR_ZOO_TANK_REEF;
-            case TankKind::jellyfish:
+            case DisplayKind::jellyfish:
                 return STR_ZOO_TANK_JELLYFISH;
-            case TankKind::sharkTunnel:
+            case DisplayKind::sharkTunnel:
                 return STR_ZOO_TANK_SHARK_TUNNEL;
-            case TankKind::octopusDen:
+            case DisplayKind::octopusDen:
                 return STR_ZOO_TANK_OCTOPUS_DEN;
-            case TankKind::count:
+            case DisplayKind::terrarium:
+                return STR_ZOO_DISPLAY_TERRARIUM;
+            case DisplayKind::habitatCase:
+                return STR_ZOO_DISPLAY_HABITAT_CASE;
+            case DisplayKind::nocturnalCase:
+                return STR_ZOO_DISPLAY_NOCTURNAL_CASE;
+            case DisplayKind::aviaryRoom:
+                return STR_ZOO_DISPLAY_AVIARY_ROOM;
+            case DisplayKind::count:
                 break;
         }
         return kStringIdNone;

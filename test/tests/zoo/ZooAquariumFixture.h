@@ -51,6 +51,11 @@ namespace OpenRCT2::ZooTest
         static constexpr TileCoordsXY kPathFrom{ 2, 10 };
         static constexpr TileCoordsXY kPathTo{ 14, 10 };
 
+        // M26: the ride object built (an exhibit house theme's, D-3731) and species loaded and researched beside the
+        // tank species; set before build().
+        std::string_view houseObject{ kAquariumObjectId };
+        std::vector<std::string_view> extraSpecies;
+
         void SetUp() override
         {
             ZooTestFixture::SetUp();
@@ -72,9 +77,10 @@ namespace OpenRCT2::ZooTest
             std::ranges::copy_if(kTankSpeciesObjectIds, std::back_inserter(invented), [&](std::string_view id) {
                 return std::ranges::find(uninventedSpecies, id) == uninventedSpecies.end();
             });
+            invented.insert(invented.end(), extraSpecies.begin(), extraSpecies.end());
             Zoo::ScriptedParkBuilder builder(gameState(), *context);
             base(builder)
-                .ride(kAquariumObjectId)
+                .ride(houseObject)
                 .track(TrackElemType::flatTrack3x3, kCentre, 0, kGroundZ)
                 .rideEntrance(kEntrance)
                 .rideExit(kExit)
@@ -115,7 +121,7 @@ namespace OpenRCT2::ZooTest
             return result;
         }
 
-        GameActions::Result addTank(Zoo::TankKind kind)
+        GameActions::Result addTank(Zoo::DisplayKind kind)
         {
             return run(Zoo::AquariumTankAddAction(ride, kind));
         }

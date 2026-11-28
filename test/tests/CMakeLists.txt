@@ -150,6 +150,8 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooEncounterRulesTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumRulesTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumSpeciesTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooDisplaySpeciesTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooExhibitHouseTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumFixture.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumRideTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooAquariumVisitTests.cpp"

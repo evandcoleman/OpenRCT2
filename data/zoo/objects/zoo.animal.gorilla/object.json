@@ -11,6 +11,20 @@
   "properties": {
     "appeal": 79,
     "price": 22000,
+    "display": {
+      "kinds": [
+        "habitat_case"
+      ],
+      "size": 12,
+      "temperature": [
+        "temperate",
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 433
+    },
     "gaits": {
       "amble": 0.21,
       "walk": 0.42,
@@ -2589,6 +2603,11 @@
       "path": "images/gorilla_z2_juvenile_eat_f05_d3.png",
       "x": -2,
       "y": -2
+    },
+    {
+      "path": "images/icon_display_gorilla.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {

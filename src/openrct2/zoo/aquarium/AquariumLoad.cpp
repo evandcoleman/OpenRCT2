@@ -10,7 +10,9 @@
 #include "AquariumLoad.h"
 
 #include "../../GameState.h"
+#include "../../Diagnostic.h"
 #include "../../Limits.h"
+#include "../park/ZooParkChunk.h"
 #include "AquariumRide.h"
 
 #include <algorithm>
@@ -34,9 +36,11 @@ namespace OpenRCT2::Zoo
         }
 
 
-        void ValidateTank(const AquariumTank& tank)
+        void ValidateTank(const AquariumTank& tank, uint32_t schemaVersion)
         {
-            if (tank.kind >= TankKind::count)
+            // Builds before schema 13 knew the four tank kinds only; a larger value there is not a display, it is damage.
+            const auto kindCount = schemaVersion >= kZooSchemaHouses ? kDisplayKindCount : kTankKindCount;
+            if (static_cast<uint8_t>(tank.kind) >= kindCount)
                 Refuse("an aquarium tank is of an unknown kind");
             if (!IsStrictlyIncreasing(tank.stock, [](const TankStockRow& row) { return row.species; }))
                 Refuse("an aquarium tank's stock is not sorted by species");
@@ -45,7 +49,7 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    void ValidateAquariumState(const AquariumState& state)
+    void ValidateAquariumState(const AquariumState& state, uint32_t schemaVersion)
     {
         if (state.aquariums.size() > Limits::kMaxRidesInPark)
             Refuse("more aquarium records than rides");
@@ -55,7 +59,8 @@ namespace OpenRCT2::Zoo
         {
             if (record.tanks.size() > kMaxTanksPerAquarium)
                 Refuse("an aquarium has more tanks than it can hold");
-            std::ranges::for_each(record.tanks, ValidateTank);
+            for (const auto& tank : record.tanks)
+                ValidateTank(tank, schemaVersion);
         }
     }
 
@@ -66,6 +71,14 @@ namespace OpenRCT2::Zoo
         {
             if (!IsServicingKeeper(gameState, record.serviceKeeper))
                 record.serviceKeeper = EntityId::GetNull();
+            const auto theme = HouseThemeOf(*GetAquarium(record.ride));
+            // A display its house does not hold goes the way a removed display goes, with its stock: a park a mod or a
+            // ride-object swap left like that loads without it rather than not at all (M26 review).
+            const auto dropped = std::erase_if(record.tanks, [theme](const AquariumTank& tank) {
+                return !ThemeAllows(theme, tank.kind);
+            });
+            if (dropped != 0)
+                LOG_WARNING("Dropped %zu display(s) ride %u's house does not hold", dropped, static_cast<unsigned>(record.ride.ToUnderlying()));
             for (auto& tank : record.tanks)
             {
                 std::erase_if(tank.stock, [&lookup](const TankStockRow& row) { return lookup(row.species) == nullptr; });
