@@ -9,6 +9,7 @@ Pixel convention: an image of size W x H has the anchor *world point* project to
 point (ANCHOR_PX, ANCHOR_PX), i.e. the top-left corner of pixel (W/2, H/2). The engine draws image
 pixel (i, j) at screen (S.x + x_off + i, S.y + y_off + j), so x_off = -(anchor_x - crop_x).
 """
+import os
 import struct
 import zlib
 
@@ -72,6 +73,15 @@ ASSET_IDS = {
     # species (image 0); the id is the primary target (package_parkobj.package_icons).
     "aquarium": "zoo.ride.aquarium",
     "aquarium_icons": "zoo.ride.aquarium",
+    # M26 (D-3746): one 3 x 3 exhibit-house shell per theme, and the display icons, merged into the theme objects (kind
+    # icons after the house's own images) and the D-3735 species (after every other image, `display.icon`); the id is
+    # the primary target.
+    "house_reptile": "zoo.ride.house_reptile",
+    "house_bird": "zoo.ride.house_bird",
+    "house_nocturnal": "zoo.ride.house_nocturnal",
+    "house_small_mammal": "zoo.ride.house_small_mammal",
+    "house_jungle": "zoo.ride.house_jungle",
+    "house_icons": "zoo.ride.house_reptile",
 }
 
 
@@ -80,13 +90,47 @@ FIXTURE_IDS = {
     "remap_cube": "zoo.test.remap_cube",
 }
 FIXTURE_OBJECTS = "test/tests/testdata/zoo/objects"
+# Staged packaging (M26): art for an object that does not exist yet is packaged into STAGED/<id>/ (its PNGs and a stub
+# object.json holding only the id and the images array, flagged "staged"), outside the installed objects. Once the
+# object exists under the objects root, make_all.sh packages into it instead and the stage is stale.
+STAGED = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "zoo", "staged"))
+
+
+def packaged_dir(objects_root, object_id, staged=STAGED):
+    """Where an object's packaged art is: `objects_root/<id>` when that object exists, else `staged/<id>` when the
+    art was staged for it, else `objects_root/<id>` (so a missing object fails where it is expected)."""
+    real = os.path.join(objects_root, object_id)
+    if os.path.isfile(os.path.join(real, "object.json")):
+        return real
+    stage = os.path.join(staged, object_id)
+    if os.path.isfile(os.path.join(stage, "object.json")):
+        return stage
+    return real
+
+
+STAGED_NOTE = ("staged art (M26): the object does not exist yet; at merge, append these images to it in this order, or "
+               "re-run tools/zoo-art/make_all.sh for its assets once it exists")
+
+
+def merge_target(objects_root, object_id, staged=STAGED):
+    """(dir, object) that art merged into `object_id` goes to: the object itself when it exists, else its stage (a stub
+    holding only the id and the images, created when missing)."""
+    import json
+    real = os.path.join(objects_root, object_id)
+    folder = real if os.path.isfile(os.path.join(real, "object.json")) else os.path.join(staged, object_id)
+    path = os.path.join(folder, "object.json")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            return folder, json.load(fh)
+    os.makedirs(folder, exist_ok=True)
+    return folder, {"id": object_id, "staged": STAGED_NOTE, "images": []}
 
 
 def object_dir(objects_root, asset):
     """Where an asset's packaged object lives: `objects_root/<id>` for a shipped asset, the test data dir for a
     fixture, None for anything else."""
     if asset in ASSET_IDS:
-        return f"{objects_root}/{ASSET_IDS[asset]}"
+        return packaged_dir(objects_root, ASSET_IDS[asset])
     if asset in FIXTURE_IDS:
         return f"{FIXTURE_OBJECTS}/{FIXTURE_IDS[asset]}"
     return None

@@ -3723,6 +3723,11 @@
       "path": "images/scarlet_macaw_z2_juvenile_fly_f07_d3.png",
       "x": -2,
       "y": -3
+    },
+    {
+      "path": "images/icon_display_scarlet_macaw.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {

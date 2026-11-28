@@ -2608,6 +2608,11 @@
       "path": "images/ring_tailed_lemur_z2_juvenile_eat_f05_d3.png",
       "x": -1,
       "y": -2
+    },
+    {
+      "path": "images/icon_display_ring_tailed_lemur.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {
