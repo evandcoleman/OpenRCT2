@@ -36,14 +36,14 @@ COLOURS = {
     "turtle_rim": (0.72, 0.76, 0.56),
     "turtle_skin": (0.60, 0.66, 0.50),
     "turtle_pale": (0.86, 0.90, 0.72),
-    "hellbender": (0.46, 0.32, 0.14),
-    "hellbender_fold": (0.76, 0.60, 0.36),
+    "hellbender": (0.40, 0.28, 0.12),
+    "hellbender_fold": (0.82, 0.66, 0.40),
     "hellbender_spot": (0.16, 0.12, 0.06),
     "frog_red": (0.94, 0.08, 0.04),
     "frog_blue": (0.06, 0.24, 0.90),
-    "komodo": (0.36, 0.34, 0.30),
-    "komodo_dark": (0.20, 0.18, 0.14),
-    "komodo_tongue": (1.0, 0.66, 0.10),
+    "komodo": (0.30, 0.26, 0.20),
+    "komodo_dark": (0.16, 0.13, 0.09),
+    "komodo_tongue": (1.0, 0.78, 0.20),
     # birds
     "rock_orange": (1.0, 0.46, 0.0),
     "rock_grey": (0.70, 0.72, 0.72),
@@ -106,10 +106,10 @@ ICONS = (
     _species("green_anaconda", (5, 1, 0), elevation=55.0, azimuth=15.0),
     _species("king_cobra", (1, 2, 0), elevation=10.0, azimuth=10.0),
     _species("blue_iguana", (10, 0), elevation=22.0, azimuth=32.0),
-    _species("fly_river_turtle", (6, 0), elevation=30.0, azimuth=28.0),
-    _species("eastern_hellbender", (17, 2, 0), elevation=52.0, azimuth=20.0),
+    _species("fly_river_turtle", (6, 0), elevation=24.0, azimuth=40.0),
+    _species("eastern_hellbender", (17, 2, 0), elevation=75.0, azimuth=0.0),
     _species("poison_dart_frog", (13, 10, 0), elevation=20.0, azimuth=30.0),
-    _species("komodo_dragon", (17, 0, 14), elevation=22.0, azimuth=32.0),
+    _species("komodo_dragon", (17, 0, 14), elevation=62.0, azimuth=10.0),
     _species("cock_of_the_rock", (14, 0, 2), azimuth=10.0),
     _species("nicobar_pigeon", (11, 15, 0, 4), azimuth=20.0),
     _species("collared_aracari", (0, 13, 14, 2), azimuth=5.0),
@@ -208,45 +208,49 @@ def blue_iguana():
 
 
 def fly_river_turtle():
-    """Swimming, three quarters from the front and above: a domed olive shell with a pale rim, pale paddle flippers
-    like a sea turtle's, and the big pig nose on the head."""
-    parts = [ell("shell", (6.2, 5.2, 3.0), (0.0, 0.0, 0.0), "turtle_shell"),
-             ell("rim", (6.6, 5.6, 1.1), (0.0, 0.0, -1.0), "turtle_rim"),
-             ell("ridge", (4.6, 0.9, 0.7), (0.0, 0.0, 2.6), "turtle_rim"),
-             ell("neck", (2.4, 1.8, 1.6), (6.8, 0.0, -0.2), "turtle_skin"),
-             ell("head", (2.6, 2.4, 2.1), (8.6, 0.0, 0.4), "turtle_skin"),
-             ell("chin", (2.2, 2.0, 1.0), (8.8, 0.0, -0.7), "turtle_pale"),
-             ell("nose", (1.6, 1.5, 1.4), (11.2, 0.0, 0.8), "turtle_skin"),
-             ell("nostril", (0.5, 1.0, 0.7), (12.6, 0.0, 1.0), "black"),
-             ell("eye", (0.7, 0.5, 0.7), (9.6, -2.0, 1.4), "black")]
-    for side in (-1, 1):  # flippers spread flat, the front ones swept back, the hind ones short
-        parts.append(ell(f"flipper_front{side}", (3.6, 1.5, 0.6), (3.0, side * 6.2, -1.0), "turtle_pale",
-                         rot=(0.0, 0.0, side * 0.6)))
-        parts.append(ell(f"flipper_hind{side}", (1.8, 1.1, 0.6), (-5.6, side * 4.6, -1.0), "turtle_pale",
-                         rot=(0.0, 0.0, -side * 0.6)))
+    """Swimming, three quarters from the front: a domed olive shell with a pale rim, the long front flippers mid-stroke
+    (the near one swept down and forward, the far one raised above the shell), and the fleshy pig snout."""
+    parts = [ell("shell", (6.0, 5.0, 2.8), (0.0, 0.0, 0.0), "turtle_shell"),
+             ell("rim", (6.4, 5.4, 1.0), (0.0, 0.0, -0.9), "turtle_rim"),
+             ell("ridge", (4.4, 0.9, 0.7), (0.0, 0.0, 2.5), "turtle_rim"),
+             ell("neck", (2.2, 1.8, 1.6), (6.4, 0.0, -0.2), "turtle_skin"),
+             ell("head", (2.4, 2.2, 2.0), (8.2, 0.0, 0.2), "turtle_skin"),
+             ell("chin", (2.0, 1.8, 0.9), (8.4, 0.0, -0.9), "turtle_pale"),
+             ell("snout", (1.8, 1.4, 1.3), (10.6, 0.0, 0.5), "turtle_skin"),
+             ell("snout_tip", (0.7, 1.5, 1.3), (12.2, 0.0, 0.6), "turtle_pale"),
+             ell("nostril_a", (0.4, 0.4, 0.4), (12.8, -0.5, 0.8), "black"),
+             ell("nostril_b", (0.4, 0.4, 0.4), (12.8, 0.5, 0.8), "black"),
+             ell("eye", (0.6, 0.5, 0.6), (9.0, -1.8, 1.0), "black"),
+             # the front flippers: near one down and forward, far one up over the shell
+             ell("flipper_near", (5.0, 1.4, 0.6), (4.0, -6.0, -2.4), "turtle_pale", rot=(0.5, 0.35, -0.5)),
+             ell("flipper_far", (4.6, 1.3, 0.6), (2.0, 5.6, 3.2), "turtle_pale", rot=(-0.7, -0.3, 0.6)),
+             ell("hind_near", (2.2, 1.2, 0.5), (-5.6, -4.6, -1.0), "turtle_pale", rot=(0.0, 0.0, 0.6)),
+             ell("hind_far", (2.0, 1.1, 0.5), (-5.6, 4.6, -0.6), "turtle_pale", rot=(0.0, 0.0, -0.6))]
     return parts
 
 
 def eastern_hellbender():
-    """Flat on the riverbed, seen from above: the broad, flat, round head with tiny eyes, the pale wrinkled skin folds
-    along its flanks, stubby splayed legs, a short paddle tail; mottled brown."""
-    parts = [ell("body", (6.0, 3.0, 1.4), (0.0, 0.0, 0.0), "hellbender"),
-             ell("head", (3.4, 4.2, 1.2), (6.6, 0.0, 0.0), "hellbender"),
-             ell("lip", (2.6, 3.8, 0.6), (7.6, 0.0, -0.5), "hellbender_fold"),
-             ell("eye_a", (0.45, 0.45, 0.4), (7.0, -2.2, 1.0), "black"),
-             ell("eye_b", (0.45, 0.45, 0.4), (7.0, 2.2, 1.0), "black"),
-             fin("tail", [(-5.0, 1.2), (-10.0, 0.8), (-11.0, 0.0), (-10.0, -0.8), (-5.0, -1.2)], 0.0, 1.8,
-                 "hellbender")]
-    for side in (-1, 1):  # the skin folds: a frilly pale edge down each flank
-        for j in range(5):
-            parts.append(ell(f"fold{side}_{j}", (1.2, 1.0, 0.6), (4.0 - 2.0 * j, side * 3.2, -0.3),
-                             "hellbender_fold"))
-    for i, (x, y) in enumerate(((2.0, -1.0), (-1.6, 1.0), (-4.0, -0.6), (4.4, 1.0), (0.2, -0.2), (6.4, -1.4),
-                                (6.0, 1.8))):
-        parts.append(ell(f"spot{i}", (0.9, 0.8, 0.4), (x, y, 1.1 if x < 5 else 0.9), "hellbender_spot"))
-    for i, (x, side) in enumerate(((3.6, -1), (3.6, 1), (-3.6, -1), (-3.6, 1))):
-        parts.append(ell(f"leg{i}", (1.0, 1.6, 0.6), (x, side * 4.0, -0.4), "hellbender"))
-        parts.append(ell(f"foot{i}", (1.4, 1.0, 0.45), (x + 0.6, side * 5.4, -0.5), "hellbender"))
+    """Seen from straight above, splayed flat on the riverbed: a broad flat round head with tiny eyes, a wrinkled
+    body edged by a lighter ridged skin fold, four legs splayed out to the sides with pale toes, a paddle tail."""
+    parts = [ell("body", (6.0, 2.6, 1.2), (0.0, 0.0, 0.0), "hellbender"),
+             ell("head", (3.0, 3.6, 1.0), (6.8, 0.0, 0.0), "hellbender"),
+             ell("lip", (2.2, 3.2, 0.5), (7.8, 0.0, -0.4), "hellbender_fold"),
+             ell("eye_a", (0.4, 0.4, 0.4), (7.4, -1.9, 0.8), "black"),
+             ell("eye_b", (0.4, 0.4, 0.4), (7.4, 1.9, 0.8), "black"),
+             ell("tail", (4.4, 1.6, 0.8), (-9.2, 0.0, 0.0), "hellbender"),
+             ell("tail_edge", (3.8, 1.9, 0.4), (-9.6, 0.0, -0.3), "hellbender_fold")]
+    for side in (-1, 1):  # the ridged fold: alternating pale and dark bumps down each flank
+        for j in range(7):
+            parts.append(ell(f"fold{side}_{j}", (0.9, 0.9, 0.5), (4.6 - 1.6 * j, side * 2.8, -0.1),
+                             "hellbender_fold" if j % 2 == 0 else "hellbender_spot"))
+    for i, (x, y) in enumerate(((2.4, -0.8), (-1.6, 0.9), (-4.0, -0.5), (0.4, 0.2))):
+        parts.append(ell(f"spot{i}", (0.9, 0.7, 0.3), (x, y, 1.0), "hellbender_spot"))
+    # legs splayed out at 45 degrees: front legs forward and out, hind legs back and out
+    for i, (x, side, ang) in enumerate(((3.4, -1, 0.7), (3.4, 1, -0.7), (-3.6, -1, -0.7), (-3.6, 1, 0.7))):
+        dx = 1.0 if x > 0 else -1.0
+        parts.append(ell(f"leg{i}", (2.6, 0.9, 0.6), (x + dx * 1.4, side * 4.4, -0.2), "hellbender",
+                         rot=(0.0, 0.0, ang)))
+        parts.append(ell(f"foot{i}", (1.2, 1.2, 0.4), (x + dx * 2.8, side * 6.2, -0.3), "hellbender_fold"))
     return parts
 
 
@@ -272,21 +276,25 @@ def poison_dart_frog():
 
 
 def komodo_dragon():
-    """Three quarters from the front, low on sprawled legs: a heavy dark body running straight into the thick neck
-    and the long flat head held low, the yellow forked tongue out, the heavy tail curving round behind."""
-    parts = [ell("body", (6.0, 3.8, 2.8), (0.0, 0.0, 0.6), "komodo"),
-             ell("belly", (5.4, 3.0, 1.2), (0.0, 0.0, -0.8), "komodo_dark"),
-             ell("neck", (3.4, 2.6, 2.0), (5.4, 0.0, 0.8), "komodo"),
-             ell("head", (3.6, 2.2, 1.5), (8.6, 0.0, 0.6), "komodo"),
-             ell("jaw", (3.0, 1.9, 0.6), (8.8, 0.0, -0.4), "komodo_dark"),
-             ell("eye_a", (0.55, 0.45, 0.55), (8.6, -1.9, 1.4), "black"),
-             ell("eye_b", (0.55, 0.45, 0.55), (8.6, 1.9, 1.4), "black"),
-             fin("tongue", [(11.6, 0.2), (12.8, 0.4), (14.2, 1.6), (13.4, 0.2), (14.2, -1.2), (12.8, -0.2),
-                            (11.6, -0.4)], 0.0, 1.0, "komodo_tongue")]
-    tail = [(-5.6 - 1.4 * j, 1.2 * j * j / 2.0, 0.0 - 0.3 * j) for j in range(5)]
-    parts += _chain("tail", tail, lambda j: 2.6 - 0.34 * j, lambda j: "komodo")
-    for i, (x, side) in enumerate(((3.8, -1), (-3.6, -1), (3.8, 1), (-3.6, 1))):
-        parts += _sprawl(f"leg{i}", x, side, "komodo", "komodo_dark", 1.15)
+    """Seen from above: a heavy dark grey-brown body on legs splayed out to the sides, the long flat head with the
+    yellow forked tongue flicking out, and the long thick tail curled round beside it so the whole lizard fits the cell."""
+    parts = [ell("body", (6.0, 3.6, 2.6), (0.0, 0.0, 0.6), "komodo"),
+             ell("belly", (5.4, 3.2, 1.4), (0.2, 0.0, -0.8), "komodo_dark"),
+             ell("neck", (3.0, 2.4, 2.0), (5.8, 0.0, 1.0), "komodo"),
+             ell("head", (3.2, 2.0, 1.5), (8.8, 0.0, 1.0), "komodo"),
+             ell("brow", (1.4, 1.8, 0.6), (8.4, 0.0, 2.2), "komodo_dark"),
+             ell("eye_a", (0.6, 0.5, 0.6), (8.8, -1.7, 1.8), "black"),
+             ell("eye_b", (0.6, 0.5, 0.6), (8.8, 1.7, 1.8), "black"),
+             # the forked tongue, flat in the ground plane so it shows from above: a stem and two tips
+             ell("tongue", (1.6, 0.7, 0.4), (12.8, 0.0, 0.8), "komodo_tongue"),
+             ell("tongue_a", (1.4, 0.6, 0.4), (14.8, -1.0, 0.8), "komodo_tongue", rot=(0.0, 0.0, -0.6)),
+             ell("tongue_b", (1.4, 0.6, 0.4), (14.8, 1.0, 0.8), "komodo_tongue", rot=(0.0, 0.0, 0.6))]
+    tail = [(-5.0 + 6.0 * math.cos(math.radians(90.0 + 30.0 * j)), -6.0 + 6.0 * math.sin(math.radians(90.0 + 30.0 * j)), 0.2 - 0.15 * j) for j in range(9)]
+    parts += _chain("tail", tail, lambda j: 2.6 - 0.22 * j, lambda j: "komodo")
+    for i, (x, side) in enumerate(((3.6, -1), (-3.4, -1), (3.6, 1), (-3.4, 1))):
+        dx = 1.0 if x > 0 else -1.0
+        parts.append(ell(f"leg{i}", (1.2, 2.4, 1.0), (x, side * 4.2, -0.4), "komodo", rot=(0.0, 0.0, -side * dx * 0.5)))
+        parts.append(ell(f"foot{i}", (1.6, 1.2, 0.5), (x + dx * 1.4, side * 6.2, -0.8), "komodo_dark"))
     return parts
 
 
