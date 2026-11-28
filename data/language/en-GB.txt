@@ -4146,16 +4146,16 @@ STR_7726    :Encounters today: {COMMA16} (comfortable: {COMMA16})
 STR_7727    :This species lives in an aquarium
 STR_7728    :Aquarium
 STR_7729    :A walk-through aquarium house. Add reef, jellyfish, shark tunnel and octopus tanks from its window; guests stay longer when there is more to see
-STR_7730    :Can't add tank...
-STR_7731    :Can't remove tank...
-STR_7732    :Can't change this tank's animals...
+STR_7730    :Can't add display...
+STR_7731    :Can't remove display...
+STR_7732    :Can't change this display's animals...
 STR_7733    :That is not an aquarium
-STR_7734    :This aquarium has no room for another tank
-STR_7735    :This aquarium has no such tank
-STR_7736    :This species needs a different kind of tank
-STR_7737    :The water in this tank is the wrong temperature
-STR_7738    :This tank is full
-STR_7739    :This tank can't hold any more of this species
+STR_7734    :This house has no room for another display
+STR_7735    :This house has no such display
+STR_7736    :This species needs a different kind of display
+STR_7737    :The temperature in this display is wrong for this species
+STR_7738    :This display is full
+STR_7739    :This display can't hold any more of this species
 STR_7740    :This species doesn't live in an aquarium
 STR_7741    :This tank doesn't hold that many
 STR_7742    :Your {STRINGID} escaped from {STRINGID}
@@ -4168,7 +4168,7 @@ STR_7748    :Octopus den
 STR_7749    :Tropical
 STR_7750    :Temperate
 STR_7751    :Cold
-STR_7752    :Aquarium tanks
+STR_7752    :Displays
 STR_7753    :{STRINGID}, {COMMA32}/{COMMA16} full
 STR_7754    :Water
 STR_7755    :Food
@@ -4176,19 +4176,19 @@ STR_7756    :Den
 STR_7757    :Welfare
 STR_7758    :{COMMA16}%
 STR_7759    :x{COMMA16}
-STR_7760    :Animals in tank {COMMA16}, the {STRINGID}:
+STR_7760    :Animals in display {COMMA16}, the {STRINGID}:
 STR_7761    :{STRINGID}: {COMMA16} here, {CURRENCY2DP} each
-STR_7762    :Add tank
-STR_7763    :Remove tank
+STR_7762    :Add display
+STR_7763    :Remove display
 STR_7764    :{STRINGID}: {CURRENCY2DP}
 STR_7765    :Free entry: {CURRENCY2DP} donated by {COMMA32} visitors
 STR_7766    :Ticket price: {CURRENCY2DP}
-STR_7767    :No tanks yet: add one below
-STR_7768    :Add a tank to this aquarium
-STR_7769    :Remove the selected tank and release its animals (no refund)
-STR_7770    :Select this tank to stock it
-STR_7771    :Buy one more for the selected tank
-STR_7772    :Take one out of the selected tank
+STR_7767    :No displays yet: add one below
+STR_7768    :Add a display to this house
+STR_7769    :Remove the selected display and release its animals (no refund)
+STR_7770    :Select this display to stock it
+STR_7771    :Buy one more for the selected display
+STR_7772    :Take one out of the selected display
 STR_7773    :{STRINGID}: {STRINGID}
 STR_7774    :-
 STR_7775    :+
