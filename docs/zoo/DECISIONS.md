@@ -5284,3 +5284,31 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   holds chinchillas, elephant shrews (habitat cases), cloud rats and naked mole-rats (nocturnal cases). World of Darkness
   holds an aye-aye, a slow loris, vampire and Egyptian fruit bats, a sand cat and a sloth, one display each (six: a house's
   cap). The naked mole-rat stays in the Mouse House only for the same reason.
+
+## M28 S2 display species icons (D-3765..D-3766) (spec docs/zoo/specs/2026-11-28-m28-display-species-batch2.md, 2026-11-28)
+
+- **D-3765: icons.** Twenty-one original icons (D-3206) for the spec's pinned ids, drawn in
+  `tools/zoo-art/models/display_icon_parts_m28.py` and merged into `display_icon_parts.py`'s one parts list, so the
+  `display_icons` asset holds every display-only species (M27 and M28; the M27 icons render byte-identical). Same style
+  as M27: 20 x 20, outline, RCT2 palette ramps only. The tree dwellers differ by pose, not colour alone: the red-ruffed
+  lemur clings to an upright grey trunk looking back (red body, black face, white ruff, black tail), the tree kangaroo
+  sits upright on a branch with a gold belly and hanging gold tail, the ebony langur walks along a branch with its tail
+  hanging, the gibbon swings from one arm with white cheeks, the sloth hangs beneath a branch, the slow loris clings
+  to a slanting branch with its big face turned out (large gold eyes in dark rings, a white stripe between them), the
+  aye-aye sits face on with its huge ears spread, orange eyes, and one hand held out with the long, pale, thin middle
+  finger, exaggerated so it reads at 1x,
+  and Coquerel's sifaka dances face on with its arms flung up. The three bats are three poses: Rodrigues spreads its
+  wings wide and arched, face on, the near-black membrane between its finger bones, a golden-brown mantle and head and a
+  dark fox muzzle under pointed ears; the Egyptian fruit bat flies, tan, wings raised in a V; the vampire bat stands on
+  all fours with its folded wings' elbows high. The radiated tortoise is seen from above in front, a near-black
+  dome with yellow star rays (ramps 17, 1, 0, so it cannot read as the giant tortoise's brown); the gharial from above
+  on a diagonal, its very thin snout to the near corner; the naked mole-rat is a plump pink tube with yellow teeth; the
+  tapir stands on straight legs with the belly clear between them. Red needed ramps 13/14/4 only: with the wood ramp
+  allowed, the lit red body quantised to brown, so the lemur's trunk is a grey bark colour.
+- **D-3766: guard and staging.** The species silhouette guard (`SPECIES_IOU_MAX` 0.75, unchanged) now spans M26, M27
+  and M28 (43 icons). It caught the tapir against the giant tortoise (0.87, then 0.79) and the radiated tortoise (0.77),
+  and the lemur against the tree kangaroo (0.80) and the penguin (0.77), on the drafts; poses changed until it passed.
+  The closest M28 pairs left are radiated tortoise with the dart frog and with the tapir (0.74), told apart by colour.
+  The contract test pins the 21 M28 ids. The species objects are S1's, so the icons are staged in
+  `art/zoo/staged/zoo.animal.<id>/` with `art/zoo/staged/manifest.json`; at merge, `make_all.sh display_icons` packages
+  each as its species' image 0 (`display.icon` 0) and the stage is deleted, as M27 (D-3756).

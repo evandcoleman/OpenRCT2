@@ -9,8 +9,8 @@ thresholds (D-3442):
   distinctness  the kinds' identity ramps are the designed ones and HUE_GAP_MIN apart, their silhouettes overlapping
                 by at most IOU_MAX; the species are several greys, blacks and browns (lemur, penguin, gorilla), so
                 they carry no hue rule and their shape alone tells them apart, held to SPECIES_IOU_MAX (M26 and the
-                M27 display-only species, display_icon_parts.py, compared together);
-  contract      the M27 icons go to exactly the species ids the spec names, as image 0;
+                M27 and M28 display-only species, display_icon_parts.py, compared together);
+  contract      the M27 and M28 icons go to exactly the species ids their specs name, as image 0;
   readability   the icon's edge stands out from the page by CONTRAST_MIN of luma, with at least MIN_COLOURS colours.
 """
 import os
@@ -54,13 +54,20 @@ class Placed(unittest.TestCase):
 M27_SPECIES = ("green_anaconda", "king_cobra", "blue_iguana", "fly_river_turtle", "eastern_hellbender",
                "poison_dart_frog", "komodo_dragon", "andean_cock_of_the_rock", "nicobar_pigeon", "lettered_aracari",
                "white_throated_bee_eater", "maleo", "inca_tern", "tufted_puffin", "roseate_spoonbill", "scarlet_ibis")
+# The M28 species ids, pinned from ROSTER (spec docs/zoo/specs/2026-11-28-m28-display-species-batch2.md, "Pinned species
+# and ids"): S1 creates them as zoo.animal.<id>; their icons are staged until then.
+M28_SPECIES = ("red_ruffed_lemur", "coquerels_sifaka", "fosa", "radiated_tortoise", "panther_chameleon",
+               "white_cheeked_gibbon", "ebony_langur", "malayan_tapir", "indian_gharial", "matschies_tree_kangaroo",
+               "rodrigues_fruit_bat", "naked_mole_rat", "giant_cloud_rat", "chinchilla", "giant_elephant_shrew",
+               "aye_aye", "slow_loris", "common_vampire_bat", "egyptian_fruit_bat", "sand_cat", "two_toed_sloth")
 
 
 class Contract(unittest.TestCase):
-    def test_the_m27_icons_go_to_the_spec_species_as_image_0(self):
-        self.assertEqual(sorted(i.targets for i in dip.ICONS), sorted((f"zoo.animal.{s}",) for s in M27_SPECIES))
+    def test_the_display_only_icons_go_to_the_spec_species_as_image_0(self):
+        species = M27_SPECIES + M28_SPECIES
+        self.assertEqual(sorted(i.targets for i in dip.ICONS), sorted((f"zoo.animal.{s}",) for s in species))
         self.assertEqual({i.slot for i in dip.ICONS}, {"image0"})
-        self.assertEqual(sorted(dip.DISPLAY_SPECIES), sorted(M27_SPECIES))
+        self.assertEqual(sorted(dip.DISPLAY_SPECIES), sorted(species))
 
 
 class Cell(unittest.TestCase):
