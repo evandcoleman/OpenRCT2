@@ -159,7 +159,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             return pen.pool.has_value() ? PenTiles(pen.pool->rects) : std::vector<TileCoordsXY>{};
         }
 
-        void CheckPenHabitat(const LayoutPen& pen, size_t index, ErrorSink& errors)
+        void CheckPenHabitat(const LayoutPen& pen, size_t index, const TileSet& penTiles, ErrorSink& errors)
         {
             const auto path = PenPath(index) + ".habitat";
             const auto& habitat = pen.habitat;
@@ -191,6 +191,22 @@ namespace OpenRCT2::Zoo::Layout::Detail
                     path + ".foliage",
                     std::to_string(habitat.foliage) + " foliage items do not fit; the pen has room for "
                         + std::to_string(layout.foliage.size()));
+            // LayOutPen puts troughs and enrichment at fixed offsets from the first rect's east edge and ponds on its second
+            // row from the south, with no width check, so a narrow first rect pushes them out past the fence.
+            const std::array<std::pair<const char*, const std::vector<TileCoordsXY>*>, 3> placed{ {
+                { "troughs", &layout.troughs }, { "enrichment", &layout.enrichment }, { "ponds", &layout.ponds } } };
+            bool isOutside = false;
+            for (const auto& [key, items] : placed)
+            {
+                const auto it = std::find_if(items->begin(), items->end(), [&penTiles](const TileCoordsXY& t) { return !penTiles.contains(Key(t)); });
+                if (it != items->end())
+                {
+                    errors.add(path + "." + key, "would land at tile " + TileName(*it) + ", outside the pen (the first rectangle is too narrow for " + std::to_string(items->size()) + " of them)");
+                    isOutside = true;
+                }
+            }
+            if (isOutside)
+                return;
             const auto pool = ToSet(poolTiles);
             for (const auto* items : { &layout.troughs, &layout.enrichment, &layout.ponds })
             {
@@ -237,7 +253,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
 
                 CheckPenGate(pen, index, tileSet, errors);
                 CheckPenPool(pen, index, tileSet, layout, errors);
-                CheckPenHabitat(pen, index, errors);
+                CheckPenHabitat(pen, index, tileSet, errors);
             }
             return owner;
         }

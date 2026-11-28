@@ -570,17 +570,25 @@ namespace OpenRCT2::Zoo::Layout
             root.finish();
         }
 
-        // Whether `path` resolves, symlinks and all, to a place inside `directory`.
+        // The directory a layout's files are relative to: an empty one (`zoo buildpark park.json`) is the working directory.
+        std::string DirectoryOrHere(const std::string& layoutDir)
+        {
+            return layoutDir.empty() ? "." : layoutDir;
+        }
+
+        // Whether `path` resolves, symlinks and all, to a place inside `directory`. Both are made absolute first:
+        // weakly_canonical of a relative or empty path is not reliable across standard libraries.
         bool IsInside(const std::filesystem::path& path, const std::filesystem::path& directory)
         {
-            const auto relative = std::filesystem::weakly_canonical(path).lexically_relative(std::filesystem::weakly_canonical(directory));
+            const auto resolve = [](const std::filesystem::path& p) { return std::filesystem::weakly_canonical(std::filesystem::absolute(p)); };
+            const auto relative = resolve(path).lexically_relative(resolve(directory));
             return !relative.empty() && *relative.begin() != "..";
         }
     } // namespace
 
     HeightmapReader PngHeightmapReader(const std::string& layoutDir)
     {
-        return [layoutDir](const std::string& absolutePath) {
+        return [layoutDir = DirectoryOrHere(layoutDir)](const std::string& absolutePath) {
             if (!IsInside(absolutePath, layoutDir))
                 throw std::runtime_error("the heightmap resolves to a place outside the layout file's directory");
             auto image = Imaging::ReadFromFile(absolutePath, ImageFormat::png32);
@@ -595,7 +603,7 @@ namespace OpenRCT2::Zoo::Layout
         ReadDocument(document, parsed.layout, errors);
         if (!parsed.errors.empty())
             return parsed;
-        ResolveLayoutTerrain(parsed.layout, readHeightmap, layoutDir, errors);
+        ResolveLayoutTerrain(parsed.layout, readHeightmap, DirectoryOrHere(layoutDir), errors);
         if (!parsed.errors.empty())
             return parsed;
         ValidateLayoutGeometry(parsed.layout, errors);

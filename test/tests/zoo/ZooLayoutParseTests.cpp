@@ -322,6 +322,36 @@ TEST(ZooLayoutParse, AnUnreadableHeightmapNamesItsPath)
     ExpectRefusedAt(doc, "$.terrain.heightmap.png", "no PNG");
 }
 
+TEST(ZooLayoutParse, AHeightmapReadsFromAnEmptyLayoutDir)
+{
+    // `zoo buildpark park.json` has no directory part; the heightmap is then relative to the working directory.
+    auto doc = Minimal();
+    doc["terrain"] = { { "heightmap", { { "png", "h.png" }, { "origin", { 1, 1 } }, { "low", 14 }, { "high", 24 } } } };
+    std::string requested;
+    const auto parsed = ParseLayout(doc, "", [&](const std::string& path) {
+        requested = path;
+        return HeightMap(2, 2);
+    });
+    EXPECT_TRUE(parsed.errors.empty()) << Describe(parsed);
+    EXPECT_FALSE(requested.empty());
+    EXPECT_EQ(requested.substr(requested.size() - 5), "h.png");
+}
+
+TEST(ZooLayoutParse, ThePngReaderAcceptsABareFilenameWithAnEmptyLayoutDir)
+{
+    // A file next to the layout is inside its directory even when the directory is "". The file does not exist, so the
+    // failure must be the open, not the containment check.
+    try
+    {
+        PngHeightmapReader("")("no-such-heightmap.png");
+        FAIL() << "the file does not exist";
+    }
+    catch (const std::exception& e)
+    {
+        EXPECT_EQ(std::string(e.what()).find("outside"), std::string::npos) << e.what();
+    }
+}
+
 TEST(ZooLayoutParse, OverlappingPensNameBothPens)
 {
     auto doc = Minimal();
@@ -424,6 +454,38 @@ TEST(ZooLayoutParse, HabitatOverALimitIsRefusedNotClamped)
     foliage["pens"] = { Pen({ { 4, 4, 5, 5 } }) };
     foliage["pens"][0]["habitat"] = { { "foliage", 5 } }; // 4 tiles
     ExpectRefusedAt(foliage, "$.pens[0].habitat.foliage");
+}
+
+TEST(ZooLayoutParse, HabitatItemsOutsideThePenAreRefused)
+{
+    // LayOutPen puts troughs at max.x-1-i and enrichment at max.x-i on the first rect, so a narrow one pushes them out.
+    auto trough = Minimal();
+    trough["pens"] = { Pen({ { 8, 10, 8, 15 } }) }; // 1 wide: the trough would be at x = 7
+    trough["pens"][0]["habitat"] = { { "troughs", 1 } };
+    ExpectRefusedAt(trough, "$.pens[0].habitat.troughs", "outside");
+
+    auto twoTroughs = Minimal();
+    twoTroughs["pens"] = { Pen({ { 8, 10, 9, 15 } }) }; // 2 wide: the second trough would be at x = 7
+    twoTroughs["pens"][0]["habitat"] = { { "troughs", 2 } };
+    ExpectRefusedAt(twoTroughs, "$.pens[0].habitat.troughs", "outside");
+
+    auto enrichment = Minimal();
+    enrichment["pens"] = { Pen({ { 8, 10, 8, 15 } }) }; // 1 wide: the second item would be at x = 7
+    enrichment["pens"][0]["habitat"] = { { "enrichment", 2 } };
+    ExpectRefusedAt(enrichment, "$.pens[0].habitat.enrichment", "outside");
+
+    // The first rect of a shaped pen counts, not the union: a narrow first rect is refused even beside a wide one.
+    auto shaped = Minimal();
+    shaped["pens"] = { Pen({ { 8, 10, 8, 15 }, { 9, 10, 14, 15 } }) };
+    shaped["pens"][0]["habitat"] = { { "troughs", 1 } };
+    ExpectRefusedAt(shaped, "$.pens[0].habitat.troughs", "outside");
+
+    // Wide enough, and the same counts are fine.
+    auto fits = Minimal();
+    fits["pens"] = { Pen({ { 8, 10, 10, 15 } }) };
+    fits["pens"][0]["habitat"] = { { "troughs", 2 }, { "enrichment", 2 } };
+    const auto parsed = Parse(fits);
+    EXPECT_TRUE(parsed.errors.empty()) << Describe(parsed);
 }
 
 TEST(ZooLayoutParse, PathOrWaterInsideAPenIsRefused)
