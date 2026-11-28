@@ -506,7 +506,7 @@ def verify_icons(mdir, manifest, objects_root):
             check(bb[0] >= 1 and bb[1] >= 1 and bb[2] <= w - 2 and bb[3] <= h - 2, f"{tag}: touches the outline margin")
         if objects_root is None:
             continue
-        folder = os.path.join(objects_root, img["target"])
+        folder = zc.packaged_dir(objects_root, img["target"])
         obj = json.load(open(os.path.join(folder, "object.json")))
         entry = next((e for e in obj["images"] if e["path"] == f"images/{img['file']}"), None)
         check(entry is not None, f"{tag}: not packaged in {img['target']}")
