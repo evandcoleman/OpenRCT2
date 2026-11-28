@@ -5,6 +5,7 @@ bridgeImage TARMAC.DAT[109] (FootpathRailingsObject: railingsImage = base + 1, b
 check compares a sprite against ground truth from the paint calls: the line or point it is painted on, the tile
 footprint and the terrain height under it. Never one sprite against another.
 """
+import math
 import os
 import sys
 import unittest
@@ -136,21 +137,25 @@ def slope_pieces():
     return out
 
 
-def check_line(test, px, label, axis, a, b, base, top=RAIL_TOP, across=0.0, thick=THICK):
-    """A fence-like sprite on a line: inside its envelope, reaching both ends, no gaps, standing on `base`."""
+def check_line(test, px, label, axis, a, b, base, top=RAIL_TOP, across=0.0, thick=THICK, foot_across=None):
+    """A fence-like sprite on a line: inside its envelope, reaching both ends, no gaps, standing on `base`. Its feet
+    are measured `foot_across` off the paint offset's line (default: on its own line)."""
+    foot_across = across if foot_across is None else foot_across
     test.assertTrue(px, label)
     outside = px - rail_envelope(axis, a, b, base, top, across, thick)
     test.assertEqual(sorted(outside)[:4], [], label + " leaves its line")
     cols = columns(px)
     lo, hi = sorted(project(*rail_line(axis, u, 0.0, across))[0] for u in (a, b))
-    # it reaches each end of its line to 1 px; a post's own thickness may overhang the end by 1 px more
-    test.assertTrue(lo - TOL - 1 <= min(cols) <= lo + TOL, "%s start: column %d for %.1f" % (label, min(cols), lo))
-    test.assertTrue(hi - TOL <= max(cols) + 1 <= hi + TOL + 1, "%s end: column %d for %.1f" % (label, max(cols), hi))
+    # it reaches each end of its line to 1 px; a part's own thickness may overhang the end by `thick` px more
+    test.assertTrue(lo - TOL - thick <= min(cols) <= lo + TOL, "%s start: column %d for %.1f" % (label, min(cols), lo))
+    test.assertTrue(hi - TOL <= max(cols) + 1 <= hi + TOL + thick, "%s end: column %d for %.1f" % (label, max(cols), hi))
     test.assertEqual(set(range(min(cols), max(cols) + 1)) - set(cols), set(), label + " has a gap")
-    for c in (min(cols) + 1, max(cols) - 1):       # the feet: it stands on its base at both ends
-        u = c + 0.5 + across if axis == "y" else across - (c + 0.5)
+    # the feet: it stands on its base at both ends, a column in from its ends (a part overhanging the end by more than
+    # a pixel, like an aviary net's canopy, is not a foot)
+    for c in (max(min(cols), math.floor(lo) - 1) + 1, min(max(cols), math.ceil(hi)) - 1):
+        u = c + 0.5 + foot_across if axis == "y" else foot_across - (c + 0.5)
         u = min(max(u, a), b)
-        foot = project(*rail_line(axis, u, base(u), across))[1]
+        foot = project(*rail_line(axis, u, base(u), foot_across))[1]
         test.assertLessEqual(abs(cols[c][1] + 1 - foot), TOL + 0.5, "%s foot at column %d" % (label, c))
 
 

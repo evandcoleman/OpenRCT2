@@ -94,15 +94,20 @@ class WallTests(unittest.TestCase):
 # so its line sits `across` = 1 off the paint offset's for y-runs, and x-runs span x 0..32 from the (2, 1) offset.
 ZOO_WALL_X, ZOO_WALL_Y = ((-2.0, 30.0), 0.0), ((0.0, 32.0), 1.0)
 ZOO_WALL_IMAGES = {0: ("x", None), 1: ("y", None), 2: ("x", 0), 4: ("x", 1), 3: ("y", 0), 5: ("y", 1)}
-# id -> (how far a part may stand off the line, extra headroom on a slope). The rope's posts are 2.6 deep; the
-# aviary net's canopy reaches 5 either side of its top cable; the kiosk booth stays level above a sloped plinth, so on
+# id -> (how far a part may stand off the line, half the depth of its posts, extra headroom on a slope). The feet are
+# measured at the posts' front face. The rope's posts are 2.6 deep; the aviary net's canopy reaches 5 either side of
+# its top cable; the kiosk booth stays level over the high end (its posts and counter reach down to the ground), so on
 # a slope its top is a step higher than the sheared envelope at the low end.
-SLOPED_ZOO_WALLS = {"zoo.wall.fence_bamboo": (1.0, 0), "zoo.wall.fence_wood": (1.0, 0),
-                    "zoo.wall.fence_rope": (1.5, 0), "zoo.wall.fence_steel": (1.0, 0),
-                    "zoo.wall.fence_stone": (1.0, 0), "zoo.wall.net": (5.5, 0),
-                    "zoo.wall.encounter_kiosk": (1.0, Z_STEP), "zoo.wall.glass": (1.0, 0)}
+SLOPED_ZOO_WALLS = {"zoo.wall.fence_bamboo": (1.0, 1.0, 0), "zoo.wall.fence_wood": (1.0, 1.0, 0),
+                    "zoo.wall.fence_rope": (1.5, 1.3, 0), "zoo.wall.fence_steel": (1.0, 1.0, 0),
+                    "zoo.wall.fence_stone": (1.0, 1.0, 0), "zoo.wall.net": (5.5, 1.0, 0),
+                    "zoo.wall.encounter_kiosk": (1.0, 1.0, Z_STEP), "zoo.wall.glass": (1.0, 1.0, 0)}
 FLAT_ONLY_ZOO_WALLS = ("zoo.wall.fence_gate", "zoo.wall.net_door")
 GLASS_PANE = 6           # a hasGlass wall draws its pane at image + 6 (PaintWallWall)
+PANE_INSET = 2.0         # the glass pane spans between the posts, 2 in from each end of the edge
+# A pixel whose centre lies exactly on the ground line meets the ground; the envelope's nudged pixel centres would
+# drop it on edges at certain angles, so the envelope's base is lowered by this much z (far below a pixel).
+GROUND_TIE = 0.05
 HEADROOM = 8             # a frame may stand up to this far above its wall height
 MIN_RAMP_SHARE = 0.03    # a ramp this much of a sloped frame uses must be one its flat frame uses too
 REMAP_SHARE_RATIO = (0.6, 1.6)  # a sloped frame's primary-remap share against its flat frame's
@@ -142,17 +147,22 @@ class ZooWallSlopeTests(unittest.TestCase):
             self.assertFalse(sg.load_object(object_id)[1]["properties"].get("isAllowedOnSlope"), object_id)
 
     def test_every_frame_runs_its_edge_and_stands_on_the_ground_at_both_ends(self):
-        for object_id, (thick, slope_extra) in SLOPED_ZOO_WALLS.items():
+        for object_id, (thick, post_half, slope_extra) in SLOPED_ZOO_WALLS.items():
             obj_dir, obj = sg.load_object(object_id)
             panes = (0, GLASS_PANE) if obj["properties"].get("hasGlass") else (0,)
             self.assertEqual(len(obj["images"]), 6 * len(panes), object_id)
             for pane in panes:
                 for index, (axis, high) in ZOO_WALL_IMAGES.items():
                     (a, b), across = ZOO_WALL_X if axis == "x" else ZOO_WALL_Y
-                    base = flat if high is None else rise(a, b, (a, b)[high])
+                    ground = flat if high is None else rise(a, b, (a, b)[high])
+                    inset = PANE_INSET if pane else 0.0
+
+                    def base(u, ground=ground):
+                        return ground(u) - GROUND_TIE
                     top = obj["properties"]["height"] * 8 + HEADROOM + (0 if high is None else slope_extra)
                     px = set(zoo_wall_pixels(obj_dir, obj, pane + index))
-                    check_line(self, px, "%s %d" % (object_id, pane + index), axis, a, b, base, top, across, thick)
+                    check_line(self, px, "%s %d" % (object_id, pane + index), axis, a + inset, b - inset, base, top,
+                               across, thick, across + post_half)
 
     def test_sloped_frames_keep_the_flat_frames_palette_and_recolour(self):
         for object_id in SLOPED_ZOO_WALLS:
