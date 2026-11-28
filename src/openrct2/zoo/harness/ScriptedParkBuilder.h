@@ -270,6 +270,8 @@ namespace OpenRCT2::Zoo
         void inventAquarium();
         bool execute(const GameActions::GameAction& action, std::string_view what);
         int32_t surfaceZ(const TileCoordsXY& tile);
+    // The base z of the wall on `edge` of `tile`, or the surface z when there is none.
+    int32_t wallZ(const TileCoordsXY& tile, Direction edge);
 
         bool rideEntranceOrExit(const TileCoordsXY& tile, bool isExit);
 

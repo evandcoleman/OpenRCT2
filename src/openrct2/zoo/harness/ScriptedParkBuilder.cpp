@@ -457,6 +457,24 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    // The wall tool's auto height: WallPlaceAction takes the tile's surface, lifted one land step on a ridge edge (M25,
+    // D-3713). A fixed z would put the wall under the ground on a ridge.
+    constexpr int32_t kAutoWallHeight = 0;
+
+    int32_t ScriptedParkBuilder::wallZ(const TileCoordsXY& tile, Direction edge)
+    {
+        const auto* element = MapGetFirstElementAt(tile.toCoordsXY());
+        if (element != nullptr)
+        {
+            do
+            {
+                if (element->getType() == TileElementType::wall && element->getDirection() == edge && !element->isGhost())
+                    return element->getBaseZ();
+            } while (!(element++)->isLastForTile());
+        }
+        return surfaceZ(tile);
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::fence(const TileCoordsXY& tile, Direction edge, std::string_view wallObject)
     {
         if (!canContinue())
@@ -467,9 +485,6 @@ namespace OpenRCT2::Zoo
             fail("missing object: " + std::string(wallObject));
             return *this;
         }
-        const auto z = surfaceZ(tile);
-        if (!canContinue())
-            return *this;
         const auto wallIndex = objectManager.GetLoadedObjectEntryIndex(wallObject);
         // The wall's default colour (M10, D-2009), so a recolourable fence keeps its look; black for any other wall.
         const auto* wallEntry = OpenRCT2::ObjectEntryManager::GetObjectEntry<WallSceneryEntry>(wallIndex);
@@ -477,7 +492,8 @@ namespace OpenRCT2::Zoo
                                                   : Drawing::Colour::black;
         execute(
             GameActions::WallPlaceAction(
-                wallIndex, { tile.toCoordsXY(), z }, edge, primary, Drawing::Colour::black, Drawing::Colour::black),
+                wallIndex, { tile.toCoordsXY(), kAutoWallHeight }, edge, primary, Drawing::Colour::black,
+                Drawing::Colour::black),
             "fence at " + TileName(tile) + " edge " + std::to_string(edge));
         return *this;
     }
@@ -486,7 +502,7 @@ namespace OpenRCT2::Zoo
     {
         if (!canContinue())
             return *this;
-        const auto z = surfaceZ(tile);
+        const auto z = wallZ(tile, edge);
         if (!canContinue())
             return *this;
         execute(

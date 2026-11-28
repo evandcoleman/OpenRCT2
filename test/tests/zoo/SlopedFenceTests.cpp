@@ -28,6 +28,7 @@
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/layout/TerrainGrid.h>
 
 #include <algorithm>
 #include <array>
@@ -202,4 +203,83 @@ TEST_F(ZooSlopedPen, EveryZooFenceHoldsOnARidge)
         ASSERT_TRUE(east.enclosed);
         EXPECT_EQ(east.tiles.size(), 9u);
     }
+}
+
+// M25 (D-3713): the scripted builder places a fence the way the in-game wall tool does (auto height, z = 0), so a fence
+// line on a ridge edge, which the engine lifts one land step, is placed at the height it asks for. A sloped edge is still
+// refused (D-1411: no sloped sprites), and that refusal reaches the builder's caller.
+namespace
+{
+    using Layout::ApplyRegion;
+    using Layout::HeightGrid;
+    using Layout::SettleSlopes;
+    using Layout::TileRect;
+
+    constexpr int32_t kMapSide = 16;
+    constexpr TileRect kPen{ 5, 5, 9, 9 };
+
+    // Flat land at 14 with `edit` applied, settled into slopes, laid by the builder, then the pen fenced.
+    template<typename Edit>
+    ScriptedParkResult FencedOnTerrain(GameState_t& state, IContext& context, Edit edit)
+    {
+        const auto grid = SettleSlopes(edit(HeightGrid::Flat(kMapSide, kMapSide, 14)));
+        return ScriptedParkBuilder(state, context)
+            .map(kMapSide, kMapSide)
+            .terrain(grid)
+            .ownAll()
+            .fenceRect({ kPen.x0, kPen.y0 }, { kPen.x1, kPen.y1 }, kSteelFenceObject)
+            .finish();
+    }
+
+    void ExpectOnePenOfTheRect(int32_t tiles)
+    {
+        const EnclosureMapView map;
+        const auto region = DetectRegion(map, { 7, 7 });
+        ASSERT_TRUE(region.enclosed);
+        EXPECT_EQ(region.tiles.size(), static_cast<size_t>(tiles));
+    }
+}
+
+TEST_F(ZooSlopedPen, ABuilderFenceSitsOnTheRimOfASunkenPen)
+{
+    // The pen is one land step below the ground all round: every fence edge is a ridge, one step up from the tile.
+    const auto built = FencedOnTerrain(gameState(), *context, [](const HeightGrid& flat) {
+        return ApplyRegion(ApplyRegion(flat, { { 1, 1, 14, 14 }, false, 16 }), { kPen, false, 14 });
+    });
+    ASSERT_TRUE(built.success) << built.error;
+    ExpectOnePenOfTheRect(5 * 5);
+}
+
+TEST_F(ZooSlopedPen, ABuilderFenceHoldsAPenWithAHillInsideAndLevelEdges)
+{
+    const auto built = FencedOnTerrain(gameState(), *context, [](const HeightGrid& flat) {
+        return ApplyRegion(flat, { { 7, 7, 7, 7 }, false, 18 });
+    });
+    ASSERT_TRUE(built.success) << built.error;
+    EXPECT_NE(MapGetSurfaceElementAt(TileCoordsXY{ 6, 7 })->getSlope(), kTileSlopeFlat) << "the hill slopes inside the pen";
+    ExpectOnePenOfTheRect(5 * 5);
+}
+
+TEST_F(ZooSlopedPen, ABuilderFenceAcrossARampIsRefusedAndTheBuildSaysSo)
+{
+    // The ground rises two steps across the pen: its north and south fence lines run up the ramp.
+    const auto built = FencedOnTerrain(gameState(), *context, [](const HeightGrid& flat) {
+        return ApplyRegion(ApplyRegion(flat, { { 7, 1, 14, 14 }, false, 16 }), { { 8, 1, 14, 14 }, false, 18 });
+    });
+    EXPECT_FALSE(built.success);
+    EXPECT_NE(built.error.find("fence at"), std::string::npos) << built.error;
+}
+
+TEST_F(ZooSlopedPen, ARemovedFenceOnARimComesOutAgain)
+{
+    const auto built = FencedOnTerrain(gameState(), *context, [](const HeightGrid& flat) {
+        return ApplyRegion(ApplyRegion(flat, { { 1, 1, 14, 14 }, false, 16 }), { kPen, false, 14 });
+    });
+    ASSERT_TRUE(built.success) << built.error;
+    const auto removed = ScriptedParkBuilder(gameState(), *context, ScriptedParkBuilder::Mode::attach)
+                             .removeFence({ 5, 7 }, 0)
+                             .finish();
+    ASSERT_TRUE(removed.success) << removed.error;
+    const EnclosureMapView map;
+    EXPECT_FALSE(DetectRegion(map, { 7, 7 }).enclosed);
 }
