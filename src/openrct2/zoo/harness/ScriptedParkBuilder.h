@@ -156,6 +156,9 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& pond(const TileCoordsXY& tile);
         // The same, `depthSteps` land steps deep (M21): two or more is deep water a swimmer can use, one is the pond above.
         ScriptedParkBuilder& pool(const TileCoordsXY& tile, uint8_t depthSteps);
+        // The land dug `depthSteps` land steps down and left dry: a trench, a dry moat's bed (M26). Lowering the land
+        // removes any wall on the tile.
+        ScriptedParkBuilder& trench(const TileCoordsXY& tile, uint8_t depthSteps);
         // Walls around the rectangle like fenceRect, with `glassObject` on the side facing `glassSide` (M21): a water
         // exhibit's viewing pane. `fenceObject` closes the other three sides.
         ScriptedParkBuilder& exhibitRect(

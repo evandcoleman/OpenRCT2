@@ -209,6 +209,51 @@ namespace OpenRCT2::Zoo
             std::sort(edges.begin(), edges.end(), ViewEdgeLess);
             return edges;
         }
+
+        // Whether `tile` is more of the moat that `kind` names, beside a pen edge whose lower corner stands at `penLowZ`.
+        bool IsMoatTile(const IEnclosureMapView& view, const TileCoordsXY& tile, MoatKind kind, int32_t penLowZ)
+        {
+            const auto depth = view.contents(tile).waterDepth;
+            if (kind == MoatKind::water)
+                return depth >= kDeepWaterDepthZ;
+            return depth < kDeepWaterDepthZ && view.surfaceZ(tile) + kMoatMinDropZ <= penLowZ;
+        }
+
+        // D-3740: past a moat edge, a footpath at most kMoatViewReach moat tiles beyond the pen views across it. Only the
+        // edges that moats alone hold (no wall) count; the pen side of the view is not a wall, so it is never a gate.
+        std::vector<ViewEdge> CollectMoatViewEdges(
+            const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region, const DetectorOptions& options)
+        {
+            const auto mode = MoatModeOf(options);
+            std::vector<ViewEdge> edges;
+            for (const auto& tile : region)
+            {
+                for (Direction d = 0; d < kNumOrthogonalDirections; d++)
+                {
+                    if (region.contains(Neighbour(tile, d)) || !MoatBlocks(view, tile, d, mode)
+                        || IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength))
+                        continue;
+                    const auto kind = *MoatOnEdge(view, tile, d);
+                    const auto penLowZ = view.edgeLowZ(tile, d);
+                    auto at = Neighbour(tile, d);
+                    for (int32_t moatTiles = 1; moatTiles <= kMoatViewReach + 1 && view.isValid(at); moatTiles++, at = Neighbour(at, d))
+                    {
+                        if (const auto pathZ = view.contents(at).lowestPathZ; pathZ.has_value())
+                        {
+                            // A path on the first tile is beside the pen already (CollectViewEdges).
+                            if (moatTiles > 1)
+                                edges.push_back({ TileCoordsXYZ{ at, *pathZ / kCoordsZStep }, DirectionReverse(d) });
+                            break;
+                        }
+                        if (moatTiles > kMoatViewReach || !IsMoatTile(view, at, kind, penLowZ))
+                            break;
+                    }
+                }
+            }
+            std::sort(edges.begin(), edges.end(), ViewEdgeLess);
+            edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+            return edges;
+        }
     } // namespace
 
     bool IsEdgeBlocked(
@@ -336,6 +381,12 @@ namespace OpenRCT2::Zoo
         result.tiles.assign(region.begin(), region.end());
         result.viewEdges = CollectViewEdges(view, region);
         result.gates = CollectGates(view, result.viewEdges);
+        if (moats != MoatMode::off)
+        {
+            auto views = CollectMoatViewEdges(view, region, options);
+            result.viewEdges.insert(result.viewEdges.end(), views.begin(), views.end());
+            std::sort(result.viewEdges.begin(), result.viewEdges.end(), ViewEdgeLess);
+        }
         return result;
     }
     } // namespace

@@ -12,6 +12,7 @@
 // names the species ("Watching the otters").
 
 #include "ZooExhibitFixture.h"
+#include "ZooTestData.h"
 
 #include <gtest/gtest.h>
 #include <openrct2/Context.h>
@@ -61,6 +62,36 @@ protected:
     {
         ZooExhibitFixture::SetUp();
         context->GetSimModules().attractions().setViewAttemptChance(Sim::AttractionRegistry::kViewAttemptAlways);
+    }
+
+    // M26: a steel pen (tiles 4..9 x 4+shift..8+shift) with no fence on its south side. A moat `width` tiles wide (a pool
+    // or a dry trench two land steps deep) runs north from the pen's edge, and a footpath lies along the far bank.
+    static constexpr int32_t kFarBankRow(int32_t width, int32_t shift = 0)
+    {
+        return 3 + shift - width;
+    }
+
+    void buildMoatPen(bool isWater, int32_t width, int32_t shift = 0)
+    {
+        const TileCoordsXY penMin{ kExhibitMin.x, kExhibitMin.y + shift };
+        const TileCoordsXY penMax{ kExhibitMax.x, kExhibitMax.y + shift };
+        Zoo::ScriptedParkBuilder builder(gameState(), *context);
+        builder.map(16, 16).flatLand(14).ownAll();
+        for (int32_t row = 0; row < width; row++)
+            for (int32_t x = penMin.x; x <= penMax.x; x++)
+            {
+                if (isWater)
+                    builder.pool({ x, penMin.y - 1 - row }, 2);
+                else
+                    builder.trench({ x, penMin.y - 1 - row }, 2);
+            }
+        builder.pathLine({ 3, kFarBankRow(width, shift) }, { 10, kFarBankRow(width, shift) });
+        builder.fenceRect(penMin, penMax, kSteelFenceId);
+        for (int32_t x = penMin.x; x <= penMax.x; x++)
+            builder.removeFence({ x, penMin.y }, kPathSide);
+        auto result = builder.finish();
+        ASSERT_TRUE(result.success) << result.error;
+        loadSpecies();
     }
 
     // `count` sated animals of `speciesId` in the exhibit around `inside`.
@@ -182,4 +213,59 @@ TEST_F(ZooExhibitViewing, GuestsWatchingOttersThroughTheGlassSayWatchingTheOtter
     placeGuest(kViewTile);
     ASSERT_TRUE(tickUntilViewing());
     EXPECT_EQ(ActionText(guest()), "Watching the otters");
+}
+
+// M26 B5 (D-3740): a view across a moat is worth the same quarter as a view across glass.
+TEST_F(ZooExhibitViewing, AViewAcrossADryMoatIsAShowcase)
+{
+    buildMoatPen(false, 1);
+    populate(kCapybaraObjectId, { 6, 6 }, 3);
+    placeGuest({ 5, kFarBankRow(1) });
+    const auto base = baseSatisfaction();
+    ASSERT_GT(base, 0);
+
+    EXPECT_EQ(provider().findViewable(gameState(), { 5, kFarBankRow(1), kGroundPathZ }, kTowardExhibit), ref());
+    EXPECT_EQ(satisfactionFrom({ 5, kFarBankRow(1) }, kTowardExhibit), base * kShowcaseViewPercent / 100);
+}
+
+TEST_F(ZooExhibitViewing, AViewAcrossAWaterMoatIsAShowcase)
+{
+    buildMoatPen(true, 2);
+    populate(kCapybaraObjectId, { 6, 6 }, 3);
+    placeGuest({ 5, kFarBankRow(2) });
+    const auto base = baseSatisfaction();
+    ASSERT_GT(base, 0);
+
+    EXPECT_EQ(provider().findViewable(gameState(), { 5, kFarBankRow(2), kGroundPathZ }, kTowardExhibit), ref());
+    EXPECT_EQ(satisfactionFrom({ 5, kFarBankRow(2) }, kTowardExhibit), base * kShowcaseViewPercent / 100);
+}
+
+TEST_F(ZooExhibitViewing, AMoatWiderThanTheReachHasNoView)
+{
+    buildMoatPen(false, 3, 2);
+    populate(kCapybaraObjectId, { 6, 8 }, 3);
+
+    EXPECT_FALSE(provider().findViewable(gameState(), { 5, kFarBankRow(3, 2), kGroundPathZ }, kTowardExhibit).has_value());
+    EXPECT_TRUE(enclosure(home)->viewEdges.empty());
+}
+
+TEST_F(ZooExhibitViewing, AMoatViewIsNeverAGate)
+{
+    buildMoatPen(false, 1);
+    populate(kCapybaraObjectId, { 6, 6 }, 3);
+
+    const auto* pen = enclosure(home);
+    ASSERT_NE(pen, nullptr);
+    EXPECT_FALSE(pen->viewEdges.empty());
+    EXPECT_TRUE(pen->gates.empty());
+}
+
+TEST_F(ZooExhibitViewing, AMoatPenIsFedFromAPathBesideItNotAcrossTheMoat)
+{
+    buildMoatPen(false, 1);
+    populate(kCapybaraObjectId, { 6, 6 }, 3);
+
+    const auto* pen = enclosure(home);
+    ASSERT_NE(pen, nullptr);
+    EXPECT_FALSE(pen->feedPoint.has_value()) << "the only path is across the moat: no keeper feeds from there";
 }

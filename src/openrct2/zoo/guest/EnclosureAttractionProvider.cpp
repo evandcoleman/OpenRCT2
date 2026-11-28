@@ -79,6 +79,14 @@ namespace OpenRCT2::Zoo
             return std::binary_search(enclosure.tiles.begin(), enclosure.tiles.end(), facing, TileOrder{});
         }
 
+        // A view across a moat (M26, D-3740): the edge looks at moat, not at a tile of the enclosure.
+        bool IsMoatView(const Enclosure& enclosure, const ViewEdge& viewEdge)
+        {
+            const TileCoordsXY facing = TileCoordsXY{ viewEdge.pathTile.x, viewEdge.pathTile.y } + TileDirectionDelta[viewEdge.edge];
+            return !std::binary_search(enclosure.tiles.begin(), enclosure.tiles.end(), facing, TileOrder{})
+                && std::find(enclosure.viewEdges.begin(), enclosure.viewEdges.end(), viewEdge) != enclosure.viewEdges.end();
+        }
+
         const Enclosure* EnclosureFacing(const ZooState& zoo, const ViewEdge& viewEdge)
         {
             for (const auto& enclosure : zoo.enclosures.all())
@@ -108,7 +116,7 @@ namespace OpenRCT2::Zoo
         {
             const TileCoordsXYZ pathTile{ guest.nextLoc };
             const auto edge = static_cast<Direction>(guest.var37 & 3);
-            if (IsInteriorView(enclosure, { pathTile, edge }))
+            if (IsInteriorView(enclosure, { pathTile, edge }) || IsMoatView(enclosure, { pathTile, edge }))
                 return kShowcaseViewPercent;
             const TileCoordsXY from{ pathTile.x, pathTile.y };
             if (enclosure.kind == ExhibitKind::water

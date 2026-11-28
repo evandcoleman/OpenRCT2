@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 #include <openrct2/zoo/enclosure/EnclosureDetector.h>
+#include <openrct2/zoo/enclosure/MoatEdge.h>
 #include <openrct2/zoo/welfare/Habitat.h>
 
 using namespace OpenRCT2;
@@ -391,4 +392,115 @@ TEST(ZooEnclosureDetector, ProvablyOpenAgreesWithTheMoatPass)
             expectAgreement(*view, mode);
     EXPECT_FALSE(ProvablyOpen(trench, { 4, 4 })) << "a seed the moat pass encloses is never provably open";
     EXPECT_TRUE(ProvablyOpen(gapped, { 4, 4 })) << "the ramp leaks, and a straight line proves it";
+}
+
+// M26 B5 (D-3740): a footpath past a moat views across it. The pen is Horseshoe(): (3,3)..(5,5), its moat the y = 2 row.
+namespace
+{
+    bool HasViewFrom(const RegionResult& result, const TileCoordsXY& pathTile)
+    {
+        return std::any_of(result.viewEdges.begin(), result.viewEdges.end(), [&](const ViewEdge& edge) {
+            return edge.pathTile.x == pathTile.x && edge.pathTile.y == pathTile.y;
+        });
+    }
+
+    // A moat `width` tiles wide (rows y = 2 down to 3 - width) across the open side, and nothing else beside the pen.
+    FakeEnclosureMapView WideMoat(MoatKind kind, int32_t width)
+    {
+        auto view = Horseshoe();
+        for (int32_t row = 0; row < width; row++)
+            for (int32_t x = 3; x <= 5; x++)
+            {
+                if (kind == MoatKind::dry)
+                    view.height({ x, 2 - row }, kFakeGroundZ - 2 * kMoatStep);
+                else
+                    view.water({ x, 2 - row }, kDeepWaterDepthZ);
+            }
+        return view;
+    }
+} // namespace
+
+TEST(ZooEnclosureDetector, APathPastADryMoatViewsAcrossIt)
+{
+    auto view = WideMoat(MoatKind::dry, 1);
+    view.path({ 4, 1 }); // the far bank: one moat tile away
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    ASSERT_EQ(result.viewEdges.size(), 1u);
+    EXPECT_EQ(result.viewEdges.front().pathTile, TileCoordsXYZ(4, 1, kFakeGroundZ / kCoordsZStep));
+    EXPECT_EQ(result.viewEdges.front().edge, kNorth) << "the path's +y edge faces the pen";
+}
+
+TEST(ZooEnclosureDetector, APathPastAWaterMoatTwoTilesWideViewsAcrossIt)
+{
+    auto view = WideMoat(MoatKind::water, 2);
+    view.path({ 3, 0 }).path({ 5, 0 });
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_TRUE(HasViewFrom(result, { 3, 0 }));
+    EXPECT_TRUE(HasViewFrom(result, { 5, 0 }));
+    EXPECT_FALSE(HasViewFrom(result, { 4, 0 }));
+    EXPECT_EQ(result.viewEdges.size(), 2u);
+}
+
+TEST(ZooEnclosureDetector, AMoatWiderThanTheReachHasNoView)
+{
+    // A pen at (3,6)..(5,8), open to the south, with a trench three tiles wide (y = 5..3) and a path just past it (y = 2).
+    FakeEnclosureMapView view(10, 10);
+    for (int32_t y = 6; y <= 8; y++)
+        view.wall({ 3, y }, kWest).wall({ 5, y }, kEast);
+    for (int32_t x = 3; x <= 5; x++)
+    {
+        view.wall({ x, 8 }, kNorth);
+        for (int32_t y = 3; y <= 5; y++)
+            view.height({ x, y }, kFakeGroundZ - 2 * kMoatStep);
+    }
+    view.path({ 4, 2 });
+    ASSERT_EQ(kMoatViewReach, 2);
+
+    const auto result = DetectRegion(view, { 4, 7 });
+
+    EXPECT_TRUE(result.enclosed);
+    EXPECT_TRUE(result.viewEdges.empty());
+}
+
+TEST(ZooEnclosureDetector, APathBesideTheMoatsPenEdgeAcrossNothingIsNotAMoatView)
+{
+    auto view = Horseshoe();
+    DigTrench(view);
+    view.path({ 4, 2 }); // in the trench: adjacent to the pen, so an ordinary view edge, once
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_EQ(result.viewEdges.size(), 1u);
+}
+
+TEST(ZooEnclosureDetector, AWalledEdgeHasNoMoatView)
+{
+    auto view = WideMoat(MoatKind::dry, 1);
+    for (int32_t x = 3; x <= 5; x++)
+        view.wall({ x, 3 }, kSouth);
+    view.path({ 4, 1 });
+
+    // Walls alone close the pen now, so the moat is never consulted: its views are not collected either.
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_TRUE(result.enclosed);
+    EXPECT_TRUE(result.viewEdges.empty());
+}
+
+TEST(ZooEnclosureDetector, AMoatViewIsNeverAGate)
+{
+    auto view = WideMoat(MoatKind::dry, 1);
+    view.path({ 4, 1 });
+
+    const auto result = DetectRegion(view, { 4, 4 });
+
+    ASSERT_EQ(result.viewEdges.size(), 1u);
+    EXPECT_TRUE(result.gates.empty());
 }
