@@ -210,7 +210,7 @@ Space per animal (tiles) and enrichment count already exist as the top-level `sp
 - **Review.** `house_sheet.py --out sheet.png --scale 3 <ids>` composes each house's four views as the engine draws
   them and its icons, on grass and the window page colour. Sheets are not committed.
 
-## M27 display species icons (D-3790, D-3791)
+## M27 display species icons (D-3755, D-3756)
 
 - **Sixteen display-only species.** `models/display_icon_parts.py` holds the icons of the M27 reptile, amphibian and
   bird species (spec `docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md`), in the M26 species style:

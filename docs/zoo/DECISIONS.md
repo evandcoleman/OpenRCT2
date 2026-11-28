@@ -5137,21 +5137,19 @@ Spec `docs/zoo/specs/2026-11-28-m26-exhibit-types.md`, plan `docs/plans/2026-11-
   - captures (RCT2 mode, `~/.leo/agents/zoo-screenshots/m26/`, never committed): the replica's nine houses, the lions' dry moat and the zebra's water moat, Tiger Mountain, the walk-through aviary with guests inside it, the Displays page for each theme and the aquarium, and a tiger swimming across the water moat in a windowed 11-frame sequence with its position trace.
   - Capture helpers (`docs/zoo/BUILD.md`): `ZOO_M24_THEME` on the m24 tour and `ZOO_M26_SWIM_CAPTURE` on `WritesTheSwimmerCrossingCapture`.
 
-## M27 S2 display species icons (D-3790..D-3791) (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, 2026-11-28)
+## M27 S2 display species icons (D-3755..D-3756) (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, 2026-11-28)
 
-Numbered clear of S1's D-3750 range so the two branches merge without renumbering.
-
-- **D-3790: icons.** Sixteen original icons (D-3206) from one parts list, `tools/zoo-art/models/display_icon_parts.py`,
+- **D-3755: icons.** Sixteen original icons (D-3206) from one parts list, `tools/zoo-art/models/display_icon_parts.py`,
   in the M26 species style (20 x 20, side on, outline, RCT2 palette ramps only). Each species is drawn by the trait a
   visitor knows it by: the cobra reared with its hood spread to the viewer, the anaconda an olive S with black ovals,
-  the iguana sky blue with its spiked crest, the Fly River turtle swimming with paddle flippers and its pig nose, the
-  hellbender flat with pale flank folds, the dart frog strawberry red with blue legs (the red-and-blue morph, so it is
-  not a second blue reptile beside the iguana), the Komodo dragon heavy and low with its yellow tongue; the
+  the iguana sky blue with its spiked crest, the Fly River turtle three quarters on, mid-stroke, flippers out and pig snout
+  forward, the hellbender from above, splayed, with a pale ridged flank fold, the dart frog strawberry red with blue legs (the red-and-blue morph, so it is
+  not a second blue reptile beside the iguana), the Komodo dragon from above, heavy, tail curled round, yellow forked tongue out; the
   cock-of-the-rock's half-disc crest, the Nicobar pigeon's green body and white tail, the aracari's bill and red band,
   the bee-eater's carmine and turquoise, the maleo's black casque over a pink breast, the Inca tern's white moustache,
   the puffin's bill, the spoonbill pink and feeding with its spoon low, the ibis scarlet on one leg. The palette has
   no usable yellow (ramp 3 is a remap ramp), so yellows (aracari belly, maleo face) sit in the orange and olive ramps.
-- **D-3791: packaging.** A display-only species' icon is its image 0 (slot `image0`, as the tank species, D-3419), and
+- **D-3756: packaging.** A display-only species' icon is its image 0 (slot `image0`, as the tank species, D-3419), and
   its `display.icon` is 0. The asset `display_icons` is staged into `art/zoo/staged/` while the species objects do not
   exist; at merge, `make_all.sh display_icons` packages into them and the stages are deleted. The species silhouette
   guard (`SPECIES_IOU_MAX` 0.75) now spans the M26 and M27 species together. It caught the spoonbill and ibis (0.77) and
