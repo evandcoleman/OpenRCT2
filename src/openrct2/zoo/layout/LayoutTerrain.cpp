@@ -106,12 +106,12 @@ namespace OpenRCT2::Zoo::Layout::Detail
         return tiles;
     }
 
-    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen)
+    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen, bool includeSloped)
     {
         auto avoid = pen.pool.has_value() ? PenTiles(pen.pool->rects) : std::vector<TileCoordsXY>{};
         const auto penTiles = PenTiles(pen.rects);
         for (const auto& tile : penTiles)
-            if (layout.settledTerrain.slopeAt(tile) != kTileSlopeFlat)
+            if (includeSloped && layout.settledTerrain.slopeAt(tile) != kTileSlopeFlat)
                 avoid.push_back(tile);
         // A walk-through pen's path (D-3744) is not habitat.
         for (const auto& path : layout.paths)

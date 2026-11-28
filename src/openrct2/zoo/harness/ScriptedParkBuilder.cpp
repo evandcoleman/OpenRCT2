@@ -24,6 +24,7 @@
 #include "../../actions/park/ParkSetResearchFundingAction.h"
 #include "../../actions/peep/PeepSpawnPlaceAction.h"
 #include "../../actions/peep/StaffHireNewAction.h"
+#include "../../actions/scenery/LargeSceneryPlaceAction.h"
 #include "../../actions/scenery/SmallSceneryPlaceAction.h"
 #include "../../actions/scenery/WallPlaceAction.h"
 #include "../../actions/scenery/WallRemoveAction.h"
@@ -36,8 +37,11 @@
 #include "../../object/Object.h"
 #include "../../object/ObjectEntryManager.h"
 #include "../../object/ObjectLimits.h"
+#include "../../object/LargeSceneryEntry.h"
+#include "../../object/LargeSceneryObject.h"
 #include "../../object/SceneryGroupEntry.h"
 #include "../../object/SceneryGroupObject.h"
+#include "../../object/SmallSceneryObject.h"
 #include "../../object/ObjectManager.h"
 #include "../../ride/Ride.h"
 #include "../../ride/RideData.h"
@@ -542,26 +546,94 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
-    ScriptedParkBuilder& ScriptedParkBuilder::scenery(
+    bool ScriptedParkBuilder::sceneryNeedsFlatGround(std::string_view sceneryObject)
+    {
+        if (!canContinue())
+            return false;
+        auto* object = dynamic_cast<SmallSceneryObject*>(_context.GetObjectManager().LoadObject(sceneryObject));
+        if (object == nullptr)
+        {
+            fail("not a small scenery object: " + std::string(sceneryObject));
+            return false;
+        }
+        return static_cast<const SmallSceneryEntry*>(object->GetLegacyData())->flags.has(SmallSceneryFlag::requiresFlatSurface);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::scenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction)
+    {
+        return placeScenery(tile, sceneryObject, direction, 0, false);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::sceneryOnGround(
+        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction, uint8_t quadrant)
+    {
+        return placeScenery(tile, sceneryObject, direction, quadrant, true);
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::placeScenery(
+        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction, uint8_t quadrant, bool isOnGround)
+    {
+        if (!canContinue())
+            return *this;
+        auto& objectManager = _context.GetObjectManager();
+        auto* loaded = objectManager.LoadObject(sceneryObject);
+        if (loaded == nullptr)
+        {
+            fail("missing object: " + std::string(sceneryObject));
+            return *this;
+        }
+        const auto z = isOnGround ? 0 : surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        const auto index = objectManager.GetLoadedObjectEntryIndex(sceneryObject);
+        // A full-tile object has no quadrant to stand in; leave it 0 as it always was.
+        const auto* entry = dynamic_cast<SmallSceneryObject*>(loaded) != nullptr
+            ? static_cast<const SmallSceneryEntry*>(loaded->GetLegacyData())
+            : nullptr;
+        const uint8_t placedQuadrant = entry != nullptr && entry->flags.has(SmallSceneryFlag::occupiesFullTile) ? 0 : quadrant;
+        execute(
+            GameActions::SmallSceneryPlaceAction(
+                { tile.toCoordsXY(), z, direction }, placedQuadrant, index, Drawing::Colour::black, Drawing::Colour::black,
+                Drawing::Colour::black),
+            std::string(sceneryObject) + " at " + TileName(tile));
+        return *this;
+    }
+
+    std::vector<TileCoordsXY> ScriptedParkBuilder::largeSceneryTiles(std::string_view sceneryObject)
+    {
+        if (!canContinue())
+            return {};
+        auto* object = dynamic_cast<LargeSceneryObject*>(_context.GetObjectManager().LoadObject(sceneryObject));
+        if (object == nullptr)
+        {
+            fail("not a large scenery object: " + std::string(sceneryObject));
+            return {};
+        }
+        std::vector<TileCoordsXY> tiles;
+        for (const auto& tile : static_cast<const LargeSceneryEntry*>(object->GetLegacyData())->tiles)
+            tiles.emplace_back(tile.offset.x / kCoordsXYStep, tile.offset.y / kCoordsXYStep);
+        return tiles;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::largeScenery(
         const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction)
     {
         if (!canContinue())
             return *this;
         auto& objectManager = _context.GetObjectManager();
-        if (objectManager.LoadObject(sceneryObject) == nullptr)
+        if (dynamic_cast<LargeSceneryObject*>(objectManager.LoadObject(sceneryObject)) == nullptr)
         {
-            fail("missing object: " + std::string(sceneryObject));
+            fail("not a large scenery object: " + std::string(sceneryObject));
             return *this;
         }
         const auto z = surfaceZ(tile);
         if (!canContinue())
             return *this;
-        const auto index = objectManager.GetLoadedObjectEntryIndex(sceneryObject);
-        constexpr uint8_t kFullTileQuadrant = 0;
+        // Neutral stone colours, for the pieces that take a remap colour.
         execute(
-            GameActions::SmallSceneryPlaceAction(
-                { tile.toCoordsXY(), z, direction }, kFullTileQuadrant, index, Drawing::Colour::black, Drawing::Colour::black,
-                Drawing::Colour::black),
+            GameActions::LargeSceneryPlaceAction(
+                { tile.toCoordsXY(), z, direction }, objectManager.GetLoadedObjectEntryIndex(sceneryObject),
+                Drawing::Colour::white, Drawing::Colour::grey, Drawing::Colour::white),
             std::string(sceneryObject) + " at " + TileName(tile));
         return *this;
     }

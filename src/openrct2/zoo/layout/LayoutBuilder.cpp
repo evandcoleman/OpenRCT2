@@ -175,6 +175,51 @@ namespace OpenRCT2::Zoo::Layout
             }
         }
 
+        // ---- M29: scatter (D-3777) ----
+        // The flat-only flags of a scatter's objects, in order; reading them loads each object.
+        std::vector<ScatterObjectSpec> ScatterObjects(ScriptedParkBuilder& builder, const LayoutScatterSpec& spec)
+        {
+            std::vector<ScatterObjectSpec> objects;
+            for (const auto& object : spec.objects)
+                objects.push_back({ object.weight, builder.sceneryNeedsFlatGround(object.id) });
+            return objects;
+        }
+
+        void PlaceScatter(ScriptedParkBuilder& builder, const LayoutScatterSpec& spec, const std::vector<ScatterItem>& items)
+        {
+            for (const auto& item : items)
+                builder.sceneryOnGround(item.tile, spec.objects[item.object].id, item.facing, item.quadrant);
+        }
+
+        void BuildScatter(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
+        {
+            for (size_t i = 0; i < layout.scatter.size(); i++)
+            {
+                const auto& scatter = layout.scatter[i];
+                steps.run(IndexPath("$.scatter", i), [&] {
+                    const auto objects = ScatterObjects(builder, scatter.spec);
+                    if (!builder.failed())
+                        PlaceScatter(builder, scatter.spec, PlanRegionScatter(layout, scatter, objects));
+                });
+            }
+        }
+
+        // ---- M29: footprints (D-3778) ----
+        void BuildFootprint(ScriptedParkBuilder& builder, const ParkLayout& layout, const LayoutFootprint& footprint)
+        {
+            std::vector<FootprintShape> shapes;
+            for (const auto& piece : footprint.pieces)
+                shapes.push_back(builder.largeSceneryTiles(piece));
+            if (builder.failed())
+                return;
+            const auto plan = PlanLayoutFootprint(layout, footprint, shapes);
+            for (const auto& placement : plan.pieces)
+                builder.largeScenery(placement.tile, footprint.pieces[placement.piece], footprint.facing);
+            if (!footprint.wall.empty())
+                for (const auto& wall : plan.walls)
+                    builder.fence(wall.tile, wall.edge, footprint.wall);
+        }
+
         // ---- phase 5: pens ----
         std::vector<PenRect> PenRects(const LayoutPen& pen)
         {
@@ -221,6 +266,12 @@ namespace OpenRCT2::Zoo::Layout
                 });
             steps.run(path + ".barrier", [&] { Fence(builder, layout, pen, laidOut); });
             steps.run(path + ".habitat", [&] { PlaceHabitat(builder, laidOut, pen.surface); });
+            if (pen.scatter.has_value())
+                steps.run(path + ".scatter", [&] {
+                    const auto objects = ScatterObjects(builder, *pen.scatter);
+                    if (!builder.failed())
+                        PlaceScatter(builder, *pen.scatter, PlanPenScatter(layout, pen, laidOut, objects));
+                });
             uint32_t placed = 0;
             for (size_t i = 0; i < pen.animals.size(); i++)
             {
@@ -366,11 +417,14 @@ namespace OpenRCT2::Zoo::Layout
         for (size_t i = 0; i < layout.pens.size(); i++)
             BuildPen(builder, steps, layout, layout.pens[i], i);
         BuildFurnishings(builder, steps, layout);
+        BuildScatter(builder, steps, layout);
         BuildStaff(builder, steps, layout.staff);
         BuildResearch(builder, steps, layout);
         // Stocking a display needs its species researched, so the houses come after the research lists are set.
         for (size_t i = 0; i < layout.houses.size(); i++)
             BuildHouse(builder, steps, layout, layout.houses[i], i);
+        for (size_t i = 0; i < layout.footprints.size(); i++)
+            steps.run(IndexPath("$.footprints", i), [&] { BuildFootprint(builder, layout, layout.footprints[i]); });
         BuildFinish(builder, steps, layout);
 
         LayoutBuildResult result;

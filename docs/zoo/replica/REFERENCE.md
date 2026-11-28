@@ -26,6 +26,19 @@ Calibration check: the official-map fit puts World of Reptiles at tile (33.7, 78
 
 Not verified: the monorail route, the Wild Asia paddock boundaries, the Dinosaur Safari and Pheasant Aviary sites. The official pages say the monorail "is arranged geographically" but publish no route, and the zoo's own map page did not render the exhibit list to a plain fetch.
 
+### Committed OSM extract (M29, D-3781)
+
+Fetched 2026-11-28 from Overpass (`out geom`, bbox S 40.8422 W -73.8830 N 40.8566 E -73.8640) by `tools/zoo-layout/fetch_osm.py`, UA `zoo-layout/1.0 (bots@blackpaw.studio)`. Overpass returned 502/504 on some queries, so the orchestrator re-ran each affected query by hand, one at a time, with a pause after each failure. The generator reads these files offline.
+
+| File | Features |
+|---|---|
+| [osm-footways.geojson](sources/osm-footways.geojson) | 708 |
+| [osm-water.geojson](sources/osm-water.geojson) | 31 |
+| [osm-landuse.geojson](sources/osm-landuse.geojson) | 158 |
+| [osm-exhibits.geojson](sources/osm-exhibits.geojson) | 18 (0 `zoo=enclosure`; 18 `barrier=fence\|wall` lines, all unnamed) |
+
+Data © OpenStreetMap contributors, licensed under the [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright). Derived layouts must credit OpenStreetMap and keep this notice.
+
 ## 3. Gates and entrances
 
 | Gate | Tile (x, y) | Conf | Source / note |

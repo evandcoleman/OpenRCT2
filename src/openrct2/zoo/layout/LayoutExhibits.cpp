@@ -90,7 +90,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (const auto& [key, penIndex] : owner)
                 occupant.emplace(key, PenPath(penIndex));
             for (size_t i = 0; i < layout.water.size(); i++)
-                for (const auto& tile : PenTiles(layout.water[i].rects))
+                for (const auto& tile : WaterTiles(layout.water[i], layout.width, layout.height))
                     occupant.emplace(Key(tile), IndexPath("$.water", i));
             return occupant;
         }

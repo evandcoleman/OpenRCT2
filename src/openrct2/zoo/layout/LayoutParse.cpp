@@ -388,9 +388,12 @@ namespace OpenRCT2::Zoo::Layout
             pen.animals = ReadList<LayoutAnimals>(
                 reader.get("animals"), reader.pathOf("animals"), errors,
                 [&](const json_t& item, const std::string& itemPath) { return ParseAnimals(item, itemPath, errors); });
+            if (const auto* scatter = reader.get("scatter"))
+                pen.scatter = ParsePenScatter(*scatter, reader.pathOf("scatter"), errors);
             reader.finish();
             if (!reader.isValid() || pen.rects.empty() || !barrier || (reader.has("gate") && !pen.gate)
-                || (reader.has("door") && !pen.door) || (reader.has("pool") && !pen.pool))
+                || (reader.has("door") && !pen.door) || (reader.has("pool") && !pen.pool)
+                || (reader.has("scatter") && !pen.scatter))
                 return std::nullopt;
             pen.barrier = *barrier;
             return pen;
@@ -701,6 +704,12 @@ namespace OpenRCT2::Zoo::Layout
             });
             layout.scenery = ReadSection<LayoutScenery>(root, "scenery", errors, [&](const json_t& item, const std::string& path) {
                 return ParseScenery(item, path, map, errors);
+            });
+            layout.scatter = ReadSection<LayoutScatter>(root, "scatter", errors, [&](const json_t& item, const std::string& path) {
+                return ParseScatter(item, path, map, errors);
+            });
+            layout.footprints = ReadSection<LayoutFootprint>(root, "footprints", errors, [&](const json_t& item, const std::string& path) {
+                return ParseFootprint(item, path, map, errors);
             });
             layout.pathAdditions = ReadSection<LayoutPathAddition>(
                 root, "pathAdditions", errors,

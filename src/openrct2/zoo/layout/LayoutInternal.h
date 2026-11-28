@@ -12,6 +12,8 @@
 #include "../harness/Scenarios.h"
 #include "LayoutJson.h"
 #include "LayoutParse.h"
+#include "Footprint.h"
+#include "Scatter.h"
 
 #include <map>
 #include <span>
@@ -67,10 +69,38 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // The checks for houses, moats and net pens; `owner` is each pen tile's first pen.
     void ValidateExhibits(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors);
 
+    // M29 (D-3777): scatter, the scenery a layout strews over a region. `ParseScatter` reads one `scatter[]` entry,
+    // `ParsePenScatter` the `scatter` block of a pen.
+    std::optional<LayoutScatter> ParseScatter(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors);
+    std::optional<LayoutScatterSpec> ParsePenScatter(const json_t& json, const std::string& path, ErrorSink& errors);
+
+    // The items a top-level scatter plants, from the layout's own structs (never the live map): `objects` are its objects'
+    // flat-only flags, in order. It keeps off paths, pens, houses, shops and water and the always-avoided tiles.
+    std::vector<ScatterItem> PlanRegionScatter(
+        const ParkLayout& layout, const LayoutScatter& scatter, std::span<const ScatterObjectSpec> objects);
+    // The items a pen's own scatter plants on the pen's free tiles: not the pool, the water, the gate's tile or what the
+    // habitat (`laidOut`) already put there.
+    std::vector<ScatterItem> PlanPenScatter(
+        const ParkLayout& layout, const LayoutPen& pen, const PenLayout& laidOut, std::span<const ScatterObjectSpec> objects);
+
+    // M29 (D-3778): footprints. `ParseFootprint` reads one `footprints[]` entry; `ValidateFootprints` checks them against the
+    // terrain and what else stands on the map (level, clear, owned, house doors outside, no overlap), naming
+    // `$.footprints[i].rect`.
+    std::optional<LayoutFootprint> ParseFootprint(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors);
+    void ValidateFootprints(const ParkLayout& layout, ErrorSink& errors);
+    // The plan for one footprint: a house in its rectangle is carved out. `pieces` are the shapes of its piece objects, in order.
+    FootprintPlan PlanLayoutFootprint(
+        const ParkLayout& layout, const LayoutFootprint& footprint, std::span<const FootprintShape> pieces);
+
     // The tiles a pen covers, row-major without duplicates.
     std::vector<TileCoordsXY> PenTiles(const std::vector<TileRect>& rects);
 
     // Where a pen's loose habitat (foliage) may not go: its pool, and any tile whose ground is not flat (small scenery
     // needs flat ground, D-3713).
-    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen);
+    // `includeSloped` false leaves the sloped tiles out, for scenery that can stand on a slope (M29, D-3777).
+    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen, bool includeSloped = true);
+
+    // M29 (D-3778): a park entrance is three tiles wide; the tile the file names and one either side of it.
+    constexpr int32_t kEntranceReach = 1;
+    std::vector<TileCoordsXY> EntranceTiles(const LayoutEntrance& entrance);
 } // namespace OpenRCT2::Zoo::Layout::Detail

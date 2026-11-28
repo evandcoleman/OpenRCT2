@@ -29,6 +29,14 @@
 #include <openrct2/world/Map.h>
 #include <openrct2/world/Park.h>
 #include <openrct2/world/tile_element/Slope.h>
+#include <openrct2/world/tile_element/LargeSceneryElement.h>
+#include <openrct2/world/tile_element/SmallSceneryElement.h>
+#include <openrct2/world/tile_element/WallElement.h>
+#include <openrct2/object/LargeSceneryEntry.h>
+#include <openrct2/object/SmallSceneryEntry.h>
+#include <openrct2/object/LargeSceneryObject.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/zoo/ZooState.h>
@@ -39,6 +47,8 @@
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
+#include <openrct2/zoo/layout/Footprint.h>
+#include <openrct2/zoo/layout/Scatter.h>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -222,6 +232,222 @@ TEST_F(ZooLayoutBuild, AFoliageCountThatOnlyFitsOnUnevenGroundIsRefused)
     });
     ASSERT_FALSE(parsed.errors.empty());
     EXPECT_EQ(parsed.errors.front().path, "$.pens[0].habitat.foliage");
+}
+
+namespace
+{
+    constexpr const char* kTree = "rct2.scenery_small.tcf"; // slope-safe
+    constexpr const char* kBed = "rct2.scenery_small.tg1";  // flat-only
+
+    struct PlacedScenery
+    {
+        ObjectEntryIndex entry;
+        Direction direction;
+        uint8_t quadrant;
+
+        bool operator==(const PlacedScenery&) const = default;
+    };
+
+    // Small scenery elements on `tile`, with the way they face and the quadrant they stand in.
+    std::vector<PlacedScenery> PlacedOn(const TileCoordsXY& tile)
+    {
+        std::vector<PlacedScenery> placed;
+        for (const auto* element : TileElementsView<SmallSceneryElement>(tile))
+            placed.push_back({ element->getEntryIndex(), element->getDirection(), element->getSceneryQuadrant() });
+        return placed;
+    }
+
+    // Small scenery elements on `tile` by object entry index.
+    std::vector<ObjectEntryIndex> SceneryOn(const TileCoordsXY& tile)
+    {
+        std::vector<ObjectEntryIndex> entries;
+        for (const auto* element : TileElementsView<SmallSceneryElement>(tile))
+            entries.push_back(element->getEntryIndex());
+        return entries;
+    }
+} // namespace
+
+TEST_F(ZooLayoutBuild, ScatterBuildsExactlyThePlannedItems)
+{
+    auto doc = BasePark();
+    // A hill in the north-east: its flanks are sloped, so the flat-only bed has to keep off them.
+    doc["terrain"] = { { "regions", { { { "rect", { 20, 3, 24, 8 } }, { "raise", 2 } } } } };
+    doc["scatter"] = json_t::parse(R"([ { "region": { "rects": [[14, 2, 29, 9]] },
+        "objects": [ { "id": "rct2.scenery_small.tcf", "weight": 2 }, { "id": "rct2.scenery_small.tg1", "weight": 1 },
+                     { "id": "rct2.scenery_small.tlc", "weight": 2 } ],
+        "density": 0.5, "seed": 77 } ])");
+    const auto parsed = parse(doc);
+    const auto built = BuildLayoutPark(gameState(), *context, parsed);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    std::vector<TileCoordsXY> region;
+    for (int32_t y = 2; y <= 9; y++)
+        for (int32_t x = 14; x <= 29; x++)
+            region.emplace_back(x, y);
+    const std::vector<ScatterObjectSpec> specs{ { 2, false }, { 1, true }, { 2, false } };
+    const auto isFlat = [&parsed](const TileCoordsXY& tile) { return parsed.settledTerrain.slopeAt(tile) == kTileSlopeFlat; };
+    const auto planned = PlanScatter({ region, specs, 0.5, 77, {}, {}, 0, isFlat });
+    ASSERT_GT(planned.size(), 10u);
+    ASSERT_TRUE(std::any_of(planned.begin(), planned.end(), [&](const ScatterItem& item) { return item.object == 1; }));
+    ASSERT_TRUE(std::any_of(planned.begin(), planned.end(), [&](const ScatterItem& item) { return item.object == 2 && item.quadrant != 0; }))
+        << "the fixture must plant a quarter-tile object off quadrant 0";
+    ASSERT_TRUE(std::any_of(region.begin(), region.end(), [&](const TileCoordsXY& tile) { return !isFlat(tile); }))
+        << "the fixture must slope some of the region";
+
+    auto& objects = context->GetObjectManager();
+    const ObjectEntryIndex entries[]{ objects.GetLoadedObjectEntryIndex(kTree), objects.GetLoadedObjectEntryIndex(kBed),
+                                      objects.GetLoadedObjectEntryIndex("rct2.scenery_small.tlc") };
+    const auto isFullTile = [&](size_t object) {
+        const auto* entry = static_cast<const SmallSceneryEntry*>(
+            objects.GetLoadedObject(ObjectType::smallScenery, entries[object])->GetLegacyData());
+        if (!entry->flags.has(SmallSceneryFlag::occupiesFullTile))
+            EXPECT_FALSE(entry->flags.hasAny(
+                SmallSceneryFlag::isDiagonal, SmallSceneryFlag::occupiesHalfTile, SmallSceneryFlag::occupiesThreeQuarters))
+                << "a plain quarter-tile object keeps the planned quadrant";
+        return entry->flags.has(SmallSceneryFlag::occupiesFullTile);
+    };
+    for (const auto& tile : region)
+    {
+        std::vector<PlacedScenery> expected;
+        for (const auto& item : planned)
+            if (item.tile == tile)
+                expected.push_back({ entries[item.object], item.facing, static_cast<uint8_t>(isFullTile(item.object) ? 0 : item.quadrant) });
+        EXPECT_EQ(PlacedOn(tile), expected) << tile.x << "," << tile.y;
+    }
+}
+
+TEST_F(ZooLayoutBuild, APenScatterFurnishesASlopedPen)
+{
+    auto doc = BasePark();
+    // The ground rises one step along x = 9/10, so the pen (x 8..11, y 10..15) has a ramp column that the habitat's
+    // flat-only foliage cannot use.
+    doc["terrain"] = { { "regions", { { { "rect", { 10, 1, 30, 30 } }, { "raise", 2 } } } } };
+    doc["pens"][0]["scatter"] = json_t::parse(R"({ "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 5 })");
+    const auto parsed = parse(doc);
+    const auto built = BuildLayoutPark(gameState(), *context, parsed);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    const auto tree = context->GetObjectManager().GetLoadedObjectEntryIndex(kTree);
+    size_t slopedTiles = 0;
+    size_t slopedTrees = 0;
+    for (int32_t y = 10; y <= 15; y++)
+        for (int32_t x = 8; x <= 11; x++)
+        {
+            if (parsed.settledTerrain.slopeAt({ x, y }) == kTileSlopeFlat)
+                continue;
+            slopedTiles++;
+            const auto here = SceneryOn({ x, y });
+            slopedTrees += std::count(here.begin(), here.end(), tree) > 0 ? 1 : 0;
+        }
+    ASSERT_GT(slopedTiles, 0u) << "the fixture must put sloped ground inside the pen";
+    EXPECT_EQ(slopedTrees, slopedTiles) << "every sloped tile of the pen carries a tree";
+
+    // What the player sees: the habitat counts the trees as foliage (the pen's 3 flat-ground bushes come on top).
+    const auto* enclosure = enclosureAt({ 9, 12 });
+    ASSERT_NE(enclosure, nullptr);
+    EXPECT_EQ(enclosure->tiles.size(), 4u * 6u) << "the pen is still one enclosure of exactly its tiles";
+    const auto& habitats = GetZooState(gameState()).habitats;
+    const auto habitat = std::find_if(habitats.begin(), habitats.end(), [&](const auto& h) { return h.id == enclosure->id; });
+    ASSERT_NE(habitat, habitats.end());
+    EXPECT_GE(habitat->foliageTiles, slopedTiles + 3u);
+}
+
+TEST_F(ZooLayoutBuild, AFootprintBuildsItsPiecesOnTheMap)
+{
+    constexpr TileRect kFootprint{ 16, 3, 22, 9 }; // 49 tiles: an odd count, so some are left over and walled
+    constexpr Direction kFacing = 1;               // south: the pieces are turned
+    const std::vector<std::string> pieces{ "rct2.scenery_large.shs1", "rct2.scenery_large.sah" };
+    auto doc = BasePark();
+    doc["footprints"] = json_t::parse(R"([ { "rect": [16, 3, 22, 9], "facing": "south",
+        "pieces": ["rct2.scenery_large.shs1", "rct2.scenery_large.sah"], "wall": "rct2.scenery_wall.wallbrwn" } ])");
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    // The pieces' shapes come from the loaded objects, so the expectation does not hard-code any stock geometry.
+    auto& objects = context->GetObjectManager();
+    std::vector<FootprintShape> shapes;
+    std::vector<ObjectEntryIndex> entries;
+    for (const auto& id : pieces)
+    {
+        entries.push_back(objects.GetLoadedObjectEntryIndex(id));
+        const auto* entry = static_cast<const LargeSceneryEntry*>(
+            objects.GetLoadedObject(ObjectType::largeScenery, entries.back())->GetLegacyData());
+        FootprintShape shape;
+        for (const auto& tile : entry->tiles)
+            shape.emplace_back(tile.offset.x / kCoordsXYStep, tile.offset.y / kCoordsXYStep);
+        shapes.push_back(std::move(shape));
+    }
+    const auto plan = PlanFootprint(kFootprint, {}, shapes, kFacing);
+    ASSERT_FALSE(plan.pieces.empty());
+    ASSERT_FALSE(plan.leftover.empty());
+
+    std::map<std::pair<int32_t, int32_t>, ObjectEntryIndex> expected;
+    for (const auto& placement : plan.pieces)
+        for (const auto& offset : shapes[placement.piece])
+        {
+            const auto turned = CoordsXY{ offset.x, offset.y }.rotate(kFacing);
+            expected[{ placement.tile.x + static_cast<int32_t>(turned.x), placement.tile.y + static_cast<int32_t>(turned.y) }]
+                = entries[placement.piece];
+        }
+    size_t walls = 0;
+    for (int32_t y = kFootprint.y0; y <= kFootprint.y1; y++)
+        for (int32_t x = kFootprint.x0; x <= kFootprint.x1; x++)
+        {
+            const TileCoordsXY tile{ x, y };
+            std::vector<ObjectEntryIndex> found;
+            for (const auto* element : TileElementsView<LargeSceneryElement>(tile))
+                found.push_back(element->getEntryIndex());
+            const auto it = expected.find({ x, y });
+            EXPECT_EQ(found, it != expected.end() ? std::vector<ObjectEntryIndex>{ it->second } : std::vector<ObjectEntryIndex>{})
+                << x << "," << y;
+            for (const auto* wall : TileElementsView<WallElement>(tile))
+            {
+                walls++;
+                EXPECT_TRUE(std::find(plan.walls.begin(), plan.walls.end(), FootprintWall{ tile, wall->getDirection() }) != plan.walls.end())
+                    << "an unplanned wall at " << x << "," << y << " edge " << int(wall->getDirection());
+            }
+        }
+    EXPECT_EQ(walls, plan.walls.size()) << "every planned wall stands";
+}
+
+TEST_F(ZooLayoutBuild, APenScatterKeepsOffAWalkThroughPensPath)
+{
+    auto doc = BasePark();
+    // A net pen across the spine path (y 16): its path tiles are not habitat, and a tree on one would break the build.
+    doc["pens"].push_back(json_t::parse(R"({ "rects": [[14, 12, 17, 19]], "barrier": "zoo.wall.net",
+        "door": { "object": "zoo.wall.net_door" },
+        "scatter": { "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 9 } })"));
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    const auto tree = context->GetObjectManager().GetLoadedObjectEntryIndex(kTree);
+    for (int32_t y = 12; y <= 19; y++)
+        for (int32_t x = 14; x <= 17; x++)
+        {
+            const auto here = SceneryOn({ x, y });
+            EXPECT_EQ(std::count(here.begin(), here.end(), tree), y == 16 ? 0 : 1) << x << "," << y;
+        }
+}
+
+TEST_F(ZooLayoutBuild, AScatterKeepsOffAFootprint)
+{
+    auto doc = BasePark();
+    // The scatter is built first, so a tree on a footprint tile would make the piece placement fail.
+    doc["footprints"] = json_t::parse(R"([ { "rect": [16, 3, 22, 9], "pieces": ["rct2.scenery_large.sah"] } ])");
+    doc["scatter"] = json_t::parse(R"([ { "region": { "rects": [[14, 2, 25, 11]] },
+        "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 3 } ])");
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    const auto tree = context->GetObjectManager().GetLoadedObjectEntryIndex(kTree);
+    for (int32_t y = 2; y <= 11; y++)
+        for (int32_t x = 14; x <= 25; x++)
+        {
+            const bool isFootprint = x >= 16 && x <= 22 && y >= 3 && y <= 9;
+            const auto here = SceneryOn({ x, y });
+            EXPECT_EQ(std::count(here.begin(), here.end(), tree), isFootprint ? 0 : 1) << x << "," << y;
+        }
 }
 
 TEST_F(ZooLayoutBuild, TerrainAndWaterReachTheMapTileForTile)

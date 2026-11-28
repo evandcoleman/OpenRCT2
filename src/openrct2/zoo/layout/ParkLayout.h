@@ -151,6 +151,20 @@ namespace OpenRCT2::Zoo::Layout
         std::string object;
     };
 
+    // M29 (D-3777): what a scatter plants and how thickly. Shared by the top-level `scatter[]` and a pen's own `scatter`.
+    struct LayoutScatterObject
+    {
+        std::string id;
+        uint32_t weight{ 1 };
+    };
+
+    struct LayoutScatterSpec
+    {
+        std::vector<LayoutScatterObject> objects;
+        double density{};
+        uint32_t seed{};
+    };
+
     struct LayoutPen
     {
         std::vector<TileRect> rects;
@@ -161,6 +175,8 @@ namespace OpenRCT2::Zoo::Layout
         LayoutHabitat habitat;
         std::optional<LayoutPool> pool;
         std::vector<LayoutAnimals> animals;
+        // M29 (D-3777): small scenery over the pen's free tiles, slope-safe objects included.
+        std::optional<LayoutScatterSpec> scatter;
     };
 
     // M26 (D-3742): an exhibit house. Its 3x3 footprint's north-west tile is `tile`; `facing` is the side its doors are
@@ -209,6 +225,38 @@ namespace OpenRCT2::Zoo::Layout
     {
         TileCoordsXY tile;
         std::string object;
+        Direction facing{};
+    };
+
+    // M29 (D-3777): a scatter never plants on a path, pen, house, footprint, shop or water tile, on an explicit `scenery[]`
+    // tile, at the entrance, a peep spawn or unowned land. Each flag here says whether it also keeps `margin` tiles
+    // (Chebyshev) clear round that kind of thing.
+    struct LayoutScatterAvoid
+    {
+        bool paths{ true };
+        bool pens{ true };
+        bool houses{ true };
+        bool footprints{ true };
+        bool water{ true };
+        bool shops{ true };
+        int32_t margin{};
+    };
+
+    // M29 (D-3777): scenery strewn over `rects`, deterministic from the seed.
+    struct LayoutScatter
+    {
+        std::vector<TileRect> rects;
+        LayoutScatterSpec spec;
+        LayoutScatterAvoid avoid;
+    };
+
+    // M29 (D-3778): a reserved building footprint, filled with large scenery `pieces` (scanned row-major, the largest piece
+    // first, turned to `facing`); leftover tiles get `wall` on the footprint's outer edges. A house inside it stays clear.
+    struct LayoutFootprint
+    {
+        TileRect rect;
+        std::vector<std::string> pieces;
+        std::string wall; // empty: no wall
         Direction facing{};
     };
 
@@ -276,6 +324,8 @@ namespace OpenRCT2::Zoo::Layout
         std::vector<LayoutMoat> moats;
         std::vector<LayoutHouse> houses;
         std::vector<LayoutScenery> scenery;
+        std::vector<LayoutScatter> scatter;
+        std::vector<LayoutFootprint> footprints;
         std::vector<LayoutPathAddition> pathAdditions;
         std::vector<LayoutShop> shops;
         LayoutStaff staff;

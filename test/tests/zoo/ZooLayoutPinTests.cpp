@@ -15,6 +15,7 @@
 #include "ZooTestFixture.h"
 
 #include <cstdint>
+#include <cstdio>
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
 #include <openrct2/core/MemoryStream.h>

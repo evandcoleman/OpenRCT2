@@ -520,5 +520,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
         CheckWater(layout, owner, errors);
         CheckBridges(layout, owner, errors);
         ValidateExhibits(layout, owner, errors);
+        ValidateFootprints(layout, errors);
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail
