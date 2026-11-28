@@ -30,4 +30,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
 
     // The tiles a pen covers, row-major without duplicates.
     std::vector<TileCoordsXY> PenTiles(const std::vector<TileRect>& rects);
+
+    // Where a pen's loose habitat (foliage) may not go: its pool, and any tile whose ground is not flat (small scenery
+    // needs flat ground, D-3713).
+    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen);
 } // namespace OpenRCT2::Zoo::Layout::Detail

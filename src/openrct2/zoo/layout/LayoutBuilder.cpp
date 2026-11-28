@@ -154,7 +154,7 @@ namespace OpenRCT2::Zoo::Layout
                     builder.fence(edge.tile, edge.edge, pen.barrier);
         }
 
-        void BuildPen(ScriptedParkBuilder& builder, StepTracker& steps, const LayoutPen& pen, size_t index)
+        void BuildPen(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout, const LayoutPen& pen, size_t index)
         {
             const auto path = IndexPath("$.pens", index);
             const auto poolTiles = pen.pool.has_value() ? PenTiles(pen.pool->rects) : std::vector<TileCoordsXY>{};
@@ -162,7 +162,8 @@ namespace OpenRCT2::Zoo::Layout
                 {}, 0, pen.habitat.troughs, pen.habitat.enrichment, pen.habitat.foliage, pen.habitat.ponds, pen.surface
             };
             const auto laidOut = LayOutShapedPen(
-                PenRects(pen), spec, pen.gate.has_value() ? std::optional(pen.gate->tile) : std::nullopt, poolTiles);
+                PenRects(pen), spec, pen.gate.has_value() ? std::optional(pen.gate->tile) : std::nullopt,
+                HabitatAvoidTiles(layout, pen));
 
             // Flooding strips a tile's walls, so the pool goes in before the fence.
             if (pen.pool.has_value())
@@ -282,7 +283,7 @@ namespace OpenRCT2::Zoo::Layout
         BuildScenario(builder, steps, layout);
         BuildWater(builder, steps, layout);
         for (size_t i = 0; i < layout.pens.size(); i++)
-            BuildPen(builder, steps, layout.pens[i], i);
+            BuildPen(builder, steps, layout, layout.pens[i], i);
         BuildFurnishings(builder, steps, layout);
         BuildStaff(builder, steps, layout.staff);
         BuildResearch(builder, steps, layout);

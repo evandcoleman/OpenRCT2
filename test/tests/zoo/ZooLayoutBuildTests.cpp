@@ -160,6 +160,34 @@ TEST_F(ZooLayoutBuild, APenOnASlopeIsStillOneEnclosure)
     EXPECT_EQ(enclosure->tiles.size(), 4u * 6u + 3u * 3u);
 }
 
+TEST_F(ZooLayoutBuild, FoliageKeepsOffUnevenGroundInsideAPen)
+{
+    auto doc = BasePark();
+    // A hill inside the pen: small scenery needs flat ground, so the foliage goes round it.
+    doc["terrain"] = { { "regions", { { { "rect", { 9, 12, 10, 13 } }, { "raise", 4 } } } } };
+    doc["pens"][0]["habitat"]["foliage"] = 6;
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    size_t unevenTiles = 0;
+    for (int32_t y = 10; y <= 15; y++)
+        for (int32_t x = 8; x <= 11; x++)
+            unevenTiles += MapGetSurfaceElementAt(TileCoordsXY{ x, y })->getSlope() != kTileSlopeFlat ? 1 : 0;
+    EXPECT_GT(unevenTiles, 0u) << "the fixture must slope some tiles of the pen";
+}
+
+TEST_F(ZooLayoutBuild, AFoliageCountThatOnlyFitsOnUnevenGroundIsRefused)
+{
+    auto doc = BasePark();
+    doc["terrain"] = { { "regions", { { { "rect", { 9, 12, 10, 13 } }, { "raise", 4 } } } } };
+    doc["pens"][0]["habitat"]["foliage"] = 15; // fits the 24-tile pen on flat land (21 free); the hill's slopes leave fewer
+    auto parsed = ParseLayout(doc, "/layouts", [](const std::string&) -> World::MapGenerator::HeightMap {
+        throw std::runtime_error("no PNG");
+    });
+    ASSERT_FALSE(parsed.errors.empty());
+    EXPECT_EQ(parsed.errors.front().path, "$.pens[0].habitat.foliage");
+}
+
 TEST_F(ZooLayoutBuild, TerrainAndWaterReachTheMapTileForTile)
 {
     auto doc = BasePark();

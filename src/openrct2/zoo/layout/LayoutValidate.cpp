@@ -159,7 +159,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             return pen.pool.has_value() ? PenTiles(pen.pool->rects) : std::vector<TileCoordsXY>{};
         }
 
-        void CheckPenHabitat(const LayoutPen& pen, size_t index, const TileSet& penTiles, ErrorSink& errors)
+        void CheckPenHabitat(const ParkLayout& parkLayout, const LayoutPen& pen, size_t index, const TileSet& penTiles, ErrorSink& errors)
         {
             const auto path = PenPath(index) + ".habitat";
             const auto& habitat = pen.habitat;
@@ -185,7 +185,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
             const PenSpec spec{ {}, 0, habitat.troughs, habitat.enrichment, habitat.foliage, habitat.ponds, {} };
             const auto poolTiles = PoolTiles(pen);
             const auto layout = LayOutShapedPen(
-                rects, spec, pen.gate.has_value() ? std::optional(pen.gate->tile) : std::nullopt, poolTiles);
+                rects, spec, pen.gate.has_value() ? std::optional(pen.gate->tile) : std::nullopt,
+                HabitatAvoidTiles(parkLayout, pen));
             if (layout.foliage.size() < habitat.foliage)
                 errors.add(
                     path + ".foliage",
@@ -214,6 +215,18 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 if (it != items->end())
                 {
                     errors.add(path, "a trough, enrichment item or pond would land on pool tile " + TileName(*it));
+                    return;
+                }
+            }
+            // Troughs, enrichment and ponds stand on fixed tiles, so they need flat ground there (D-3713).
+            for (const auto* items : { &layout.troughs, &layout.enrichment, &layout.ponds })
+            {
+                const auto it = std::find_if(items->begin(), items->end(), [&parkLayout](const TileCoordsXY& t) {
+                    return parkLayout.settledTerrain.slopeAt(t) != kTileSlopeFlat;
+                });
+                if (it != items->end())
+                {
+                    errors.add(path, "a trough, enrichment item or pond would land on uneven ground at tile " + TileName(*it));
                     return;
                 }
             }
@@ -253,7 +266,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
 
                 CheckPenGate(pen, index, tileSet, errors);
                 CheckPenPool(pen, index, tileSet, layout, errors);
-                CheckPenHabitat(pen, index, tileSet, errors);
+                CheckPenHabitat(layout, pen, index, tileSet, errors);
             }
             return owner;
         }

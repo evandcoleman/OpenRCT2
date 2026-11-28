@@ -8,6 +8,7 @@
  *****************************************************************************/
 
 #include "../../core/Path.hpp"
+#include "../../world/tile_element/Slope.h"
 #include "LayoutInternal.h"
 
 #include <algorithm>
@@ -89,5 +90,14 @@ namespace OpenRCT2::Zoo::Layout::Detail
         });
         tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
         return tiles;
+    }
+
+    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen)
+    {
+        auto avoid = pen.pool.has_value() ? PenTiles(pen.pool->rects) : std::vector<TileCoordsXY>{};
+        for (const auto& tile : PenTiles(pen.rects))
+            if (layout.settledTerrain.slopeAt(tile) != kTileSlopeFlat)
+                avoid.push_back(tile);
+        return avoid;
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail
