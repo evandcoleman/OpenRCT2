@@ -22,6 +22,9 @@
         "nocturnal_case",
         "terrarium"
       ],
+      "themes": [
+        "nocturnal"
+      ],
       "size": 4,
       "temperature": [
         "tropical"

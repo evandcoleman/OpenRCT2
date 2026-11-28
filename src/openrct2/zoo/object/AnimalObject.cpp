@@ -375,6 +375,37 @@ namespace OpenRCT2::Zoo
         }
 
         /**
+         * `themes` of a display block (D-3768): a non-empty list of house theme names. An unknown name or a malformed list
+         * fails the load, as a bad `kinds` set does: a species that no house lists is a content bug. The legacy `aquarium`
+         * block has none and is the aquarium theme's.
+         */
+        bool ReadThemes(IReadObjectContext* context, const json_t& block, const DisplayBlockKeys& keys, DisplaySpeciesTraits& traits)
+        {
+            if (std::string_view(keys.section) == "aquarium")
+            {
+                traits.themes = HouseThemeBit(HouseTheme::aquarium);
+                return true;
+            }
+            const auto* list = FindMember(block, "themes");
+            if (list == nullptr)
+                return true;
+            bool valid = list->is_array() && !list->empty();
+            for (const auto& entry : valid ? *list : json_t::array())
+            {
+                const auto theme = entry.is_string() ? HouseThemeFromName(entry.get<std::string>()) : std::nullopt;
+                valid = valid && theme.has_value();
+                if (theme.has_value())
+                    traits.themes |= HouseThemeBit(*theme);
+            }
+            if (!valid)
+                LogError(
+                    context,
+                    "Animal 'display' 'themes' must be a non-empty list of \"aquarium\", \"reptile\", \"bird\", \"nocturnal\", "
+                    "\"small_mammal\" or \"jungle\".");
+            return valid;
+        }
+
+        /**
          * `properties.display` (M26, D-3733), or the legacy `properties.aquarium` (M24, D-3405). Unknown kinds and
          * temperatures are dropped and numbers clamped, with a warning. A block that leaves no allowed kind or no
          * temperature is a content error: a species with nowhere to live fails the load, as a bad `exhibitKinds` does.
@@ -403,6 +434,8 @@ namespace OpenRCT2::Zoo
                     std::string("Animal '") + keys.section + "' needs at least one known kind and one known temperature.");
                 return std::nullopt;
             }
+            if (!ReadThemes(context, block, keys, traits))
+                return std::nullopt;
             traits.size = static_cast<uint8_t>(
                 ReadClampedInteger(context, block, "size", 1, kMaxTankSpeciesSize, 1, keys.section));
             traits.groupMin = static_cast<uint8_t>(ReadClampedInteger(context, block, "groupMin", 1, 255, 1, keys.section));

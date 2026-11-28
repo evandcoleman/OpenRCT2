@@ -15,6 +15,9 @@
       "kinds": [
         "habitat_case"
       ],
+      "themes": [
+        "bird"
+      ],
       "size": 4,
       "temperature": [
         "cold",

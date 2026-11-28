@@ -21,6 +21,9 @@
       "kinds": [
         "nocturnal_case"
       ],
+      "themes": [
+        "nocturnal"
+      ],
       "size": 2,
       "temperature": [
         "tropical"

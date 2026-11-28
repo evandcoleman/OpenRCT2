@@ -21,6 +21,9 @@
       "kinds": [
         "terrarium"
       ],
+      "themes": [
+        "jungle"
+      ],
       "size": 11,
       "temperature": [
         "tropical"

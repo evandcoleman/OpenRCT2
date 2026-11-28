@@ -15,6 +15,9 @@
       "kinds": [
         "terrarium"
       ],
+      "themes": [
+        "reptile"
+      ],
       "size": 8,
       "temperature": [
         "tropical"

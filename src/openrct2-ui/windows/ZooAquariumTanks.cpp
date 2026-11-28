@@ -96,7 +96,8 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
                                             .cash = gameState.park.cash,
                                             .ticketPrice = RideGetPrice(ride) };
             return BuildAquariumView(
-                GetZooState(gameState).aquariums.find(ride.id), species, money, kinds, kMaxStockLines, speciesPage);
+                GetZooState(gameState).aquariums.find(ride.id), species, money, kinds, kMaxStockLines, speciesPage,
+                HouseThemeOf(ride));
         }
 
         // A house object's display icons are its last images, one per display kind it holds, in the theme's order

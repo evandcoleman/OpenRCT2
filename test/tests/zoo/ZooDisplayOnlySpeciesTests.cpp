@@ -97,6 +97,8 @@ namespace
     constexpr DisplayKindSet kHabitatCase = DisplayKindBit(DisplayKind::habitatCase);
     constexpr DisplayKindSet kAviaryRoom = DisplayKindBit(DisplayKind::aviaryRoom);
     constexpr DisplayKindSet kNocturnalCase = DisplayKindBit(DisplayKind::nocturnalCase);
+    // Species with a display block that are not display-only: the five walking species that also stand in houses.
+    constexpr size_t kWalkingDisplaySpeciesCount = 6;
     constexpr BatchSpecies kBatch[] = {
         { "zoo.animal.green_anaconda", kTerrarium, HouseTheme::reptile },
         { "zoo.animal.king_cobra", kTerrarium, HouseTheme::reptile },
@@ -290,6 +292,65 @@ TEST_F(ZooDisplayOnlySpecies, EverySpeciesFitsEveryKindItAllows)
             }
         }
     }
+}
+
+// Themes (D-3768): a species names the house themes it belongs in, and the Displays page lists those first.
+TEST_F(ZooDisplayOnlySpecies, EveryDisplaySpeciesDeclaresAtLeastOneTheme)
+{
+    size_t checked = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(std::string(ZOO_SOURCE_DATA_DIR) + "/objects"))
+    {
+        const auto id = entry.path().filename().string();
+        if (id.rfind("zoo.animal.", 0) != 0)
+            continue;
+        const auto root = Json::ReadFromFile(CommittedObjectJsonPath(id));
+        const auto& properties = root.at("properties");
+        if (!properties.contains("display") && !properties.contains("aquarium"))
+            continue;
+        SCOPED_TRACE(id);
+        if (properties.contains("display"))
+        {
+            ASSERT_TRUE(properties["display"].contains("themes")) << "no `themes` in the display block";
+            EXPECT_FALSE(properties["display"]["themes"].empty());
+        }
+        const auto object = LoadCommitted(id);
+        ASSERT_NE(object, nullptr);
+        EXPECT_NE(SpeciesOf(object).display->themes, 0);
+        checked++;
+    }
+    EXPECT_EQ(checked, std::size(kBatch) + kTankSpeciesObjectIds.size() + kWalkingDisplaySpeciesCount);
+}
+
+TEST_F(ZooDisplayOnlySpecies, TheBatchNamesItsResearchTheme)
+{
+    for (const auto& expected : kBatch)
+    {
+        SCOPED_TRACE(std::string(expected.id));
+        const auto object = LoadCommitted(expected.id);
+        ASSERT_NE(object, nullptr);
+        const auto& themes = SpeciesOf(object).display->themes;
+        EXPECT_NE(themes & HouseThemeBit(expected.theme), 0);
+        if (expected.alsoIn.has_value())
+            EXPECT_NE(themes & HouseThemeBit(*expected.alsoIn), 0);
+    }
+}
+
+TEST_F(ZooDisplayOnlySpecies, AnUnknownThemeIsRefusedAtLoad)
+{
+    const auto load = [](const std::string& name, json_t themes) {
+        return LoadMutated(kMoonJelly, name, [&themes](json_t& root) {
+            root["properties"].erase("aquarium");
+            root["properties"]["displayOnly"] = true;
+            auto block = DisplayBlock();
+            block["themes"] = themes;
+            root["properties"]["display"] = block;
+        });
+    };
+    ASSERT_NE(load("themes-ok", json_t::array({ "reptile", "small_mammal" })), nullptr);
+    EXPECT_EQ(load("themes-unknown", json_t::array({ "reptile", "swamp" })), nullptr);
+    EXPECT_EQ(load("themes-empty", json_t::array()), nullptr);
+    EXPECT_EQ(load("themes-not-list", json_t("reptile")), nullptr);
+    EXPECT_EQ(load("themes-not-string", json_t::array({ 3 })), nullptr);
 }
 
 // A display-only species' icon is its own drawing, never a placeholder: S1 shipped copies of the moon jelly's icon until
@@ -546,4 +607,43 @@ TEST_F(ZooDisplayOnlyHouse, BuyingFromThePageTwoLineBuysThatSpecies)
     ASSERT_EQ(stock.size(), 1u) << "one species bought, nothing else";
     EXPECT_EQ(stock[0].species, bought);
     EXPECT_EQ(stock[0].count, 1u);
+}
+
+// D-3768: the Mouse House's habitat case opens on the species that live in a small-mammal house, not on whatever loaded
+// first (the hellbender, iguana, tern and puffin pushed the chinchilla to page 5).
+TEST_F(ZooDisplayOnlyHouse, TheMouseHouseHabitatCaseListsItsOwnSpeciesOnPageOne)
+{
+    constexpr size_t kLinesPerPage = 4;
+    buildHouse("zoo.ride.house_small_mammal");
+    if (HasFatalFailure())
+        return;
+    ASSERT_EQ(addTank(DisplayKind::habitatCase).error, GameActions::Status::ok);
+    const auto* house = GetRide(ride);
+    ASSERT_NE(house, nullptr);
+
+    std::vector<TankSpeciesEntry> offered;
+    ObjectEntryIndex chinchilla = kObjectEntryIndexNull;
+    auto& objects = context->GetObjectManager();
+    for (size_t i = 0; i < getObjectEntryGroupCount(ObjectType::animal); i++)
+    {
+        const auto index = static_cast<ObjectEntryIndex>(i);
+        const auto* object = objects.GetLoadedObject<AnimalObject>(index);
+        if (object == nullptr || !object->getSpecies().display.has_value())
+            continue;
+        const auto& traits = *object->getSpecies().display;
+        if ((traits.kinds & (kHabitatCase | kNocturnalCase)) == 0)
+            continue;
+        offered.push_back({ index, traits, IsSpeciesAvailable(gameState(), index), object->getSpecies().price });
+        if (object->GetIdentifier() == "zoo.animal.chinchilla")
+            chinchilla = index;
+    }
+    ASSERT_NE(chinchilla, kObjectEntryIndexNull);
+
+    const AquariumMoneyInput money{ .parkHasMoney = true, .cash = gameState().park.cash, .ticketPrice = 0 };
+    const auto view = BuildAquariumView(
+        record(), offered, money, HouseDisplayKinds(*house), kLinesPerPage, 0, HouseTheme::smallMammal);
+    const auto& lines = view.rows[0].lines;
+    ASSERT_EQ(lines.size(), kLinesPerPage);
+    EXPECT_TRUE(std::any_of(lines.begin(), lines.end(), [&](const StockLineView& l) { return l.species == chinchilla; }))
+        << "the chinchilla is on page one";
 }
