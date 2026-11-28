@@ -436,3 +436,40 @@ TEST(ZooAquariumView, EachPagedLineCarriesItsOwnSpeciesAndStock)
     EXPECT_TRUE(row.lines[1].canRemove);
     EXPECT_FALSE(row.lines[0].canRemove);
 }
+
+// D-3768: on a house's page the species of the house's theme come first, then the others that fit the row's kind, then
+// those that don't fit; the order inside a group is the order given.
+TEST(ZooAquariumView, ASpeciesOfTheHousesThemeListsBeforeAnotherThatFits)
+{
+    const auto habitat = DisplayKindBit(DisplayKind::habitatCase);
+    const auto temperate = TemperatureBit(WaterTemperature::temperate);
+    const auto make = [&](ObjectEntryIndex index, DisplayKindSet kinds, HouseThemeSet themes) {
+        return TankSpeciesEntry{ index, { .kinds = kinds, .temperature = temperate, .themes = themes }, true, 100 };
+    };
+    constexpr ObjectEntryIndex kOtherFits = 20, kThemeFits = 21, kThemeWrongKind = 22, kNoneFits = 23, kThemeFits2 = 24;
+    const std::vector<TankSpeciesEntry> species{
+        make(kOtherFits, habitat, HouseThemeBit(HouseTheme::reptile)),
+        make(kThemeWrongKind, DisplayKindBit(DisplayKind::aviaryRoom), HouseThemeBit(HouseTheme::smallMammal)),
+        make(kThemeFits, habitat, HouseThemeBit(HouseTheme::smallMammal)),
+        make(kNoneFits, DisplayKindBit(DisplayKind::aviaryRoom), HouseThemeBit(HouseTheme::bird)),
+        make(kThemeFits2, habitat, HouseThemeBit(HouseTheme::smallMammal) | HouseThemeBit(HouseTheme::jungle)),
+    };
+    const auto record = Record({ Tank(DisplayKind::habitatCase) });
+
+    const auto row = BuildAquariumView(
+        &record, species, kRich, DisplayKindsOf(HouseTheme::smallMammal), 10, 0, HouseTheme::smallMammal).rows[0];
+
+    std::vector<ObjectEntryIndex> order;
+    for (const auto& line : row.lines)
+        order.push_back(line.species);
+    EXPECT_EQ(order, (std::vector<ObjectEntryIndex>{ kThemeFits, kThemeFits2, kOtherFits, kThemeWrongKind, kNoneFits }));
+}
+
+TEST(ZooAquariumView, WithoutAThemeTheOrderIsTheKindOrderAsBefore)
+{
+    const auto species = Species();
+    const auto record = Record({ Tank(DisplayKind::jellyfish) });
+    const auto row = BuildAquariumView(&record, species, kRich).rows[0];
+    ASSERT_EQ(row.lines.size(), species.size());
+    EXPECT_EQ(row.lines[0].species, kJelly) << "the species that fits the kind is still first";
+}

@@ -21,6 +21,9 @@
       "kinds": [
         "habitat_case"
       ],
+      "themes": [
+        "small_mammal"
+      ],
       "size": 1,
       "temperature": [
         "temperate"

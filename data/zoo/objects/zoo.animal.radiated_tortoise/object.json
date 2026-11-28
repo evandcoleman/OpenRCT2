@@ -22,6 +22,10 @@
         "terrarium",
         "habitat_case"
       ],
+      "themes": [
+        "jungle",
+        "reptile"
+      ],
       "size": 5,
       "temperature": [
         "tropical",

@@ -15,6 +15,9 @@
       "kinds": [
         "habitat_case"
       ],
+      "themes": [
+        "jungle"
+      ],
       "size": 12,
       "temperature": [
         "temperate",

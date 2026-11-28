@@ -35,6 +35,13 @@ namespace OpenRCT2::Zoo
     };
     constexpr uint8_t kHouseThemeCount = static_cast<uint8_t>(HouseTheme::count);
 
+    // A set of house themes, one bit per HouseTheme (D-3768): the houses a species belongs in.
+    using HouseThemeSet = uint8_t;
+    [[nodiscard]] constexpr HouseThemeSet HouseThemeBit(HouseTheme theme)
+    {
+        return static_cast<HouseThemeSet>(1u << static_cast<uint8_t>(theme));
+    }
+
     // The display kinds a house of `theme` may hold, in the order its window lists them and its object carries their
     // icons.
     [[nodiscard]] std::span<const DisplayKind> DisplayKindsOf(HouseTheme theme);

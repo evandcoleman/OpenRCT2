@@ -21,6 +21,9 @@
       "kinds": [
         "aviary_room"
       ],
+      "themes": [
+        "jungle"
+      ],
       "size": 1,
       "temperature": [
         "tropical"

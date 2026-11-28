@@ -46,12 +46,19 @@ namespace OpenRCT2::Zoo
             return line;
         }
 
-        // Every species a tank's page could list: those that live in its kind first, in the order given, then the rest.
-        std::vector<TankSpeciesEntry> LinesFor(const AquariumTank& tank, std::span<const TankSpeciesEntry> species)
+        // Every species a tank's page could list (D-3768): those of the house's theme that live in its kind, then the other
+        // species of the kind, then the rest, each group in the order given (the page has no names to sort by).
+        std::vector<TankSpeciesEntry> LinesFor(
+            const AquariumTank& tank, std::span<const TankSpeciesEntry> species, std::optional<HouseTheme> theme)
         {
+            const auto rank = [&](const TankSpeciesEntry& entry) {
+                if ((entry.traits.kinds & DisplayKindBit(tank.kind)) == 0)
+                    return 2;
+                return theme.has_value() && (entry.traits.themes & HouseThemeBit(*theme)) != 0 ? 0 : 1;
+            };
             std::vector<TankSpeciesEntry> listed(species.begin(), species.end());
-            std::stable_partition(listed.begin(), listed.end(), [&tank](const TankSpeciesEntry& entry) {
-                return (entry.traits.kinds & DisplayKindBit(tank.kind)) != 0;
+            std::stable_sort(listed.begin(), listed.end(), [&rank](const TankSpeciesEntry& a, const TankSpeciesEntry& b) {
+                return rank(a) < rank(b);
             });
             return listed;
         }
@@ -64,7 +71,7 @@ namespace OpenRCT2::Zoo
 
         TankRowView RowFor(
             const AquariumTank& tank, std::span<const TankSpeciesEntry> species, const TankSpeciesLookup& lookup,
-            size_t maxLines, size_t page)
+            size_t maxLines, size_t page, std::optional<HouseTheme> theme)
         {
             const auto& spec = GetTankSpec(tank.kind);
             TankRowView row;
@@ -79,7 +86,7 @@ namespace OpenRCT2::Zoo
                 row.den = TankBarView{ tank.denSecurity, tank.denSecurity < kServiceDenBelow };
             row.welfare = TankWelfare(tank, lookup);
             row.stock = tank.stock;
-            const auto listed = LinesFor(tank, species);
+            const auto listed = LinesFor(tank, species, theme);
             row.totalLines = listed.size();
             row.pageCount = PageCountOf(listed.size(), maxLines);
             row.page = std::min(page, row.pageCount - 1);
@@ -113,7 +120,8 @@ namespace OpenRCT2::Zoo
 
     AquariumView BuildAquariumView(
         const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
-        std::span<const DisplayKind> kinds, size_t maxLines, size_t page)
+        std::span<const DisplayKind> kinds, size_t maxLines, size_t page,
+        std::optional<HouseTheme> theme)
     {
         AquariumView view;
         const auto lookup = LookupOf(species);
@@ -121,7 +129,7 @@ namespace OpenRCT2::Zoo
         {
             view.rows.reserve(record->tanks.size());
             for (const auto& tank : record->tanks)
-                view.rows.push_back(RowFor(tank, species, lookup, maxLines, page));
+                view.rows.push_back(RowFor(tank, species, lookup, maxLines, page, theme));
         }
         view.canAddTank = view.rows.size() < kMaxTanksPerAquarium;
         view.addRefusal = view.canAddTank ? kStringIdNone : STR_ZOO_AQUARIUM_NO_ROOM;

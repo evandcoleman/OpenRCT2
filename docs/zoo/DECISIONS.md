@@ -5324,3 +5324,19 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   in loaded order whatever the house theme, so a Mouse House habitat case opens on the hellbender, iguana, tern and
   puffin and the chinchilla is on a later page (5 pages for the Mouse House, 9 for a jungle habitat case). A per-theme species filter
   would fix it; it is not done here.
+
+## Displays page species order (D-3768) (2026-11-28)
+
+- **D-3768: species carry house themes; the Displays page lists a house's own first.** A species' `display` block takes an
+  optional `themes` list (`aquarium`, `reptile`, `bird`, `nocturnal`, `small_mammal`, `jungle`: the names the ride objects use
+  for `zooHouse.theme`). A missing list means no theme; an unknown name, an empty list or a non-string entry fails the load
+  (as a bad `kinds` does). The legacy `aquarium` block of a tank species is the aquarium theme's. `BuildAquariumView` takes
+  the house theme (new last argument) and `LinesFor` sorts each row's lines stably into three groups: species of the house's
+  theme that fit the row's kind, other species that fit, then those that don't (greyed). A theme-matching species that doesn't
+  fit the kind stays in the last group so a greyed line never leads. The page has no species names, so each group keeps loaded
+  order, not alphabetical. All 43 display species and the four tank species declare themes from the ROSTER zones and the
+  M27/M28 batches: reptile (World of Reptiles, Zoo Center), bird (Aquatic Bird House, World of Birds), jungle (Madagascar!,
+  JungleWorld, Congo), small mammal (Mouse House), nocturnal (World of Darkness); the Nile crocodile, radiated tortoise,
+  panther chameleon and Indian gharial are jungle and reptile, the Nicobar pigeon bird and jungle, the naked mole-rat small
+  mammal and nocturnal. The six art templates that carry a display block (`art/zoo/`) carry the same lists (M26 lesson).
+  Closes the M28 blemish (D-3767): the Mouse House habitat case opens on the chinchilla and the elephant shrew.

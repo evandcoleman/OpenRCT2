@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../welfare/Welfare.h"
+#include "HouseTheme.h"
 #include "TankKind.h"
 
 #include <cstdint>
@@ -40,6 +41,9 @@ namespace OpenRCT2::Zoo
         uint8_t groupMin{ 1 };      // fewer than this and it is lonely
         uint8_t maxPerDisplay{};    // 0 means no limit beyond capacity
         bool escapeArtist{};
+        // The house themes the species belongs in (D-3768); the Displays page lists a house's own species first. A tank
+        // species of the legacy `aquarium` block is the aquarium theme's.
+        HouseThemeSet themes{};
         // The species' icon as an image of its object (the list index); the Displays page draws it. A tank species'
         // icon is image 0.
         uint32_t icon{};

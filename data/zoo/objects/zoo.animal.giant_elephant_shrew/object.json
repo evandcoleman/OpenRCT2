@@ -22,6 +22,9 @@
         "habitat_case",
         "nocturnal_case"
       ],
+      "themes": [
+        "small_mammal"
+      ],
       "size": 1,
       "temperature": [
         "tropical",

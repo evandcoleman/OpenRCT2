@@ -127,11 +127,14 @@ namespace OpenRCT2::Zoo
     // may add, the aquarium's tanks by default. `species` is every species the house could hold: a tank's load and welfare
     // read their sizes from all of it, whatever `maxLines` leaves on the page. Each row lists at most `maxLines` of them,
     // the ones that fit its tank's kind first (M26: a fifth species must not drop out of the page's maths). M27: the rest are
-    // on later pages; `page` picks one (past the last: the last).
+    // on later pages; `page` picks one (past the last: the last). D-3768: with the house's `theme`, a row lists the species
+    // of that theme that fit its kind first, then the other species that fit, then those that don't (each group in the
+    // order given).
     [[nodiscard]] AquariumView BuildAquariumView(
         const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
         std::span<const DisplayKind> kinds = DisplayKindsOf(HouseTheme::aquarium),
-        size_t maxLines = std::numeric_limits<size_t>::max(), size_t page = 0);
+        size_t maxLines = std::numeric_limits<size_t>::max(), size_t page = 0,
+        std::optional<HouseTheme> theme = std::nullopt);
 
     // The name of a tank kind ("Reef tank") and of a water temperature band ("Tropical").
     [[nodiscard]] StringId TankKindNameString(DisplayKind kind);

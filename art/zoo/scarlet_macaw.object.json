@@ -15,6 +15,9 @@
       "kinds": [
         "aviary_room"
       ],
+      "themes": [
+        "bird"
+      ],
       "size": 4,
       "temperature": [
         "tropical"

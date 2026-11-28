@@ -21,6 +21,9 @@
       "kinds": [
         "nocturnal_case"
       ],
+      "themes": [
+        "small_mammal"
+      ],
       "size": 2,
       "temperature": [
         "tropical"
