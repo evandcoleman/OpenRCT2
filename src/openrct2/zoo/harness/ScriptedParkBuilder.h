@@ -154,6 +154,20 @@ namespace OpenRCT2::Zoo
         // Places a full-tile small scenery object (SmallSceneryPlaceAction) facing `direction`,
         // loading the object first. Used for troughs and enrichment items inside enclosures.
         ScriptedParkBuilder& scenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0);
+        // M29 (D-3777): like scenery(), but the object stands at the ground height under it (the action's z of 0, as when a
+        // player places it), so a slope-safe object can stand on a sloped tile, where scenery() (at the tile's lowest
+        // corner) is refused. `quadrant` (0..3) is where a quarter-tile object stands; a full-tile object ignores it.
+        ScriptedParkBuilder& sceneryOnGround(
+            const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0, uint8_t quadrant = 0);
+        // M29 (D-3777): whether small scenery `sceneryObject` (loaded first) can only stand on flat ground
+        // (SmallSceneryFlag::requiresFlatSurface). The build fails when it is not a small scenery object.
+        bool sceneryNeedsFlatGround(std::string_view sceneryObject);
+        // M29 (D-3778): the tiles a large scenery object covers, as offsets in tiles from its origin tile (loading the object
+        // first). The build fails when it is not a large scenery object.
+        std::vector<TileCoordsXY> largeSceneryTiles(std::string_view sceneryObject);
+        // M29 (D-3778): a large scenery piece (LargeSceneryPlaceAction) turned to `direction`, its origin tile at `tile`, at the
+        // height of the ground under it. Its tiles must lie on level ground at one height.
+        ScriptedParkBuilder& largeScenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0);
         // A footpath addition (bench, bin, lamp, donation box) on the path already at `tile`.
         ScriptedParkBuilder& pathAddition(const TileCoordsXY& tile, std::string_view additionObject);
         // Gives the inclusive tile rectangle [from, to] another terrain surface (SurfaceSetStyleAction),
@@ -283,6 +297,9 @@ namespace OpenRCT2::Zoo
         void inventAquarium();
         bool execute(const GameActions::GameAction& action, std::string_view what);
         int32_t surfaceZ(const TileCoordsXY& tile);
+        // `isOnGround`: the action takes its height from the ground (z 0) instead of the tile's lowest corner.
+        ScriptedParkBuilder& placeScenery(
+            const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction, uint8_t quadrant, bool isOnGround);
     // The base z of the wall on `edge` of `tile`, or the surface z when there is none.
     int32_t wallZ(const TileCoordsXY& tile, Direction edge);
 

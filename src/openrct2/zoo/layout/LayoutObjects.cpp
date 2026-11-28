@@ -99,6 +99,15 @@ namespace OpenRCT2::Zoo::Layout
             std::vector<LayoutError> _errors;
         };
 
+        // M29 (D-3777): scatter objects are small scenery.
+        void CheckScatterObjects(const std::string& path, const LayoutScatterSpec& spec, ObjectChecker& checker)
+        {
+            for (size_t i = 0; i < spec.objects.size(); i++)
+                checker.check(
+                    IndexPath(path + ".objects", i) + ".id", spec.objects[i].id, ObjectType::smallScenery,
+                    "a small scenery object");
+        }
+
         void CheckPens(const ParkLayout& layout, ObjectChecker& checker)
         {
             for (size_t i = 0; i < layout.pens.size(); i++)
@@ -116,6 +125,8 @@ namespace OpenRCT2::Zoo::Layout
                     checker.check(path + ".pool.glass", kLayoutGlassObject, ObjectType::walls, "a wall");
                 for (size_t a = 0; a < pen.animals.size(); a++)
                     checker.checkSpecies(IndexPath(path + ".animals", a) + ".species", pen.animals[a].species);
+                if (pen.scatter.has_value())
+                    CheckScatterObjects(path + ".scatter", *pen.scatter, checker);
             }
         }
 
@@ -175,6 +186,15 @@ namespace OpenRCT2::Zoo::Layout
         CheckHouses(layout, checker);
         for (size_t i = 0; i < layout.scenery.size(); i++)
             checker.check(IndexPath("$.scenery", i) + ".object", layout.scenery[i].object, ObjectType::smallScenery, "a small scenery object");
+        for (size_t i = 0; i < layout.scatter.size(); i++)
+            CheckScatterObjects(IndexPath("$.scatter", i), layout.scatter[i].spec, checker);
+        for (size_t i = 0; i < layout.footprints.size(); i++)
+        {
+            const auto path = IndexPath("$.footprints", i);
+            checker.checkEach(path + ".pieces", layout.footprints[i].pieces, ObjectType::largeScenery, "a large scenery object");
+            if (!layout.footprints[i].wall.empty())
+                checker.check(path + ".wall", layout.footprints[i].wall, ObjectType::walls, "a wall");
+        }
         for (size_t i = 0; i < layout.pathAdditions.size(); i++)
             checker.check(
                 IndexPath("$.pathAdditions", i) + ".object", layout.pathAdditions[i].object, ObjectType::pathAdditions,

@@ -463,5 +463,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
         CheckGround(layout, owner, errors);
         CheckWater(layout, owner, errors);
         ValidateExhibits(layout, owner, errors);
+        ValidateFootprints(layout, errors);
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail
