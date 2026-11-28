@@ -61,6 +61,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/RideChoiceTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFormatPinTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutTerrainTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutParseTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/CoreSeamTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/FakeEnclosureMapView.h"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureDetectorTests.cpp"

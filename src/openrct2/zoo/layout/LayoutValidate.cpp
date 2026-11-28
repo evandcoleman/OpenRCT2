@@ -1,0 +1,417 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "../../world/tile_element/Slope.h"
+#include "../enclosure/EnclosureDetector.h"
+#include "../harness/Scenarios.h"
+#include "LayoutInternal.h"
+
+#include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <map>
+#include <set>
+
+namespace OpenRCT2::Zoo::Layout::Detail
+{
+    namespace
+    {
+        // Direction: 0 = -x, 1 = +y, 2 = +x, 3 = -y (the builder's edges).
+        constexpr std::array<TileCoordsXY, 4> kStep{ TileCoordsXY{ -1, 0 }, TileCoordsXY{ 0, 1 }, TileCoordsXY{ 1, 0 },
+                                                     TileCoordsXY{ 0, -1 } };
+        constexpr int32_t kLandStep = 2;
+        constexpr int32_t kMinLand = 2; // kMinimumLandHeight
+
+        int64_t Key(const TileCoordsXY& tile)
+        {
+            return (static_cast<int64_t>(tile.y) << 32) | static_cast<uint32_t>(tile.x);
+        }
+
+        using TileSet = std::set<int64_t>;
+
+        TileSet ToSet(const std::vector<TileCoordsXY>& tiles)
+        {
+            TileSet set;
+            for (const auto& tile : tiles)
+                set.insert(Key(tile));
+            return set;
+        }
+
+        TileCoordsXY Across(const TileCoordsXY& tile, Direction edge)
+        {
+            return { tile.x + kStep[edge].x, tile.y + kStep[edge].y };
+        }
+
+        std::string PenPath(size_t index)
+        {
+            return IndexPath("$.pens", index);
+        }
+
+        // ---- pens ----
+        bool IsConnected(const std::vector<TileCoordsXY>& tiles)
+        {
+            if (tiles.empty())
+                return true;
+            const auto set = ToSet(tiles);
+            TileSet seen{ Key(tiles.front()) };
+            std::vector<TileCoordsXY> open{ tiles.front() };
+            while (!open.empty())
+            {
+                const auto tile = open.back();
+                open.pop_back();
+                for (Direction edge = 0; edge < 4; edge++)
+                {
+                    const auto next = Across(tile, edge);
+                    if (set.contains(Key(next)) && seen.insert(Key(next)).second)
+                        open.push_back(next);
+                }
+            }
+            return seen.size() == set.size();
+        }
+
+        void CheckPenShape(const LayoutPen& pen, size_t index, const std::vector<TileCoordsXY>& tiles, ErrorSink& errors)
+        {
+            const auto path = PenPath(index);
+            const auto maxSide = static_cast<int32_t>(kMaxPenSize);
+            for (size_t i = 0; i < pen.rects.size(); i++)
+            {
+                const auto& rect = pen.rects[i];
+                const auto width = rect.x1 - rect.x0 + 1;
+                const auto depth = rect.y1 - rect.y0 + 1;
+                if (width > maxSide || depth > maxSide)
+                    errors.add(
+                        IndexPath(path + ".rects", i),
+                        "the rectangle is " + std::to_string(width) + "x" + std::to_string(depth)
+                            + " tiles; a pen side is at most " + std::to_string(maxSide));
+            }
+            if (tiles.size() > kDefaultMaxEnclosureTiles)
+                errors.add(
+                    path,
+                    "the pen covers " + std::to_string(tiles.size()) + " tiles; a pen is at most "
+                        + std::to_string(kDefaultMaxEnclosureTiles));
+            if (!IsConnected(tiles))
+                errors.add(path, "the pen's rectangles must form one connected area (tiles that touch along an edge)");
+        }
+
+        void CheckPenGate(const LayoutPen& pen, size_t index, const TileSet& tiles, ErrorSink& errors)
+        {
+            if (!pen.gate.has_value())
+                return;
+            const auto path = PenPath(index) + ".gate";
+            const auto& first = pen.rects.front();
+            const auto& gate = *pen.gate;
+            const bool isInFirst = gate.tile.x >= first.x0 && gate.tile.x <= first.x1 && gate.tile.y >= first.y0
+                && gate.tile.y <= first.y1;
+            if (!isInFirst)
+                errors.add(path + ".tile", "the gate tile " + TileName(gate.tile) + " must be in the pen's first rectangle");
+            if (tiles.contains(Key(Across(gate.tile, gate.edge))))
+                errors.add(path + ".edge", "the gate's edge is not on the pen's boundary (the tile across it is inside the pen)");
+        }
+
+        void CheckPenPool(const LayoutPen& pen, size_t index, const TileSet& tiles, const ParkLayout& layout, ErrorSink& errors)
+        {
+            if (!pen.pool.has_value())
+                return;
+            const auto path = PenPath(index) + ".pool";
+            const auto& pool = *pen.pool;
+            for (size_t i = 0; i < pool.rects.size(); i++)
+            {
+                const auto& rect = pool.rects[i];
+                const auto rectPath = IndexPath(path + ".rects", i);
+                bool isReported = false;
+                for (int32_t y = rect.y0; y <= rect.y1 && !isReported; y++)
+                {
+                    for (int32_t x = rect.x0; x <= rect.x1 && !isReported; x++)
+                    {
+                        const TileCoordsXY tile{ x, y };
+                        const bool isInterior = tiles.contains(Key(tile)) && tiles.contains(Key(Across(tile, 0)))
+                            && tiles.contains(Key(Across(tile, 1))) && tiles.contains(Key(Across(tile, 2)))
+                            && tiles.contains(Key(Across(tile, 3)));
+                        if (!isInterior)
+                        {
+                            errors.add(
+                                rectPath,
+                                "tile " + TileName(tile) + " is on the pen's rim or outside it; flooding strips fences, so a pool keeps one tile in from the edge");
+                            isReported = true;
+                            continue;
+                        }
+                        const int32_t floor = layout.settledTerrain.height.at(tile) - pool.depth * kLandStep;
+                        if (floor < kMinLand)
+                        {
+                            errors.add(path + ".depth", "a pool " + std::to_string(pool.depth) + " steps deep at tile " + TileName(tile) + " would go below the lowest land height");
+                            isReported = true;
+                        }
+                    }
+                }
+            }
+            if (pool.glass.has_value() && pen.rects.size() != 1)
+                errors.add(path + ".glass", "a viewing pane needs a single-rect pen (this pen has several rectangles)");
+        }
+
+        std::vector<TileCoordsXY> PoolTiles(const LayoutPen& pen)
+        {
+            return pen.pool.has_value() ? PenTiles(pen.pool->rects) : std::vector<TileCoordsXY>{};
+        }
+
+        void CheckPenHabitat(const LayoutPen& pen, size_t index, ErrorSink& errors)
+        {
+            const auto path = PenPath(index) + ".habitat";
+            const auto& habitat = pen.habitat;
+            const auto& first = pen.rects.front();
+            const auto firstWidth = static_cast<uint32_t>(first.x1 - first.x0 + 1);
+            bool isWithinLimits = true;
+            const auto limit = [&](const char* key, uint32_t value, uint32_t max) {
+                if (value > max)
+                {
+                    errors.add(path + "." + key, std::to_string(value) + " is over this pen's limit of " + std::to_string(max));
+                    isWithinLimits = false;
+                }
+            };
+            limit("troughs", habitat.troughs, kMaxPenItems);
+            limit("enrichment", habitat.enrichment, kMaxPenItems);
+            limit("ponds", habitat.ponds, firstWidth > 2 ? firstWidth - 2 : 0);
+            if (!isWithinLimits)
+                return;
+
+            std::vector<PenRect> rects;
+            for (const auto& rect : pen.rects)
+                rects.push_back({ { rect.x0, rect.y0 }, { rect.x1, rect.y1 } });
+            const PenSpec spec{ {}, 0, habitat.troughs, habitat.enrichment, habitat.foliage, habitat.ponds, {} };
+            const auto poolTiles = PoolTiles(pen);
+            const auto layout = LayOutShapedPen(
+                rects, spec, pen.gate.has_value() ? std::optional(pen.gate->tile) : std::nullopt, poolTiles);
+            if (layout.foliage.size() < habitat.foliage)
+                errors.add(
+                    path + ".foliage",
+                    std::to_string(habitat.foliage) + " foliage items do not fit; the pen has room for "
+                        + std::to_string(layout.foliage.size()));
+            const auto pool = ToSet(poolTiles);
+            for (const auto* items : { &layout.troughs, &layout.enrichment, &layout.ponds })
+            {
+                const auto it = std::find_if(items->begin(), items->end(), [&pool](const TileCoordsXY& t) { return pool.contains(Key(t)); });
+                if (it != items->end())
+                {
+                    errors.add(path, "a trough, enrichment item or pond would land on pool tile " + TileName(*it));
+                    return;
+                }
+            }
+        }
+
+        // Pens in file order; returns each tile's first owner.
+        std::map<int64_t, size_t> CheckPens(const ParkLayout& layout, ErrorSink& errors)
+        {
+            std::map<int64_t, size_t> owner;
+            for (size_t index = 0; index < layout.pens.size(); index++)
+            {
+                const auto& pen = layout.pens[index];
+                const auto tiles = PenTiles(pen.rects);
+                const auto tileSet = ToSet(tiles);
+                CheckPenShape(pen, index, tiles, errors);
+
+                for (size_t i = 0; i < pen.rects.size(); i++)
+                {
+                    const auto& rect = pen.rects[i];
+                    bool isReported = false;
+                    for (int32_t y = rect.y0; y <= rect.y1 && !isReported; y++)
+                    {
+                        for (int32_t x = rect.x0; x <= rect.x1 && !isReported; x++)
+                        {
+                            const auto it = owner.find(Key({ x, y }));
+                            if (it == owner.end() || it->second == index)
+                                continue;
+                            errors.add(
+                                IndexPath(PenPath(index) + ".rects", i),
+                                "overlaps " + PenPath(it->second) + " at tile " + TileName({ x, y }));
+                            isReported = true;
+                        }
+                    }
+                }
+                for (const auto& tile : tiles)
+                    owner.emplace(Key(tile), index);
+
+                CheckPenGate(pen, index, tileSet, errors);
+                CheckPenPool(pen, index, tileSet, layout, errors);
+                CheckPenHabitat(pen, index, errors);
+            }
+            return owner;
+        }
+
+        // ---- ground under paths, the entrance and shops ----
+        // How a tile's slope suits a path.
+        enum class PathGround : uint8_t
+        {
+            flat,
+            rampAlongX,
+            rampAlongY,
+            raisedCorner, // the engine lays a flat path one step up
+            uneven,
+            steep,
+        };
+
+        PathGround ClassifyForPath(uint8_t slope)
+        {
+            if ((slope & kTileSlopeDiagonalFlag) != 0)
+                return PathGround::steep;
+            switch (slope & kTileSlopeRaisedCornersMask)
+            {
+                case kTileSlopeFlat:
+                    return PathGround::flat;
+                case kTileSlopeNESideUp:
+                case kTileSlopeSWSideUp:
+                    return PathGround::rampAlongX;
+                case kTileSlopeSESideUp:
+                case kTileSlopeNWSideUp:
+                    return PathGround::rampAlongY;
+                case kTileSlopeNCornerDown:
+                case kTileSlopeECornerDown:
+                case kTileSlopeSCornerDown:
+                case kTileSlopeWCornerDown:
+                    return PathGround::raisedCorner;
+                default:
+                    return PathGround::uneven;
+            }
+        }
+
+        std::vector<TileCoordsXY> RunTiles(const LayoutPath& path)
+        {
+            const TileCoordsXY step{ (path.to.x > path.from.x) - (path.to.x < path.from.x), (path.to.y > path.from.y) - (path.to.y < path.from.y) };
+            const auto length = std::max(std::abs(path.to.x - path.from.x), std::abs(path.to.y - path.from.y));
+            std::vector<TileCoordsXY> tiles;
+            for (int32_t i = 0; i <= length; i++)
+                tiles.emplace_back(path.from.x + step.x * i, path.from.y + step.y * i);
+            return tiles;
+        }
+
+        std::string GroundProblem(PathGround ground, const TileCoordsXY& tile, bool isRunAlongX, bool isSingleTile)
+        {
+            const auto where = " at tile " + TileName(tile);
+            switch (ground)
+            {
+                case PathGround::steep:
+                    return "a path cannot cross a steep (diagonal) slope" + where;
+                case PathGround::uneven:
+                    return "a path cannot cross uneven ground (a corner or valley slope)" + where;
+                case PathGround::rampAlongX:
+                case PathGround::rampAlongY:
+                    if (!isSingleTile && isRunAlongX != (ground == PathGround::rampAlongX))
+                        return "the path runs across a slope, not along it" + where;
+                    return {};
+                default:
+                    return {};
+            }
+        }
+
+        void CheckPathGround(const LayoutPath& path, size_t index, const ParkLayout& layout, ErrorSink& errors)
+        {
+            const auto tiles = RunTiles(path);
+            const bool isRunAlongX = path.from.y == path.to.y;
+            for (const auto& tile : tiles)
+            {
+                const auto ground = ClassifyForPath(layout.settledTerrain.slopeAt(tile));
+                if (const auto problem = GroundProblem(ground, tile, isRunAlongX, tiles.size() == 1); !problem.empty())
+                {
+                    errors.add(IndexPath("$.paths", index), problem);
+                    return;
+                }
+            }
+        }
+
+        // An entrance or a shop stands on flat ground.
+        void CheckFlat(const std::string& path, const TileCoordsXY& tile, const ParkLayout& layout, ErrorSink& errors)
+        {
+            const auto slope = layout.settledTerrain.slopeAt(tile);
+            if (slope == kTileSlopeFlat)
+                return;
+            errors.add(
+                path,
+                std::string("needs flat ground, but tile ") + TileName(tile)
+                    + ((slope & kTileSlopeDiagonalFlag) != 0 ? " is on a steep (diagonal) slope" : " slopes"));
+        }
+
+        void CheckInsidePen(
+            const std::string& path, const TileCoordsXY& tile, const std::map<int64_t, size_t>& owner, ErrorSink& errors)
+        {
+            const auto it = owner.find(Key(tile));
+            if (it != owner.end())
+                errors.add(path, "tile " + TileName(tile) + " is inside " + PenPath(it->second));
+        }
+
+        void CheckGround(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors)
+        {
+            for (size_t i = 0; i < layout.paths.size(); i++)
+            {
+                const auto& path = layout.paths[i];
+                const auto tiles = RunTiles(path);
+                const auto inPen = std::find_if(tiles.begin(), tiles.end(), [&owner](const TileCoordsXY& t) { return owner.contains(Key(t)); });
+                if (inPen != tiles.end())
+                {
+                    CheckInsidePen(IndexPath("$.paths", i), *inPen, owner, errors);
+                    continue;
+                }
+                CheckPathGround(path, i, layout, errors);
+            }
+            if (layout.entrance.has_value())
+            {
+                CheckInsidePen("$.entrance.tile", layout.entrance->tile, owner, errors);
+                CheckFlat("$.entrance.tile", layout.entrance->tile, layout, errors);
+            }
+            for (size_t i = 0; i < layout.shops.size(); i++)
+            {
+                const auto path = IndexPath("$.shops", i) + ".tile";
+                CheckInsidePen(path, layout.shops[i].tile, owner, errors);
+                CheckFlat(path, layout.shops[i].tile, layout, errors);
+            }
+        }
+
+        // ---- water ----
+        void CheckWater(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors)
+        {
+            // What stands on each tile that water would damage, by tile.
+            std::map<int64_t, std::string> occupant;
+            for (size_t i = 0; i < layout.paths.size(); i++)
+                for (const auto& tile : RunTiles(layout.paths[i]))
+                    occupant.emplace(Key(tile), IndexPath("$.paths", i));
+            if (layout.entrance.has_value())
+                occupant.emplace(Key(layout.entrance->tile), "$.entrance");
+            for (size_t i = 0; i < layout.shops.size(); i++)
+                occupant.emplace(Key(layout.shops[i].tile), IndexPath("$.shops", i));
+            for (const auto& [key, penIndex] : owner)
+                occupant[key] = PenPath(penIndex);
+
+            for (size_t w = 0; w < layout.water.size(); w++)
+            {
+                const auto& body = layout.water[w];
+                std::set<std::string> reported;
+                for (const auto& rect : body.rects)
+                {
+                    for (int32_t y = rect.y0; y <= rect.y1; y++)
+                    {
+                        for (int32_t x = rect.x0; x <= rect.x1; x++)
+                        {
+                            const TileCoordsXY tile{ x, y };
+                            if (layout.settledTerrain.height.at(tile) >= body.level)
+                                continue;
+                            const auto it = occupant.find(Key(tile));
+                            if (it == occupant.end() || !reported.insert(it->second).second)
+                                continue;
+                            errors.add(IndexPath("$.water", w), "water at level " + std::to_string(body.level) + " floods tile " + TileName(tile) + " of " + it->second);
+                        }
+                    }
+                }
+            }
+        }
+    } // namespace
+
+    void ValidateLayoutGeometry(const ParkLayout& layout, ErrorSink& errors)
+    {
+        const auto owner = CheckPens(layout, errors);
+        CheckGround(layout, owner, errors);
+        CheckWater(layout, owner, errors);
+    }
+} // namespace OpenRCT2::Zoo::Layout::Detail
