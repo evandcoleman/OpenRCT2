@@ -91,6 +91,18 @@ namespace OpenRCT2::Zoo::Layout
                 steps.run("$.ownership", [&] { builder.ownAll(); });
             for (size_t i = 0; i < layout.unown.size(); i++)
                 steps.run(IndexPath("$.ownership.unown", i), [&] { builder.unown(Low(layout.unown[i]), High(layout.unown[i])); });
+            // Where a layout path crosses a net pen's barrier the net door goes in (D-3744). It goes in before the paths: a
+            // wall cannot be built on an edge a footpath already connects across, but a path connects through a door.
+            for (size_t i = 0; i < layout.pens.size(); i++)
+            {
+                const auto& pen = layout.pens[i];
+                if (!pen.door.has_value())
+                    continue;
+                steps.run(IndexPath("$.pens", i) + ".door", [&] {
+                    for (const auto& edge : NetCrossings(layout, pen))
+                        builder.fence(edge.tile, edge.edge, pen.door->object);
+                });
+            }
             if (layout.entrance.has_value())
                 steps.run("$.entrance", [&] { builder.parkEntrance(layout.entrance->tile, layout.entrance->facing); });
             for (size_t i = 0; i < layout.paths.size(); i++)
@@ -156,27 +168,22 @@ namespace OpenRCT2::Zoo::Layout
             return rects;
         }
 
-        // The pen's barrier, except on the edges that face a moat (D-3743), which stay open.
+        // The pen's barrier, except on the edges that face a moat (D-3743), which stay open, and where a path crosses a net
+        // pen, which gets its door instead (D-3744: a wall cannot stand on a footpath edge).
         void Fence(ScriptedParkBuilder& builder, const ParkLayout& layout, const LayoutPen& pen, const PenLayout& laidOut)
         {
-            const auto moatEdges = MoatEdges(layout, pen);
+            auto skipped = MoatEdges(layout, pen);
+            if (pen.door.has_value())
+                for (const auto& edge : NetCrossings(layout, pen))
+                    skipped.push_back(edge);
             if (pen.pool.has_value() && pen.pool->glass.has_value())
                 builder.exhibitRect(laidOut.min, laidOut.max, pen.barrier, kLayoutGlassObject, *pen.pool->glass);
-            else if (pen.rects.size() == 1 && moatEdges.empty())
+            else if (pen.rects.size() == 1 && skipped.empty())
                 builder.fenceRect(laidOut.min, laidOut.max, pen.barrier);
             else
                 for (const auto& edge : PenBoundaryEdges(PenTiles(pen.rects)))
-                    if (std::find(moatEdges.begin(), moatEdges.end(), edge) == moatEdges.end())
+                    if (std::find(skipped.begin(), skipped.end(), edge) == skipped.end())
                         builder.fence(edge.tile, edge.edge, pen.barrier);
-        }
-
-        // Where a layout path meets a net pen's barrier, the net door goes in (D-3744).
-        void PlaceNetDoors(ScriptedParkBuilder& builder, const ParkLayout& layout, const LayoutPen& pen)
-        {
-            if (!pen.door.has_value())
-                return;
-            for (const auto& edge : NetCrossings(layout, pen))
-                builder.removeFence(edge.tile, edge.edge).fence(edge.tile, edge.edge, pen.door->object);
         }
 
         void BuildPen(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout, const LayoutPen& pen, size_t index)
@@ -197,7 +204,6 @@ namespace OpenRCT2::Zoo::Layout
                         builder.pool(tile, pen.pool->depth);
                 });
             steps.run(path + ".barrier", [&] { Fence(builder, layout, pen, laidOut); });
-            steps.run(path + ".door", [&] { PlaceNetDoors(builder, layout, pen); });
             steps.run(path + ".habitat", [&] { PlaceHabitat(builder, laidOut, pen.surface); });
             uint32_t placed = 0;
             for (size_t i = 0; i < pen.animals.size(); i++)

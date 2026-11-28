@@ -699,11 +699,10 @@ namespace
     json_t WithHouse(const char* object, const char* kind)
     {
         auto doc = Minimal();
-        doc["paths"] = { { { "from", { 2, 10 } }, { "to", { 28, 10 } } } };
-        doc["houses"] = { { { "object", object },
-                            { "tile", { 8, 12 } },
-                            { "facing", "north" },
-                            { "displays", { { { "kind", kind }, { "species", { { { "id", "zoo.animal.giant_tortoise" }, { "count", 1 } } } } } } } } } };
+        doc["paths"] = json_t::parse(R"([ { "from": [2, 10], "to": [28, 10] } ])");
+        doc["houses"] = json_t::parse(
+            std::string(R"([ { "object": ")") + object + R"(", "tile": [8, 12], "facing": "north",
+              "displays": [ { "kind": ")" + kind + R"(", "species": [ { "id": "zoo.animal.giant_tortoise", "count": 1 } ] } ] } ])");
         return doc;
     }
 } // namespace

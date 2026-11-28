@@ -26,7 +26,7 @@ namespace
 {
     // A 32x32 park with one path along y = 10 (x 2..28). A house at (8,12) facing north stands on (8..10, 12..14), its
     // entrance on (8,11) and its exit on (10,11); the path runs in front of both.
-    json_t Park()
+    json_t BasePark()
     {
         return json_t::parse(R"({
           "schemaVersion": 1, "map": { "width": 32, "height": 32 },
@@ -77,7 +77,7 @@ namespace
     // wide; `rows` picks how many, counted up from the pen.
     json_t MoatPark(int32_t moatRows, const char* kind = "dry")
     {
-        auto doc = Park();
+        auto doc = BasePark();
         const int32_t penTop = 15;
         const int32_t moatTop = penTop - moatRows;
         doc["moats"] = json_t::array(
@@ -99,15 +99,15 @@ TEST(ZooLayoutParse, AHouseAndMoatsReadEveryField)
 {
     auto doc = MoatPark(2, "water");
     doc["houses"] = json_t::array({ House() });
-    doc["houses"][0]["tile"] = { 20, 12 };
-    doc["paths"].push_back({ { "from", { 19, 11 } }, { "to", { 19, 11 } } });
+    doc["houses"][0]["tile"] = { 20, 15 };
+    doc["paths"].push_back({ { "from", { 19, 13 } }, { "to", { 23, 13 } } });
     const auto parsed = Parse(doc);
     ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed);
 
     ASSERT_EQ(parsed.layout.houses.size(), 1u);
     const auto& house = parsed.layout.houses[0];
     EXPECT_EQ(house.object, "zoo.ride.house_reptile");
-    EXPECT_EQ(house.tile, TileCoordsXY(20, 12));
+    EXPECT_EQ(house.tile, TileCoordsXY(20, 15));
     EXPECT_EQ(house.facing, 3);
     ASSERT_EQ(house.displays.size(), 2u);
     EXPECT_EQ(house.displays[0].kind, DisplayKind::terrarium);
@@ -125,12 +125,12 @@ TEST(ZooLayoutParse, AHouseAndMoatsReadEveryField)
 
 TEST(ZooLayoutParse, AHouseNeedsAKnownDisplayKindAtMostSixTimes)
 {
-    auto doc = Park();
+    auto doc = BasePark();
     doc["houses"] = json_t::array({ House() });
     doc["houses"][0]["displays"][1]["kind"] = "swimming_pool";
     ExpectRefusedAt(doc, "$.houses[0].displays[1].kind");
 
-    auto crowded = Park();
+    auto crowded = BasePark();
     crowded["houses"] = json_t::array({ House() });
     for (int i = 0; i < 5; i++)
         crowded["houses"][0]["displays"].push_back({ { "kind", "terrarium" } });
@@ -139,7 +139,7 @@ TEST(ZooLayoutParse, AHouseNeedsAKnownDisplayKindAtMostSixTimes)
 
 TEST(ZooLayoutParse, AHouseOverAPenIsRefused)
 {
-    auto doc = Park();
+    auto doc = BasePark();
     doc["houses"] = json_t::array({ House() });
     doc["pens"] = json_t::array({ { { "rects", { { 10, 13, 14, 17 } } }, { "barrier", "zoo.wall.fence_wood" } } });
     ExpectRefusedAt(doc, "$.houses[0].tile", "$.pens[0]");
@@ -147,12 +147,12 @@ TEST(ZooLayoutParse, AHouseOverAPenIsRefused)
 
 TEST(ZooLayoutParse, AHouseWithoutAPathAtItsEntranceIsRefused)
 {
-    auto exitSide = Park();
+    auto exitSide = BasePark();
     exitSide["houses"] = json_t::array({ House() });
     exitSide["paths"] = json_t::array({ { { "from", { 2, 10 } }, { "to", { 9, 10 } } } });
     ExpectRefusedAt(exitSide, "$.houses[0]", "exit");
 
-    auto entranceSide = Park();
+    auto entranceSide = BasePark();
     entranceSide["houses"] = json_t::array({ House() });
     entranceSide["paths"] = json_t::array({ { { "from", { 10, 10 } }, { "to", { 28, 10 } } } });
     ExpectRefusedAt(entranceSide, "$.houses[0]", "entrance");
@@ -160,12 +160,12 @@ TEST(ZooLayoutParse, AHouseWithoutAPathAtItsEntranceIsRefused)
 
 TEST(ZooLayoutParse, AHouseFootprintMustBeFlatAndFreeOfPathsAndOtherHouses)
 {
-    auto sloped = Park();
+    auto sloped = BasePark();
     sloped["houses"] = json_t::array({ House() });
     sloped["terrain"] = { { "regions", { { { "rect", { 9, 13, 9, 13 } }, { "raise", 2 } } } } };
     ExpectRefusedAt(sloped, "$.houses[0].tile", "flat");
 
-    auto twin = Park();
+    auto twin = BasePark();
     twin["houses"] = json_t::array({ House(), House() });
     twin["houses"][1]["tile"] = { 10, 12 };
     ExpectRefusedAt(twin, "$.houses[1].tile", "$.houses[0]");
@@ -242,7 +242,7 @@ TEST(ZooLayoutParse, APoolTouchingTheMoatWaterIsRefused)
 
 TEST(ZooLayoutParse, APathInsideANetPenIsAllowed)
 {
-    auto doc = Park();
+    auto doc = BasePark();
     doc["pens"] = json_t::array({ { { "rects", { { 12, 8, 16, 12 } } },
                                      { "barrier", "zoo.wall.net" },
                                      { "door", { { "object", "zoo.wall.net_door" } } } } });
@@ -251,14 +251,14 @@ TEST(ZooLayoutParse, APathInsideANetPenIsAllowed)
 
 TEST(ZooLayoutParse, ANetPenPathWithoutADoorIsRefused)
 {
-    auto doc = Park();
+    auto doc = BasePark();
     doc["pens"] = json_t::array({ { { "rects", { { 12, 8, 16, 12 } } }, { "barrier", "zoo.wall.net" } } });
     ExpectRefusedAt(doc, "$.pens[0]", "door");
 }
 
 TEST(ZooLayoutParse, AFencedPenStillRefusesAPath)
 {
-    auto doc = Park();
+    auto doc = BasePark();
     doc["pens"] = json_t::array({ { { "rects", { { 12, 8, 16, 12 } } },
                                      { "barrier", "zoo.wall.fence_wood" },
                                      { "door", { { "object", "zoo.wall.net_door" } } } } });

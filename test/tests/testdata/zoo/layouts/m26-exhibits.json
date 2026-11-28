@@ -36,11 +36,11 @@
     { "kind": "water", "rects": [[18, 21, 26, 22]], "level": 14 }
   ],
   "pens": [
-    { "rects": [[6, 23, 14, 29]], "barrier": "zoo.wall.fence_wood",
+    { "rects": [[6, 23, 14, 29]], "barrier": "zoo.wall.fence_steel",
       "gate": { "tile": [8, 29], "edge": "south" },
       "habitat": { "troughs": 1, "enrichment": 1, "foliage": 3 },
       "animals": [ { "species": "zoo.animal.tiger", "count": 2 } ] },
-    { "rects": [[18, 23, 26, 29]], "barrier": "zoo.wall.fence_wood",
+    { "rects": [[18, 23, 26, 29]], "barrier": "zoo.wall.fence_steel",
       "gate": { "tile": [20, 29], "edge": "south" },
       "habitat": { "troughs": 1, "enrichment": 1, "foliage": 3 },
       "animals": [ { "species": "zoo.animal.zebra", "count": 2 } ] },

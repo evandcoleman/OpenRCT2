@@ -23,9 +23,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
 {
     namespace
     {
-        // Direction: 0 = -x, 1 = +y, 2 = +x, 3 = -y (the builder's edges).
-        constexpr std::array<TileCoordsXY, 4> kStep{ TileCoordsXY{ -1, 0 }, TileCoordsXY{ 0, 1 }, TileCoordsXY{ 1, 0 },
-                                                     TileCoordsXY{ 0, -1 } };
         constexpr int32_t kLandStep = 2;
         constexpr int32_t kMinLand = 2; // kMinimumLandHeight
 

@@ -42,14 +42,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
             return (static_cast<int64_t>(tile.y) << 32) | static_cast<uint32_t>(tile.x);
         }
 
-        TileSet ToSet(const std::vector<TileCoordsXY>& tiles)
-        {
-            TileSet set;
-            for (const auto& tile : tiles)
-                set.insert(Key(tile));
-            return set;
-        }
-
         std::string HousePath(size_t index)
         {
             return IndexPath("$.houses", index);
