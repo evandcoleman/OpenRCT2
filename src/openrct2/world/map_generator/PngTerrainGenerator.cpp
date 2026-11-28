@@ -23,6 +23,7 @@
 #include "SurfaceSelection.h"
 
 #include <algorithm>
+#include <stdexcept>
 
 namespace OpenRCT2::World::MapGenerator
 {
@@ -31,10 +32,35 @@ namespace OpenRCT2::World::MapGenerator
     /**
      * Return the tile coordinate that matches the given pixel of a heightmap
      */
-    static TileCoordsXY HeightmapCoordToTileCoordsXY(uint32_t x, uint32_t y)
+    TileCoordsXY HeightmapCoordToTileCoordsXY(uint32_t x, uint32_t y)
     {
         // The height map does not include the empty tiles around the map, so we add 1.
         return TileCoordsXY(static_cast<int32_t>(y + 1), static_cast<int32_t>(x + 1));
+    }
+
+    HeightMap HeightMapFromImage(const Image& image, uint32_t maxSide)
+    {
+        constexpr auto numChannels = 4;
+        if (image.Depth != numChannels * 8)
+            throw std::invalid_argument("height map images must be 32-bit");
+
+        // One byte per pixel: the average of red, green and blue.
+        const auto width = std::min(image.Width, maxSide);
+        const auto height = std::min(image.Height, maxSide);
+        HeightMap heightMap(width, height);
+        const auto pitch = image.Stride;
+        const auto* pixels = image.Pixels.data();
+        for (uint32_t x = 0; x < heightMap.width; x++)
+        {
+            for (uint32_t y = 0; y < heightMap.height; y++)
+            {
+                const auto red = pixels[x * numChannels + y * pitch];
+                const auto green = pixels[x * numChannels + y * pitch + 1];
+                const auto blue = pixels[x * numChannels + y * pitch + 2];
+                heightMap[TileCoordsXY(x, y)] = (red + green + blue) / 3;
+            }
+        }
+        return heightMap;
     }
 
     bool LoadHeightmapImage(const utf8* path)
@@ -49,30 +75,12 @@ namespace OpenRCT2::World::MapGenerator
         try
         {
             auto image = Imaging::ReadFromFile(path, format);
-            auto width = std::min<uint32_t>(image.Width, kMaximumMapSizePractical);
-            auto height = std::min<uint32_t>(image.Height, kMaximumMapSizePractical);
-            if (width != image.Width || height != image.Height)
+            if (image.Width > kMaximumMapSizePractical || image.Height > kMaximumMapSizePractical)
             {
                 ContextShowError(STR_HEIGHT_MAP_ERROR, STR_ERROR_HEIGHT_MAP_TOO_BIG, {});
             }
 
-            // Allocate memory for the height map values, one byte pixel
-            _heightMapData = HeightMap(width, height);
-
-            // Copy average RGB value to mono bitmap
-            constexpr auto numChannels = 4;
-            const auto pitch = image.Stride;
-            const auto pixels = image.Pixels.data();
-            for (uint32_t x = 0; x < _heightMapData.width; x++)
-            {
-                for (uint32_t y = 0; y < _heightMapData.height; y++)
-                {
-                    const auto red = pixels[x * numChannels + y * pitch];
-                    const auto green = pixels[x * numChannels + y * pitch + 1];
-                    const auto blue = pixels[x * numChannels + y * pitch + 2];
-                    _heightMapData[TileCoordsXY(x, y)] = (red + green + blue) / 3;
-                }
-            }
+            _heightMapData = HeightMapFromImage(image, kMaximumMapSizePractical);
             return true;
         }
         catch (const std::exception& e)

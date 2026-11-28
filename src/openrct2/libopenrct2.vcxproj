@@ -828,6 +828,7 @@
     <ClInclude Include="zoo\harness\SqueezeCorridor.h" />
     <ClInclude Include="zoo\harness\ZooSim.h" />
     <ClInclude Include="zoo\harness\ZooSimStats.h" />
+    <ClInclude Include="zoo\layout\TerrainGrid.h" />
     <ClInclude Include="zoo\lifecycle\AnimalLifecycle.h" />
     <ClInclude Include="zoo\lifecycle\Lifecycle.h" />
     <ClInclude Include="zoo\lifecycle\PopulationLimits.h" />
@@ -1529,6 +1530,7 @@
     <ClCompile Include="zoo\harness\ScriptedParkBuilderRides.cpp" />
     <ClCompile Include="zoo\harness\ZooSim.cpp" />
     <ClCompile Include="zoo\harness\ZooSimStats.cpp" />
+    <ClCompile Include="zoo\layout\TerrainGrid.cpp" />
     <ClCompile Include="zoo\lifecycle\AnimalLifecycle.cpp" />
     <ClCompile Include="zoo\lifecycle\Lifecycle.cpp" />
     <ClCompile Include="zoo\MinimalPark.cpp" />
