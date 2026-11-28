@@ -13,6 +13,7 @@
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
 #include "../aquarium/TankKind.h"
+#include "../layout/TerrainGrid.h"
 #include "../lifecycle/Lifecycle.h"
 
 #include <array>
@@ -117,13 +118,24 @@ namespace OpenRCT2::Zoo
         // Fresh map of the given size with the minimal open-object set loaded.
         ScriptedParkBuilder& map(int32_t width, int32_t height);
         ScriptedParkBuilder& flatLand(uint8_t landHeight);
+        // M25 (D-3701): sets every interior tile's height and slope from a settled terrain grid, through
+        // LandSetHeightAction, in the same row-major order and with the same skip rule as flatLand. The grid must be
+        // the map's size. Needs the whole map before land is owned or built on (call it right after map()).
+        ScriptedParkBuilder& terrain(const Layout::TerrainGrid& grid);
+        // M25 (D-3703): floods `tile` to `level` (land-height units) when its surface is below it; a tile at or above
+        // the level is left dry. Water strips walls, so call it before any fence.
+        ScriptedParkBuilder& water(const TileCoordsXY& tile, uint8_t level);
+        // True once any step has failed; finish() reports the first failure.
+        bool failed() const;
         ScriptedParkBuilder& ownAll();
         // Gives up ownership of the inclusive tile rectangle [from, to] (e.g. under a peep spawn).
         ScriptedParkBuilder& unown(const TileCoordsXY& from, const TileCoordsXY& to);
         ScriptedParkBuilder& parkEntrance(const TileCoordsXY& tile, Direction direction);
         // Guests spawn here facing `direction`; the tile must hold a path and lie outside the park.
         ScriptedParkBuilder& peepSpawn(const TileCoordsXY& tile, Direction direction);
-        // Straight line, inclusive of both ends. Tiles that already hold a path are skipped.
+        // Straight line, inclusive of both ends. Tiles that already hold a path are skipped. M25 (D-3707): a tile on a
+        // one-side slope along the line gets a sloped piece; a corner or valley slope, or a slope the line crosses
+        // sideways, refuses the whole line before any of it is laid.
         ScriptedParkBuilder& pathLine(const TileCoordsXY& from, const TileCoordsXY& to);
         // The same, laid as a queue line (kQueueSurfaceObject, loading it when needed; D-3530).
         ScriptedParkBuilder& queueLine(const TileCoordsXY& from, const TileCoordsXY& to);
