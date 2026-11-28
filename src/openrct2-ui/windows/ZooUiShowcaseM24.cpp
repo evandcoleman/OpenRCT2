@@ -96,16 +96,16 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
         struct TankPlan
         {
-            Zoo::TankKind kind;
+            Zoo::DisplayKind kind;
             std::string_view species;
             int16_t count;
         };
         // In the order the tanks are added; the page lists them in this order.
         constexpr std::array<TankPlan, 4> kTanks = { {
-            { Zoo::TankKind::reef, kClownfish, 6 },
-            { Zoo::TankKind::jellyfish, kMoonJelly, 3 },
-            { Zoo::TankKind::octopusDen, kOctopus, 1 },
-            { Zoo::TankKind::sharkTunnel, kShark, 1 },
+            { Zoo::DisplayKind::reef, kClownfish, 6 },
+            { Zoo::DisplayKind::jellyfish, kMoonJelly, 3 },
+            { Zoo::DisplayKind::octopusDen, kOctopus, 1 },
+            { Zoo::DisplayKind::sharkTunnel, kShark, 1 },
         } };
         constexpr uint8_t kJellyTank = 1;
 

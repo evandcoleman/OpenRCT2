@@ -169,13 +169,16 @@ namespace OpenRCT2::Zoo
         std::optional<CareParams> care;
         // `properties.encounter` (M23, D-3304); none: the species has no paid encounters.
         std::optional<EncounterSpec> encounter;
-        // `properties.aquarium` (M24, D-3405); set: a tank-only species, never an entity, with no animations, gaits or
+        // `properties.display` (M26, D-3733) on an entity species, or the legacy `properties.aquarium` (M24, D-3405) of a
+        // tank-only species; set: the species can be stocked in a house display of those kinds.
+        std::optional<DisplaySpeciesTraits> display;
+        // Set by the legacy `aquarium` block: a tank-only species, never an entity, with no animations, gaits or
         // footprint. Its image 0 is its icon.
-        std::optional<TankSpeciesTraits> aquarium;
+        bool tankOnly{};
 
         [[nodiscard]] bool isTankSpecies() const
         {
-            return aquarium.has_value();
+            return tankOnly;
         }
     };
 
@@ -239,10 +242,13 @@ namespace OpenRCT2::Zoo
             return _pluralStringId;
         }
 
-        // Absolute image of a tank species' icon (image 0, D-3419), or kImageIndexUndefined.
+        // Absolute image of the icon the Displays page draws (D-3419, D-3733): a tank species' image 0, or the
+        // `display.icon` image of an entity species. kImageIndexUndefined for a species with no display.
         [[nodiscard]] ImageIndex getIconImage() const
         {
-            return _species.isTankSpecies() ? _baseImageIndex : kImageIndexUndefined;
+            if (!_species.display.has_value() || _baseImageIndex == kImageIndexUndefined)
+                return kImageIndexUndefined;
+            return _baseImageIndex + _species.display->icon;
         }
 
     private:

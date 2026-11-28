@@ -60,7 +60,7 @@ namespace OpenRCT2::Zoo
             keeper.stateReset();
         }
 
-        void PayForService(GameState_t& gameState, TankKind kind)
+        void PayForService(GameState_t& gameState, DisplayKind kind)
         {
             if (!gameState.park.flags.has(ParkFlag::noMoney))
                 FinancePayment(GetTankSpec(kind).serviceCost, ExpenditureType::animalFeed);

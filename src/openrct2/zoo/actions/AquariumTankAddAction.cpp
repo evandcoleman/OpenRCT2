@@ -22,7 +22,7 @@ namespace OpenRCT2::Zoo
     using GameActions::Result;
     using GameActions::Status;
 
-    AquariumTankAddAction::AquariumTankAddAction(RideId ride, TankKind kind)
+    AquariumTankAddAction::AquariumTankAddAction(RideId ride, DisplayKind kind)
         : _ride(ride)
         , _kind(kind)
     {
@@ -50,7 +50,7 @@ namespace OpenRCT2::Zoo
         const auto* ride = GetAquarium(_ride);
         if (ride == nullptr)
             return Result(Status::invalidParameters, STR_ZOO_CANT_ADD_TANK, STR_ZOO_NOT_AN_AQUARIUM);
-        if (_kind >= TankKind::count)
+        if (_kind >= DisplayKind::count)
             return Result(Status::invalidParameters, STR_ZOO_CANT_ADD_TANK, kStringIdNone);
         const auto* record = GetZooState(gameState).aquariums.find(_ride);
         if (record != nullptr && record->tanks.size() >= kMaxTanksPerAquarium)

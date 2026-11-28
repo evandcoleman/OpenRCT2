@@ -11,6 +11,19 @@
   "properties": {
     "appeal": 75,
     "price": 6500,
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 4,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    },
     "gaits": {
       "amble": 0.1,
       "walk": 0.22,

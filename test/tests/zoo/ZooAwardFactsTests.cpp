@@ -84,9 +84,9 @@ protected:
     void buildTanks()
     {
         build();
-        ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-        ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
-        ASSERT_EQ(addTank(TankKind::sharkTunnel).error, GameActions::Status::ok);
+        ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+        ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
+        ASSERT_EQ(addTank(DisplayKind::sharkTunnel).error, GameActions::Status::ok);
         ASSERT_EQ(stock(0, "zoo.animal.clownfish", 2).error, GameActions::Status::ok);
         ASSERT_EQ(stock(1, "zoo.animal.moon_jelly", 2).error, GameActions::Status::ok);
         ASSERT_EQ(stock(2, "zoo.animal.blacktip_reef_shark", 1).error, GameActions::Status::ok);

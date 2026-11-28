@@ -513,7 +513,7 @@ namespace OpenRCT2::Zoo
                 cs.readWriteVector(record.tanks, [&cs](AquariumTank& tank) {
                     auto kind = static_cast<uint8_t>(tank.kind);
                     cs.readWrite(kind);
-                    tank.kind = static_cast<TankKind>(kind);
+                    tank.kind = static_cast<DisplayKind>(kind);
                     cs.readWrite(tank.water);
                     cs.readWrite(tank.food);
                     cs.readWrite(tank.denSecurity);
@@ -531,7 +531,7 @@ namespace OpenRCT2::Zoo
         {
             auto* context = GetContext();
             if (context == nullptr)
-                return [](ObjectEntryIndex) -> const TankSpeciesTraits* { return nullptr; };
+                return [](ObjectEntryIndex) -> const DisplaySpeciesTraits* { return nullptr; };
             auto& objects = context->GetObjectManager();
             return TankSpeciesFrom([&objects](ObjectEntryIndex index) { return objects.GetLoadedObject<AnimalObject>(index); });
         }

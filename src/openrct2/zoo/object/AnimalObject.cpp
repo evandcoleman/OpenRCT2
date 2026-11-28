@@ -323,13 +323,14 @@ namespace OpenRCT2::Zoo
         // A list of names that FromName parses, as a bit set; unknown names are dropped with a warning.
         template<typename FromName, typename Bit>
         uint8_t ReadNameBits(
-            IReadObjectContext* context, const json_t& block, const char* name, FromName fromName, Bit bit)
+            IReadObjectContext* context, const json_t& block, const char* name, FromName fromName, Bit bit,
+            const char* section)
         {
             uint8_t bits = 0;
             const auto* list = FindMember(block, name);
             if (list == nullptr || !list->is_array())
             {
-                LogSectionWarning(context, "aquarium", std::string("'") + name + "' is not a list.");
+                LogSectionWarning(context, section, std::string("'") + name + "' is not a list.");
                 return 0;
             }
             for (const auto& entry : *list)
@@ -338,49 +339,77 @@ namespace OpenRCT2::Zoo
                 if (value.has_value())
                     bits |= bit(*value);
                 else
-                    LogSectionWarning(context, "aquarium", std::string("an unknown name in '") + name + "' was dropped.");
+                    LogSectionWarning(context, section, std::string("an unknown name in '") + name + "' was dropped.");
             }
             return bits;
         }
 
-        /**
-         * `properties.aquarium` (M24, D-3405). Optional: set, the species lives only in an aquarium's tanks. Unknown tank
-         * kinds and temperatures are dropped and numbers clamped, with a warning. A block that leaves no tank kind or no
-         * temperature is a content error: a fish with nowhere to live fails the load, as a bad `exhibitKinds` does.
-         */
-        std::optional<TankSpeciesTraits> ReadAquarium(IReadObjectContext* context, const json_t& properties)
+        // The member names of one of the two blocks that describe a species' display traits.
+        struct DisplayBlockKeys
         {
-            const auto* member = FindMember(properties, "aquarium");
-            if (member == nullptr)
-                return std::nullopt;
-            if (!member->is_object())
+            const char* section;  // the block's key, for messages
+            const char* kinds;    // its list of kinds
+            const char* maxPer;   // its per-display cap
+            DisplayKindSet allowedKinds; // the kinds the block may name
+        };
+        constexpr DisplayBlockKeys kDisplayKeys{
+            "display", "kinds", "maxPerDisplay", static_cast<DisplayKindSet>((1u << kDisplayKindCount) - 1u)
+        };
+        // M24 (D-3405): the legacy block of a tank-only species names tank kinds only.
+        constexpr DisplayBlockKeys kAquariumKeys{
+            "aquarium", "tankKinds", "maxPerTank", static_cast<DisplayKindSet>((1u << kTankKindCount) - 1u)
+        };
+
+        /**
+         * `properties.display` (M26, D-3733), or the legacy `properties.aquarium` (M24, D-3405). Unknown kinds and
+         * temperatures are dropped and numbers clamped, with a warning. A block that leaves no allowed kind or no
+         * temperature is a content error: a species with nowhere to live fails the load, as a bad `exhibitKinds` does.
+         */
+        std::optional<DisplaySpeciesTraits> ReadDisplayBlock(
+            IReadObjectContext* context, const json_t& block, const DisplayBlockKeys& keys)
+        {
+            if (!block.is_object())
             {
-                LogError(context, "Animal 'aquarium' must be an object.");
+                LogError(context, std::string("Animal '") + keys.section + "' must be an object.");
                 return std::nullopt;
             }
-            const auto& block = *member;
-            TankSpeciesTraits traits;
-            traits.tankKinds = ReadNameBits(context, block, "tankKinds", TankKindFromName, TankKindBit);
-            traits.temperature = ReadNameBits(
-                context, block, "temperature", WaterTemperatureFromName, TemperatureBit);
-            if (traits.tankKinds == 0 || traits.temperature == 0)
+            DisplaySpeciesTraits traits;
+            traits.kinds = ReadNameBits(context, block, keys.kinds, DisplayKindFromName, DisplayKindBit, keys.section);
+            if ((traits.kinds & ~keys.allowedKinds) != 0)
             {
-                LogError(context, "Animal 'aquarium' needs at least one known tank kind and one known temperature.");
+                LogSectionWarning(context, keys.section, std::string("'") + keys.kinds + "' names a kind this block cannot hold.");
+                traits.kinds &= keys.allowedKinds;
+            }
+            traits.temperature = ReadNameBits(
+                context, block, "temperature", WaterTemperatureFromName, TemperatureBit, keys.section);
+            if (traits.kinds == 0 || traits.temperature == 0)
+            {
+                LogError(
+                    context,
+                    std::string("Animal '") + keys.section + "' needs at least one known kind and one known temperature.");
                 return std::nullopt;
             }
             traits.size = static_cast<uint8_t>(
-                ReadClampedInteger(context, block, "size", 1, kMaxTankSpeciesSize, 1, "aquarium"));
-            traits.groupMin = static_cast<uint8_t>(ReadClampedInteger(context, block, "groupMin", 1, 255, 1, "aquarium"));
-            traits.maxPerTank = static_cast<uint8_t>(
-                ReadClampedInteger(context, block, "maxPerTank", 0, 255, 0, "aquarium"));
+                ReadClampedInteger(context, block, "size", 1, kMaxTankSpeciesSize, 1, keys.section));
+            traits.groupMin = static_cast<uint8_t>(ReadClampedInteger(context, block, "groupMin", 1, 255, 1, keys.section));
+            traits.maxPerDisplay = static_cast<uint8_t>(
+                ReadClampedInteger(context, block, keys.maxPer, 0, 255, 0, keys.section));
+            traits.icon = static_cast<uint32_t>(ReadClampedInteger(context, block, "icon", 0, kMaxDungImage, 0, keys.section));
             if (const auto* escape = FindMember(block, "escapeArtist"); escape != nullptr)
             {
                 if (escape->is_boolean())
                     traits.escapeArtist = escape->get<bool>();
                 else
-                    LogSectionWarning(context, "aquarium", "'escapeArtist' is not true or false; it is false.");
+                    LogSectionWarning(context, keys.section, "'escapeArtist' is not true or false; it is false.");
             }
             return traits;
+        }
+
+        std::optional<DisplaySpeciesTraits> ReadDisplay(
+            IReadObjectContext* context, const json_t& properties, const char* key, const DisplayBlockKeys& keys)
+        {
+            const auto* member = FindMember(properties, key);
+            return member == nullptr ? std::nullopt : ReadDisplayBlock(context, *member, keys);
         }
 
         /**
@@ -630,7 +659,13 @@ namespace OpenRCT2::Zoo
 
         _species.appeal = ReadRequired<uint8_t>(context, properties, "appeal", 0, kMaxAppeal);
         _species.price = ReadRequired<money64>(context, properties, "price", 0, std::numeric_limits<int32_t>::max());
-        if (FindMember(properties, "aquarium") != nullptr)
+        const bool hasAquarium = FindMember(properties, "aquarium") != nullptr;
+        if (hasAquarium && FindMember(properties, "display") != nullptr)
+        {
+            LogError(context, "Animal has both 'aquarium' and 'display'; a tank species uses 'aquarium' alone.");
+            return;
+        }
+        if (hasAquarium)
         {
             ReadTankSpecies(context, root, properties);
             return;
@@ -653,6 +688,7 @@ namespace OpenRCT2::Zoo
         _species.lifecycle = ReadLifecycle(context, properties);
         _species.care = ReadCare(context, properties);
         _species.encounter = ReadEncounter(context, properties);
+        _species.display = ReadDisplay(context, properties, "display", kDisplayKeys);
         if (const auto* dung = FindMember(properties, "dungImage"); dung != nullptr)
         {
             if (dung->is_number_unsigned() && dung->get<uint64_t>() <= kMaxDungImage)
@@ -708,6 +744,11 @@ namespace OpenRCT2::Zoo
             context->LogWarning(ObjectError::invalidProperty, "Animal property 'dungImage' is past the last image.");
             _species.dungImage.reset();
         }
+        if (context->ShouldLoadImages() && _species.display.has_value() && _species.display->icon >= GetImageTable().GetCount())
+        {
+            context->LogWarning(ObjectError::invalidProperty, "Animal property 'display.icon' is past the last image.");
+            _species.display->icon = 0;
+        }
         if (context->ShouldLoadImages() && _species.shadowImage.has_value() && *_species.shadowImage >= GetImageTable().GetCount())
         {
             context->LogWarning(ObjectError::invalidProperty, "Animal property 'shadowImage' is past the last image.");
@@ -719,7 +760,8 @@ namespace OpenRCT2::Zoo
     // never an entity, so it has no animations, needs tuning, gaits or footprint, and it lives only in a tank.
     void AnimalObject::ReadTankSpecies(IReadObjectContext* context, json_t& root, const json_t& properties)
     {
-        _species.aquarium = ReadAquarium(context, properties);
+        _species.tankOnly = true;
+        _species.display = ReadDisplay(context, properties, "aquarium", kAquariumKeys);
         _species.habitat = ReadHabitat(context, properties);
         if (_species.habitat.exhibitKinds != std::vector<ExhibitKind>{ ExhibitKind::tank })
         {

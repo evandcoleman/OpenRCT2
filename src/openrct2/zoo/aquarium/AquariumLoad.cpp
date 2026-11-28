@@ -36,7 +36,7 @@ namespace OpenRCT2::Zoo
 
         void ValidateTank(const AquariumTank& tank)
         {
-            if (tank.kind >= TankKind::count)
+            if (tank.kind >= DisplayKind::count)
                 Refuse("an aquarium tank is of an unknown kind");
             if (!IsStrictlyIncreasing(tank.stock, [](const TankStockRow& row) { return row.species; }))
                 Refuse("an aquarium tank's stock is not sorted by species");

@@ -51,12 +51,12 @@ protected:
 TEST_F(ZooAquariumCare, AnUnservicedReefFoulsOnThePredictedDayAndWelfareFalls)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     const auto& tank = [this]() -> const AquariumTank& { return record()->tanks.front(); };
     const auto load = TankLoad(tank(), tankSpecies());
     ASSERT_EQ(load, 12u); // six clownfish of size 2
-    const auto decay = DailyWaterDecay(TankKind::reef, load);
+    const auto decay = DailyWaterDecay(DisplayKind::reef, load);
     ASSERT_EQ(decay, 16); // 8 + 16 x 12 / 24
     const auto welfareBefore = TankWelfare(tank(), tankSpecies());
     ASSERT_TRUE(welfareBefore.has_value());
@@ -78,7 +78,7 @@ TEST_F(ZooAquariumCare, AnUnservicedReefFoulsOnThePredictedDayAndWelfareFalls)
 TEST_F(ZooAquariumCare, AnOctopusEscapesOnceOnThePredictedDayWithNews)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::octopusDen).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::octopusDen).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kOctopus, 1).error, GameActions::Status::ok);
     const auto removedBefore = GetZooState(gameState()).careTotals.escapeesRemoved;
 
@@ -104,13 +104,13 @@ TEST_F(ZooAquariumCare, AnOctopusEscapesOnceOnThePredictedDayWithNews)
 TEST(ZooAquariumCareDay, AnEmptyTankLosesOnlyItsBaseWaterRate)
 {
     AquariumState state;
-    state = WithTankAdded(std::move(state), RideId::FromUnderlying(3), TankKind::jellyfish);
-    const auto none = [](ObjectEntryIndex) -> const TankSpeciesTraits* { return nullptr; };
+    state = WithTankAdded(std::move(state), RideId::FromUnderlying(3), DisplayKind::jellyfish);
+    const auto none = [](ObjectEntryIndex) -> const DisplaySpeciesTraits* { return nullptr; };
 
     const auto day = AdvanceAquariumDay(state, none);
 
     const auto& tank = day.state.find(RideId::FromUnderlying(3))->tanks.front();
-    EXPECT_EQ(tank.water, kTankFull - GetTankSpec(TankKind::jellyfish).baseWaterDecay);
+    EXPECT_EQ(tank.water, kTankFull - GetTankSpec(DisplayKind::jellyfish).baseWaterDecay);
     EXPECT_EQ(tank.food, kTankFull);
     EXPECT_EQ(tank.denSecurity, kTankFull) << "only a den loses security";
     EXPECT_TRUE(day.escapes.empty());

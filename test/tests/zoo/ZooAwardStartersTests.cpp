@@ -157,9 +157,9 @@ namespace
                 .rideEntrance({ 20, 17 })
                 .rideExit({ 22, 17 })
                 .openRide()
-                .aquariumTank(TankKind::reef)
+                .aquariumTank(DisplayKind::reef)
                 .stockTank(0, kClownfish, 4)
-                .aquariumTank(TankKind::jellyfish)
+                .aquariumTank(DisplayKind::jellyfish)
                 .stockTank(1, kMoonJelly, 3);
         }) };
     }

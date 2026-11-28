@@ -32,21 +32,21 @@ namespace OpenRCT2::Zoo
     } // namespace
 
     StockRefusal CanStock(
-        TankKind kind, uint32_t load, uint32_t alreadyHere, const TankSpeciesTraits& species, uint32_t adding)
+        DisplayKind kind, uint32_t load, uint32_t alreadyHere, const DisplaySpeciesTraits& species, uint32_t adding)
     {
         const auto& spec = GetTankSpec(kind);
-        if ((species.tankKinds & TankKindBit(kind)) == 0)
+        if ((species.kinds & DisplayKindBit(kind)) == 0)
             return StockRefusal::wrongKind;
         if ((species.temperature & TemperatureBit(spec.temperature)) == 0)
             return StockRefusal::wrongTemperature;
-        if (species.maxPerTank != 0 && static_cast<uint64_t>(alreadyHere) + adding > species.maxPerTank)
+        if (species.maxPerDisplay != 0 && static_cast<uint64_t>(alreadyHere) + adding > species.maxPerDisplay)
             return StockRefusal::tooManyOfSpecies;
         if (static_cast<uint64_t>(load) + static_cast<uint64_t>(species.size) * adding > spec.capacity)
             return StockRefusal::tankFull;
         return StockRefusal::none;
     }
 
-    uint8_t DailyWaterDecay(TankKind kind, uint32_t load)
+    uint8_t DailyWaterDecay(DisplayKind kind, uint32_t load)
     {
         const auto& spec = GetTankSpec(kind);
         if (!spec.loadFoulsWater || spec.capacity == 0)

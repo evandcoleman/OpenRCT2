@@ -87,7 +87,7 @@ namespace OpenRCT2::Zoo
         bool HasStockedShark(const AquariumRecord& record)
         {
             return std::ranges::any_of(record.tanks, [](const AquariumTank& tank) {
-                return tank.kind == TankKind::sharkTunnel && !tank.stock.empty();
+                return tank.kind == DisplayKind::sharkTunnel && !tank.stock.empty();
             });
         }
 

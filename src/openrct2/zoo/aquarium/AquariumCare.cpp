@@ -26,9 +26,9 @@ namespace OpenRCT2::Zoo
     namespace
     {
         // Whether a tank of `kind` suits the species: its kind and its water temperature (D-3406).
-        bool Fits(TankKind kind, const TankSpeciesTraits& traits)
+        bool Fits(DisplayKind kind, const DisplaySpeciesTraits& traits)
         {
-            return (traits.tankKinds & TankKindBit(kind)) != 0
+            return (traits.kinds & DisplayKindBit(kind)) != 0
                 && (traits.temperature & TemperatureBit(GetTankSpec(kind).temperature)) != 0;
         }
 
@@ -37,7 +37,7 @@ namespace OpenRCT2::Zoo
         {
             tank.water = Decayed(tank.water, DailyWaterDecay(tank.kind, load));
             tank.food = Decayed(tank.food, DailyFoodDecay(load));
-            if (tank.kind == TankKind::octopusDen)
+            if (tank.kind == DisplayKind::octopusDen)
                 tank.denSecurity = Decayed(tank.denSecurity, kDenSecurityDecayPerDay);
             return tank;
         }

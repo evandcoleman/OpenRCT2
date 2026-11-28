@@ -55,16 +55,16 @@ TEST_F(ZooAquariumActions, AddingATankChargesItsCostToConstruction)
     ASSERT_EQ(record(), nullptr) << "a new aquarium has no tanks";
     const auto cashBefore = gameState().park.cash;
 
-    const auto result = addTank(TankKind::reef);
+    const auto result = addTank(DisplayKind::reef);
 
     ASSERT_EQ(result.error, GameActions::Status::ok);
-    EXPECT_EQ(result.cost, GetTankSpec(TankKind::reef).cost);
+    EXPECT_EQ(result.cost, GetTankSpec(DisplayKind::reef).cost);
     EXPECT_EQ(result.expenditure, ExpenditureType::rideConstruction);
-    EXPECT_EQ(gameState().park.cash, cashBefore - GetTankSpec(TankKind::reef).cost);
+    EXPECT_EQ(gameState().park.cash, cashBefore - GetTankSpec(DisplayKind::reef).cost);
     ASSERT_NE(record(), nullptr);
     ASSERT_EQ(record()->tanks.size(), 1u);
     const auto& tank = record()->tanks.front();
-    EXPECT_EQ(tank.kind, TankKind::reef);
+    EXPECT_EQ(tank.kind, DisplayKind::reef);
     EXPECT_EQ(tank.water, kTankFull);
     EXPECT_EQ(tank.food, kTankFull);
     EXPECT_EQ(tank.denSecurity, kTankFull);
@@ -74,7 +74,7 @@ TEST_F(ZooAquariumActions, AddingATankChargesItsCostToConstruction)
 TEST_F(ZooAquariumActions, StockingChargesTheSpeciesPriceToAnimalTrade)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     const auto cashBefore = gameState().park.cash;
 
     const auto result = stock(0, kClownfish, 4);
@@ -90,7 +90,7 @@ TEST_F(ZooAquariumActions, RefusesATargetThatIsNotAnAquarium)
 {
     build();
     const auto missing = RideId::FromUnderlying(ride.ToUnderlying() + 1);
-    const auto result = run(AquariumTankAddAction(missing, TankKind::reef));
+    const auto result = run(AquariumTankAddAction(missing, DisplayKind::reef));
     EXPECT_NE(result.error, GameActions::Status::ok);
     EXPECT_EQ(MessageOf(result), STR_ZOO_NOT_AN_AQUARIUM);
     EXPECT_TRUE(GetZooState(gameState()).aquariums.aquariums.empty());
@@ -100,10 +100,10 @@ TEST_F(ZooAquariumActions, RefusesASeventhTank)
 {
     build();
     for (size_t i = 0; i < kMaxTanksPerAquarium; i++)
-        ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+        ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     const auto cashBefore = gameState().park.cash;
 
-    const auto result = addTank(TankKind::reef);
+    const auto result = addTank(DisplayKind::reef);
 
     EXPECT_NE(result.error, GameActions::Status::ok);
     EXPECT_EQ(MessageOf(result), STR_ZOO_AQUARIUM_NO_ROOM);
@@ -114,7 +114,7 @@ TEST_F(ZooAquariumActions, RefusesASeventhTank)
 TEST_F(ZooAquariumActions, RefusesASpeciesInTheWrongKindOfTank)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     const auto result = stock(0, kShark, 1);
     EXPECT_NE(result.error, GameActions::Status::ok);
     EXPECT_EQ(MessageOf(result), STR_ZOO_WRONG_TANK_KIND);
@@ -124,7 +124,7 @@ TEST_F(ZooAquariumActions, RefusesASpeciesInTheWrongKindOfTank)
 TEST_F(ZooAquariumActions, RefusesStockPastTheTanksCapacity)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     // A reef holds 24 load units; a clownfish is 2.
     EXPECT_EQ(MessageOf(stock(0, kClownfish, 13)), STR_ZOO_TANK_FULL);
     ASSERT_EQ(stock(0, kClownfish, 12).error, GameActions::Status::ok);
@@ -137,7 +137,7 @@ TEST_F(ZooAquariumActions, RefusesStockPastTheTanksCapacity)
 TEST_F(ZooAquariumActions, RefusesASecondOctopusInADen)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::octopusDen).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::octopusDen).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kOctopus, 1).error, GameActions::Status::ok);
     const auto result = stock(0, kOctopus, 1);
     EXPECT_NE(result.error, GameActions::Status::ok);
@@ -149,7 +149,7 @@ TEST_F(ZooAquariumActions, RefusesAnUninventedSpecies)
 {
     const std::array uninvented{ kShark };
     build(uninvented);
-    ASSERT_EQ(addTank(TankKind::sharkTunnel).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::sharkTunnel).error, GameActions::Status::ok);
     const auto result = stock(0, kShark, 1);
     EXPECT_NE(result.error, GameActions::Status::ok);
     EXPECT_EQ(MessageOf(result), STR_ZOO_SPECIES_NOT_RESEARCHED);
@@ -160,7 +160,7 @@ TEST_F(ZooAquariumActions, RefusesALandSpecies)
 {
     build();
     ASSERT_NE(context->GetObjectManager().LoadObject(kCapybara), nullptr);
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     const auto result = stock(0, kCapybara, 1);
     EXPECT_NE(result.error, GameActions::Status::ok);
     EXPECT_EQ(MessageOf(result), STR_ZOO_NOT_A_TANK_SPECIES);
@@ -169,7 +169,7 @@ TEST_F(ZooAquariumActions, RefusesALandSpecies)
 TEST_F(ZooAquariumActions, RefusesATankThatDoesNotExist)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     EXPECT_EQ(MessageOf(stock(1, kClownfish, 2)), STR_ZOO_NO_SUCH_TANK);
     EXPECT_EQ(MessageOf(run(AquariumTankRemoveAction(ride, 1))), STR_ZOO_NO_SUCH_TANK);
     EXPECT_EQ(record()->tanks.size(), 1u);
@@ -178,7 +178,7 @@ TEST_F(ZooAquariumActions, RefusesATankThatDoesNotExist)
 TEST_F(ZooAquariumActions, RefusesTakingOutMoreThanTheTankHolds)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kMoonJelly, 4).error, GameActions::Status::ok);
     const auto result = stock(0, kMoonJelly, -5);
     EXPECT_NE(result.error, GameActions::Status::ok);
@@ -189,8 +189,8 @@ TEST_F(ZooAquariumActions, RefusesTakingOutMoreThanTheTankHolds)
 TEST_F(ZooAquariumActions, TakingOutStockAndTanksRefundsNothing)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     ASSERT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
     const auto cashBefore = gameState().park.cash;
@@ -205,7 +205,7 @@ TEST_F(ZooAquariumActions, TakingOutStockAndTanksRefundsNothing)
     ASSERT_EQ(removed.error, GameActions::Status::ok);
     EXPECT_EQ(removed.cost, 0);
     ASSERT_EQ(record()->tanks.size(), 1u);
-    EXPECT_EQ(record()->tanks.front().kind, TankKind::jellyfish);
+    EXPECT_EQ(record()->tanks.front().kind, DisplayKind::jellyfish);
     EXPECT_EQ(countIn(0, kMoonJelly), 4u);
     EXPECT_EQ(countIn(0, kClownfish), 0u);
     EXPECT_EQ(gameState().park.cash, cashBefore);
@@ -218,15 +218,15 @@ TEST_F(ZooAquariumActions, TakingOutStockAndTanksRefundsNothing)
 TEST_F(ZooAquariumActions, RefusesAZeroChange)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     EXPECT_EQ(stock(0, kClownfish, 0).error, GameActions::Status::invalidParameters);
 }
 
 TEST_F(ZooAquariumActions, TheVisitLengthsWithTanksAndSpecies)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 2).error, GameActions::Status::ok);
     ASSERT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
     EXPECT_EQ(Sim::RideVisitTicks(gameState(), *GetRide(ride), 600), VisitTicks(2, 2));
@@ -235,7 +235,7 @@ TEST_F(ZooAquariumActions, TheVisitLengthsWithTanksAndSpecies)
 TEST_F(ZooAquariumActions, DemolishingPrunesTheRecordSoAReusedIdStartsEmpty)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 2).error, GameActions::Status::ok);
 
     ASSERT_EQ(run(GameActions::RideDemolishAction(ride, GameActions::RideModifyType::demolish)).error, GameActions::Status::ok);

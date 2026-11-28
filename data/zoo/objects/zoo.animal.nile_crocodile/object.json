@@ -11,6 +11,19 @@
   "properties": {
     "appeal": 72,
     "price": 16000,
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 12,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    },
     "gaits": {
       "amble": 0.06,
       "walk": 0.15,

@@ -30,15 +30,19 @@ namespace OpenRCT2::Zoo
     // The largest load one animal of a tank species may have: the biggest tank's capacity.
     constexpr uint8_t kMaxTankSpeciesSize = 40;
 
-    // What a tank species needs, from the `aquarium` block of its object (D-3405).
-    struct TankSpeciesTraits
+    // What a species needs to live in a house display, from the `display` block of its object (D-3733), or the legacy
+    // `aquarium` block of a tank species (D-3405).
+    struct DisplaySpeciesTraits
     {
-        TankKindSet tankKinds{};
+        DisplayKindSet kinds{};
         uint8_t size{ 1 };          // load units per animal
         TemperatureBands temperature{};
         uint8_t groupMin{ 1 };      // fewer than this and it is lonely
-        uint8_t maxPerTank{};       // 0 means no limit beyond capacity
+        uint8_t maxPerDisplay{};    // 0 means no limit beyond capacity
         bool escapeArtist{};
+        // The species' icon as an image of its object (the list index); the Displays page draws it. A tank species'
+        // icon is image 0.
+        uint32_t icon{};
     };
 
     enum class StockRefusal : uint8_t
@@ -47,17 +51,17 @@ namespace OpenRCT2::Zoo
         wrongKind,        // the species does not live in this kind of tank
         wrongTemperature, // the tank's water is outside the species' bands (D-3406)
         tankFull,         // the stock would pass the tank's capacity
-        tooManyOfSpecies, // the species' maxPerTank would be passed (a second octopus)
+        tooManyOfSpecies, // the species' maxPerDisplay would be passed (a second octopus)
     };
 
     // Whether `adding` more of a species fit in a tank of `kind` whose stock already loads `load` and holds `alreadyHere`
     // of that species. Checks in the order of StockRefusal, so the first broken rule is the reason.
     [[nodiscard]] StockRefusal CanStock(
-        TankKind kind, uint32_t load, uint32_t alreadyHere, const TankSpeciesTraits& species, uint32_t adding);
+        DisplayKind kind, uint32_t load, uint32_t alreadyHere, const DisplaySpeciesTraits& species, uint32_t adding);
 
     // Water quality a tank of `kind` loses in one day with this load (D-3404): the base rate, plus 16 x load / capacity
     // for every kind but the octopus den.
-    [[nodiscard]] uint8_t DailyWaterDecay(TankKind kind, uint32_t load);
+    [[nodiscard]] uint8_t DailyWaterDecay(DisplayKind kind, uint32_t load);
     // Food a tank loses in one day: 2 per load unit (D-3407).
     [[nodiscard]] uint32_t DailyFoodDecay(uint32_t load);
     // Den security an octopus den loses in one day (D-3408).

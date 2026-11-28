@@ -47,11 +47,11 @@ namespace OpenRCT2::Zoo
 
     TankSpeciesLookup TankSpeciesFrom(SpeciesLookup species)
     {
-        return [species = std::move(species)](ObjectEntryIndex index) -> const TankSpeciesTraits* {
+        return [species = std::move(species)](ObjectEntryIndex index) -> const DisplaySpeciesTraits* {
             const auto* object = species ? species(index) : nullptr;
-            if (object == nullptr || !object->getSpecies().aquarium.has_value())
+            if (object == nullptr || !object->getSpecies().display.has_value())
                 return nullptr;
-            return &*object->getSpecies().aquarium;
+            return &*object->getSpecies().display;
         };
     }
 

@@ -66,7 +66,7 @@ namespace OpenRCT2::Zoo
         return static_cast<uint32_t>(std::distance(seen.begin(), std::unique(seen.begin(), seen.end())));
     }
 
-    AquariumState WithTankAdded(AquariumState state, RideId ride, TankKind kind)
+    AquariumState WithTankAdded(AquariumState state, RideId ride, DisplayKind kind)
     {
         auto it = LowerBound(state.aquariums, ride);
         if (it == state.aquariums.end() || it->ride != ride)

@@ -72,10 +72,10 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             {
                 const auto index = static_cast<ObjectEntryIndex>(i);
                 const auto* object = SpeciesObject(index);
-                if (object == nullptr || !object->getSpecies().aquarium.has_value())
+                if (object == nullptr || !object->getSpecies().display.has_value())
                     continue;
                 species.push_back(
-                    { index, *object->getSpecies().aquarium, IsSpeciesAvailable(getGameState(), index),
+                    { index, *object->getSpecies().display, IsSpeciesAvailable(getGameState(), index),
                       object->getSpecies().price });
             }
             return species;
@@ -91,8 +91,8 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             return BuildAquariumView(GetZooState(gameState).aquariums.find(ride.id), species, money);
         }
 
-        // The aquarium object's tank icons are its last kTankKindCount images, in TankKind order (D-3419).
-        ImageIndex TankIcon(const Ride& ride, TankKind kind)
+        // The aquarium object's tank icons are its last kTankKindCount images, in DisplayKind order (D-3419).
+        ImageIndex TankIcon(const Ride& ride, DisplayKind kind)
         {
             const auto* object = GetContext()->GetObjectManager().GetLoadedObject<RideObject>(ride.subtype);
             const auto* entry = GetRideEntryByIndex(ride.subtype);
@@ -264,7 +264,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
     ImageId TabImage(RideId rideId)
     {
         const auto* ride = GetAquarium(rideId);
-        const auto image = ride == nullptr ? kImageIndexUndefined : TankIcon(*ride, TankKind::reef);
+        const auto image = ride == nullptr ? kImageIndexUndefined : TankIcon(*ride, DisplayKind::reef);
         return image == kImageIndexUndefined ? ImageId() : ImageId(image);
     }
 
@@ -387,7 +387,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             return;
         // Select the new tank: it goes at the end of the list.
         state.selectedTank = static_cast<uint8_t>(ViewOf(*ride).rows.size());
-        auto action = AquariumTankAddAction(rideId, static_cast<TankKind>(selected));
+        auto action = AquariumTankAddAction(rideId, static_cast<DisplayKind>(selected));
         GameActions::Execute(&action, getGameState());
         w.invalidate();
     }

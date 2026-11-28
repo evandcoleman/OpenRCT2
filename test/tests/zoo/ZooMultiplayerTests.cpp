@@ -525,9 +525,9 @@ TEST_F(ZooMultiplayer, AquariumActionsReplayWithoutChecksumFault)
         const auto run = [&state](const GameActions::GameAction& action) {
             return GameActions::Execute(&action, state).error;
         };
-        EXPECT_EQ(run(AquariumTankAddAction(ride, TankKind::reef)), GameActions::Status::ok);
-        EXPECT_EQ(run(AquariumTankAddAction(ride, TankKind::jellyfish)), GameActions::Status::ok);
-        EXPECT_EQ(run(AquariumTankAddAction(ride, TankKind::reef)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumTankAddAction(ride, DisplayKind::reef)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumTankAddAction(ride, DisplayKind::jellyfish)), GameActions::Status::ok);
+        EXPECT_EQ(run(AquariumTankAddAction(ride, DisplayKind::reef)), GameActions::Status::ok);
         EXPECT_EQ(run(AquariumStockAction(ride, 0, clownfish, 6)), GameActions::Status::ok);
         EXPECT_EQ(run(AquariumStockAction(ride, 1, jelly, 4)), GameActions::Status::ok);
         EXPECT_EQ(run(AquariumStockAction(ride, 0, clownfish, -2)), GameActions::Status::ok);

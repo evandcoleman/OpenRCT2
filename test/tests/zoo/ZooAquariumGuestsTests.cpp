@@ -166,7 +166,7 @@ TEST(ZooAquariumWatchedTank, AVisitWalksPastEveryStockedTankInTurn)
 TEST_F(ZooAquariumGuests, AJellyOnlyAquariumReadsWatchingTheJellyfish)
 {
     buildWithGuest();
-    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kMoonJelly, 4).error, GameActions::Status::ok);
 
     const auto said = watchVisit();
@@ -177,8 +177,8 @@ TEST_F(ZooAquariumGuests, AJellyOnlyAquariumReadsWatchingTheJellyfish)
 TEST_F(ZooAquariumGuests, AMixedAquariumWalksTheGuestPastEachTank)
 {
     buildWithGuest();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     ASSERT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
 
@@ -190,7 +190,7 @@ TEST_F(ZooAquariumGuests, AMixedAquariumWalksTheGuestPastEachTank)
 TEST_F(ZooAquariumGuests, LeavingAFreeAquariumTheGuestThinksRemembersAndDonates)
 {
     buildWithGuest();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     const auto clownfish = loadedIndex(kClownfish);
 
@@ -210,7 +210,7 @@ TEST_F(ZooAquariumGuests, LeavingAFreeAquariumTheGuestThinksRemembersAndDonates)
 TEST_F(ZooAquariumGuests, APaidAquariumSellsATicketAndTakesNoDonation)
 {
     buildWithGuest();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     gameState().park.flags.set(ParkFlag::unlockAllPrices);
     constexpr money64 kTicket = 1.00_GBP;
@@ -229,7 +229,7 @@ TEST_F(ZooAquariumGuests, APaidAquariumSellsATicketAndTakesNoDonation)
 TEST_F(ZooAquariumGuests, AParkWithoutMoneyTakesNothing)
 {
     buildWithGuest();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     gameState().park.flags.set(ParkFlag::noMoney);
 
@@ -244,7 +244,7 @@ TEST_F(ZooAquariumGuests, AParkWithoutMoneyTakesNothing)
 TEST_F(ZooAquariumGuests, ADirtyTankMakesGuestsUnhappyAboutItsAnimals)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     auto& tank = GetZooState(gameState()).aquariums.aquariums.front().tanks.front();
     const auto clean = VisitOutcome(*record(), species());
@@ -265,8 +265,8 @@ TEST_F(ZooAquariumGuests, ADirtyTankMakesGuestsUnhappyAboutItsAnimals)
 TEST_F(ZooAquariumGuests, ANeglectedTankIsNeverAlsoTheHappyThought)
 {
     build();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-    ASSERT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     ASSERT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
     auto& tanks = GetZooState(gameState()).aquariums.aquariums.front().tanks;
@@ -293,7 +293,7 @@ TEST_F(ZooAquariumGuests, ExcitementFollowsTheTanksAndTheirWelfare)
     tick(kRatingsPassTicks);
     EXPECT_EQ(GetRide(ride)->ratings.excitement, Excitement(0, 0, false, kNeutralTankWelfare)) << "an empty aquarium rates as its base";
 
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     tick(kRatingsPassTicks);
     const auto& tank = record()->tanks.front();
@@ -312,7 +312,7 @@ TEST_F(ZooAquariumGuests, NeglectedTanksLowerTheParkRating)
 {
     build();
     const auto empty = ratingPoints();
-    ASSERT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
     ASSERT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
     const auto healthy = ratingPoints();
     EXPECT_GT(healthy, empty) << "a healthy tank adds to the park rating";

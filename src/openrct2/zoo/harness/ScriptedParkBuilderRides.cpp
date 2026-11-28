@@ -278,7 +278,7 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
-    ScriptedParkBuilder& ScriptedParkBuilder::aquariumTank(TankKind kind)
+    ScriptedParkBuilder& ScriptedParkBuilder::aquariumTank(DisplayKind kind)
     {
         if (!canContinue())
             return *this;

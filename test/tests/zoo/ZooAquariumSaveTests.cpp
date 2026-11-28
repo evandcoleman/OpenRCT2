@@ -98,9 +98,9 @@ protected:
         AquariumRecord record;
         record.ride = ride;
         record.serviceKeeper = keeper;
-        AquariumTank reef{ .kind = TankKind::reef, .water = 140, .food = 90, .denSecurity = kTankFull };
+        AquariumTank reef{ .kind = DisplayKind::reef, .water = 140, .food = 90, .denSecurity = kTankFull };
         reef.stock = { { loadedIndex(kClownfish), 6 } };
-        AquariumTank jelly{ .kind = TankKind::jellyfish, .water = 60, .food = 20, .denSecurity = kTankFull };
+        AquariumTank jelly{ .kind = DisplayKind::jellyfish, .water = 60, .food = 20, .denSecurity = kTankFull };
         jelly.stock = { { loadedIndex(kMoonJelly), 5 } };
         record.tanks = { reef, jelly };
         record.totals = { .visits = 321, .donations = 4567, .escapes = 2 };
@@ -138,10 +138,10 @@ protected:
     MemoryStream buildPinPark()
     {
         buildWithKeeper();
-        EXPECT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
-        EXPECT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
-        EXPECT_EQ(addTank(TankKind::octopusDen).error, GameActions::Status::ok);
-        EXPECT_EQ(addTank(TankKind::sharkTunnel).error, GameActions::Status::ok);
+        EXPECT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+        EXPECT_EQ(addTank(DisplayKind::jellyfish).error, GameActions::Status::ok);
+        EXPECT_EQ(addTank(DisplayKind::octopusDen).error, GameActions::Status::ok);
+        EXPECT_EQ(addTank(DisplayKind::sharkTunnel).error, GameActions::Status::ok);
         EXPECT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
         EXPECT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
         EXPECT_EQ(stock(2, kOctopus, 1).error, GameActions::Status::ok);
@@ -260,11 +260,11 @@ TEST_F(ZooAquariumSave, CorruptAquariumDataIsRefused)
     expectRefused({ { valid, valid } });
 
     auto unknownKind = valid;
-    unknownKind.tanks[0].kind = static_cast<TankKind>(4);
+    unknownKind.tanks[0].kind = static_cast<DisplayKind>(kDisplayKindCount);
     expectRefused({ { unknownKind } });
 
     auto sevenTanks = valid;
-    sevenTanks.tanks.assign(kMaxTanksPerAquarium + 1, AquariumTank{ .kind = TankKind::jellyfish });
+    sevenTanks.tanks.assign(kMaxTanksPerAquarium + 1, AquariumTank{ .kind = DisplayKind::jellyfish });
     expectRefused({ { sevenTanks } });
 
     auto overCapacity = valid;

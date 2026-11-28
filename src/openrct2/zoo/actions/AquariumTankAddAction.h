@@ -24,11 +24,11 @@ namespace OpenRCT2::Zoo
     {
     private:
         RideId _ride{ RideId::GetNull() };
-        TankKind _kind{ TankKind::reef };
+        DisplayKind _kind{ DisplayKind::reef };
 
     public:
         AquariumTankAddAction() = default;
-        AquariumTankAddAction(RideId ride, TankKind kind);
+        AquariumTankAddAction(RideId ride, DisplayKind kind);
 
         void AcceptParameters(GameActions::GameActionParameterVisitor& visitor) final;
         uint16_t GetActionFlags() const override;

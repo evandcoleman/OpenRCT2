@@ -115,7 +115,7 @@ namespace OpenRCT2::ZooTest
             return result;
         }
 
-        GameActions::Result addTank(Zoo::TankKind kind)
+        GameActions::Result addTank(Zoo::DisplayKind kind)
         {
             return run(Zoo::AquariumTankAddAction(ride, kind));
         }

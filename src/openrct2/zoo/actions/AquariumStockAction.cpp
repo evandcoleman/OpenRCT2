@@ -68,7 +68,7 @@ namespace OpenRCT2::Zoo
             return refuse(Status::invalidParameters, kStringIdNone);
         auto& objects = GetContext()->GetObjectManager();
         const auto* species = objects.GetLoadedObject<AnimalObject>(_species);
-        if (species == nullptr || !species->getSpecies().aquarium.has_value())
+        if (species == nullptr || !species->getSpecies().display.has_value())
             return refuse(Status::invalidParameters, STR_ZOO_NOT_A_TANK_SPECIES);
 
         const auto& tank = record->tanks[_tank];
@@ -87,7 +87,7 @@ namespace OpenRCT2::Zoo
             return objects.GetLoadedObject<AnimalObject>(index);
         });
         const auto refusal = CanStock(
-            tank.kind, TankLoad(tank, lookup), here, *species->getSpecies().aquarium, static_cast<uint32_t>(_delta));
+            tank.kind, TankLoad(tank, lookup), here, *species->getSpecies().display, static_cast<uint32_t>(_delta));
         if (refusal != StockRefusal::none)
             return refuse(Status::disallowed, StockRefusalMessage(refusal));
         result.expenditure = ExpenditureType::animalTrade;

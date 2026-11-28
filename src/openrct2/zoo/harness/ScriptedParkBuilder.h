@@ -240,7 +240,7 @@ namespace OpenRCT2::Zoo
         // listed in the result's rides.
         ScriptedParkBuilder& currentRide(RideId rideId);
         // M24: a tank of `kind` in the current ride (an aquarium), bought through the game action.
-        ScriptedParkBuilder& aquariumTank(TankKind kind);
+        ScriptedParkBuilder& aquariumTank(DisplayKind kind);
         // M24: `count` of `species` (loading its object when needed) into tank `tank` of the current ride, bought through
         // the game action.
         ScriptedParkBuilder& stockTank(uint8_t tank, std::string_view species, int16_t count);

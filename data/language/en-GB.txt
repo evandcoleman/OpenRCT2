@@ -4016,6 +4016,11 @@ STR_7966    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the
 STR_7967    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best aquarium in the country’!
 STR_7968    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best animal encounters in the country’!
 STR_7969    :{TOPAZ}Your zoo has received an award for being ‘The zoo with the best walk-through exhibits in the country’!
+STR_7980    :Terrarium
+STR_7981    :Habitat case
+STR_7982    :Nocturnal case
+STR_7983    :Aviary room
+STR_7984    :This kind of display does not belong in this house
 STR_7605    :I’m hungry
 STR_7606    :I’m thirsty
 STR_7607    :I feel unwell

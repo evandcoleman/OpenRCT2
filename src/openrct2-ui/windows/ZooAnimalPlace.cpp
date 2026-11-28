@@ -433,7 +433,7 @@ namespace OpenRCT2::Ui::Windows
         {
             const auto* species = GetContext()->GetObjectManager().GetLoadedObject<OpenRCT2::Zoo::AnimalObject>(i);
             // A tank species has no walking frames to preview (M24, D-3423).
-            if (species == nullptr || species->getSpecies().aquarium.has_value())
+            if (species == nullptr || species->getSpecies().isTankSpecies())
                 continue;
             RenderTarget clipped;
             if (ClipRenderTarget(clipped, rt, topLeft + ScreenCoordsXY{ 2, 2 }, size.width - 4, size.height - 4))

@@ -31,7 +31,7 @@ namespace OpenRCT2::Zoo
     struct TankSpeciesEntry
     {
         ObjectEntryIndex index{ kObjectEntryIndexNull };
-        TankSpeciesTraits traits;
+        DisplaySpeciesTraits traits;
         bool invented{};
         money64 price{};
     };
@@ -57,7 +57,7 @@ namespace OpenRCT2::Zoo
 
     struct TankRowView
     {
-        TankKind kind{};
+        DisplayKind kind{};
         StringId name{ kStringIdNone };
         StringId temperature{ kStringIdNone };
         uint32_t load{};
@@ -76,7 +76,7 @@ namespace OpenRCT2::Zoo
 
     struct AddTankOptionView
     {
-        TankKind kind{};
+        DisplayKind kind{};
         StringId name{ kStringIdNone };
         money64 cost{};
         bool affordable{};
@@ -119,6 +119,6 @@ namespace OpenRCT2::Zoo
         const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money);
 
     // The name of a tank kind ("Reef tank") and of a water temperature band ("Tropical").
-    [[nodiscard]] StringId TankKindNameString(TankKind kind);
+    [[nodiscard]] StringId TankKindNameString(DisplayKind kind);
     [[nodiscard]] StringId WaterTemperatureString(WaterTemperature temperature);
 } // namespace OpenRCT2::Zoo

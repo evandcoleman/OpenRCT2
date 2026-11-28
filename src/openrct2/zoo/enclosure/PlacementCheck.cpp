@@ -100,7 +100,7 @@ namespace OpenRCT2::Zoo
         {
             const auto index = static_cast<ObjectEntryIndex>(i);
             const auto* species = lookup(index);
-            if (species != nullptr && !species->getSpecies().aquarium.has_value() && isAvailable(index))
+            if (species != nullptr && !species->getSpecies().isTankSpecies() && isAvailable(index))
                 listed.push_back(index);
         }
         return listed;

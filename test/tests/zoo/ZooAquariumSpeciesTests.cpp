@@ -56,7 +56,7 @@ namespace
     struct ExpectedTraits
     {
         std::string_view id;
-        TankKind tank;
+        DisplayKind tank;
         uint8_t size;
         TemperatureBands temperature;
         uint8_t groupMin;
@@ -72,10 +72,10 @@ namespace
 
     // D-3405; money in tenths of a pound.
     constexpr ExpectedTraits kExpected[] = {
-        { "zoo.animal.clownfish", TankKind::reef, 2, kTropical, 2, 0, false, 400, "clownfish" },
-        { "zoo.animal.moon_jelly", TankKind::jellyfish, 2, kTemperate | kCold, 4, 0, false, 300, "jellyfish" },
-        { "zoo.animal.blacktip_reef_shark", TankKind::sharkTunnel, 10, kTropical, 1, 0, false, 30000, "reef sharks" },
-        { "zoo.animal.giant_pacific_octopus", TankKind::octopusDen, 4, kCold, 1, 1, true, 15000, "octopus" },
+        { "zoo.animal.clownfish", DisplayKind::reef, 2, kTropical, 2, 0, false, 400, "clownfish" },
+        { "zoo.animal.moon_jelly", DisplayKind::jellyfish, 2, kTemperate | kCold, 4, 0, false, 300, "jellyfish" },
+        { "zoo.animal.blacktip_reef_shark", DisplayKind::sharkTunnel, 10, kTropical, 1, 0, false, 30000, "reef sharks" },
+        { "zoo.animal.giant_pacific_octopus", DisplayKind::octopusDen, 4, kCold, 1, 1, true, 15000, "octopus" },
     };
 } // namespace
 
@@ -93,13 +93,13 @@ TEST_F(ZooAquariumSpecies, AllFourLoadAsTankSpecies)
         ASSERT_NE(object, nullptr);
         ASSERT_EQ(object->GetObjectType(), ObjectType::animal);
         const auto& species = SpeciesOf(object);
-        ASSERT_TRUE(species.aquarium.has_value());
-        const auto& traits = *species.aquarium;
-        EXPECT_EQ(traits.tankKinds, TankKindBit(expected.tank));
+        ASSERT_TRUE(species.display.has_value());
+        const auto& traits = *species.display;
+        EXPECT_EQ(traits.kinds, DisplayKindBit(expected.tank));
         EXPECT_EQ(traits.size, expected.size);
         EXPECT_EQ(traits.temperature, expected.temperature);
         EXPECT_EQ(traits.groupMin, expected.groupMin);
-        EXPECT_EQ(traits.maxPerTank, expected.maxPerTank);
+        EXPECT_EQ(traits.maxPerDisplay, expected.maxPerTank);
         EXPECT_EQ(traits.escapeArtist, expected.escapeArtist);
         EXPECT_EQ(species.price, expected.price);
         EXPECT_GT(species.appeal, 0);
@@ -132,13 +132,13 @@ TEST_F(ZooAquariumSpecies, BadBlockIsSanitised)
     });
     ASSERT_NE(object, nullptr);
     const auto& species = SpeciesOf(object);
-    ASSERT_TRUE(species.aquarium.has_value());
-    EXPECT_EQ(species.aquarium->tankKinds, TankKindBit(TankKind::reef)) << "the unknown kind is dropped";
-    EXPECT_EQ(species.aquarium->size, kMaxTankSpeciesSize) << "clamped";
-    EXPECT_EQ(species.aquarium->groupMin, 1);
-    EXPECT_EQ(species.aquarium->maxPerTank, 0);
-    EXPECT_EQ(species.aquarium->temperature, kTropical);
-    EXPECT_FALSE(species.aquarium->escapeArtist);
+    ASSERT_TRUE(species.display.has_value());
+    EXPECT_EQ(species.display->kinds, DisplayKindBit(DisplayKind::reef)) << "the unknown kind is dropped";
+    EXPECT_EQ(species.display->size, kMaxTankSpeciesSize) << "clamped";
+    EXPECT_EQ(species.display->groupMin, 1);
+    EXPECT_EQ(species.display->maxPerDisplay, 0);
+    EXPECT_EQ(species.display->temperature, kTropical);
+    EXPECT_FALSE(species.display->escapeArtist);
     // A tank species lives in a tank, whatever its habitat says.
     EXPECT_EQ(species.habitat.exhibitKinds, std::vector<ExhibitKind>{ ExhibitKind::tank });
 }
@@ -160,7 +160,7 @@ TEST_F(ZooAquariumSpecies, LandSpeciesHaveNoAquariumBlock)
         SCOPED_TRACE(std::string(id));
         auto object = LoadCommitted(id, false);
         ASSERT_NE(object, nullptr);
-        EXPECT_FALSE(SpeciesOf(object).aquarium.has_value());
+        EXPECT_FALSE(SpeciesOf(object).isTankSpecies());
         EXPECT_FALSE(SpeciesOf(object).habitat.acceptsKind(ExhibitKind::tank));
     }
 }

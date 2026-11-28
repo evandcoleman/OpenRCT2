@@ -11,6 +11,20 @@
   "properties": {
     "appeal": 79,
     "price": 22000,
+    "display": {
+      "kinds": [
+        "habitat_case"
+      ],
+      "size": 12,
+      "temperature": [
+        "temperate",
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    },
     "gaits": {
       "amble": 0.21,
       "walk": 0.42,
