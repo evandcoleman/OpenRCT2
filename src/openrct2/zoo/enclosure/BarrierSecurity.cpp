@@ -42,6 +42,32 @@ namespace OpenRCT2::Zoo
         return result;
     }
 
+    std::vector<EnclosureId> UnhouseWhereMoatsDoNotHold(
+        const IEnclosureMapView& view, const EnclosureRegistry& enclosures, std::span<const EnclosureId> assignment,
+        std::span<const uint8_t> isSwimmer, const DetectorOptions& options)
+    {
+        std::vector<EnclosureId> result(assignment.begin(), assignment.end());
+        auto swimmersCross = options;
+        swimmersCross.moats = MoatMode::blockDryOnly;
+        std::map<EnclosureId, bool> holds; // one flood fill per enclosure
+        for (size_t i = 0; i < result.size() && i < isSwimmer.size(); i++)
+        {
+            if (result[i].IsNull() || isSwimmer[i] == 0 || options.moats != MoatMode::blockAll)
+                continue;
+            auto it = holds.find(result[i]);
+            if (it == holds.end())
+            {
+                const auto* enclosure = enclosures.get(result[i]);
+                const bool closed = enclosure != nullptr && !enclosure->tiles.empty()
+                    && DetectRegion(view, enclosure->tiles.front(), swimmersCross).enclosed;
+                it = holds.emplace(result[i], closed).first;
+            }
+            if (!it->second)
+                result[i] = EnclosureId::GetNull();
+        }
+        return result;
+    }
+
     std::vector<EnclosureId> UnhouseFliersOutsideAviaries(
         const EnclosureRegistry& enclosures, std::span<const EnclosureId> assignment, std::span<const uint8_t> isFlier)
     {

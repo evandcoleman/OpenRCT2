@@ -34,6 +34,7 @@ namespace OpenRCT2::Zoo
     {
         const HabitatPreferences* species{}; // null: no species checks
         std::vector<const HabitatPreferences*> residents;
+        bool canSwim{}; // M26 (D-3738): a water moat does not hold it
     };
 
     /**
