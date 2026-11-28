@@ -75,7 +75,13 @@ namespace OpenRCT2::Zoo::Layout::Detail
         }
         for (const auto& region : layout.terrain.regions)
             grid = ApplyRegion(grid, { region.rect, region.isRelative, region.value });
-        layout.settledTerrain = SettleSlopes(MatchBorderToInterior(grid));
+        // M26 (D-3743): moats are cut after settling, so settling cannot fill or slope the trench.
+        std::vector<TrenchCut> trenches;
+        for (const auto& moat : layout.moats)
+            for (const auto& rect : moat.rects)
+                trenches.push_back(
+                    { rect, moat.depth * kMoatStepUnits, moat.kind == MoatKind::water ? std::optional(moat.level) : std::nullopt });
+        layout.settledTerrain = CutTrenches(SettleSlopes(MatchBorderToInterior(grid)), trenches);
     }
 
     std::vector<TileCoordsXY> PenTiles(const std::vector<TileRect>& rects)
@@ -95,9 +101,17 @@ namespace OpenRCT2::Zoo::Layout::Detail
     std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen)
     {
         auto avoid = pen.pool.has_value() ? PenTiles(pen.pool->rects) : std::vector<TileCoordsXY>{};
-        for (const auto& tile : PenTiles(pen.rects))
+        const auto penTiles = PenTiles(pen.rects);
+        for (const auto& tile : penTiles)
             if (layout.settledTerrain.slopeAt(tile) != kTileSlopeFlat)
                 avoid.push_back(tile);
+        // A walk-through pen's path (D-3744) is not habitat.
+        for (const auto& path : layout.paths)
+            for (const auto& tile : RunTiles(path))
+                if (std::binary_search(penTiles.begin(), penTiles.end(), tile, [](const TileCoordsXY& a, const TileCoordsXY& b) {
+                        return a.y != b.y ? a.y < b.y : a.x < b.x;
+                    }))
+                    avoid.push_back(tile);
         return avoid;
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail

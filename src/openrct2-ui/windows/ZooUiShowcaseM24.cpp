@@ -109,6 +109,28 @@ namespace OpenRCT2::Ui::Windows::Showcase
         } };
         constexpr uint8_t kJellyTank = 1;
 
+        // M26 capture gate: ZOO_M24_THEME=<theme> builds that theme's house instead of the aquarium, with these displays,
+        // photographs it and its Displays page, and stops. An empty species is an empty display.
+        struct ThemeHouse
+        {
+            std::string_view theme;
+            std::string_view house;
+            std::array<TankPlan, 3> displays;
+            size_t count;
+        };
+        constexpr std::array<ThemeHouse, 5> kThemeHouses = { {
+            { "bird", "zoo.ride.house_bird", { { { Zoo::DisplayKind::aviaryRoom, "zoo.animal.scarlet_macaw", 2 },
+                                                 { Zoo::DisplayKind::habitatCase, "zoo.animal.humboldt_penguin", 2 }, {} } }, 2 },
+            { "reptile", "zoo.ride.house_reptile", { { { Zoo::DisplayKind::terrarium, "zoo.animal.giant_tortoise", 2 },
+                                                        { Zoo::DisplayKind::terrarium, "zoo.animal.nile_crocodile", 1 }, {} } }, 2 },
+            { "nocturnal", "zoo.ride.house_nocturnal", { { { Zoo::DisplayKind::nocturnalCase, "", 0 }, {}, {} } }, 1 },
+            { "small_mammal", "zoo.ride.house_small_mammal", { { { Zoo::DisplayKind::habitatCase, "zoo.animal.ring_tailed_lemur", 2 },
+                                                                   {}, {} } }, 1 },
+            { "jungle", "zoo.ride.house_jungle", { { { Zoo::DisplayKind::habitatCase, "zoo.animal.gorilla", 1 },
+                                                      { Zoo::DisplayKind::terrarium, "zoo.animal.nile_crocodile", 1 },
+                                                      { Zoo::DisplayKind::aviaryRoom, "zoo.animal.scarlet_macaw", 1 } } }, 3 },
+        } };
+
         // The m1 parks own every tile but the spawn's; their path loop and pen fill x 10..16, y 13..19. The aquarium
         // covers (21..23, 22..24), south of a footpath along y = 20, its entrance and exit on y = 21.
         constexpr int32_t kPathY = 20;
@@ -136,9 +158,38 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 : _outDir(std::move(outDir))
             {
                 std::filesystem::create_directories(_outDir);
+                _plan.assign(kTanks.begin(), kTanks.end());
+                _species.assign(kTankSpecies.begin(), kTankSpecies.end());
+                if (const char* theme = std::getenv("ZOO_M24_THEME"); theme != nullptr && theme[0] != '\0')
+                {
+                    const auto it = std::find_if(
+                        kThemeHouses.begin(), kThemeHouses.end(), [&](const ThemeHouse& t) { return t.theme == theme; });
+                    if (it == kThemeHouses.end())
+                    {
+                        std::fprintf(stderr, "ZOO_M24_THEME: unknown theme %s\n", theme);
+                        std::exit(2);
+                    }
+                    _theme = std::string(it->theme);
+                    _house = it->house;
+                    _plan.assign(it->displays.begin(), it->displays.begin() + static_cast<std::ptrdiff_t>(it->count));
+                    _species.clear();
+                    for (const auto& plan : _plan)
+                    {
+                        if (!plan.species.empty())
+                            _species.push_back(plan.species);
+                    }
+                }
                 _steps.push_back([this] { clearGuests(); });
                 _steps.push_back([this] { build(); });
                 _steps.push_back([this] { view(0, 0); });
+                if (!_theme.empty())
+                {
+                    _steps.push_back([this] { still("m26-" + _theme + "-built.png"); });
+                    _steps.push_back([this] { openTanks(); });
+                    _steps.push_back([this] { captureTanks("m26-" + _theme + "-displays.png", "displays"); });
+                    _steps.push_back([this] { finish(); });
+                    return;
+                }
                 _steps.push_back([this] { still("m24-built.png"); });
                 for (uint8_t r = 0; r < kRotations; r++)
                 {
@@ -212,6 +263,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
 
         private:
             std::filesystem::path _outDir;
+            std::string _theme;
+            std::string _house{ kAquarium };
+            std::vector<TankPlan> _plan;
+            std::vector<std::string_view> _species;
             std::vector<std::function<void()>> _steps;
             std::function<bool()> _active; // a traced leg: runs one game tick per tour tick until it returns true
             size_t _next{};
@@ -288,16 +343,19 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 const auto groundZ = TileElementHeight(kCentre.toCoordsXY());
                 Zoo::ScriptedParkBuilder builder(gameState, *GetContext(), Zoo::ScriptedParkBuilder::Mode::attach);
                 builder.pathLine(kPathFrom, kPathTo)
-                    .ride(kAquarium)
+                    .ride(_house)
                     .track(TrackElemType::flatTrack3x3, kCentre, 0, groundZ)
                     .rideEntrance(kEntrance)
                     .rideExit(kExit)
                     .openRide(0)
-                    .researchAnimals(kTankSpecies, {});
-                for (const auto& tank : kTanks)
+                    .researchAnimals(_species, {});
+                for (const auto& tank : _plan)
                     builder.aquariumTank(tank.kind);
-                for (uint8_t i = 0; i < kTanks.size(); i++)
-                    builder.stockTank(i, kTanks[i].species, kTanks[i].count);
+                for (size_t i = 0; i < _plan.size(); i++)
+                {
+                    if (!_plan[i].species.empty())
+                        builder.stockTank(static_cast<uint8_t>(i), _plan[i].species, _plan[i].count);
+                }
                 const auto result = builder.finish();
                 gameState.cheats.ignoreResearchStatus = false;
                 gameState.park.flags.unset(ParkFlag::noMoney);
@@ -310,7 +368,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 }
                 _ride = result.rides.front();
                 const auto* record = Zoo::GetZooState(gameState).aquariums.find(_ride);
-                if (record == nullptr || record->tanks.size() != kTanks.size())
+                if (record == nullptr || record->tanks.size() != _plan.size())
                     violation("build", "the aquarium does not have its four tanks");
                 stage("an aquarium with four stocked tanks at " + std::to_string(kCentre.x) + "," + std::to_string(kCentre.y)
                       + ", ground z " + std::to_string(groundZ));
@@ -421,7 +479,7 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 for (const auto& line : text)
                     Log("  " + line);
                 // one line per tank, the stock header, one per tank species, the footer
-                if (text.size() != kTanks.size() + 1 + kTankSpecies.size() + 1)
+                if (_theme.empty() && text.size() != kTanks.size() + 1 + kTankSpecies.size() + 1)
                     violation(file, "the page shows " + std::to_string(text.size()) + " lines");
                 still(file);
             }

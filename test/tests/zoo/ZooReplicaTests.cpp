@@ -160,6 +160,14 @@ TEST_F(ZooReplica, BronxV0BuildsEveryPenEnclosedAndEveryGateReachable)
     const auto reached = ReachablePath(front);
     for (const auto& pen : layout.pens)
     {
+        if (pen.door.has_value())
+        {
+            // A walk-through net pen (M26) has no gate: its path runs through, so the path network reaches it by that path.
+            const auto tiles = TilesOf(pen);
+            EXPECT_TRUE(std::any_of(tiles.begin(), tiles.end(), [&](const TileCoordsXY& t) { return reached.contains({ t.x, t.y }); }))
+                << "no path from the entrance reaches the net pen at " << tiles.front().x << "," << tiles.front().y;
+            continue;
+        }
         ASSERT_TRUE(pen.gate.has_value()) << "a replica pen without a gate at " << pen.rects.front().x0 << ","
                                           << pen.rects.front().y0;
         const auto across = Across(pen.gate->tile, pen.gate->edge);
@@ -189,6 +197,8 @@ TEST_F(ZooReplica, BronxV0PensStandOnSlopesWithFlatGatesAndOneStepFences)
         const auto where = std::to_string(pen.rects.front().x0) + "," + std::to_string(pen.rects.front().y0);
         hillsidePens += SlopedFenceEdges(pen) > 0 ? 1 : 0;
         EXPECT_LE(SteepestFenceEdge(pen), 1) << "a fence of the pen at " << where << " climbs more than one step";
+        if (pen.door.has_value())
+            continue;
         ASSERT_TRUE(pen.gate.has_value());
         EXPECT_EQ(EdgeRiseSteps(pen.gate->tile, pen.gate->edge), 0) << "the gate of the pen at " << where << " is on a slope";
     }

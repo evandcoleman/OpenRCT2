@@ -1145,7 +1145,7 @@
   },
   {
    "from": [
-    36,
+    32,
     28
    ],
    "to": [
@@ -1155,7 +1155,17 @@
   },
   {
    "from": [
-    39,
+    32,
+    31
+   ],
+   "to": [
+    42,
+    31
+   ]
+  },
+  {
+   "from": [
+    40,
     33
    ],
    "to": [
@@ -1165,11 +1175,11 @@
   },
   {
    "from": [
-    8,
+    27,
     35
    ],
    "to": [
-    29,
+    32,
     35
    ]
   },
@@ -1195,12 +1205,12 @@
   },
   {
    "from": [
-    28,
-    38
+    8,
+    41
    ],
    "to": [
-    29,
-    38
+    20,
+    41
    ]
   },
   {
@@ -1305,12 +1315,32 @@
   },
   {
    "from": [
+    34,
+    55
+   ],
+   "to": [
+    36,
+    55
+   ]
+  },
+  {
+   "from": [
     68,
     55
    ],
    "to": [
     70,
     55
+   ]
+  },
+  {
+   "from": [
+    34,
+    57
+   ],
+   "to": [
+    35,
+    57
    ]
   },
   {
@@ -1340,16 +1370,6 @@
    ],
    "to": [
     43,
-    61
-   ]
-  },
-  {
-   "from": [
-    64,
-    61
-   ],
-   "to": [
-    68,
     61
    ]
   },
@@ -1395,6 +1415,16 @@
   },
   {
    "from": [
+    65,
+    66
+   ],
+   "to": [
+    68,
+    66
+   ]
+  },
+  {
+   "from": [
     8,
     68
    ],
@@ -1425,12 +1455,12 @@
   },
   {
    "from": [
-    68,
-    76
+    62,
+    73
    ],
    "to": [
-    70,
-    76
+    65,
+    73
    ]
   },
   {
@@ -1450,16 +1480,6 @@
    ],
    "to": [
     12,
-    78
-   ]
-  },
-  {
-   "from": [
-    31,
-    78
-   ],
-   "to": [
-    32,
     78
    ]
   },
@@ -1485,6 +1505,16 @@
   },
   {
    "from": [
+    23,
+    82
+   ],
+   "to": [
+    24,
+    82
+   ]
+  },
+  {
+   "from": [
     31,
     82
    ],
@@ -1495,7 +1525,7 @@
   },
   {
    "from": [
-    29,
+    30,
     83
    ],
    "to": [
@@ -1520,6 +1550,16 @@
    ],
    "to": [
     4,
+    84
+   ]
+  },
+  {
+   "from": [
+    23,
+    84
+   ],
+   "to": [
+    24,
     84
    ]
   },
@@ -1605,16 +1645,6 @@
   },
   {
    "from": [
-    14,
-    95
-   ],
-   "to": [
-    15,
-    95
-   ]
-  },
-  {
-   "from": [
     23,
     95
    ],
@@ -1631,16 +1661,6 @@
    "to": [
     16,
     96
-   ]
-  },
-  {
-   "from": [
-    40,
-    99
-   ],
-   "to": [
-    41,
-    99
    ]
   },
   {
@@ -1669,8 +1689,18 @@
     101
    ],
    "to": [
-    52,
+    53,
     101
+   ]
+  },
+  {
+   "from": [
+    40,
+    104
+   ],
+   "to": [
+    42,
+    104
    ]
   },
   {
@@ -1680,16 +1710,6 @@
    ],
    "to": [
     16,
-    106
-   ]
-  },
-  {
-   "from": [
-    27,
-    106
-   ],
-   "to": [
-    28,
     106
    ]
   },
@@ -1715,11 +1735,21 @@
   },
   {
    "from": [
+    27,
+    109
+   ],
+   "to": [
+    28,
+    109
+   ]
+  },
+  {
+   "from": [
     28,
     110
    ],
    "to": [
-    40,
+    41,
     110
    ]
   },
@@ -1746,6 +1776,16 @@
   {
    "from": [
     15,
+    121
+   ],
+   "to": [
+    31,
+    121
+   ]
+  },
+  {
+   "from": [
+    15,
     122
    ],
    "to": [
@@ -1761,16 +1801,6 @@
    "to": [
     52,
     126
-   ]
-  },
-  {
-   "from": [
-    49,
-    128
-   ],
-   "to": [
-    50,
-    128
    ]
   },
   {
@@ -1800,13 +1830,13 @@
    ],
    "to": [
     8,
-    34
+    40
    ]
   },
   {
    "from": [
     8,
-    36
+    42
    ],
    "to": [
     8,
@@ -1880,7 +1910,7 @@
    ],
    "to": [
     15,
-    94
+    95
    ]
   },
   {
@@ -1900,27 +1930,17 @@
    ],
    "to": [
     15,
-    121
+    120
    ]
   },
   {
    "from": [
     20,
-    36
+    42
    ],
    "to": [
     20,
     42
-   ]
-  },
-  {
-   "from": [
-    21,
-    120
-   ],
-   "to": [
-    21,
-    121
    ]
   },
   {
@@ -1947,6 +1967,26 @@
    "from": [
     23,
     78
+   ],
+   "to": [
+    23,
+    81
+   ]
+  },
+  {
+   "from": [
+    23,
+    83
+   ],
+   "to": [
+    23,
+    83
+   ]
+  },
+  {
+   "from": [
+    23,
+    85
    ],
    "to": [
     23,
@@ -1986,6 +2026,16 @@
   {
    "from": [
     27,
+    36
+   ],
+   "to": [
+    27,
+    36
+   ]
+  },
+  {
+   "from": [
+    27,
     65
    ],
    "to": [
@@ -1996,41 +2046,21 @@
   {
    "from": [
     28,
-    34
+    111
    ],
    "to": [
     28,
-    34
+    111
    ]
   },
   {
    "from": [
-    28,
-    107
-   ],
-   "to": [
-    28,
+    30,
     109
-   ]
-  },
-  {
-   "from": [
-    29,
-    36
    ],
    "to": [
-    29,
-    37
-   ]
-  },
-  {
-   "from": [
-    29,
-    39
-   ],
-   "to": [
-    29,
-    39
+    30,
+    109
    ]
   },
   {
@@ -2046,7 +2076,7 @@
   {
    "from": [
     31,
-    79
+    78
    ],
    "to": [
     31,
@@ -2075,22 +2105,32 @@
   },
   {
    "from": [
-    31,
-    101
+    32,
+    29
    ],
    "to": [
-    31,
-    101
+    32,
+    30
    ]
   },
   {
    "from": [
     32,
-    52
+    32
    ],
    "to": [
     32,
-    54
+    34
+   ]
+  },
+  {
+   "from": [
+    32,
+    49
+   ],
+   "to": [
+    32,
+    49
    ]
   },
   {
@@ -2105,12 +2145,42 @@
   },
   {
    "from": [
+    34,
+    49
+   ],
+   "to": [
+    34,
+    50
+   ]
+  },
+  {
+   "from": [
+    35,
+    32
+   ],
+   "to": [
+    35,
+    32
+   ]
+  },
+  {
+   "from": [
     35,
     52
    ],
    "to": [
     35,
     54
+   ]
+  },
+  {
+   "from": [
+    35,
+    56
+   ],
+   "to": [
+    35,
+    56
    ]
   },
   {
@@ -2156,21 +2226,31 @@
   {
    "from": [
     40,
-    102
+    99
    ],
    "to": [
     40,
-    109
+    99
    ]
   },
   {
    "from": [
-    41,
-    60
+    40,
+    102
    ],
    "to": [
-    41,
-    60
+    40,
+    103
+   ]
+  },
+  {
+   "from": [
+    40,
+    105
+   ],
+   "to": [
+    40,
+    109
    ]
   },
   {
@@ -2200,6 +2280,16 @@
    ],
    "to": [
     42,
+    30
+   ]
+  },
+  {
+   "from": [
+    42,
+    32
+   ],
+   "to": [
+    42,
     32
    ]
   },
@@ -2221,16 +2311,6 @@
    "to": [
     43,
     50
-   ]
-  },
-  {
-   "from": [
-    43,
-    102
-   ],
-   "to": [
-    43,
-    102
    ]
   },
   {
@@ -2340,16 +2420,6 @@
    ],
    "to": [
     49,
-    127
-   ]
-  },
-  {
-   "from": [
-    49,
-    129
-   ],
-   "to": [
-    49,
     134
    ]
   },
@@ -2445,16 +2515,6 @@
   },
   {
    "from": [
-    57,
-    42
-   ],
-   "to": [
-    57,
-    42
-   ]
-  },
-  {
-   "from": [
     60,
     37
    ],
@@ -2465,12 +2525,52 @@
   },
   {
    "from": [
+    62,
+    72
+   ],
+   "to": [
+    62,
+    72
+   ]
+  },
+  {
+   "from": [
     65,
     50
    ],
    "to": [
     65,
     51
+   ]
+  },
+  {
+   "from": [
+    65,
+    55
+   ],
+   "to": [
+    65,
+    65
+   ]
+  },
+  {
+   "from": [
+    65,
+    67
+   ],
+   "to": [
+    65,
+    72
+   ]
+  },
+  {
+   "from": [
+    65,
+    74
+   ],
+   "to": [
+    65,
+    75
    ]
   },
   {
@@ -2490,23 +2590,13 @@
    ],
    "to": [
     68,
-    60
-   ]
-  },
-  {
-   "from": [
-    68,
-    62
-   ],
-   "to": [
-    68,
     64
    ]
   },
   {
    "from": [
     68,
-    66
+    67
    ],
    "to": [
     68,
@@ -2517,16 +2607,6 @@
    "from": [
     70,
     69
-   ],
-   "to": [
-    70,
-    75
-   ]
-  },
-  {
-   "from": [
-    70,
-    77
    ],
    "to": [
     70,
@@ -2555,12 +2635,12 @@
  ],
  "scenario": {
   "name": "Bronx Zoo, replica v0",
-  "details": "A first playable layout of the Bronx Zoo: 31 pens on the real ground, 11 species housed and the empty pens waiting for their animals. House 54 animals by the end of year 3.",
+  "details": "A first playable layout of the Bronx Zoo: 32 pens and 9 exhibit houses on the real ground, 16 species housed and the empty pens waiting for their animals. House 69 animals by the end of year 3.",
   "category": "challenging",
   "objective": {
    "kind": "animalsBy",
    "year": 3,
-   "target": 54
+   "target": 69
   }
  },
  "unloadSpecies": [],
@@ -2615,10 +2695,10 @@
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     41,
-     59
+     37,
+     55
     ],
-    "edge": "south",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -2768,9 +2848,9 @@
    "gate": {
     "tile": [
      27,
-     38
+     37
     ],
-    "edge": "east",
+    "edge": "north",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -2863,10 +2943,10 @@
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     63,
-     61
+     62,
+     71
     ],
-    "edge": "east",
+    "edge": "south",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -3173,7 +3253,7 @@
    "habitat": {
     "troughs": 1,
     "enrichment": 0,
-    "foliage": 4,
+    "foliage": 0,
     "ponds": 0
    },
    "animals": []
@@ -3216,10 +3296,10 @@
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     31,
-     102
+     30,
+     108
     ],
-    "edge": "north",
+    "edge": "south",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -3243,9 +3323,9 @@
    "gate": {
     "tile": [
      43,
-     103
+     104
     ],
-    "edge": "north",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -3299,10 +3379,10 @@
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     21,
-     119
+     28,
+     112
     ],
-    "edge": "south",
+    "edge": "north",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -3361,10 +3441,10 @@
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     67,
+     65,
      76
     ],
-    "edge": "east",
+    "edge": "north",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -3457,6 +3537,251 @@
     "ponds": 0
    },
    "animals": []
+  },
+  {
+   "rects": [
+    [
+     33,
+     26,
+     35,
+     30
+    ]
+   ],
+   "barrier": "zoo.wall.net",
+   "door": {
+    "object": "zoo.wall.net_door"
+   },
+   "habitat": {
+    "foliage": 4
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.kookaburra",
+     "count": 3
+    }
+   ]
+  }
+ ],
+ "houses": [
+  {
+   "object": "zoo.ride.house_bird",
+   "tile": [
+    28,
+    28
+   ],
+   "facing": "east",
+   "displays": [
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.humboldt_penguin",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_jungle",
+   "tile": [
+    11,
+    95
+   ],
+   "facing": "east",
+   "displays": [
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.gorilla",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_jungle",
+   "tile": [
+    51,
+    128
+   ],
+   "facing": "west",
+   "displays": [
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.nile_crocodile",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_jungle",
+   "tile": [
+    32,
+    45
+   ],
+   "facing": "south",
+   "displays": [
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.ring_tailed_lemur",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.nile_crocodile",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_small_mammal",
+   "tile": [
+    26,
+    82
+   ],
+   "facing": "west",
+   "displays": [
+    {
+     "kind": "habitat_case"
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_bird",
+   "tile": [
+    57,
+    43
+   ],
+   "facing": "north",
+   "displays": [
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.scarlet_macaw",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_nocturnal",
+   "tile": [
+    42,
+    97
+   ],
+   "facing": "south",
+   "displays": [
+    {
+     "kind": "nocturnal_case"
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_reptile",
+   "tile": [
+    33,
+    78
+   ],
+   "facing": "west",
+   "displays": [
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.nile_crocodile",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "object": "zoo.ride.house_reptile",
+   "tile": [
+    30,
+    55
+   ],
+   "facing": "east",
+   "displays": [
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.giant_tortoise",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "moats": [
+  {
+   "kind": "water",
+   "rects": [
+    [
+     21,
+     120,
+     30,
+     120
+    ]
+   ],
+   "depth": 2,
+   "level": 28
+  },
+  {
+   "kind": "dry",
+   "rects": [
+    [
+     43,
+     102,
+     49,
+     102
+    ]
+   ],
+   "depth": 2
+  },
+  {
+   "kind": "dry",
+   "rects": [
+    [
+     64,
+     61,
+     64,
+     71
+    ]
+   ],
+   "depth": 2
+  },
+  {
+   "kind": "water",
+   "rects": [
+    [
+     33,
+     111,
+     42,
+     111
+    ]
+   ],
+   "depth": 2,
+   "level": 24
   }
  ],
  "shops": [
@@ -3472,9 +3797,9 @@
    "object": "zoo.ride.food_stall",
    "tile": [
     41,
-    31
+    30
    ],
-   "facing": "east"
+   "facing": "south"
   },
   {
    "object": "zoo.ride.toilets",

@@ -255,3 +255,37 @@ TEST(ZooLayoutTerrain, ImageOrientationMatchesTheMapGenerator)
     // Tiles the image does not cover keep their height.
     EXPECT_EQ(atDefaultOrigin.at({ 6, 6 }), kBase);
 }
+
+// M26 (D-3743): a moat is cut after settling. A one-tile pit fills back to its neighbours when it is settled with them, so
+// the trench has to be a constraint laid over the settled ground.
+TEST(ZooLayoutTerrain, ADryMoatKeepsItsDepthAfterSettle)
+{
+    const auto settled = SettleSlopes(raised(flat(), { 8, 4, 10, 9 }, kOneStep));
+
+    const auto cut = CutTrenches(settled, { { { 6, 6, 6, 8 }, 2 * kTwoSteps, std::nullopt } });
+
+    for (int32_t y = 6; y <= 8; y++)
+    {
+        EXPECT_EQ(cut.height.at({ 6, y }), kBase - 2 * kTwoSteps) << "row " << y;
+        EXPECT_EQ(cut.slopeAt({ 6, y }), kTileSlopeFlat) << "row " << y;
+    }
+    // Everything else is the settled terrain, slopes included.
+    for (int32_t y = 0; y < kSize; y++)
+        for (int32_t x = 0; x < kSize; x++)
+            if (x != 6 || y < 6 || y > 8)
+            {
+                EXPECT_EQ(cut.height.at({ x, y }), settled.height.at({ x, y })) << x << "," << y;
+                EXPECT_EQ(cut.slopeAt({ x, y }), settled.slopeAt({ x, y })) << x << "," << y;
+            }
+}
+
+TEST(ZooLayoutTerrain, AWaterMoatCountsItsDepthFromTheWaterSurface)
+{
+    const auto settled = SettleSlopes(flat());
+
+    const auto cut = CutTrenches(settled, { { { 6, 6, 7, 6 }, kTwoSteps, kBase - kOneStep } });
+
+    EXPECT_EQ(cut.height.at({ 6, 6 }), kBase - kOneStep - kTwoSteps);
+    EXPECT_EQ(cut.height.at({ 7, 6 }), kBase - kOneStep - kTwoSteps);
+    EXPECT_EQ(cut.height.at({ 8, 6 }), kBase);
+}

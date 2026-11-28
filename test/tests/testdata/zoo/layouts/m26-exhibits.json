@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "map": { "width": 48, "height": 40 },
+  "ownership": { "ownAll": true, "unown": [[1, 20, 2, 20]] },
+  "entrance": { "tile": [3, 20], "facing": "east" },
+  "paths": [
+    { "from": [1, 20], "to": [2, 20] },
+    { "from": [4, 20], "to": [44, 20] },
+    { "from": [34, 21], "to": [34, 30] },
+    { "from": [44, 21], "to": [44, 30] },
+    { "from": [5, 30], "to": [43, 30] }
+  ],
+  "peepSpawns": [ { "tile": [1, 20], "facing": "west" } ],
+  "scenario": {
+    "name": "Exhibit Types", "details": "M26 fixture: one house per theme, two moat pens and a walk-through aviary.",
+    "category": "beginner", "objective": { "kind": "animalsBy", "year": 2, "target": 4 }
+  },
+  "houses": [
+    { "object": "zoo.ride.aquarium", "tile": [6, 16], "facing": "south",
+      "displays": [ { "kind": "reef", "species": [ { "id": "zoo.animal.clownfish", "count": 4 } ] } ] },
+    { "object": "zoo.ride.house_reptile", "tile": [12, 16], "facing": "south",
+      "displays": [ { "kind": "terrarium", "species": [ { "id": "zoo.animal.giant_tortoise", "count": 2 } ] } ] },
+    { "object": "zoo.ride.house_bird", "tile": [18, 16], "facing": "south",
+      "displays": [ { "kind": "aviary_room", "species": [ { "id": "zoo.animal.scarlet_macaw", "count": 2 } ] },
+                    { "kind": "habitat_case", "species": [ { "id": "zoo.animal.humboldt_penguin", "count": 2 } ] } ] },
+    { "object": "zoo.ride.house_nocturnal", "tile": [24, 16], "facing": "south",
+      "displays": [ { "kind": "nocturnal_case" } ] },
+    { "object": "zoo.ride.house_small_mammal", "tile": [30, 16], "facing": "south",
+      "displays": [ { "kind": "habitat_case", "species": [ { "id": "zoo.animal.ring_tailed_lemur", "count": 2 } ] } ] },
+    { "object": "zoo.ride.house_jungle", "tile": [36, 16], "facing": "south",
+      "displays": [ { "kind": "habitat_case", "species": [ { "id": "zoo.animal.gorilla", "count": 1 } ] },
+                    { "kind": "terrarium", "species": [ { "id": "zoo.animal.nile_crocodile", "count": 1 } ] } ] }
+  ],
+  "moats": [
+    { "kind": "dry", "rects": [[6, 21, 14, 22]], "depth": 2 },
+    { "kind": "water", "rects": [[18, 21, 26, 22]], "level": 14 }
+  ],
+  "pens": [
+    { "rects": [[6, 23, 14, 29]], "barrier": "zoo.wall.fence_steel",
+      "gate": { "tile": [8, 29], "edge": "south" },
+      "habitat": { "troughs": 1, "enrichment": 1, "foliage": 3 },
+      "animals": [ { "species": "zoo.animal.tiger", "count": 2 } ] },
+    { "rects": [[18, 23, 26, 29]], "barrier": "zoo.wall.fence_steel",
+      "gate": { "tile": [20, 29], "edge": "south" },
+      "habitat": { "troughs": 1, "enrichment": 1, "foliage": 3 },
+      "animals": [ { "species": "zoo.animal.zebra", "count": 2 } ] },
+    { "rects": [[30, 23, 38, 29]], "barrier": "zoo.wall.net",
+      "door": { "object": "zoo.wall.net_door" },
+      "habitat": { "foliage": 4 },
+      "animals": [ { "species": "zoo.animal.kookaburra", "count": 3 } ] }
+  ],
+  "staff": { "zookeepers": 2 },
+  "finances": { "cash": 50000.00, "loan": 0.00, "maxLoan": 5000.00 },
+  "entranceFee": 3.00
+}

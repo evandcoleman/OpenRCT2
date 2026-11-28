@@ -23,9 +23,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
 {
     namespace
     {
-        // Direction: 0 = -x, 1 = +y, 2 = +x, 3 = -y (the builder's edges).
-        constexpr std::array<TileCoordsXY, 4> kStep{ TileCoordsXY{ -1, 0 }, TileCoordsXY{ 0, 1 }, TileCoordsXY{ 1, 0 },
-                                                     TileCoordsXY{ 0, -1 } };
         constexpr int32_t kLandStep = 2;
         constexpr int32_t kMinLand = 2; // kMinimumLandHeight
 
@@ -42,11 +39,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (const auto& tile : tiles)
                 set.insert(Key(tile));
             return set;
-        }
-
-        TileCoordsXY Across(const TileCoordsXY& tile, Direction edge)
-        {
-            return { tile.x + kStep[edge].x, tile.y + kStep[edge].y };
         }
 
         std::string PenPath(size_t index)
@@ -322,16 +314,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
             }
         }
 
-        std::vector<TileCoordsXY> RunTiles(const LayoutPath& path)
-        {
-            const TileCoordsXY step{ (path.to.x > path.from.x) - (path.to.x < path.from.x), (path.to.y > path.from.y) - (path.to.y < path.from.y) };
-            const auto length = std::max(std::abs(path.to.x - path.from.x), std::abs(path.to.y - path.from.y));
-            std::vector<TileCoordsXY> tiles;
-            for (int32_t i = 0; i <= length; i++)
-                tiles.emplace_back(path.from.x + step.x * i, path.from.y + step.y * i);
-            return tiles;
-        }
-
         std::string GroundProblem(PathGround ground, const TileCoordsXY& tile, bool isRunAlongX, bool isSingleTile)
         {
             const auto where = " at tile " + TileName(tile);
@@ -386,18 +368,41 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 errors.add(path, "tile " + TileName(tile) + " is inside " + PenPath(it->second));
         }
 
+        // A path may run through a pen only when the pen is a net pen with a door (D-3744); every other pen refuses it.
+        // Returns whether the path was refused for being inside a pen.
+        bool CheckPathInPens(
+            const std::vector<TileCoordsXY>& tiles, size_t pathIndex, const ParkLayout& layout,
+            const std::map<int64_t, size_t>& owner, std::set<size_t>& doorless, ErrorSink& errors)
+        {
+            for (const auto& tile : tiles)
+            {
+                const auto it = owner.find(Key(tile));
+                if (it == owner.end())
+                    continue;
+                const auto& pen = layout.pens[it->second];
+                if (!IsNetPen(pen))
+                {
+                    CheckInsidePen(IndexPath("$.paths", pathIndex), tile, owner, errors);
+                    return true;
+                }
+                if (!pen.door.has_value() && doorless.insert(it->second).second)
+                    errors.add(
+                        PenPath(it->second),
+                        "path " + std::to_string(pathIndex) + " runs through this net pen, which needs a \"door\" for the crossing "
+                        "(the net door goes where the path meets the net)");
+            }
+            return false;
+        }
+
         void CheckGround(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors)
         {
+            std::set<size_t> doorless;
             for (size_t i = 0; i < layout.paths.size(); i++)
             {
                 const auto& path = layout.paths[i];
                 const auto tiles = RunTiles(path);
-                const auto inPen = std::find_if(tiles.begin(), tiles.end(), [&owner](const TileCoordsXY& t) { return owner.contains(Key(t)); });
-                if (inPen != tiles.end())
-                {
-                    CheckInsidePen(IndexPath("$.paths", i), *inPen, owner, errors);
+                if (CheckPathInPens(tiles, i, layout, owner, doorless, errors))
                     continue;
-                }
                 CheckPathGround(path, i, layout, errors);
             }
             if (layout.entrance.has_value())
@@ -457,5 +462,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
         const auto owner = CheckPens(layout, errors);
         CheckGround(layout, owner, errors);
         CheckWater(layout, owner, errors);
+        ValidateExhibits(layout, owner, errors);
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail

@@ -46,8 +46,23 @@ namespace OpenRCT2::Zoo
             return line;
         }
 
+        // The species a tank's page lists: those that live in its kind first, in the order given, then the rest, at most
+        // `maxLines` of them.
+        std::vector<TankSpeciesEntry> LinesFor(
+            const AquariumTank& tank, std::span<const TankSpeciesEntry> species, size_t maxLines)
+        {
+            std::vector<TankSpeciesEntry> listed(species.begin(), species.end());
+            std::stable_partition(listed.begin(), listed.end(), [&tank](const TankSpeciesEntry& entry) {
+                return (entry.traits.kinds & DisplayKindBit(tank.kind)) != 0;
+            });
+            if (listed.size() > maxLines)
+                listed.resize(maxLines);
+            return listed;
+        }
+
         TankRowView RowFor(
-            const AquariumTank& tank, std::span<const TankSpeciesEntry> species, const TankSpeciesLookup& lookup)
+            const AquariumTank& tank, std::span<const TankSpeciesEntry> species, const TankSpeciesLookup& lookup,
+            size_t maxLines)
         {
             const auto& spec = GetTankSpec(tank.kind);
             TankRowView row;
@@ -62,8 +77,7 @@ namespace OpenRCT2::Zoo
                 row.den = TankBarView{ tank.denSecurity, tank.denSecurity < kServiceDenBelow };
             row.welfare = TankWelfare(tank, lookup);
             row.stock = tank.stock;
-            row.lines.reserve(species.size());
-            for (const auto& entry : species)
+            for (const auto& entry : LinesFor(tank, species, maxLines))
                 row.lines.push_back(LineFor(tank, row.load, entry));
             return row;
         }
@@ -91,7 +105,7 @@ namespace OpenRCT2::Zoo
 
     AquariumView BuildAquariumView(
         const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
-        std::span<const DisplayKind> kinds)
+        std::span<const DisplayKind> kinds, size_t maxLines)
     {
         AquariumView view;
         const auto lookup = LookupOf(species);
@@ -99,7 +113,7 @@ namespace OpenRCT2::Zoo
         {
             view.rows.reserve(record->tanks.size());
             for (const auto& tank : record->tanks)
-                view.rows.push_back(RowFor(tank, species, lookup));
+                view.rows.push_back(RowFor(tank, species, lookup, maxLines));
         }
         view.canAddTank = view.rows.size() < kMaxTanksPerAquarium;
         view.addRefusal = view.canAddTank ? kStringIdNone : STR_ZOO_AQUARIUM_NO_ROOM;

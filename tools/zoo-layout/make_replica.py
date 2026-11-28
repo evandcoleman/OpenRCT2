@@ -151,6 +151,27 @@ PENS = [
     ("wild-asia-horse-gaur", 28, [(58, 101, 66, 108)], None, 0, STEEL, None, (1, 0, 8, 0), None, "Przewalski's horse, gaur"),
     ("bison-range", 29, [(65, 40, 68, 49)], None, 0, STEEL, None, (1, 0, 8, 0), None, "American bison"),
 ]
+# Exhibit houses (M26): reserved footprint id -> (house object, displays). A display is (kind, species or None, count). A house is a
+# 3x3 ride on the footprint's flat ground with its two doors on the side that is cheapest to reach by path. Species marked
+# HAVE† in the reserved list above are stand-ins; a display with no species stays an empty case.
+HOUSES = {
+    "madagascar": ("zoo.ride.house_jungle", [("habitat_case", A("ring_tailed_lemur"), 2), ("terrarium", A("nile_crocodile"), 1)]),
+    "world-of-birds": ("zoo.ride.house_bird", [("aviary_room", A("scarlet_macaw"), 2)]),
+    "aquatic-bird-house": ("zoo.ride.house_bird", [("habitat_case", A("humboldt_penguin"), 2)]),
+    "world-of-reptiles": ("zoo.ride.house_reptile", [("terrarium", A("nile_crocodile"), 1)]),
+    "zoo-center": ("zoo.ride.house_reptile", [("terrarium", A("giant_tortoise"), 2)]),
+    "gorilla-hall": ("zoo.ride.house_jungle", [("habitat_case", A("gorilla"), 1)]),
+    "jungleworld": ("zoo.ride.house_jungle", [("terrarium", A("nile_crocodile"), 1)]),
+    "mouse-house": ("zoo.ride.house_small_mammal", [("habitat_case", None, 0)]),
+    "world-of-darkness": ("zoo.ride.house_nocturnal", [("nocturnal_case", None, 0)]),
+}
+# Pens whose guest side is a moat instead of a fence (M26): pen id -> moat kind. The moat is one tile wide, outside the pen.
+MOATS = {"tiger-mountain": "dry", "lions": "dry", "giraffe-yard": "water", "zebra-yard": "water"}
+MOAT_DEPTH = 2  # land steps below the surrounding ground (dry) or below the water surface (water)
+# The Sea Bird Aviary is a walk-through net pen: reserved footprint id, species, count, foliage.
+AVIARY = ("sea-bird-aviary", A("kookaburra"), 3, 4)
+NET, NET_DOOR = "zoo.wall.net", "zoo.wall.net_door"
+STAND_INS = {A("scarlet_macaw"), A("humboldt_penguin"), A("nile_crocodile"), A("giant_tortoise")}  # HAVE† in the reserved notes
 # Kiosks: (object, zone, wanted tile). Each goes to the nearest free tile beside the path network.
 SHOPS = [
     ("zoo.ride.info_kiosk", 1, (49, 21)),
@@ -311,6 +332,16 @@ def reserved_footprints():
     return out
 
 
+def door_geometry(nw, facing):
+    """The two door tiles of a house (3x3 from `nw`, front towards `facing`) and the path tile in front of each. The same
+    arithmetic as the loader's LayoutExhibits DoorsOf."""
+    out, along = DIR_STEP[facing], DIR_STEP[(facing + 1) % 4]
+    front_centre = (nw[0] + 1 + 2 * out[0], nw[1] + 1 + 2 * out[1])
+    entrance = add(front_centre, along)
+    exit_ = (front_centre[0] - along[0], front_centre[1] - along[1])
+    return [entrance, exit_], [add(entrance, out), add(exit_, out)]
+
+
 class Park:
     def __init__(self):
         self.target, self.fixed, self.wet, self.bodies, self.level_near, self.levels = carve_water()
@@ -347,6 +378,10 @@ class Park:
         self.spur_tile = {}
         self.gates = {}
         self.shops = []
+        self.houses = []  # {"piece", "nw", "facing", "doors", "fronts"}
+        self.moats = []  # {"pen", "kind", "rect", "key"}
+        self.aviary = None  # {"piece", "rect", "line"}
+        self.unplaced = {}  # reserved id -> why it stayed a plain footprint
 
     # -- routing --
     def buffer(self):
@@ -447,8 +482,153 @@ class Park:
                 self.paths.add(snapped[0])
             for a, b in zip(snapped, snapped[1:]):
                 self.route(a, b, blocked, name)
+        self.place_aviary()
+        self.place_houses()
+        self.place_moats()
+        blocked = self.buffer()
         for piece in self.pens + self.reserved:
+            if piece["id"] in self.house_ids or piece["id"] == AVIARY[0]:
+                continue
             self.add_spur(piece, blocked)
+
+    @property
+    def house_ids(self):
+        return {h["piece"]["id"] for h in self.houses}
+
+    def piece(self, ident):
+        return next(p for p in self.pens + self.reserved if p["id"] == ident)
+
+    def free_tile(self, t, owner=None):
+        """Free ground for a new piece: inside the map margin, dry, not fixed and unclaimed (or claimed by `owner`)."""
+        return (in_bounds(t, 2) and t not in self.wet and t not in self.fixed
+                and self.anchor_of.get(t, owner) == owner)
+
+    def route_out(self, starts, blocked):
+        """A route from the nearest of `starts` to the network (one tile when a start is on it), or None."""
+        if any(t in self.paths for t in starts):
+            return [next(t for t in starts if t in self.paths)]
+        field = self.distance_to_network()
+        return self.astar(list(starts), lambda t: t in self.paths, lambda t: field.get(t, 0), blocked - set(starts))
+
+    # -- exhibit houses (M26) --
+    def place_houses(self):
+        for ident in sorted(HOUSES):
+            piece = self.piece(ident)
+            blocked = self.buffer()
+            field = self.distance_to_network()
+            candidates = []
+            x0, y0, x1, y1 = piece["rect"]
+            for ny in range(y0, y1 - 1):
+                for nx in range(x0, x1 - 1):
+                    for facing in sorted(DIR_STEP):
+                        doors, fronts = door_geometry((nx, ny), facing)
+                        if any(not self.free_tile(t, ident) or t in self.paths for t in doors):
+                            continue
+                        if any(not (self.free_tile(t) or t in self.paths) for t in fronts):
+                            continue
+                        candidates.append((min(field.get(t, 99) for t in fronts), (nx, ny), facing, doors, fronts))
+            candidates.sort(key=lambda c: (c[0], c[1], c[2]))
+            best = None
+            for _, nw, facing, doors, fronts in candidates[:8]:
+                trial = blocked | ring(doors, 1)
+                paths = [self.route_out([f], trial) for f in fronts]
+                if any(p is None for p in paths):
+                    continue
+                cost = sum(len(p) for p in paths)
+                if best is None or cost < best[0]:
+                    best = (cost, nw, facing, doors, fronts, paths)
+            if best is None:
+                self.unplaced[ident] = "no door side could be joined to the path network"
+                continue
+            _, nw, facing, doors, fronts, paths = best
+            for p in paths:
+                self.paths.update(p)
+            self.paths.update(fronts)
+            for t in doors:
+                self.anchor_of[t] = ident
+                self.flat_of[t] = ident
+                piece["tiles"].append(t)
+            self.houses.append({"piece": piece, "nw": nw, "facing": facing, "doors": doors, "fronts": fronts})
+
+    # -- the walk-through aviary (M26) --
+    def place_aviary(self):
+        piece = self.piece(AVIARY[0])
+        x0, y0, x1, y1 = piece["rect"]
+        reasons = []
+        for vertical in ((y1 - y0) >= (x1 - x0), (y1 - y0) < (x1 - x0)):
+            mid = (x0 + x1) // 2 if vertical else (y0 + y1) // 2
+            line = [(mid, y) for y in range(y0, y1 + 1)] if vertical else [(x, mid) for x in range(x0, x1 + 1)]
+            ends = [add(line[0], (0, -1) if vertical else (-1, 0)), add(line[-1], (0, 1) if vertical else (1, 0))]
+            blocked = self.buffer() - ring(piece["tiles"], 1)  # the ends may hug the aviary's own net
+            routes = [self.route_out([end], blocked) if self.free_tile(end) else None for end in ends]
+            if any(r is None for r in routes):
+                reasons.append(f"the ends {ends} of a {'vertical' if vertical else 'horizontal'} path are not both free and joinable")
+                continue
+            for end, route in zip(ends, routes):
+                self.paths.update(route)
+                self.paths.add(end)
+            self.paths.update(line)
+            self.aviary = {"piece": piece, "rect": piece["rect"], "line": line}
+            return
+        self.unplaced[AVIARY[0]] = "; ".join(reasons)
+
+    # -- moats (M26) --
+    def place_moats(self):
+        for pid in sorted(MOATS):
+            pen = self.piece(pid)
+            x0, y0, x1, y1 = pen["rects"][0]
+            sides = {
+                WEST: [(x0 - 1, y) for y in range(y0, y1 + 1)], EAST: [(x1 + 1, y) for y in range(y0, y1 + 1)],
+                NORTH: [(x, y0 - 1) for x in range(x0, x1 + 1)], SOUTH: [(x, y1 + 1) for x in range(x0, x1 + 1)],
+            }
+            blocked = self.buffer()
+            best = None
+            for side, strip in sides.items():
+                view = add(strip[len(strip) // 2], DIR_STEP[side])
+                around = ring(strip, 1)
+                if any(not self.free_tile(t) or t in self.paths for t in strip):
+                    continue
+                if any(t in self.fixed or (t in self.anchor_of and self.anchor_of[t] != pid) for t in around - {view}):
+                    continue
+                if not (self.free_tile(view) or view in self.paths):
+                    continue
+                route = self.route_out([view], blocked | set(strip))
+                if route is None:
+                    continue
+                if best is None or len(route) < len(best[0]):
+                    best = (route, side, strip, view)
+            if best is None:
+                self.unplaced[pid] = "no side has room for a moat and a view path"
+                continue
+            route, side, strip, view = best
+            self.paths.update(route)
+            self.paths.add(view)
+            self.paths.update(self.promenade(pid, strip, side, view))
+            key = f"moat:{pid}"
+            for t in strip:
+                self.anchor_of[t] = key
+                self.flat_of[t] = key
+            for t in ring(strip, 1):
+                if t not in self.flat_of and t not in self.anchor_of and t not in self.paths:
+                    self.flat_of[t] = f"{key}:bank"
+            rect = (min(t[0] for t in strip), min(t[1] for t in strip), max(t[0] for t in strip), max(t[1] for t in strip))
+            self.moats.append({"pen": pid, "kind": MOATS[pid], "rect": rect, "key": key, "tile": strip[0]})
+
+    def promenade(self, pid, strip, side, view):
+        """The view row beside a moat, one tile past each end: guests walk its length. It stops at the first tile that is not
+        free ground or that crowds another piece."""
+        step = DIR_STEP[side]
+        along = (0, 1) if side in (WEST, EAST) else (1, 0)
+        row = {view}
+        for sign in (-1, 1):
+            t = view
+            for _ in range(len(strip)):
+                t = (t[0] + sign * along[0], t[1] + sign * along[1])
+                near = {self.anchor_of[n] for n in ring([t], 1) if n in self.anchor_of} - {pid, f"moat:{pid}"}
+                if not (self.free_tile(t) or t in self.paths) or near:
+                    break
+                row.add(t)
+        return row
 
     def add_spur(self, piece, blocked):
         """A one-tile spur beside the piece (its gate or door), joined to the network by a route."""
@@ -467,7 +647,7 @@ class Park:
         field = self.distance_to_network()
         candidates.sort(key=lambda c: (field.get(c[0], 99), c[0]))
         best = None
-        for s, inside, direction in candidates[:6]:
+        for s, inside, direction in candidates[:40]:
             if s in self.paths:
                 best = (0, [s], s, inside, direction)
                 break
@@ -524,6 +704,10 @@ class Park:
             if room < foliage:
                 self.foliage_cut.append((pen["id"], foliage, room))
                 pen["habitat"] = (troughs, enrichment, room, ponds)
+        if self.aviary:
+            line = set(self.aviary["line"])
+            room = sum(1 for t in self.aviary["piece"]["tiles"] if t not in line and not slopes[t])
+            self.aviary["foliage"] = min(AVIARY[3], room)
 
     def claim_pen_flats(self):
         """The tiles of each pen that must be level: the gate tile, the pool and its ring, troughs, enrichment, ponds."""
@@ -878,8 +1062,34 @@ def layout_json(park, heights, low, high):
             glass = {WEST: EAST, EAST: WEST, SOUTH: NORTH, NORTH: SOUTH}[direction]
             entry["pool"] = {"rects": [list(pen["pool"])], "depth": 2, "glass": DIR_NAME[glass]}
         pens.append(entry)
-    animals = sum(p["count"] for p in park.pens)
-    species = len({p["species"] for p in park.pens if p["species"]})
+    if park.aviary:
+        pens.append({
+            "rects": [list(park.aviary["rect"])],
+            "barrier": NET,
+            "door": {"object": NET_DOOR},
+            "habitat": {"foliage": park.aviary["foliage"]},
+            "animals": [{"species": AVIARY[1], "count": AVIARY[2]}],
+        })
+    houses, moats = [], []
+    for h in park.houses:
+        spec = HOUSES[h["piece"]["id"]]
+        displays = []
+        for kind, species_id, count in spec[1]:
+            display = {"kind": kind}
+            if species_id:
+                display["species"] = [{"id": species_id, "count": count}]
+            displays.append(display)
+        houses.append({"object": spec[0], "tile": list(h["nw"]), "facing": DIR_NAME[h["facing"]], "displays": displays})
+    for m in park.moats:
+        entry = {"kind": m["kind"], "rects": [list(m["rect"])], "depth": MOAT_DEPTH}
+        if m["kind"] == "water":
+            entry["level"] = heights[m["tile"]]
+        moats.append(entry)
+    stock = [(AVIARY[1], AVIARY[2])] if park.aviary else []
+    stock += [(p["species"], p["count"]) for p in park.pens if p["species"]]
+    stock += [(sid, c) for h in park.houses for _, sid, c in HOUSES[h["piece"]["id"]][1] if sid]
+    animals = sum(c for _, c in stock)
+    species = len({sid for sid, _ in stock})
     return {
         "schemaVersion": 1,
         "seed": [1592590337, 1592590338],
@@ -892,8 +1102,8 @@ def layout_json(park, heights, low, high):
         "peepSpawns": [{"tile": list(STUB[0]), "facing": "north"}],
         "scenario": {
             "name": "Bronx Zoo, replica v0",
-            "details": (f"A first playable layout of the Bronx Zoo: {len(park.pens)} pens on the real ground, {species} species "
-                        f"housed and the empty pens waiting for their animals. House {animals + 20} animals by the end of year 3."),
+            "details": (f"A first playable layout of the Bronx Zoo: {len(pens)} pens and {len(houses)} exhibit houses on the real ground, "
+                        f"{species} species housed and the empty pens waiting for their animals. House {animals + 20} animals by the end of year 3."),
             "category": "challenging",
             "objective": {"kind": "animalsBy", "year": 3, "target": animals + 20},
         },
@@ -902,6 +1112,8 @@ def layout_json(park, heights, low, high):
         "sceneryGroups": ["rct2.scenery_group.scgpathx", "zoo.scenery_group.plants", "zoo.scenery_group.fences",
                           "rct2.scenery_group.scgwater"],
         "pens": pens,
+        "houses": houses,
+        "moats": moats,
         "shops": [{"object": s["object"], "tile": list(s["tile"]), "facing": DIR_NAME[s["facing"]]} for s in park.shops],
         "staff": STAFF,
         "finances": {"cash": 600000.00, "loan": 0.00, "maxLoan": 0.00},
@@ -917,24 +1129,50 @@ def todo_text(park):
     for pen in park.pens:
         if not pen["species"]:
             lines.append(f"- Z{pen['zone']} `{pen['id']}`: {pen['note']}")
+    placed = park.house_ids | ({AVIARY[0]} if park.aviary else set())
+    lines += ["", "## Exhibit houses placed (M26: a 3x3 house on the flat footprint, its doors on the cheapest side to reach)", ""]
+    for h in park.houses:
+        piece = h["piece"]
+        shown = []
+        for kind, species_id, count in HOUSES[piece["id"]][1]:
+            if species_id is None:
+                shown.append(f"{kind} (empty)")
+            else:
+                shown.append(f"{kind}: {count} {species_id.split('.')[-1]}" + ("†" if species_id in STAND_INS else ""))
+        lines.append(f"- Z{piece['zone']} `{piece['id']}` at {h['nw']} facing {DIR_NAME[h['facing']]}, "
+                     f"{HOUSES[piece['id']][0].split('.')[-1]}: {'; '.join(shown)}")
+    if park.aviary:
+        lines.append(f"- Z3 `{AVIARY[0]}`: walk-through net pen, {AVIARY[2]} {AVIARY[1].split('.')[-1]}, a path through its centre")
+    lines += ["", "Footprints larger than the 3x3 house stay flat and bare: the layout has no scenery-only element yet.", ""]
+    lines += ["## Moats (M26)", ""]
+    for m in park.moats:
+        lines.append(f"- `{m['pen']}`: {m['kind']} moat on its guest side, with a path along it")
+    left = {k: v for k, v in park.unplaced.items()}
+    if left:
+        lines += ["", "## Placed as plain footprints (no room)", ""] + [f"- `{k}`: {v}" for k, v in sorted(left.items())]
     lines += ["", "## Reserved, flat and path-connected, with no building", ""]
     for piece in park.reserved:
-        lines.append(f"- Z{piece['zone']} `{piece['id']}` {piece['rect']}: {piece['what']}")
+        if piece["id"] not in placed:
+            lines.append(f"- Z{piece['zone']} `{piece['id']}` {piece['rect']}: {piece['what']}")
     cut = getattr(park, "foliage_cut", [])
     if cut:
         lines += ["", "## Pens on slopes: foliage cut to the flat ground free for it (small scenery needs flat tiles)", ""]
         lines += [f"- `{pid}`: {want} planned, {room} placed" for pid, want, room in cut]
-    lines += ["", "## Species we have that wait for a house (not placed: their zone is indoors)", "",
-              "- Z5 Madagascar!: ring-tailed lemur, Nile crocodile",
-              "- Z3 Aquatic Bird House and Sea Bird Aviary: Humboldt penguin (HAVE†), kookaburra, flamingo (placed in Z14)",
-              "- Z10 World of Birds: scarlet macaw (HAVE†)",
-              "- Z15 World of Reptiles: Cuban crocodile (HAVE† Nile crocodile)",
-              "- Z24 Congo Gorilla Forest: the indoor hall; the outdoor yard already holds the gorillas", ""]
+    lines += ["", "## Species still missing from the houses", "",
+              "- Z5 Madagascar!: fosa, sifaka (no objects); the lemur and a Nile crocodile are in",
+              "- Z3 Aquatic Bird House: puffins, terns (no objects); penguins† are in",
+              "- Z10 World of Birds: the other parrots (macaw† stands for them)",
+              "- Z15 World of Reptiles: anaconda, cobra (no objects); Nile crocodile† stands for the Cuban crocodile",
+              "- Z9 Amazing Amphibians: Komodo dragon (giant tortoise† stands for it)",
+              "- Z27 Jungle World: gibbons, langurs, tapir (no objects); Nile crocodile† stands for the gharial",
+              "- Z24 Congo Gorilla Forest: the hall holds one gorilla; the outdoor yard holds the rest",
+              "- Z16 Mouse House and Z21 World of Darkness: empty cases until their species exist", ""]
     lines += ["", "## Not modelled", "",
+              "- Z6 Monkey House, Z25 Carter Giraffe Building: houses kept as footprints (closed or indoor winter quarters only).",
               "- Z11 Tiger Valley Pavilion (50, 59): no room between the Northern Ponds and the Tiger Mountain pen.",
               "- Z31 Mitsubishi Riverwalk: it runs on the far bank of the Bronx River, outside the fence.",
               "- Bridges: the river has no crossing, so the east bank and the Bronx River Gate are not in the park.",
-              "- Moats, the monorail route, rides and trees.", ""]
+              "- The monorail route, rides and trees. Moats are on four pens only.", ""]
     return "\n".join(lines)
 
 
@@ -942,6 +1180,8 @@ def main():
     out_dir = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "data", "zoo", "replica"))
     park = Park()
     park.lay_paths()
+    if park.failures:
+        sys.exit("\n".join(park.failures))
     park.claim_pen_flats()
     park.lay_shops()
     if park.failures:

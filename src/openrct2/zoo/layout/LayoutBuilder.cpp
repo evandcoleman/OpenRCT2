@@ -12,7 +12,9 @@
 #include "../../Context.h"
 #include "../../GameState.h"
 #include "../../core/FileStream.h"
+#include "../../ride/Track.h"
 #include "../../scenario/Scenario.h"
+#include "../../world/Location.hpp"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
 #include "../harness/Scenarios.h"
@@ -89,6 +91,18 @@ namespace OpenRCT2::Zoo::Layout
                 steps.run("$.ownership", [&] { builder.ownAll(); });
             for (size_t i = 0; i < layout.unown.size(); i++)
                 steps.run(IndexPath("$.ownership.unown", i), [&] { builder.unown(Low(layout.unown[i]), High(layout.unown[i])); });
+            // Where a layout path crosses a net pen's barrier the net door goes in (D-3744). It goes in before the paths: a
+            // wall cannot be built on an edge a footpath already connects across, but a path connects through a door.
+            for (size_t i = 0; i < layout.pens.size(); i++)
+            {
+                const auto& pen = layout.pens[i];
+                if (!pen.door.has_value())
+                    continue;
+                steps.run(IndexPath("$.pens", i) + ".door", [&] {
+                    for (const auto& edge : NetCrossings(layout, pen))
+                        builder.fence(edge.tile, edge.edge, pen.door->object);
+                });
+            }
             if (layout.entrance.has_value())
                 steps.run("$.entrance", [&] { builder.parkEntrance(layout.entrance->tile, layout.entrance->facing); });
             for (size_t i = 0; i < layout.paths.size(); i++)
@@ -124,6 +138,17 @@ namespace OpenRCT2::Zoo::Layout
 
         void BuildWater(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
         {
+            // A water moat's trench was cut with the terrain; the water fills it to its level (D-3743).
+            for (size_t i = 0; i < layout.moats.size(); i++)
+            {
+                const auto& moat = layout.moats[i];
+                if (moat.kind != MoatKind::water)
+                    continue;
+                steps.run(IndexPath("$.moats", i), [&] {
+                    for (const auto& tile : PenTiles(moat.rects))
+                        builder.water(tile, static_cast<uint8_t>(moat.level));
+                });
+            }
             for (size_t i = 0; i < layout.water.size(); i++)
             {
                 const auto& body = layout.water[i];
@@ -143,15 +168,22 @@ namespace OpenRCT2::Zoo::Layout
             return rects;
         }
 
-        void Fence(ScriptedParkBuilder& builder, const LayoutPen& pen, const PenLayout& laidOut)
+        // The pen's barrier, except on the edges that face a moat (D-3743), which stay open, and where a path crosses a net
+        // pen, which gets its door instead (D-3744: a wall cannot stand on a footpath edge).
+        void Fence(ScriptedParkBuilder& builder, const ParkLayout& layout, const LayoutPen& pen, const PenLayout& laidOut)
         {
+            auto skipped = MoatEdges(layout, pen);
+            if (pen.door.has_value())
+                for (const auto& edge : NetCrossings(layout, pen))
+                    skipped.push_back(edge);
             if (pen.pool.has_value() && pen.pool->glass.has_value())
                 builder.exhibitRect(laidOut.min, laidOut.max, pen.barrier, kLayoutGlassObject, *pen.pool->glass);
-            else if (pen.rects.size() == 1)
+            else if (pen.rects.size() == 1 && skipped.empty())
                 builder.fenceRect(laidOut.min, laidOut.max, pen.barrier);
             else
                 for (const auto& edge : PenBoundaryEdges(PenTiles(pen.rects)))
-                    builder.fence(edge.tile, edge.edge, pen.barrier);
+                    if (std::find(skipped.begin(), skipped.end(), edge) == skipped.end())
+                        builder.fence(edge.tile, edge.edge, pen.barrier);
         }
 
         void BuildPen(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout, const LayoutPen& pen, size_t index)
@@ -171,7 +203,7 @@ namespace OpenRCT2::Zoo::Layout
                     for (const auto& tile : poolTiles)
                         builder.pool(tile, pen.pool->depth);
                 });
-            steps.run(path + ".barrier", [&] { Fence(builder, pen, laidOut); });
+            steps.run(path + ".barrier", [&] { Fence(builder, layout, pen, laidOut); });
             steps.run(path + ".habitat", [&] { PlaceHabitat(builder, laidOut, pen.surface); });
             uint32_t placed = 0;
             for (size_t i = 0; i < pen.animals.size(); i++)
@@ -186,6 +218,35 @@ namespace OpenRCT2::Zoo::Layout
                 steps.run(path + ".gate", [&] {
                     builder.removeFence(pen.gate->tile, pen.gate->edge).fence(pen.gate->tile, pen.gate->edge, pen.gate->object);
                 });
+        }
+
+        // ---- M26: exhibit houses ----
+        // The house on its 3x3 footprint, entrance and exit on the front side, open at no charge, then each display and its
+        // stock bought through the game actions (D-3742).
+        void BuildHouse(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout, const LayoutHouse& house, size_t index)
+        {
+            const auto path = IndexPath("$.houses", index);
+            const auto doors = DoorsOf(house);
+            const TileCoordsXY centre{ house.tile.x + 1, house.tile.y + 1 };
+            // The 3x3 piece faces the way the doors do: direction 0 has them on the -y side, which is edge 3.
+            const Direction trackDirection = (house.facing + 1) % 4;
+            const int32_t groundZ = layout.settledTerrain.height.at(centre) * kCoordsZStep;
+            steps.run(path, [&] {
+                builder.ride(house.object)
+                    .track(TrackElemType::flatTrack3x3, centre, trackDirection, groundZ)
+                    .rideEntrance(doors.entrance)
+                    .rideExit(doors.exit)
+                    .openRide();
+            });
+            for (size_t d = 0; d < house.displays.size(); d++)
+            {
+                const auto& display = house.displays[d];
+                steps.run(IndexPath(path + ".displays", d), [&] {
+                    builder.aquariumTank(display.kind);
+                    for (const auto& species : display.species)
+                        builder.stockTank(static_cast<uint8_t>(d), species.species, static_cast<int16_t>(species.count));
+                });
+            }
         }
 
         // ---- phases 6 to 9 ----
@@ -287,6 +348,9 @@ namespace OpenRCT2::Zoo::Layout
         BuildFurnishings(builder, steps, layout);
         BuildStaff(builder, steps, layout.staff);
         BuildResearch(builder, steps, layout);
+        // Stocking a display needs its species researched, so the houses come after the research lists are set.
+        for (size_t i = 0; i < layout.houses.size(); i++)
+            BuildHouse(builder, steps, layout, layout.houses[i], i);
         BuildFinish(builder, steps, layout);
 
         LayoutBuildResult result;

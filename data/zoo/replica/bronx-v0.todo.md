@@ -25,20 +25,32 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 - Z28 `wild-asia-horse-gaur`: Przewalski's horse, gaur
 - Z29 `bison-range`: American bison
 
+## Exhibit houses placed (M26: a 3x3 house on the flat footprint, its doors on the cheapest side to reach)
+
+- Z3 `aquatic-bird-house` at (28, 28) facing east, house_bird: habitat_case: 2 humboldt_penguin†
+- Z24 `gorilla-hall` at (11, 95) facing east, house_jungle: habitat_case: 1 gorilla
+- Z27 `jungleworld` at (51, 128) facing west, house_jungle: terrarium: 1 nile_crocodile†
+- Z5 `madagascar` at (32, 45) facing south, house_jungle: habitat_case: 2 ring_tailed_lemur; terrarium: 1 nile_crocodile†
+- Z16 `mouse-house` at (26, 82) facing west, house_small_mammal: habitat_case (empty)
+- Z10 `world-of-birds` at (57, 43) facing north, house_bird: aviary_room: 2 scarlet_macaw†
+- Z21 `world-of-darkness` at (42, 97) facing south, house_nocturnal: nocturnal_case (empty)
+- Z15 `world-of-reptiles` at (33, 78) facing west, house_reptile: terrarium: 1 nile_crocodile†
+- Z9 `zoo-center` at (30, 55) facing east, house_reptile: terrarium: 2 giant_tortoise†
+- Z3 `sea-bird-aviary`: walk-through net pen, 3 kookaburra, a path through its centre
+
+Footprints larger than the 3x3 house stay flat and bare: the layout has no scenery-only element yet.
+
+## Moats (M26)
+
+- `giraffe-yard`: water moat on its guest side, with a path along it
+- `lions`: dry moat on its guest side, with a path along it
+- `tiger-mountain`: dry moat on its guest side, with a path along it
+- `zebra-yard`: water moat on its guest side, with a path along it
+
 ## Reserved, flat and path-connected, with no building
 
-- Z5 `madagascar` (29, 40, 34, 47): indoor house: lemurs (HAVE ring-tailed lemur), Nile crocodile, fosa, sifaka
 - Z6 `monkey-house` (37, 45, 40, 49): indoor house, closed in the real zoo
-- Z10 `world-of-birds` (57, 43, 63, 49): two-floor indoor bird house; HAVE† scarlet macaw stands for the parrots
-- Z3 `aquatic-bird-house` (28, 27, 30, 33): indoor bird house: Humboldt penguins (HAVE†), puffins, terns
-- Z3 `sea-bird-aviary` (33, 26, 35, 30): walk-through aviary: kookaburra (HAVE), terns, ibis
-- Z15 `world-of-reptiles` (33, 78, 38, 80): indoor terrarium hall: Cuban crocodile (HAVE† Nile crocodile), anaconda, cobra
-- Z16 `mouse-house` (26, 82, 28, 87): indoor small-mammal house
-- Z21 `world-of-darkness` (42, 96, 45, 99): nocturnal house: aye-aye, bats, sand cat
-- Z27 `jungleworld` (51, 128, 60, 139): indoor jungle house: gibbons, langurs, tapir, gharial
 - Z25 `giraffe-house` (21, 105, 26, 109): giraffe house (indoor winter quarters); the yard is the Z25 giraffe pen
-- Z24 `gorilla-hall` (7, 95, 13, 104): indoor gorilla hall and trail; the outdoor yard is the Z24 gorilla pen
-- Z9 `zoo-center` (28, 55, 32, 58): indoor house (ex Elephant House): Komodo dragon; the rhino yard is the Z9 pen
 - Z32 `health-center` (13, 43, 18, 46): back of house: vet hospital
 - Z32 `classrooms` (19, 43, 21, 47): back of house
 - Z32 `admin-south` (10, 58, 14, 64): back of house
@@ -53,20 +65,25 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 
 ## Pens on slopes: foliage cut to the flat ground free for it (small scenery needs flat tiles)
 
+- `river-hog-yard`: 4 planned, 0 placed
 - `bison-range`: 8 planned, 3 placed
 
-## Species we have that wait for a house (not placed: their zone is indoors)
+## Species still missing from the houses
 
-- Z5 Madagascar!: ring-tailed lemur, Nile crocodile
-- Z3 Aquatic Bird House and Sea Bird Aviary: Humboldt penguin (HAVE†), kookaburra, flamingo (placed in Z14)
-- Z10 World of Birds: scarlet macaw (HAVE†)
-- Z15 World of Reptiles: Cuban crocodile (HAVE† Nile crocodile)
-- Z24 Congo Gorilla Forest: the indoor hall; the outdoor yard already holds the gorillas
+- Z5 Madagascar!: fosa, sifaka (no objects); the lemur and a Nile crocodile are in
+- Z3 Aquatic Bird House: puffins, terns (no objects); penguins† are in
+- Z10 World of Birds: the other parrots (macaw† stands for them)
+- Z15 World of Reptiles: anaconda, cobra (no objects); Nile crocodile† stands for the Cuban crocodile
+- Z9 Amazing Amphibians: Komodo dragon (giant tortoise† stands for it)
+- Z27 Jungle World: gibbons, langurs, tapir (no objects); Nile crocodile† stands for the gharial
+- Z24 Congo Gorilla Forest: the hall holds one gorilla; the outdoor yard holds the rest
+- Z16 Mouse House and Z21 World of Darkness: empty cases until their species exist
 
 
 ## Not modelled
 
+- Z6 Monkey House, Z25 Carter Giraffe Building: houses kept as footprints (closed or indoor winter quarters only).
 - Z11 Tiger Valley Pavilion (50, 59): no room between the Northern Ponds and the Tiger Mountain pen.
 - Z31 Mitsubishi Riverwalk: it runs on the far bank of the Bronx River, outside the fence.
 - Bridges: the river has no crossing, so the east bank and the Bronx River Gate are not in the park.
-- Moats, the monorail route, rides and trees.
+- The monorail route, rides and trees. Moats are on four pens only.

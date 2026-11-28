@@ -414,7 +414,9 @@ namespace OpenRCT2
             item->RideInfo.RideType[i] = _legacyType.ride_type[i];
         }
 
-        item->RideInfo.RideFlags = 0;
+        // Zoo fork (M26, D-3742): the repository keeps the exhibit house theme here (a Zoo::HouseTheme; 0 is the aquarium
+        // theme and every other ride), so a layout can check a house's displays without loading the object.
+        item->RideInfo.RideFlags = _legacyType.zooHouseTheme;
     }
 
     void RideObject::ReadLegacyCar([[maybe_unused]] IReadObjectContext* context, IStream* stream, CarEntry& car)

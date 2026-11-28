@@ -25,6 +25,7 @@ namespace
     constexpr ObjectEntryIndex kJelly = 11;
     constexpr ObjectEntryIndex kOctopus = 12;
     constexpr ObjectEntryIndex kShark = 13;
+    constexpr ObjectEntryIndex kMacaw = 14;
 
     // D-3405's four species, all researched.
     std::vector<TankSpeciesEntry> Species()
@@ -277,4 +278,51 @@ TEST(ZooAquariumView, TheFooterShowsTheTicketOrTheDonations)
     EXPECT_EQ(paid.kind, AquariumFooter::ticket);
     EXPECT_EQ(paid.ticketPrice, 20);
     EXPECT_EQ(none.kind, AquariumFooter::noMoney);
+}
+
+// M26 capture bug: the Displays page listed four species and read every size from those four, so a fifth species fell back
+// to the largest size (40) and the aviary room showed "40/32 full" with one macaw in it.
+namespace
+{
+    constexpr size_t kPageLines = 4;
+
+    std::vector<TankSpeciesEntry> FiveSpecies()
+    {
+        auto species = Species();
+        species.push_back(
+            { kMacaw,
+              { .kinds = DisplayKindBit(DisplayKind::aviaryRoom),
+                .size = 4,
+                .temperature = TemperatureBit(WaterTemperature::tropical),
+                .groupMin = 2 },
+              true,
+              650 });
+        return species;
+    }
+
+    constexpr std::array<DisplayKind, 5> kAllKinds{ DisplayKind::reef, DisplayKind::jellyfish, DisplayKind::sharkTunnel,
+                                                    DisplayKind::octopusDen, DisplayKind::aviaryRoom };
+} // namespace
+
+TEST(ZooAquariumView, ASpeciesBeyondTheLineLimitStillLoadsItsTankAtItsRealSize)
+{
+    const auto species = FiveSpecies();
+    const auto record = Record({ Tank(DisplayKind::aviaryRoom, { { kMacaw, 1 } }) });
+
+    const auto view = BuildAquariumView(&record, species, kRich, kAllKinds, kPageLines);
+
+    EXPECT_EQ(view.rows[0].load, 4u) << "one macaw loads its own size, not the largest size";
+    EXPECT_LE(view.rows[0].load, view.rows[0].capacity);
+}
+
+TEST(ZooAquariumView, ARowListsTheSpeciesThatFitItsTankFirstWithinTheLineLimit)
+{
+    const auto species = FiveSpecies();
+    const auto record = Record({ Tank(DisplayKind::aviaryRoom) });
+
+    const auto row = BuildAquariumView(&record, species, kRich, kAllKinds, kPageLines).rows[0];
+
+    ASSERT_EQ(row.lines.size(), kPageLines);
+    EXPECT_EQ(row.lines[0].species, kMacaw) << "the macaw lives in an aviary room, so it leads that room's list";
+    EXPECT_TRUE(row.lines[0].canAdd);
 }
