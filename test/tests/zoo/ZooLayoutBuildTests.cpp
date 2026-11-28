@@ -32,6 +32,7 @@
 #include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/world/tile_element/WallElement.h>
 #include <openrct2/object/LargeSceneryEntry.h>
+#include <openrct2/object/SmallSceneryEntry.h>
 #include <openrct2/object/LargeSceneryObject.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/object/ObjectManager.h>
@@ -237,6 +238,24 @@ namespace
     constexpr const char* kTree = "rct2.scenery_small.tcf"; // slope-safe
     constexpr const char* kBed = "rct2.scenery_small.tg1";  // flat-only
 
+    struct PlacedScenery
+    {
+        ObjectEntryIndex entry;
+        Direction direction;
+        uint8_t quadrant;
+
+        bool operator==(const PlacedScenery&) const = default;
+    };
+
+    // Small scenery elements on `tile`, with the way they face and the quadrant they stand in.
+    std::vector<PlacedScenery> PlacedOn(const TileCoordsXY& tile)
+    {
+        std::vector<PlacedScenery> placed;
+        for (const auto* element : TileElementsView<SmallSceneryElement>(tile))
+            placed.push_back({ element->getEntryIndex(), element->getDirection(), element->getSceneryQuadrant() });
+        return placed;
+    }
+
     // Small scenery elements on `tile` by object entry index.
     std::vector<ObjectEntryIndex> SceneryOn(const TileCoordsXY& tile)
     {
@@ -253,7 +272,8 @@ TEST_F(ZooLayoutBuild, ScatterBuildsExactlyThePlannedItems)
     // A hill in the north-east: its flanks are sloped, so the flat-only bed has to keep off them.
     doc["terrain"] = { { "regions", { { { "rect", { 20, 3, 24, 8 } }, { "raise", 2 } } } } };
     doc["scatter"] = json_t::parse(R"([ { "region": { "rects": [[14, 2, 29, 9]] },
-        "objects": [ { "id": "rct2.scenery_small.tcf", "weight": 2 }, { "id": "rct2.scenery_small.tg1", "weight": 1 } ],
+        "objects": [ { "id": "rct2.scenery_small.tcf", "weight": 2 }, { "id": "rct2.scenery_small.tg1", "weight": 1 },
+                     { "id": "rct2.scenery_small.tlc", "weight": 2 } ],
         "density": 0.5, "seed": 77 } ])");
     const auto parsed = parse(doc);
     const auto built = BuildLayoutPark(gameState(), *context, parsed);
@@ -263,23 +283,35 @@ TEST_F(ZooLayoutBuild, ScatterBuildsExactlyThePlannedItems)
     for (int32_t y = 2; y <= 9; y++)
         for (int32_t x = 14; x <= 29; x++)
             region.emplace_back(x, y);
-    const std::vector<ScatterObjectSpec> specs{ { 2, false }, { 1, true } };
+    const std::vector<ScatterObjectSpec> specs{ { 2, false }, { 1, true }, { 2, false } };
     const auto isFlat = [&parsed](const TileCoordsXY& tile) { return parsed.settledTerrain.slopeAt(tile) == kTileSlopeFlat; };
     const auto planned = PlanScatter({ region, specs, 0.5, 77, {}, {}, 0, isFlat });
     ASSERT_GT(planned.size(), 10u);
     ASSERT_TRUE(std::any_of(planned.begin(), planned.end(), [&](const ScatterItem& item) { return item.object == 1; }));
+    ASSERT_TRUE(std::any_of(planned.begin(), planned.end(), [&](const ScatterItem& item) { return item.object == 2 && item.quadrant != 0; }))
+        << "the fixture must plant a quarter-tile object off quadrant 0";
     ASSERT_TRUE(std::any_of(region.begin(), region.end(), [&](const TileCoordsXY& tile) { return !isFlat(tile); }))
         << "the fixture must slope some of the region";
 
     auto& objects = context->GetObjectManager();
-    const ObjectEntryIndex entries[]{ objects.GetLoadedObjectEntryIndex(kTree), objects.GetLoadedObjectEntryIndex(kBed) };
+    const ObjectEntryIndex entries[]{ objects.GetLoadedObjectEntryIndex(kTree), objects.GetLoadedObjectEntryIndex(kBed),
+                                      objects.GetLoadedObjectEntryIndex("rct2.scenery_small.tlc") };
+    const auto isFullTile = [&](size_t object) {
+        const auto* entry = static_cast<const SmallSceneryEntry*>(
+            objects.GetLoadedObject(ObjectType::smallScenery, entries[object])->GetLegacyData());
+        if (!entry->flags.has(SmallSceneryFlag::occupiesFullTile))
+            EXPECT_FALSE(entry->flags.hasAny(
+                SmallSceneryFlag::isDiagonal, SmallSceneryFlag::occupiesHalfTile, SmallSceneryFlag::occupiesThreeQuarters))
+                << "a plain quarter-tile object keeps the planned quadrant";
+        return entry->flags.has(SmallSceneryFlag::occupiesFullTile);
+    };
     for (const auto& tile : region)
     {
-        std::vector<ObjectEntryIndex> expected;
+        std::vector<PlacedScenery> expected;
         for (const auto& item : planned)
             if (item.tile == tile)
-                expected.push_back(entries[item.object]);
-        EXPECT_EQ(SceneryOn(tile), expected) << tile.x << "," << tile.y;
+                expected.push_back({ entries[item.object], item.facing, static_cast<uint8_t>(isFullTile(item.object) ? 0 : item.quadrant) });
+        EXPECT_EQ(PlacedOn(tile), expected) << tile.x << "," << tile.y;
     }
 }
 
@@ -376,6 +408,25 @@ TEST_F(ZooLayoutBuild, AFootprintBuildsItsPiecesOnTheMap)
             }
         }
     EXPECT_EQ(walls, plan.walls.size()) << "every planned wall stands";
+}
+
+TEST_F(ZooLayoutBuild, APenScatterKeepsOffAWalkThroughPensPath)
+{
+    auto doc = BasePark();
+    // A net pen across the spine path (y 16): its path tiles are not habitat, and a tree on one would break the build.
+    doc["pens"].push_back(json_t::parse(R"({ "rects": [[14, 12, 17, 19]], "barrier": "zoo.wall.net",
+        "door": { "object": "zoo.wall.net_door" },
+        "scatter": { "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 9 } })"));
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    const auto tree = context->GetObjectManager().GetLoadedObjectEntryIndex(kTree);
+    for (int32_t y = 12; y <= 19; y++)
+        for (int32_t x = 14; x <= 17; x++)
+        {
+            const auto here = SceneryOn({ x, y });
+            EXPECT_EQ(std::count(here.begin(), here.end(), tree), y == 16 ? 0 : 1) << x << "," << y;
+        }
 }
 
 TEST_F(ZooLayoutBuild, AScatterKeepsOffAFootprint)

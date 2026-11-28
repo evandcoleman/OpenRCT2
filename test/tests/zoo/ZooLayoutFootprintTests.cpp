@@ -268,6 +268,15 @@ TEST(ZooLayoutParse, ASlopedOrBlockedFootprintNamesItsPath)
     ExpectRefusedAt(overlapping, "$.footprints[1].rect", "$.footprints[0]");
 }
 
+TEST(ZooLayoutParse, AFootprintOnAnEntranceSideTileIsRefused)
+{
+    // The entrance is three tiles wide: the file names its centre (3,16), and (3,15) is one of its sides.
+    auto doc = WithFootprints({ Footprint({ 2, 14, 4, 15 }) });
+    doc["entrance"] = { { "tile", { 3, 16 } }, { "facing", "east" } };
+
+    ExpectRefusedAt(doc, "$.footprints[0].rect", "$.entrance");
+}
+
 TEST(ZooLayoutParse, AHouseInsideAFootprintIsCarvedOutButItsDoorsMustBeOutside)
 {
     auto doc = WithFootprints({ Footprint({ 6, 12, 12, 16 }) });

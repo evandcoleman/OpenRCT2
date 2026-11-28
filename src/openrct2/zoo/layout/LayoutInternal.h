@@ -86,5 +86,10 @@ namespace OpenRCT2::Zoo::Layout::Detail
 
     // Where a pen's loose habitat (foliage) may not go: its pool, and any tile whose ground is not flat (small scenery
     // needs flat ground, D-3713).
-    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen);
+    // `includeSloped` false leaves the sloped tiles out, for scenery that can stand on a slope (M29, D-3777).
+    std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen, bool includeSloped = true);
+
+    // M29 (D-3778): a park entrance is three tiles wide; the tile the file names and one either side of it.
+    constexpr int32_t kEntranceReach = 1;
+    std::vector<TileCoordsXY> EntranceTiles(const LayoutEntrance& entrance);
 } // namespace OpenRCT2::Zoo::Layout::Detail

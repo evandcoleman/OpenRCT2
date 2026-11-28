@@ -16,9 +16,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
     {
         using Tiles = std::vector<TileCoordsXY>;
 
-        // The entrance is three tiles wide; a tile either side of the one the file names is kept clear.
-        constexpr int32_t kEntranceReach = 1;
-
         void Append(Tiles& into, const Tiles& more)
         {
             into.insert(into.end(), more.begin(), more.end());
@@ -71,9 +68,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (const auto& spawn : layout.peepSpawns)
                 blocked.push_back(spawn.tile);
             if (layout.entrance.has_value())
-                for (int32_t dy = -kEntranceReach; dy <= kEntranceReach; dy++)
-                    for (int32_t dx = -kEntranceReach; dx <= kEntranceReach; dx++)
-                        blocked.emplace_back(layout.entrance->tile.x + dx, layout.entrance->tile.y + dy);
+                Append(blocked, EntranceTiles(*layout.entrance));
             for (const auto& rect : layout.unown)
                 Append(blocked, PenTiles({ rect }));
             return blocked;
@@ -118,10 +113,9 @@ namespace OpenRCT2::Zoo::Layout::Detail
     {
         if (!pen.scatter.has_value() || !layout.ownAll)
             return {};
-        // What the habitat already put in the pen, the pool and the water, the gate's tile and explicit scenery stay clear.
-        Tiles blocked;
-        if (pen.pool.has_value())
-            Append(blocked, PenTiles(pen.pool->rects));
+        // What the habitat keeps clear (the pool and a walk-through pen's path, D-3744, but not the slopes: scatter objects
+        // stand on them), what it already put in the pen, the water, the gate's tile and explicit scenery stay clear.
+        auto blocked = HabitatAvoidTiles(layout, pen, false);
         for (const auto* items : { &laidOut.troughs, &laidOut.enrichment, &laidOut.ponds, &laidOut.foliage })
             Append(blocked, *items);
         if (pen.gate.has_value())
@@ -131,5 +125,17 @@ namespace OpenRCT2::Zoo::Layout::Detail
         Append(blocked, ObstaclesOf(layout).water);
         const auto tiles = PenTiles(pen.rects);
         return PlanScatter({ tiles, objects, pen.scatter->density, pen.scatter->seed, blocked, {}, 0, FlatGround(layout) });
+    }
+} // namespace OpenRCT2::Zoo::Layout::Detail
+
+namespace OpenRCT2::Zoo::Layout::Detail
+{
+    std::vector<TileCoordsXY> EntranceTiles(const LayoutEntrance& entrance)
+    {
+        std::vector<TileCoordsXY> tiles;
+        for (int32_t dy = -kEntranceReach; dy <= kEntranceReach; dy++)
+            for (int32_t dx = -kEntranceReach; dx <= kEntranceReach; dx++)
+                tiles.emplace_back(entrance.tile.x + dx, entrance.tile.y + dy);
+        return tiles;
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail
