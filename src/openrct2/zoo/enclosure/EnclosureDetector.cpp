@@ -10,6 +10,8 @@
 #include "EnclosureDetector.h"
 
 #include "../../world/Direction.hpp"
+#include "../welfare/Habitat.h"
+#include "MoatEdge.h"
 
 #include <algorithm>
 #include <array>
@@ -67,6 +69,21 @@ namespace OpenRCT2::Zoo
             });
         }
 
+        // The moat on the edge holds under `mode` (D-3737, D-3738).
+        bool MoatBlocks(const IEnclosureMapView& view, const TileCoordsXY& from, Direction direction, MoatMode mode)
+        {
+            if (mode == MoatMode::off)
+                return false;
+            const auto moat = MoatOnEdge(view, from, direction);
+            return moat.has_value() && (mode == MoatMode::blockAll || *moat == MoatKind::dry);
+        }
+
+        // The mode a flood runs its moat pass under: a keeper's ring (no empty tiles needed) is bounded by walls alone.
+        MoatMode MoatModeOf(const DetectorOptions& options)
+        {
+            return options.requireEmptyTiles ? options.moats : MoatMode::off;
+        }
+
         // Why a tile cannot be part of an enclosure, or `enclosed` if it can.
         RegionReason TileReason(const IEnclosureMapView& view, const TileCoordsXY& tile, bool allowPaths = false)
         {
@@ -87,7 +104,8 @@ namespace OpenRCT2::Zoo
         // The class of every perimeter edge: each region tile's side whose neighbour is outside the region, reduced over
         // the barrier walls standing on it (either tile's side) in the ground band. Tile order, then direction.
         std::vector<BarrierClass> PerimeterClasses(
-            const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region, const DetectorOptions& options)
+            const IEnclosureMapView& view, const std::set<TileCoordsXY, TileOrder>& region, const DetectorOptions& options,
+            MoatMode moats)
         {
             const auto required = std::max(options.minBarrierStrength, kMinAnimalBarrierStrength);
             std::vector<BarrierClass> perimeter;
@@ -108,7 +126,8 @@ namespace OpenRCT2::Zoo
                     gather(tile, d);
                     if (view.isValid(outside))
                         gather(outside, DirectionReverse(d));
-                    perimeter.push_back(EdgeClass(classes));
+                    // A perimeter edge with no wall is held by a moat (D-3741).
+                    perimeter.push_back(classes.empty() && MoatBlocks(view, tile, d, moats) ? BarrierClass::moat : EdgeClass(classes));
                 }
             }
             return perimeter;
@@ -229,9 +248,12 @@ namespace OpenRCT2::Zoo
     {
         if (options.requireEmptyTiles && TileReason(view, seed) != RegionReason::enclosed)
             return true;
+        // A line the moat pass cannot cross proves nothing about it, so lines stop at the edges either pass holds.
+        const auto moats = MoatModeOf(options);
         for (Direction d = 0; d < kNumOrthogonalDirections; d++)
         {
-            for (auto tile = seed; !IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength);)
+            for (auto tile = seed; !IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength)
+                 && !MoatBlocks(view, tile, d, moats);)
             {
                 tile = Neighbour(tile, d);
                 const auto reason = options.requireEmptyTiles ? TileReason(view, tile)
@@ -245,23 +267,34 @@ namespace OpenRCT2::Zoo
 
     namespace
     {
-        RegionResult Flood(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths);
+        RegionResult Flood(
+            const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths,
+            MoatMode moats);
     }
 
     RegionResult DetectRegion(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options)
     {
-        auto result = Flood(view, seed, options, false);
+        auto result = Flood(view, seed, options, false, MoatMode::off);
         // A path inside is fine in one case only (D-3108): the region turns out to be an aviary. Every other outcome is
         // the answer the pen detector always gave, byte for byte.
-        if (result.reason != RegionReason::pathInside || !options.allowGuestPaths || !options.requireEmptyTiles)
+        if (result.reason == RegionReason::pathInside && options.allowGuestPaths && options.requireEmptyTiles)
+        {
+            auto withPaths = Flood(view, seed, options, true, MoatMode::off);
+            if (withPaths.enclosed && withPaths.kind == ExhibitKind::aviary)
+                return withPaths;
+        }
+        // M26 (D-3737): only a region the walls do not close gets the moat pass, so every wall-closed region is unchanged.
+        const auto moats = MoatModeOf(options);
+        if (result.enclosed || moats == MoatMode::off)
             return result;
-        auto withPaths = Flood(view, seed, options, true);
-        return withPaths.enclosed && withPaths.kind == ExhibitKind::aviary ? withPaths : result;
+        auto moated = Flood(view, seed, options, false, moats);
+        return moated.enclosed ? moated : result;
     }
 
     namespace
     {
-    RegionResult Flood(const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths)
+    RegionResult Flood(
+        const IEnclosureMapView& view, const TileCoordsXY& seed, const DetectorOptions& options, bool allowPaths, MoatMode moats)
     {
         const auto reasonAt = [&](const TileCoordsXY& tile) {
             if (options.requireEmptyTiles)
@@ -279,7 +312,8 @@ namespace OpenRCT2::Zoo
             frontier.pop_front();
             for (Direction d = 0; d < kNumOrthogonalDirections; d++)
             {
-                if (IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength))
+                if (IsEdgeBlocked(view, tile, d, options.animalClearance, options.minBarrierStrength)
+                    || MoatBlocks(view, tile, d, moats))
                     continue;
                 const auto next = Neighbour(tile, d);
                 if (region.contains(next))
@@ -294,7 +328,7 @@ namespace OpenRCT2::Zoo
         }
 
         RegionResult result;
-        result.kind = ClassifyKind(PerimeterClasses(view, region, options));
+        result.kind = ClassifyKind(PerimeterClasses(view, region, options, moats));
         if (allowPaths)
             result.interiorPaths = CollectInteriorPaths(view, region);
         result.enclosed = true;

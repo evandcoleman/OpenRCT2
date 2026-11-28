@@ -20,5 +20,7 @@ namespace OpenRCT2::Zoo
         fence,
         glass,
         net,
+        // M26 (D-3741): not a wall. A moat stands on a perimeter edge in place of a fence. Never read from a wall object.
+        moat,
     };
 } // namespace OpenRCT2::Zoo
