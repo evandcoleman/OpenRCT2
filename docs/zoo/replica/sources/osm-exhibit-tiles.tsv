@@ -1,0 +1,86 @@
+osm_id	name	kind	x0	y0	x1	y1
+node/471204933	Fordham Road Gate	point	46.7	17.9	46.7	17.9
+node/471213783	Parking Entrance	point	87.7	31.5	87.7	31.5
+node/1852162771	African Wild Dogs	point	19.5	102.8	19.5	102.8
+node/1852162778	Asia Gate	point	48.8	135.4	48.8	135.4
+node/1852163690	Bronx River Gate	point	72.5	40.3	72.5	40.3
+node/2311657283	yes	point	60.5	45.3	60.5	45.3
+node/2311664314	yes	point	57.5	45.3	57.5	45.3
+node/3882005306	exit	point	33.9	40.8	33.9	40.8
+node/3882005308	main	point	29.8	47.3	29.8	47.3
+node/3913316396	Zoo Entrance	point	19.3	61.3	19.3	61.3
+node/3913316397	Southern Boulevard Gate	point	9.7	55.8	9.7	55.8
+node/3913318624	Parking Exit	point	89.8	45.8	89.8	45.8
+node/6947022610	Lions	point	45.0	108.6	45.0	108.6
+node/7335187287	main	point	42.8	97.7	42.8	97.7
+node/14369127169	yes	point	31.3	87.2	31.3	87.2
+node/14369127170	yes	point	34.8	87.0	34.8	87.0
+node/14371843588	Edge of the Forest	point	15.1	91.6	15.1	91.6
+node/14371862563	yes	point	23.8	109.1	23.8	109.1
+node/14371862647	Nyala	point	45.6	112.7	45.6	112.7
+node/14371862783	exit	point	30.1	94.6	30.1	94.6
+node/14371862784	yes	point	28.3	94.1	28.3	94.1
+node/14371862815	yes	point	21.8	93.7	21.8	93.7
+node/14376119497	exit	point	43.9	96.7	43.9	96.7
+way/5698052	Fountain Circle	service	42.0	28.3	46.9	33.1
+way/75914123	182nd Street Dam	dam	52.3	146.0	55.3	147.6
+way/75914124	Bronx Zoo Twin Dams	weir	65.7	29.9	67.2	32.2
+way/75914125	Bronx Zoo Twin Dams	weir	68.5	26.4	69.9	27.3
+way/221286927	Zoo Center Path	footway	22.4	58.0	37.0	82.4
+way/284841201	Administration East	building	43.1	37.3	46.1	40.0
+way/284841202	Administration South	building	9.5	58.0	15.4	64.7
+way/284841203	Administration West	building	34.7	33.3	39.1	37.7
+way/284841204	Amazing Amphibians	building	27.5	54.7	32.5	59.0
+way/284841205	Classrooms	building	18.9	43.1	22.0	48.4
+way/284841206	Dancing Crane Cafe	building	18.0	72.6	22.8	79.0
+way/284841212	Madagascar!	building	29.1	40.4	35.1	47.6
+way/284841213	Monkey House	building	36.9	45.4	40.7	50.3
+way/284841214	Wildlife Health Center	building	13.1	42.7	19.3	47.1
+way/284841215	World of Birds	building	56.8	43.3	64.1	50.2
+way/284841226	Bug Carousel	building	25.8	79.2	28.2	81.6
+way/284841228	Aquatic Bird House	building	27.7	27.4	30.9	33.7
+way/284841230	Mouse House	building	26.2	82.2	29.4	88.1
+way/284841233	World of Reptiles	building	33.2	77.9	38.9	81.1
+way/284841234	The Bronx Zoo Store	building	23.0	69.5	26.7	73.1
+way/284841239	Tiger Valley Pavilion	building	49.6	59.0	51.1	62.4
+way/284841240	World of Darkness	building	42.2	96.2	46.1	100.4
+way/284841260	Congo Gorilla Forest	building	16.0	94.3	17.0	95.3
+way/284841288	Carter Giraffe Building	building	20.8	105.3	26.5	109.6
+way/284841289	Birds of Prey	building	23.2	37.1	28.0	41.0
+way/284841306	Children's Zoo Gift Shop	building	23.7	54.4	25.1	55.6
+way/284841311	Congo Gorilla Forest	building	6.5	95.1	13.8	104.9
+way/284841317	Crossroads Gift Shop	building	42.3	63.9	43.1	65.1
+way/284841610	Eco-Restroom	building	77.5	33.9	79.3	35.6
+way/284842655	Jungle World	building	51.2	127.8	60.5	139.9
+way/388136252	Sea Bird Aviary	building	32.6	26.1	35.8	30.6
+way/388137235	4-D Theater	building	28.0	93.1	30.3	95.5
+way/742062933	Flamingos	water	15.7	79.3	21.9	88.2
+way/742062934	Baboons	grassland	31.8	88.3	39.8	100.2
+way/742062942	Northern Ponds	water	47.4	67.1	50.4	77.0
+way/742062943	Bears	rock	43.5	83.5	47.8	89.6
+way/742062944	Dholes	rock	47.5	82.2	50.1	84.4
+way/770033300	Ticket Booth	building	19.1	61.4	19.6	61.8
+way/770033430	Ticket Booth	building	19.4	61.0	19.9	61.4
+way/1110193733	Zoo Center Path	footway	38.0	82.9	42.9	85.5
+way/1110193734	Zoo Center Path	footway	37.0	82.4	38.0	82.9
+way/1133167831	The Pecking Order	building	46.3	76.2	46.9	77.0
+way/1133167834	Zoo Bites	building	45.5	62.2	46.3	62.9
+way/1133176494	Zoo Brews	building	47.9	119.8	48.6	120.3
+way/1133176501	Nature Trek	building	44.2	117.8	44.6	118.3
+way/1225730221	Bronx River	river	35.2	147.5	53.8	197.1
+way/1225730222	182nd Street Dam Fish Passage	fish_pass	51.6	145.7	53.1	147.6
+way/1225730225	182nd Street Dam Portage	footway	51.6	145.7	53.1	147.7
+way/1225730226	Bronx River	river	53.8	146.9	54.1	147.5
+way/1225730227	Bronx River	river	54.1	146.0	54.5	146.9
+way/1225730231	Bronx River	stream	65.5	26.4	69.9	30.6
+way/1225730234	Bronx River	river	54.5	30.5	80.1	146.0
+way/1225730235	Bronx River	river	63.9	30.5	68.5	31.4
+way/1225730236	Bronx River	stream	63.9	28.8	65.5	31.4
+way/1225730242	Bronx River	river	49.8	-21.7	63.9	31.4
+way/1231242295	Mitsubishi Riverwalk	footway	71.2	24.0	81.9	34.3
+way/1231996018	Mitsubishi Riverwalk	footway	81.9	34.3	82.4	35.4
+way/1554620825	Himalayas	attraction	51.2	85.5	53.6	88.2
+way/1578399527	Somba Village	attraction	34.4	97.7	39.9	102.6
+way/1578399532	Budgie Landing	building	24.6	88.8	27.3	92.1
+way/1578991887	Zoo Center Path	footway	29.4	55.8	30.7	58.0
+way/1578991888	Zoo Center Path	footway	30.7	49.7	33.9	55.8
