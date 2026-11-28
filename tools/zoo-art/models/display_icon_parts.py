@@ -51,12 +51,14 @@ COLOURS = {
     "pigeon_blue": (0.10, 0.40, 0.46),
     "pigeon_head": (0.24, 0.28, 0.30),
     "pigeon_leg": (0.70, 0.20, 0.18),
-    "aracari_yellow": (1.0, 0.80, 0.16),
     "aracari_red": (0.86, 0.06, 0.04),
     "aracari_bill": (0.94, 0.88, 0.66),
-    "aracari_back": (0.12, 0.20, 0.12),
-    "carmine": (1.0, 0.20, 0.34),
-    "beeeater_blue": (0.16, 0.62, 0.78),
+    "lettered_back": (0.24, 0.28, 0.08),
+    "lettered_belly": (0.86, 0.88, 0.40),
+    "lettered_eye": (0.40, 0.56, 0.70),
+    "wtbe_green": (0.30, 0.60, 0.16),
+    "wtbe_pale": (0.36, 0.74, 0.72),
+    "tuft_yellow": (1.0, 0.94, 0.62),
     "maleo_pink": (0.98, 0.64, 0.56),
     "maleo_face": (0.96, 0.86, 0.50),
     "maleo_leg": (0.50, 0.54, 0.54),
@@ -65,8 +67,6 @@ COLOURS = {
     "tern_wattle": (1.0, 0.76, 0.20),
     "puffin_orange": (1.0, 0.44, 0.06),
     "puffin_red": (0.88, 0.12, 0.06),
-    "puffin_grey": (0.52, 0.58, 0.62),
-    "puffin_face": (0.84, 0.86, 0.86),
     "spoonbill_pink": (1.0, 0.56, 0.62),
     "spoonbill_carmine": (0.86, 0.14, 0.22),
     "spoonbill_bill": (0.62, 0.66, 0.52),
@@ -112,11 +112,11 @@ ICONS = (
     _species("komodo_dragon", (17, 0, 14), elevation=62.0, azimuth=10.0),
     _species("andean_cock_of_the_rock", (14, 0, 2), azimuth=10.0),
     _species("nicobar_pigeon", (11, 15, 0, 4), azimuth=20.0),
-    _species("lettered_aracari", (0, 13, 14, 2), azimuth=5.0),
-    _species("white_throated_bee_eater", (13, 15, 0, 2), azimuth=20.0),
+    _species("lettered_aracari", (0, 1, 2, 13, 9), azimuth=5.0),
+    _species("white_throated_bee_eater", (5, 15, 0, 2), azimuth=20.0),
     _species("maleo", (0, 8, 1), azimuth=20.0),
     _species("inca_tern", (0, 13, 14), azimuth=25.0),
-    _species("tufted_puffin", (0, 14, 13), elevation=8.0, azimuth=35.0),
+    _species("tufted_puffin", (0, 14, 13, 1), elevation=8.0, azimuth=35.0),
     _species("roseate_spoonbill", (4, 13, 0, 6), azimuth=15.0),
     _species("scarlet_ibis", (13, 0), azimuth=15.0),
 )
@@ -338,37 +338,46 @@ def nicobar_pigeon():
 
 
 def lettered_aracari():
-    """A small toucan perched, side on: the long bill (pale above, black below), black head, yellow belly with its red
-    band, red rump and a long dark tail hanging below the branch."""
-    return [box("branch", (6.0, 1.4, 1.4), (0.0, 0.0, -5.0), "wood"),
-            ell("body", (2.8, 2.6, 3.8), (0.0, 0.0, 0.0), "aracari_back", rot=(0.0, -0.25, 0.0)),
-            ell("belly", (2.2, 2.4, 3.2), (0.9, -0.5, -0.4), "aracari_yellow", rot=(0.0, -0.25, 0.0)),
-            ell("band", (2.2, 2.6, 0.8), (1.0, -0.4, 0.0), "aracari_red"),
-            ell("spot", (0.8, 0.4, 0.8), (2.6, -1.8, 1.8), "black"),
-            ell("head", (2.2, 2.0, 2.1), (1.2, 0.0, 4.6), "black"),
-            ell("eye", (0.5, 0.35, 0.5), (2.0, -1.8, 5.0), "aracari_red"),
-            fin("bill_top", [(2.4, 6.2), (6.6, 5.2), (9.4, 3.4), (2.4, 4.0)], 0.0, 2.0, "aracari_bill"),
-            fin("bill_low", [(2.4, 4.0), (9.4, 3.4), (7.0, 2.4), (2.4, 2.8)], 0.0, 1.8, "black"),
-            ell("rump", (1.2, 1.4, 1.2), (-2.0, 0.0, -2.0), "aracari_red"),
-            fin("tail", [(-1.8, -2.0), (-3.6, -11.0), (-2.2, -11.4), (-0.6, -3.0)], 0.0, 1.4, "aracari_back"),
-            ell("foot", (0.8, 0.6, 0.5), (0.6, -0.8, -4.0), "black")]
+    """A small toucan perched, side on: the long pale bill with the dark 'lettered' marks along its edge and a dark
+    tip, the blackish head, olive-green back, yellow-green belly, red rump and a long dark tail."""
+    parts = [box("branch", (6.0, 1.4, 1.4), (0.0, 0.0, -5.0), "wood"),
+             ell("body", (2.8, 2.6, 3.8), (0.0, 0.0, 0.0), "lettered_back", rot=(0.0, -0.25, 0.0)),
+             ell("belly", (2.2, 2.4, 3.2), (0.9, -0.5, -0.4), "lettered_belly", rot=(0.0, -0.25, 0.0)),
+             ell("head", (2.2, 2.0, 2.1), (1.2, 0.0, 4.6), "black"),
+             ell("throat", (1.4, 1.6, 1.2), (1.8, -0.4, 3.0), "black"),
+             ell("eye_skin", (0.7, 0.4, 0.7), (2.0, -1.8, 5.0), "lettered_eye"),
+             ell("eye", (0.35, 0.3, 0.35), (2.2, -2.1, 5.0), "black"),
+             fin("bill_top", [(2.4, 6.2), (6.6, 5.2), (9.4, 3.4), (2.4, 4.0)], 0.0, 2.0, "aracari_bill"),
+             fin("bill_low", [(2.4, 4.0), (9.4, 3.4), (7.0, 2.4), (2.4, 2.8)], 0.0, 1.8, "aracari_bill"),
+             fin("bill_tip", [(7.8, 4.3), (9.4, 3.4), (8.2, 2.9)], 0.0, 2.1, "black"),
+             fin("cutting_edge", [(2.4, 4.2), (8.0, 3.7), (8.0, 3.3), (2.4, 3.7)], 0.0, 2.1, "black"),
+             ell("rump", (1.2, 1.4, 1.2), (-2.0, 0.0, -2.0), "aracari_red"),
+             fin("tail", [(-1.8, -2.0), (-3.6, -11.0), (-2.2, -11.4), (-0.6, -3.0)], 0.0, 1.4, "lettered_back"),
+             ell("foot", (0.8, 0.6, 0.5), (0.6, -0.8, -4.0), "black")]
+    for i, x in enumerate((3.6, 5.0, 6.4)):  # the 'letters': dark marks rising from the edge of the upper bill
+        parts.append(fin(f"letter{i}", [(x, 3.9), (x + 0.5, 3.8), (x + 0.1, 5.0 - 0.3 * i), (x - 0.3, 5.0 - 0.3 * i)],
+                         0.0, 2.1, "black"))
+    return parts
 
 
 def white_throated_bee_eater():
-    """Perched upright on a twig: carmine, a turquoise crown and rump, the black mask, a slim curved bill and the
-    tail hanging below with its streamer."""
+    """Perched upright on a twig: a green back and wings, black cap and eye mask with a white brow, the white throat
+    over a black throat band, pale blue-green below, a slim curved bill and the long tail streamers."""
     parts = [box("branch", (6.0, 1.2, 1.2), (0.0, 0.0, -4.6), "wood"),
-             ell("body", (2.6, 2.4, 3.6), (0.0, 0.0, 0.0), "carmine", rot=(0.0, -0.3, 0.0)),
-             ell("head", (2.2, 2.0, 2.0), (1.3, 0.0, 4.2), "carmine"),
-             ell("crown", (1.8, 1.7, 0.9), (1.0, 0.0, 5.6), "beeeater_blue"),
-             ell("mask", (1.8, 0.5, 0.6), (2.2, -1.8, 4.3), "black"),
-             ell("rump", (1.4, 1.6, 1.4), (-1.5, 0.0, -2.4), "beeeater_blue"),
-             ell("wing", (2.2, 0.7, 3.2), (-0.6, -2.2, 0.2), "carmine", rot=(0.0, -0.3, 0.0)),
+             ell("body", (2.6, 2.4, 3.6), (0.0, 0.0, 0.0), "wtbe_green", rot=(0.0, -0.3, 0.0)),
+             ell("breast", (2.0, 2.2, 3.0), (0.8, -0.4, -0.4), "wtbe_pale", rot=(0.0, -0.3, 0.0)),
+             ell("head", (2.2, 2.0, 2.0), (1.3, 0.0, 4.2), "wtbe_green"),
+             ell("cap", (1.9, 1.8, 0.9), (1.0, 0.0, 5.6), "black"),
+             ell("brow", (1.6, 0.5, 0.4), (1.9, -1.8, 4.9), "white"),
+             ell("mask", (1.8, 0.5, 0.5), (2.2, -1.9, 4.4), "black"),
+             ell("throat", (1.7, 1.6, 1.2), (2.7, -1.2, 3.4), "white", rot=(0.0, -0.5, 0.0)),
+             ell("band", (1.6, 1.8, 0.6), (2.5, -1.1, 2.0), "black"),
+             ell("wing", (2.2, 0.7, 3.2), (-0.6, -2.2, 0.2), "wtbe_green", rot=(0.0, -0.3, 0.0)),
              ell("foot", (0.7, 0.5, 0.4), (0.4, -0.7, -3.8), "black")]
     bill = [(3.3 + 0.9 * j, -0.2, 4.1 - 0.12 * j * j) for j in range(5)]
     parts += _chain("bill", bill, lambda j: 0.65 - 0.07 * j, lambda j: "black")
-    parts += [fin("tail", [(-1.6, -2.2), (-3.0, -7.6), (-1.8, -8.0), (-0.4, -2.8)], 0.0, 1.6, "carmine"),
-              fin("streamer", [(-2.4, -7.4), (-3.4, -10.4), (-2.8, -10.6), (-1.8, -7.8)], 0.0, 1.2, "carmine")]
+    parts += [fin("tail", [(-1.6, -2.2), (-3.0, -7.6), (-1.8, -8.0), (-0.4, -2.8)], 0.0, 1.6, "wtbe_green"),
+              fin("streamer", [(-2.4, -7.4), (-4.0, -13.0), (-3.4, -13.2), (-1.8, -7.8)], 0.0, 1.2, "black")]
     return parts
 
 
@@ -407,16 +416,16 @@ def inca_tern():
 
 
 def tufted_puffin():
-    """Standing upright, turned toward the viewer: black back, white front and pale face, the big triangular bill in
-    red, orange and grey, orange feet."""
+    """Standing upright, turned toward the viewer: black all over, the white face mask, the big orange-red bill, the
+    long pale yellow tufts curving back from behind the eye, orange feet."""
     return [ell("body", (3.0, 2.8, 4.8), (0.0, 0.0, 0.0), "black"),
-            ell("belly", (2.2, 2.5, 3.8), (1.2, 0.0, -0.6), "white"),
             ell("head", (2.4, 2.3, 2.3), (0.6, 0.0, 5.6), "black"),
-            ell("face", (1.6, 1.6, 1.4), (1.6, -1.0, 5.4), "puffin_face"),
-            ell("eye", (0.4, 0.3, 0.4), (2.0, -2.2, 6.0), "black"),
-            fin("bill_base", [(2.8, 6.8), (4.2, 6.6), (4.2, 3.8), (2.8, 4.2)], 0.0, 1.8, "puffin_grey"),
-            fin("bill_tip", [(4.2, 6.6), (6.4, 5.2), (6.0, 4.3), (4.2, 3.8)], 0.0, 1.6, "puffin_red"),
-            fin("bill_band", [(4.0, 6.7), (4.6, 6.3), (4.6, 4.0), (4.0, 3.9)], 0.0, 1.9, "puffin_orange"),
+            ell("face", (1.8, 1.8, 1.6), (1.4, -0.9, 5.4), "white"),
+            ell("eye", (0.4, 0.3, 0.4), (2.0, -2.4, 6.0), "black"),
+            fin("bill", [(2.8, 7.0), (4.6, 6.8), (6.8, 5.0), (6.2, 4.0), (2.8, 4.0)], 0.0, 1.9, "puffin_orange"),
+            fin("bill_tip", [(4.8, 6.6), (6.8, 5.0), (6.2, 4.0), (4.8, 4.1)], 0.0, 2.0, "puffin_red"),
+            fin("tuft", [(0.4, 6.8), (-1.6, 7.0), (-4.0, 5.0), (-4.8, 3.2), (-3.4, 4.2), (-1.4, 5.8), (0.6, 6.0)],
+                -0.6, 2.6, "tuft_yellow"),
             ell("wing", (2.2, 0.6, 3.4), (-0.8, -2.6, 0.4), "black"),
             ell("foot_a", (1.6, 1.0, 0.5), (1.6, -1.2, -4.9), "puffin_orange"),
             ell("foot_b", (1.6, 1.0, 0.5), (1.2, 1.2, -4.9), "puffin_orange")]
