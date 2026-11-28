@@ -14,12 +14,37 @@
 #include "../../entity/Staff.h"
 #include "../../localisation/StringIds.h"
 #include "../../ride/Ride.h"
+#include "../../ride/RideEntry.h"
 #include "../../world/Map.h"
 
 #include <utility>
 
 namespace OpenRCT2::Zoo
 {
+    HouseTheme HouseThemeOf(const Ride& ride)
+    {
+        const auto* entry = ride.getRideEntry();
+        if (entry == nullptr || entry->zooHouseTheme >= kHouseThemeCount)
+            return HouseTheme::aquarium;
+        return static_cast<HouseTheme>(entry->zooHouseTheme);
+    }
+
+    std::vector<DisplayKind> HouseDisplayKinds(const Ride& ride)
+    {
+        const auto theme = HouseThemeOf(ride);
+        const auto* entry = ride.getRideEntry();
+        // An object with no block holds all of its theme's kinds (the aquarium's four).
+        const DisplayKindSet held = entry == nullptr || entry->zooDisplayKinds == 0 ? AllowedDisplayKinds(theme)
+                                                                                  : entry->zooDisplayKinds;
+        std::vector<DisplayKind> kinds;
+        for (const auto kind : DisplayKindsOf(theme))
+        {
+            if ((held & DisplayKindBit(kind)) != 0)
+                kinds.push_back(kind);
+        }
+        return kinds;
+    }
+
     Ride* GetAquarium(RideId ride)
     {
         auto* found = GetRide(ride);

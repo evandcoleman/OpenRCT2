@@ -1,0 +1,497 @@
+{
+  "id": "zoo.ride.house_nocturnal",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "ride",
+  "properties": {
+    "type": "aquarium",
+    "zooHouse": {
+      "theme": "nocturnal",
+      "displays": [
+        "nocturnal_case",
+        "terrarium"
+      ]
+    },
+    "category": "stall",
+    "tabScale": 0.5,
+    "hasShelter": true,
+    "carsPerFlatRide": 1,
+    "carColours": [
+      [
+        [
+          "light_blue",
+          "white",
+          "grey"
+        ]
+      ]
+    ],
+    "cars": {
+      "spacing": 139456,
+      "mass": 3000,
+      "numSeats": 32,
+      "seatsInPairs": false,
+      "spriteWidth": 96,
+      "spriteHeightNegative": 150,
+      "spriteHeightPositive": 28,
+      "carVisual": 1,
+      "drawOrder": 6,
+      "frames": {
+        "flat": true
+      },
+      "recalculateSpriteBounds": true,
+      "numSegments": 0,
+      "loadingWaypoints": [
+        [
+          [
+            40,
+            40
+          ],
+          [
+            -40,
+            40
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            -40,
+            -40
+          ],
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            -40,
+            40
+          ],
+          [
+            -36,
+            0
+          ],
+          [
+            -36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            40
+          ],
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            40,
+            -40
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            -40,
+            40
+          ],
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ],
+          [
+            0,
+            36
+          ]
+        ],
+        [
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            -40
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            -40,
+            -40
+          ],
+          [
+            40,
+            -40
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            40
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            0
+          ]
+        ],
+        [
+          [
+            40,
+            -40
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ]
+        ],
+        [
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ]
+        ],
+        [
+          [
+            -40,
+            -40
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            0,
+            -36
+          ]
+        ],
+        [
+          [
+            -40,
+            40
+          ],
+          [
+            -40,
+            -40
+          ],
+          [
+            0,
+            -36
+          ]
+        ]
+      ]
+    }
+  },
+  "images": [
+    {
+      "path": "images/aquarium_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/aquarium_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/aquarium_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/aquarium_v0_t0.png",
+      "x": -32,
+      "y": -73
+    },
+    {
+      "path": "images/aquarium_v0_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/aquarium_v0_t2.png",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "path": "images/aquarium_v0_t3.png",
+      "x": 32,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v0_t4.png",
+      "x": -64,
+      "y": -62
+    },
+    {
+      "path": "images/aquarium_v0_t5.png",
+      "x": 0,
+      "y": -34
+    },
+    {
+      "path": "images/aquarium_v0_t6.png",
+      "x": -96,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v0_t7.png",
+      "x": -32,
+      "y": -15
+    },
+    {
+      "path": "images/aquarium_v0_t8.png",
+      "x": -64,
+      "y": -57
+    },
+    {
+      "path": "images/aquarium_v1_t0.png",
+      "x": -32,
+      "y": -73
+    },
+    {
+      "path": "images/aquarium_v1_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/aquarium_v1_t2.png",
+      "x": 0,
+      "y": -62
+    },
+    {
+      "path": "images/aquarium_v1_t3.png",
+      "x": 32,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v1_t4.png",
+      "x": -64,
+      "y": -80
+    },
+    {
+      "path": "images/aquarium_v1_t5.png",
+      "x": 0,
+      "y": -57
+    },
+    {
+      "path": "images/aquarium_v1_t6.png",
+      "x": -96,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v1_t7.png",
+      "x": -32,
+      "y": -15
+    },
+    {
+      "path": "images/aquarium_v1_t8.png",
+      "x": -64,
+      "y": -34
+    },
+    {
+      "path": "images/aquarium_v2_t0.png",
+      "x": -32,
+      "y": -73
+    },
+    {
+      "path": "images/aquarium_v2_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/aquarium_v2_t2.png",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "path": "images/aquarium_v2_t3.png",
+      "x": 32,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v2_t4.png",
+      "x": -64,
+      "y": -62
+    },
+    {
+      "path": "images/aquarium_v2_t5.png",
+      "x": 0,
+      "y": -34
+    },
+    {
+      "path": "images/aquarium_v2_t6.png",
+      "x": -96,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v2_t7.png",
+      "x": -32,
+      "y": -15
+    },
+    {
+      "path": "images/aquarium_v2_t8.png",
+      "x": -64,
+      "y": -57
+    },
+    {
+      "path": "images/aquarium_v3_t0.png",
+      "x": -32,
+      "y": -73
+    },
+    {
+      "path": "images/aquarium_v3_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/aquarium_v3_t2.png",
+      "x": 0,
+      "y": -62
+    },
+    {
+      "path": "images/aquarium_v3_t3.png",
+      "x": 32,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v3_t4.png",
+      "x": -64,
+      "y": -80
+    },
+    {
+      "path": "images/aquarium_v3_t5.png",
+      "x": 0,
+      "y": -57
+    },
+    {
+      "path": "images/aquarium_v3_t6.png",
+      "x": -96,
+      "y": -46
+    },
+    {
+      "path": "images/aquarium_v3_t7.png",
+      "x": -32,
+      "y": -15
+    },
+    {
+      "path": "images/aquarium_v3_t8.png",
+      "x": -64,
+      "y": -34
+    },
+    {
+      "path": "images/icon_tank_reef.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "path": "images/icon_tank_jellyfish.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Nocturnal House"
+    },
+    "description": {
+      "en-GB": "A darkened walk-through house with nocturnal cases and terrariums for night animals."
+    },
+    "capacity": {
+      "en-GB": "32 guests"
+    }
+  }
+}

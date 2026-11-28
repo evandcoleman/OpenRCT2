@@ -25,6 +25,7 @@
 #include "../ride/RideData.h"
 #include "../ride/ShopItem.h"
 #include "../ride/Vehicle.h"
+#include "../zoo/aquarium/HouseTheme.h"
 #include "ObjectRepository.h"
 
 #include <iterator>
@@ -673,7 +674,58 @@ namespace OpenRCT2
                 });
         }
 
+        if (properties.is_object())
+            ReadJsonZooHouse(context, properties);
+
         PopulateTablesFromJson(context, root);
+    }
+
+    // `properties.zooHouse` (M26, D-3731): `theme`, and optionally `displays`, the display kinds the house holds (all
+    // the theme's by default). An object without the block is an aquarium. A bad block fails the load: a house that
+    // may hold a display its theme refuses would be refused later, in play.
+    void RideObject::ReadJsonZooHouse(IReadObjectContext* context, json_t& properties)
+    {
+        const auto block = properties.find("zooHouse");
+        if (block == properties.end())
+            return;
+        if (!block->is_object())
+        {
+            context->LogError(ObjectError::invalidProperty, "'zooHouse' must be an object.");
+            return;
+        }
+        if (_legacyType.ride_type[0] != RIDE_TYPE_AQUARIUM)
+        {
+            context->LogError(ObjectError::invalidProperty, "'zooHouse' belongs to an object of the aquarium ride type.");
+            return;
+        }
+        const auto theme = Zoo::HouseThemeFromName(Json::GetString((*block)["theme"]));
+        if (!theme.has_value())
+        {
+            context->LogError(ObjectError::invalidProperty, "'zooHouse.theme' is not a known house theme.");
+            return;
+        }
+        _legacyType.zooHouseTheme = static_cast<uint8_t>(*theme);
+        Zoo::DisplayKindSet kinds = Zoo::AllowedDisplayKinds(*theme);
+        if (block->contains("displays"))
+        {
+            kinds = 0;
+            for (const auto& name : Json::AsArray((*block)["displays"]))
+            {
+                const auto kind = Zoo::DisplayKindFromName(Json::GetString(name));
+                if (!kind.has_value() || !Zoo::ThemeAllows(*theme, *kind))
+                {
+                    context->LogError(ObjectError::invalidProperty, "'zooHouse.displays' names a display kind the theme does not hold.");
+                    return;
+                }
+                kinds = static_cast<Zoo::DisplayKindSet>(kinds | Zoo::DisplayKindBit(*kind));
+            }
+            if (kinds == 0)
+            {
+                context->LogError(ObjectError::invalidProperty, "'zooHouse.displays' is empty.");
+                return;
+            }
+        }
+        _legacyType.zooDisplayKinds = kinds;
     }
 
     void RideObject::ReadJsonVehicleInfo([[maybe_unused]] IReadObjectContext* context, json_t& properties)

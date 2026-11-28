@@ -14,12 +14,14 @@
 #include "../object/AnimalObject.h"
 #include "AquariumRules.h"
 #include "AquariumState.h"
+#include "HouseTheme.h"
 
 #include "../../world/Location.hpp"
 
 #include <array>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace OpenRCT2
 {
@@ -37,6 +39,12 @@ namespace OpenRCT2::Zoo
         "zoo.animal.giant_pacific_octopus",
         "zoo.animal.blacktip_reef_shark",
     };
+
+    // The theme of a house (M26, D-3731): what its ride object's `zooHouse` block names; the aquarium for an object
+    // without one.
+    [[nodiscard]] HouseTheme HouseThemeOf(const Ride& ride);
+    // The display kinds the house holds, in the theme's order (the order of its object's last icons).
+    [[nodiscard]] std::vector<DisplayKind> HouseDisplayKinds(const Ride& ride);
 
     // The aquarium with this id (M24, D-3402); null when no ride has the id or the ride is of another type.
     [[nodiscard]] Ride* GetAquarium(RideId ride);

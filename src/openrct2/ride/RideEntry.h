@@ -110,6 +110,10 @@ struct RideObjectEntry
     ShopItem shop_item[OpenRCT2::RCT2::ObjectLimits::kMaxShopItemsPerRideEntry];
     StringId capacity;
     uint8_t Clearance;
+    // Zoo fork (M26, D-3731): the exhibit house theme a `properties.zooHouse` block names (a Zoo::HouseTheme; 0, the
+    // aquarium, when the object has none) and the display kinds it holds (a Zoo::DisplayKindSet; 0 when it has no block).
+    uint8_t zooHouseTheme;
+    uint8_t zooDisplayKinds;
 
     const CarEntry* GetCar(size_t id) const
     {

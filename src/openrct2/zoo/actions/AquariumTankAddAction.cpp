@@ -17,6 +17,8 @@
 #include "../ZooState.h"
 #include "../aquarium/AquariumRide.h"
 
+#include <algorithm>
+
 namespace OpenRCT2::Zoo
 {
     using GameActions::Result;
@@ -52,6 +54,10 @@ namespace OpenRCT2::Zoo
             return Result(Status::invalidParameters, STR_ZOO_CANT_ADD_TANK, STR_ZOO_NOT_AN_AQUARIUM);
         if (_kind >= DisplayKind::count)
             return Result(Status::invalidParameters, STR_ZOO_CANT_ADD_TANK, kStringIdNone);
+        // M26 (D-3732): a house holds only its theme's kinds.
+        const auto held = HouseDisplayKinds(*ride);
+        if (std::ranges::find(held, _kind) == held.end())
+            return Result(Status::disallowed, STR_ZOO_CANT_ADD_TANK, STR_ZOO_DISPLAY_NOT_FOR_HOUSE);
         const auto* record = GetZooState(gameState).aquariums.find(_ride);
         if (record != nullptr && record->tanks.size() >= kMaxTanksPerAquarium)
             return Result(Status::disallowed, STR_ZOO_CANT_ADD_TANK, STR_ZOO_AQUARIUM_NO_ROOM);

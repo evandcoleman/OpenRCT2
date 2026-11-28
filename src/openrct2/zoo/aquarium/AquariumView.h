@@ -12,6 +12,7 @@
 #include "../../core/Money.hpp"
 #include "../../localisation/StringIdType.h"
 #include "AquariumState.h"
+#include "HouseTheme.h"
 
 #include <array>
 #include <cstdint>
@@ -110,13 +111,16 @@ namespace OpenRCT2::Zoo
         std::vector<TankRowView> rows;
         bool canAddTank{};
         StringId addRefusal{ kStringIdNone };
-        std::array<AddTankOptionView, kTankKindCount> addOptions{};
+        // One per display kind the house may hold, in the theme's order (M26, D-3732).
+        std::vector<AddTankOptionView> addOptions;
         AquariumFooterView footer;
     };
 
-    // The page for an aquarium with `record` (null when it has no tanks yet).
+    // The page for an aquarium with `record` (null when it has no tanks yet). `kinds` are the display kinds the house
+    // may add, the aquarium's tanks by default.
     [[nodiscard]] AquariumView BuildAquariumView(
-        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money);
+        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
+        std::span<const DisplayKind> kinds = DisplayKindsOf(HouseTheme::aquarium));
 
     // The name of a tank kind ("Reef tank") and of a water temperature band ("Tropical").
     [[nodiscard]] StringId TankKindNameString(DisplayKind kind);

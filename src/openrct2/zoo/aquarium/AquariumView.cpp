@@ -90,7 +90,8 @@ namespace OpenRCT2::Zoo
     } // namespace
 
     AquariumView BuildAquariumView(
-        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money)
+        const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
+        std::span<const DisplayKind> kinds)
     {
         AquariumView view;
         const auto lookup = LookupOf(species);
@@ -102,11 +103,10 @@ namespace OpenRCT2::Zoo
         }
         view.canAddTank = view.rows.size() < kMaxTanksPerAquarium;
         view.addRefusal = view.canAddTank ? kStringIdNone : STR_ZOO_AQUARIUM_NO_ROOM;
-        for (uint8_t i = 0; i < kTankKindCount; i++)
+        for (const auto kind : kinds)
         {
-            const auto kind = static_cast<DisplayKind>(i);
             const auto cost = GetTankSpec(kind).cost;
-            view.addOptions[i] = { kind, TankKindNameString(kind), cost, !money.parkHasMoney || money.cash >= cost };
+            view.addOptions.push_back({ kind, TankKindNameString(kind), cost, !money.parkHasMoney || money.cash >= cost });
         }
         view.footer = FooterFor(record, money);
         return view;

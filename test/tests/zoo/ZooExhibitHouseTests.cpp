@@ -1,0 +1,291 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// M26 (D-3731..D-3733): an exhibit house is an aquarium ride whose object names a theme. The theme fixes which display
+// kinds the house may hold; the rules, ratings and guest visits are the aquarium's, whatever the theme.
+
+#include "ZooAquariumFixture.h"
+
+#include <filesystem>
+#include <gtest/gtest.h>
+#include <openrct2/GameState.h>
+#include <openrct2/core/Json.hpp>
+#include <openrct2/entity/Guest.h>
+#include <openrct2/localisation/StringIds.h>
+#include <openrct2/object/ObjectFactory.h>
+#include <openrct2/ride/RideEntry.h>
+#include <openrct2/zoo/aquarium/AquariumCare.h>
+#include <openrct2/zoo/aquarium/AquariumRide.h>
+#include <openrct2/zoo/aquarium/AquariumRules.h>
+#include <openrct2/zoo/aquarium/AquariumView.h>
+#include <openrct2/zoo/aquarium/HouseTheme.h>
+#include <openrct2/zoo/object/AnimalObject.h>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    constexpr std::string_view kClownfish = "zoo.animal.clownfish";
+    constexpr std::string_view kCrocodile = "zoo.animal.nile_crocodile";
+    constexpr std::string_view kTortoise = "zoo.animal.giant_tortoise";
+    constexpr std::string_view kReptileHouse = "zoo.ride.house_reptile";
+    constexpr uint32_t kVisitLimit = 10000;
+    constexpr uint32_t kRatingsPassTicks = 64;
+
+    struct ThemeObject
+    {
+        std::string_view id;
+        HouseTheme theme;
+        std::string_view name;
+    };
+    constexpr ThemeObject kThemeObjects[] = {
+        { "zoo.ride.house_reptile", HouseTheme::reptile, "Reptile House" },
+        { "zoo.ride.house_bird", HouseTheme::bird, "Bird House" },
+        { "zoo.ride.house_nocturnal", HouseTheme::nocturnal, "Nocturnal House" },
+        { "zoo.ride.house_small_mammal", HouseTheme::smallMammal, "Small Mammal House" },
+        { "zoo.ride.house_jungle", HouseTheme::jungle, "Jungle House" },
+    };
+
+    template<typename Mutate>
+    std::unique_ptr<Object> LoadMutatedHouse(const std::string& name, Mutate mutate)
+    {
+        auto root = Json::ReadFromFile(CommittedObjectJsonPath(kReptileHouse));
+        mutate(root);
+        const auto dir = std::filesystem::temp_directory_path() / ("zoo-house-object-" + name);
+        std::filesystem::create_directories(dir);
+        const auto path = (dir / "object.json").string();
+        Json::WriteToFile(path, root);
+        auto object = ObjectFactory::CreateObjectFromJsonFile(path, false);
+        std::filesystem::remove_all(dir);
+        return object;
+    }
+} // namespace
+
+// D-3732: the display kinds each theme holds, in the order its window lists them.
+TEST(ZooHouseTheme, EachThemeHoldsItsKinds)
+{
+    using K = DisplayKind;
+    const auto kindsOf = [](HouseTheme theme) {
+        const auto kinds = DisplayKindsOf(theme);
+        return std::vector<DisplayKind>(kinds.begin(), kinds.end());
+    };
+    EXPECT_EQ(kindsOf(HouseTheme::aquarium), (std::vector<K>{ K::reef, K::jellyfish, K::sharkTunnel, K::octopusDen }));
+    EXPECT_EQ(kindsOf(HouseTheme::reptile), (std::vector<K>{ K::terrarium, K::habitatCase }));
+    EXPECT_EQ(kindsOf(HouseTheme::bird), (std::vector<K>{ K::aviaryRoom, K::habitatCase }));
+    EXPECT_EQ(kindsOf(HouseTheme::nocturnal), (std::vector<K>{ K::nocturnalCase, K::terrarium }));
+    EXPECT_EQ(kindsOf(HouseTheme::smallMammal), (std::vector<K>{ K::habitatCase, K::nocturnalCase }));
+    EXPECT_EQ(kindsOf(HouseTheme::jungle), (std::vector<K>{ K::habitatCase, K::terrarium, K::aviaryRoom }));
+    for (uint8_t i = 0; i < kHouseThemeCount; i++)
+    {
+        const auto theme = static_cast<HouseTheme>(i);
+        EXPECT_EQ(HouseThemeFromName(HouseThemeName(theme)), theme);
+        EXPECT_FALSE(ThemeAllows(theme, DisplayKind::count));
+    }
+    EXPECT_FALSE(ThemeAllows(HouseTheme::reptile, DisplayKind::reef));
+}
+
+TEST(ZooHouseTheme, TheAddMenuListsTheThemesKindsInOrder)
+{
+    const auto view = BuildAquariumView(nullptr, {}, {}, DisplayKindsOf(HouseTheme::bird));
+
+    ASSERT_EQ(view.addOptions.size(), 2u);
+    EXPECT_EQ(view.addOptions[0].kind, DisplayKind::aviaryRoom);
+    EXPECT_EQ(view.addOptions[1].kind, DisplayKind::habitatCase);
+    EXPECT_EQ(BuildAquariumView(nullptr, {}, {}).addOptions.size(), 4u) << "an aquarium still lists its four tanks";
+}
+
+class ZooExhibitHouse : public ZooAquariumFixture
+{
+protected:
+    void buildHouse(std::string_view object)
+    {
+        houseObject = object;
+        build();
+    }
+
+    SpeciesLookup species()
+    {
+        auto& objects = context->GetObjectManager();
+        return [&objects](ObjectEntryIndex index) { return objects.GetLoadedObject<AnimalObject>(index); };
+    }
+
+    StringId messageIdOf(const GameActions::Result& result)
+    {
+        return std::holds_alternative<StringId>(result.errorMessage) ? std::get<StringId>(result.errorMessage) : kStringIdNone;
+    }
+};
+
+TEST_F(ZooExhibitHouse, TheThemeComesFromTheRideObject)
+{
+    for (const auto& object : kThemeObjects)
+    {
+        SCOPED_TRACE(std::string(object.id));
+        buildHouse(object.id);
+        if (HasFatalFailure())
+            return;
+        const auto* house = GetRide(ride);
+        ASSERT_NE(house, nullptr);
+        EXPECT_EQ(HouseThemeOf(*house), object.theme);
+    }
+}
+
+TEST_F(ZooExhibitHouse, AnAquariumObjectWithoutABlockIsTheAquariumTheme)
+{
+    build();
+
+    const auto* house = GetRide(ride);
+    ASSERT_NE(house, nullptr);
+    EXPECT_EQ(HouseThemeOf(*house), HouseTheme::aquarium);
+}
+
+TEST_F(ZooExhibitHouse, EveryThemeIsAnAquariumRideType)
+{
+    for (const auto& object : kThemeObjects)
+    {
+        SCOPED_TRACE(std::string(object.id));
+        buildHouse(object.id);
+        if (HasFatalFailure())
+            return;
+        const auto* house = GetRide(ride);
+        ASSERT_NE(house, nullptr);
+        EXPECT_EQ(house->type, RIDE_TYPE_AQUARIUM);
+        EXPECT_EQ(GetAquarium(ride), house) << "the aquarium rules must see the house";
+    }
+}
+
+TEST_F(ZooExhibitHouse, AHouseIsNamedAndListedAfterItsObject)
+{
+    for (const auto& object : kThemeObjects)
+    {
+        SCOPED_TRACE(std::string(object.id));
+        buildHouse(object.id);
+        if (HasFatalFailure())
+            return;
+        const auto* house = GetRide(ride);
+        ASSERT_NE(house, nullptr);
+        EXPECT_EQ(house->getName().substr(0, object.name.size()), object.name);
+        // Listed separately: its naming is the object's, not the ride type's.
+        const auto* entry = house->getRideEntry();
+        ASSERT_NE(entry, nullptr);
+        EXPECT_EQ(house->getTypeNaming().Name, entry->naming.Name);
+    }
+
+    houseObject = kAquariumObjectId;
+    build();
+    EXPECT_EQ(GetRide(ride)->getName().substr(0, 8), "Aquarium") << "an existing aquarium keeps its name";
+}
+
+TEST_F(ZooExhibitHouse, AZooHouseBlockThatNamesAForeignDisplayKindIsRefused)
+{
+    const auto unknownTheme = LoadMutatedHouse("theme", [](json_t& root) {
+        root["properties"]["zooHouse"]["theme"] = "castle";
+    });
+    const auto foreignKind = LoadMutatedHouse("kind", [](json_t& root) {
+        root["properties"]["zooHouse"]["displays"] = json_t::array({ "terrarium", "reef" });
+    });
+    const auto valid = LoadMutatedHouse("valid", [](json_t&) {});
+
+    EXPECT_EQ(unknownTheme, nullptr);
+    EXPECT_EQ(foreignKind, nullptr) << "a reptile house cannot name a reef tank";
+    EXPECT_NE(valid, nullptr);
+}
+
+TEST_F(ZooExhibitHouse, AddingADisplayTheThemeRefusesIsRefused)
+{
+    extraSpecies = { kCrocodile, kTortoise };
+    buildHouse(kReptileHouse);
+    ASSERT_FALSE(HasFatalFailure());
+
+    const auto reef = addTank(DisplayKind::reef);
+    const auto aviary = addTank(DisplayKind::aviaryRoom);
+
+    EXPECT_NE(reef.error, GameActions::Status::ok);
+    EXPECT_EQ(messageIdOf(reef), STR_ZOO_DISPLAY_NOT_FOR_HOUSE);
+    EXPECT_NE(aviary.error, GameActions::Status::ok);
+    EXPECT_EQ(addTank(DisplayKind::terrarium).error, GameActions::Status::ok);
+    EXPECT_EQ(addTank(DisplayKind::habitatCase).error, GameActions::Status::ok);
+    ASSERT_NE(record(), nullptr);
+    EXPECT_EQ(record()->tanks.size(), 2u) << "the refused displays were not added";
+}
+
+TEST_F(ZooExhibitHouse, AnAquariumRefusesTheOtherThemesDisplays)
+{
+    build();
+
+    EXPECT_NE(addTank(DisplayKind::terrarium).error, GameActions::Status::ok);
+    EXPECT_NE(addTank(DisplayKind::habitatCase).error, GameActions::Status::ok);
+    EXPECT_EQ(addTank(DisplayKind::reef).error, GameActions::Status::ok);
+}
+
+TEST_F(ZooExhibitHouse, StockingASpeciesWithoutTheKindIsRefused)
+{
+    extraSpecies = { kCrocodile, kTortoise };
+    buildHouse(kReptileHouse);
+    ASSERT_FALSE(HasFatalFailure());
+    ASSERT_EQ(addTank(DisplayKind::terrarium).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::habitatCase).error, GameActions::Status::ok);
+
+    const auto fish = stock(0, kClownfish, 2);
+    const auto croc = stock(1, kCrocodile, 1);
+    const auto fine = stock(0, kCrocodile, 1);
+
+    EXPECT_NE(fish.error, GameActions::Status::ok) << "a reef species does not live in a terrarium";
+    EXPECT_EQ(messageIdOf(fish), STR_ZOO_WRONG_TANK_KIND);
+    EXPECT_NE(croc.error, GameActions::Status::ok) << "the crocodile's display block names terrariums only";
+    EXPECT_EQ(messageIdOf(croc), STR_ZOO_WRONG_TANK_KIND);
+    EXPECT_EQ(fine.error, GameActions::Status::ok);
+    EXPECT_EQ(countIn(0, kCrocodile), 1u);
+}
+
+TEST_F(ZooExhibitHouse, AReptileHouseRunsADayLikeAnAquarium)
+{
+    extraSpecies = { kCrocodile, kTortoise };
+    houseObject = kReptileHouse;
+    const auto built = buildAquarium(0, 1);
+    ASSERT_TRUE(built.success) << built.error;
+    ASSERT_NE(aquarium(built), nullptr);
+    ride = aquarium(built)->id;
+    const auto rider = built.riders.front();
+    gameState().park.cash = kTestCash;
+    ASSERT_EQ(addTank(DisplayKind::terrarium).error, GameActions::Status::ok);
+    ASSERT_EQ(addTank(DisplayKind::habitatCase).error, GameActions::Status::ok);
+    ASSERT_EQ(stock(0, kCrocodile, 1).error, GameActions::Status::ok);
+    ASSERT_EQ(stock(0, kTortoise, 1).error, GameActions::Status::ok);
+    const auto distinct = DistinctSpecies(*record());
+    ASSERT_EQ(distinct, 2u);
+
+    // Visits and the cycle: the rider is out of sight for the aquarium's visit time and the visit is counted.
+    uint32_t hiddenTicks = 0;
+    for (uint32_t t = 0; t < kVisitLimit && record()->totals.visits == 0; t++)
+    {
+        tick(1);
+        const auto* guest = gameState().entities.getEntity<Guest>(rider);
+        if (guest != nullptr && guest->x == kLocationNull)
+            hiddenTicks++;
+    }
+    ASSERT_EQ(record()->totals.visits, 1u) << "the visit never ended";
+    EXPECT_GE(hiddenTicks, VisitTicks(static_cast<uint32_t>(record()->tanks.size()), distinct));
+    // Donations: a free house, so the guest gives.
+    EXPECT_GT(record()->totals.donations, 0);
+
+    // Welfare and the rating follow the stocked display, as in the aquarium.
+    tick(kRatingsPassTicks);
+    const auto welfare = TankWelfare(record()->tanks[0], TankSpeciesFrom(species()));
+    ASSERT_TRUE(welfare.has_value());
+    EXPECT_EQ(GetRide(ride)->ratings.excitement, Excitement(2, distinct, false, *welfare));
+
+    // A day's decay is the aquarium's, by the display's kind and load.
+    const auto before = record()->tanks[0];
+    const auto load = TankLoad(before, TankSpeciesFrom(species()));
+    tickDays(1);
+    EXPECT_EQ(record()->tanks[0].water, Decayed(before.water, DailyWaterDecay(DisplayKind::terrarium, load)));
+    EXPECT_EQ(record()->tanks[0].food, Decayed(before.food, DailyFoodDecay(load)));
+}
