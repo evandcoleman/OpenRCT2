@@ -1,0 +1,30 @@
+{
+  "asset": "house_nocturnal",
+  "kind": "building",
+  "renderSize": [
+    224,
+    224
+  ],
+  "footprintTiles": [
+    3,
+    3
+  ],
+  "anchorWorld": [
+    -16,
+    -16,
+    0
+  ],
+  "exposure": 0.8,
+  "rampAllowlist": [
+    12,
+    0,
+    1,
+    9
+  ],
+  "animations": {},
+  "preview": {
+    "modelScale": 0.5,
+    "dir": 0,
+    "aimZ": 40
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "asset": "house_bird",
+  "kind": "building",
+  "renderSize": [
+    224,
+    224
+  ],
+  "footprintTiles": [
+    3,
+    3
+  ],
+  "anchorWorld": [
+    -16,
+    -16,
+    0
+  ],
+  "exposure": 0.8,
+  "rampAllowlist": [
+    15,
+    0,
+    2,
+    13,
+    1,
+    14
+  ],
+  "animations": {},
+  "preview": {
+    "modelScale": 0.5,
+    "dir": 0,
+    "aimZ": 40
+  }
+}
