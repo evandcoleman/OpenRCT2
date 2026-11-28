@@ -97,7 +97,7 @@ namespace
     constexpr DisplayKindSet kHabitatCase = DisplayKindBit(DisplayKind::habitatCase);
     constexpr DisplayKindSet kAviaryRoom = DisplayKindBit(DisplayKind::aviaryRoom);
     constexpr DisplayKindSet kNocturnalCase = DisplayKindBit(DisplayKind::nocturnalCase);
-    // Species with a display block that are not display-only: the five walking species that also stand in houses.
+    // Species with a display block that are not display-only: the six walking species that also stand in houses.
     constexpr size_t kWalkingDisplaySpeciesCount = 6;
     constexpr BatchSpecies kBatch[] = {
         { "zoo.animal.green_anaconda", kTerrarium, HouseTheme::reptile },
