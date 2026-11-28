@@ -5044,9 +5044,9 @@ D-3674..D-3699 stay unused: the spec reserves the 37xx block.
   - RCT2-mode audit: 15 tours exit 0 (m22a is skipped under RCT2 data, D-3471), strict sprite audit 0 widget, 0 viewport, 0 load and 0 world misses;
   - `buildpark` on bronx-v0 clean; `zoo-sim --days 30 --check` exit 0, 35 animals, 0 unhoused;
   - 29 of the 31 replica pens now have a fence on a slope (the old generator terraced them all flat); no fence climbs more than one step and every gate edge is flat (`ZooReplica` and `ZooLayoutScale` read this off the built map);
-  - the old replica left 104 neighbouring-tile pairs more than two steps apart beside pens; the new one leaves 1.
+  - the old replica left 104 neighbouring-tile pairs more than two steps apart beside pens; the new one leaves 2 trough pads with a face inside the pen (bison-range at 67,45 and river-hog-yard at 18,109).
   - Accepted risks:
-    - one bison-range trough pad stands two steps over the ground beside it, so a one-tile dirt face shows inside the pen: the ground there falls a full step a tile, and a level pad cannot sit in it without a face;
+    - two trough pads (bison-range 67,45; river-hog-yard 18,109) stand above the ground beside them, so a one-tile dirt face shows inside the pen: the ground there falls a full step a tile, and a level pad cannot sit in it without a face;
     - a pen on a slope loses foliage that needs flat tiles (bison-range 8 to 3);
     - gates still need a flat edge, so a player cannot gate a slope without levelling it first;
     - the first full-suite run failed `ZooAnimalMoveHolds.ADisconnectedPlayersAnimalsGoBackAndOthersKeepTheirs` (`missing object: zoo.wall.net`) while the audit tours ran beside it; it passes alone and in the rerun, cause not found.
