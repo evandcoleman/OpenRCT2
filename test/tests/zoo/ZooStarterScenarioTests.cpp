@@ -236,20 +236,10 @@ TEST_F(ZooStarterScenarios, CommittedParksMatchTheBuilder)
         MemoryStream fresh;
         ExportStarterScenario(gameState(), fresh);
         fresh.SetPosition(0);
-        auto freshChunks = ParkChunks(fresh);
-
         FileStream committedFile(CommittedPath(s), FileMode::open);
-        auto committedChunks = ParkChunks(committedFile);
-        freshChunks.erase(kAuthoringChunkId);
-        committedChunks.erase(kAuthoringChunkId);
-        ASSERT_FALSE(freshChunks.empty());
-        EXPECT_EQ(freshChunks.size(), committedChunks.size()) << s.id;
-        for (const auto& [id, bytes] : freshChunks)
-        {
-            EXPECT_TRUE(committedChunks.contains(id) && committedChunks[id] == bytes)
-                << s.id << ": chunk 0x" << std::hex << id << " differs; regenerate with `openrct2-cli zoo scenarios "
-                << ZOO_SOURCE_DATA_DIR << "/scenarios`";
-        }
+        ExpectSameParkChunks(
+            ParkChunks(fresh), ParkChunks(committedFile), std::string(s.id),
+            std::string("regenerate with `openrct2-cli zoo scenarios ") + ZOO_SOURCE_DATA_DIR + "/scenarios`");
     }
 }
 

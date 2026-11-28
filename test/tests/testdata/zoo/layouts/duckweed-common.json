@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "seed": [
+    1592590337,
+    1592590338
+  ],
+  "map": {
+    "width": 32,
+    "height": 32
+  },
+  "terrain": {
+    "baseHeight": 14
+  },
+  "ownership": {
+    "ownAll": true,
+    "unown": [
+      [
+        1,
+        16,
+        2,
+        16
+      ]
+    ]
+  },
+  "entrance": {
+    "tile": [
+      3,
+      16
+    ],
+    "facing": "east"
+  },
+  "paths": [
+    {
+      "from": [
+        1,
+        16
+      ],
+      "to": [
+        2,
+        16
+      ]
+    },
+    {
+      "from": [
+        4,
+        16
+      ],
+      "to": [
+        25,
+        16
+      ]
+    }
+  ],
+  "peepSpawns": [
+    {
+      "tile": [
+        1,
+        16
+      ],
+      "facing": "west"
+    }
+  ],
+  "scenario": {
+    "name": "Duckweed Common",
+    "details": "Two flamingo flocks and a pair of zebras live on the village green, and money is tight. Buy stock as the gate takings allow and house 18 animals by the end of October, Year 2.",
+    "category": "beginner",
+    "objective": {
+      "kind": "animalsBy",
+      "year": 2,
+      "target": 18
+    }
+  },
+  "unloadSpecies": [],
+  "objects": [
+    "rct2.footpath_surface.queue_blue",
+    "rct2.footpath_surface.queue_red",
+    "rct2.footpath_surface.queue_green",
+    "rct2.footpath_surface.queue_yellow"
+  ],
+  "sceneryGroups": [
+    "rct2.scenery_group.scgpathx",
+    "zoo.scenery_group.plants",
+    "zoo.scenery_group.fences",
+    "rct2.scenery_group.scgwater"
+  ],
+  "pens": [
+    {
+      "rects": [
+        [
+          8,
+          10,
+          11,
+          15
+        ]
+      ],
+      "barrier": "zoo.wall.fence_wood",
+      "gate": {
+        "tile": [
+          8,
+          15
+        ],
+        "edge": "south",
+        "object": "zoo.wall.fence_gate"
+      },
+      "surface": "rct2.terrain_surface.sand",
+      "habitat": {
+        "troughs": 0,
+        "enrichment": 0,
+        "foliage": 3,
+        "ponds": 2
+      },
+      "animals": [
+        {
+          "species": "zoo.animal.flamingo",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "rects": [
+        [
+          8,
+          17,
+          11,
+          22
+        ]
+      ],
+      "barrier": "zoo.wall.fence_steel",
+      "gate": {
+        "tile": [
+          8,
+          17
+        ],
+        "edge": "north",
+        "object": "zoo.wall.fence_gate"
+      },
+      "habitat": {
+        "troughs": 1,
+        "enrichment": 1,
+        "foliage": 6,
+        "ponds": 0
+      },
+      "animals": [
+        {
+          "species": "zoo.animal.zebra",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "rects": [
+        [
+          14,
+          10,
+          17,
+          15
+        ]
+      ],
+      "barrier": "zoo.wall.fence_wood",
+      "gate": {
+        "tile": [
+          14,
+          15
+        ],
+        "edge": "south",
+        "object": "zoo.wall.fence_gate"
+      },
+      "surface": "rct2.terrain_surface.sand",
+      "habitat": {
+        "troughs": 0,
+        "enrichment": 0,
+        "foliage": 3,
+        "ponds": 2
+      },
+      "animals": [
+        {
+          "species": "zoo.animal.flamingo",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "staff": {
+    "zookeepers": 1
+  },
+  "entranceFee": 3.8,
+  "research": {
+    "funding": "normal",
+    "uninventedSceneryGroups": [
+      "rct2.scenery_group.scgwater",
+      "zoo.scenery_group.encounters"
+    ],
+    "steps": [
+      {
+        "animals": {
+          "invented": [
+            "zoo.animal.flamingo",
+            "zoo.animal.zebra"
+          ],
+          "uninvented": [
+            "zoo.animal.capybara",
+            "zoo.animal.meerkat",
+            "zoo.animal.giant_tortoise",
+            "zoo.animal.ring_tailed_lemur",
+            "zoo.animal.red_panda",
+            "zoo.animal.giraffe",
+            "zoo.animal.red_kangaroo",
+            "zoo.animal.lion",
+            "zoo.animal.elephant",
+            "zoo.animal.gorilla",
+            "zoo.animal.white_rhino",
+            "zoo.animal.tiger",
+            "zoo.animal.polar_bear",
+            "zoo.animal.hippo",
+            "zoo.animal.nile_crocodile"
+          ]
+        }
+      },
+      {
+        "rides": {
+          "invented": [
+            "rct2.ride.mgr1",
+            "rct2.ride.burgb",
+            "rct2.ride.drnks",
+            "rct2.ride.tlt1"
+          ],
+          "uninvented": [
+            "rct2.ride.infok",
+            "rct2.ride.faid1",
+            "rct2.ride.souvs"
+          ]
+        }
+      },
+      {
+        "rides": {
+          "invented": [],
+          "uninvented": [
+            "zoo.ride.aquarium"
+          ]
+        }
+      },
+      {
+        "animals": {
+          "invented": [],
+          "uninvented": [
+            "zoo.animal.clownfish",
+            "zoo.animal.moon_jelly",
+            "zoo.animal.giant_pacific_octopus",
+            "zoo.animal.blacktip_reef_shark"
+          ]
+        }
+      },
+      {
+        "rides": {
+          "invented": [],
+          "uninvented": [
+            "rct2.ride.popcs",
+            "rct2.ride.lemst",
+            "rct2.ride.cndyf",
+            "rct2.ride.icecr2",
+            "rct2.ride.hotds",
+            "rct2.ride.chpsh",
+            "rct2.ride.dough",
+            "rct2.ride.atm1",
+            "rct2.ride.pizzs",
+            "rct2.ride.coffs",
+            "rct2.ride.hchoc",
+            "rct2.ride.chcks",
+            "rct2.ride.icetst",
+            "rct2.ride.balln",
+            "rct2.ride.tshrt",
+            "rct2.ride.toffs",
+            "rct2.ride.cookst",
+            "rct2.ride.funcake",
+            "rct2.ride.pretst",
+            "rct2.ride.icecr1",
+            "rct2.ride.hatst",
+            "rct2.ride.sungst",
+            "rct2.ride.substl",
+            "rct2.ride.rsaus",
+            "rct2.ride.chpsh2",
+            "rct2.ride.chknug",
+            "rct2.ride.sqdst",
+            "rct2.ride.bnoodles",
+            "rct2.ride.frnood",
+            "rct2.ride.mbsoup",
+            "rct2.ride.wonton",
+            "rct2.ride.cindr",
+            "rct2.ride.soybean",
+            "rct2.ride.starfrdr"
+          ]
+        }
+      }
+    ]
+  },
+  "finances": {
+    "cash": 500.0,
+    "loan": 4000.0,
+    "maxLoan": 4000.0
+  },
+  "open": true
+}
