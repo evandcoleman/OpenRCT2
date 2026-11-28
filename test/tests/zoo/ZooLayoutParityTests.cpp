@@ -78,8 +78,10 @@ protected:
 // in the loader's order or the file, never in the C++ starter.
 TEST_F(ZooLayoutParity, DuckweedLayoutMatchesTheStarterBuilder)
 {
-    const auto starter = chunksOfTheStarter("duckweed-common");
+    // The layout goes first: the C++ starter loads objects the file must name itself, and building it first would leave
+    // them loaded and hide an `objects` or `sceneryGroups` entry missing from the JSON.
     const auto layout = chunksOfTheLayout("duckweed-common.json");
+    const auto starter = chunksOfTheStarter("duckweed-common");
 
     ExpectSameParkChunks(starter, layout, "duckweed-common.json", "the layout file and the C++ starter must build the same park");
 }
