@@ -5050,3 +5050,89 @@ D-3674..D-3699 stay unused: the spec reserves the 37xx block.
     - a pen on a slope loses foliage that needs flat tiles (bison-range 8 to 3);
     - gates still need a flat edge, so a player cannot gate a slope without levelling it first;
     - the first full-suite run failed `ZooAnimalMoveHolds.ADisconnectedPlayersAnimalsGoBackAndOthersKeepTheirs` (`missing object: zoo.wall.net`) while the audit tours ran beside it; it passes alone and in the rerun, cause not found.
+
+## M26: exhibit houses, moats and walk-through aviaries in layouts
+
+Spec `docs/zoo/specs/2026-11-28-m26-exhibit-types.md`, plan `docs/plans/2026-11-28-m26-exhibit-types.md`. RCT2 data mode only.
+
+- **D-3730: indoor house species are displays.** The M24 aquarium generalises into an exhibit house. A house holds
+  displays, and a species joins one through a `display` block that needs icon art only, not animation. Product calls in
+  this milestone are logged D-3730 and up, open to veto.
+- **D-3731: one ride type.** Themes (aquarium, reptile, bird, nocturnal, small mammal, jungle) are ride objects of
+  `RIDE_TYPE_AQUARIUM` with a `properties.zooHouse {theme, displays[]}` block. An object without the block is the
+  aquarium theme. Code keeps the `Aquarium*` identifiers; player-facing text says house and displays.
+  - Deviation: the object index has no free field for the theme, so `ObjectRepositoryItem.RideInfo.RideFlags` now holds
+    it (`RideObject.cpp`), and the object-index `kVersion` went 31 to 32 so an old index is rebuilt. Evan accepted the bump.
+- **D-3732: `DisplayKind`.** `TankKind` becomes `DisplayKind`. Values 0-3 are unchanged; terrarium=4, habitatCase=5,
+  nocturnalCase=6, aviaryRoom=7. Each theme allows a subset (aquarium: the four tank kinds; reptile: terrarium, habitat
+  case; bird: aviary room, habitat case; nocturnal: nocturnal case, terrarium; small mammal: habitat case, nocturnal
+  case; jungle: habitat case, terrarium, aviary room). Kind icons follow theme-list order (`HouseDisplayKindPosition`).
+- **D-3733: the display block.** `display {kinds, size, temperature, groupMin, maxPerDisplay, escapeArtist, icon}`.
+  `aquarium` stays as a legacy key restricted to tank kinds, and both keys on one object is an error. Humidity and
+  light are dropped because welfare reads neither.
+- **D-3734: zoo chunk schema 13.** The record bytes are unchanged. v12 and older kinds must be below 4; v13 kinds must
+  be below `kDisplayKindCount` and allowed by the ride's theme, otherwise the save is corrupt. The theme is never saved.
+  The committed starter parks and the title sequence (`data/zoo/sequence/zoo.parkseq`, only the schema byte and the
+  authoring chunk changed) were regenerated at 13.
+- **D-3735: display blocks** go on ring-tailed lemur (habitat case), Nile crocodile (terrarium), Humboldt penguin
+  (habitat case), scarlet macaw (aviary room), gorilla (habitat case) and giant tortoise (terrarium). The flamingo gets
+  none (shown outdoors, Z14). A species with a display icon adds one image to its object; the image-count expectations in
+  `AnimalObjectTests` and `ZooSpriteAnchorTests` derive that from the object instead of listing species.
+- **D-3736: moat geometry.**
+  - Dry edge: min(pen-side edge corners) minus max(far-side edge corners) is at least 32 z (2 land steps), and the far
+    tile's water depth is under 32.
+  - Water edge: the far tile's depth is at least 32 and the pen tile's is under 32.
+  - Width is at least 1 tile and the view reach `kMoatViewReach` is 2.
+- **D-3737: the moat pass.** Moat edges block only in a second pass, which runs when the walls-only flood does not
+  close, so every wall-closed region stays byte-identical. The rule is one-sided (the pen-side drop). Only the layout
+  checks the far side, so cliff pens stay out of scope.
+- **D-3738: crossing.** Swimmers cross water moats. No species crosses a dry moat (the escape climb is the species-blind
+  `kEscapeMaxClimb`, one step, and there is no per-species climb data; that goes to Later). Fliers are already unhoused
+  outside aviaries and waders refuse depth 32 and over.
+- **D-3739: swimmers may enter deep water** when they escape (`CanEscapeeStep` takes the species' water access, and so
+  does the recapture route). This is the one behaviour change to existing escapees; the determinism pins (gate F6) hold.
+- **D-3740: viewing.** A path tile reached by a straight line of at most 2 moat tiles from a region's moat edge is a
+  view edge. It scores `kShowcaseViewPercent` (x1.25) and is never a gate.
+- **D-3741: `EdgeClass::moat`.** A region with any moat edge is never an aviary; otherwise the pen and water rule
+  applies. A moat-only pen gets no feed point, so every moat pen in a layout keeps at least one fenced side with a gate on
+  a path.
+- **D-3742: layout `houses`.** The layout stays `schemaVersion` 1; the new keys are additive (older builds name them as
+  unknown). `houses[i] {object, tile (NW corner), facing, displays[{kind, species[{id, count}]}]}`, at most 6 displays.
+  The entrance and exit are the two tiles just outside the front-left and front-right of the 3x3, and each needs a path
+  in front of it. Footprint and both door tiles must stand flat at one height. A house is built after research, so the
+  species it stocks are researched. Whether a species may stand in a display kind is checked when the stock action runs,
+  not when the layout is parsed; the object checker covers theme and display-kind names.
+- **D-3743: layout `moats`.** `moats[i] {kind: dry|water, rects, depth (land steps, 2 to 8, default 2), level (water only)}`.
+  - Moats are cut after the terrain settles (`CutTrenches`), so settling cannot fill the trench. A dry moat is cut `depth`
+    steps below its own ground and a water moat `depth` steps below `level`.
+  - A pen gets no fence on an edge facing a moat tile. The ground across the moat needs at least 2 steps on every side,
+    and a water level above the bank is an error. A moat wider than the view reach between a pen and its path is an error.
+  - A pool inside a moat pen must not touch the moat water.
+- **D-3744: net pens.** Paths may cross a pen whose barrier is `zoo.wall.net`. The pen names `door {object}` (default the
+  net door), and the builder places it at every crossing edge before the paths go down, because a wall cannot stand on an
+  edge a footpath already connects. A net pen with a path and no `door` is an error. Fenced pens still refuse paths.
+- **D-3745: replica placements.** Houses: Madagascar, Jungle World and Congo Gorilla Forest (jungle); World of Birds and
+  the Aquatic Bird House (bird); World of Reptiles and Amazing Amphibians (reptile); Mouse House (small mammal, empty);
+  World of Darkness (nocturnal, empty). Stand-ins keep the dagger convention (macaw, penguin, Nile crocodile for the
+  Cuban crocodile and gharial, giant tortoise for the Komodo dragon). Monkey House, Carter Giraffe Building, back of
+  house and Budgie Landing stay reserved. Moats on Tiger Mountain and the lions (dry), the giraffe and zebra yards
+  (water). The Sea Bird Aviary is a net pen with a path through it and three kookaburras. The generator picks each
+  house's door side by the cheapest path route and lays a path along every moat.
+- **D-3746: art.** One 3x3 shell per theme, with signage and colour. Footprints larger than 3x3 stay flat and bare in
+  the replica (the layout has no scenery-only element), which is a deviation from "filled with scenery".
+- **Accepted risks (M26).**
+  - A large lake beside an island pen is flooded once per recompute (wave 1 B, P2), so a very large lake costs more per recompute.
+  - A pool that touches the moat water is refused when it is in the pen; a pool outside the pen but touching a moat stays
+    outside the pen and is not caught.
+  - A display the theme allows but the species object does not survives load with no icon (the display is shown, the
+    icon is blank).
+  - Swimmer placement into a moat pen reuses the "fence too weak" refusal string, so the message names the fence rather than the water.
+- **D-3747: M26 gates and capture helpers** (zoo/m26-layout on zoo/foundation @ 53bb3f7fd2, RelWithDebInfo, macOS arm64):
+  - step 0 on the merged wave-1 base: 8 failures, none a house and moat seam: the display icon adds one image to six species objects (`AnimalObjectTests`, `ZooSpriteAnchorTests`, now derived from the object) and the committed title sequence was still at schema 12 (regenerated, only the schema byte and the authoring chunk changed);
+  - full suite 2047 passed, 0 failed, 13 skipped; `*Long.*` 8/8; build, install and `scan-objects` clean;
+  - RCT2-mode audit: 15 tours exit 0 (m22a skipped under RCT2 data), strict sprite audit 0 widget, 0 viewport, 0 load and 0 world misses;
+  - determinism pins (replays, `ZooUpstreamParity`, `ZooFormatPin*`, `CommittedParksMatchTheBuilder`, the A1 pin) are in the full suite and pass;
+  - replica: `buildpark` clean; `zoo-sim --days 30 --seed 4 --check` exit 0, 39 animals, 0 unhoused, 0 deaths. The fixture `m26-exhibits.json` builds and sims 30 days with exit 0;
+  - red checks for the D1-D3 tests: with `ValidateExhibits`, `CutTrenches`, the house object checks and net-door placement stubbed out, 18 of the 25 new tests failed; with the moat depth minimum, the six-display cap, the net-pen door rule and the moat fence skip stubbed out, 5 more failed. Not shown red: `AHouseAndMoatsReadEveryField` and `APathInsideANetPenIsAllowed` (they assert that valid input is accepted) and `AFencedPenStillRefusesAPath` (a guard on behaviour that existed before M26);
+  - captures (RCT2 mode, `~/.leo/agents/zoo-screenshots/m26/`, never committed): the replica's nine houses, the lions' dry moat and the zebra's water moat, Tiger Mountain, the walk-through aviary with guests inside it, the Displays page for each theme and the aquarium, and a tiger swimming across the water moat in a windowed 11-frame sequence with its position trace.
+  - Capture helpers (`docs/zoo/BUILD.md`): `ZOO_M24_THEME` on the m24 tour and `ZOO_M26_SWIM_CAPTURE` on `WritesTheSwimmerCrossingCapture`.

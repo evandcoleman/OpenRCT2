@@ -22,6 +22,9 @@
 #include <openrct2/GameState.h>
 #include <openrct2/core/FileStream.h>
 #include <openrct2/core/Json.hpp>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/park/ParkFile.h>
+#include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/Park.h>
 #include <openrct2/world/tile_element/Slope.h>
@@ -495,4 +498,47 @@ TEST_F(ZooLayoutBuild, TheExhibitFixtureSavesReloadsAndStaysHoused)
     EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
     ASSERT_FALSE(result.daily.empty());
     EXPECT_EQ(result.daily.back().unhousedAnimals, 0u);
+}
+
+// Capture helper, not a check: with ZOO_M26_SWIM_CAPTURE=<dir> it builds the exhibit fixture, lets an otter loose on the
+// pen side of the zebra pen's water moat and, every kCaptureEvery ticks of a bounded run, saves the park and appends the
+// animal's position to <dir>/trace.csv. `openrct2-cli screenshot` in RCT2 mode turns the saves into the swimmer-crossing
+// frames (a windowed capture, not a still). Skipped otherwise.
+TEST_F(ZooLayoutBuild, WritesTheSwimmerCrossingCapture)
+{
+    const char* dir = std::getenv("ZOO_M26_SWIM_CAPTURE");
+    if (dir == nullptr)
+        GTEST_SKIP() << "set ZOO_M26_SWIM_CAPTURE to write the capture parks";
+    constexpr int kCaptureEvery = 6;
+    constexpr int kTicks = 1200;
+    std::filesystem::create_directories(dir);
+    const auto built = build(ExhibitFixture());
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    // The first tiger of the dry-moat pen (a tiger is a swimmer) is staged on the zebra pen's top row, beside the water moat,
+    // before the first frame: the water moat does not hold a swimmer, so it is loose and may swim.
+    Animal* tiger = nullptr;
+    for (auto* animal : EntityList<Animal>())
+    {
+        if (tiger == nullptr || animal->id.ToUnderlying() < tiger->id.ToUnderlying())
+            tiger = animal;
+    }
+    ASSERT_NE(tiger, nullptr);
+    const CoordsXY stage = TileCoordsXY{ 22, 23 }.toCoordsXY() + CoordsXY{ 16, 16 };
+    tiger->moveTo({ stage, TileElementHeight(stage) });
+    std::ofstream trace(std::string(dir) + "/trace.csv");
+    trace << "tick,id,species,state,x,y,z,tileX,tileY\n";
+    for (int tickNo = 0; tickNo < kTicks; tickNo++)
+    {
+        tick(1);
+        if (tickNo % kCaptureEvery != 0)
+            continue;
+        for (auto* animal : EntityList<Animal>())
+        {
+            trace << tickNo << ',' << animal->id.ToUnderlying() << ',' << static_cast<int>(animal->speciesIndex) << ',' << static_cast<int>(animal->state) << ',' << animal->x << ',' << animal->y << ',' << animal->z << ',' << (animal->x >> 5) << ','
+                  << (animal->y >> 5) << '\n';
+        }
+        ParkFileExporter exporter;
+        FileStream stream(std::string(dir) + "/f" + std::to_string(tickNo) + ".park", FileMode::write);
+        exporter.Export(gameState(), stream, kParkFileSaveCompressionLevel);
+    }
 }

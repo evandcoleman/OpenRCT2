@@ -613,6 +613,19 @@ page does not open or an award draws the trophy instead of its own icon. Copy th
 `docs/zoo/screenshots/rct2-awards-page-*.png` (gitignored). Zoo award notes: ids, thresholds and rotation are
 D-3540..D-3549 and the icons D-3560..D-3565 in DECISIONS.md.
 
+### M26 capture helpers
+
+Two helpers for the M26 capture gate (D-3747). Neither changes a default run.
+
+- `ZOO_M24_THEME=<bird|reptile|nocturnal|small_mammal|jungle> ZOO_UI_SHOWCASE_TOUR=m24` builds that theme's house with its
+  displays on the m10 base park instead of the aquarium, saves `m26-<theme>-built.png` and `m26-<theme>-displays.png` (the
+  Displays page) and stops.
+- `ZOO_M26_SWIM_CAPTURE=<dir>` with the `*WritesTheSwimmerCrossingCapture*` test builds `m26-exhibits.json`, stages one of
+  the dry-moat tiger pen's tigers (a swimmer) on the water-moat pen's top row and, every 6 ticks of a 1200-tick run, saves
+  `f<tick>.park` and appends every animal's position to `trace.csv`. `openrct2-cli screenshot` in RCT2 mode turns the saves
+  into the frames (a tiger leaves the bank, swims the two moat tiles and climbs out on the far path, with no jump between
+  frames).
+
 ### Sprite audit (M13, D-2303, D-2314, D-2320)
 
 `ZOO_SPRITE_AUDIT=<file.json>` makes the game write every g1 or object-data sprite a walk asked for and found blank,
