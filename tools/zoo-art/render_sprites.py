@@ -96,14 +96,16 @@ def build_rig(model_root):
     return zs, yaw
 
 
-def geometry_stats(anchor_world, anchor_px):
+def geometry_stats(anchor_world, anchor_px, ground=None):
     """Ground truth from the model geometry itself (not from the render): the analytic screen bbox of
-    every visible vertex, the lowest world z, and the ground-contact vertices projected to pixels."""
+    every visible vertex, the lowest world z, and the ground-contact vertices projected to pixels. With `ground`
+    (centred world x, y -> ground z; a sloped wall variant, M25b) z is measured above that ground, not above z 0."""
     bpy.context.view_layer.update()
     # Evaluated meshes, so a modifier's result (the swim waterline cut, M21b) is what the truth describes; without
     # modifiers the evaluated mesh is the mesh itself.
     depsgraph = bpy.context.evaluated_depsgraph_get()
     pts = []
+    heights = []  # each vertex's height above the ground under it
     for o in bpy.data.objects:
         if o.type != "MESH" or o.hide_render or o.name == "marker":
             continue
@@ -113,14 +115,15 @@ def geometry_stats(anchor_world, anchor_px):
         for v in mesh.vertices:
             w = mw @ v.co
             pts.append((w.x * 32.0 - anchor_world[0], w.y * 32.0 - anchor_world[1], w.z / Z_SCALE * 32.0))
+            heights.append(pts[-1][2] - (ground(w.x * 32.0, w.y * 32.0) if ground is not None else 0.0))
         evaluated.to_mesh_clear()
-    z_min = min(p[2] for p in pts)
+    z_min = min(heights)
     # A flat ride's anchor stands above its ground (M22a: the carousel is painted at track height + 7), so project
     # relative to the anchor's own z; every other asset's anchor is on the ground (z 0).
     anchor_z = anchor_world[2] if len(anchor_world) > 2 else 0.0
     proj = [zc.project(x, y, z - anchor_z) for x, y, z in pts]
     bbox = [min(q[0] for q in proj), min(q[1] for q in proj), max(q[0] for q in proj), max(q[1] for q in proj)]
-    contacts = sorted({(round(x, 3), round(y, 3)) for x, y, z in pts if z <= z_min + 0.01 and z <= 0.5})
+    contacts = sorted({(round(x, 3), round(y, 3)) for (x, y, _), h in zip(pts, heights) if h <= z_min + 0.01 and h <= 0.5})
     return {"bboxRel": bbox, "zMin": z_min,  # relative to the anchor, so the verifier adds the manifest anchor
             "contactsWorld": [list(c) for c in contacts]}
 
@@ -647,6 +650,7 @@ def run_asset(spec_path, out):
 
     # sprite passes
     if spec["kind"] == "wall":
+        from models import wall_helpers  # the sloped variants' ground (M25b)
         for vi, (vname, v) in enumerate(anchors.items()):
             aw = (*zc.tile_local_to_centered(*v["anchorTile"]), 0.0)
             aim_camera(cam, (aw[0] / 32.0, aw[1] / 32.0, 0.0))
@@ -659,7 +663,8 @@ def run_asset(spec_path, out):
                 render_sign_mask_to(os.path.join(out, extra["signMask"]))
             manifest["images"].append({"file": fname, "anim": vname, "frame": 0, "dir": 0,
                                        "anchorWorld": list(aw), "marker": vi,
-                                       "geometry": geometry_stats(aw, anchor_px), **extra})
+                                       "geometry": geometry_stats(aw, anchor_px, wall_helpers.ground_under(vname)),
+                                       **extra})
     elif spec["kind"] == "flatride":
         aw = tuple(spec.get("anchorWorld", (0, 0, 0)))
         aim_camera(cam, anchor_aim(aw))

@@ -12,7 +12,7 @@
     "price": 30,
     "height": 3,
     "cursor": "fence_down",
-    "isAllowedOnSlope": false,
+    "isAllowedOnSlope": true,
     "isTransparent": true,
     "barrierStrength": 3,
     "hasPrimaryColour": true,
@@ -28,6 +28,26 @@
     },
     {
       "path": "images/fence_steel_panel_y_f00_d0.png",
+      "x": -2,
+      "y": -18
+    },
+    {
+      "path": "images/fence_steel_slope_x_a_f00_d0.png",
+      "x": -31,
+      "y": -35
+    },
+    {
+      "path": "images/fence_steel_slope_y_a_f00_d0.png",
+      "x": -2,
+      "y": -34
+    },
+    {
+      "path": "images/fence_steel_slope_x_b_f00_d0.png",
+      "x": -31,
+      "y": -19
+    },
+    {
+      "path": "images/fence_steel_slope_y_b_f00_d0.png",
       "x": -2,
       "y": -18
     }

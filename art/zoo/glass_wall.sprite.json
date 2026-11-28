@@ -58,14 +58,42 @@
       ]
     },
     {
-      "name": "glass_x",
+      "name": "glass_panel_x",
       "anchorTile": [
         2,
         1
       ]
     },
     {
-      "name": "glass_y",
+      "name": "glass_panel_y",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "glass_slope_x_a",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "glass_slope_y_a",
+      "anchorTile": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "glass_slope_x_b",
+      "anchorTile": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "glass_slope_y_b",
       "anchorTile": [
         0,
         0

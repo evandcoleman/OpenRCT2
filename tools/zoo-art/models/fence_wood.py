@@ -1,8 +1,10 @@
 """Wooden fence: two posts + two rails per tile edge, 24 units tall (wall height 3). The rails are a primary
 recolour mask, the wood stain (M10, D-2009); the posts stay baked dark wood.
 Authored in tile-local units (0..32) and shifted to centre-relative so the Blender origin is the
-tile centre. Two variants: panel_x runs along x at y in [0,2]; panel_y runs along y at x in [0,2]."""
+tile centre. Two flat variants: panel_x runs along x at y in [0,2]; panel_y runs along y at x in [0,2]; and four
+sloped ones (M25b, wall_helpers.VARIANTS)."""
 from models.blender_helpers import box, empty, material, model_root
+from models.wall_helpers import build_variants, pose  # noqa: F401  (pose is the model's entry point)
 
 WOOD = (0.58, 0.4, 0.22)
 WOOD_DARK = (0.4, 0.27, 0.14)
@@ -25,19 +27,10 @@ def _panel(name, root, along_x, post, rail):
         size = (28.0, 1.2, 3.0) if along_x else (1.2, 28.0, 3.0)
         loc = (_c(16.0), _c(1.0), top - 1.5) if along_x else (_c(1.0), _c(16.0), top - 1.5)
         box(f"{name}_rail_{int(top)}", size, loc, rail, parent)
+    return parent
 
 
 def build():
     post, rail = material("fw_post", WOOD_DARK), material("fw_rail", WOOD, remap="primary")
     root = model_root()
-    _panel("panel_x", root, True, post, rail)
-    _panel("panel_y", root, False, post, rail)
-
-
-def pose(objs, animation, frame, frames):
-    """Variant selection: animation names are variant names."""
-    for name in ("panel_x", "panel_y"):
-        visible = name == animation
-        objs[name].hide_render = not visible
-        for child in objs[name].children:
-            child.hide_render = not visible
+    build_variants("fence_wood", root, lambda name, root, along_x: _panel(name, root, along_x, post, rail))

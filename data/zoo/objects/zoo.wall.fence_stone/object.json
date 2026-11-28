@@ -12,7 +12,7 @@
     "price": 12,
     "height": 2,
     "cursor": "fence_down",
-    "isAllowedOnSlope": false,
+    "isAllowedOnSlope": true,
     "isTransparent": true,
     "barrierStrength": 1
   },
@@ -24,6 +24,26 @@
     },
     {
       "path": "images/fence_stone_panel_y_f00_d0.png",
+      "x": -2,
+      "y": -14
+    },
+    {
+      "path": "images/fence_stone_slope_x_a_f00_d0.png",
+      "x": -31,
+      "y": -32
+    },
+    {
+      "path": "images/fence_stone_slope_y_a_f00_d0.png",
+      "x": -2,
+      "y": -30
+    },
+    {
+      "path": "images/fence_stone_slope_x_b_f00_d0.png",
+      "x": -31,
+      "y": -16
+    },
+    {
+      "path": "images/fence_stone_slope_y_b_f00_d0.png",
       "x": -2,
       "y": -14
     }
