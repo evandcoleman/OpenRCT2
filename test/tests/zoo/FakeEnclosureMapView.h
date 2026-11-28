@@ -88,6 +88,20 @@ namespace OpenRCT2::ZooTest
             return *this;
         }
 
+        // One corner of the tile's edge rises one land step (a sloped edge): its lowest point stays on the surface.
+        FakeEnclosureMapView& slopeEdge(const TileCoordsXY& tile, Direction edge)
+        {
+            _slopedEdges.insert({ key(tile), edge });
+            return *this;
+        }
+
+        // The tile's surface z (default kFakeGroundZ): a trench or a bank for the moat rules.
+        FakeEnclosureMapView& height(const TileCoordsXY& tile, int32_t z)
+        {
+            _heights[key(tile)] = z;
+            return *this;
+        }
+
         FakeEnclosureMapView& path(const TileCoordsXY& tile, int32_t z = kFakeGroundZ)
         {
             _paths[key(tile)] = z;
@@ -141,14 +155,20 @@ namespace OpenRCT2::ZooTest
             return !_unowned.contains(key(tile));
         }
 
-        int32_t surfaceZ(const TileCoordsXY&) const override
+        int32_t surfaceZ(const TileCoordsXY& tile) const override
         {
-            return kFakeGroundZ;
+            const auto it = _heights.find(key(tile));
+            return it == _heights.end() ? kFakeGroundZ : it->second;
+        }
+
+        int32_t edgeLowZ(const TileCoordsXY& tile, Direction direction) const override
+        {
+            return surfaceZ(tile) + (_raisedEdges.contains({ key(tile), direction }) ? kFakeEdgeRaise : 0);
         }
 
         int32_t edgeTopZ(const TileCoordsXY& tile, Direction direction) const override
         {
-            return surfaceZ(tile) + (_raisedEdges.contains({ key(tile), direction }) ? kFakeEdgeRaise : 0);
+            return edgeLowZ(tile, direction) + (_slopedEdges.contains({ key(tile), direction }) ? kFakeEdgeRaise : 0);
         }
 
         Zoo::TileContents contents(const TileCoordsXY& tile) const override
@@ -198,6 +218,8 @@ namespace OpenRCT2::ZooTest
         std::set<Key> _unowned;
         std::set<Key> _largeScenery;
         std::map<Key, int32_t> _waterDepth;
+        std::map<Key, int32_t> _heights;
+        std::set<std::pair<Key, Direction>> _slopedEdges;
         std::set<std::pair<Key, Direction>> _raisedEdges;
     };
 } // namespace OpenRCT2::ZooTest
