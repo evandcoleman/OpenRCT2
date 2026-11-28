@@ -7,6 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
+#include "../../world/Map.h"
 #include "../../world/tile_element/Slope.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../harness/Scenarios.h"
@@ -99,7 +100,16 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 errors.add(path, "the pen's rectangles must form one connected area (tiles that touch along an edge)");
         }
 
-        void CheckPenGate(const LayoutPen& pen, size_t index, const TileSet& tiles, ErrorSink& errors)
+        // Whether the two corners of a tile's edge sit at the same height. Edge e (0 = -x, 1 = +y, 2 = +x, 3 = -y) runs between
+        // corners (e + 2) % 4 and (e + 3) % 4 (0 N, 1 E, 2 S, 3 W, as MapGetCornerHeight numbers them).
+        bool IsEdgeFlat(const ParkLayout& layout, const TileCoordsXY& tile, Direction edge)
+        {
+            const auto base = layout.settledTerrain.height.at(tile);
+            const auto slope = layout.settledTerrain.slopeAt(tile);
+            return MapGetCornerHeight(base, slope, (edge + 2) % 4) == MapGetCornerHeight(base, slope, (edge + 3) % 4);
+        }
+
+        void CheckPenGate(const ParkLayout& layout, const LayoutPen& pen, size_t index, const TileSet& tiles, ErrorSink& errors)
         {
             if (!pen.gate.has_value())
                 return;
@@ -112,6 +122,11 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 errors.add(path + ".tile", "the gate tile " + TileName(gate.tile) + " must be in the pen's first rectangle");
             if (tiles.contains(Key(Across(gate.tile, gate.edge))))
                 errors.add(path + ".edge", "the gate's edge is not on the pen's boundary (the tile across it is inside the pen)");
+            // The engine has no sloped door frames (D-3714), so a gate stands on a flat edge; the fence beside it may slope.
+            else if (isInFirst && !IsEdgeFlat(layout, gate.tile, gate.edge))
+                errors.add(
+                    path,
+                    "the gate's edge on tile " + TileName(gate.tile) + " slopes; a gate needs a flat edge (move it along the fence or level the ground)");
         }
 
         void CheckPenPool(const LayoutPen& pen, size_t index, const TileSet& tiles, const ParkLayout& layout, ErrorSink& errors)
@@ -264,7 +279,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 for (const auto& tile : tiles)
                     owner.emplace(Key(tile), index);
 
-                CheckPenGate(pen, index, tileSet, errors);
+                CheckPenGate(layout, pen, index, tileSet, errors);
                 CheckPenPool(pen, index, tileSet, layout, errors);
                 CheckPenHabitat(layout, pen, index, tileSet, errors);
             }
