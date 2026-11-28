@@ -9,8 +9,9 @@ bad edit fails here with a message rather than in the loader.
 
 Terrain recipe. The land is base height 14 plus a hill function, capped so that the ground rises at most one step per
 tile away from everything that needs level ground (paths, flat pens, the entrance, shops). Water is carved below
-the base: a three-tile-wide river core at height 10 with a rim at 12, ending in a lake. Two pens are left out of the
-level set on purpose and sit on the flank of a hill.
+the base: a three-tile-wide river core at height 10 with a rim at 12, ending in a lake. Two pens have uneven ground
+inside their fence line: a dome (level rim, hill inside) and a bowl (pen sunk one step below the ground all round, so
+every fence sits on a ridge edge). Zoo fences cannot stand on a sloped edge (D-1411), so every fence edge stays level.
 """
 import json
 import math
@@ -23,7 +24,7 @@ SIZE = 160
 BASE = 14
 STEP = 2
 WATER_LEVEL = 12
-LOW, HIGH = 10, 46  # greyscale range of the heightmap: pixel 0 -> LOW, 255 -> HIGH
+LOW, HIGH = 6, 46  # greyscale range of the heightmap: pixel 0 -> LOW, 255 -> HIGH
 MAX_RISE_STEPS = 8
 
 # Direction: 0 = -x (west), 1 = +y (south), 2 = +x (east), 3 = -y (north). Tiles are [x, y].
@@ -43,11 +44,11 @@ SAND = "rct2.terrain_surface.sand"
 
 
 def pen(name, rects, gate_tile, gate_edge, species, count, barrier, surface=GRASS, troughs=1, enrichment=1,
-        foliage=0, ponds=0, pool=None, glass=None, flat=True):
+        foliage=0, ponds=0, pool=None, glass=None, relief=None):
     return {
         "name": name, "rects": rects, "gate": (gate_tile, gate_edge), "species": species, "count": count,
         "barrier": barrier, "surface": surface, "troughs": troughs, "enrichment": enrichment, "foliage": foliage,
-        "ponds": ponds, "pool": pool, "glass": glass, "flat": flat,
+        "ponds": ponds, "pool": pool, "glass": glass, "relief": relief, "flat": relief is None,
     }
 
 
@@ -82,11 +83,11 @@ PENS = [
         enrichment=0, foliage=6, ponds=2),
     pen("zebra-north", [[46, 14, 61, 29]], [46, 20], WEST, "zoo.animal.zebra", 4, STEEL, foliage=20),
     pen("giraffe-north", [[69, 14, 84, 29]], [84, 20], EAST, "zoo.animal.giraffe", 2, STEEL, foliage=14),
-    # On the flank of a hill, east of avenue 125 (not level ground).
-    pen("kangaroo-hill", [[126, 14, 140, 28]], [126, 20], WEST, "zoo.animal.red_kangaroo", 4, STEEL, foliage=10,
-        flat=False),
-    pen("capybara-hill", [[126, 34, 140, 48]], [126, 40], WEST, "zoo.animal.capybara", 5, WOOD, foliage=10, ponds=1,
-        flat=False),
+    # Uneven ground inside a level fence line (D-1411: zoo fences cannot sit on a sloped edge): a dome and a sunken bowl.
+    pen("kangaroo-dome", [[126, 14, 140, 28]], [126, 20], WEST, "zoo.animal.red_kangaroo", 4, STEEL, foliage=10,
+        relief="dome"),
+    pen("capybara-bowl", [[126, 34, 140, 48]], [126, 40], WEST, "zoo.animal.capybara", 5, WOOD, enrichment=0, foliage=10,
+        ponds=1, relief="bowl"),
 ]
 
 SHOPS = [
@@ -199,16 +200,48 @@ def level_tiles():
     return tiles
 
 
+def edge_tile(inside, tile):
+    """True when `tile` of the set has a neighbour (8-way) outside it."""
+    return any((tile[0] + dx, tile[1] + dy) not in inside for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+
+def outline(inside, tile):
+    """The tiles of `inside` that touch the outside, for the distance-to-rim of `tile` (Chebyshev)."""
+    return [t for t in inside if edge_tile(inside, t)]
+
+
 def design_heights():
     core, rim = water_tiles()
     level = level_tiles()
     clash = level & (core | rim)
     assert not clash, f"water meets level ground at {sorted(clash)[:5]}"
-    dist = chebyshev_distance(level | core | rim)
+    reliefs = {}  # tile -> steps, for the uneven pens
+    seeds = set(level | core | rim)
+    for p in PENS:
+        if p["flat"]:
+            continue
+        inside = set(pen_tiles(p))
+        for (x, y) in inside:
+            b = 1 + min(max(abs(x - ox), abs(y - oy)) for ox, oy in outline(inside, (x, y)))
+            # The east strip stays level: troughs stand on fixed tiles there, and small scenery needs flat ground.
+            strip = max(t[0] for t in inside) - 3
+            away = max(0, strip - x)  # tiles west of the strip
+            if p["relief"] == "dome":
+                reliefs[(x, y)] = min(max(0, b - 2), 3, max(0, away - 1))
+            else:
+                reliefs[(x, y)] = -1 - min(max(0, b - 2), 2, away)
+        ring = {(x + dx, y + dy) for (x, y) in inside for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - inside
+        seeds |= ring
+        seeds |= {t for t in inside if reliefs[t] in (0, -1) and edge_tile(inside, t)}
+    clash = {t for t in reliefs if t in (core | rim | level)}
+    assert not clash, f"an uneven pen meets level ground or water at {sorted(clash)[:5]}"
+    dist = chebyshev_distance(seeds)
     heights = [[BASE] * SIZE for _ in range(SIZE)]
     for y in range(1, SIZE - 1):
         for x in range(1, SIZE - 1):
-            if (x, y) in core:
+            if (x, y) in reliefs:
+                steps = reliefs[(x, y)]
+            elif (x, y) in core:
                 steps = -2
             elif (x, y) in rim:
                 steps = -1
@@ -328,6 +361,17 @@ def validate(heights):
             problems.append(f"flat pen {p['name']} has {sloped} uneven tiles")
         if not p["flat"] and sloped < len(tiles) // 4:
             problems.append(f"sloped pen {p['name']} has only {sloped} of {len(tiles)} tiles off the base height")
+    # Zoo fences cannot stand on a sloped edge (D-1411): both corners of every fence edge raised, or neither.
+    edge_corners = {WEST: ("S", "W"), EAST: ("E", "N"), SOUTH: ("N", "W"), NORTH: ("E", "S")}
+    for p in PENS:
+        tiles = set(pen_tiles(p))
+        for (x, y) in sorted(tiles):
+            for edge, (dx, dy) in DIR_STEP.items():
+                if (x + dx, y + dy) in tiles:
+                    continue
+                a, b = edge_corners[edge]
+                if (a in slopes[(x, y)]) != (b in slopes[(x, y)]):
+                    problems.append(f"{p['name']}: the fence at {(x, y)} edge {DIR_NAME[edge]} is on a sloped edge")
     # The ground must stay within one step per tile (no cliffs), the design's promise.
     worst, where = 0, None
     for y in range(1, SIZE - 1):
