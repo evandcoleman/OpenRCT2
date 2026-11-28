@@ -7,7 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-// Replica v0 (data/zoo/replica/bronx-v0.json, written by tools/zoo-layout/make_replica.py): the Bronx Zoo layout parses,
+// Replica v0 (test/tests/testdata/zoo/layouts/bronx-v0.json, frozen pre-M29 fixture written by tools/zoo-layout/make_replica.py): the Bronx Zoo layout parses,
 // builds and validates. Every pen is one enclosure of exactly its own tiles, and every gate has a path across it that joins
 // the entrance by the engine's own path connections. Fast: the build is a fraction of a second.
 
@@ -46,7 +46,7 @@ namespace
 
     std::string ReplicaPath()
     {
-        return std::string(ZOO_SOURCE_DATA_DIR) + "/replica/bronx-v0.json";
+        return std::string(ZOO_TEST_DATA_DIR) + "/layouts/bronx-v0.json";
     }
 
     std::string Describe(const std::vector<LayoutError>& errors)
