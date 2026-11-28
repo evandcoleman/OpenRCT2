@@ -1,6 +1,7 @@
 {
   "asset": "house_reptile",
   "kind": "building",
+  "package": "merge",
   "renderSize": [
     224,
     224

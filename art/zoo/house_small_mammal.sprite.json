@@ -1,6 +1,7 @@
 {
   "asset": "house_small_mammal",
   "kind": "building",
+  "package": "merge",
   "renderSize": [
     224,
     224

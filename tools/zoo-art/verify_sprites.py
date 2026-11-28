@@ -563,13 +563,14 @@ def verify_building(mdir, manifest, object_dir):
     print(f"{name}: package {object_dir}: {len(imgs)} building images checked")
 
 
-def verify_manifest(path, object_dir=None):
+def verify_manifest(path, object_dir=None, objects_root=None):
     manifest = json.load(open(path))
     if manifest.get("kind") == "calibration":
         check_calibration(os.path.join(os.path.dirname(path), manifest["cube"]))
         return
     if manifest.get("kind") == "icon":
-        verify_icons(os.path.dirname(path), manifest, None if object_dir is None else os.path.dirname(object_dir))
+        # an icon asset's targets resolve from the objects root (a staged primary target is not where the rest live)
+        verify_icons(os.path.dirname(path), manifest, objects_root)
         return
     if manifest.get("kind") == "building":
         verify_building(os.path.dirname(path), manifest, object_dir)
@@ -622,7 +623,7 @@ def main():
         if args.objects:
             asset = os.path.basename(os.path.dirname(os.path.abspath(m)))
             object_dir = zc.object_dir(args.objects, asset)
-        verify_manifest(m, object_dir)
+        verify_manifest(m, object_dir, args.objects)
     distinct_checks(args.manifests)
     if FAILURES:
         print(f"{len(FAILURES)} check(s) failed")

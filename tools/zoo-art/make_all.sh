@@ -56,10 +56,12 @@ for asset in $ASSETS; do
     python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --object /dev/null --out "$OBJECTS/$id/"
     continue
   fi
-  if [ "$kind" = building ] && [ ! -f "$ART/$asset.object.json" ]; then
-    # an exhibit house (M26, D-3746) has no template: its images merge into its theme object, which track A's object
-    # data owns, or into art/zoo/staged/<id>/ while that object does not exist (zoo_common.merge_target); the house's
-    # display icons (`house_icons`, after it in assets.txt) merge back after its images. No zoom sprites.
+  package=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("package", "template"))' "$ART/$asset.sprite.json")
+  if [ "$package" = merge ]; then
+    # an exhibit house (M26, D-3746, spec "package": "merge") has no template: its images merge into its theme object,
+    # which track A's object data owns, or into art/zoo/staged/<id>/ while that object does not exist
+    # (zoo_common.merge_target); the house's display icons (`house_icons`, after it in assets.txt) merge back after its
+    # images. No zoom sprites.
     python3 -I tools/zoo-art/package_parkobj.py "$BUILD/$asset/" --merge --out "$OBJECTS/$id/"
     python3 -I tools/zoo-art/house_guards.py export "$BUILD/$asset/" --out "test/tests/testdata/zoo/sign-truth/$id.json"
     continue

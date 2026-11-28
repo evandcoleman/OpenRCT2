@@ -179,6 +179,8 @@ class TemplateTests(unittest.TestCase):
         for asset, object_id in ag.zc.ASSET_IDS.items():
             if ag.sprite_spec(asset)["kind"] == "icon":
                 continue  # window icons are merged into their targets, never packaged from a template (M24b)
+            if ag.sprite_spec(asset).get("package") == "merge":
+                continue  # nor are exhibit houses: their images merge into the theme object (M26, D-3746)
             with self.subTest(asset=asset):
                 with open(os.path.join(ag.ART, f"{asset}.object.json"), encoding="utf-8") as handle:
                     template = json.load(handle)

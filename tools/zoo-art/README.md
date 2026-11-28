@@ -187,3 +187,25 @@ Space per animal (tiles) and enrichment count already exist as the top-level `sp
   weakest fence and no other gameplay property.
 - **Review in game.** `ZOO_UI_SHOWCASE_TOUR=m10` and `showcase_crops.py` make the in-game screenshots and the 4x
   nearest-neighbour crops (docs/zoo/BUILD.md, "M10 art walk").
+
+## M26 exhibit houses (D-3746)
+
+- **One shell, five themes.** `models/house_parts.py` is the aquarium's 3 x 3 shell (`aquarium_parts.py`) dressed per
+  theme: an identity ramp, a sign glyph rasterised on the sign's unit grid, a window motif and a roof (temple steps,
+  glass dome, flat with parapet, thatched gable, glass gable with palms). `models/house_<theme>.py` are the assets.
+  A sloped face crossing a tile seam must not have a slope of exactly 1/2: its cut lines then run along pixel
+  boundaries and the cut's cap faces win the ties.
+- **Merged, not templated.** A house's spec says `"package": "merge"`: its images become the first images of its
+  theme object (track A's `data/zoo/objects/zoo.ride.house_<theme>`), which keeps every other field. While that object
+  does not exist, the art is staged in `art/zoo/staged/<id>/` (PNGs and a stub `object.json`), and
+  `art/zoo/staged/manifest.json` (`staged_manifest.py`) lists which images go to which object in which order. Once the
+  object exists, `make_all.sh house_reptile house_bird house_nocturnal house_small_mammal house_jungle house_icons`
+  packages into it; then delete the stage.
+- **Icons.** `models/house_icon_parts.py`: four display-kind icons (24 x 24, appended to each theme in its D-3732
+  order) and six species display icons (20 x 20, appended after every other image of the species, `display.icon`
+  set by the packager once the species has a display block). Rebuilding a species alone (`make_all.sh gorilla`)
+  drops its display icon, as `make_all.sh aquarium` drops the tank icons: re-run `house_icons` after it.
+- **Guards.** `test_house_guards.py` (tiling, sign readability, identity ramps apart, stall silhouettes, shape) and
+  `test_house_icon_guards.py` (placement, cell, kind hues and silhouettes, species silhouettes, page contrast).
+- **Review.** `house_sheet.py --out sheet.png --scale 3 <ids>` composes each house's four views as the engine draws
+  them and its icons, on grass and the window page colour. Sheets are not committed.
