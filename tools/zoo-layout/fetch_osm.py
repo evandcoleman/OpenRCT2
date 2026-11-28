@@ -148,7 +148,11 @@ def fetch(query):
         headers={"User-Agent": USER_AGENT},
     )
     with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
-        return json.load(resp)["elements"]
+        body = resp.read()
+    try:
+        return json.loads(body)["elements"]
+    except (ValueError, KeyError, TypeError) as err:
+        raise ValueError(f"Overpass sent a 200 that is not Overpass JSON ({err}); starts: {body[:120]!r}") from err
 
 
 def main():
@@ -160,7 +164,7 @@ def main():
         query = build_query(body)
         try:
             elements = fetch(query)
-        except (urllib.error.URLError, TimeoutError) as err:  # incl. HTTP 429; no retry
+        except (urllib.error.URLError, TimeoutError, ValueError) as err:  # incl. HTTP 429 and non-JSON 200; no retry
             sys.exit(f"{name}: stopping, no retry: {err}")
         gj = to_geojson(elements, query, fetched)
         path = OUT_DIR / f"osm-{name}.geojson"

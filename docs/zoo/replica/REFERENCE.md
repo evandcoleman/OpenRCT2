@@ -28,7 +28,7 @@ Not verified: the monorail route, the Wild Asia paddock boundaries, the Dinosaur
 
 ### Committed OSM extract (M29, D-3781)
 
-Fetched 2026-11-28 from Overpass (`out geom`, bbox S 40.8422 W -73.8830 N 40.8566 E -73.8640) by `tools/zoo-layout/fetch_osm.py`, UA `zoo-layout/1.0 (bots@blackpaw.studio)`. Overpass returned 502/504 on some queries, so each query was re-run on its own with a pause. The generator reads these files offline.
+Fetched 2026-11-28 from Overpass (`out geom`, bbox S 40.8422 W -73.8830 N 40.8566 E -73.8640) by `tools/zoo-layout/fetch_osm.py`, UA `zoo-layout/1.0 (bots@blackpaw.studio)`. Overpass returned 502/504 on some queries, so the orchestrator re-ran each affected query by hand, one at a time, with a pause after each failure. The generator reads these files offline.
 
 | File | Features |
 |---|---|

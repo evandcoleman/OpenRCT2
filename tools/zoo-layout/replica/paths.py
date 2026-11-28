@@ -304,6 +304,8 @@ def _join_all(tiles, targets, cost):
     for t in sorted(targets):
         if t not in net:
             c, route = join_path({t}, net, cost)
+            if c is None:
+                raise ValueError(f"no route from target {t} to the path network")
             net |= set(route) | {t}
     return net
 

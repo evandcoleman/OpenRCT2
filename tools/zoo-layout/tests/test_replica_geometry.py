@@ -41,6 +41,17 @@ def near_target(tile, reach=paths.TARGET_REACH):
     return any(max(abs(tile[0] - t[0]), abs(tile[1] - t[1])) <= reach for _, t in paths.TARGETS)
 
 
+def dead_end_length(end, tiles):
+    """Tiles from a dead end up to, not including, the first junction or other end."""
+    length, prev, cur = 1, None, end
+    while True:
+        nxt = [n for n in neighbours(cur, tiles) if n != prev]
+        if len(nxt) != 1 or len(neighbours(nxt[0], tiles)) > 2:
+            return length
+        prev, cur = cur, nxt[0]
+        length += 1
+
+
 class PathNetwork(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -59,20 +70,14 @@ class PathNetwork(unittest.TestCase):
 
     def test_no_dead_end_shorter_than_four(self):
         tiles = self.net.tiles
-        short = []
-        for end in sorted(t for t in tiles if len(neighbours(t, tiles)) == 1):
-            if near_target(end):
-                continue
-            length, prev, cur = 1, None, end
-            while True:
-                nxt = [n for n in neighbours(cur, tiles) if n != prev]
-                if len(nxt) != 1:
-                    break
-                prev, cur = cur, nxt[0]
-                length += 1
-            if length < 4:
-                short.append(end)
+        short = [e for e in sorted(t for t in tiles if len(neighbours(t, tiles)) == 1)
+                 if not near_target(e) and dead_end_length(e, tiles) < 4]
         self.assertEqual(short, [])
+
+    def test_dead_end_length_excludes_the_junction(self):
+        # a 3-tile spur (0..2, 0) ending at the junction (3, 0); the junction is not part of the spur
+        tiles = {(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, -1), (4, 0)}
+        self.assertEqual(dead_end_length((0, 0), tiles), 3)
 
     def test_bridge_candidates_cross_the_bronx_river(self):
         river = osm.river_tiles()
@@ -115,7 +120,8 @@ class Outlines(unittest.TestCase):
                 for (x0, y0, x1, y1) in reg.rects:
                     self.assertLessEqual(x1 - x0 + 1, regions.MAX_SIDE)
                     self.assertLessEqual(y1 - y0 + 1, regions.MAX_SIDE)
-                self.assertEqual(sum((x1 - x0 + 1) * (y1 - y0 + 1) for x0, y0, x1, y1 in reg.rects), len(reg.tiles))
+                covered = {(x, y) for x0, y0, x1, y1 in reg.rects for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+                self.assertEqual(covered, set(reg.tiles), zone_id)
 
     def test_outline_area_within_15pct_of_source(self):
         for zone in outlines.ZONES:
