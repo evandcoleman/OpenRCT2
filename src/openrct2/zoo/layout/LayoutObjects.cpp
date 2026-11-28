@@ -188,6 +188,13 @@ namespace OpenRCT2::Zoo::Layout
             checker.check(IndexPath("$.scenery", i) + ".object", layout.scenery[i].object, ObjectType::smallScenery, "a small scenery object");
         for (size_t i = 0; i < layout.scatter.size(); i++)
             CheckScatterObjects(IndexPath("$.scatter", i), layout.scatter[i].spec, checker);
+        for (size_t i = 0; i < layout.footprints.size(); i++)
+        {
+            const auto path = IndexPath("$.footprints", i);
+            checker.checkEach(path + ".pieces", layout.footprints[i].pieces, ObjectType::largeScenery, "a large scenery object");
+            if (!layout.footprints[i].wall.empty())
+                checker.check(path + ".wall", layout.footprints[i].wall, ObjectType::walls, "a wall");
+        }
         for (size_t i = 0; i < layout.pathAdditions.size(); i++)
             checker.check(
                 IndexPath("$.pathAdditions", i) + ".object", layout.pathAdditions[i].object, ObjectType::pathAdditions,

@@ -698,6 +698,9 @@ namespace OpenRCT2::Zoo::Layout
             layout.scatter = ReadSection<LayoutScatter>(root, "scatter", errors, [&](const json_t& item, const std::string& path) {
                 return ParseScatter(item, path, map, errors);
             });
+            layout.footprints = ReadSection<LayoutFootprint>(root, "footprints", errors, [&](const json_t& item, const std::string& path) {
+                return ParseFootprint(item, path, map, errors);
+            });
             layout.pathAdditions = ReadSection<LayoutPathAddition>(
                 root, "pathAdditions", errors,
                 [&](const json_t& item, const std::string& path) { return ParsePathAddition(item, path, map, errors); });

@@ -188,6 +188,22 @@ namespace OpenRCT2::Zoo::Layout
             }
         }
 
+        // ---- M29: footprints (D-3778) ----
+        void BuildFootprint(ScriptedParkBuilder& builder, const ParkLayout& layout, const LayoutFootprint& footprint)
+        {
+            std::vector<FootprintShape> shapes;
+            for (const auto& piece : footprint.pieces)
+                shapes.push_back(builder.largeSceneryTiles(piece));
+            if (builder.failed())
+                return;
+            const auto plan = PlanLayoutFootprint(layout, footprint, shapes);
+            for (const auto& placement : plan.pieces)
+                builder.largeScenery(placement.tile, footprint.pieces[placement.piece], footprint.facing);
+            if (!footprint.wall.empty())
+                for (const auto& wall : plan.walls)
+                    builder.fence(wall.tile, wall.edge, footprint.wall);
+        }
+
         // ---- phase 5: pens ----
         std::vector<PenRect> PenRects(const LayoutPen& pen)
         {
@@ -390,6 +406,8 @@ namespace OpenRCT2::Zoo::Layout
         // Stocking a display needs its species researched, so the houses come after the research lists are set.
         for (size_t i = 0; i < layout.houses.size(); i++)
             BuildHouse(builder, steps, layout, layout.houses[i], i);
+        for (size_t i = 0; i < layout.footprints.size(); i++)
+            steps.run(IndexPath("$.footprints", i), [&] { BuildFootprint(builder, layout, layout.footprints[i]); });
         BuildFinish(builder, steps, layout);
 
         LayoutBuildResult result;

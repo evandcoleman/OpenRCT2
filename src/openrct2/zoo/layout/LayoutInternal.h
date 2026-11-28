@@ -12,6 +12,7 @@
 #include "../harness/Scenarios.h"
 #include "LayoutJson.h"
 #include "LayoutParse.h"
+#include "Footprint.h"
 #include "Scatter.h"
 
 #include <map>
@@ -70,6 +71,15 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // habitat (`laidOut`) already put there.
     std::vector<ScatterItem> PlanPenScatter(
         const ParkLayout& layout, const LayoutPen& pen, const PenLayout& laidOut, std::span<const ScatterObjectSpec> objects);
+
+    // M29 (D-3778): footprints. `ParseFootprint` reads one `footprints[]` entry; `ValidateFootprints` checks them against the
+    // terrain and what else stands on the map (level, clear, owned, house doors outside, no overlap), naming
+    // `$.footprints[i].rect`.
+    std::optional<LayoutFootprint> ParseFootprint(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors);
+    void ValidateFootprints(const ParkLayout& layout, ErrorSink& errors);
+    // The plan for one footprint: a house in its rectangle is carved out. `pieces` are the shapes of its piece objects, in order.
+    FootprintPlan PlanLayoutFootprint(
+        const ParkLayout& layout, const LayoutFootprint& footprint, std::span<const FootprintShape> pieces);
 
     // The tiles a pen covers, row-major without duplicates.
     std::vector<TileCoordsXY> PenTiles(const std::vector<TileRect>& rects);

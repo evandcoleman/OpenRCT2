@@ -28,7 +28,11 @@
 #include <openrct2/world/Map.h>
 #include <openrct2/world/Park.h>
 #include <openrct2/world/tile_element/Slope.h>
+#include <openrct2/world/tile_element/LargeSceneryElement.h>
 #include <openrct2/world/tile_element/SmallSceneryElement.h>
+#include <openrct2/world/tile_element/WallElement.h>
+#include <openrct2/object/LargeSceneryEntry.h>
+#include <openrct2/object/LargeSceneryObject.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
@@ -41,6 +45,7 @@
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
+#include <openrct2/zoo/layout/Footprint.h>
 #include <openrct2/zoo/layout/Scatter.h>
 
 using namespace OpenRCT2;
@@ -313,6 +318,84 @@ TEST_F(ZooLayoutBuild, APenScatterFurnishesASlopedPen)
     const auto habitat = std::find_if(habitats.begin(), habitats.end(), [&](const auto& h) { return h.id == enclosure->id; });
     ASSERT_NE(habitat, habitats.end());
     EXPECT_GE(habitat->foliageTiles, slopedTiles + 3u);
+}
+
+TEST_F(ZooLayoutBuild, AFootprintBuildsItsPiecesOnTheMap)
+{
+    constexpr TileRect kFootprint{ 16, 3, 22, 9 }; // 49 tiles: an odd count, so some are left over and walled
+    constexpr Direction kFacing = 1;               // south: the pieces are turned
+    const std::vector<std::string> pieces{ "rct2.scenery_large.shs1", "rct2.scenery_large.sah" };
+    auto doc = BasePark();
+    doc["footprints"] = json_t::parse(R"([ { "rect": [16, 3, 22, 9], "facing": "south",
+        "pieces": ["rct2.scenery_large.shs1", "rct2.scenery_large.sah"], "wall": "rct2.scenery_wall.wallbrwn" } ])");
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    // The pieces' shapes come from the loaded objects, so the expectation does not hard-code any stock geometry.
+    auto& objects = context->GetObjectManager();
+    std::vector<FootprintShape> shapes;
+    std::vector<ObjectEntryIndex> entries;
+    for (const auto& id : pieces)
+    {
+        entries.push_back(objects.GetLoadedObjectEntryIndex(id));
+        const auto* entry = static_cast<const LargeSceneryEntry*>(
+            objects.GetLoadedObject(ObjectType::largeScenery, entries.back())->GetLegacyData());
+        FootprintShape shape;
+        for (const auto& tile : entry->tiles)
+            shape.emplace_back(tile.offset.x / kCoordsXYStep, tile.offset.y / kCoordsXYStep);
+        shapes.push_back(std::move(shape));
+    }
+    const auto plan = PlanFootprint(kFootprint, {}, shapes, kFacing);
+    ASSERT_FALSE(plan.pieces.empty());
+    ASSERT_FALSE(plan.leftover.empty());
+
+    std::map<std::pair<int32_t, int32_t>, ObjectEntryIndex> expected;
+    for (const auto& placement : plan.pieces)
+        for (const auto& offset : shapes[placement.piece])
+        {
+            const auto turned = CoordsXY{ offset.x, offset.y }.rotate(kFacing);
+            expected[{ placement.tile.x + static_cast<int32_t>(turned.x), placement.tile.y + static_cast<int32_t>(turned.y) }]
+                = entries[placement.piece];
+        }
+    size_t walls = 0;
+    for (int32_t y = kFootprint.y0; y <= kFootprint.y1; y++)
+        for (int32_t x = kFootprint.x0; x <= kFootprint.x1; x++)
+        {
+            const TileCoordsXY tile{ x, y };
+            std::vector<ObjectEntryIndex> found;
+            for (const auto* element : TileElementsView<LargeSceneryElement>(tile))
+                found.push_back(element->getEntryIndex());
+            const auto it = expected.find({ x, y });
+            EXPECT_EQ(found, it != expected.end() ? std::vector<ObjectEntryIndex>{ it->second } : std::vector<ObjectEntryIndex>{})
+                << x << "," << y;
+            for (const auto* wall : TileElementsView<WallElement>(tile))
+            {
+                walls++;
+                EXPECT_TRUE(std::find(plan.walls.begin(), plan.walls.end(), FootprintWall{ tile, wall->getDirection() }) != plan.walls.end())
+                    << "an unplanned wall at " << x << "," << y << " edge " << int(wall->getDirection());
+            }
+        }
+    EXPECT_EQ(walls, plan.walls.size()) << "every planned wall stands";
+}
+
+TEST_F(ZooLayoutBuild, AScatterKeepsOffAFootprint)
+{
+    auto doc = BasePark();
+    // The scatter is built first, so a tree on a footprint tile would make the piece placement fail.
+    doc["footprints"] = json_t::parse(R"([ { "rect": [16, 3, 22, 9], "pieces": ["rct2.scenery_large.sah"] } ])");
+    doc["scatter"] = json_t::parse(R"([ { "region": { "rects": [[14, 2, 25, 11]] },
+        "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 3 } ])");
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    const auto tree = context->GetObjectManager().GetLoadedObjectEntryIndex(kTree);
+    for (int32_t y = 2; y <= 11; y++)
+        for (int32_t x = 14; x <= 25; x++)
+        {
+            const bool isFootprint = x >= 16 && x <= 22 && y >= 3 && y <= 9;
+            const auto here = SceneryOn({ x, y });
+            EXPECT_EQ(std::count(here.begin(), here.end(), tree), isFootprint ? 0 : 1) << x << "," << y;
+        }
 }
 
 TEST_F(ZooLayoutBuild, TerrainAndWaterReachTheMapTileForTile)

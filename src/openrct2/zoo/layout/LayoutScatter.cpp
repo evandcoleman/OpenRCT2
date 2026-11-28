@@ -30,6 +30,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             Tiles paths;
             Tiles pens;
             Tiles houses;
+            Tiles footprints;
             Tiles shops;
             Tiles water;
         };
@@ -50,6 +51,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 found.houses.push_back(doors.entrance);
                 found.houses.push_back(doors.exit);
             }
+            for (const auto& footprint : layout.footprints)
+                Append(found.footprints, PenTiles({ footprint.rect }));
             for (const auto& shop : layout.shops)
                 found.shops.push_back(shop.tile);
             for (const auto& body : layout.water)
@@ -61,7 +64,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
         Tiles AlwaysBlocked(const ParkLayout& layout, const Obstacles& obstacles)
         {
             Tiles blocked;
-            for (const auto* tiles : { &obstacles.paths, &obstacles.pens, &obstacles.houses, &obstacles.shops, &obstacles.water })
+            for (const auto* tiles : { &obstacles.paths, &obstacles.pens, &obstacles.houses, &obstacles.footprints, &obstacles.shops, &obstacles.water })
                 Append(blocked, *tiles);
             for (const auto& item : layout.scenery)
                 blocked.push_back(item.tile);
@@ -81,7 +84,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
         {
             Tiles tiles;
             const std::pair<bool, const Tiles*> kinds[]{ { avoid.paths, &obstacles.paths }, { avoid.pens, &obstacles.pens },
-                                                         { avoid.houses, &obstacles.houses }, { avoid.shops, &obstacles.shops },
+                                                         { avoid.houses, &obstacles.houses }, { avoid.footprints, &obstacles.footprints },
+                                                         { avoid.shops, &obstacles.shops },
                                                          { avoid.water, &obstacles.water } };
             for (const auto& [isAvoided, found] : kinds)
                 if (isAvoided)

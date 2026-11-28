@@ -237,6 +237,16 @@ namespace OpenRCT2::Zoo::Layout
         LayoutScatterAvoid avoid;
     };
 
+    // M29 (D-3778): a reserved building footprint, filled with large scenery `pieces` (scanned row-major, the largest piece
+    // first, turned to `facing`); leftover tiles get `wall` on the footprint's outer edges. A house inside it stays clear.
+    struct LayoutFootprint
+    {
+        TileRect rect;
+        std::vector<std::string> pieces;
+        std::string wall; // empty: no wall
+        Direction facing{};
+    };
+
     struct LayoutPathAddition
     {
         TileCoordsXY tile;
@@ -302,6 +312,7 @@ namespace OpenRCT2::Zoo::Layout
         std::vector<LayoutHouse> houses;
         std::vector<LayoutScenery> scenery;
         std::vector<LayoutScatter> scatter;
+        std::vector<LayoutFootprint> footprints;
         std::vector<LayoutPathAddition> pathAdditions;
         std::vector<LayoutShop> shops;
         LayoutStaff staff;

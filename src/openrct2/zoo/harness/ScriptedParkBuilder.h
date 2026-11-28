@@ -162,6 +162,12 @@ namespace OpenRCT2::Zoo
         // M29 (D-3777): whether small scenery `sceneryObject` (loaded first) can only stand on flat ground
         // (SmallSceneryFlag::requiresFlatSurface). The build fails when it is not a small scenery object.
         bool sceneryNeedsFlatGround(std::string_view sceneryObject);
+        // M29 (D-3778): the tiles a large scenery object covers, as offsets in tiles from its origin tile (loading the object
+        // first). The build fails when it is not a large scenery object.
+        std::vector<TileCoordsXY> largeSceneryTiles(std::string_view sceneryObject);
+        // M29 (D-3778): a large scenery piece (LargeSceneryPlaceAction) turned to `direction`, its origin tile at `tile`, at the
+        // height of the ground under it. Its tiles must lie on level ground at one height.
+        ScriptedParkBuilder& largeScenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0);
         // A footpath addition (bench, bin, lamp, donation box) on the path already at `tile`.
         ScriptedParkBuilder& pathAddition(const TileCoordsXY& tile, std::string_view additionObject);
         // Gives the inclusive tile rectangle [from, to] another terrain surface (SurfaceSetStyleAction),
