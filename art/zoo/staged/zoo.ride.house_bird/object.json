@@ -1,0 +1,214 @@
+{
+  "id": "zoo.ride.house_bird",
+  "staged": "staged art (M26): the object does not exist yet; at merge, append these images to it in this order, or re-run tools/zoo-art/make_all.sh for its assets once it exists",
+  "images": [
+    {
+      "path": "images/house_bird_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/house_bird_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/house_bird_preview.png",
+      "x": 0,
+      "y": 0,
+      "format": "raw"
+    },
+    {
+      "path": "images/house_bird_v0_t0.png",
+      "x": -32,
+      "y": -85
+    },
+    {
+      "path": "images/house_bird_v0_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/house_bird_v0_t2.png",
+      "x": 0,
+      "y": -92
+    },
+    {
+      "path": "images/house_bird_v0_t3.png",
+      "x": 32,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v0_t4.png",
+      "x": -64,
+      "y": -64
+    },
+    {
+      "path": "images/house_bird_v0_t5.png",
+      "x": 0,
+      "y": -45
+    },
+    {
+      "path": "images/house_bird_v0_t6.png",
+      "x": -96,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v0_t7.png",
+      "x": -32,
+      "y": -29
+    },
+    {
+      "path": "images/house_bird_v0_t8.png",
+      "x": -64,
+      "y": -69
+    },
+    {
+      "path": "images/house_bird_v1_t0.png",
+      "x": -32,
+      "y": -85
+    },
+    {
+      "path": "images/house_bird_v1_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/house_bird_v1_t2.png",
+      "x": 0,
+      "y": -64
+    },
+    {
+      "path": "images/house_bird_v1_t3.png",
+      "x": 32,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v1_t4.png",
+      "x": -64,
+      "y": -92
+    },
+    {
+      "path": "images/house_bird_v1_t5.png",
+      "x": 0,
+      "y": -69
+    },
+    {
+      "path": "images/house_bird_v1_t6.png",
+      "x": -96,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v1_t7.png",
+      "x": -32,
+      "y": -29
+    },
+    {
+      "path": "images/house_bird_v1_t8.png",
+      "x": -64,
+      "y": -45
+    },
+    {
+      "path": "images/house_bird_v2_t0.png",
+      "x": -32,
+      "y": -85
+    },
+    {
+      "path": "images/house_bird_v2_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/house_bird_v2_t2.png",
+      "x": 0,
+      "y": -92
+    },
+    {
+      "path": "images/house_bird_v2_t3.png",
+      "x": 32,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v2_t4.png",
+      "x": -64,
+      "y": -64
+    },
+    {
+      "path": "images/house_bird_v2_t5.png",
+      "x": 0,
+      "y": -45
+    },
+    {
+      "path": "images/house_bird_v2_t6.png",
+      "x": -96,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v2_t7.png",
+      "x": -32,
+      "y": -29
+    },
+    {
+      "path": "images/house_bird_v2_t8.png",
+      "x": -64,
+      "y": -69
+    },
+    {
+      "path": "images/house_bird_v3_t0.png",
+      "x": -32,
+      "y": -85
+    },
+    {
+      "path": "images/house_bird_v3_t1.png",
+      "x": -32,
+      "y": -78
+    },
+    {
+      "path": "images/house_bird_v3_t2.png",
+      "x": 0,
+      "y": -64
+    },
+    {
+      "path": "images/house_bird_v3_t3.png",
+      "x": 32,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v3_t4.png",
+      "x": -64,
+      "y": -92
+    },
+    {
+      "path": "images/house_bird_v3_t5.png",
+      "x": 0,
+      "y": -69
+    },
+    {
+      "path": "images/house_bird_v3_t6.png",
+      "x": -96,
+      "y": -48
+    },
+    {
+      "path": "images/house_bird_v3_t7.png",
+      "x": -32,
+      "y": -29
+    },
+    {
+      "path": "images/house_bird_v3_t8.png",
+      "x": -64,
+      "y": -45
+    },
+    {
+      "path": "images/icon_kind_aviaryRoom.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "path": "images/icon_kind_habitatCase.png",
+      "x": 0,
+      "y": 0
+    }
+  ]
+}

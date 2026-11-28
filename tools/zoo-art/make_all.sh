@@ -109,6 +109,9 @@ done
 # the award icons (D-3561) are drawn, not rendered: images 2.. of the care scenery group, after its own two
 python3 -I tools/zoo-art/make_award_icons.py --objects "$OBJECTS"
 
+# which staged images go to which object, in order (M26: house art packaged before its theme object exists)
+python3 -I tools/zoo-art/staged_manifest.py --objects "$OBJECTS"
+
 python3 -I tools/zoo-art/verify_sprites.py --objects "$OBJECTS" "$BUILD"/*/manifest.json
 python3 -I tools/zoo-art/contact_sheet.py --objects "$OBJECTS" --renders "$BUILD" --out docs/zoo/screenshots/art-contact-sheet.png \
   --only capybara zookeeper vet fence_wood water_trough enrichment_log

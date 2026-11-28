@@ -3715,6 +3715,11 @@
       "path": "images/nile_crocodile_z2_juvenile_swim_f07_d3.png",
       "x": -2,
       "y": -1
+    },
+    {
+      "path": "images/icon_display_nile_crocodile.png",
+      "x": 0,
+      "y": 0
     }
   ],
   "strings": {
