@@ -209,3 +209,20 @@ Space per animal (tiles) and enrichment count already exist as the top-level `sp
   `test_house_icon_guards.py` (placement, cell, kind hues and silhouettes, species silhouettes, page contrast).
 - **Review.** `house_sheet.py --out sheet.png --scale 3 <ids>` composes each house's four views as the engine draws
   them and its icons, on grass and the window page colour. Sheets are not committed.
+
+## M27 display species icons (D-3790, D-3791)
+
+- **Sixteen display-only species.** `models/display_icon_parts.py` holds the icons of the M27 reptile, amphibian and
+  bird species (spec `docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md`), in the M26 species style:
+  the same part constructors, 20 x 20 cell, side-on camera (turned per species), outline and ramp allowlists.
+  `models/display_icons.py` is the asset (`display_icons` in `assets.txt`).
+- **Image 0.** A display-only species has no walking art, so its icon is its only image, as a tank species' is
+  (slot `image0`), and its `display.icon` is 0. The packager replaces the object's images with the icon and drops a
+  `placeholderArt` flag; it does not set `display.icon`, which the species object carries.
+- **Staged until the species exist.** While `zoo.animal.<id>` does not exist the icon goes to
+  `art/zoo/staged/zoo.animal.<id>/`, and `art/zoo/staged/manifest.json` maps each species to its icon (`displayIcons`:
+  path, index and the staged file). Once the objects exist, `make_all.sh display_icons` packages into them; then
+  delete the stages and re-run `staged_manifest.py`.
+- **Guards.** `test_house_icon_guards.py` covers these icons with the M26 ones (`house_icon_guards.ALL_ICONS`): cell,
+  page contrast, colours, placement (last image, `display.icon` once the block exists) and one species-silhouette
+  rule across all 22 species. `Contract` pins the icons to the spec's species ids.
