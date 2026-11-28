@@ -9,9 +9,11 @@ bad edit fails here with a message rather than in the loader.
 
 Terrain recipe. The land is base height 14 plus a hill function, capped so that the ground rises at most one step per
 tile away from everything that needs level ground (paths, flat pens, the entrance, shops). Water is carved below
-the base: a three-tile-wide river core at height 10 with a rim at 12, ending in a lake. Two pens have uneven ground
-inside their fence line: a dome (level rim, hill inside) and a bowl (pen sunk one step below the ground all round, so
-every fence sits on a ridge edge). Zoo fences cannot stand on a sloped edge (D-1411), so every fence edge stays level.
+the base: a three-tile-wide river core at height 10 with a rim at 12, ending in a lake. Two pens stand on real
+hillsides (M25b, D-3714): the land climbs (or falls) across the whole pen and the fence crosses the slope. One rises to
+the east, one falls to the south-east. The pen's west column stays at the avenue's level (the path beside it must not
+slope across its run), and the gate tile and the tiles under troughs, enrichment and ponds sit on a level 3x3 patch,
+because those need flat ground. A hillside pen's foliage count is chosen to fit its flat free tiles.
 """
 import json
 import math
@@ -83,11 +85,11 @@ PENS = [
         enrichment=0, foliage=6, ponds=2),
     pen("zebra-north", [[46, 14, 61, 29]], [46, 20], WEST, "zoo.animal.zebra", 4, STEEL, foliage=20),
     pen("giraffe-north", [[69, 14, 84, 29]], [84, 20], EAST, "zoo.animal.giraffe", 2, STEEL, foliage=14),
-    # Uneven ground inside a level fence line (D-1411: zoo fences cannot sit on a sloped edge): a dome and a sunken bowl.
-    pen("kangaroo-dome", [[126, 14, 140, 28]], [126, 20], WEST, "zoo.animal.red_kangaroo", 4, STEEL, foliage=10,
-        relief="dome"),
-    pen("capybara-bowl", [[126, 34, 140, 48]], [126, 40], WEST, "zoo.animal.capybara", 5, WOOD, enrichment=0, foliage=10,
-        ponds=1, relief="bowl"),
+    # Hillside pens (M25b): the fence crosses the slope. One climbs to the east, one falls to the south-east.
+    pen("kangaroo-hill", [[126, 14, 140, 28]], [126, 20], WEST, "zoo.animal.red_kangaroo", 4, STEEL, foliage=10,
+        relief="rise"),
+    pen("capybara-slope", [[126, 34, 140, 48]], [126, 40], WEST, "zoo.animal.capybara", 5, WOOD, enrichment=0, foliage=10,
+        ponds=1, relief="fall"),
 ]
 
 SHOPS = [
@@ -200,14 +202,69 @@ def level_tiles():
     return tiles
 
 
-def edge_tile(inside, tile):
-    """True when `tile` of the set has a neighbour (8-way) outside it."""
-    return any((tile[0] + dx, tile[1] + dy) not in inside for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+def fixture_tiles(p):
+    """Where the loader's LayOutPen puts troughs, enrichment and ponds on the first rect (Scenarios.cpp), plus the gate
+    tile: the tiles that need level ground."""
+    x0, y0, x1, y1 = p["rects"][0]
+    width, depth = x1 - x0 + 1, y1 - y0 + 1
+    ponds = [(x0 + 1 + i, y1 - 1) for i in range(min(p["ponds"], max(width - 2, 0)))]
+    tiles = list(ponds)
+    for i in range(p["troughs"]):
+        t = (x1 - 1 - i, y0 + depth // 2)
+        tiles.append((x1 - i, y1) if t in ponds else t)
+    tiles += [(x1 - i, y0) for i in range(p["enrichment"])]
+    tiles.append(tuple(p["gate"][0]))
+    return tiles
 
 
-def outline(inside, tile):
-    """The tiles of `inside` that touch the outside, for the distance-to-rim of `tile` (Chebyshev)."""
-    return [t for t in inside if edge_tile(inside, t)]
+def tilt_steps(p, x, y):
+    """The hillside's height above the base, in steps, at a tile: climbs east, or falls to the south-east."""
+    x0, y0 = p["rects"][0][0], p["rects"][0][1]
+    if p["relief"] == "rise":
+        return min(2, (x - x0) // 5)
+    return -min(3, (x - x0 + max(0, y - y0)) // 8)  # diagonal contours: no two steps meet at a tile corner
+
+
+HILL_MARGIN = 1  # the hillside carries on this far round the fence before it blends into the rolling land
+
+
+def hillside_steps(level, water):
+    """tile -> steps for every hillside pen: its rect plus a margin (kept off level ground), the same tilt throughout,
+    with a level 3x3 patch under each tile that needs flat ground."""
+    steps = {}
+    for p in PENS:
+        if p["flat"]:
+            continue
+        x0, y0, x1, y1 = p["rects"][0]
+        for y in range(y0 - HILL_MARGIN, y1 + HILL_MARGIN + 1):
+            for x in range(x0, x1 + HILL_MARGIN + 1):
+                if (x, y) not in level and (x, y) not in water:
+                    steps[(x, y)] = tilt_steps(p, x, y)
+        for fx, fy in fixture_tiles(p):
+            at = tilt_steps(p, fx, fy)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if (fx + dx, fy + dy) in steps:
+                        steps[(fx + dx, fy + dy)] = at
+    return steps
+
+
+def relax(heights, fixed):
+    """One-step-a-tile limit for the tiles that are not fixed: raise a tile to within a step of its highest neighbour,
+    lower it to within a step of its lowest, until nothing changes. Blends the rolling land into a hillside."""
+    changed = True
+    while changed:
+        changed = False
+        for y in range(1, SIZE - 1):
+            for x in range(1, SIZE - 1):
+                if (x, y) in fixed:
+                    continue
+                near = [heights[y + dy][x + dx] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                        if (dx or dy) and 1 <= x + dx < SIZE - 1 and 1 <= y + dy < SIZE - 1]
+                v = min(max(heights[y][x], max(near) - STEP), min(near) + STEP)
+                if v != heights[y][x]:
+                    heights[y][x] = v
+                    changed = True
 
 
 def design_heights():
@@ -215,32 +272,15 @@ def design_heights():
     level = level_tiles()
     clash = level & (core | rim)
     assert not clash, f"water meets level ground at {sorted(clash)[:5]}"
-    reliefs = {}  # tile -> steps, for the uneven pens
-    seeds = set(level | core | rim)
-    for p in PENS:
-        if p["flat"]:
-            continue
-        inside = set(pen_tiles(p))
-        for (x, y) in inside:
-            b = 1 + min(max(abs(x - ox), abs(y - oy)) for ox, oy in outline(inside, (x, y)))
-            # The east strip stays level: troughs stand on fixed tiles there, and small scenery needs flat ground.
-            strip = max(t[0] for t in inside) - 3
-            away = max(0, strip - x)  # tiles west of the strip
-            if p["relief"] == "dome":
-                reliefs[(x, y)] = min(max(0, b - 2), 3, max(0, away - 1))
-            else:
-                reliefs[(x, y)] = -1 - min(max(0, b - 2), 2, away)
-        ring = {(x + dx, y + dy) for (x, y) in inside for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - inside
-        seeds |= ring
-        seeds |= {t for t in inside if reliefs[t] in (0, -1) and edge_tile(inside, t)}
-    clash = {t for t in reliefs if t in (core | rim | level)}
-    assert not clash, f"an uneven pen meets level ground or water at {sorted(clash)[:5]}"
-    dist = chebyshev_distance(seeds)
+    hills = hillside_steps(level, core | rim)
+    clash = {t for p in PENS if not p["flat"] for t in pen_tiles(p) if t not in hills}
+    assert not clash, f"a hillside pen meets level ground or water at {sorted(clash)[:5]}"
+    dist = chebyshev_distance(set(level | core | rim))
     heights = [[BASE] * SIZE for _ in range(SIZE)]
     for y in range(1, SIZE - 1):
         for x in range(1, SIZE - 1):
-            if (x, y) in reliefs:
-                steps = reliefs[(x, y)]
+            if (x, y) in hills:
+                steps = hills[(x, y)]
             elif (x, y) in core:
                 steps = -2
             elif (x, y) in rim:
@@ -249,6 +289,7 @@ def design_heights():
                 steps = int(math.floor(round(min(hill(x, y), dist[y][x] - 1), 6))) if dist[y][x] >= 1 else 0
                 steps = max(0, steps)
             heights[y][x] = BASE + STEP * steps
+    relax(heights, set(hills) | level | core | rim)
     return heights, core, rim
 
 
@@ -335,6 +376,19 @@ def classify_path(slope):
     return "bad"
 
 
+def edge_rise(grid, slopes, tile, edge):
+    """How much higher one end of a tile's edge sits than the other (0 for a flat edge)."""
+    x, y = tile
+    heights = {}
+    for name, _cx, _cy in CORNERS:
+        heights[name] = grid[y][x] + (STEP if name in slopes[tile] else 0)
+    if is_diagonal_steep(grid, x, y, slopes[tile]):
+        down = ({"N", "E", "S", "W"} - slopes[tile]).pop()
+        heights[{"N": "S", "S": "N", "E": "W", "W": "E"}[down]] += STEP
+    a, b = {WEST: ("S", "W"), EAST: ("E", "N"), SOUTH: ("N", "W"), NORTH: ("E", "S")}[edge]
+    return abs(heights[a] - heights[b])
+
+
 def validate(heights):
     grid, slopes = settle(heights)
     problems = []
@@ -359,19 +413,28 @@ def validate(heights):
         sloped = sum(1 for t in tiles if slopes[t] or grid[t[1]][t[0]] != BASE)
         if p["flat"] and sloped:
             problems.append(f"flat pen {p['name']} has {sloped} uneven tiles")
-        if not p["flat"] and sloped < len(tiles) // 4:
-            problems.append(f"sloped pen {p['name']} has only {sloped} of {len(tiles)} tiles off the base height")
-    # Zoo fences cannot stand on a sloped edge (D-1411): both corners of every fence edge raised, or neither.
-    edge_corners = {WEST: ("S", "W"), EAST: ("E", "N"), SOUTH: ("N", "W"), NORTH: ("E", "S")}
+        if not p["flat"] and sloped < len(tiles) // 2:
+            problems.append(f"hillside pen {p['name']} has only {sloped} of {len(tiles)} tiles off the base height")
+        for t in fixture_tiles(p):
+            if slopes[t]:
+                problems.append(f"{p['name']}: the tile at {t} (gate, trough, enrichment or pond) is not flat")
+        free = [t for t in tiles if t not in set(fixture_tiles(p)) and not slopes[t]
+                and not any(t in set(rect_tiles(r)) for r in (p["pool"] or []))]
+        if len(free) < p["foliage"]:
+            problems.append(f"{p['name']}: {p['foliage']} foliage items but only {len(free)} flat free tiles")
+    # A fence may cross a slope (M25b) but only by one step, the slope the sprites cover; a gate stands on a flat edge.
     for p in PENS:
         tiles = set(pen_tiles(p))
+        gate_tile, gate_edge = p["gate"]
         for (x, y) in sorted(tiles):
             for edge, (dx, dy) in DIR_STEP.items():
                 if (x + dx, y + dy) in tiles:
                     continue
-                a, b = edge_corners[edge]
-                if (a in slopes[(x, y)]) != (b in slopes[(x, y)]):
-                    problems.append(f"{p['name']}: the fence at {(x, y)} edge {DIR_NAME[edge]} is on a sloped edge")
+                rise = edge_rise(grid, slopes, (x, y), edge)
+                if rise > STEP:
+                    problems.append(f"{p['name']}: the fence at {(x, y)} edge {DIR_NAME[edge]} climbs {rise // STEP} steps")
+                if [x, y] == list(gate_tile) and edge == gate_edge and rise:
+                    problems.append(f"{p['name']}: the gate edge at {(x, y)} is sloped")
     # The ground must stay within one step per tile (no cliffs), the design's promise.
     worst, where = 0, None
     for y in range(1, SIZE - 1):

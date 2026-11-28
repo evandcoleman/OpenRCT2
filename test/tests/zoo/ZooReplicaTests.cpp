@@ -11,6 +11,7 @@
 // builds and validates. Every pen is one enclosure of exactly its own tiles, and every gate has a path across it that joins
 // the entrance by the engine's own path connections. Fast: the build is a fraction of a second.
 
+#include "LayoutSlopeChecks.h"
 #include "ZooTestFixture.h"
 
 #include <algorithm>
@@ -39,6 +40,9 @@ namespace
 
     // Fewer pens than this means the generator lost zones; the replica has about forty.
     constexpr size_t kMinPens = 30;
+    // Pens with a fence on a slope: 29 of the 31 at M25b, so a floor of 20 says "most", not "all"; flat terracing again
+    // would take it to 0.
+    constexpr size_t kMinHillsidePens = 20;
 
     std::string ReplicaPath()
     {
@@ -168,4 +172,26 @@ TEST_F(ZooReplica, BronxV0BuildsEveryPenEnclosedAndEveryGateReachable)
         EXPECT_TRUE(reached.contains({ path.x, path.y }))
             << "the shop at " << shop.tile.x << "," << shop.tile.y << " faces a path the entrance cannot reach";
     }
+}
+
+// M25b (D-3714): pens follow the terrain, so some of the fence runs across slopes. The gate edge stays flat (a gate has no
+// sloped frame), and no fence climbs more than the one step the sloped sprites cover.
+TEST_F(ZooReplica, BronxV0PensStandOnSlopesWithFlatGatesAndOneStepFences)
+{
+    const auto parsed = ParseLayoutFile(ReplicaPath());
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed.errors);
+    const auto built = BuildLayoutPark(gameState(), *context, parsed.layout);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    size_t hillsidePens = 0;
+    for (const auto& pen : parsed.layout.pens)
+    {
+        const auto where = std::to_string(pen.rects.front().x0) + "," + std::to_string(pen.rects.front().y0);
+        hillsidePens += SlopedFenceEdges(pen) > 0 ? 1 : 0;
+        EXPECT_LE(SteepestFenceEdge(pen), 1) << "a fence of the pen at " << where << " climbs more than one step";
+        ASSERT_TRUE(pen.gate.has_value());
+        EXPECT_EQ(EdgeRiseSteps(pen.gate->tile, pen.gate->edge), 0) << "the gate of the pen at " << where << " is on a slope";
+    }
+    std::printf("[ replica ] %zu of %zu pens have a fence on a slope\n", hillsidePens, parsed.layout.pens.size());
+    EXPECT_GE(hillsidePens, kMinHillsidePens) << "the replica should no longer be terraced flat";
 }
