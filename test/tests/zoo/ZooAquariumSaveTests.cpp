@@ -10,6 +10,7 @@
 // M24 (D-3417): zoo chunk schema 12 saves each aquarium's tanks, stock, servicing keeper and totals. A schema 11 park
 // loads with none; corrupt records refuse the file; records the park no longer backs are dropped on load.
 
+#include "../TestData.h"
 #include "ZooAquariumFixture.h"
 #include "ZooParkFileBytes.h"
 
@@ -18,13 +19,20 @@
 #include <openrct2/GameState.h>
 #include <openrct2/ParkImporter.h>
 #include <openrct2/core/Compression.h>
+#include <openrct2/core/FileStream.h>
 #include <openrct2/core/MemoryStream.h>
+#include <openrct2/core/Path.hpp>
 #include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/Guest.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/aquarium/AquariumState.h>
 #include <openrct2/zoo/park/ZooParkChunk.h>
+
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -35,6 +43,28 @@ namespace
     constexpr std::string_view kClownfish = "zoo.animal.clownfish";
     constexpr std::string_view kMoonJelly = "zoo.animal.moon_jelly";
     constexpr std::string_view kCapybara = "zoo.animal.capybara";
+    constexpr std::string_view kOctopus = "zoo.animal.giant_pacific_octopus";
+    constexpr std::string_view kShark = "zoo.animal.blacktip_reef_shark";
+
+    // M26 A1: a park saved by the last schema 12 build, with the digest of what it does over 30 days. M26 generalises
+    // the aquarium into exhibit houses; an aquarium save must keep loading and playing out exactly as before.
+    constexpr std::string_view kPinParkName = "aquarium-v12.park";
+    constexpr std::string_view kPinDigestName = "aquarium-v12.digest.txt";
+    constexpr uint32_t kPinDays = 30;
+    constexpr uint32_t kVisitLimit = 10000;
+
+    std::string PinPath(std::string_view name)
+    {
+        return Path::Combine(TestData::GetBasePath(), u8"zoo", u8"saves", std::string(name));
+    }
+
+    std::string ReadTextFile(const std::string& path)
+    {
+        std::ifstream in(path);
+        std::stringstream text;
+        text << in.rdbuf();
+        return text.str();
+    }
 } // namespace
 
 class ZooAquariumSave : public ZooAquariumFixture
@@ -102,6 +132,74 @@ protected:
         auto result = importer->LoadFromStream(&ms, false);
         context->GetObjectManager().LoadObjects(result.RequiredObjects);
         EXPECT_THROW(importer->Import(gameState()), std::runtime_error);
+    }
+
+    // One aquarium, four stocked tanks, a zookeeper and a rider inside the building mid-visit.
+    MemoryStream buildPinPark()
+    {
+        buildWithKeeper();
+        EXPECT_EQ(addTank(TankKind::reef).error, GameActions::Status::ok);
+        EXPECT_EQ(addTank(TankKind::jellyfish).error, GameActions::Status::ok);
+        EXPECT_EQ(addTank(TankKind::octopusDen).error, GameActions::Status::ok);
+        EXPECT_EQ(addTank(TankKind::sharkTunnel).error, GameActions::Status::ok);
+        EXPECT_EQ(stock(0, kClownfish, 6).error, GameActions::Status::ok);
+        EXPECT_EQ(stock(1, kMoonJelly, 4).error, GameActions::Status::ok);
+        EXPECT_EQ(stock(2, kOctopus, 1).error, GameActions::Status::ok);
+        EXPECT_EQ(stock(3, kShark, 1).error, GameActions::Status::ok);
+        ScriptedParkBuilder riders(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+        const auto sent = riders.currentRide(ride).boardRiders(kPathFrom, 1).finish();
+        EXPECT_TRUE(sent.success) << sent.error;
+        const auto rider = sent.riders.empty() ? EntityId::GetNull() : sent.riders.front();
+        for (uint32_t t = 0; t < kVisitLimit; t++)
+        {
+            const auto* guest = gameState().entities.getEntity<Guest>(rider);
+            if (guest == nullptr || (guest->state == PeepState::onRide && guest->x == kLocationNull))
+                break;
+            tick(1);
+        }
+        tick(100);
+        const auto* inside = gameState().entities.getEntity<Guest>(rider);
+        EXPECT_TRUE(inside != nullptr && inside->state == PeepState::onRide && inside->x == kLocationNull)
+            << "the rider is not mid-visit";
+        return save();
+    }
+
+    // Loads the park, plays kPinDays days and describes the zoo, its guests and the building, one fact a line.
+    std::string digestAfterLoading(MemoryStream& ms)
+    {
+        EXPECT_TRUE(load(ms));
+        tickDays(kPinDays);
+        const auto& park = gameState().park;
+        std::ostringstream out;
+        out << "entityChecksum=" << gameState().entities.getAllEntitiesChecksum().toString().substr(0, 16) << '\n';
+        out << "day=" << gameState().date.GetMonthsElapsed() << '/' << gameState().date.GetDay() << '\n';
+        out << "cash=" << park.cash << '\n';
+        out << "parkRating=" << park.rating << '\n';
+        out << "guestsInPark=" << park.numGuestsInPark << '\n';
+        out << "admissions=" << park.totalAdmissions << '\n';
+        for (const auto& record : aquariums().aquariums)
+        {
+            const auto* aquarium = GetRide(record.ride);
+            out << "ride=" << (aquarium == nullptr ? "-" : aquarium->getName()) << '\n';
+            if (aquarium != nullptr)
+            {
+                out << "ratings=" << aquarium->ratings.excitement << '/' << aquarium->ratings.intensity << '/'
+                    << aquarium->ratings.nausea << '\n';
+                out << "customers=" << aquarium->totalCustomers << '\n';
+            }
+            out << "visits=" << record.totals.visits << " donations=" << record.totals.donations
+                << " escapes=" << record.totals.escapes << '\n';
+            for (const auto& tank : record.tanks)
+            {
+                out << "tank kind=" << static_cast<int>(tank.kind) << " water=" << static_cast<int>(tank.water)
+                    << " food=" << static_cast<int>(tank.food) << " den=" << static_cast<int>(tank.denSecurity)
+                    << " stock=";
+                for (const auto& row : tank.stock)
+                    out << row.species << 'x' << row.count << ',';
+                out << '\n';
+            }
+        }
+        return out.str();
     }
 };
 
@@ -209,4 +307,34 @@ TEST_F(ZooAquariumSave, RecordsTheParkNoLongerBacksAreDroppedOnLoad)
     EXPECT_EQ(record->tanks[0].stock, (std::vector<TankStockRow>{ { loadedIndex(kClownfish), 6 } }));
     EXPECT_TRUE(record->serviceKeeper.IsNull());
     EXPECT_EQ(record->totals.visits, 321u);
+}
+
+// M26 A1: the characterization pin for the exhibit-house work. The digest was recorded at base, before any M26
+// change, by RecordSchemaTwelvePin. If a later step moves a line of it, the aquarium's behaviour moved.
+TEST_F(ZooAquariumSave, SchemaTwelveParkLoadsAndSimulatesIdentically)
+{
+    FileStream fs(PinPath(kPinParkName), FileMode::open);
+    MemoryStream ms;
+    std::vector<uint8_t> bytes(static_cast<size_t>(fs.GetLength()));
+    fs.Read(bytes.data(), bytes.size());
+    ms.Write(bytes.data(), bytes.size());
+
+    EXPECT_EQ(digestAfterLoading(ms), ReadTextFile(PinPath(kPinDigestName)));
+}
+
+// Not a test: records the pin. Run once at base with
+//   ZOO_PIN_OUT=<dir> OpenRCT2Tests --gtest_also_run_disabled_tests --gtest_filter=*RecordSchemaTwelvePin
+TEST_F(ZooAquariumSave, DISABLED_RecordSchemaTwelvePin)
+{
+    const char* dir = std::getenv("ZOO_PIN_OUT");
+    ASSERT_NE(dir, nullptr) << "set ZOO_PIN_OUT to the output directory";
+    auto ms = buildPinPark();
+    ASSERT_FALSE(HasFailure());
+    ms.SetPosition(0);
+    {
+        std::ofstream park(Path::Combine(dir, std::string(kPinParkName)), std::ios::binary);
+        park.write(static_cast<const char*>(ms.GetData()), static_cast<std::streamsize>(ms.GetLength()));
+    }
+    const auto digest = digestAfterLoading(ms);
+    std::ofstream(Path::Combine(dir, std::string(kPinDigestName))) << digest;
 }
