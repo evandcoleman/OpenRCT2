@@ -5,6 +5,7 @@
 
 Writes bronx-v0.json, bronx-v0-height.png and bronx-v0.todo.md. Stdlib only and deterministic. Read the layout with
 `openrct2-cli zoo buildpark data/zoo/replica/bronx-v0.json out.park`.
+The frozen bronx-v0 now lives in test/tests/testdata/zoo/layouts/; M29 S8b moves this generator to bronx-v1.
 
 Inputs. The elevation grid and the OSM building boxes are read from docs/zoo/replica/sources. Gates, water, main path
 polylines and the pen boxes are transcribed from REFERENCE.md sections 3 to 6 into the tables below, with the zone
