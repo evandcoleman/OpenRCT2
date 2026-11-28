@@ -419,6 +419,29 @@ TEST(ZooLayoutParse, TheGateAndAnimalsLiveInTheFirstRect)
     ExpectRefusedAt(edge, "$.pens[0].gate.edge", "boundary");
 }
 
+TEST(ZooLayoutParse, APenMayCrossASlopeButItsGateEdgeMustBeFlat)
+{
+    // WithPlateau: tile x = 7 is a one-step ramp rising east, so its north and south edges slope and x 5..6 and 8.. are flat.
+    // The pen's first rect spans the ramp.
+    auto doc = WithPlateau();
+    doc["pens"] = { Pen({ { 5, 4, 10, 8 } }) };
+    const auto fenced = Parse(doc);
+    EXPECT_TRUE(fenced.errors.empty()) << "a pen fenced across a slope is fine:" << Describe(fenced);
+
+    auto flatGate = doc;
+    flatGate["pens"][0]["gate"] = { { "tile", { 5, 4 } }, { "edge", "north" }, { "object", "zoo.wall.fence_gate" } };
+    const auto flatParsed = Parse(flatGate);
+    EXPECT_TRUE(flatParsed.errors.empty()) << Describe(flatParsed);
+
+    auto ridgeGate = doc;
+    ridgeGate["pens"][0]["gate"] = { { "tile", { 7, 4 } }, { "edge", "north" }, { "object", "zoo.wall.fence_gate" } };
+    ExpectRefusedAt(ridgeGate, "$.pens[0].gate", "flat");
+
+    auto southGate = doc;
+    southGate["pens"][0]["gate"] = { { "tile", { 7, 8 } }, { "edge", "south" }, { "object", "zoo.wall.fence_gate" } };
+    ExpectRefusedAt(southGate, "$.pens[0].gate", "flat");
+}
+
 TEST(ZooLayoutParse, APoolSitsInsideThePenAndGlassNeedsASingleRect)
 {
     auto rim = Minimal();

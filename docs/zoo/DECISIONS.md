@@ -5005,3 +5005,48 @@ D-3674..D-3699 stay unused: the spec reserves the 37xx block.
 - **D-3713: fences on terrain.** Layout fences use z=0 auto-height, like the in-game wall tool. Zoo fences cannot cross a
   continuous ramp: `isAllowedOnSlope` is false and there are no sloped fence sprites (D-1411). Hillside pens must be
   terraced or fenced along ridges; sloped fence art is a follow-up.
+
+## M25b sloped zoo fences (D-3714..) (spec docs/zoo/specs/2026-11-28-m25b-sloped-fences.md, 2026-11-28)
+
+- **D-3714: sloped fences by shear.** The eight pen fences (bamboo, wood, rope, steel, stone, net, encounter kiosk, glass)
+  ship the engine's sloped wall frames 2-5 (slope 1 uses 2-4, slope 2 uses 3-5; glass panes sit at frame + 6, so 8-11).
+  Each is the flat panel built again and sheared so every vertex rises by the ground under it (one land step divided by
+  the sprite spec's z scale; `wall_helpers.build_variants`). Posts stay vertical, rails follow the run, and both ends stand
+  on the ground. Every image is original (D-3206), and the flat frames and the primary-colour remap are unchanged
+  (`test_scenery_gfx.py` checks each frame against its tile edge and its flat frame's palette). All eight set
+  `isAllowedOnSlope: true`. The engine already picks wall frames by slope, so frames are all the fences needed.
+- **D-3715: gates and doors stay flat.** `PaintWallDoor` ignores slope, so the gate and the net door have no sloped frames
+  and keep `isAllowedOnSlope: false`; placing one on a sloped edge is still refused. The fence beside a gate may slope;
+  the gate's own edge may not.
+- **D-3716: the kiosk booth stays level.** The encounter kiosk's sloped frames keep the booth level, a step up, so its
+  sign reads straight. Its posts and counter reach down to the ground, so the feet still meet it.
+- **D-3717: `glass_panel` rename.** The glass wall's flat pane sprites are renamed `glass_x`/`glass_y` to
+  `glass_panel_x`/`glass_panel_y`, so the sloped panes can be `glass_slope_*` beside the frame's `slope_*`. The old slope
+  slots were copies of the flat frame; they are now real frames, and the object json lists the panes at index + 6.
+- **D-3718: supersedes the D-1411 and D-3713 slope limits.** D-1411 (zoo fences keep `isAllowedOnSlope: false`; a fence
+  line must run on flat or ridge edges) and D-3713 (a fence cannot cross a continuous ramp, so hillside pens are
+  terraced) no longer hold for the eight fences above. The pins in `SlopedFenceTests` that asserted the refusal were
+  replaced: every pen fence now stands on slope-1 and slope-2 edges in all four directions with the frame the painter
+  picks matching the ground, and a pen fenced across a ramp is one enclosure. The gate and net-door refusals stay.
+- **D-3719: the gate edge must be flat.** A pen may sit on sloped ground and be fenced across slopes. The layout validator
+  adds one rule: a pen's gate edge must be flat, and a gate on a sloped edge is an error at `$.pens[i].gate` (the
+  engine has no sloped door frame, D-3715). Troughs, enrichment, ponds and pools still need flat tiles (D-3713's
+  remaining half: small scenery and the fixed fixture tiles). The replica generator no longer terraces pens: it keeps
+  flat only the gate tile, the pool and its ring, and the tiles of troughs, enrichment and ponds, and it cuts a pen's
+  foliage to the flat tiles left for it (bison-range 8 to 3). The scale-160 fixture's dome and bowl are replaced by two
+  hillside pens whose fence crosses the slope (one climbing east, one falling south-east). Both generators check a
+  one-step fence limit and a flat gate edge in their Python port of the settling, and stay byte-deterministic.
+- **D-3720: accepted looks.** Two things look different from the flat frames and are accepted:
+  - frame 4 shows darker rails;
+  - stone's courses slant with the slope instead of staying level.
+- **D-3721: S2 gates and accepted risks** (zoo/m25b-layouts on zoo/foundation @ 247e987ce4, RelWithDebInfo, macOS arm64):
+  - full suite 1951 passed, 0 failed, 13 skipped; `*Long.*` 8/8; build, install and `scan-objects` clean;
+  - RCT2-mode audit: 15 tours exit 0 (m22a is skipped under RCT2 data, D-3471), strict sprite audit 0 widget, 0 viewport, 0 load and 0 world misses;
+  - `buildpark` on bronx-v0 clean; `zoo-sim --days 30 --check` exit 0, 35 animals, 0 unhoused;
+  - 29 of the 31 replica pens now have a fence on a slope (the old generator terraced them all flat); no fence climbs more than one step and every gate edge is flat (`ZooReplica` and `ZooLayoutScale` read this off the built map);
+  - the old replica left 104 neighbouring-tile pairs more than two steps apart beside pens; the new one leaves 1.
+  - Accepted risks:
+    - one bison-range trough pad stands two steps over the ground beside it, so a one-tile dirt face shows inside the pen: the ground there falls a full step a tile, and a level pad cannot sit in it without a face;
+    - a pen on a slope loses foliage that needs flat tiles (bison-range 8 to 3);
+    - gates still need a flat edge, so a player cannot gate a slope without levelling it first;
+    - the first full-suite run failed `ZooAnimalMoveHolds.ADisconnectedPlayersAnimalsGoBackAndOthersKeepTheirs` (`missing object: zoo.wall.net`) while the audit tours ran beside it; it passes alone and in the rerun, cause not found.

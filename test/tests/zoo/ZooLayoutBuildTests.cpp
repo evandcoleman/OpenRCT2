@@ -160,6 +160,32 @@ TEST_F(ZooLayoutBuild, APenOnASlopeIsStillOneEnclosure)
     EXPECT_EQ(enclosure->tiles.size(), 4u * 6u + 3u * 3u);
 }
 
+TEST_F(ZooLayoutBuild, APenFencedAcrossASlopeIsOneEnclosureOfExactlyItsTiles)
+{
+    auto doc = BasePark();
+    // The ground rises one step along x = 9/10: the pen (x 8..11, y 10..15) has a ramp column at x = 9, so its north and
+    // south fence runs cross the slope. The gate (8,15) south sits on the flat low side.
+    doc["terrain"] = { { "regions", { { { "rect", { 10, 1, 30, 30 } }, { "raise", 2 } } } } };
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    size_t slopedPenTiles = 0;
+    for (int32_t y = 10; y <= 15; y++)
+        for (int32_t x = 8; x <= 11; x++)
+            slopedPenTiles += MapGetSurfaceElementAt(TileCoordsXY{ x, y })->getSlope() != kTileSlopeFlat ? 1 : 0;
+    ASSERT_GT(slopedPenTiles, 0u) << "the fixture must put sloped ground inside the pen";
+
+    std::vector<TileCoordsXY> tiles;
+    for (int32_t y = 10; y <= 15; y++)
+        for (int32_t x = 8; x <= 11; x++)
+            tiles.emplace_back(x, y);
+    std::sort(tiles.begin(), tiles.end(), TileOrder{});
+    const auto* enclosure = enclosureAt(tiles.front());
+    ASSERT_NE(enclosure, nullptr);
+    EXPECT_EQ(enclosure->tiles, tiles);
+}
+
 TEST_F(ZooLayoutBuild, FoliageKeepsOffUnevenGroundInsideAPen)
 {
     auto doc = BasePark();

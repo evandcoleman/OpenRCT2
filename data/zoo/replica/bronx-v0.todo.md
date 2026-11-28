@@ -51,6 +51,10 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 - Z30 `treetop` (71, 55, 74, 57): Treetop Adventure ropes course
 - Z28 `monorail-station` (71, 65, 73, 66): Wild Asia Monorail station (the route is not published)
 
+## Pens on slopes: foliage cut to the flat ground free for it (small scenery needs flat tiles)
+
+- `bison-range`: 8 planned, 3 placed
+
 ## Species we have that wait for a house (not placed: their zone is indoors)
 
 - Z5 Madagascar!: ring-tailed lemur, Nile crocodile

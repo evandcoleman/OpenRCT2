@@ -11,12 +11,15 @@ polylines and the pen boxes are transcribed from REFERENCE.md sections 3 to 6 in
 numbers of its section 4. Pens, buildings and kiosks sit on the 160x160 grid at 10 m a tile (north is up, no shift).
 
 Terrain. Metres above sea level become land steps (1.5 m a step). Water is carved first: each body has a dry rim at its
-level, a bed one step below it, and a valley wall that rises one step a tile. Every pen and every reserved footprint is
-then terraced to one level (D-3713), and each path tile joins a height class with its neighbours: a tile may only
-slope along its own straight run (D-3707), so corners, junctions and the tiles beside a pen are flat. What is left of
-the ground follows the elevation, held within one step a tile of every flat piece and never higher than the flat piece
-next to it, so no fence, path or kiosk stands on a slope. Before it writes, the script checks the result against the
-loader's own rules (a Python port of the terrain settling) and stops on any mismatch.
+level, a bed one step below it, and a valley wall that rises one step a tile. Pens follow the terrain (M25b, D-3714):
+zoo fences stand on slopes, so a pen is no longer terraced. Only what needs level ground is flat: each pen's gate tile
+(a gate has no sloped frame), its pool and the ring round it, and the tiles of its troughs, enrichment and ponds, plus
+every reserved footprint, the entrance and the kiosks. Each path tile joins a height class with its neighbours: a tile
+may only slope along its own straight run (D-3707), so corners, junctions and the tiles beside a pen's gate are flat.
+What is left of the ground follows the elevation, held within one step a tile of every flat piece and never higher than
+the flat piece next to it. A pen's foliage count is cut to the flat tiles that are free for it. Before it writes, the
+script checks the result against the loader's own rules (a Python port of the terrain settling) and stops on any
+mismatch.
 """
 import heapq
 import json
@@ -176,6 +179,20 @@ def rect_tiles(r):
     return [(x, y) for y in range(r[1], r[3] + 1) for x in range(r[0], r[2] + 1)]
 
 
+def fixture_tiles(first, habitat):
+    """Where the loader's LayOutPen puts troughs, enrichment and ponds on a pen's first rect (Scenarios.cpp)."""
+    x0, y0, x1, y1 = first
+    troughs, enrichment, _foliage, ponds = habitat
+    width, depth = x1 - x0 + 1, y1 - y0 + 1
+    pond_tiles = [(x0 + 1 + i, y1 - 1) for i in range(min(ponds, max(width - 2, 0)))]
+    tiles = list(pond_tiles)
+    for i in range(troughs):
+        t = (x1 - 1 - i, y0 + depth // 2)
+        tiles.append((x1 - i, y1) if t in pond_tiles else t)
+    tiles += [(x1 - i, y0) for i in range(enrichment)]
+    return tiles
+
+
 def in_bounds(t, margin=1):
     return margin <= t[0] <= SIZE - 1 - margin and margin <= t[1] <= SIZE - 1 - margin
 
@@ -303,7 +320,8 @@ class Park:
                      for p in PENS]
         ex, ey = ENTRANCE
         self.entrance_tiles = [(ex - 1, ey), (ex, ey), (ex + 1, ey)]
-        self.anchor_of = {}  # tile -> piece key
+        self.anchor_of = {}  # tile -> piece key: everything that paths keep clear of
+        self.flat_of = {}  # tile -> piece key: the tiles that must be level (M25b: not whole pens any more)
         problems = []
         for piece in self.pens + self.reserved:
             piece["key"] = piece["id"]
@@ -313,6 +331,10 @@ class Park:
                 self.anchor_of[t] = piece["id"]
         for t in self.entrance_tiles:
             self.anchor_of[t] = "entrance"
+            self.flat_of[t] = "entrance"
+        for piece in self.reserved:
+            for t in piece["tiles"]:
+                self.flat_of[t] = piece["id"]
         for piece in self.pens + self.reserved:
             for t in piece["tiles"]:
                 if t in self.fixed or (t in self.wet and "rects" in piece):
@@ -486,8 +508,37 @@ class Park:
             taken.add(t)
             self.shops.append({"object": obj, "zone": zone, "tile": t, "facing": direction})
             self.anchor_of[t] = f"shop@{t[0]},{t[1]}"
+            self.flat_of[t] = f"shop@{t[0]},{t[1]}"
 
     # -- heights --
+    def fit_foliage(self, slopes):
+        """Cuts each pen's foliage to what the loader can place: small scenery needs flat ground (D-3713), and keeps off
+        the pool, the fixtures and the gate tile. Pens that stay level keep their count."""
+        self.foliage_cut = []
+        for pen in self.pens:
+            troughs, enrichment, foliage, ponds = pen["habitat"]
+            taken = set(fixture_tiles(pen["rects"][0], pen["habitat"])) | {self.gates[pen["id"]][0]}
+            if pen["pool"]:
+                taken |= set(rect_tiles(pen["pool"]))
+            room = sum(1 for t in pen["tiles"] if t not in taken and not slopes[t])
+            if room < foliage:
+                self.foliage_cut.append((pen["id"], foliage, room))
+                pen["habitat"] = (troughs, enrichment, room, ponds)
+
+    def claim_pen_flats(self):
+        """The tiles of each pen that must be level: the gate tile, the pool and its ring, troughs, enrichment, ponds."""
+        for pen in self.pens:
+            first = pen["rects"][0]
+            gate_tile, _ = self.gates[pen["id"]]
+            self.flat_of[gate_tile] = f"{pen['id']}:gate"
+            for t in fixture_tiles(first, pen["habitat"]):
+                self.flat_of[t] = f"{pen['id']}:fixture@{t[0]},{t[1]}"
+            if pen["pool"]:
+                pool = pen["pool"]
+                ring_rect = (pool[0] - 1, pool[1] - 1, pool[2] + 1, pool[3] + 1)
+                for t in rect_tiles(ring_rect):
+                    self.flat_of[t] = f"{pen['id']}:pool"
+
     def height_classes(self):
         """Union-find over flat pieces and path tiles; returns (find, ramp edges)."""
         parent = {}
@@ -505,16 +556,16 @@ class Park:
                 parent[max(ra, rb)] = min(ra, rb)
 
         keys = {}
-        for t, k in self.anchor_of.items():
+        for t, k in self.flat_of.items():
             keys[t] = ("A", k)
             find(("A", k))
         for t in self.paths:
             keys[t] = ("P", t)
             find(("P", t))
-        for t, k in self.anchor_of.items():
+        for t, k in self.flat_of.items():
             for o in N8:
                 n = add(t, o)
-                if n in self.anchor_of and self.anchor_of[n] != k:
+                if n in self.flat_of and self.flat_of[n] != k:
                     union(keys[t], keys[n])
                 if n in self.paths:
                     union(keys[t], keys[n])
@@ -726,21 +777,46 @@ def check(park, heights):
             if kind == "bad" or (len(tiles) > 1 and along_x != (kind == "alongX")):
                 problems.append(f"path run {a}->{b} is on {kind} ground at {(x, y)}")
                 break
-    flat_tiles = [t for t in park.anchor_of]
-    for t in flat_tiles:
+    for t, key in park.flat_of.items():
         if slopes[t]:
-            problems.append(f"{park.anchor_of[t]} is not flat at {t}")
+            problems.append(f"{key} is not flat at {t}")
+    # A fence may cross a slope (M25b) but only the one-step slope the sprites cover, and a gate stands on a flat edge.
     edge_corners = {WEST: ("S", "W"), EAST: ("E", "N"), SOUTH: ("N", "W"), NORTH: ("E", "S")}
     for pen in park.pens:
         inside = set(pen["tiles"])
+        gate_tile, gate_edge = park.gates[pen["id"]]
         for (x, y) in pen["tiles"]:
             for edge, (dx, dy) in DIR_STEP.items():
                 if (x + dx, y + dy) in inside:
                     continue
-                a, b = edge_corners[edge]
-                if (a in slopes[(x, y)]) != (b in slopes[(x, y)]):
-                    problems.append(f"{pen['id']}: fence at {(x, y)} edge {DIR_NAME[edge]} is on a sloped edge")
+                if edge_rise(grid, slopes, (x, y), edge) > STEP:
+                    problems.append(f"{pen['id']}: fence at {(x, y)} edge {DIR_NAME[edge]} climbs more than one step")
+                if (x, y) == gate_tile and edge == gate_edge and edge_rise(grid, slopes, (x, y), edge) != 0:
+                    problems.append(f"{pen['id']}: the gate edge at {(x, y)} is sloped")
     return grid, slopes, problems[:60]
+
+
+def corner_heights(grid, slopes, tile):
+    """Heights of a settled tile's four corners (N, E, S, W): its base plus a step for each raised corner (steep
+    diagonals raise the opposite corner two steps, as the loader's slopes do)."""
+    x, y = tile
+    own = grid[y][x]
+    heights = {}
+    for name, _cx, _cy in CORNERS:
+        heights[name] = own + (STEP if name in slopes[tile] else 0)
+    if len(slopes[tile]) == 3:
+        down = ({"N", "E", "S", "W"} - slopes[tile]).pop()
+        opposite = {"N": "S", "S": "N", "E": "W", "W": "E"}[down]
+        if diagonal_steep(grid, x, y, slopes[tile]):
+            heights[opposite] += STEP
+    return heights
+
+
+def edge_rise(grid, slopes, tile, edge):
+    """How much higher one end of a tile's edge is than the other (0 = a flat edge)."""
+    a, b = {WEST: ("S", "W"), EAST: ("E", "N"), SOUTH: ("N", "W"), NORTH: ("E", "S")}[edge]
+    h = corner_heights(grid, slopes, tile)
+    return abs(h[a] - h[b])
 
 
 # ---- writing ----------------------------------------------------------------------------------------------------------
@@ -844,6 +920,10 @@ def todo_text(park):
     lines += ["", "## Reserved, flat and path-connected, with no building", ""]
     for piece in park.reserved:
         lines.append(f"- Z{piece['zone']} `{piece['id']}` {piece['rect']}: {piece['what']}")
+    cut = getattr(park, "foliage_cut", [])
+    if cut:
+        lines += ["", "## Pens on slopes: foliage cut to the flat ground free for it (small scenery needs flat tiles)", ""]
+        lines += [f"- `{pid}`: {want} planned, {room} placed" for pid, want, room in cut]
     lines += ["", "## Species we have that wait for a house (not placed: their zone is indoors)", "",
               "- Z5 Madagascar!: ring-tailed lemur, Nile crocodile",
               "- Z3 Aquatic Bird House and Sea Bird Aviary: Humboldt penguin (HAVE†), kookaburra, flamingo (placed in Z14)",
@@ -862,6 +942,7 @@ def main():
     out_dir = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "data", "zoo", "replica"))
     park = Park()
     park.lay_paths()
+    park.claim_pen_flats()
     park.lay_shops()
     if park.failures:
         if os.environ.get("REPLICA_DEBUG"):
@@ -874,6 +955,7 @@ def main():
     _, slopes, problems = check(park, heights)
     if problems:
         sys.exit("replica design problems:\n  " + "\n  ".join(problems))
+    park.fit_foliage(slopes)
     low = 2
     high = max(heights.values()) + (max(heights.values()) % 2)
     rows = [[greyscale_for(heights[(py + 1, px + 1)], low, high) for px in range(SIZE - 2)] for py in range(SIZE - 2)]
@@ -886,6 +968,8 @@ def main():
     with open(os.path.join(out_dir, "bronx-v0.todo.md"), "w") as f:
         f.write(todo_text(park))
     populated = sum(1 for p in park.pens if p["species"])
+    hilly = [p["id"] for p in park.pens if any(slopes[t] for t in p["tiles"])]
+    print(f"{len(hilly)} pens stand on sloped ground: {', '.join(hilly)}")
     print(f"wrote {out_dir}: {len(park.pens)} pens ({populated} populated, {len(park.pens) - populated} empty), "
           f"{len(park.reserved)} reserved, {len(park.shops)} kiosks, {len(park.paths)} path tiles")
     if os.environ.get("REPLICA_DEBUG"):

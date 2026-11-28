@@ -10,6 +10,7 @@
 // M25 (D-3711, D-3712): the 160x160 scale fixture (tools/zoo-layout/make_fixtures.py) builds, saves, reloads and keeps its
 // animals housed. The fast test is the gate on every run; the 30-day run is long-test only.
 
+#include "LayoutSlopeChecks.h"
 #include "SaveReloadCheck.h"
 #include "ZooTestFixture.h"
 
@@ -49,6 +50,8 @@ namespace
     // The fixture's pens, as the generator writes them: about twenty, two at the 32x32 cap, one L-shaped, two pools.
     constexpr size_t kMinPens = 20;
     constexpr uint32_t kCapSide = 32;
+    // Two pens stand on real hillsides, with their fence across the slope (M25b, D-3714).
+    constexpr size_t kHillsidePens = 2;
 
     std::string FixturePath()
     {
@@ -185,6 +188,17 @@ TEST_F(ZooLayoutScale, The160ParkBuildsSavesReloadsAndStaysHoused)
     EXPECT_EQ(cappedPens, 2u);
     EXPECT_GE(shapedPens, 1u);
     EXPECT_EQ(glassPens, 2u);
+
+    // The hillside pens: the fence crosses a slope, no fence climbs more than one step, and every gate edge is flat.
+    size_t hillsidePens = 0;
+    for (const auto& pen : layout.pens)
+    {
+        hillsidePens += SlopedFenceEdges(pen) > 0 ? 1 : 0;
+        EXPECT_LE(SteepestFenceEdge(pen), 1);
+        ASSERT_TRUE(pen.gate.has_value());
+        EXPECT_EQ(EdgeRiseSteps(pen.gate->tile, pen.gate->edge), 0);
+    }
+    EXPECT_EQ(hillsidePens, kHillsidePens);
 
     tick(1);
     const auto& registry = GetZooState(gameState()).enclosures;
