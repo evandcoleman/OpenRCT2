@@ -208,6 +208,64 @@ build/openrct2-cli zoo-sim data/zoo/scenarios/slatefall-quarry.park --scenario -
   - Each `daily` sample adds `objectiveStatus` and `awards`.
   - The top-level `player` lists `{step, day}` for each step played.
 
+### Layout parks: `zoo buildpark` (M25, D-3700..D-3711)
+
+A park can be described in a JSON file instead of C++ and built through the same `ScriptedParkBuilder` (every change is a game action).
+
+```sh
+# Build a layout and save it. Every problem is printed as `<file>: <json path>: <message>` (at most 50, all of them, not
+# just the first) and the command exits 1; nothing is written on failure (the park goes to <out>.tmp and is moved into
+# place only when whole).
+build/openrct2-cli zoo buildpark test/tests/testdata/zoo/layouts/duckweed-common.json "$SCRATCH/dw.park"
+build/openrct2-cli zoo-sim "$SCRATCH/dw.park" --days 5 --seed 4 --check
+```
+
+`test/tests/testdata/zoo/layouts/duckweed-common.json` is the Duckweed Common starter as a layout: a test builds it and
+the C++ starter and requires identical park chunks (`ZooLayoutParity`). It is the reference for the schema.
+
+Schema v1, in short (unknown keys are errors; only `schemaVersion` and `map` are required):
+
+```json
+{ "schemaVersion": 1, "seed": [1592590337, 1592590338], "map": { "width": 32, "height": 32 },
+  "terrain": { "baseHeight": 14,
+    "heightmap": { "png": "hills.png", "origin": [1, 1], "low": 14, "high": 26 },
+    "regions": [ { "rect": [8, 4, 20, 12], "raise": 2 }, { "rect": [22, 4, 26, 8], "height": 12 } ] },
+  "water": [ { "level": 14, "rects": [[22, 4, 26, 8]] } ],
+  "ownership": { "ownAll": true, "unown": [[1, 16, 2, 16]] },
+  "entrance": { "tile": [3, 16], "facing": "east" },
+  "paths": [ { "from": [1, 16], "to": [2, 16] }, { "from": [4, 16], "to": [25, 16], "queue": false } ],
+  "peepSpawns": [ { "tile": [1, 16], "facing": "west" } ],
+  "scenario": { "name": "…", "details": "…", "category": "beginner",
+                "objective": { "kind": "animalsBy", "year": 2, "target": 18 } },
+  "pens": [ { "rects": [[8, 10, 11, 15]], "barrier": "zoo.wall.fence_wood",
+              "gate": { "tile": [8, 15], "edge": "south" }, "surface": "rct2.terrain_surface.sand",
+              "habitat": { "troughs": 1, "enrichment": 1, "foliage": 6, "ponds": 0 },
+              "pool": { "rects": [[9, 11, 10, 14]], "depth": 2, "glass": "south" },
+              "animals": [ { "species": "zoo.animal.zebra", "count": 2, "sex": "female" } ] } ],
+  "scenery": [ { "tile": [30, 20], "object": "zoo.scenery_small.tree", "facing": "north" } ],
+  "pathAdditions": [ { "tile": [10, 16], "object": "zoo.footpath_addition.donation_box" } ],
+  "shops": [ { "object": "rct2.ride.burgb", "tile": [12, 18], "facing": "north" } ],
+  "staff": { "zookeepers": 1, "vets": 0 },
+  "research": { "funding": "normal", "uninventedSceneryGroups": [],
+                "steps": [ { "animals": { "invented": [], "uninvented": [] } }, { "rides": { "invented": [], "uninvented": [] } } ] },
+  "finances": { "cash": 500.00, "loan": 4000.00, "maxLoan": 4000.00 }, "entranceFee": 3.80, "open": true }
+```
+
+- **Units.** Tiles are `[x, y]`, rects `[x0, y0, x1, y1]` inclusive. Heights and water levels are land-height units (2 per
+  one-step slope), even, 2..254. Money is in pounds, in steps of 0.10. Directions are `west|south|east|north` (0..3).
+- **Map border.** Cells with x or y = 0 or size-1 may not be edited or used; tiles are 1..size-2. Before slopes are settled
+  each border cell takes its interior neighbour's height, so no ring of slopes forms at the map edge.
+- **Terrain.** `baseHeight`, then `heightmap` (greyscale PNG, linear `low`..`high`, path inside the layout's directory),
+  then `regions` in order (`height` absolute or `raise` relative). The result is settled into one-step slopes and applied
+  tile by tile. Paths follow one-side ramps along their run; a path, entrance or shop on a corner, valley or diagonal
+  (steep) slope is an error, and an entrance or shop needs flat ground.
+- **Pens.** A pen is the union of one or more connected rects, each at most 32 a side, at most 1024 tiles in all. Gate,
+  troughs, enrichment, ponds and animals go on `rects[0]`; foliage spreads over the union. `glass` needs a single-rect pen.
+  A pool keeps one tile in from the pen's edge. After the build every pen must read back as one enclosure of its own tiles.
+- **Order.** The loader builds in a fixed order (seed, map and terrain; ownership, entrance, paths, spawns; scenario,
+  objects, scenery groups; water; pens in file order; scenery, path additions, shops; staff; fee, research, funding;
+  finances, open), mirroring `BuildStarterScenario`. Rides are not in v1: shops and stalls only.
+
 ## 8. Open base graphics and screenshots
 
 With `ZOO_NO_RCT2=1` the stub g1 is blank except for the entries listed in

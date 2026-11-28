@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <map>
+#include <string>
 #include <vector>
 
 namespace OpenRCT2
@@ -25,4 +26,11 @@ namespace OpenRCT2::ZooTest
 
     // Every chunk of a park file by id, decompressed (header and table layout as OrcaStream writes them).
     std::map<uint32_t, std::vector<uint8_t>> ParkChunks(IStream& stream);
+
+    // Expects two parks' chunks (from ParkChunks) to be byte-identical, apart from the authoring chunk. Reports the chunk
+    // count and every chunk id that differs or is missing on one side, each message starting with `label` and ending
+    // with `hint` (what to do about it).
+    void ExpectSameParkChunks(
+        std::map<uint32_t, std::vector<uint8_t>> expected, std::map<uint32_t, std::vector<uint8_t>> actual,
+        const std::string& label = {}, const std::string& hint = {});
 } // namespace OpenRCT2::ZooTest

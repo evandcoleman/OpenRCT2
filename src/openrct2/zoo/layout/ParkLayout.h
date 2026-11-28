@@ -1,0 +1,224 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#pragma once
+
+#include "../../core/Money.hpp"
+#include "../../scenario/ScenarioCategory.h"
+#include "../../world/Location.hpp"
+#include "../lifecycle/Lifecycle.h"
+#include "../scenario/ZooObjectives.h"
+#include "TerrainGrid.h"
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace OpenRCT2::Zoo::Layout
+{
+    // M25 (D-3700): a park layout file as plain values. ParseLayout makes one from JSON; BuildLayoutPark builds the park
+    // from it. Tiles are [x, y], rects are inclusive [x0, y0, x1, y1], heights are land-height units, money is in
+    // pounds in the file and money64 here.
+
+    // One validation or build problem: where it is in the file (`$.pens[3].rects[0]`) and what is wrong.
+    struct LayoutError
+    {
+        std::string path;
+        std::string message;
+
+        bool operator==(const LayoutError&) const = default;
+    };
+
+    // The most errors a parse reports; a file with more is cut off after this many.
+    constexpr size_t kMaxLayoutErrors = 50;
+
+    // The RNG state a layout park is built with unless the file gives one: the starter scenarios' (kSaveSeed0/1).
+    constexpr std::array<uint32_t, 2> kDefaultLayoutSeed{ 0x5EED0001, 0x5EED0002 };
+    constexpr uint8_t kDefaultBaseHeight = 14;
+
+    struct LayoutHeightmap
+    {
+        std::string png; // relative to the layout file, inside its directory
+        TileCoordsXY origin{ 1, 1 };
+        int32_t low{};
+        int32_t high{};
+    };
+
+    struct LayoutRegion
+    {
+        TileRect rect;
+        bool isRelative{};
+        int32_t value{};
+    };
+
+    struct LayoutTerrain
+    {
+        int32_t baseHeight{ kDefaultBaseHeight };
+        std::optional<LayoutHeightmap> heightmap;
+        std::vector<LayoutRegion> regions;
+    };
+
+    struct LayoutWater
+    {
+        int32_t level{};
+        std::vector<TileRect> rects;
+    };
+
+    struct LayoutEntrance
+    {
+        TileCoordsXY tile;
+        Direction facing{};
+    };
+
+    struct LayoutPath
+    {
+        TileCoordsXY from;
+        TileCoordsXY to;
+        bool isQueue{};
+    };
+
+    struct LayoutSpawn
+    {
+        TileCoordsXY tile;
+        Direction facing{};
+    };
+
+    struct LayoutScenario
+    {
+        std::string name;
+        std::string details;
+        Scenario::Category category{ Scenario::Category::beginner };
+        ZooObjectiveSpec objective;
+    };
+
+    struct LayoutGate
+    {
+        TileCoordsXY tile;
+        Direction edge{};
+        std::string object;
+    };
+
+    struct LayoutHabitat
+    {
+        uint32_t troughs{};
+        uint32_t enrichment{};
+        uint32_t foliage{};
+        uint32_t ponds{};
+    };
+
+    // A water exhibit's pool: every tile of `rects` is dug `depth` land steps, and the pen's `glass` side is a viewing
+    // pane (single-rect pens only).
+    struct LayoutPool
+    {
+        std::vector<TileRect> rects;
+        uint8_t depth{};
+        std::optional<Direction> glass;
+    };
+
+    struct LayoutAnimals
+    {
+        std::string species;
+        uint32_t count{};
+        std::optional<AnimalSex> sex;
+    };
+
+    struct LayoutPen
+    {
+        std::vector<TileRect> rects;
+        std::string barrier;
+        std::optional<LayoutGate> gate;
+        std::string surface;
+        LayoutHabitat habitat;
+        std::optional<LayoutPool> pool;
+        std::vector<LayoutAnimals> animals;
+    };
+
+    struct LayoutScenery
+    {
+        TileCoordsXY tile;
+        std::string object;
+        Direction facing{};
+    };
+
+    struct LayoutPathAddition
+    {
+        TileCoordsXY tile;
+        std::string object;
+    };
+
+    struct LayoutShop
+    {
+        std::string object;
+        TileCoordsXY tile;
+        Direction facing{};
+    };
+
+    struct LayoutStaff
+    {
+        uint32_t zookeepers{};
+        uint32_t vets{};
+    };
+
+    // One research list edit: species or rides, offered at once (`invented`) or waiting for research (`uninvented`).
+    struct LayoutResearchStep
+    {
+        bool isAnimals{};
+        std::vector<std::string> invented;
+        std::vector<std::string> uninvented;
+    };
+
+    struct LayoutResearch
+    {
+        uint8_t funding{ 2 }; // RESEARCH_FUNDING_NORMAL
+        std::vector<std::string> uninventedSceneryGroups;
+        std::vector<LayoutResearchStep> steps;
+    };
+
+    struct LayoutFinances
+    {
+        money64 cash{};
+        money64 loan{};
+        money64 maxLoan{};
+    };
+
+    struct ParkLayout
+    {
+        std::array<uint32_t, 2> seed{ kDefaultLayoutSeed };
+        int32_t width{};
+        int32_t height{};
+        LayoutTerrain terrain;
+        // The terrain the file describes, resolved: base height, heightmap and regions folded, the map border matched to
+        // its neighbours, slopes settled. The builder lays exactly this.
+        TerrainGrid settledTerrain;
+        std::vector<LayoutWater> water;
+        bool ownAll{ true };
+        std::vector<TileRect> unown;
+        std::optional<LayoutEntrance> entrance;
+        std::vector<LayoutPath> paths;
+        std::vector<LayoutSpawn> peepSpawns;
+        std::optional<LayoutScenario> scenario;
+        std::vector<std::string> unloadSpecies;
+        std::vector<std::string> objects;
+        std::vector<std::string> sceneryGroups;
+        std::vector<LayoutPen> pens;
+        std::vector<LayoutScenery> scenery;
+        std::vector<LayoutPathAddition> pathAdditions;
+        std::vector<LayoutShop> shops;
+        LayoutStaff staff;
+        LayoutResearch research;
+        std::optional<LayoutFinances> finances;
+        std::optional<money64> entranceFee;
+        bool isOpen{ true };
+    };
+
+    // The wall object a pool exhibit's viewing side uses.
+    constexpr const char* kLayoutGlassObject = "zoo.wall.glass";
+} // namespace OpenRCT2::Zoo::Layout

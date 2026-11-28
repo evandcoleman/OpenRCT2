@@ -16,6 +16,8 @@
 #include "../../scenario/Scenario.h"
 #include "../MinimalPark.h"
 #include "../harness/DemoPark.h"
+#include "../layout/LayoutBuilder.h"
+#include "../layout/LayoutParse.h"
 #include "../scenario/StarterScenarios.h"
 #include "../title/ZooTitleSequence.h"
 #include "../../command_line/CommandLine.hpp"
@@ -31,12 +33,14 @@ namespace OpenRCT2
     static ExitCode HandleZooDemoPark(CommandLineArgEnumerator* argEnumerator);
     static ExitCode HandleZooScenarios(CommandLineArgEnumerator* argEnumerator);
     static ExitCode HandleZooTitle(CommandLineArgEnumerator* argEnumerator);
+    static ExitCode HandleZooBuildPark(CommandLineArgEnumerator* argEnumerator);
 
     const CommandLineCommand CommandLine::kZooCommands[]{
         DefineCommand("newpark", "<output park> <ticks>", kNoOptions, HandleZooNewPark),
         DefineCommand("demopark", "<output park> <ticks>", kNoOptions, HandleZooDemoPark),
         DefineCommand("scenarios", "<output directory>", kNoOptions, HandleZooScenarios),
         DefineCommand("title", "<output .parkseq>", kNoOptions, HandleZooTitle),
+        DefineCommand("buildpark", "<layout.json> <output park>", kNoOptions, HandleZooBuildPark),
         kCommandTableEnd
     };
     // clang-format on
@@ -146,6 +150,39 @@ namespace OpenRCT2
         }
         for (const auto& scenario : Zoo::StarterScenarios())
             Console::WriteLine("Saved %s/%s.park (%s)", outputDir, std::string(scenario.id).c_str(), std::string(scenario.name).c_str());
+        return ExitCode::ok;
+    }
+
+    // M25 (D-3710): builds the park a layout file describes and saves it. Every problem is printed as
+    // `<layout>: <json path>: <message>`; the park is only written when there is none.
+    static ExitCode HandleZooBuildPark(CommandLineArgEnumerator* argEnumerator)
+    {
+        const utf8* layoutPath;
+        const utf8* outputPath;
+        if (!argEnumerator->TryPopString(&layoutPath) || !argEnumerator->TryPopString(&outputPath))
+        {
+            Console::Error::WriteLine("Expected a layout .json path and an output park path");
+            return ExitCode::fail;
+        }
+
+        gOpenRCT2Headless = true;
+        gOpenRCT2NoGraphics = true;
+        std::unique_ptr<IContext> context(CreateContext());
+        if (!context->Initialise())
+        {
+            Console::Error::WriteLine("Context initialization failed.");
+            return ExitCode::fail;
+        }
+
+        const auto errors = Zoo::Layout::WriteLayoutPark(*context, layoutPath, outputPath);
+        // Straight to stderr (Console::Error::WriteLine goes through the context, to stdout in red), so scripts can capture them.
+        for (const auto& error : errors)
+            Console::Error::WriteFormat("%s\n", Zoo::Layout::FormatLayoutError(layoutPath, error).c_str());
+        if (errors.size() >= Zoo::Layout::kMaxLayoutErrors)
+            Console::Error::WriteFormat("(only the first %zu problems are listed)\n", Zoo::Layout::kMaxLayoutErrors);
+        if (!errors.empty())
+            return ExitCode::fail;
+        Console::WriteLine("Saved %s", outputPath);
         return ExitCode::ok;
     }
 

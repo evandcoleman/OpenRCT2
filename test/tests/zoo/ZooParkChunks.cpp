@@ -10,6 +10,7 @@
 #include "ZooParkChunks.h"
 
 #include <array>
+#include <gtest/gtest.h>
 #include <cstring>
 #include <openrct2/core/Compression.h>
 #include <openrct2/core/IStream.hpp>
@@ -65,5 +66,22 @@ namespace OpenRCT2::ZooTest
                 chunks[e.id] = { bytes + e.offset, bytes + e.offset + e.length };
         }
         return chunks;
+    }
+
+    void ExpectSameParkChunks(
+        std::map<uint32_t, std::vector<uint8_t>> expected, std::map<uint32_t, std::vector<uint8_t>> actual,
+        const std::string& label, const std::string& hint)
+    {
+        expected.erase(kAuthoringChunkId);
+        actual.erase(kAuthoringChunkId);
+        ASSERT_FALSE(expected.empty()) << label;
+        EXPECT_EQ(expected.size(), actual.size()) << label;
+        for (const auto& [id, bytes] : expected)
+        {
+            EXPECT_TRUE(actual.contains(id) && actual.at(id) == bytes)
+                << label << ": chunk 0x" << std::hex << id << " differs" << (hint.empty() ? "" : "; ") << hint;
+        }
+        for (const auto& entry : actual)
+            EXPECT_TRUE(expected.contains(entry.first)) << label << ": chunk 0x" << std::hex << entry.first << " is extra";
     }
 } // namespace OpenRCT2::ZooTest
