@@ -732,3 +732,80 @@ TEST_F(ZooLayoutObjects, AHouseDisplaySpeciesMustBeASpecies)
     doc["houses"][0]["displays"][0]["species"][0]["id"] = "zoo.wall.fence_wood";
     EXPECT_TRUE(Has(check(doc), "$.houses[0].displays[0].species[0].id"));
 }
+
+// M29 (D-3773, D-3774): polygons and credits are optional keys of schema v1.
+TEST(ZooLayoutParse, APolygonOffTheMapOrWithUnder3VerticesNamesItsPath)
+{
+    const auto lake = [](json_t polygons) {
+        auto doc = Minimal();
+        doc["terrain"] = { { "baseHeight", 10 } };
+        doc["water"] = { { { "level", 14 }, { "polygons", std::move(polygons) } } };
+        return doc;
+    };
+
+    ExpectRefusedAt(lake({ { { 1, 1 }, { 5, 1 } } }), "$.water[0].polygons[0]", "3 vertices");
+    ExpectRefusedAt(lake({ { { 4, 4 }, { 8, 4 }, { 8, 8 } }, { { 4, 4 }, { kSize + 1, 4 }, { 8, 8 } } }), "$.water[0].polygons[1][1]");
+    ExpectRefusedAt(lake({ { { 4, 4 }, { 8, 4 }, { 8, -1 } } }), "$.water[0].polygons[0][2]");
+    ExpectRefusedAt(lake({ { { 4, 4 }, { 8, 4 }, "x" } }), "$.water[0].polygons[0][2]");
+
+    auto empty = Minimal();
+    empty["water"] = { { { "level", 14 } } };
+    ExpectRefusedAt(empty, "$.water[0]", "rectangle or polygon");
+
+    // A vertex is a tile corner, so the far edge of the map (x = width) is on the map. The lake is dug, and its bank is at
+    // the water level.
+    auto edge = Minimal();
+    edge["terrain"] = { { "baseHeight", 14 }, { "regions", { { { "rect", { 20, 20, kSize - 2, kSize - 2 } }, { "height", 10 } } } } };
+    edge["water"] = { { { "level", 14 }, { "polygons", { { { 20, 20 }, { kSize, 20 }, { kSize, kSize }, { 20, kSize } } } } } };
+    const auto atEdge = Parse(edge);
+    EXPECT_TRUE(atEdge.errors.empty()) << Describe(atEdge);
+    ASSERT_EQ(atEdge.layout.water.size(), 1u);
+    EXPECT_EQ(atEdge.layout.water[0].polygons.size(), 1u);
+}
+
+TEST(ZooLayoutParse, PolygonLimitsAndRangesNameTheirPath)
+{
+    auto doc = Minimal();
+    doc["terrain"] = { { "baseHeight", 10 } };
+    const json_t triangle = { { 4, 4 }, { 8, 4 }, { 8, 8 } };
+
+    json_t tooMany = json_t::array();
+    for (int i = 0; i < 65; i++)
+        tooMany.push_back(triangle);
+    doc["water"] = { { { "level", 14 }, { "polygons", tooMany } } };
+    ExpectRefusedAt(doc, "$.water[0].polygons", "at most 64");
+
+    json_t longRing = json_t::array();
+    for (int i = 0; i < 4097; i++)
+        longRing.push_back(json_t::array({ 4 + i % 2, 4 + (i / 2) % 2 }));
+    doc["water"] = { { { "level", 14 }, { "polygons", { longRing } } } };
+    ExpectRefusedAt(doc, "$.water[0].polygons[0]", "at most 4096 vertices");
+
+    doc["water"] = { { { "level", 14 }, { "polygons", { { { 4, 4 }, { 8, 4 }, { 99999999, 8 } } } } } };
+    ExpectRefusedAt(doc, "$.water[0].polygons[0][2]", "out of range");
+}
+
+// M29: water stands at its level, so land beside a body that is lower than the level would sit under it.
+TEST(ZooLayoutParse, ABankBelowTheWaterLevelIsRefused)
+{
+    auto doc = Minimal();
+    doc["terrain"] = { { "baseHeight", 10 } };
+    doc["water"] = { { { "level", 14 }, { "polygons", { { { 6, 6 }, { 12, 6 }, { 12, 12 }, { 6, 12 } } } } } };
+    ExpectRefusedAt(doc, "$.water[0]", "below the water level");
+    doc["water"][0]["shore"] = true;
+    ExpectRefusedAt(doc, "$.water[0]", "below the water level");
+}
+
+TEST(ZooLayoutParse, CreditsAreKept)
+{
+    auto doc = Minimal();
+    doc["credits"] = "Map data (c) OpenStreetMap contributors, ODbL";
+    const auto parsed = Parse(doc);
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed);
+    EXPECT_EQ(parsed.layout.credits, "Map data (c) OpenStreetMap contributors, ODbL");
+
+    auto wrong = Minimal();
+    wrong["credits"] = 7;
+    ExpectRefusedAt(wrong, "$.credits");
+    EXPECT_TRUE(Parse(Minimal()).layout.credits.empty());
+}

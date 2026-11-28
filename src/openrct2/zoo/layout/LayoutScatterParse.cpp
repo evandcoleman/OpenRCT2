@@ -77,17 +77,45 @@ namespace OpenRCT2::Zoo::Layout::Detail
             return avoid;
         }
 
-        std::vector<TileRect> ReadScatterRegion(ObjectReader& reader, const MapBounds& map)
+        struct ScatterRegion
+        {
+            std::vector<TileRect> rects;
+            std::optional<std::vector<TileCoordsXY>> polygon;
+
+            bool isEmpty() const
+            {
+                return rects.empty() && !polygon.has_value();
+            }
+        };
+
+        // `region` is `{ "rects": [...] }` or `{ "polygon": [[x, y], ...] }`, one or the other.
+        ScatterRegion ReadScatterRegion(ObjectReader& reader, const MapBounds& map)
         {
             const auto* region = reader.get("region", true);
             if (region == nullptr)
                 return {};
             ObjectReader regionReader(*region, reader.pathOf("region"), reader.errors());
-            auto rects = ReadRectList(regionReader.get("rects", true), regionReader.pathOf("rects"), map, reader.errors());
-            if (regionReader.has("rects") && rects.empty())
-                reader.errors().add(regionReader.pathOf("rects"), "a scatter region needs at least one rectangle");
+            ScatterRegion result;
+            if (regionReader.has("rects") == regionReader.has("polygon"))
+            {
+                if (regionReader.isValid())
+                    reader.errors().add(regionReader.path(), "a scatter region needs exactly one of \"rects\" and \"polygon\"");
+            }
+            else if (regionReader.has("rects"))
+            {
+                result.rects = ReadRectList(regionReader.get("rects"), regionReader.pathOf("rects"), map, reader.errors());
+                if (result.rects.empty() && regionReader.isValid())
+                    reader.errors().add(regionReader.pathOf("rects"), "a scatter region needs at least one rectangle");
+            }
+            else
+            {
+                const auto polygonPath = regionReader.pathOf("polygon");
+                result.polygon = ReadPolygon(*regionReader.get("polygon"), polygonPath, map, reader.errors());
+                if (result.polygon && map.isKnown && PolygonTiles(*result.polygon, map.width, map.height).empty())
+                    reader.errors().add(polygonPath, "the polygon covers no tile centre on the usable map");
+            }
             regionReader.finish();
-            return rects;
+            return result;
         }
 
         // Objects, density and seed: what a scatter and a pen's scatter have in common.
@@ -109,13 +137,15 @@ namespace OpenRCT2::Zoo::Layout::Detail
     {
         ObjectReader reader(json, path, errors);
         LayoutScatter scatter;
-        scatter.rects = ReadScatterRegion(reader, map);
+        auto region = ReadScatterRegion(reader, map);
+        scatter.rects = std::move(region.rects);
+        scatter.polygon = std::move(region.polygon);
         const auto spec = ReadScatterSpec(reader);
         std::optional<LayoutScatterAvoid> avoid = LayoutScatterAvoid{};
         if (const auto* avoidValue = reader.get("avoid"))
             avoid = ParseScatterAvoid(*avoidValue, reader.pathOf("avoid"), errors);
         reader.finish();
-        if (!reader.isValid() || scatter.rects.empty() || !spec || !avoid)
+        if (!reader.isValid() || (scatter.rects.empty() && !scatter.polygon) || !spec || !avoid)
             return std::nullopt;
         scatter.spec = *spec;
         scatter.avoid = *avoid;

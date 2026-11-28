@@ -12,6 +12,7 @@
 // the entrance by the engine's own path connections. Fast: the build is a fraction of a second.
 
 #include "LayoutSlopeChecks.h"
+#include "LayoutReachability.h"
 #include "ZooTestFixture.h"
 
 #include <algorithm>
@@ -69,14 +70,6 @@ namespace
         return tiles;
     }
 
-    bool HasPathEdge(const TileCoordsXY& tile, Direction direction)
-    {
-        for (const auto* path : TileElementsView<PathElement>(tile))
-            if ((path->getEdges() & (1u << direction)) != 0)
-                return true;
-        return false;
-    }
-
     bool HasPath(const TileCoordsXY& tile)
     {
         for ([[maybe_unused]] const auto* path : TileElementsView<PathElement>(tile))
@@ -89,27 +82,6 @@ namespace
     {
         constexpr TileCoordsXY kStep[4] = { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
         return { tile.x + kStep[edge].x, tile.y + kStep[edge].y };
-    }
-
-    // Every path tile joined to `start` by path edges.
-    std::set<std::pair<int32_t, int32_t>> ReachablePath(const TileCoordsXY& start)
-    {
-        std::set<std::pair<int32_t, int32_t>> seen{ { start.x, start.y } };
-        std::vector<TileCoordsXY> open{ start };
-        while (!open.empty())
-        {
-            const auto tile = open.back();
-            open.pop_back();
-            for (Direction edge = 0; edge < 4; edge++)
-            {
-                if (!HasPathEdge(tile, edge))
-                    continue;
-                const auto next = Across(tile, edge);
-                if (HasPath(next) && seen.insert({ next.x, next.y }).second)
-                    open.push_back(next);
-            }
-        }
-        return seen;
     }
 } // namespace
 
@@ -157,7 +129,7 @@ TEST_F(ZooReplica, BronxV0BuildsEveryPenEnclosedAndEveryGateReachable)
     ASSERT_TRUE(layout.entrance.has_value());
     const auto front = Across(layout.entrance->tile, layout.entrance->facing);
     ASSERT_TRUE(HasPath(front));
-    const auto reached = ReachablePath(front);
+    const auto reached = ReachableTiles(front);
     for (const auto& pen : layout.pens)
     {
         if (pen.door.has_value())

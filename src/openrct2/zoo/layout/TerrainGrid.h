@@ -98,4 +98,18 @@ namespace OpenRCT2::Zoo::Layout
     // otherwise fill back to its neighbours. Tiles outside the grid's interior are left alone; a floor below zero is
     // clamped to the lowest even height.
     TerrainGrid CutTrenches(const TerrainGrid& settled, const std::vector<TrenchCut>& cuts);
+
+    // M29 (D-3775): shore smoothing for a water body at `level`, run on the heights before settling. Every wet tile is dug
+    // to `level - 2`. Land then comes down toward it one ring at a time, ring k being the tiles k steps (Chebyshev, so
+    // diagonals count) from the nearest wet tile: its height is at most `level + 2 * (k - 1)`, and never raised. The rings
+    // stop at the first one nothing falls in. Wet tiles on the map border are left alone.
+    //
+    // Settling then raises the wet edge tiles' corners to meet the bank (one step per tile, as the engine does), which is
+    // what makes the bank smooth: ring 1 sits at the water level and every ring above it is one step higher than the last.
+    HeightGrid ShoreRings(const HeightGrid& grid, const std::vector<TileCoordsXY>& wetTiles, int32_t level);
+
+    // The terrain with every wet tile that settling lifted above `level - 2` (a channel one tile wide has banks on both
+    // sides, so all four corners are raised) put back to `level - 2` and flat, and the slopes of the tiles around them
+    // re-derived from the final heights. Wet tiles settling left alone keep their slope, which rises toward the bank.
+    TerrainGrid PinWetTiles(const TerrainGrid& settled, const std::vector<TileCoordsXY>& wetTiles, int32_t level);
 } // namespace OpenRCT2::Zoo::Layout

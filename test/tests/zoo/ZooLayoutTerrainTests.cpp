@@ -15,12 +15,15 @@
 #include <openrct2/world/map_generator/HeightMap.hpp>
 #include <openrct2/world/map_generator/PngTerrainGenerator.h>
 #include <openrct2/world/tile_element/Slope.h>
+#include <openrct2/zoo/layout/LayoutParse.h>
+#include <openrct2/zoo/layout/Raster.h>
 #include <openrct2/zoo/layout/TerrainGrid.h>
 
 #include <algorithm>
 #include <cstdlib>
 #include <map>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -288,4 +291,120 @@ TEST(ZooLayoutTerrain, AWaterMoatCountsItsDepthFromTheWaterSurface)
     EXPECT_EQ(cut.height.at({ 6, 6 }), kBase - kOneStep - kTwoSteps);
     EXPECT_EQ(cut.height.at({ 7, 6 }), kBase - kOneStep - kTwoSteps);
     EXPECT_EQ(cut.height.at({ 8, 6 }), kBase);
+}
+
+// M29 (D-3775): shore smoothing. These go through ParseLayout because the shore is part of how a layout's terrain resolves.
+namespace
+{
+    constexpr int32_t kShoreMap = 24;
+    constexpr int32_t kLevel = 14;
+    constexpr int32_t kHill = 24;
+
+    json_t LakeDoc(int32_t baseHeight, json_t polygon, bool isShore)
+    {
+        json_t water = { { "level", kLevel }, { "polygons", { std::move(polygon) } } };
+        if (isShore)
+            water["shore"] = true;
+        return { { "schemaVersion", 1 },
+                 { "map", { { "width", kShoreMap }, { "height", kShoreMap } } },
+                 { "terrain", { { "baseHeight", baseHeight } } },
+                 { "water", { std::move(water) } } };
+    }
+
+    ParkLayout Resolve(const json_t& document)
+    {
+        auto parsed = ParseLayout(document, "/layouts", [](const std::string&) -> HeightMap { throw std::runtime_error("no PNG"); });
+        EXPECT_TRUE(parsed.errors.empty()) << (parsed.errors.empty() ? "" : parsed.errors.front().path + ": " + parsed.errors.front().message);
+        return std::move(parsed.layout);
+    }
+
+    bool isInterior(const TileCoordsXY& tile)
+    {
+        return tile.x >= 1 && tile.y >= 1 && tile.x <= kShoreMap - 2 && tile.y <= kShoreMap - 2;
+    }
+
+    const json_t kSquareLake = { { 6, 6 }, { 16, 6 }, { 16, 16 }, { 6, 16 } }; // tiles 6..15
+    const json_t kChannel = { { 3, 10 }, { 20, 10 }, { 20, 11 }, { 3, 11 } };  // tiles x 3..19, y 10 only
+} // namespace
+
+TEST(ZooLayoutTerrain, AShoreFallsAtMostOneStepPerTileToTheWater)
+{
+    const auto layout = Resolve(LakeDoc(kHill, kSquareLake, true));
+    const auto& terrain = layout.settledTerrain;
+    const auto isWet = [](const TileCoordsXY& t) { return t.x >= 6 && t.x <= 15 && t.y >= 6 && t.y <= 15; };
+
+    int32_t bankTiles = 0;
+    for (int32_t y = 1; y < kShoreMap - 1; y++)
+    {
+        for (int32_t x = 1; x < kShoreMap - 1; x++)
+        {
+            const TileCoordsXY tile{ x, y };
+            if (isWet(tile))
+                continue;
+            const bool touchesWater = isWet({ x - 1, y - 1 }) || isWet({ x, y - 1 }) || isWet({ x + 1, y - 1 })
+                || isWet({ x - 1, y }) || isWet({ x + 1, y }) || isWet({ x - 1, y + 1 }) || isWet({ x, y + 1 })
+                || isWet({ x + 1, y + 1 });
+            if (!touchesWater)
+                continue;
+            bankTiles++;
+            for (int32_t corner = 0; corner < 4; corner++)
+            {
+                EXPECT_GE(cornerHeight(terrain, tile, corner), kLevel) << x << "," << y << " corner " << corner;
+                EXPECT_LE(cornerHeight(terrain, tile, corner), kLevel + kOneStep) << x << "," << y << " corner " << corner;
+            }
+        }
+    }
+    EXPECT_EQ(bankTiles, 12 * 12 - 10 * 10);
+
+    // And no cliff anywhere: the tiles round a lattice point agree on its height, so the bank is one smooth surface.
+    std::map<std::pair<int32_t, int32_t>, std::set<int32_t>> heightsAt;
+    for (int32_t y = 1; y < kShoreMap - 1; y++)
+        for (int32_t x = 1; x < kShoreMap - 1; x++)
+            for (int32_t corner = 0; corner < 4; corner++)
+            {
+                const auto point = latticePoint({ x, y }, corner);
+                const bool isSurrounded = isInterior({ point.x - 1, point.y - 1 }) && isInterior({ point.x, point.y });
+                if (isSurrounded)
+                    heightsAt[{ point.x, point.y }].insert(cornerHeight(terrain, { x, y }, corner));
+            }
+    for (const auto& [point, heights] : heightsAt)
+        EXPECT_EQ(heights.size(), 1u) << "a cliff at lattice point " << point.first << "," << point.second;
+}
+
+TEST(ZooLayoutTerrain, EveryWetTileStaysBelowItsLevel)
+{
+    // A lake, and a channel one tile wide, which settling alone would lift back up to the level.
+    for (const auto& [name, polygon] : { std::pair{ "lake", kSquareLake }, std::pair{ "1-wide channel", kChannel } })
+    {
+        const auto layout = Resolve(LakeDoc(kHill, polygon, true));
+        const auto wet = RasterisePolygon(
+            [&] {
+                std::vector<TileCoordsXY> ring;
+                for (const auto& vertex : polygon)
+                    ring.emplace_back(vertex[0].get<int32_t>(), vertex[1].get<int32_t>());
+                return ring;
+            }(),
+            kShoreMap, kShoreMap);
+        ASSERT_FALSE(wet.empty()) << name;
+        for (const auto& tile : wet)
+            EXPECT_LT(layout.settledTerrain.height.at(tile), kLevel) << name << " tile " << tile.x << "," << tile.y;
+    }
+}
+
+TEST(ZooLayoutTerrain, WithoutShoreTheGridIsUnchanged)
+{
+    // A lake dug into land at the water level, so the water is legal either way. Without `shore` the terrain is exactly
+    // what it is without the water body; with it, the bed is cut to a step under the surface.
+    const json_t dig = { { "rect", { 6, 6, 15, 15 } }, { "height", 10 } };
+    const json_t terrain = { { "baseHeight", kLevel }, { "regions", { dig } } };
+    const auto plain = Resolve({ { "schemaVersion", 1 }, { "map", { { "width", kShoreMap }, { "height", kShoreMap } } }, { "terrain", terrain } });
+    auto lakeDoc = LakeDoc(kLevel, kSquareLake, false);
+    lakeDoc["terrain"] = terrain;
+    const auto withLake = Resolve(lakeDoc);
+    EXPECT_EQ(withLake.settledTerrain.height.cells, plain.settledTerrain.height.cells);
+    EXPECT_EQ(withLake.settledTerrain.slope, plain.settledTerrain.slope);
+
+    lakeDoc["water"][0]["shore"] = true;
+    const auto shored = Resolve(lakeDoc);
+    EXPECT_NE(shored.settledTerrain.height.cells, plain.settledTerrain.height.cells);
 }

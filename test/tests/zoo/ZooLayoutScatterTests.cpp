@@ -306,6 +306,24 @@ TEST(ZooLayoutParse, ABadScatterNamesItsPath)
     ExpectRefusedAt(Scatter({ { "avoid", { { "trees", true } } } }), "$.scatter[0].avoid.trees");
 }
 
+TEST(ZooLayoutParse, AScatterRegionMayBeAPolygon)
+{
+    const auto parsed = Parse(Scatter({ { "region", { { "polygon", { { 14, 2 }, { 30, 2 }, { 14, 10 } } } } } }));
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed);
+    const auto& scatter = parsed.layout.scatter.front();
+    EXPECT_TRUE(scatter.rects.empty());
+    ASSERT_TRUE(scatter.polygon.has_value());
+    EXPECT_EQ(scatter.polygon->size(), 3u);
+
+    ExpectRefusedAt(Scatter({ { "region", { { "polygon", { { 14, 2 }, { 30, 2 } } } } } }), "$.scatter[0].region.polygon");
+    ExpectRefusedAt(Scatter({ { "region", { { "polygon", { { 14, 2 }, { 99, 2 }, { 14, 10 } } } } } }), "$.scatter[0].region.polygon[1]");
+    ExpectRefusedAt(
+        Scatter({ { "region", { { "polygon", { { 14, 2 }, { 30, 2 }, { 14, 10 } } }, { "rects", { { 14, 2, 29, 9 } } } } } }),
+        "$.scatter[0].region");
+    // A sliver that holds no tile centre plants nothing, which is a mistake in the file.
+    ExpectRefusedAt(Scatter({ { "region", { { "polygon", { { 14, 2 }, { 15, 2 }, { 14, 3 } } } } } }), "$.scatter[0].region.polygon");
+}
+
 TEST(ZooLayoutParse, APenScatterNamesItsPath)
 {
     auto doc = Minimal();

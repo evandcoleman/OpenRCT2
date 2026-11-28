@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <gtest/gtest.h>
 #include <set>
 #include <openrct2/Context.h>
@@ -313,6 +314,29 @@ TEST_F(ZooLayoutBuild, ScatterBuildsExactlyThePlannedItems)
                 expected.push_back({ entries[item.object], item.facing, static_cast<uint8_t>(isFullTile(item.object) ? 0 : item.quadrant) });
         EXPECT_EQ(PlacedOn(tile), expected) << tile.x << "," << tile.y;
     }
+}
+
+// M29 (D-3777): a polygon region plants on the tiles whose centres are inside it and nowhere else.
+TEST_F(ZooLayoutBuild, AScatterPolygonPlantsExactlyItsRasterisedTiles)
+{
+    auto doc = BasePark();
+    doc["scatter"] = json_t::parse(R"([ { "region": { "polygon": [[14, 2], [30, 2], [14, 10]] },
+        "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 1 } ])");
+    const auto built = BuildLayoutPark(gameState(), *context, parse(doc));
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    // The hypotenuse runs from (30,2) to (14,10): a centre (x+.5, y+.5) is inside when x + 2y <= 32 (never a tie).
+    int32_t planted = 0;
+    for (int32_t y = 1; y <= 12; y++)
+    {
+        for (int32_t x = 12; x <= 31; x++)
+        {
+            const bool isInside = x >= 14 && y >= 2 && x + 2 * y <= 32;
+            EXPECT_EQ(!PlacedOn({ x, y }).empty(), isInside) << "tile " << x << "," << y;
+            planted += isInside ? 1 : 0;
+        }
+    }
+    EXPECT_GT(planted, 50);
 }
 
 TEST_F(ZooLayoutBuild, APenScatterFurnishesASlopedPen)
@@ -786,4 +810,87 @@ TEST_F(ZooLayoutBuild, WritesTheSwimmerCrossingCapture)
         FileStream stream(std::string(dir) + "/f" + std::to_string(tickNo) + ".park", FileMode::write);
         exporter.Export(gameState(), stream, kParkFileSaveCompressionLevel);
     }
+}
+
+// M29 (D-3774, D-3775): a polygon lake with a smoothed shore reaches the map exactly as the file describes it.
+namespace
+{
+    constexpr int32_t kLakeLevel = 12;
+
+    // A concave L, written as corners: the 10x4 bar on top (tiles x 14..23, y 3..6) and the 6x4 stem under its west end
+    // (tiles x 14..19, y 7..10). Hand-listed as rects so the expectation does not come from the rasteriser.
+    json_t LakeLayout()
+    {
+        auto doc = BasePark();
+        doc["pens"] = json_t::array();
+        doc["staff"] = { { "zookeepers", 0 } };
+        doc["water"] = { { { "level", kLakeLevel },
+                           { "shore", true },
+                           { "polygons", { { { 14, 3 }, { 24, 3 }, { 24, 7 }, { 20, 7 }, { 20, 11 }, { 14, 11 } } } } } };
+        return doc;
+    }
+
+    bool isLakeTile(int32_t x, int32_t y)
+    {
+        return (x >= 14 && x <= 23 && y >= 3 && y <= 6) || (x >= 14 && x <= 19 && y >= 7 && y <= 10);
+    }
+} // namespace
+
+TEST_F(ZooLayoutBuild, APolygonLakeFloodsExactlyItsRasterisedTiles)
+{
+    const auto built = BuildLayoutPark(gameState(), *context, parse(LakeLayout()));
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    std::set<int32_t> floodedHeights;
+    int32_t floodedTiles = 0;
+    for (int32_t y = 1; y < 31; y++)
+    {
+        for (int32_t x = 1; x < 31; x++)
+        {
+            const auto* surface = MapGetSurfaceElementAt(TileCoordsXY{ x, y });
+            ASSERT_NE(surface, nullptr);
+            const bool isFlooded = surface->getWaterHeight() > 0;
+            EXPECT_EQ(isFlooded, isLakeTile(x, y)) << "tile " << x << "," << y;
+            if (isFlooded)
+            {
+                floodedTiles++;
+                floodedHeights.insert(surface->getWaterHeight());
+            }
+        }
+    }
+    EXPECT_EQ(floodedTiles, 10 * 4 + 6 * 4);
+    EXPECT_EQ(floodedHeights.size(), 1u) << "one surface for the whole lake";
+}
+
+TEST_F(ZooLayoutBuild, ShoreTilesMeetTheirNeighboursAtEveryCorner)
+{
+    const auto built = BuildLayoutPark(gameState(), *context, parse(LakeLayout()));
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    // The height of every tile corner on the real map, by lattice point, over the lake and the ring of tiles round it.
+    std::map<std::pair<int32_t, int32_t>, std::set<int32_t>> heightsAt;
+    constexpr int32_t kDx[4] = { 1, 1, 0, 0 }; // N, E, S, W corner of a tile, as TileElementHeight places them
+    constexpr int32_t kDy[4] = { 1, 0, 0, 1 };
+    for (int32_t y = 1; y <= 12; y++)
+    {
+        for (int32_t x = 12; x <= 25; x++)
+        {
+            const auto* surface = MapGetSurfaceElementAt(TileCoordsXY{ x, y });
+            ASSERT_NE(surface, nullptr);
+            for (int32_t corner = 0; corner < 4; corner++)
+                heightsAt[{ x + kDx[corner], y + kDy[corner] }].insert(
+                    MapGetCornerHeight(surface->baseHeight, surface->getSlope(), corner));
+        }
+    }
+    int32_t checkedPoints = 0;
+    for (const auto& [point, heights] : heightsAt)
+    {
+        // Only points with all four tiles inside the window have all their corners recorded.
+        if (point.first < 13 || point.first > 25 || point.second < 2 || point.second > 12)
+            continue;
+        checkedPoints++;
+        EXPECT_EQ(heights.size(), 1u) << "lattice point " << point.first << "," << point.second << " has " << heights.size()
+                                      << " heights";
+    }
+    EXPECT_GT(checkedPoints, 100);
 }

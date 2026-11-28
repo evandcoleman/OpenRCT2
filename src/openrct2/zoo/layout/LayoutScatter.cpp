@@ -53,7 +53,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (const auto& shop : layout.shops)
                 found.shops.push_back(shop.tile);
             for (const auto& body : layout.water)
-                Append(found.water, PenTiles(body.rects));
+                Append(found.water, WaterTiles(body, layout.width, layout.height));
             return found;
         }
 
@@ -101,7 +101,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
         if (!layout.ownAll)
             return {};
         const auto obstacles = ObstaclesOf(layout);
-        const auto tiles = PenTiles(scatter.rects);
+        const auto tiles = scatter.polygon.has_value() ? PolygonTiles(*scatter.polygon, layout.width, layout.height)
+                                                       : PenTiles(scatter.rects);
         const auto blocked = AlwaysBlocked(layout, obstacles);
         const auto avoid = MarginTiles(obstacles, scatter.avoid);
         return PlanScatter(

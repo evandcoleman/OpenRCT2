@@ -38,6 +38,7 @@ namespace OpenRCT2::Zoo::Layout
         constexpr int64_t kMinMoatDepth = 2; // two land steps: what the enclosure detector's moat edge needs (D-3736)
         constexpr int64_t kMaxMoatDepth = 8;
         constexpr int64_t kMaxObjectiveYear = 25;
+        constexpr size_t kMaxCreditsLength = 4096;
         constexpr double kMaxPounds = 1e9;
         constexpr double kMoneyResolution = 0.1; // money64 counts tenths of a pound
 
@@ -63,6 +64,18 @@ namespace OpenRCT2::Zoo::Layout
                 return std::nullopt;
             }
             return ToMoney64FromGBP(*pounds);
+        }
+
+        // M29 (D-3773): attribution text, kept as given.
+        std::string ReadCredits(ObjectReader& root)
+        {
+            auto credits = root.string("credits").value_or(std::string{});
+            if (credits.size() > kMaxCreditsLength)
+            {
+                root.errors().add(root.pathOf("credits"), "credits are longer than " + std::to_string(kMaxCreditsLength) + " characters");
+                return {};
+            }
+            return credits;
         }
 
         Direction ToDirection(size_t index)
@@ -104,18 +117,6 @@ namespace OpenRCT2::Zoo::Layout
             result.high = static_cast<int32_t>(high.value_or(0));
             reader.finish();
             return reader.isValid() && png.has_value() && !result.png.empty() && low && high ? std::optional(result) : std::nullopt;
-        }
-
-        // A land height: an integer in the engine's range that is even.
-        std::optional<int32_t> ReadHeight(ObjectReader& reader, std::string_view key, bool isRequired)
-        {
-            const auto value = reader.integer(key, kMinimumLandHeight, kMaximumLandHeight, isRequired);
-            if (value.has_value() && (*value & 1) != 0)
-            {
-                reader.errors().add(reader.pathOf(key), "heights must be even");
-                return std::nullopt;
-            }
-            return value.has_value() ? std::optional(static_cast<int32_t>(*value)) : std::nullopt;
         }
 
         std::optional<LayoutRegion> ParseRegion(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
@@ -160,19 +161,6 @@ namespace OpenRCT2::Zoo::Layout
             reader.finish();
         }
 
-        std::optional<LayoutWater> ParseWater(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
-        {
-            ObjectReader reader(json, path, errors);
-            const auto level = ReadHeight(reader, "level", true);
-            auto rects = ReadRectList(reader.get("rects", true), reader.pathOf("rects"), map, errors);
-            if (reader.has("rects") && rects.empty())
-                errors.add(reader.pathOf("rects"), "a water body needs at least one rectangle");
-            reader.finish();
-            if (!reader.isValid() || !level || rects.empty())
-                return std::nullopt;
-            return LayoutWater{ *level, std::move(rects) };
-        }
-
         void ParseOwnership(const json_t& json, ParkLayout& layout, const MapBounds& map, ErrorSink& errors)
         {
             ObjectReader reader(json, "$.ownership", errors);
@@ -194,6 +182,21 @@ namespace OpenRCT2::Zoo::Layout
             return LayoutEntrance{ *tile, ToDirection(*facing) };
         }
 
+        // The highest deck FootpathPlaceAction takes (1984 coords, 8 per land-height unit).
+        constexpr int32_t kMaxBridgeHeight = 248;
+
+        std::optional<LayoutBridge> ParseBridge(const json_t& json, const std::string& path, ErrorSink& errors)
+        {
+            ObjectReader reader(json, path, errors);
+            const auto height = ReadHeight(reader, "height", true);
+            if (height && *height > kMaxBridgeHeight)
+                errors.add(reader.pathOf("height"), "a bridge deck can be at most " + std::to_string(kMaxBridgeHeight) + " high");
+            reader.finish();
+            if (!reader.isValid() || !height || *height > kMaxBridgeHeight)
+                return std::nullopt;
+            return LayoutBridge{ *height };
+        }
+
         std::optional<LayoutPath> ParsePath(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
         {
             ObjectReader reader(json, path, errors);
@@ -202,15 +205,22 @@ namespace OpenRCT2::Zoo::Layout
             const auto from = fromValue != nullptr ? ReadTile(*fromValue, reader.pathOf("from"), map, errors) : std::nullopt;
             const auto to = toValue != nullptr ? ReadTile(*toValue, reader.pathOf("to"), map, errors) : std::nullopt;
             const auto isQueue = reader.boolean("queue");
+            const auto* bridgeValue = reader.get("bridge");
+            const auto bridge = bridgeValue != nullptr ? ParseBridge(*bridgeValue, reader.pathOf("bridge"), errors) : std::nullopt;
             reader.finish();
-            if (!reader.isValid() || !from || !to)
+            if (!reader.isValid() || !from || !to || (bridgeValue != nullptr && !bridge))
                 return std::nullopt;
+            if (bridge && isQueue.value_or(false))
+            {
+                errors.add(reader.pathOf("queue"), "a bridge cannot be a queue");
+                return std::nullopt;
+            }
             if (from->x != to->x && from->y != to->y)
             {
                 errors.add(path, "a path must be a straight line (the same x or the same y at both ends)");
                 return std::nullopt;
             }
-            return LayoutPath{ *from, *to, isQueue.value_or(false) };
+            return LayoutPath{ *from, *to, isQueue.value_or(false), bridge };
         }
 
         std::optional<LayoutSpawn> ParseSpawn(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
@@ -715,6 +725,7 @@ namespace OpenRCT2::Zoo::Layout
                 layout.finances = ParseFinances(*finances, errors);
             layout.entranceFee = ReadMoney(root, "entranceFee", false);
             layout.isOpen = root.boolean("open").value_or(true);
+            layout.credits = ReadCredits(root);
             root.finish();
         }
 

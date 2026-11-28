@@ -12,6 +12,7 @@
 #include "../enclosure/EnclosureDetector.h"
 #include "../harness/Scenarios.h"
 #include "LayoutInternal.h"
+#include "Raster.h"
 
 #include <algorithm>
 #include <array>
@@ -400,6 +401,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (size_t i = 0; i < layout.paths.size(); i++)
             {
                 const auto& path = layout.paths[i];
+                if (path.bridge.has_value())
+                    continue; // a deck is not on the ground; CheckBridges looks at it (D-3776)
                 const auto tiles = RunTiles(path);
                 if (CheckPathInPens(tiles, i, layout, owner, doorless, errors))
                     continue;
@@ -419,13 +422,71 @@ namespace OpenRCT2::Zoo::Layout::Detail
         }
 
         // ---- water ----
+        // M29 (D-3774, D-3775): the checks for the syntax that came with polygons and shore. A rect-only body keeps the
+        // old rule, where a tile the ground already stands at or above the level is silently left dry.
+        // Land beside a body must not be lower than the water: ShoreRings only brings land down, so a bank under the level
+        // would have the water standing above it.
+        void CheckBank(
+            const LayoutWater& body, const std::string& path, const std::vector<TileCoordsXY>& tiles, const ParkLayout& layout,
+            ErrorSink& errors)
+        {
+            std::set<int64_t> wet;
+            for (const auto& other : layout.water)
+                for (const auto& tile : WaterTiles(other, layout.width, layout.height))
+                    wet.insert(Key(tile));
+            for (const auto& moat : layout.moats)
+                if (moat.kind == MoatKind::water)
+                    for (const auto& tile : PenTiles(moat.rects))
+                        wet.insert(Key(tile));
+            for (const auto& tile : tiles)
+            {
+                for (int32_t dy = -1; dy <= 1; dy++)
+                {
+                    for (int32_t dx = -1; dx <= 1; dx++)
+                    {
+                        const TileCoordsXY bank{ tile.x + dx, tile.y + dy };
+                        const bool isInterior = bank.x >= 1 && bank.y >= 1 && bank.x <= layout.width - 2 && bank.y <= layout.height - 2;
+                        if (!isInterior || wet.contains(Key(bank)) || layout.settledTerrain.height.at(bank) >= body.level)
+                            continue;
+                        errors.add(
+                            path,
+                            "the land at tile " + TileName(bank) + " beside the water is at height "
+                                + std::to_string(layout.settledTerrain.height.at(bank)) + ", below the water level "
+                                + std::to_string(body.level) + ", so the water would stand above it; raise the bank to the level");
+                        return;
+                    }
+                }
+            }
+        }
+
+        void CheckWaterShape(const LayoutWater& body, const std::string& path, const std::vector<TileCoordsXY>& tiles, const ParkLayout& layout, ErrorSink& errors)
+        {
+            for (size_t j = 0; j < body.polygons.size(); j++)
+            {
+                if (PolygonTiles(body.polygons[j], layout.width, layout.height).empty())
+                    errors.add(IndexPath(path + ".polygons", j), "the polygon covers no tile centre on the usable map");
+            }
+            if (body.polygons.empty() && !body.shore)
+                return;
+            const auto isDry = [&](const TileCoordsXY& tile) { return layout.settledTerrain.height.at(tile) >= body.level; };
+            const auto dry = std::find_if(tiles.begin(), tiles.end(), isDry);
+            if (dry != tiles.end())
+                errors.add(
+                    path,
+                    "tile " + TileName(*dry) + " of the water body stands at height " + std::to_string(layout.settledTerrain.height.at(*dry))
+                        + ", not below the water level " + std::to_string(body.level) + " (" + std::to_string(std::count_if(tiles.begin(), tiles.end(), isDry))
+                        + " tiles would stay dry)");
+            CheckBank(body, path, tiles, layout, errors);
+        }
+
         void CheckWater(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors)
         {
             // What stands on each tile that water would damage, by tile.
             std::map<int64_t, std::string> occupant;
             for (size_t i = 0; i < layout.paths.size(); i++)
-                for (const auto& tile : RunTiles(layout.paths[i]))
-                    occupant.emplace(Key(tile), IndexPath("$.paths", i));
+                if (!layout.paths[i].bridge.has_value()) // a deck stands over the water it crosses
+                    for (const auto& tile : RunTiles(layout.paths[i]))
+                        occupant.emplace(Key(tile), IndexPath("$.paths", i));
             if (layout.entrance.has_value())
                 occupant.emplace(Key(layout.entrance->tile), "$.entrance");
             for (size_t i = 0; i < layout.shops.size(); i++)
@@ -436,23 +497,18 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (size_t w = 0; w < layout.water.size(); w++)
             {
                 const auto& body = layout.water[w];
+                const auto tiles = WaterTiles(body, layout.width, layout.height);
                 std::set<std::string> reported;
-                for (const auto& rect : body.rects)
+                for (const auto& tile : tiles)
                 {
-                    for (int32_t y = rect.y0; y <= rect.y1; y++)
-                    {
-                        for (int32_t x = rect.x0; x <= rect.x1; x++)
-                        {
-                            const TileCoordsXY tile{ x, y };
-                            if (layout.settledTerrain.height.at(tile) >= body.level)
-                                continue;
-                            const auto it = occupant.find(Key(tile));
-                            if (it == occupant.end() || !reported.insert(it->second).second)
-                                continue;
-                            errors.add(IndexPath("$.water", w), "water at level " + std::to_string(body.level) + " floods tile " + TileName(tile) + " of " + it->second);
-                        }
-                    }
+                    if (layout.settledTerrain.height.at(tile) >= body.level)
+                        continue;
+                    const auto it = occupant.find(Key(tile));
+                    if (it == occupant.end() || !reported.insert(it->second).second)
+                        continue;
+                    errors.add(IndexPath("$.water", w), "water at level " + std::to_string(body.level) + " floods tile " + TileName(tile) + " of " + it->second);
                 }
+                CheckWaterShape(body, IndexPath("$.water", w), tiles, layout, errors);
             }
         }
     } // namespace
@@ -462,6 +518,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
         const auto owner = CheckPens(layout, errors);
         CheckGround(layout, owner, errors);
         CheckWater(layout, owner, errors);
+        CheckBridges(layout, owner, errors);
         ValidateExhibits(layout, owner, errors);
         ValidateFootprints(layout, errors);
     }

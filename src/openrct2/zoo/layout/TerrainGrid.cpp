@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <stdexcept>
+#include <utility>
 
 namespace OpenRCT2::Zoo::Layout
 {
@@ -88,6 +89,39 @@ namespace OpenRCT2::Zoo::Layout
         {
             const int32_t clamped = std::clamp<int32_t>(value, kMinimumLandHeight, kMaximumLandHeight);
             return static_cast<uint8_t>(clamped & ~1);
+        }
+
+        constexpr int32_t kShoreBedDepth = 2; // wet tiles are dug one step below the water surface
+
+        bool isInterior(const HeightGrid& grid, const TileCoordsXY& tile)
+        {
+            return tile.x >= 1 && tile.y >= 1 && tile.x <= grid.width - 2 && tile.y <= grid.height - 2;
+        }
+
+        size_t indexOf(const HeightGrid& grid, const TileCoordsXY& tile)
+        {
+            return static_cast<size_t>(tile.y) * static_cast<size_t>(grid.width) + static_cast<size_t>(tile.x);
+        }
+
+        // The interior tiles next to any of `ring` (all eight neighbours) that are not in `seen`; marks them seen.
+        std::vector<TileCoordsXY> NextRing(const HeightGrid& grid, const std::vector<TileCoordsXY>& ring, std::vector<bool>& seen)
+        {
+            std::vector<TileCoordsXY> next;
+            for (const auto& tile : ring)
+            {
+                for (int32_t dy = -1; dy <= 1; dy++)
+                {
+                    for (int32_t dx = -1; dx <= 1; dx++)
+                    {
+                        const TileCoordsXY neighbour{ tile.x + dx, tile.y + dy };
+                        if (!isInterior(grid, neighbour) || seen[indexOf(grid, neighbour)])
+                            continue;
+                        seen[indexOf(grid, neighbour)] = true;
+                        next.push_back(neighbour);
+                    }
+                }
+            }
+            return next;
         }
     } // namespace
 
@@ -206,6 +240,63 @@ namespace OpenRCT2::Zoo::Layout
                 }
             }
         }
+        return result;
+    }
+
+    HeightGrid ShoreRings(const HeightGrid& grid, const std::vector<TileCoordsXY>& wetTiles, int32_t level)
+    {
+        HeightGrid result = grid;
+        std::vector<bool> seen(grid.cells.size(), false);
+        std::vector<TileCoordsXY> ring;
+        for (const auto& tile : wetTiles)
+        {
+            if (!isInterior(grid, tile) || seen[indexOf(grid, tile)])
+                continue;
+            seen[indexOf(grid, tile)] = true;
+            result.cells[indexOf(grid, tile)] = clampEven(level - kShoreBedDepth);
+            ring.push_back(tile);
+        }
+        for (int32_t k = 1;; k++)
+        {
+            ring = NextRing(grid, ring, seen);
+            const auto limit = clampEven(level + kStep * (k - 1));
+            bool isBinding = false;
+            for (const auto& tile : ring)
+            {
+                auto& cell = result.cells[indexOf(grid, tile)];
+                if (cell > limit)
+                {
+                    cell = limit;
+                    isBinding = true;
+                }
+            }
+            if (!isBinding)
+                return result;
+        }
+    }
+
+    TerrainGrid PinWetTiles(const TerrainGrid& settled, const std::vector<TileCoordsXY>& wetTiles, int32_t level)
+    {
+        const auto bed = clampEven(level - kShoreBedDepth);
+        TerrainGrid result = settled;
+        bool isChanged = false;
+        std::vector<TileCoordsXY> pinned;
+        for (const auto& tile : wetTiles)
+        {
+            if (!isInterior(settled.height, tile) || settled.height.at(tile) <= bed)
+                continue;
+            result.height.cells[indexOf(settled.height, tile)] = bed;
+            pinned.push_back(tile);
+            isChanged = true;
+        }
+        if (!isChanged)
+            return result;
+        // Re-derive every interior slope from the final heights (no lifting this time), then lay the pinned tiles flat.
+        for (int32_t y = 1; y < settled.height.height - 1; y++)
+            for (int32_t x = 1; x < settled.height.width - 1; x++)
+                result.slope[indexOf(settled.height, { x, y })] = slopeOf(result.height, { x, y });
+        for (const auto& tile : pinned)
+            result.slope[indexOf(settled.height, tile)] = kTileSlopeFlat;
         return result;
     }
 } // namespace OpenRCT2::Zoo::Layout

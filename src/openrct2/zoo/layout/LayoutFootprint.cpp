@@ -58,7 +58,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (size_t i = 0; i < layout.water.size(); i++)
             {
                 std::vector<TileCoordsXY> flooded;
-                for (const auto& tile : PenTiles(layout.water[i].rects))
+                for (const auto& tile : WaterTiles(layout.water[i], layout.width, layout.height))
                     if (layout.settledTerrain.height.at(tile) < layout.water[i].level)
                         flooded.push_back(tile);
                 add(IndexPath("$.water", i), flooded);
