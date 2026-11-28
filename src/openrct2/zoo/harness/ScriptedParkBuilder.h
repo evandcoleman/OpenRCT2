@@ -238,6 +238,8 @@ namespace OpenRCT2::Zoo
         // The current ride's entrance or exit for its first station, on `tile` next to the station.
         ScriptedParkBuilder& rideEntrance(const TileCoordsXY& tile);
         ScriptedParkBuilder& rideExit(const TileCoordsXY& tile);
+        // Names the current ride through the game's rename action (M28, D-3763); the build fails if the game refuses it.
+        ScriptedParkBuilder& rideName(const std::string& name);
         // Opens the current ride at `price`.
         ScriptedParkBuilder& openRide(money64 price = 0);
         // A shop or stall from `objectId` on `tile`, facing `direction`, open at its default prices; it becomes the

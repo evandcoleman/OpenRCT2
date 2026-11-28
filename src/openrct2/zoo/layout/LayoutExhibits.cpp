@@ -139,6 +139,24 @@ namespace OpenRCT2::Zoo::Layout::Detail
                         + TileName(*uneven) + " is not");
         }
 
+        // M28 (D-3763): the game refuses a ride name another ride has, so two houses may not share one. The later house is
+        // blamed. Names compare exactly, as the game's own check does.
+        void CheckHouseNames(const ParkLayout& layout, ErrorSink& errors)
+        {
+            std::map<std::string, size_t> firstWith;
+            for (size_t i = 0; i < layout.houses.size(); i++)
+            {
+                const auto& name = layout.houses[i].name;
+                if (!name.has_value())
+                    continue;
+                const auto [first, isNew] = firstWith.emplace(*name, i);
+                if (!isNew)
+                    errors.add(
+                        HousePath(i) + ".name",
+                        "the name \"" + *name + "\" is already the name of " + HousePath(first->second) + ".name");
+            }
+        }
+
         void CheckHouseOverlaps(
             const ParkLayout& layout, const std::map<int64_t, size_t>& owner, const Occupants& paths, ErrorSink& errors)
         {
@@ -450,6 +468,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
         const auto paths = PathOccupants(layout);
         for (size_t i = 0; i < layout.houses.size(); i++)
             CheckHouseGround(layout, layout.houses[i], i, errors);
+        CheckHouseNames(layout, errors);
         CheckHouseOverlaps(layout, owner, paths, errors);
         CheckHouseDoorsHavePaths(layout, paths, errors);
         CheckMoatOverlaps(layout, owner, paths, errors);

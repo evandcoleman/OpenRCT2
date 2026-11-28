@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <gtest/gtest.h>
+#include <optional>
 #include <openrct2/world/map_generator/HeightMap.hpp>
 #include <openrct2/zoo/layout/LayoutParse.h>
 #include <string>
@@ -121,6 +122,93 @@ TEST(ZooLayoutParse, AHouseAndMoatsReadEveryField)
     EXPECT_EQ(parsed.layout.moats[0].kind, MoatKind::water);
     EXPECT_EQ(parsed.layout.moats[0].level, 14);
     EXPECT_EQ(parsed.layout.moats[0].depth, 2) << "a moat is two steps deep unless it says otherwise";
+}
+
+// M28 (D-3763): a house may carry a `name`, which the builder gives the ride through the game's rename action.
+namespace
+{
+    json_t TwoHouseDocument()
+    {
+        auto doc = BasePark();
+        doc["houses"] = json_t::array({ House(), House() });
+        doc["houses"][1]["tile"] = { 14, 12 };
+        return doc;
+    }
+
+    // 32 characters is the most the ride rename window takes (it truncates to 32 code points).
+    constexpr size_t kMaxNameCharacters = 32;
+} // namespace
+
+TEST(ZooLayoutParse, AHouseNameIsReadAndOptional)
+{
+    auto doc = TwoHouseDocument();
+    doc["houses"][0]["name"] = "Madagascar!";
+    const auto parsed = Parse(doc);
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed);
+    ASSERT_EQ(parsed.layout.houses.size(), 2u);
+    EXPECT_EQ(parsed.layout.houses[0].name, std::optional<std::string>("Madagascar!"));
+    EXPECT_FALSE(parsed.layout.houses[1].name.has_value()) << "an unnamed house keeps the game's default name";
+}
+
+TEST(ZooLayoutParse, AHouseNameMustNotBeEmptyOrBlank)
+{
+    for (const char* name : { "", "   ", "\t" })
+    {
+        SCOPED_TRACE(std::string("name '") + name + "'");
+        auto doc = TwoHouseDocument();
+        doc["houses"][1]["name"] = name;
+        ExpectRefusedAt(doc, "$.houses[1].name", "empty");
+    }
+}
+
+TEST(ZooLayoutParse, AHouseNameMustBeAString)
+{
+    auto doc = TwoHouseDocument();
+    doc["houses"][0]["name"] = 7;
+    ExpectRefusedAt(doc, "$.houses[0].name");
+}
+
+TEST(ZooLayoutParse, AHouseNameMustFitTheRideNameLimit)
+{
+    auto doc = TwoHouseDocument();
+    doc["houses"][0]["name"] = std::string(kMaxNameCharacters, 'a');
+    ExpectAccepted(doc);
+
+    doc["houses"][0]["name"] = std::string(kMaxNameCharacters + 1, 'a');
+    ExpectRefusedAt(doc, "$.houses[0].name", "at most 32");
+}
+
+TEST(ZooLayoutParse, TheNameLimitCountsCharactersNotBytes)
+{
+    // 32 two-byte characters are 64 bytes, and the rename window takes them: it counts code points.
+    std::string accented;
+    for (size_t i = 0; i < kMaxNameCharacters; i++)
+        accented += "\xC3\xA9";
+    auto doc = TwoHouseDocument();
+    doc["houses"][0]["name"] = accented;
+    ExpectAccepted(doc);
+
+    doc["houses"][0]["name"] = accented + "\xC3\xA9";
+    ExpectRefusedAt(doc, "$.houses[0].name", "at most 32");
+}
+
+TEST(ZooLayoutParse, AHouseNameMustNotHoldControlCharacters)
+{
+    auto doc = TwoHouseDocument();
+    doc["houses"][0]["name"] = "World\nof Birds";
+    ExpectRefusedAt(doc, "$.houses[0].name", "control");
+}
+
+TEST(ZooLayoutParse, TwoHousesMayNotShareAName)
+{
+    auto doc = TwoHouseDocument();
+    doc["houses"][0]["name"] = "World of Birds";
+    doc["houses"][1]["name"] = "World of Birds";
+    ExpectRefusedAt(doc, "$.houses[1].name", "$.houses[0].name");
+    EXPECT_FALSE(HasError(Parse(doc), "$.houses[0].name")) << "only the later house is blamed";
+
+    doc["houses"][1]["name"] = "World of Reptiles";
+    ExpectAccepted(doc);
 }
 
 TEST(ZooLayoutParse, AHouseNeedsAKnownDisplayKindAtMostSixTimes)
