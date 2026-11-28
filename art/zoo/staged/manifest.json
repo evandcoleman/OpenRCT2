@@ -1,0 +1,223 @@
+{
+ "note": "staged art (M26): the object does not exist yet; at merge, append these images to it in this order, or re-run tools/zoo-art/make_all.sh for its assets once it exists",
+ "staged": {
+  "zoo.animal.atlantic_puffin": [
+   {
+    "path": "images/icon_display_atlantic_puffin.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.blue_iguana": [
+   {
+    "path": "images/icon_display_blue_iguana.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.carmine_bee_eater": [
+   {
+    "path": "images/icon_display_carmine_bee_eater.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.cock_of_the_rock": [
+   {
+    "path": "images/icon_display_cock_of_the_rock.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.collared_aracari": [
+   {
+    "path": "images/icon_display_collared_aracari.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.eastern_hellbender": [
+   {
+    "path": "images/icon_display_eastern_hellbender.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.fly_river_turtle": [
+   {
+    "path": "images/icon_display_fly_river_turtle.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.green_anaconda": [
+   {
+    "path": "images/icon_display_green_anaconda.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.inca_tern": [
+   {
+    "path": "images/icon_display_inca_tern.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.king_cobra": [
+   {
+    "path": "images/icon_display_king_cobra.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.komodo_dragon": [
+   {
+    "path": "images/icon_display_komodo_dragon.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.maleo": [
+   {
+    "path": "images/icon_display_maleo.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.nicobar_pigeon": [
+   {
+    "path": "images/icon_display_nicobar_pigeon.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.poison_dart_frog": [
+   {
+    "path": "images/icon_display_poison_dart_frog.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.roseate_spoonbill": [
+   {
+    "path": "images/icon_display_roseate_spoonbill.png",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "zoo.animal.scarlet_ibis": [
+   {
+    "path": "images/icon_display_scarlet_ibis.png",
+    "x": 0,
+    "y": 0
+   }
+  ]
+ },
+ "displayIcons": {
+  "zoo.animal.ring_tailed_lemur": {
+   "path": "images/icon_display_ring_tailed_lemur.png",
+   "index": 433
+  },
+  "zoo.animal.nile_crocodile": {
+   "path": "images/icon_display_nile_crocodile.png",
+   "index": 625
+  },
+  "zoo.animal.humboldt_penguin": {
+   "path": "images/icon_display_humboldt_penguin.png",
+   "index": 625
+  },
+  "zoo.animal.scarlet_macaw": {
+   "path": "images/icon_display_scarlet_macaw.png",
+   "index": 626
+  },
+  "zoo.animal.gorilla": {
+   "path": "images/icon_display_gorilla.png",
+   "index": 433
+  },
+  "zoo.animal.giant_tortoise": {
+   "path": "images/icon_display_giant_tortoise.png",
+   "index": 433
+  },
+  "zoo.animal.green_anaconda": {
+   "path": "images/icon_display_green_anaconda.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.green_anaconda/images/icon_display_green_anaconda.png"
+  },
+  "zoo.animal.king_cobra": {
+   "path": "images/icon_display_king_cobra.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.king_cobra/images/icon_display_king_cobra.png"
+  },
+  "zoo.animal.blue_iguana": {
+   "path": "images/icon_display_blue_iguana.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.blue_iguana/images/icon_display_blue_iguana.png"
+  },
+  "zoo.animal.fly_river_turtle": {
+   "path": "images/icon_display_fly_river_turtle.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.fly_river_turtle/images/icon_display_fly_river_turtle.png"
+  },
+  "zoo.animal.eastern_hellbender": {
+   "path": "images/icon_display_eastern_hellbender.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.eastern_hellbender/images/icon_display_eastern_hellbender.png"
+  },
+  "zoo.animal.poison_dart_frog": {
+   "path": "images/icon_display_poison_dart_frog.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.poison_dart_frog/images/icon_display_poison_dart_frog.png"
+  },
+  "zoo.animal.komodo_dragon": {
+   "path": "images/icon_display_komodo_dragon.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.komodo_dragon/images/icon_display_komodo_dragon.png"
+  },
+  "zoo.animal.cock_of_the_rock": {
+   "path": "images/icon_display_cock_of_the_rock.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.cock_of_the_rock/images/icon_display_cock_of_the_rock.png"
+  },
+  "zoo.animal.nicobar_pigeon": {
+   "path": "images/icon_display_nicobar_pigeon.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.nicobar_pigeon/images/icon_display_nicobar_pigeon.png"
+  },
+  "zoo.animal.collared_aracari": {
+   "path": "images/icon_display_collared_aracari.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.collared_aracari/images/icon_display_collared_aracari.png"
+  },
+  "zoo.animal.carmine_bee_eater": {
+   "path": "images/icon_display_carmine_bee_eater.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.carmine_bee_eater/images/icon_display_carmine_bee_eater.png"
+  },
+  "zoo.animal.maleo": {
+   "path": "images/icon_display_maleo.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.maleo/images/icon_display_maleo.png"
+  },
+  "zoo.animal.inca_tern": {
+   "path": "images/icon_display_inca_tern.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.inca_tern/images/icon_display_inca_tern.png"
+  },
+  "zoo.animal.atlantic_puffin": {
+   "path": "images/icon_display_atlantic_puffin.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.atlantic_puffin/images/icon_display_atlantic_puffin.png"
+  },
+  "zoo.animal.roseate_spoonbill": {
+   "path": "images/icon_display_roseate_spoonbill.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.roseate_spoonbill/images/icon_display_roseate_spoonbill.png"
+  },
+  "zoo.animal.scarlet_ibis": {
+   "path": "images/icon_display_scarlet_ibis.png",
+   "index": 0,
+   "file": "art/zoo/staged/zoo.animal.scarlet_ibis/images/icon_display_scarlet_ibis.png"
+  }
+ }
+}
