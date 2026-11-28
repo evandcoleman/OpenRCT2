@@ -42,7 +42,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
     constexpr int32_t kStockHeaderTop = kRowsTop + kRowHeight * Zoo::kMaxTanksPerAquarium + 4;
     constexpr int32_t kStockTop = kStockHeaderTop + 12;
     constexpr int32_t kStockLineHeight = 22;
-    // One line per loaded tank species; the page has room for this many.
+    // A page of the species list has room for this many lines; a display with more species has more pages (M27).
     constexpr size_t kMaxStockLines = 4;
     constexpr int32_t kButtonsTop = kStockTop + kStockLineHeight * static_cast<int32_t>(kMaxStockLines) + 4;
     constexpr int32_t kFooterTop = kButtonsTop + 18;
@@ -55,6 +55,8 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         kStockFirst = kRowFirst + Zoo::kMaxTanksPerAquarium, // minus, plus for line 0, then line 1, ...
         kAddTank = kStockFirst + 2 * kMaxStockLines,
         kRemoveTank,
+        kPagePrev, // M27: the species pages, when a display has more species than the page has lines
+        kPageNext,
         kPageWidgetCount,
     };
 
@@ -72,6 +74,11 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
                 { kPageSize.width - 52, kStockTop + kStockLineHeight * line + 3 }, { 20, 14 }, WidgetType::button,
                 WindowColour::secondary, STR_ZOO_TANK_MINUS, STR_ZOO_TANK_STOCK_REMOVE_TIP);
         }
+        constexpr Widget PageButton(int32_t x, StringId label, StringId tip)
+        {
+            return makeWidget(
+                { x, kStockHeaderTop - 3 }, { 20, 14 }, WidgetType::button, WindowColour::secondary, label, tip);
+        }
         constexpr Widget Plus(int32_t line)
         {
             return makeWidget(
@@ -88,15 +95,19 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         makeWidget({ 5, kButtonsTop }, { 200, 14 }, WidgetType::button, WindowColour::secondary, STR_ZOO_TANK_ADD,
                    STR_ZOO_TANK_ADD_TIP),
         makeWidget({ kPageSize.width - 205, kButtonsTop }, { 200, 14 }, WidgetType::button, WindowColour::secondary,
-                   STR_ZOO_TANK_REMOVE, STR_ZOO_TANK_REMOVE_TIP)
+                   STR_ZOO_TANK_REMOVE, STR_ZOO_TANK_REMOVE_TIP),
+        Detail::PageButton(kPageSize.width - 52, STR_ZOO_TANK_PAGE_PREV, STR_ZOO_TANK_PAGE_PREV_TIP),
+        Detail::PageButton(kPageSize.width - 30, STR_ZOO_TANK_PAGE_NEXT, STR_ZOO_TANK_PAGE_NEXT_TIP)
     );
     // clang-format on
     static_assert(kWidgets.size() == kPageWidgetCount);
 
-    // Per-window state: which tank's stock the page shows.
+    // Per-window state: which tank's stock the page shows, and which page of its species (M27; it goes back to the first
+    // when another tank is selected, and is clamped to the last page the view has).
     struct PageState
     {
         uint8_t selectedTank{};
+        uint8_t speciesPage{};
     };
 
     // Whether the ride window shows the Tanks tab for this ride.

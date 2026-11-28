@@ -27,10 +27,12 @@
 #include <openrct2/localisation/StringIds.h>
 #include <openrct2/management/Research.h>
 #include <openrct2/object/ObjectFactory.h>
+#include <openrct2/object/ObjectList.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideEntry.h>
 #include <openrct2/zoo/actions/AnimalPlaceAction.h>
 #include <openrct2/zoo/aquarium/AquariumRide.h>
+#include <openrct2/zoo/aquarium/AquariumView.h>
 #include <openrct2/zoo/aquarium/HouseTheme.h>
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
 #include <openrct2/zoo/object/AnimalObject.h>
@@ -427,4 +429,55 @@ TEST_F(ZooDisplayOnlyHouse, StartersResearchEachHouseBeforeItsSpecies)
             }
         }
     }
+}
+
+// M27: the Displays page lists four species a page. A terrarium takes eight species, so the window's second page has to
+// buy what it shows: the line a click lands on is the species the stock action gets.
+TEST_F(ZooDisplayOnlyHouse, BuyingFromThePageTwoLineBuysThatSpecies)
+{
+    constexpr size_t kLinesPerPage = 4;
+    buildHouse("zoo.ride.house_reptile");
+    if (HasFatalFailure())
+        return;
+    ASSERT_EQ(addTank(DisplayKind::terrarium).error, GameActions::Status::ok);
+    const auto* house = GetRide(ride);
+    ASSERT_NE(house, nullptr);
+
+    // The species the window offers: every loaded one with a display block of a kind the house holds, in object order.
+    std::vector<TankSpeciesEntry> offered;
+    std::vector<ObjectEntryIndex> terrariumSpecies;
+    auto& objects = context->GetObjectManager();
+    for (size_t i = 0; i < getObjectEntryGroupCount(ObjectType::animal); i++)
+    {
+        const auto index = static_cast<ObjectEntryIndex>(i);
+        const auto* object = objects.GetLoadedObject<AnimalObject>(index);
+        if (object == nullptr || !object->getSpecies().display.has_value())
+            continue;
+        const auto& traits = *object->getSpecies().display;
+        if ((traits.kinds & (kTerrarium | kHabitatCase)) == 0)
+            continue;
+        offered.push_back({ index, traits, IsSpeciesAvailable(gameState(), index), object->getSpecies().price });
+        if ((traits.kinds & kTerrarium) != 0)
+            terrariumSpecies.push_back(index);
+    }
+    ASSERT_GT(terrariumSpecies.size(), kLinesPerPage) << "more terrarium species than a page has lines, as the page limit hid";
+
+    const auto kinds = HouseDisplayKinds(*house);
+    const AquariumMoneyInput money{ .parkHasMoney = true, .cash = gameState().park.cash, .ticketPrice = 0 };
+    const auto view = BuildAquariumView(record(), offered, money, kinds, kLinesPerPage, 1);
+    const auto& row = view.rows[0];
+    ASSERT_GT(row.pageCount, 1u);
+    ASSERT_EQ(row.page, 1u);
+    ASSERT_FALSE(row.lines.empty());
+
+    // The first line of page two is the fifth species the terrarium takes; buying it buys that one and nothing else.
+    EXPECT_EQ(row.lines[0].species, terrariumSpecies[kLinesPerPage]);
+    ASSERT_TRUE(row.lines[0].canAdd);
+    const auto bought = row.lines[0].species;
+    ASSERT_EQ(run(AquariumStockAction(ride, 0, bought, 1)).error, GameActions::Status::ok);
+    ASSERT_NE(record(), nullptr);
+    const auto& stock = record()->tanks[0].stock;
+    ASSERT_EQ(stock.size(), 1u) << "one species bought, nothing else";
+    EXPECT_EQ(stock[0].species, bought);
+    EXPECT_EQ(stock[0].count, 1u);
 }

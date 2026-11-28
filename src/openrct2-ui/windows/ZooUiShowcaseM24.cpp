@@ -171,6 +171,11 @@ namespace OpenRCT2::Ui::Windows::Showcase
                         + "-displays.png";
                     _steps.push_back([this] { findReplicaHouse(); });
                     _steps.push_back([this] { openTanks(); });
+                    // ZOO_M27_PAGE=<n> presses the species list's next-page button n times first (M27 paging).
+                    const char* pages = std::getenv("ZOO_M27_PAGE");
+                    const int pageCount = pages != nullptr ? std::atoi(pages) : 0;
+                    for (int i = 0; i < pageCount; i++)
+                        _steps.push_back([this] { nextSpeciesPage(); });
                     _steps.push_back([this, file] { captureTanks(file, "displays"); });
                     _steps.push_back([this] { finish(); });
                     return;
@@ -501,6 +506,17 @@ namespace OpenRCT2::Ui::Windows::Showcase
                 }
                 stage("opened the ride window on its Tanks page");
                 settle();
+            }
+
+            void nextSpeciesPage()
+            {
+                if (press(STR_ZOO_TANK_PAGE_NEXT_TIP, 0, "next species page"))
+                {
+                    _shown.speciesPage++;
+                    settle();
+                }
+                else
+                    abort();
             }
 
             void captureTanks(const std::string& file, const std::string& key)

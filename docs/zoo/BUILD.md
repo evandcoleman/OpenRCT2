@@ -622,7 +622,7 @@ Two helpers for the M26 capture gate (D-3747). Neither changes a default run.
   Displays page) and stops.
 - `ZOO_M27_HOUSE=<species id> ZOO_M27_NAME=<name> ZOO_UI_SHOWCASE_TOUR=m24` on a loaded replica park (`zoo buildpark` output)
   opens the Displays page of the house that stocks that species and saves `m27-<name>-displays.png` (M27 gate: anaconda,
-  Komodo dragon, maleo and tufted puffin pick the four replica reptile and bird houses).
+  Komodo dragon, maleo and tufted puffin pick the four replica reptile and bird houses). `ZOO_M27_PAGE=<n>` first presses the species list's next-page button n times.
 - `ZOO_M26_SWIM_CAPTURE=<dir>` with the `*WritesTheSwimmerCrossingCapture*` test builds `m26-exhibits.json`, stages one of
   the dry-moat tiger pen's tigers (a swimmer) on the water-moat pen's top row and, every 6 ticks of a 1200-tick run, saves
   `f<tick>.park` and appends every animal's position to `trace.csv`. `openrct2-cli screenshot` in RCT2 mode turns the saves

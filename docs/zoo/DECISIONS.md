@@ -5213,4 +5213,11 @@ Product calls are open to veto. RCT2 data mode only.
   (helper `ZOO_M27_HOUSE`, BUILD.md). Known blemish: the Displays page lists only `kMaxStockLines` (4) species per
   display, so the first four species that fit the kind are the only ones a player can buy; terrarium takes 8 species and
   the aviary room 8, so the anaconda, Komodo dragon and others cannot be added from the window (stocked by the replica
-  and tests only). A scrolling or paged species list is the fix, left for a follow-up.
+  and tests only). A paged species list fixes it (D-3759).
+- **D-3759: paged species list.** The widget system has no scroll list, so the Displays page pages. `BuildAquariumView`
+  takes a `page`; each `TankRowView` carries `totalLines`, `page` and `pageCount`, and `lines` is the slice of
+  `LinesFor` (species that fit the kind first, in loaded order) for that page, clamped to the last page. The window
+  keeps `PageState::speciesPage`, shows `<` `>` and "Page N of M" only when a display has more than 4 species, resets
+  to page 1 when another display is selected or added, and maps +/- through the view of the page on screen, so a button
+  always acts on the line beside it. The kind-fitting species all come before any that do not, so each fits on some
+  page. Capture helper: `ZOO_M27_PAGE=<n>` presses next n times.

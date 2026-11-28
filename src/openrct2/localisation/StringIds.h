@@ -2028,6 +2028,12 @@ enum : StringId
     STR_ZOO_DISPLAY_AVIARY_ROOM = 7983,
     STR_ZOO_DISPLAY_NOT_FOR_HOUSE = 7984,
     STR_ZOO_HOUSE_CANT_HOLD_DISPLAYS = 7985,
+    // M27: the Displays page's species pages.
+    STR_ZOO_TANK_PAGE_PREV = 7986,
+    STR_ZOO_TANK_PAGE_NEXT = 7987,
+    STR_ZOO_TANK_PAGE_PREV_TIP = 7988,
+    STR_ZOO_TANK_PAGE_NEXT_TIP = 7989,
+    STR_ZOO_TANK_PAGE = 7990,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings
