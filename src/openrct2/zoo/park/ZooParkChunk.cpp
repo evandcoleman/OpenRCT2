@@ -786,7 +786,7 @@ namespace OpenRCT2::Zoo
             ValidateEncounterState(encounters);
             state.encounters = SanitiseEncounterState(std::move(encounters), gameState);
             // Rides are already loaded (rides chunk): a record whose aquarium is gone goes now (D-3417).
-            ValidateAquariumState(aquariums);
+            ValidateAquariumState(aquariums, schemaVersion);
             state.aquariums = SanitiseAquariumState(std::move(aquariums), gameState, LoadedTankSpecies());
         });
         // Every build that writes v64+ files writes this chunk. Without it the file came from

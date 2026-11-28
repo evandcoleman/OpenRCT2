@@ -11,6 +11,7 @@
 
 #include "../../GameState.h"
 #include "../../Limits.h"
+#include "../park/ZooParkChunk.h"
 #include "AquariumRide.h"
 
 #include <algorithm>
@@ -34,9 +35,11 @@ namespace OpenRCT2::Zoo
         }
 
 
-        void ValidateTank(const AquariumTank& tank)
+        void ValidateTank(const AquariumTank& tank, uint32_t schemaVersion)
         {
-            if (tank.kind >= DisplayKind::count)
+            // Builds before schema 13 knew the four tank kinds only; a larger value there is not a display, it is damage.
+            const auto kindCount = schemaVersion >= kZooSchemaHouses ? kDisplayKindCount : kTankKindCount;
+            if (static_cast<uint8_t>(tank.kind) >= kindCount)
                 Refuse("an aquarium tank is of an unknown kind");
             if (!IsStrictlyIncreasing(tank.stock, [](const TankStockRow& row) { return row.species; }))
                 Refuse("an aquarium tank's stock is not sorted by species");
@@ -45,7 +48,7 @@ namespace OpenRCT2::Zoo
         }
     } // namespace
 
-    void ValidateAquariumState(const AquariumState& state)
+    void ValidateAquariumState(const AquariumState& state, uint32_t schemaVersion)
     {
         if (state.aquariums.size() > Limits::kMaxRidesInPark)
             Refuse("more aquarium records than rides");
@@ -55,7 +58,8 @@ namespace OpenRCT2::Zoo
         {
             if (record.tanks.size() > kMaxTanksPerAquarium)
                 Refuse("an aquarium has more tanks than it can hold");
-            std::ranges::for_each(record.tanks, ValidateTank);
+            for (const auto& tank : record.tanks)
+                ValidateTank(tank, schemaVersion);
         }
     }
 
@@ -66,8 +70,11 @@ namespace OpenRCT2::Zoo
         {
             if (!IsServicingKeeper(gameState, record.serviceKeeper))
                 record.serviceKeeper = EntityId::GetNull();
+            const auto theme = HouseThemeOf(*GetAquarium(record.ride));
             for (auto& tank : record.tanks)
             {
+                if (!ThemeAllows(theme, tank.kind))
+                    Refuse("an aquarium holds a display its house does not");
                 std::erase_if(tank.stock, [&lookup](const TankStockRow& row) { return lookup(row.species) == nullptr; });
                 if (TankLoad(tank, lookup) > GetTankSpec(tank.kind).capacity)
                     Refuse("an aquarium tank is stocked past its capacity");

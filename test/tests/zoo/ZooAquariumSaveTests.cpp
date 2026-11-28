@@ -27,6 +27,7 @@
 #include <openrct2/entity/Staff.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/aquarium/AquariumRide.h>
 #include <openrct2/zoo/aquarium/AquariumState.h>
 #include <openrct2/zoo/park/ZooParkChunk.h>
 
@@ -45,6 +46,8 @@ namespace
     constexpr std::string_view kCapybara = "zoo.animal.capybara";
     constexpr std::string_view kOctopus = "zoo.animal.giant_pacific_octopus";
     constexpr std::string_view kShark = "zoo.animal.blacktip_reef_shark";
+    constexpr std::string_view kCrocodile = "zoo.animal.nile_crocodile";
+    constexpr std::string_view kReptileHouse = "zoo.ride.house_reptile";
 
     // M26 A1: a park saved by the last schema 12 build, with the digest of what it does over 30 days. M26 generalises
     // the aquarium into exhibit houses; an aquarium save must keep loading and playing out exactly as before.
@@ -127,6 +130,12 @@ protected:
         buildWithKeeper();
         aquariums() = std::move(state);
         auto ms = save();
+        expectFileRefused(ms);
+    }
+
+    // The saved park, as the importer sees it, throws on import (the corrupt-data path).
+    void expectFileRefused(MemoryStream& ms)
+    {
         ms.SetPosition(0);
         auto importer = ParkImporter::CreateParkFile(context->GetObjectRepository());
         auto result = importer->LoadFromStream(&ms, false);
@@ -238,7 +247,7 @@ TEST_F(ZooAquariumSave, SchemaElevenParkLoadsWithNoAquariumState)
     auto ms = save(Compression::kNoCompressionLevel);
     const auto chunk = FindChunkData(ms, kZooParkChunkId);
     ASSERT_NE(chunk, 0u);
-    ASSERT_EQ(ReadWord(ms, chunk), kZooSchemaAquarium);
+    ASSERT_EQ(ReadWord(ms, chunk), kZooSchemaVersion);
     WriteWord(ms, chunk, kZooSchemaEncounters);
     ResealParkFile(ms);
 
@@ -280,6 +289,64 @@ TEST_F(ZooAquariumSave, CorruptAquariumDataIsRefused)
     auto emptyRow = valid;
     emptyRow.tanks[0].stock = { { loadedIndex(kClownfish), 0 } };
     expectRefused({ { emptyRow } });
+}
+
+// M26 (D-3734): schema 13 lets a record hold any display kind its house's theme allows. The record bytes did not move;
+// v12 and older still hold tank kinds only.
+TEST_F(ZooAquariumSave, AHouseRoundTrips)
+{
+    houseObject = kReptileHouse;
+    extraSpecies = { kCrocodile };
+    buildWithKeeper();
+    AquariumRecord record;
+    record.ride = ride;
+    AquariumTank terrarium{ .kind = DisplayKind::terrarium, .water = 200, .food = 150, .denSecurity = kTankFull };
+    terrarium.stock = { { loadedIndex(kCrocodile), 1 } };
+    record.tanks = { terrarium, AquariumTank{ .kind = DisplayKind::habitatCase } };
+    record.totals = { .visits = 12, .donations = 340, .escapes = 0 };
+    aquariums().aquariums = { record };
+    auto ms = save();
+    aquariums() = {};
+
+    ASSERT_TRUE(load(ms));
+
+    ASSERT_EQ(aquariums().aquariums.size(), 1u);
+    EXPECT_EQ(aquariums().aquariums.front(), record);
+    EXPECT_EQ(HouseThemeOf(*GetRide(ride)), HouseTheme::reptile) << "the theme comes back from the object, not the save";
+}
+
+TEST_F(ZooAquariumSave, ASchemaTwelveKindAboveTheTankRangeIsCorrupt)
+{
+    houseObject = kReptileHouse;
+    buildWithKeeper();
+    AquariumRecord record;
+    record.ride = ride;
+    record.tanks = { AquariumTank{ .kind = DisplayKind::terrarium } };
+    aquariums().aquariums = { record };
+    auto current = save(Compression::kNoCompressionLevel);
+    ASSERT_EQ(ReadWord(current, FindChunkData(current, kZooParkChunkId)), kZooSchemaHouses);
+    auto asSchemaTwelve = save(Compression::kNoCompressionLevel);
+    WriteWord(asSchemaTwelve, FindChunkData(asSchemaTwelve, kZooParkChunkId), kZooSchemaAquarium);
+    ResealParkFile(asSchemaTwelve);
+
+    expectFileRefused(asSchemaTwelve);
+
+    EXPECT_TRUE(load(current)) << "the same record is fine at schema 13";
+}
+
+TEST_F(ZooAquariumSave, AKindTheThemeDoesNotAllowIsCorrupt)
+{
+    houseObject = kReptileHouse;
+    buildWithKeeper();
+    AquariumRecord record;
+    record.ride = ride;
+    record.tanks = { AquariumTank{ .kind = DisplayKind::reef } };
+
+    expectRefused({ { record } });
+
+    auto aviary = record;
+    aviary.tanks = { AquariumTank{ .kind = DisplayKind::aviaryRoom } };
+    expectRefused({ { aviary } });
 }
 
 TEST_F(ZooAquariumSave, RecordsTheParkNoLongerBacksAreDroppedOnLoad)
