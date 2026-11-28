@@ -90,10 +90,10 @@ RESERVED = [
     # (osm name, id, zone, what it will be)
     ("Madagascar!", "madagascar", 5, "indoor house: lemurs (HAVE ring-tailed lemur), Nile crocodile, fosa, sifaka"),
     ("Monkey House", "monkey-house", 6, "indoor house, closed in the real zoo"),
-    ("World of Birds", "world-of-birds", 10, "two-floor indoor bird house; HAVE† scarlet macaw stands for the parrots"),
-    ("Aquatic Bird House", "aquatic-bird-house", 3, "indoor bird house: Humboldt penguins (HAVE†), puffins, terns"),
+    ("World of Birds", "world-of-birds", 10, "two-floor indoor bird house: cock-of-the-rock, Nicobar pigeon, aracari, bee-eater, maleo"),
+    ("Aquatic Bird House", "aquatic-bird-house", 3, "indoor bird house: puffins, terns, ibis, spoonbills (penguins: no Magellanic object)"),
     ("Sea Bird Aviary", "sea-bird-aviary", 3, "walk-through aviary: kookaburra (HAVE), terns, ibis"),
-    ("World of Reptiles", "world-of-reptiles", 15, "indoor terrarium hall: Cuban crocodile (HAVE† Nile crocodile), anaconda, cobra"),
+    ("World of Reptiles", "world-of-reptiles", 15, "indoor terrarium hall: anaconda, cobra, iguana, turtle, hellbender, dart frogs (Cuban crocodile: no object)"),
     ("Mouse House", "mouse-house", 16, "indoor small-mammal house"),
     ("World of Darkness", "world-of-darkness", 21, "nocturnal house: aye-aye, bats, sand cat"),
     ("Jungle World", "jungleworld", 27, "indoor jungle house: gibbons, langurs, tapir, gharial"),
@@ -156,10 +156,19 @@ PENS = [
 # HAVE† in the reserved list above are stand-ins; a display with no species stays an empty case.
 HOUSES = {
     "madagascar": ("zoo.ride.house_jungle", [("habitat_case", A("ring_tailed_lemur"), 2), ("terrarium", A("nile_crocodile"), 1)]),
-    "world-of-birds": ("zoo.ride.house_bird", [("aviary_room", A("scarlet_macaw"), 2)]),
-    "aquatic-bird-house": ("zoo.ride.house_bird", [("habitat_case", A("humboldt_penguin"), 2)]),
-    "world-of-reptiles": ("zoo.ride.house_reptile", [("terrarium", A("nile_crocodile"), 1)]),
-    "zoo-center": ("zoo.ride.house_reptile", [("terrarium", A("giant_tortoise"), 2)]),
+    # M27 (D-3750): the reptile and bird houses hold their real display-only species; their stand-ins are gone.
+    "world-of-birds": ("zoo.ride.house_bird", [
+        ("aviary_room", A("andean_cock_of_the_rock"), 3), ("aviary_room", A("nicobar_pigeon"), 2),
+        ("aviary_room", A("lettered_aracari"), 2), ("aviary_room", A("white_throated_bee_eater"), 4),
+        ("aviary_room", A("maleo"), 2)]),
+    "aquatic-bird-house": ("zoo.ride.house_bird", [
+        ("habitat_case", A("tufted_puffin"), 6), ("habitat_case", A("inca_tern"), 4),
+        ("aviary_room", A("scarlet_ibis"), 3), ("aviary_room", A("roseate_spoonbill"), 2)]),
+    "world-of-reptiles": ("zoo.ride.house_reptile", [
+        ("terrarium", A("green_anaconda"), 1), ("terrarium", A("king_cobra"), 1),
+        ("terrarium", A("poison_dart_frog"), 6), ("terrarium", A("fly_river_turtle"), 2),
+        ("habitat_case", A("eastern_hellbender"), 2), ("habitat_case", A("blue_iguana"), 2)]),
+    "zoo-center": ("zoo.ride.house_reptile", [("terrarium", A("komodo_dragon"), 2)]),
     "gorilla-hall": ("zoo.ride.house_jungle", [("habitat_case", A("gorilla"), 1)]),
     "jungleworld": ("zoo.ride.house_jungle", [("terrarium", A("nile_crocodile"), 1)]),
     "mouse-house": ("zoo.ride.house_small_mammal", [("habitat_case", None, 0)]),
@@ -1087,9 +1096,10 @@ def layout_json(park, heights, low, high):
         moats.append(entry)
     stock = [(AVIARY[1], AVIARY[2])] if park.aviary else []
     stock += [(p["species"], p["count"]) for p in park.pens if p["species"]]
-    stock += [(sid, c) for h in park.houses for _, sid, c in HOUSES[h["piece"]["id"]][1] if sid]
+    shown = [(sid, c) for h in park.houses for _, sid, c in HOUSES[h["piece"]["id"]][1] if sid]
+    # Animals in a house display are not animals for the goal (D-3416, D-3750): only the pens' count towards "animalsBy".
     animals = sum(c for _, c in stock)
-    species = len({sid for sid, _ in stock})
+    species = len({sid for sid, _ in stock + shown})
     return {
         "schemaVersion": 1,
         "seed": [1592590337, 1592590338],
@@ -1160,10 +1170,10 @@ def todo_text(park):
         lines += [f"- `{pid}`: {want} planned, {room} placed" for pid, want, room in cut]
     lines += ["", "## Species still missing from the houses", "",
               "- Z5 Madagascar!: fosa, sifaka (no objects); the lemur and a Nile crocodile are in",
-              "- Z3 Aquatic Bird House: puffins, terns (no objects); penguins† are in",
-              "- Z10 World of Birds: the other parrots (macaw† stands for them)",
-              "- Z15 World of Reptiles: anaconda, cobra (no objects); Nile crocodile† stands for the Cuban crocodile",
-              "- Z9 Amazing Amphibians: Komodo dragon (giant tortoise† stands for it)",
+              "- Z3 Aquatic Bird House: the Magellanic penguin (no object; the Humboldt penguin† is not in this house)",
+              "- Z10 World of Birds: the parrots (no object; the macaw† is not in this house)",
+              "- Z15 World of Reptiles: the Cuban crocodile (no object; the Nile crocodile† is not in this house)",
+              "- Z9 Amazing Amphibians: the Aldabra tortoise (giant_tortoise† is not in this house)",
               "- Z27 Jungle World: gibbons, langurs, tapir (no objects); Nile crocodile† stands for the gharial",
               "- Z24 Congo Gorilla Forest: the hall holds one gorilla; the outdoor yard holds the rest",
               "- Z16 Mouse House and Z21 World of Darkness: empty cases until their species exist", ""]

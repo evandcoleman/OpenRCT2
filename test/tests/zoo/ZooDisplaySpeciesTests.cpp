@@ -98,7 +98,7 @@ TEST_F(ZooDisplaySpecies, ADisplayBlockReads)
     EXPECT_EQ(species.display->maxPerDisplay, 4);
     EXPECT_TRUE(species.display->escapeArtist);
     EXPECT_EQ(species.display->icon, 0u);
-    EXPECT_FALSE(species.isTankSpecies()) << "a display block does not make the species tank-only";
+    EXPECT_FALSE(species.isDisplayOnly()) << "a display block does not make the species tank-only";
 }
 
 TEST_F(ZooDisplaySpecies, TheAquariumKeyStillReads)
@@ -109,7 +109,7 @@ TEST_F(ZooDisplaySpecies, TheAquariumKeyStillReads)
     const auto& species = SpeciesOf(object);
     ASSERT_TRUE(species.display.has_value());
     EXPECT_EQ(species.display->kinds, DisplayKindBit(DisplayKind::reef));
-    EXPECT_TRUE(species.isTankSpecies()) << "the legacy key still means a tank-only species";
+    EXPECT_TRUE(species.isDisplayOnly()) << "the legacy key still means a tank-only species";
 }
 
 TEST_F(ZooDisplaySpecies, TheAquariumKeyIsRestrictedToTankKinds)
@@ -154,7 +154,7 @@ TEST_F(ZooDisplaySpecies, AnEntitySpeciesKeepsItsExhibitKinds)
         const auto& species = SpeciesOf(object);
         ASSERT_TRUE(species.display.has_value());
         EXPECT_EQ(species.display->kinds, DisplayKindBit(shown.kind));
-        EXPECT_FALSE(species.isTankSpecies());
+        EXPECT_FALSE(species.isDisplayOnly());
         EXPECT_FALSE(species.habitat.acceptsKind(ExhibitKind::tank)) << "it is still a pen, water or aviary species";
         // It stays an entity: it has animations, a footprint and a gait.
         EXPECT_GE(species.footprintX, 1);

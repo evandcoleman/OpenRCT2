@@ -1,0 +1,54 @@
+{
+  "id": "zoo.animal.blue_iguana",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 58,
+    "price": 5500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium",
+        "habitat_case"
+      ],
+      "size": 3,
+      "temperature": [
+        "tropical",
+        "temperate"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 4,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_blue_iguana.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Blue iguana"
+    },
+    "plural": {
+      "en-GB": "blue iguanas"
+    },
+    "description": {
+      "en-GB": "A grey-blue Cayman lizard that basks all day in the warmth and does best in a pair."
+    }
+  }
+}

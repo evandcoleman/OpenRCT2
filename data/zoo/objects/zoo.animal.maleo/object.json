@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.maleo",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 58,
+    "price": 4000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 3,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_maleo.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Maleo"
+    },
+    "plural": {
+      "en-GB": "maleos"
+    },
+    "description": {
+      "en-GB": "A ground-dwelling megapode that buries its eggs in warm sand and walks more than it flies."
+    }
+  }
+}

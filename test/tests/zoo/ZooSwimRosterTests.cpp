@@ -126,7 +126,7 @@ TEST_F(ZooSwimRoster, WaderListMatchesObjectData)
 
 TEST_F(ZooSwimRoster, WalkerListMatchesObjectData)
 {
-    const auto fromObjects = PickedFromObjects([](const AnimalSpecies& s) { return !s.isTankSpecies() && !s.canFly(); });
+    const auto fromObjects = PickedFromObjects([](const AnimalSpecies& s) { return !s.isDisplayOnly() && !s.canFly(); });
     EXPECT_EQ(AsSetOf(kWalkerObjectIds), fromObjects) << "kWalkerObjectIds in ZooTestData.h against every committed walker";
     EXPECT_EQ(AsSet(WalkerIdsFromData()), fromObjects) << "the JSON shortcut the parameter lists use drifted from the loader";
 }
@@ -142,6 +142,6 @@ TEST_F(ZooSwimRoster, EverySpeciesHasAPinnedWaterRole)
         EXPECT_EQ(AsAnimal(object).getSpecies().waterAccess(), role.access)
             << role.objectId << ": the object data declares a different water role than the one pinned";
     }
-    const auto walkers = PickedFromObjects([](const AnimalSpecies& s) { return !s.isTankSpecies() && !s.canFly(); });
+    const auto walkers = PickedFromObjects([](const AnimalSpecies& s) { return !s.isDisplayOnly() && !s.canFly(); });
     EXPECT_EQ(pinned, walkers) << "every walker, and only walkers, carries a pinned water role";
 }

@@ -56,3 +56,4 @@ house_nocturnal
 house_small_mammal
 house_jungle
 house_icons
+display_icons

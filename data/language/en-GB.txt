@@ -4022,6 +4022,11 @@ STR_7982    :Nocturnal case
 STR_7983    :Aviary room
 STR_7984    :This kind of display does not belong in this house
 STR_7985    :The new building cannot hold every display this house has: remove the displays it doesn't hold first
+STR_7986    :<
+STR_7987    :>
+STR_7988    :Show the previous animals
+STR_7989    :Show the next animals
+STR_7990    :Page {COMMA16} of {COMMA16}
 STR_7605    :I’m hungry
 STR_7606    :I’m thirsty
 STR_7607    :I feel unwell

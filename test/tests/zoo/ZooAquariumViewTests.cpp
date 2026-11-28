@@ -326,3 +326,113 @@ TEST(ZooAquariumView, ARowListsTheSpeciesThatFitItsTankFirstWithinTheLineLimit)
     EXPECT_EQ(row.lines[0].species, kMacaw) << "the macaw lives in an aviary room, so it leads that room's list";
     EXPECT_TRUE(row.lines[0].canAdd);
 }
+
+// M27: a display's species list pages, so a kind with more species than the page has lines (a terrarium holds eight, an
+// aviary room eight) still offers every one of them.
+namespace
+{
+    // `count` species that all live in an aviary room, ids 100.., in that order.
+    std::vector<TankSpeciesEntry> AviarySpecies(size_t count)
+    {
+        std::vector<TankSpeciesEntry> species;
+        for (size_t i = 0; i < count; i++)
+        {
+            species.push_back(
+                { static_cast<ObjectEntryIndex>(100 + i),
+                  { .kinds = DisplayKindBit(DisplayKind::aviaryRoom),
+                    .size = 1,
+                    .temperature = TemperatureBit(WaterTemperature::tropical),
+                    .groupMin = 1 },
+                  true,
+                  100 });
+        }
+        return species;
+    }
+
+    constexpr size_t kLinesPerPage = 4;
+
+    TankRowView RowAtPage(const std::vector<TankSpeciesEntry>& species, size_t page)
+    {
+        const auto record = Record({ Tank(DisplayKind::aviaryRoom) });
+        return BuildAquariumView(&record, species, kRich, kAllKinds, kLinesPerPage, page).rows[0];
+    }
+
+    std::vector<ObjectEntryIndex> SpeciesOfLines(const TankRowView& row)
+    {
+        std::vector<ObjectEntryIndex> ids;
+        for (const auto& line : row.lines)
+            ids.push_back(line.species);
+        return ids;
+    }
+} // namespace
+
+TEST(ZooAquariumView, EightEligibleSpeciesAreAllReachableAcrossPages)
+{
+    const auto species = AviarySpecies(8);
+
+    const auto first = RowAtPage(species, 0);
+    const auto second = RowAtPage(species, 1);
+
+    EXPECT_EQ(first.pageCount, 2u);
+    EXPECT_EQ(first.totalLines, 8u);
+    auto reached = SpeciesOfLines(first);
+    const auto more = SpeciesOfLines(second);
+    reached.insert(reached.end(), more.begin(), more.end());
+    EXPECT_EQ(reached, (std::vector<ObjectEntryIndex>{ 100, 101, 102, 103, 104, 105, 106, 107 }))
+        << "every species once, in order";
+}
+
+TEST(ZooAquariumView, PagesBreakAtTheLineLimitAndTheLastPageHoldsTheRest)
+{
+    const auto species = AviarySpecies(9);
+
+    EXPECT_EQ(SpeciesOfLines(RowAtPage(species, 0)), (std::vector<ObjectEntryIndex>{ 100, 101, 102, 103 }));
+    EXPECT_EQ(SpeciesOfLines(RowAtPage(species, 1)), (std::vector<ObjectEntryIndex>{ 104, 105, 106, 107 }));
+    const auto last = RowAtPage(species, 2);
+    EXPECT_EQ(SpeciesOfLines(last), (std::vector<ObjectEntryIndex>{ 108 }));
+    EXPECT_EQ(last.pageCount, 3u);
+}
+
+TEST(ZooAquariumView, ASpeciesCountThatFillsPagesExactlyAddsNoEmptyPage)
+{
+    EXPECT_EQ(RowAtPage(AviarySpecies(8), 0).pageCount, 2u);
+    EXPECT_EQ(RowAtPage(AviarySpecies(4), 0).pageCount, 1u);
+    EXPECT_EQ(RowAtPage(AviarySpecies(0), 0).pageCount, 1u) << "an empty list is still one (empty) page";
+}
+
+TEST(ZooAquariumView, APagePastTheEndShowsTheLastPage)
+{
+    const auto species = AviarySpecies(9);
+
+    const auto row = RowAtPage(species, 99);
+
+    EXPECT_EQ(row.page, 2u);
+    EXPECT_EQ(SpeciesOfLines(row), (std::vector<ObjectEntryIndex>{ 108 }));
+}
+
+TEST(ZooAquariumView, SpeciesThatFitTheKindFillTheEarlyPagesBeforeAnyThatDoNot)
+{
+    auto species = AviarySpecies(6);
+    // two species that cannot live in an aviary room, listed first in the order given
+    species.insert(
+        species.begin(),
+        { { 200, { .kinds = DisplayKindBit(DisplayKind::reef), .temperature = TemperatureBit(WaterTemperature::tropical) }, true, 1 },
+          { 201, { .kinds = DisplayKindBit(DisplayKind::reef), .temperature = TemperatureBit(WaterTemperature::tropical) }, true, 1 } });
+
+    EXPECT_EQ(SpeciesOfLines(RowAtPage(species, 0)), (std::vector<ObjectEntryIndex>{ 100, 101, 102, 103 }));
+    EXPECT_EQ(SpeciesOfLines(RowAtPage(species, 1)), (std::vector<ObjectEntryIndex>{ 104, 105, 200, 201 }));
+}
+
+TEST(ZooAquariumView, EachPagedLineCarriesItsOwnSpeciesAndStock)
+{
+    const auto species = AviarySpecies(8);
+    const auto record = Record({ Tank(DisplayKind::aviaryRoom, { { 105, 3 } }) });
+
+    const auto row = BuildAquariumView(&record, species, kRich, kAllKinds, kLinesPerPage, 1).rows[0];
+
+    ASSERT_EQ(row.lines.size(), 4u);
+    EXPECT_EQ(row.lines[1].species, 105u);
+    EXPECT_EQ(row.lines[1].count, 3u);
+    EXPECT_TRUE(row.lines[1].canRemove);
+    EXPECT_FALSE(row.lines[0].canRemove);
+}

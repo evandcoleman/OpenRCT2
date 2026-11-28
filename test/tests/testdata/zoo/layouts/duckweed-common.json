@@ -290,6 +290,52 @@
             "rct2.ride.starfrdr"
           ]
         }
+      },
+      {
+        "rides": {
+          "invented": [],
+          "uninvented": [
+            "zoo.ride.house_reptile"
+          ]
+        }
+      },
+      {
+        "animals": {
+          "invented": [],
+          "uninvented": [
+            "zoo.animal.poison_dart_frog",
+            "zoo.animal.eastern_hellbender",
+            "zoo.animal.fly_river_turtle",
+            "zoo.animal.blue_iguana",
+            "zoo.animal.king_cobra",
+            "zoo.animal.green_anaconda",
+            "zoo.animal.komodo_dragon"
+          ]
+        }
+      },
+      {
+        "rides": {
+          "invented": [],
+          "uninvented": [
+            "zoo.ride.house_bird"
+          ]
+        }
+      },
+      {
+        "animals": {
+          "invented": [],
+          "uninvented": [
+            "zoo.animal.white_throated_bee_eater",
+            "zoo.animal.inca_tern",
+            "zoo.animal.nicobar_pigeon",
+            "zoo.animal.scarlet_ibis",
+            "zoo.animal.lettered_aracari",
+            "zoo.animal.tufted_puffin",
+            "zoo.animal.roseate_spoonbill",
+            "zoo.animal.maleo",
+            "zoo.animal.andean_cock_of_the_rock"
+          ]
+        }
       }
     ]
   },

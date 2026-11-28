@@ -73,7 +73,13 @@ namespace OpenRCT2::Zoo
         // What lives in the tank, as the icons with counts the row draws.
         std::vector<TankStockRow> stock;
         // Every loaded tank species, in the order given, so a wrong tank shows why it is wrong.
+        // The species lines of the page `page` shows, at most `maxLines` of them.
         std::vector<StockLineView> lines;
+        // M27: every species the row could list, the page `lines` is (past the last page: the last), and how many pages
+        // there are (at least 1), so a kind with more species than the page has lines is still fully reachable.
+        size_t totalLines{};
+        size_t page{};
+        size_t pageCount{ 1 };
     };
 
     struct AddTankOptionView
@@ -120,11 +126,12 @@ namespace OpenRCT2::Zoo
     // The page for an aquarium with `record` (null when it has no tanks yet). `kinds` are the display kinds the house
     // may add, the aquarium's tanks by default. `species` is every species the house could hold: a tank's load and welfare
     // read their sizes from all of it, whatever `maxLines` leaves on the page. Each row lists at most `maxLines` of them,
-    // the ones that fit its tank's kind first (M26: a fifth species must not drop out of the page's maths).
+    // the ones that fit its tank's kind first (M26: a fifth species must not drop out of the page's maths). M27: the rest are
+    // on later pages; `page` picks one (past the last: the last).
     [[nodiscard]] AquariumView BuildAquariumView(
         const AquariumRecord* record, std::span<const TankSpeciesEntry> species, const AquariumMoneyInput& money,
         std::span<const DisplayKind> kinds = DisplayKindsOf(HouseTheme::aquarium),
-        size_t maxLines = std::numeric_limits<size_t>::max());
+        size_t maxLines = std::numeric_limits<size_t>::max(), size_t page = 0);
 
     // The name of a tank kind ("Reef tank") and of a water temperature band ("Tropical").
     [[nodiscard]] StringId TankKindNameString(DisplayKind kind);

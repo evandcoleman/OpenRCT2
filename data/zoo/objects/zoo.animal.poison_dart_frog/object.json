@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.poison_dart_frog",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 52,
+    "price": 500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 1,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 4,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_poison_dart_frog.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Poison dart frog"
+    },
+    "plural": {
+      "en-GB": "poison dart frogs"
+    },
+    "description": {
+      "en-GB": "A thumb-sized rainforest frog in bright warning colours that lives in a humid group."
+    }
+  }
+}

@@ -5136,3 +5136,93 @@ Spec `docs/zoo/specs/2026-11-28-m26-exhibit-types.md`, plan `docs/plans/2026-11-
   - red checks for the D1-D3 tests: with `ValidateExhibits`, `CutTrenches`, the house object checks and net-door placement stubbed out, 18 of the 25 new tests failed; with the moat depth minimum, the six-display cap, the net-pen door rule and the moat fence skip stubbed out, 5 failed (4 of them new, so 22 of 25 were shown red). Not shown red: `AHouseAndMoatsReadEveryField` and `APathInsideANetPenIsAllowed` (they assert that valid input is accepted) and `AFencedPenStillRefusesAPath` (a guard on behaviour that existed before M26);
   - captures (RCT2 mode, `~/.leo/agents/zoo-screenshots/m26/`, never committed): the replica's nine houses, the lions' dry moat and the zebra's water moat, Tiger Mountain, the walk-through aviary with guests inside it, the Displays page for each theme and the aquarium, and a tiger swimming across the water moat in a windowed 11-frame sequence with its position trace.
   - Capture helpers (`docs/zoo/BUILD.md`): `ZOO_M24_THEME` on the m24 tour and `ZOO_M26_SWIM_CAPTURE` on `WritesTheSwimmerCrossingCapture`.
+
+## M27: display species, batch 1 (reptile and bird houses) (D-3750..) (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, 2026-11-28)
+
+Product calls are open to veto. RCT2 data mode only.
+
+- **D-3750: the display-only flag.** `properties.displayOnly: true` with a `display` block makes a display-only species,
+  exactly as the legacy `aquarium` block does (never an entity: no animations, gaits or footprint; `exhibitKinds` forced
+  to `["tank"]`, so every refusal that applies to a tank species applies to it). The flag is a boolean, it needs `display`
+  and not `aquarium`, and `aquarium` plus `display` is still an error. `AnimalSpecies::tankOnly` and `isTankSpecies()` became
+  `displayOnly` and `isDisplayOnly()`; the aquarium tests are the pin and only their call names changed. The species'
+  `display.icon` is its icon (image 0 until the icon art lands).
+- **D-3751: research and loading.** `kHouseResearchOrder` (`aquarium/HouseResearch.h`) lists each house theme's ride object
+  and then its species, cheapest first. Every starter appends them after everything else (after `ridesLater`), so no
+  existing research item moves; each house comes before its species. `MinimalPark` loads the two houses and sixteen species
+  in every zoo park, `kEverySpeciesObject` grows by the sixteen, and the committed starter parks were regenerated.
+- **D-3752: species numbers.** Money in tenths of a pound; load per animal against terrarium 24 (tropical), habitat case 24
+  (temperate), aviary room 32 (tropical). No species uses the nocturnal case (no nocturnal animal is in this batch).
+  Appeal stays in 45..80 and price in 500..17000, inside the existing bands (clownfish 45/400 to gorilla 79/22000).
+  - Green anaconda: terrarium, tropical, size 12 (as the Nile crocodile: 4 to 5 m), 1 to 2 a display, appeal 72, 14000.
+  - King cobra: terrarium, tropical, size 6, max 1 (it eats snakes and does not share), appeal 74, 9000.
+  - Blue iguana: terrarium or habitat case, tropical and temperate, size 3, a pair (groupMin 2), max 4, appeal 58, 5500.
+  - Fly River turtle: terrarium (water-bound), tropical, size 4 (20 to 30 kg), max 4, appeal 60, 5000.
+  - Eastern hellbender: habitat case only (cool streams, so temperate), size 2, max 3, appeal 48, 2500.
+  - Poison dart frog: terrarium, tropical, size 1, a group of 4, no cap (24 frogs fill it), appeal 52, 500.
+  - Komodo dragon: terrarium, tropical, size 8 (70 kg), max 2, appeal 78, 17000.
+  - Inca tern: habitat case, temperate and cold (Humboldt Current coast), size 2, a colony of 4, appeal 58, 2200.
+  - Tufted puffin: habitat case, temperate and cold, size 2, a colony of 4, appeal 70 (a visitor favourite), 3800.
+  - Scarlet ibis: aviary room, tropical, size 2, a flock of 3, appeal 64, 3500.
+  - Roseate spoonbill: aviary room, tropical, size 3, a pair, appeal 64, 4200.
+  - Nicobar pigeon: aviary room, tropical, size 2, a pair, appeal 60, 3000.
+  - Andean cock-of-the-rock: aviary room, tropical, size 2, a pair (lek males), appeal 66, 4500.
+  - Lettered aracari: aviary room, tropical, size 2, a pair, appeal 62, 3500.
+  - White-throated bee-eater: aviary room, tropical, size 1, a colony of 4, appeal 55, 1800.
+  - Maleo: aviary room, tropical (a ground bird, so more room), size 3, a pair, appeal 58, 4000.
+- **D-3753: names follow ROSTER.** The spec said Atlantic puffin, collared aracari and carmine bee-eater; ROSTER names the
+  tufted puffin, lettered aracari and white-throated bee-eater, so those are the objects (ids `tufted_puffin`,
+  `lettered_aracari`, `white_throated_bee_eater`). ROSTER marks the sixteen `HAVE (display)`.
+- **D-3754: replica.** World of Reptiles holds six displays (anaconda, cobra, dart frogs, Fly River turtle in terrariums;
+  hellbender and blue iguana in habitat cases), Amazing Amphibians the Komodo dragon, World of Birds five aviary rooms,
+  the Aquatic Bird House puffins and terns (habitat cases) and ibis and spoonbills (aviary rooms). The stand-ins in these
+  four houses (macaw, Humboldt penguin, Nile crocodile, giant tortoise) are dropped, as the spec says, so the Aquatic Bird
+  House has no penguins; the other houses keep theirs. The `animalsBy` goal now counts pen animals only: animals in house
+  displays are not animals for the goal (D-3416), and counting fifty of them would have made it unreachable.
+
+## M27 S2 display species icons (D-3755..D-3756) (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, 2026-11-28)
+
+- **D-3755: icons.** Sixteen original icons (D-3206) from one parts list, `tools/zoo-art/models/display_icon_parts.py`,
+  in the M26 species style (20 x 20, side on, outline, RCT2 palette ramps only). Each species is drawn by the trait a
+  visitor knows it by: the cobra reared with its hood spread to the viewer, the anaconda an olive S with black ovals,
+  the iguana sky blue with its spiked crest, the Fly River turtle three quarters on, mid-stroke, flippers out and pig snout
+  forward, the hellbender from above, splayed, with a pale ridged flank fold, the dart frog strawberry red with blue legs (the red-and-blue morph, so it is
+  not a second blue reptile beside the iguana), the Komodo dragon from above, heavy, tail curled round, yellow forked tongue out; the
+  cock-of-the-rock's half-disc crest, the Nicobar pigeon's green body and white tail, the maleo's black casque over a pink breast, the Inca tern's white moustache,
+  the spoonbill pink and feeding with its spoon low, the ibis scarlet on one leg. The palette has
+  no usable yellow (ramp 3 is a remap ramp), so yellows (aracari belly, maleo face) sit in the orange and olive ramps.
+  The first drafts of the bee-eater, puffin and aracari were drawn for the spec's names (carmine, Atlantic, collared);
+  `zoo/m27-icons2` (D-3757) redrew them as the ROSTER species: the white-throated bee-eater is green with a black cap and
+  mask, a white throat over a black band and long tail streamers; the tufted puffin is black all over with a white face,
+  an orange-red bill and pale yellow tufts; the lettered aracari has a blackish head, an olive back, a yellow-green belly
+  and a pale bill with dark "lettered" marks rising from its upper edge.
+- **D-3756: packaging.** A display-only species' icon is its image 0 (slot `image0`, as the tank species, D-3419), and
+  its `display.icon` is 0. The asset `display_icons` is staged into `art/zoo/staged/` while the species objects do not
+  exist; at merge, `make_all.sh display_icons` packages into them and the stages are deleted. The species silhouette
+  guard (`SPECIES_IOU_MAX` 0.75) now spans the M26 and M27 species together. It caught the spoonbill and ibis (0.77) and
+  the iguana and giant tortoise (0.80) on the first drafts; their poses changed until the guard passed. The closest pair
+  left is gorilla and dart frog at 0.74, which their colours tell apart.
+
+- **D-3757: icon ids and the merge.** The icon branch drew its icons for the spec's names. The sources
+  (`display_icon_parts.py`, the guard test) now use the objects' ROSTER ids: `andean_cock_of_the_rock`, `lettered_aracari`,
+  `white_throated_bee_eater`, `tufted_puffin` (the draws were first unchanged, so the bee-eater was still carmine and
+  turquoise, the puffin Atlantic-styled and the aracari collared; `zoo/m27-icons2` then redrew the three as the
+  white-throated bee-eater, tufted puffin and lettered aracari, merged here with their images packaged, D-3755). `make_all.sh display_icons`
+  packaged each icon as its species' image 0, replacing S1's placeholders, and `art/zoo/staged/` is gone. The new test
+  `EveryDisplayOnlySpeciesHasItsOwnIcon` fails on an empty icon or one byte-identical to another species'.
+- **D-3758: M27 gates** (zoo/m27-species, RelWithDebInfo, macOS arm64): suite 2069 passed, 0 failed, 14 skipped; `*Long.*`
+  8/8; 403 zoo-art tests OK; install, `scan-objects` and `check_import` clean; RCT2-mode audit: 15 tours exit 0 (m22a
+  skipped under RCT2 data), strict audit 0 widget, 0 viewport, 0 load and 0 world misses; replica `buildpark` clean and
+  `zoo-sim --days 30 --seed 4 --check` exit 0, 39 animals, 0 deaths. Captures (RCT2 mode,
+  `~/.leo/agents/zoo-screenshots/m27/`, never committed): the Displays page of the four replica reptile and bird houses
+  (helper `ZOO_M27_HOUSE`, BUILD.md). Known blemish: the Displays page lists only `kMaxStockLines` (4) species per
+  display, so the first four species that fit the kind are the only ones a player can buy; terrarium takes 8 species and
+  the aviary room 8, so the anaconda, Komodo dragon and others cannot be added from the window (stocked by the replica
+  and tests only). A paged species list fixes it (D-3759).
+- **D-3759: paged species list.** The widget system has no scroll list, so the Displays page pages. `BuildAquariumView`
+  takes a `page`; each `TankRowView` carries `totalLines`, `page` and `pageCount`, and `lines` is the slice of
+  `LinesFor` (species that fit the kind first, in loaded order) for that page, clamped to the last page. The window
+  keeps `PageState::speciesPage`, shows `<` `>` and "Page N of M" only when a display has more than 4 species, resets
+  to page 1 when another display is selected or added, and maps +/- through the view of the page on screen, so a button
+  always acts on the line beside it. The kind-fitting species all come before any that do not, so each fits on some
+  page. Capture helper: `ZOO_M27_PAGE=<n>` presses next n times.

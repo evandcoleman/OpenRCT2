@@ -12,6 +12,7 @@
 #include "../../Identifiers.h"
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
+#include "../aquarium/HouseResearch.h"
 #include "../aquarium/TankKind.h"
 #include "../layout/TerrainGrid.h"
 #include "../lifecycle/Lifecycle.h"
@@ -93,14 +94,23 @@ namespace OpenRCT2::Zoo
             "zoo.animal.tiger", // a pond-pen swimmer; the polar bear, like the otter, needs a water exhibit and loads on demand
         };
         // M24 (D-3415): with the aquarium's tank species, which every zoo park loads; unloading all of these leaves a
-        // park with no species, as an upstream one.
-        static constexpr std::array<std::string_view, 18> kEverySpeciesObject = {
-            kSpeciesObjects[0], kSpeciesObjects[1], kSpeciesObjects[2], kSpeciesObjects[3], kSpeciesObjects[4],
-            kSpeciesObjects[5], kSpeciesObjects[6], kSpeciesObjects[7], kSpeciesObjects[8], kSpeciesObjects[9],
-            kSpeciesObjects[10], kSpeciesObjects[11], kSpeciesObjects[12], kSpeciesObjects[13],
-            "zoo.animal.clownfish", "zoo.animal.moon_jelly", "zoo.animal.giant_pacific_octopus",
-            "zoo.animal.blacktip_reef_shark",
-        };
+        // park with no species, as an upstream one. M27 (D-3751) adds the reptile and bird houses' display species.
+        static constexpr size_t kEverySpeciesCount = kSpeciesObjects.size() + 4 + kReptileHouseSpecies.size()
+            + kBirdHouseSpecies.size();
+        static constexpr std::array<std::string_view, kEverySpeciesCount> kEverySpeciesObject = [] {
+            std::array<std::string_view, kEverySpeciesCount> all{};
+            size_t next = 0;
+            for (const auto id : kSpeciesObjects)
+                all[next++] = id;
+            for (const auto id : { "zoo.animal.clownfish", "zoo.animal.moon_jelly", "zoo.animal.giant_pacific_octopus",
+                                   "zoo.animal.blacktip_reef_shark" })
+                all[next++] = id;
+            for (const auto id : kReptileHouseSpecies)
+                all[next++] = id;
+            for (const auto id : kBirdHouseSpecies)
+                all[next++] = id;
+            return all;
+        }();
 
         // build: a fresh park, made in the scenario-editor scene. attach (D-1711): plays on the running
         // park as a player would, in the playing scene, with no reset (map() is refused).

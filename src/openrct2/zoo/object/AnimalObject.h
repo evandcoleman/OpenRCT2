@@ -172,13 +172,14 @@ namespace OpenRCT2::Zoo
         // `properties.display` (M26, D-3733) on an entity species, or the legacy `properties.aquarium` (M24, D-3405) of a
         // tank-only species; set: the species can be stocked in a house display of those kinds.
         std::optional<DisplaySpeciesTraits> display;
-        // Set by the legacy `aquarium` block: a tank-only species, never an entity, with no animations, gaits or
-        // footprint. Its image 0 is its icon.
-        bool tankOnly{};
+        // Set by the legacy `aquarium` block (a tank species) or `properties.displayOnly` (M27, D-3750): a species that
+        // lives only in a house display, never an entity, with no animations, gaits or footprint. Its `display.icon`
+        // image is its icon.
+        bool displayOnly{};
 
-        [[nodiscard]] bool isTankSpecies() const
+        [[nodiscard]] bool isDisplayOnly() const
         {
-            return tankOnly;
+            return displayOnly;
         }
     };
 
@@ -252,7 +253,8 @@ namespace OpenRCT2::Zoo
         }
 
     private:
-        void ReadTankSpecies(IReadObjectContext* context, json_t& root, const json_t& properties);
+        void ReadDisplayOnlySpecies(
+            IReadObjectContext* context, json_t& root, const json_t& properties, bool isLegacyAquarium);
 
         AnimalSpecies _species;
         AnimalAnimationSet _animations;

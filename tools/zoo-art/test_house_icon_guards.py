@@ -8,7 +8,9 @@ thresholds (D-3442):
   cell          each icon fits its window cell (20 x 20 species, 24 x 24 kinds) and fills most of it;
   distinctness  the kinds' identity ramps are the designed ones and HUE_GAP_MIN apart, their silhouettes overlapping
                 by at most IOU_MAX; the species are several greys, blacks and browns (lemur, penguin, gorilla), so
-                they carry no hue rule and their shape alone tells them apart, held to SPECIES_IOU_MAX;
+                they carry no hue rule and their shape alone tells them apart, held to SPECIES_IOU_MAX (M26 and the
+                M27 display-only species, display_icon_parts.py, compared together);
+  contract      the M27 icons go to exactly the species ids the spec names, as image 0;
   readability   the icon's edge stands out from the page by CONTRAST_MIN of luma, with at least MIN_COLOURS colours.
 """
 import os
@@ -19,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "models"))
 import house_icon_guards as hig  # noqa: E402
-import house_icon_parts as hip  # noqa: E402
+import display_icon_parts as dip  # noqa: E402
 import stall_guards as sg  # noqa: E402
 import test_aquarium_icon_guards as taig  # noqa: E402
 
@@ -36,7 +38,7 @@ SPECIES_IOU_MAX = 0.75
 
 class Placed(unittest.TestCase):
     def test_every_kind_icon_is_in_each_theme_that_shows_it(self):
-        for icon in hip.ICONS:
+        for icon in hig.ALL_ICONS:
             if icon.group != "kind":
                 continue
             for target in icon.targets:
@@ -47,9 +49,23 @@ class Placed(unittest.TestCase):
         self.assertEqual(hig.display_misses(), [])
 
 
+# The M27 species ids (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, S2 brief): the objects
+# S1 creates as zoo.animal.<id>.
+M27_SPECIES = ("green_anaconda", "king_cobra", "blue_iguana", "fly_river_turtle", "eastern_hellbender",
+               "poison_dart_frog", "komodo_dragon", "andean_cock_of_the_rock", "nicobar_pigeon", "lettered_aracari",
+               "white_throated_bee_eater", "maleo", "inca_tern", "tufted_puffin", "roseate_spoonbill", "scarlet_ibis")
+
+
+class Contract(unittest.TestCase):
+    def test_the_m27_icons_go_to_the_spec_species_as_image_0(self):
+        self.assertEqual(sorted(i.targets for i in dip.ICONS), sorted((f"zoo.animal.{s}",) for s in M27_SPECIES))
+        self.assertEqual({i.slot for i in dip.ICONS}, {"image0"})
+        self.assertEqual(sorted(dip.DISPLAY_SPECIES), sorted(M27_SPECIES))
+
+
 class Cell(unittest.TestCase):
     def test_each_icon_fits_and_fills_its_cell(self):
-        for icon in hip.ICONS:
+        for icon in hig.ALL_ICONS:
             for target in icon.targets:
                 with self.subTest(icon=icon.name, target=target):
                     px = hig.pixels(icon.name, target)
@@ -63,7 +79,7 @@ class Cell(unittest.TestCase):
 
 class Distinctness(unittest.TestCase):
     def test_the_kinds_are_in_their_identity_ramps_and_apart(self):
-        for icon in hip.ICONS:
+        for icon in hig.ALL_ICONS:
             if icon.group == "kind":
                 with self.subTest(icon=icon.name):
                     self.assertEqual(sg.identity_ramp(hig.first_pixels(icon)), icon.ramps[0])
@@ -80,7 +96,7 @@ class Distinctness(unittest.TestCase):
 
 class Readability(unittest.TestCase):
     def test_each_icon_stands_out_from_the_page(self):
-        for icon in hip.ICONS:
+        for icon in hig.ALL_ICONS:
             with self.subTest(icon=icon.name):
                 px = hig.first_pixels(icon)
                 self.assertGreaterEqual(hig.page_contrast(px), CONTRAST_MIN)
@@ -93,7 +109,7 @@ class GuardsFailOnWhatTheyStop(unittest.TestCase):
     def test_a_display_icon_that_is_not_last_or_not_pointed_at_is_caught(self):
         import json
         import tempfile
-        icon = next(i for i in hip.ICONS if i.group == "species")
+        icon = next(i for i in hig.ALL_ICONS if i.group == "species")
         with tempfile.TemporaryDirectory() as root:
             folder = os.path.join(root, icon.targets[0])
             os.makedirs(folder)
@@ -104,7 +120,7 @@ class GuardsFailOnWhatTheyStop(unittest.TestCase):
                 with open(os.path.join(folder, "object.json"), "w") as fh:
                     json.dump(obj, fh)
 
-            others = [i for i in hip.ICONS if i.group == "species" and i is not icon]
+            others = [i for i in hig.ALL_ICONS if i.group == "species" and i is not icon]
             for other in others:
                 os.makedirs(os.path.join(root, other.targets[0]))
                 with open(os.path.join(root, other.targets[0], "object.json"), "w") as fh:

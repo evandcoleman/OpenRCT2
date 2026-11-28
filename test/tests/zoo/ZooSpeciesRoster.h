@@ -27,7 +27,7 @@ namespace OpenRCT2::ZooTest
     struct RosterEntry
     {
         std::string id;
-        bool isTank{};
+        bool isDisplayOnly{}; // the legacy `aquarium` block or `displayOnly` (M27)
         bool flies{};
         bool swims{};
         bool wades{}; // `habitat.wades` (D-3590)
@@ -53,7 +53,7 @@ namespace OpenRCT2::ZooTest
                     return properties.contains("gaits") ? properties["gaits"].value(name, 0.0) : 0.0;
                 };
                 const bool wades = properties.contains("habitat") && properties["habitat"].value("wades", false);
-                roster.push_back({ id, properties.contains("aquarium"), gait("fly") > 0, gait("swim") > 0, wades });
+                roster.push_back({ id, properties.contains("aquarium") || properties.value("displayOnly", false), gait("fly") > 0, gait("swim") > 0, wades });
             }
             catch (const std::exception&)
             {
@@ -63,12 +63,12 @@ namespace OpenRCT2::ZooTest
         return roster;
     }
 
-    // The committed species that walk: not tank-only, not fliers.
+    // The committed species that walk: not display-only, not fliers.
     inline std::vector<std::string> WalkerIdsFromData()
     {
         std::vector<std::string> ids;
         for (const auto& entry : CommittedAnimalRoster())
-            if (!entry.isTank && !entry.flies)
+            if (!entry.isDisplayOnly && !entry.flies)
                 ids.push_back(entry.id);
         return ids;
     }

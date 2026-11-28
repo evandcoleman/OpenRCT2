@@ -84,7 +84,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             return species;
         }
 
-        AquariumView ViewOf(const Ride& ride)
+        AquariumView ViewOf(const Ride& ride, size_t speciesPage)
         {
             auto& gameState = getGameState();
             const auto kinds = HouseDisplayKinds(ride);
@@ -95,7 +95,8 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             const AquariumMoneyInput money{ .parkHasMoney = !gameState.park.flags.has(ParkFlag::noMoney),
                                             .cash = gameState.park.cash,
                                             .ticketPrice = RideGetPrice(ride) };
-            return BuildAquariumView(GetZooState(gameState).aquariums.find(ride.id), species, money, kinds, kMaxStockLines);
+            return BuildAquariumView(
+                GetZooState(gameState).aquariums.find(ride.id), species, money, kinds, kMaxStockLines, speciesPage);
         }
 
         // A house object's display icons are its last images, one per display kind it holds, in the theme's order
@@ -261,6 +262,15 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             return FormatStringIDLegacy(STR_ZOO_TANK_STOCK_HEADER, ft.Data());
         }
 
+        // "Page 2 of 3": which page of its species a display's list shows.
+        std::string PageText(const TankRowView& row)
+        {
+            auto ft = Formatter();
+            ft.Add<uint16_t>(static_cast<uint16_t>(row.page + 1));
+            ft.Add<uint16_t>(static_cast<uint16_t>(row.pageCount));
+            return FormatStringIDLegacy(STR_ZOO_TANK_PAGE, ft.Data());
+        }
+
         uint8_t Clamped(const AquariumView& view, uint8_t selected)
         {
             return view.rows.empty() ? 0 : std::min<uint8_t>(selected, static_cast<uint8_t>(view.rows.size() - 1));
@@ -285,7 +295,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         const auto* ride = GetAquarium(rideId);
         if (ride == nullptr)
             return;
-        const auto view = ViewOf(*ride);
+        const auto view = ViewOf(*ride, state.speciesPage);
         state.selectedTank = Clamped(view, state.selectedTank);
         for (size_t i = 0; i < kMaxTanksPerAquarium; i++)
         {
@@ -294,6 +304,12 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             widgetSetPressed(w, widget, i == state.selectedTank && i < view.rows.size());
         }
         const auto* row = view.rows.empty() ? nullptr : &view.rows[state.selectedTank];
+        state.speciesPage = row == nullptr ? 0 : static_cast<uint8_t>(row->page);
+        const bool paged = row != nullptr && row->pageCount > 1;
+        for (const auto button : { kPagePrev, kPageNext })
+            w.widgets[first + button].setHidden(!paged);
+        widgetSetDisabled(w, first + kPagePrev, !paged || row->page == 0);
+        widgetSetDisabled(w, first + kPageNext, !paged || row->page + 1 >= row->pageCount);
         for (size_t line = 0; line < kMaxStockLines; line++)
         {
             const auto minus = static_cast<WidgetIndex>(first + kStockFirst + 2 * line);
@@ -312,13 +328,20 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         const auto* ride = GetAquarium(rideId);
         if (ride == nullptr)
             return;
-        const auto view = ViewOf(*ride);
+        const auto view = ViewOf(*ride, state.speciesPage);
         const auto selected = Clamped(view, state.selectedTank);
         for (size_t i = 0; i < view.rows.size(); i++)
             DrawRow(rt, w, *ride, view.rows[i], static_cast<int32_t>(i));
 
         const auto left = w.windowPos.x + 8;
-        DrawBlackString(rt, { left, w.windowPos.y + kStockHeaderTop }, kPageSize.width - 16, StockHeaderText(view, selected));
+        const bool paged = !view.rows.empty() && view.rows[selected].pageCount > 1;
+        DrawBlackString(
+            rt, { left, w.windowPos.y + kStockHeaderTop }, kPageSize.width - (paged ? 160 : 16),
+            StockHeaderText(view, selected));
+        if (paged)
+            DrawBlackString(
+                rt, { w.windowPos.x + kPageSize.width - 150, w.windowPos.y + kStockHeaderTop }, 90,
+                PageText(view.rows[selected]));
         if (!view.rows.empty())
         {
             const auto& lines = view.rows[selected].lines;
@@ -350,12 +373,14 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         if (local < kStockFirst)
         {
             state.selectedTank = static_cast<uint8_t>(local - kRowFirst);
+            state.speciesPage = 0;
             w.invalidate();
             return;
         }
         if (local < kAddTank)
         {
-            const auto view = ViewOf(*ride);
+            // The lines are those of the page on screen: the page in the state is the one the view was drawn from.
+            const auto view = ViewOf(*ride, state.speciesPage);
             const auto selected = Clamped(view, state.selectedTank);
             const auto line = static_cast<size_t>((local - kStockFirst) / 2);
             if (view.rows.empty() || line >= view.rows[selected].lines.size())
@@ -363,6 +388,17 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             const int16_t delta = (local - kStockFirst) % 2 == 0 ? -1 : 1;
             auto action = AquariumStockAction(rideId, selected, view.rows[selected].lines[line].species, delta);
             GameActions::Execute(&action, getGameState());
+            return;
+        }
+        if (local == kPagePrev || local == kPageNext)
+        {
+            const auto view = ViewOf(*ride, state.speciesPage);
+            if (view.rows.empty())
+                return;
+            const auto& row = view.rows[Clamped(view, state.selectedTank)];
+            const auto next = local == kPageNext ? std::min(row.page + 1, row.pageCount - 1) : (row.page == 0 ? 0 : row.page - 1);
+            state.speciesPage = static_cast<uint8_t>(next);
+            w.invalidate();
             return;
         }
         if (local == kRemoveTank)
@@ -377,7 +413,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         const auto* ride = GetAquarium(rideId);
         if (ride == nullptr || widget != first + kAddTank)
             return;
-        const auto view = ViewOf(*ride);
+        const auto view = ViewOf(*ride, 0);
         const auto& button = w.widgets[widget];
         WindowDropdownShowTextCustomWidth(
             { w.windowPos.x + button.left, w.windowPos.y + button.top }, button.height(), w.colours[1], 0,
@@ -397,11 +433,12 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         const auto* ride = GetAquarium(rideId);
         if (ride == nullptr || widget != first + kAddTank || selected < 0)
             return;
-        const auto view = ViewOf(*ride);
+        const auto view = ViewOf(*ride, 0);
         if (static_cast<size_t>(selected) >= view.addOptions.size())
             return;
         // Select the new display: it goes at the end of the list.
         state.selectedTank = static_cast<uint8_t>(view.rows.size());
+        state.speciesPage = 0;
         auto action = AquariumTankAddAction(rideId, view.addOptions[selected].kind);
         GameActions::Execute(&action, getGameState());
         w.invalidate();
@@ -413,7 +450,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         const auto* ride = GetAquarium(rideId);
         if (ride == nullptr)
             return lines;
-        const auto view = ViewOf(*ride);
+        const auto view = ViewOf(*ride, state.speciesPage);
         const auto selected = Clamped(view, state.selectedTank);
         for (const auto& row : view.rows)
         {
@@ -429,6 +466,8 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             lines.push_back(std::move(text));
         }
         lines.push_back(StockHeaderText(view, selected));
+        if (!view.rows.empty() && view.rows[selected].pageCount > 1)
+            lines.push_back(PageText(view.rows[selected]));
         if (!view.rows.empty())
         {
             for (const auto& line : view.rows[selected].lines)

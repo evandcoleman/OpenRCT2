@@ -1,0 +1,53 @@
+{
+  "id": "zoo.animal.inca_tern",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 58,
+    "price": 2200,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "habitat_case"
+      ],
+      "size": 2,
+      "temperature": [
+        "temperate",
+        "cold"
+      ],
+      "groupMin": 4,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_inca_tern.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Inca tern"
+    },
+    "plural": {
+      "en-GB": "Inca terns"
+    },
+    "description": {
+      "en-GB": "A slate-grey seabird with curling white moustaches that nests in a noisy colony by cold water."
+    }
+  }
+}

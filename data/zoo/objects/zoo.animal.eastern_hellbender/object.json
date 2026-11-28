@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.eastern_hellbender",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 48,
+    "price": 2500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "habitat_case"
+      ],
+      "size": 2,
+      "temperature": [
+        "temperate"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 3,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_eastern_hellbender.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Eastern hellbender"
+    },
+    "plural": {
+      "en-GB": "hellbenders"
+    },
+    "description": {
+      "en-GB": "A flat, wrinkled giant salamander of cool, clean streams that hides under rocks."
+    }
+  }
+}

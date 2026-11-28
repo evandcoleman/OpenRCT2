@@ -834,14 +834,20 @@ namespace OpenRCT2::Zoo
         // Encounters have to be researched (last: scenery groups follow the animals and rides on the research list).
         if (HasEncounterSpecies(scenario))
             builder.uninventedSceneryGroup(kEncountersGroupId);
-        return builder.researchAnimals(scenario.invented, scenario.uninvented)
+        builder.researchAnimals(scenario.invented, scenario.uninvented)
             .researchRides(scenario.ridesInvented, scenario.ridesUninvented)
             // M24 (D-3415): every starter researches the aquarium and then its species, after its own items.
             .researchRides({}, kAquariumResearch)
             .researchAnimals({}, kTankSpeciesResearchOrder)
             // D-3460: the rest of RCT2's stalls, once the zoo's own research is in the queue.
-            .researchRides({}, scenario.ridesLater)
-            .researchFunding(scenario.researchFunding)
+            .researchRides({}, scenario.ridesLater);
+        // M27 (D-3751): last of all, each house theme and then its display species, so nothing earlier moves.
+        for (const auto& step : kHouseResearchOrder)
+        {
+            const std::array<std::string_view, 1> house{ step.house };
+            builder.researchRides({}, house).researchAnimals({}, step.species);
+        }
+        return builder.researchFunding(scenario.researchFunding)
             .finances(scenario.cash, scenario.loan, scenario.maxLoan)
             .openPark()
             .finish();

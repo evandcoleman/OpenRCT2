@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.green_anaconda",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 72,
+    "price": 14000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 12,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_green_anaconda.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Green anaconda"
+    },
+    "plural": {
+      "en-GB": "anacondas"
+    },
+    "description": {
+      "en-GB": "A heavy water snake that coils in a warm pool and eats rarely but hugely."
+    }
+  }
+}

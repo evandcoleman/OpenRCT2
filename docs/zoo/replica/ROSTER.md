@@ -6,7 +6,7 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 
 ## How to read the tables
 
-- **Status**: `HAVE` = exact species. `HAVE†` = one of our ids stands in for a close relative (the note says which). `MISSING` = no usable id.
+- **Status**: `HAVE` = exact species. `HAVE†` = one of our ids stands in for a close relative (the note says which). `MISSING` = no usable id. `HAVE (display)` (M27) = exact species as a display-only object shown in a house, never a walking entity.
 - **Size** (MISSING only): small (under ~10 kg, fits a 2×2 tile footprint), medium (10–200 kg), large (over 200 kg, or a long animal like a gharial).
 - **Habitat** (MISSING only): `land`, `swim`, `wade`, `climb`, `fly` (can be combined). Swim and wade need a pen pool, climb needs perch or rock, fly needs a net-roofed pen or aviary.
 - **Tier**: `H` = headline (the ~70 the scope asks for), `T` = long-tail representative set for the indoor houses.
@@ -22,7 +22,7 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 |---|---|---|---|---|---|---|---|
 | 1 | California sea lion | Z4 | H | MISSING | medium | swim, land | map. Needs a large pool; reskin base: none (otter is too small) |
 | 2 | Aldabra tortoise | Z9 | H | HAVE† | | | map. `giant_tortoise` |
-| 3 | Komodo dragon | Z9 | H | MISSING | medium | land | map |
+| 3 | Komodo dragon | Z9 | H | HAVE (display) | medium | land | map |
 | 4 | White rhinoceros | Z9 | H | HAVE | | | map ("Rhinoceros, White" under Zoo Center) |
 | 5 | Ring-tailed lemur | Z5 | H | HAVE | | | map (page also names collared and red-ruffed lemurs) |
 | 6 | Red-ruffed lemur | Z5 | H | MISSING | small | climb | conf. Reskin of ring_tailed_lemur |
@@ -51,10 +51,10 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 | # | Species | Zone | Tier | Status | Size | Habitat | Note |
 |---|---|---|---|---|---|---|---|
 | 21 | Humboldt / Magellanic penguin | Z3 | H | HAVE† | | | conf (page names Magellanic and little blue; map says "Penguins"). `humboldt_penguin` |
-| 22 | Inca tern | Z3 | H | MISSING | small | fly, wade | conf |
-| 23 | Tufted puffin | Z3 | H | MISSING | small | fly, swim | conf |
-| 24 | Scarlet ibis | Z3 | H | MISSING | small | fly, wade | conf. Reskin of flamingo (shrunk, red) |
-| 25 | Roseate spoonbill ("spoonbill") | Z3 | H | MISSING | small | fly, wade | conf. Reskin of flamingo |
+| 22 | Inca tern | Z3 | H | HAVE (display) | small | fly, wade | conf |
+| 23 | Tufted puffin | Z3 | H | HAVE (display) | small | fly, swim | conf |
+| 24 | Scarlet ibis | Z3 | H | HAVE (display) | small | fly, wade | conf. Reskin of flamingo (shrunk, red) |
+| 25 | Roseate spoonbill ("spoonbill") | Z3 | H | HAVE (display) | small | fly, wade | conf. Reskin of flamingo |
 | 26 | Laughing kookaburra | Z3 | H | HAVE | | | conf |
 | 27 | White-naped crane | Z12, Z23 | H | MISSING | medium | wade, fly | conf. Reskin of flamingo (taller, white) |
 | 28 | Grey crowned crane | Z12, Z25 | H | MISSING | medium | wade, fly | conf |
@@ -64,11 +64,11 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 | # | Species | Zone | Tier | Status | Size | Habitat | Note |
 |---|---|---|---|---|---|---|---|
 | 29 | Scarlet macaw | Z10 | H | HAVE† | | | conf for "parrots" on the map; macaw itself not named. `scarlet_macaw` |
-| 30 | Andean cock-of-the-rock | Z10 | H | MISSING | small | fly | conf |
-| 31 | Nicobar pigeon | Z10, Z27 | H | MISSING | small | fly | conf (two exhibits) |
-| 32 | Lettered aracari | Z10 | T | MISSING | small | fly | conf. Reskin of scarlet_macaw |
-| 33 | White-throated bee-eater | Z10 | T | MISSING | small | fly | conf |
-| 34 | Maleo | Z10 | T | MISSING | small | land | conf |
+| 30 | Andean cock-of-the-rock | Z10 | H | HAVE (display) | small | fly | conf |
+| 31 | Nicobar pigeon | Z10, Z27 | H | HAVE (display) | small | fly | conf (two exhibits) |
+| 32 | Lettered aracari | Z10 | T | HAVE (display) | small | fly | conf. Reskin of scarlet_macaw |
+| 33 | White-throated bee-eater | Z10 | T | HAVE (display) | small | fly | conf |
+| 34 | Maleo | Z10 | T | HAVE (display) | small | land | conf |
 | 35 | Budgerigar | Z18 | H | MISSING | small | fly | map/Wikipedia. Walk-through aviary, swarm of ~10 |
 | 36 | Bald eagle | Z7 | H | MISSING | medium | fly, land | map |
 | 37 | Andean condor | Z7 | H | MISSING | large | fly, land | conf |
@@ -137,12 +137,12 @@ Research only (no code). Pairs with [REFERENCE.md](REFERENCE.md); zone numbers (
 | # | Species | Zone | Tier | Status | Size | Habitat | Note |
 |---|---|---|---|---|---|---|---|
 | 77 | Cuban crocodile | Z15 | H | HAVE† | | | conf. `nile_crocodile` |
-| 78 | Green anaconda ("Anaconda") | Z15 | H | MISSING | large | swim, land | conf |
-| 79 | King cobra | Z15 | T | MISSING | medium | land | img (file name only; map says "Cobras") |
-| 80 | Blue iguana | Z15 | T | MISSING | small | land | conf |
-| 81 | Fly River turtle | Z15 | T | MISSING | medium | swim | conf |
-| 82 | Eastern hellbender | Z15 | T | MISSING | small | swim | conf |
-| 83 | Poison dart frog | Z15 | T | MISSING | small | land, climb | conf |
+| 78 | Green anaconda ("Anaconda") | Z15 | H | HAVE (display) | large | swim, land | conf |
+| 79 | King cobra | Z15 | T | HAVE (display) | medium | land | img (file name only; map says "Cobras") |
+| 80 | Blue iguana | Z15 | T | HAVE (display) | small | land | conf |
+| 81 | Fly River turtle | Z15 | T | HAVE (display) | medium | swim | conf |
+| 82 | Eastern hellbender | Z15 | T | HAVE (display) | small | swim | conf |
+| 83 | Poison dart frog | Z15 | T | HAVE (display) | small | land, climb | conf |
 | 84 | American alligator | Z15 | T | MISSING | large | swim, land | map. Reskin of nile_crocodile |
 
 ### Z21 World of Darkness · Z16 Mouse House · Z17 Butterfly Garden

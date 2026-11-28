@@ -160,7 +160,7 @@ TEST_F(ZooAquariumSpecies, LandSpeciesHaveNoAquariumBlock)
         SCOPED_TRACE(std::string(id));
         auto object = LoadCommitted(id, false);
         ASSERT_NE(object, nullptr);
-        EXPECT_FALSE(SpeciesOf(object).isTankSpecies());
+        EXPECT_FALSE(SpeciesOf(object).isDisplayOnly());
         EXPECT_FALSE(SpeciesOf(object).habitat.acceptsKind(ExhibitKind::tank));
     }
 }

@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.komodo_dragon",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 78,
+    "price": 17000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 8,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 2,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_komodo_dragon.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Komodo dragon"
+    },
+    "plural": {
+      "en-GB": "Komodo dragons"
+    },
+    "description": {
+      "en-GB": "The largest lizard alive, a patient hunter that wants heat and a wide floor."
+    }
+  }
+}

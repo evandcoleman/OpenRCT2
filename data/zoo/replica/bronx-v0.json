@@ -2635,12 +2635,12 @@
  ],
  "scenario": {
   "name": "Bronx Zoo, replica v0",
-  "details": "A first playable layout of the Bronx Zoo: 32 pens and 9 exhibit houses on the real ground, 16 species housed and the empty pens waiting for their animals. House 69 animals by the end of year 3.",
+  "details": "A first playable layout of the Bronx Zoo: 32 pens and 9 exhibit houses on the real ground, 30 species housed and the empty pens waiting for their animals. House 57 animals by the end of year 3.",
   "category": "challenging",
   "objective": {
    "kind": "animalsBy",
    "year": 3,
-   "target": 69
+   "target": 57
   }
  },
  "unloadSpecies": [],
@@ -3575,7 +3575,34 @@
      "kind": "habitat_case",
      "species": [
       {
-       "id": "zoo.animal.humboldt_penguin",
+       "id": "zoo.animal.tufted_puffin",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.inca_tern",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.scarlet_ibis",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.roseate_spoonbill",
        "count": 2
       }
      ]
@@ -3673,7 +3700,43 @@
      "kind": "aviary_room",
      "species": [
       {
-       "id": "zoo.animal.scarlet_macaw",
+       "id": "zoo.animal.andean_cock_of_the_rock",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.nicobar_pigeon",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.lettered_aracari",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.white_throated_bee_eater",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.maleo",
        "count": 2
       }
      ]
@@ -3705,8 +3768,53 @@
      "kind": "terrarium",
      "species": [
       {
-       "id": "zoo.animal.nile_crocodile",
+       "id": "zoo.animal.green_anaconda",
        "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.king_cobra",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.poison_dart_frog",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "kind": "terrarium",
+     "species": [
+      {
+       "id": "zoo.animal.fly_river_turtle",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.eastern_hellbender",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.blue_iguana",
+       "count": 2
       }
      ]
     }
@@ -3724,7 +3832,7 @@
      "kind": "terrarium",
      "species": [
       {
-       "id": "zoo.animal.giant_tortoise",
+       "id": "zoo.animal.komodo_dragon",
        "count": 2
       }
      ]
