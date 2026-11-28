@@ -175,10 +175,11 @@ namespace OpenRCT2
         }
 
         const auto errors = Zoo::Layout::WriteLayoutPark(*context, layoutPath, outputPath);
+        // Straight to stderr (Console::Error::WriteLine goes through the context, to stdout in red), so scripts can capture them.
         for (const auto& error : errors)
-            Console::Error::WriteLine("%s", Zoo::Layout::FormatLayoutError(layoutPath, error).c_str());
+            Console::Error::WriteFormat("%s\n", Zoo::Layout::FormatLayoutError(layoutPath, error).c_str());
         if (errors.size() >= Zoo::Layout::kMaxLayoutErrors)
-            Console::Error::WriteLine("(only the first %zu problems are listed)", Zoo::Layout::kMaxLayoutErrors);
+            Console::Error::WriteFormat("(only the first %zu problems are listed)\n", Zoo::Layout::kMaxLayoutErrors);
         if (!errors.empty())
             return ExitCode::fail;
         Console::WriteLine("Saved %s", outputPath);
