@@ -91,13 +91,13 @@ DISPLAY_SPECIES = {
     "eastern_hellbender": "terrarium",
     "poison_dart_frog": "terrarium",
     "komodo_dragon": "habitatCase",
-    "cock_of_the_rock": "aviaryRoom",
+    "andean_cock_of_the_rock": "aviaryRoom",
     "nicobar_pigeon": "aviaryRoom",
-    "collared_aracari": "aviaryRoom",
-    "carmine_bee_eater": "aviaryRoom",
+    "lettered_aracari": "aviaryRoom",
+    "white_throated_bee_eater": "aviaryRoom",
     "maleo": "habitatCase",
     "inca_tern": "habitatCase",
-    "atlantic_puffin": "habitatCase",
+    "tufted_puffin": "habitatCase",
     "roseate_spoonbill": "aviaryRoom",
     "scarlet_ibis": "aviaryRoom",
 }
@@ -110,13 +110,13 @@ ICONS = (
     _species("eastern_hellbender", (17, 2, 0), elevation=75.0, azimuth=0.0),
     _species("poison_dart_frog", (13, 10, 0), elevation=20.0, azimuth=30.0),
     _species("komodo_dragon", (17, 0, 14), elevation=62.0, azimuth=10.0),
-    _species("cock_of_the_rock", (14, 0, 2), azimuth=10.0),
+    _species("andean_cock_of_the_rock", (14, 0, 2), azimuth=10.0),
     _species("nicobar_pigeon", (11, 15, 0, 4), azimuth=20.0),
-    _species("collared_aracari", (0, 13, 14, 2), azimuth=5.0),
-    _species("carmine_bee_eater", (13, 15, 0, 2), azimuth=20.0),
+    _species("lettered_aracari", (0, 13, 14, 2), azimuth=5.0),
+    _species("white_throated_bee_eater", (13, 15, 0, 2), azimuth=20.0),
     _species("maleo", (0, 8, 1), azimuth=20.0),
     _species("inca_tern", (0, 13, 14), azimuth=25.0),
-    _species("atlantic_puffin", (0, 14, 13), elevation=8.0, azimuth=35.0),
+    _species("tufted_puffin", (0, 14, 13), elevation=8.0, azimuth=35.0),
     _species("roseate_spoonbill", (4, 13, 0, 6), azimuth=15.0),
     _species("scarlet_ibis", (13, 0), azimuth=15.0),
 )
@@ -304,7 +304,7 @@ def _branch(x0=-7.0, x1=7.0, z=-5.0):
     return box("branch", (x1 - x0, 1.4, 1.4), ((x0 + x1) / 2.0, 0.0, z), "wood")
 
 
-def cock_of_the_rock():
+def andean_cock_of_the_rock():
     """Perched: blazing orange, the half-disc crest that hides the bill, black wings with the pale grey tertials."""
     return [_branch(x0=-5.0, x1=5.0),
             ell("body", (3.4, 2.8, 3.6), (0.0, 0.0, 0.0), "rock_orange", rot=(0.0, -0.3, 0.0)),
@@ -337,7 +337,7 @@ def nicobar_pigeon():
     return parts
 
 
-def collared_aracari():
+def lettered_aracari():
     """A small toucan perched, side on: the long bill (pale above, black below), black head, yellow belly with its red
     band, red rump and a long dark tail hanging below the branch."""
     return [box("branch", (6.0, 1.4, 1.4), (0.0, 0.0, -5.0), "wood"),
@@ -354,7 +354,7 @@ def collared_aracari():
             ell("foot", (0.8, 0.6, 0.5), (0.6, -0.8, -4.0), "black")]
 
 
-def carmine_bee_eater():
+def white_throated_bee_eater():
     """Perched upright on a twig: carmine, a turquoise crown and rump, the black mask, a slim curved bill and the
     tail hanging below with its streamer."""
     parts = [box("branch", (6.0, 1.2, 1.2), (0.0, 0.0, -4.6), "wood"),
@@ -406,7 +406,7 @@ def inca_tern():
             ell("foot", (1.2, 0.6, 0.35), (1.1, -0.7, -4.2), "tern_red")]
 
 
-def atlantic_puffin():
+def tufted_puffin():
     """Standing upright, turned toward the viewer: black back, white front and pale face, the big triangular bill in
     red, orange and grey, orange feet."""
     return [ell("body", (3.0, 2.8, 4.8), (0.0, 0.0, 0.0), "black"),
@@ -460,9 +460,9 @@ BUILDERS = {
         ("green_anaconda", green_anaconda), ("king_cobra", king_cobra), ("blue_iguana", blue_iguana),
         ("fly_river_turtle", fly_river_turtle), ("eastern_hellbender", eastern_hellbender),
         ("poison_dart_frog", poison_dart_frog), ("komodo_dragon", komodo_dragon),
-        ("cock_of_the_rock", cock_of_the_rock), ("nicobar_pigeon", nicobar_pigeon),
-        ("collared_aracari", collared_aracari), ("carmine_bee_eater", carmine_bee_eater), ("maleo", maleo),
-        ("inca_tern", inca_tern), ("atlantic_puffin", atlantic_puffin), ("roseate_spoonbill", roseate_spoonbill),
+        ("andean_cock_of_the_rock", andean_cock_of_the_rock), ("nicobar_pigeon", nicobar_pigeon),
+        ("lettered_aracari", lettered_aracari), ("white_throated_bee_eater", white_throated_bee_eater), ("maleo", maleo),
+        ("inca_tern", inca_tern), ("tufted_puffin", tufted_puffin), ("roseate_spoonbill", roseate_spoonbill),
         ("scarlet_ibis", scarlet_ibis))
 }
 

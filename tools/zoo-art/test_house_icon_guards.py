@@ -52,8 +52,8 @@ class Placed(unittest.TestCase):
 # The M27 species ids (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, S2 brief): the objects
 # S1 creates as zoo.animal.<id>.
 M27_SPECIES = ("green_anaconda", "king_cobra", "blue_iguana", "fly_river_turtle", "eastern_hellbender",
-               "poison_dart_frog", "komodo_dragon", "cock_of_the_rock", "nicobar_pigeon", "collared_aracari",
-               "carmine_bee_eater", "maleo", "inca_tern", "atlantic_puffin", "roseate_spoonbill", "scarlet_ibis")
+               "poison_dart_frog", "komodo_dragon", "andean_cock_of_the_rock", "nicobar_pigeon", "lettered_aracari",
+               "white_throated_bee_eater", "maleo", "inca_tern", "tufted_puffin", "roseate_spoonbill", "scarlet_ibis")
 
 
 class Contract(unittest.TestCase):

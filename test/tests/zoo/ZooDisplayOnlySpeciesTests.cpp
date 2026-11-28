@@ -17,6 +17,9 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
 #include <openrct2/actions/GameActionRunner.h>
@@ -231,6 +234,38 @@ TEST_F(ZooDisplayOnlySpecies, EverySpeciesFitsEveryKindItAllows)
     }
 }
 
+// A display-only species' icon is its own drawing, never a placeholder: S1 shipped copies of the moon jelly's icon until
+// the M27 art merged, so a species whose icon is empty or shares its bytes with another species' icon is caught.
+TEST_F(ZooDisplayOnlySpecies, EveryDisplayOnlySpeciesHasItsOwnIcon)
+{
+    const auto bytesOf = [](const std::filesystem::path& file) {
+        std::ifstream in(file, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    std::map<std::string, std::string> ownerOfIcon;
+    size_t displayOnly = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(std::string(ZOO_SOURCE_DATA_DIR) + "/objects"))
+    {
+        const auto id = entry.path().filename().string();
+        if (id.rfind("zoo.animal.", 0) != 0)
+            continue;
+        const auto root = Json::ReadFromFile(CommittedObjectJsonPath(id));
+        const auto& properties = root.at("properties");
+        if (!properties.contains("aquarium") && !properties.value("displayOnly", false))
+            continue;
+        displayOnly++;
+        SCOPED_TRACE(id);
+        const auto& block = properties.contains("display") ? properties["display"] : properties["aquarium"];
+        const auto icon = block.value("icon", 0u);
+        ASSERT_LT(icon, root.at("images").size());
+        const auto bytes = bytesOf(entry.path() / root.at("images")[icon].at("path").get<std::string>());
+        ASSERT_FALSE(bytes.empty()) << "the icon file is missing or empty";
+        const auto [owner, isNew] = ownerOfIcon.emplace(bytes, id);
+        EXPECT_TRUE(isNew) << "the icon is byte for byte the same as " << owner->second << "'s: a placeholder";
+    }
+    EXPECT_EQ(displayOnly, std::size(kBatch) + kTankSpeciesObjectIds.size());
+}
+
 TEST_F(ZooDisplayOnlySpecies, BalanceStaysInsideTheExistingBands)
 {
     for (const auto& expected : kBatch)
@@ -352,7 +387,7 @@ TEST_F(ZooDisplayOnlyHouse, EveryZooParkHasTheHousesAndTheirSpeciesLoaded)
         {
             const auto index = loadedIndex(id);
             ASSERT_NE(index, kObjectEntryIndexNull) << id;
-            EXPECT_TRUE(IsSpeciesResearched(gameState(), index)) << id << ": a builder park researches nothing it does not list";
+            EXPECT_TRUE(IsSpeciesResearched(gameState(), index)) << id << " should be researched: a park researches every species it does not list as uninvented (D-1704)";
         }
     }
 }
