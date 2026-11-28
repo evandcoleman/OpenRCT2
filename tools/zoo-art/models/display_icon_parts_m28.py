@@ -47,7 +47,7 @@ COLOURS = {
     "tk_red": (0.60, 0.22, 0.08),
     "tk_gold": (0.98, 0.76, 0.34),
     "bat_dark": (0.20, 0.16, 0.12),
-    "bat_wing": (0.12, 0.10, 0.08),
+    "bat_wing": (0.06, 0.05, 0.04),
     "rodrigues_gold": (0.78, 0.52, 0.16),
     "egbat": (0.66, 0.52, 0.34),
     "egbat_wing": (0.38, 0.28, 0.18),
@@ -66,7 +66,8 @@ COLOURS = {
     "ayeaye": (0.14, 0.11, 0.08),
     "ayeaye_grizzle": (0.46, 0.42, 0.36),
     "ayeaye_eye": (1.0, 0.62, 0.08),
-    "loris": (0.72, 0.60, 0.44),
+    "ayeaye_finger": (0.82, 0.76, 0.66),
+    "loris": (0.58, 0.46, 0.32),
     "loris_dark": (0.22, 0.14, 0.08),
     "loris_face": (0.92, 0.86, 0.72),
     "sandcat": (0.88, 0.76, 0.54),
@@ -120,13 +121,13 @@ ICONS = (
     _species("malayan_tapir", (0, 2)),
     _species("indian_gharial", (6, 1, 0), elevation=60.0, azimuth=15.0),
     _species("matschies_tree_kangaroo", (8, 14, 2, 0), azimuth=25.0),
-    _species("rodrigues_fruit_bat", (17, 14, 2), elevation=8.0, azimuth=5.0),
+    _species("rodrigues_fruit_bat", (17, 14, 2), elevation=10.0, azimuth=20.0),
     _species("naked_mole_rat", (8, 4, 2, 0)),
     _species("giant_cloud_rat", (17, 0, 2)),
     _species("chinchilla", (0, 9, 4)),
     _species("giant_elephant_shrew", (17, 2, 0)),
     _species("aye_aye", (0, 17, 14, 2), azimuth=5.0),
-    _species("slow_loris", (2, 17, 0, 14), azimuth=15.0),
+    _species("slow_loris", (2, 17, 0, 14), azimuth=10.0),
     _species("common_vampire_bat", (17, 0, 4, 8)),
     _species("egyptian_fruit_bat", (2, 17, 8, 0), elevation=10.0, azimuth=30.0),
     _species("sand_cat", (2, 17, 0), azimuth=35.0),
@@ -368,24 +369,24 @@ def matschies_tree_kangaroo():
 
 
 def rodrigues_fruit_bat():
-    """Hanging head down from a branch, face on, its dark wings half open like a cloak: the golden mantle and head,
-    the fox-like snout and pointed ears at the bottom."""
-    parts = [box("branch", (8.0, 1.0, 1.0), (0.0, 0.6, 9.8), "wood"),
-             ell("body", (2.0, 1.4, 3.6), (0.0, 0.0, 4.2), "bat_dark"),
-             ell("mantle", (2.0, 1.5, 1.3), (0.0, -0.1, 1.0), "rodrigues_gold"),
-             ell("head", (1.6, 1.5, 1.7), (0.0, -0.3, -1.0), "rodrigues_gold"),
-             ell("snout", (0.8, 0.8, 1.3), (0.0, -0.9, -2.9), "bat_dark"),
-             ell("eye_a", (0.3, 0.3, 0.3), (-0.6, -1.8, -1.4), "black"),
-             ell("eye_b", (0.3, 0.3, 0.3), (0.6, -1.8, -1.4), "black")]
+    """Wings spread wide and arched, face on, the dark membrane stretched between the long finger bones: a dark body,
+    the golden-brown mantle and head, the fox-like muzzle and pointed ears, feet trailing below."""
+    parts = [ell("body", (1.8, 1.4, 3.2), (0.0, 0.0, 0.0), "bat_dark"),
+             ell("mantle", (2.0, 1.5, 1.4), (0.0, -0.1, 2.6), "rodrigues_gold"),
+             ell("head", (1.7, 1.5, 1.6), (0.0, -0.4, 5.6), "rodrigues_gold"),
+             ell("muzzle", (0.8, 1.4, 0.8), (0.0, -2.0, 5.0), "bat_dark"),
+             ell("nose", (0.35, 0.3, 0.3), (0.0, -3.0, 5.0), "black"),
+             ell("eye_a", (0.3, 0.3, 0.3), (-0.6, -1.5, 5.8), "black"),
+             ell("eye_b", (0.3, 0.3, 0.3), (0.6, -1.5, 5.8), "black")]
     for side, sx in (("a", -1.0), ("b", 1.0)):
-        parts += limb(f"foot_{side}", (sx * 0.8, 0.0, 7.0), (sx * 0.9, 0.3, 9.3), 0.4, "bat_dark")
-        parts.append(fin(f"ear_{side}", [(sx * 0.6, -1.8), (sx * 1.8, -3.2), (sx * 1.5, -1.2)], -0.2, 0.6, "bat_dark"))
-        wing = [(0.0, 7.4), (sx * 2.8, 7.2), (sx * 6.4, 4.6), (sx * 6.0, 2.6), (sx * 4.6, 3.0), (sx * 4.0, 1.0),
-                (sx * 2.4, 1.6), (sx * 1.6, -0.2), (0.0, 1.2)]
-        parts.append(fin(f"wing_{side}", wing, 0.6, 0.6, "bat_wing"))
-        parts += limb(f"arm_{side}", (sx * 1.2, -0.2, 1.6), (sx * 6.4, -0.2, 4.6), 0.35, "bat_dark")
-        parts += limb(f"finger_{side}", (sx * 6.4, -0.2, 4.6), (sx * 2.8, -0.2, 7.2), 0.25, "bat_dark")
-        parts += limb(f"finger2_{side}", (sx * 6.4, -0.2, 4.6), (sx * 4.0, -0.2, 1.0), 0.25, "bat_dark")
+        parts.append(fin(f"ear_{side}", [(sx * 0.4, 6.8), (sx * 1.2, 9.0), (sx * 1.7, 6.2)], -0.3, 0.5, "bat_dark"))
+        parts.append(ell(f"foot_{side}", (0.35, 0.35, 0.9), (sx * 0.7, 0.0, -3.6), "bat_dark"))
+        wing = [(sx * 0.8, 3.0), (sx * 3.6, 4.4), (sx * 6.2, 4.8), (sx * 11.0, 1.2), (sx * 9.6, -0.6),
+                (sx * 8.2, 0.2), (sx * 6.8, -2.0), (sx * 5.0, -0.8), (sx * 3.2, -2.8), (sx * 0.8, -2.2)]
+        parts.append(fin(f"wing_{side}", wing, 0.4, 0.5, "bat_wing"))
+        parts += limb(f"arm_{side}", (sx * 0.8, -0.1, 3.0), (sx * 6.2, -0.1, 4.8), 0.35, "bat_dark")
+        for k, tip in enumerate(((11.0, 1.2), (8.2, 0.2), (6.8, -2.0))):
+            parts += limb(f"finger{k}_{side}", (sx * 6.2, -0.1, 4.8), (sx * tip[0], -0.1, tip[1]), 0.25, "bat_dark")
     return parts
 
 
@@ -470,7 +471,8 @@ def giant_elephant_shrew():
 
 def aye_aye():
     """Sitting face on on a branch: dark shaggy body, the pale grizzled face with big orange eyes, the huge black ears
-    spread wide either side, one hand raised with its long bony middle finger, the bushy dark tail hanging behind."""
+    spread wide either side, one hand held out with its long, thin, bony middle finger (exaggerated so it reads), the
+    bushy dark tail hanging behind."""
     parts = [box("branch", (12.0, 1.2, 1.2), (0.0, 0.8, -4.6), "wood"),
              ell("body", (2.6, 2.0, 3.0), (0.0, 0.0, -1.2), "ayeaye"),
              ell("grizzle", (2.0, 0.6, 2.0), (0.0, -1.7, -0.8), "ayeaye_grizzle"),
@@ -482,32 +484,34 @@ def aye_aye():
                   ell(f"eye_{side}", (0.7, 0.3, 0.7), (sx * 0.9, -1.8, 3.2), "ayeaye_eye"),
                   ell(f"pupil_{side}", (0.3, 0.2, 0.3), (sx * 0.9, -2.1, 3.2), "black"),
                   ell(f"foot_{side}", (0.9, 0.8, 0.6), (sx * 1.4, -0.6, -4.0), "ayeaye")]
-    parts += limb("arm", (2.0, -1.2, 0.0), (3.6, -1.6, 1.6), 0.6, "ayeaye")
-    parts += limb("finger", (3.6, -1.6, 1.6), (4.2, -1.6, 5.4), 0.25, "ayeaye_grizzle")
+    parts += limb("arm", (2.0, -1.2, -0.4), (4.4, -1.6, -1.0), 0.6, "ayeaye")
+    parts.append(ell("hand", (0.7, 0.5, 0.6), (4.8, -1.6, -1.0), "ayeaye"))
+    parts += limb("finger", (5.2, -1.8, -0.8), (9.6, -1.8, 0.6), 0.32, "ayeaye_finger")
+    parts += limb("finger_tip", (9.6, -1.8, 0.6), (10.2, -1.8, 0.0), 0.3, "ayeaye_finger")
     tail = [(-2.6 - 0.8 * math.sin(math.radians(15.0 * j)), 1.2, -3.0 - 0.9 * j) for j in range(9)]
     parts += chain("tail", tail, lambda j: 1.3 + 0.06 * j, lambda j: "ayeaye")
     return parts
 
 
 def slow_loris():
-    """Hunched on a branch, its big round face turned to the viewer: tan-grey fur, the dark rings round its huge eyes
-    with a white stripe between, small dark ears; no tail."""
-    parts = [box("branch", (12.0, 1.2, 1.2), (0.0, 0.4, -3.8), "wood"),
-             ell("body", (3.2, 2.4, 2.8), (-0.6, 0.0, -0.4), "loris"),
-             ell("stripe", (2.8, 0.8, 0.5), (-0.8, 0.2, 2.2), "loris_dark"),
-             ell("head", (2.3, 2.0, 2.2), (2.2, -0.6, 2.0), "loris"),
-             ell("face", (2.0, 0.6, 1.7), (2.2, -2.0, 2.1), "loris_face"),
-             ell("ring_a", (0.95, 0.3, 1.05), (1.3, -2.7, 2.3), "loris_dark"),
-             ell("ring_b", (0.95, 0.3, 1.05), (3.1, -2.7, 2.3), "loris_dark"),
-             ell("eye_a", (0.4, 0.2, 0.4), (1.3, -3.0, 2.4), "eye_gold"),
-             ell("eye_b", (0.4, 0.2, 0.4), (3.1, -3.0, 2.4), "eye_gold"),
-             ell("blaze", (0.35, 0.2, 1.3), (2.2, -2.8, 2.6), "white"),
-             ell("nose", (0.35, 0.2, 0.3), (2.2, -2.7, 1.2), "loris_dark"),
-             ell("ear_a", (0.5, 0.3, 0.5), (0.7, -0.4, 3.9), "loris_dark"),
-             ell("ear_b", (0.5, 0.3, 0.5), (3.7, -0.4, 3.9), "loris_dark")]
-    parts += limb("arm_near", (2.0, -1.6, 0.0), (3.0, -1.4, -3.2), 0.7, "loris")
-    parts += limb("arm_far", (1.2, 1.2, 0.0), (1.8, 1.2, -3.2), 0.6, "loris")
-    parts += limb("leg_near", (-2.4, -1.4, -1.6), (-1.6, -1.4, -3.4), 0.8, "loris")
+    """Clinging to a slanting branch, its round face turned to the viewer: tan-grey fur, the huge round eyes ringed
+    dark with a pale stripe between them, small dark ears, hands and feet gripping the branch; no tail."""
+    parts = limb("branch", (-5.0, 1.2, -5.0), (5.0, 1.2, 5.0), 0.8, "wood")
+    parts += [ell("body", (2.0, 1.6, 3.0), (-1.0, -0.4, -1.0), "loris", rot=(0.0, 0.78, 0.0)),
+              ell("stripe", (0.7, 0.6, 3.0), (-1.2, 0.4, -0.4), "loris_dark", rot=(0.0, 0.78, 0.0)),
+              ell("head", (2.8, 2.0, 2.5), (1.4, -1.2, 2.8), "loris"),
+              ell("face", (2.4, 0.6, 2.0), (1.4, -2.8, 2.7), "loris_face"),
+              ell("ear_a", (0.6, 0.3, 0.6), (-0.6, -1.0, 5.0), "loris_dark"),
+              ell("ear_b", (0.6, 0.3, 0.6), (3.4, -1.0, 5.0), "loris_dark"),
+              ell("blaze", (0.35, 0.2, 1.6), (1.4, -3.6, 3.0), "white"),
+              ell("nose", (0.4, 0.2, 0.3), (1.4, -3.6, 1.3), "loris_dark")]
+    for side, x in (("a", 0.3), ("b", 2.5)):  # the big eyes: dark ring, gold eye
+        parts += [ell(f"ring_{side}", (1.2, 0.3, 1.3), (x, -3.4, 2.9), "loris_dark"),
+                  ell(f"eye_{side}", (0.6, 0.2, 0.6), (x, -3.7, 3.0), "eye_gold")]
+    parts += limb("arm_near", (2.4, -1.6, 0.8), (4.2, 0.2, 3.8), 0.6, "loris")
+    parts += limb("arm_far", (0.2, -0.6, 1.2), (2.4, 0.4, 2.2), 0.55, "loris")
+    parts += limb("leg_near", (-1.8, -1.6, -2.6), (-1.6, 0.2, -1.8), 0.7, "loris")
+    parts += limb("leg_far", (-2.6, -1.0, -2.0), (-4.2, 0.2, -4.0), 0.65, "loris")
     return parts
 
 
