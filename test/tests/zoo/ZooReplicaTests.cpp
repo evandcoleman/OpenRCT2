@@ -128,10 +128,16 @@ TEST_F(ZooReplica, BronxV0BuildsEveryPenEnclosedAndEveryGateReachable)
     ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
     std::printf("[ replica ] build %lld ms\n", static_cast<long long>(ms));
 
+    // BuildLayoutPark has already detected every pen, empty ones too, as one enclosure of exactly its tiles (D-3706). The
+    // registry only knows pens that hold animals, so those are checked again here.
     tick(1);
     const auto& registry = GetZooState(gameState()).enclosures;
+    size_t populated = 0;
     for (const auto& pen : layout.pens)
     {
+        if (pen.animals.empty())
+            continue;
+        populated++;
         const auto tiles = TilesOf(pen);
         const auto id = registry.findByTile(tiles.front());
         ASSERT_TRUE(id.has_value()) << "no enclosure at " << tiles.front().x << "," << tiles.front().y;
@@ -140,7 +146,8 @@ TEST_F(ZooReplica, BronxV0BuildsEveryPenEnclosedAndEveryGateReachable)
         EXPECT_EQ(enclosure->tiles, tiles) << "the pen at " << tiles.front().x << "," << tiles.front().y
                                            << " must be one enclosure of exactly its tiles";
     }
-    EXPECT_EQ(registry.all().size(), layout.pens.size());
+    EXPECT_EQ(registry.all().size(), populated);
+    EXPECT_GT(populated, 0u);
 
     // The path network: from the tile in front of the entrance, every gate has a path across it.
     ASSERT_TRUE(layout.entrance.has_value());

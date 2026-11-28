@@ -2873,7 +2873,7 @@
     "troughs": 1,
     "enrichment": 1,
     "foliage": 18,
-    "ponds": 0
+    "ponds": 2
    },
    "animals": [
     {
@@ -2943,7 +2943,7 @@
      90
     ]
    ],
-   "barrier": "zoo.wall.fence_stone",
+   "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
      43,
