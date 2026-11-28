@@ -300,9 +300,16 @@ TEST_F(ZooAnimalObject, EveryCommittedSpeciesLoadsWithItsImages)
         const bool pileInside = animal->getSpecies().dungImage.value_or(UINT32_MAX) < animal->getRequiredImageCount();
         const auto frames = animal->getRequiredImageCount() - (pileInside ? 1u : 0u);
         // + the display icon an exhibit-house species appends after the zoom sets (M26; a tank species' icon is image 0).
-        const auto& display = animal->getSpecies().display;
-        const auto iconImages = display.has_value() && display->icon != 0 ? 1u : 0u;
-        EXPECT_EQ(animal->GetImageTable().GetCount(), frames + 2 * frames + extras + iconImages);
+        // The expectation comes from the raw object JSON, so a missing icon image fails this check; the icon is the last image.
+        const auto declaresIcon = CommittedObjectDeclaresDisplayIcon(id);
+        const auto iconImages = declaresIcon ? 1u : 0u;
+        const auto imageCount = animal->GetImageTable().GetCount();
+        EXPECT_EQ(imageCount, frames + 2 * frames + extras + iconImages);
+        if (declaresIcon)
+        {
+            ASSERT_TRUE(animal->getSpecies().display.has_value());
+            EXPECT_EQ(animal->getSpecies().display->icon, imageCount - 1) << "the display icon is the object's last image";
+        }
         EXPECT_TRUE(animal->hasJuvenileImages());
         EXPECT_FALSE(animal->getSpecies().habitat.compatibilityGroups.empty());
         EXPECT_FALSE(animal->getSpecies().habitat.preferredSurface.empty());

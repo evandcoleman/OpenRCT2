@@ -13,6 +13,7 @@
 #include "ZooAquariumFixture.h"
 
 #include <filesystem>
+#include <fstream>
 #include <optional>
 #include <gtest/gtest.h>
 #include <openrct2/GameState.h>
@@ -392,4 +393,70 @@ TEST_F(ZooHouseSwap, AnAquariumWithATankRefusesAReptileObject)
     ASSERT_FALSE(HasFatalFailure());
 
     EXPECT_NE(swapTo("zoo.ride.house_reptile").error, GameActions::Status::ok);
+}
+
+// M26 capture bug: a house display never takes more load than its capacity. The stock action refuses the animal that
+// would pass it (the same CanStock rule the aquarium's tanks use), and the count stays where it was.
+TEST_F(ZooExhibitHouse, StockingPastADisplaysCapacityIsRefused)
+{
+    extraSpecies = { kCrocodile, kTortoise };
+    buildHouse(kReptileHouse);
+    ASSERT_FALSE(HasFatalFailure());
+    ASSERT_EQ(addTank(DisplayKind::terrarium).error, GameActions::Status::ok);
+    const auto capacity = GetTankSpec(DisplayKind::terrarium).capacity;
+    const auto* croc = species()(context->GetObjectManager().GetLoadedObjectEntryIndex(kCrocodile));
+    const auto* tortoise = species()(context->GetObjectManager().GetLoadedObjectEntryIndex(kTortoise));
+    ASSERT_NE(croc, nullptr);
+    ASSERT_NE(tortoise, nullptr);
+    const auto crocSize = croc->getSpecies().display->size;
+    const auto tortoiseSize = tortoise->getSpecies().display->size;
+    // A crocodile and tortoises until one more tortoise would pass the capacity.
+    ASSERT_GT(crocSize + 2 * tortoiseSize, capacity) << "the data no longer overfills a terrarium with these three";
+    ASSERT_LE(crocSize + tortoiseSize, capacity);
+    ASSERT_EQ(stock(0, kCrocodile, 1).error, GameActions::Status::ok);
+    ASSERT_EQ(stock(0, kTortoise, 1).error, GameActions::Status::ok);
+
+    const auto over = stock(0, kTortoise, 1);
+
+    EXPECT_NE(over.error, GameActions::Status::ok);
+    EXPECT_EQ(messageIdOf(over), STR_ZOO_TANK_FULL);
+    EXPECT_EQ(countIn(0, kTortoise), 1u);
+}
+
+// The data half of the same bug: every species with a display block fits, alone and in its smallest group, at least one
+// display of each kind its block allows, at that kind's temperature. A species that could never be stocked where its
+// block says it lives is a data error.
+TEST(ZooHouseSpecies, EveryDisplaySpeciesFitsEveryKindItAllows)
+{
+    size_t checked = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(std::string(ZOO_SOURCE_DATA_DIR) + "/objects"))
+    {
+        const auto file = entry.path() / "object.json";
+        if (!std::filesystem::exists(file) || entry.path().filename().string().rfind("zoo.animal.", 0) != 0)
+            continue;
+        const auto object = Json::ReadFromFile(file.string());
+        const auto& properties = object.at("properties");
+        const auto* block = properties.contains("display") ? &properties.at("display")
+                                                            : (properties.contains("aquarium") ? &properties.at("aquarium") : nullptr);
+        if (block == nullptr)
+            continue;
+        SCOPED_TRACE(entry.path().filename().string());
+        DisplaySpeciesTraits traits;
+        for (const auto& name : block->at(block->contains("kinds") ? "kinds" : "tankKinds"))
+            traits.kinds |= DisplayKindBit(*DisplayKindFromName(name.get<std::string>()));
+        for (const auto& name : block->at("temperature"))
+            traits.temperature |= TemperatureBit(*WaterTemperatureFromName(name.get<std::string>()));
+        traits.size = block->at("size").get<uint8_t>();
+        const auto group = block->contains("groupMin") ? block->at("groupMin").get<uint32_t>() : 1u;
+        for (size_t kind = 0; kind < kDisplayKindCount; kind++)
+        {
+            if ((traits.kinds & DisplayKindBit(static_cast<DisplayKind>(kind))) == 0)
+                continue;
+            SCOPED_TRACE(std::string(DisplayKindName(static_cast<DisplayKind>(kind))));
+            EXPECT_EQ(CanStock(static_cast<DisplayKind>(kind), 0, 0, traits, group), StockRefusal::none)
+                << "its smallest group does not fit an empty display of this kind";
+            checked++;
+        }
+    }
+    EXPECT_GE(checked, 10u) << "the species blocks were not found";
 }

@@ -70,7 +70,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
         {
             std::vector<TankSpeciesEntry> species;
             const auto count = getObjectEntryGroupCount(ObjectType::animal);
-            for (size_t i = 0; i < count && species.size() < kMaxStockLines; i++)
+            for (size_t i = 0; i < count; i++)
             {
                 const auto index = static_cast<ObjectEntryIndex>(i);
                 const auto* object = SpeciesObject(index);
@@ -95,7 +95,7 @@ namespace OpenRCT2::Ui::Windows::ZooTanks
             const AquariumMoneyInput money{ .parkHasMoney = !gameState.park.flags.has(ParkFlag::noMoney),
                                             .cash = gameState.park.cash,
                                             .ticketPrice = RideGetPrice(ride) };
-            return BuildAquariumView(GetZooState(gameState).aquariums.find(ride.id), species, money, kinds);
+            return BuildAquariumView(GetZooState(gameState).aquariums.find(ride.id), species, money, kinds, kMaxStockLines);
         }
 
         // A house object's display icons are its last images, one per display kind it holds, in the theme's order

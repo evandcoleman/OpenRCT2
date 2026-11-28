@@ -370,11 +370,12 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (size_t i = 0; i < layout.pens.size(); i++)
             {
                 const auto& pen = layout.pens[i];
+                // Whatever pen holds the pool, even one with no moat edge: a pool may touch the water at a corner.
+                CheckPoolsKeepFromMoatWater(pen, i, layout, errors);
                 const auto moatEdges = MoatEdgesIn(moatTiles, pen);
                 if (moatEdges.empty())
                     continue;
                 CheckMoatPenGate(pen, i, moatTiles, paths, errors);
-                CheckPoolsKeepFromMoatWater(pen, i, layout, errors);
                 const auto view = ViewOfPen(moatEdges, moatTiles, paths);
                 if (view.isViewable)
                     continue;

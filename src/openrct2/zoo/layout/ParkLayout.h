@@ -174,6 +174,8 @@ namespace OpenRCT2::Zoo::Layout
 
     // M26 (D-3743): a trench (dry) or a flooded strip (water) that stands in for a fence on the pen edges that face it. The
     // builder cuts every tile `depth` land steps below the ground it stands on (water: below `level`).
+    // Land-height units in one land step: a moat of depth d is cut 2d units deep.
+    constexpr int32_t kMoatStepUnits = 2;
     constexpr uint8_t kDefaultMoatDepth = 2;
     constexpr size_t kMaxHouseDisplays = 6;
 

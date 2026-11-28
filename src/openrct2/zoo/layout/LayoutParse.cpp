@@ -460,6 +460,14 @@ namespace OpenRCT2::Zoo::Layout
                 errors.add(reader.pathOf("level"), "\"level\" belongs to water moats");
             }
             reader.finish();
+            // The trench floor is `depth` steps below the water; the map has no land lower than kMinimumLandHeight.
+            const int32_t steps = depth.has_value() ? static_cast<int32_t>(*depth) : static_cast<int32_t>(kDefaultMoatDepth);
+            if (isWater && level && *level - steps * kMoatStepUnits < static_cast<int32_t>(kMinimumLandHeight))
+                errors.add(
+                    reader.pathOf("level"),
+                    "a water moat of depth " + std::to_string(steps) + " at level " + std::to_string(*level)
+                        + " would be cut below the lowest land height (" + std::to_string(kMinimumLandHeight)
+                        + "); raise the level or make the moat shallower");
             if (!reader.isValid() || !kind || rects.empty() || (isWater && !level))
                 return std::nullopt;
             LayoutMoat moat;

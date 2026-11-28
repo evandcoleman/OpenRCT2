@@ -19,7 +19,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
 {
     namespace
     {
-        constexpr int32_t kMoatStepUnits = 2; // land-height units in one land step
         // The border cells are never written (the builder works on 1..size-2), but they are neighbours of the tiles next to
         // them. Each takes its interior neighbour's height, so no ring of slopes forms at the map edge.
         HeightGrid MatchBorderToInterior(const HeightGrid& grid)

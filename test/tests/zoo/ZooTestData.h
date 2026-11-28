@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <openrct2/core/Json.hpp>
 #include <openrct2/zoo/entity/WaterAccess.h>
 #include <string>
 #include <string_view>
@@ -129,6 +130,16 @@ namespace OpenRCT2::ZooTest
     inline std::string CommittedObjectJsonPath(std::string_view objectId)
     {
         return std::string(ZOO_SOURCE_DATA_DIR) + "/objects/" + std::string(objectId) + "/object.json";
+    }
+
+    // Whether the committed object.json of a species names a house display icon (`properties.display.icon`, not 0). Read
+    // from the raw JSON, not from the parsed object, so an icon the loader dropped still counts as declared and the image
+    // count check fails for it.
+    inline bool CommittedObjectDeclaresDisplayIcon(std::string_view objectId)
+    {
+        const auto root = Json::ReadFromFile(CommittedObjectJsonPath(objectId));
+        const auto& properties = root.at("properties");
+        return properties.contains("display") && properties.at("display").value("icon", 0) != 0;
     }
 
     // The committed open base graphics (data/zoo/g1-open) used by ZOO_NO_RCT2 mode.

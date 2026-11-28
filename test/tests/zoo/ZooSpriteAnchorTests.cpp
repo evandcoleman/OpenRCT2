@@ -587,9 +587,16 @@ TEST_P(ZooSpriteAnchor, ZoomVariantIsTheOneDrawn)
     const auto zoom1Base = std::max((shadow == kImageIndexUndefined ? dung : shadow) + 1, firstImage + TruthTableEnd(images));
     const auto zoom2Base = zoom1Base + static_cast<ImageIndex>(count);
     // an exhibit-house species appends its display icon after the zoom sets (M26)
-    const auto& display = loaded.animal.getSpecies().display;
-    const auto iconImages = display.has_value() && display->icon != 0 ? 1u : 0u;
-    EXPECT_EQ(loaded.animal.GetImageTable().GetCount(), (zoom2Base - firstImage) + count + iconImages);
+    // from the raw object JSON, so a missing icon image fails here; the icon is the object's last image
+    const auto declaresIcon = CommittedObjectDeclaresDisplayIcon(GetParam());
+    const auto iconImages = declaresIcon ? 1u : 0u;
+    const auto imageCount = loaded.animal.GetImageTable().GetCount();
+    EXPECT_EQ(imageCount, (zoom2Base - firstImage) + count + iconImages);
+    if (declaresIcon)
+    {
+        ASSERT_TRUE(loaded.animal.getSpecies().display.has_value());
+        EXPECT_EQ(loaded.animal.getSpecies().display->icon, imageCount - 1);
+    }
 
     for (size_t i = 0; i < count; i++)
     {

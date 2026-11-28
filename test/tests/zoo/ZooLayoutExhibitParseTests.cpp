@@ -205,6 +205,23 @@ TEST(ZooLayoutParse, AWaterMoatNeedsALevelAndABankAboveIt)
     ExpectRefusedAt(sunken, "$.moats[0]", "bank");
 }
 
+// The trench floor is `depth` steps below the water, and the map has no land below kMinimumLandHeight (2).
+TEST(ZooLayoutParse, AWaterMoatThatWouldBeCutBelowTheLowestLandIsRefused)
+{
+    auto tooLow = MoatPark(2, "water");
+    tooLow["moats"][0]["level"] = 4; // floor at 4 - 2 x 2 = 0
+    ExpectRefusedAt(tooLow, "$.moats[0].level", "lowest");
+
+    auto deep = MoatPark(2, "water");
+    deep["moats"][0]["level"] = 8;
+    deep["moats"][0]["depth"] = 4; // floor at 8 - 2 x 4 = 0
+    ExpectRefusedAt(deep, "$.moats[0].level", "lowest");
+
+    auto exact = MoatPark(2, "water");
+    exact["moats"][0]["level"] = 6; // floor at 2: the lowest land there is
+    ExpectAccepted(exact);
+}
+
 TEST(ZooLayoutParse, AMoatInsideAPenIsRefused)
 {
     auto doc = MoatPark(2);
@@ -238,6 +255,21 @@ TEST(ZooLayoutParse, APoolTouchingTheMoatWaterIsRefused)
     auto doc = MoatPark(2, "water");
     doc["pens"][0]["pool"] = { { "rects", { { 9, 15, 10, 17 } } }, { "depth", 2 } };
     ExpectRefusedAt(doc, "$.pens[0].pool", "moat");
+}
+
+// A pool in a pen that has no moat edge of its own can still touch moat water at a corner.
+TEST(ZooLayoutParse, APoolTouchingTheMoatWaterAtACornerIsRefusedWhateverPenHoldsIt)
+{
+    auto doc = MoatPark(2, "water");
+    doc["moats"][0]["rects"][0][2] = 15;
+    doc["pens"].push_back({ { "rects", { { 16, 15, 20, 19 } } },
+                            { "barrier", "zoo.wall.fence_wood" },
+                            { "gate", { { "tile", { 20, 19 } }, { "edge", "south" } } },
+                            { "pool", { { "rects", { { 16, 15, 17, 16 } } }, { "depth", 2 } } } });
+    ExpectRefusedAt(doc, "$.pens[1].pool", "moat");
+
+    doc["pens"][1]["pool"]["rects"] = json_t::array({ { 18, 16, 19, 18 } });
+    ExpectAccepted(doc);
 }
 
 TEST(ZooLayoutParse, APathInsideANetPenIsAllowed)
