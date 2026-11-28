@@ -69,23 +69,24 @@ def solid_pixels(corners3d):
     return polygon_pixels(hull([project(*c) for c in corners3d]))
 
 
-def rail_line(axis, u, z=0.0):
-    return (0.0, u, z) if axis == "y" else (u, 0.0, z)
+def rail_line(axis, u, z=0.0, across=0.0):
+    """The point `u` along a run on `axis`, `across` off the paint offset's line (a zoo wall stands 1 unit in)."""
+    return (across, u, z) if axis == "y" else (u, across, z)
 
 
 def slope_z(axis, high, u):
     return Z_STEP * (1 - abs(u - high) / 32.0)
 
 
-def rail_envelope(axis, a, b, base, top=RAIL_TOP):
-    """The sheared box around the line a..b (THICK either side, `top` high): its base continues the run's slope."""
+def rail_envelope(axis, a, b, base, top=RAIL_TOP, across=0.0, thick=THICK):
+    """The sheared box around the line a..b (`thick` either side, `top` high): its base continues the run's slope."""
     def line_z(u):
         return base(a) + (base(b) - base(a)) * (u - a) / (b - a)
     pts = []
-    for u in (a - THICK, b + THICK):
-        for v in (-THICK, THICK):
+    for u in (a - thick, b + thick):
+        for v in (-thick, thick):
             for dz in (0, top):
-                x, y, _ = rail_line(axis, u)
+                x, y, _ = rail_line(axis, u, 0.0, across)
                 x, y = (x + v, y) if axis == "y" else (x, y + v)
                 pts.append((x, y, line_z(u) + dz))
     return solid_pixels(pts)
@@ -135,21 +136,21 @@ def slope_pieces():
     return out
 
 
-def check_line(test, px, label, axis, a, b, base, top=RAIL_TOP):
+def check_line(test, px, label, axis, a, b, base, top=RAIL_TOP, across=0.0, thick=THICK):
     """A fence-like sprite on a line: inside its envelope, reaching both ends, no gaps, standing on `base`."""
     test.assertTrue(px, label)
-    outside = px - rail_envelope(axis, a, b, base, top)
+    outside = px - rail_envelope(axis, a, b, base, top, across, thick)
     test.assertEqual(sorted(outside)[:4], [], label + " leaves its line")
     cols = columns(px)
-    lo, hi = sorted(project(*rail_line(axis, u))[0] for u in (a, b))
+    lo, hi = sorted(project(*rail_line(axis, u, 0.0, across))[0] for u in (a, b))
     # it reaches each end of its line to 1 px; a post's own thickness may overhang the end by 1 px more
     test.assertTrue(lo - TOL - 1 <= min(cols) <= lo + TOL, "%s start: column %d for %.1f" % (label, min(cols), lo))
     test.assertTrue(hi - TOL <= max(cols) + 1 <= hi + TOL + 1, "%s end: column %d for %.1f" % (label, max(cols), hi))
     test.assertEqual(set(range(min(cols), max(cols) + 1)) - set(cols), set(), label + " has a gap")
     for c in (min(cols) + 1, max(cols) - 1):       # the feet: it stands on its base at both ends
-        u = c + 0.5 if axis == "y" else -(c + 0.5)
+        u = c + 0.5 + across if axis == "y" else across - (c + 0.5)
         u = min(max(u, a), b)
-        foot = project(*rail_line(axis, u, base(u)))[1]
+        foot = project(*rail_line(axis, u, base(u), across))[1]
         test.assertLessEqual(abs(cols[c][1] + 1 - foot), TOL + 0.5, "%s foot at column %d" % (label, c))
 
 
