@@ -153,7 +153,7 @@ namespace OpenRCT2::Zoo::Layout
             {
                 const auto& body = layout.water[i];
                 steps.run(IndexPath("$.water", i), [&] {
-                    for (const auto& tile : PenTiles(body.rects))
+                    for (const auto& tile : WaterTiles(body, layout.width, layout.height))
                         builder.water(tile, static_cast<uint8_t>(body.level));
                 });
             }

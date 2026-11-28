@@ -9,6 +9,8 @@
 
 #include "LayoutJson.h"
 
+#include "../../world/MapLimits.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -127,6 +129,17 @@ namespace OpenRCT2::Zoo::Layout::Detail
             return std::nullopt;
         }
         return value->get<double>();
+    }
+
+    std::optional<int32_t> ReadHeight(ObjectReader& reader, std::string_view key, bool isRequired)
+    {
+        const auto value = reader.integer(key, kMinimumLandHeight, kMaximumLandHeight, isRequired);
+        if (value.has_value() && (*value & 1) != 0)
+        {
+            reader.errors().add(reader.pathOf(key), "heights must be even");
+            return std::nullopt;
+        }
+        return value.has_value() ? std::optional(static_cast<int32_t>(*value)) : std::nullopt;
     }
 
     std::optional<std::string> ObjectReader::string(std::string_view key, bool isRequired)

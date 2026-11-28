@@ -105,6 +105,9 @@ namespace OpenRCT2::Zoo::Layout::Detail
         std::set<std::string, std::less<>> _read;
     };
 
+    // A land height: an integer in the engine's range that is even.
+    std::optional<int32_t> ReadHeight(ObjectReader& reader, std::string_view key, bool isRequired);
+
     std::optional<int64_t> ReadInteger(
         const json_t& value, const std::string& path, int64_t low, int64_t high, ErrorSink& errors);
     std::optional<std::string> ReadString(const json_t& value, const std::string& path, ErrorSink& errors);

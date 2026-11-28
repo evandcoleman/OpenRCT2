@@ -68,10 +68,15 @@ namespace OpenRCT2::Zoo::Layout
         std::vector<LayoutRegion> regions;
     };
 
+    // M29 (D-3774, D-3775): a body is its rects together with the tiles its polygons cover. A polygon is a ring of tile
+    // corners (see RasterisePolygon). `shore` smooths the banks round the body down to it (opt-in, so older layouts build
+    // as they did).
     struct LayoutWater
     {
         int32_t level{};
         std::vector<TileRect> rects;
+        std::vector<std::vector<TileCoordsXY>> polygons;
+        bool shore{};
     };
 
     struct LayoutEntrance
@@ -270,6 +275,8 @@ namespace OpenRCT2::Zoo::Layout
         std::optional<LayoutFinances> finances;
         std::optional<money64> entranceFee;
         bool isOpen{ true };
+        // M29 (D-3773): attribution for the data the layout was drawn from; kept with the layout, not written into the park.
+        std::string credits;
     };
 
     // The wall object a pool exhibit's viewing side uses.

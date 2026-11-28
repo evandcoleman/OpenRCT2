@@ -732,3 +732,43 @@ TEST_F(ZooLayoutObjects, AHouseDisplaySpeciesMustBeASpecies)
     doc["houses"][0]["displays"][0]["species"][0]["id"] = "zoo.wall.fence_wood";
     EXPECT_TRUE(Has(check(doc), "$.houses[0].displays[0].species[0].id"));
 }
+
+// M29 (D-3773, D-3774): polygons and credits are optional keys of schema v1.
+TEST(ZooLayoutParse, APolygonOffTheMapOrWithUnder3VerticesNamesItsPath)
+{
+    const auto lake = [](json_t polygons) {
+        auto doc = Minimal();
+        doc["terrain"] = { { "baseHeight", 10 } };
+        doc["water"] = { { { "level", 14 }, { "polygons", std::move(polygons) } } };
+        return doc;
+    };
+
+    ExpectRefusedAt(lake({ { { 1, 1 }, { 5, 1 } } }), "$.water[0].polygons[0]", "3 vertices");
+    ExpectRefusedAt(lake({ { { 4, 4 }, { 8, 4 }, { 8, 8 } }, { { 4, 4 }, { kSize + 1, 4 }, { 8, 8 } } }), "$.water[0].polygons[1][1]");
+    ExpectRefusedAt(lake({ { { 4, 4 }, { 8, 4 }, { 8, -1 } } }), "$.water[0].polygons[0][2]");
+    ExpectRefusedAt(lake({ { { 4, 4 }, { 8, 4 }, "x" } }), "$.water[0].polygons[0][2]");
+
+    auto empty = Minimal();
+    empty["water"] = { { { "level", 14 } } };
+    ExpectRefusedAt(empty, "$.water[0]", "rectangle or polygon");
+
+    // A vertex is a tile corner, so the far edge of the map (x = width) is on the map.
+    const auto atEdge = Parse(lake({ { { 20, 20 }, { kSize, 20 }, { kSize, kSize }, { 20, kSize } } }));
+    EXPECT_TRUE(atEdge.errors.empty()) << Describe(atEdge);
+    ASSERT_EQ(atEdge.layout.water.size(), 1u);
+    EXPECT_EQ(atEdge.layout.water[0].polygons.size(), 1u);
+}
+
+TEST(ZooLayoutParse, CreditsAreKept)
+{
+    auto doc = Minimal();
+    doc["credits"] = "Map data (c) OpenStreetMap contributors, ODbL";
+    const auto parsed = Parse(doc);
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed);
+    EXPECT_EQ(parsed.layout.credits, "Map data (c) OpenStreetMap contributors, ODbL");
+
+    auto wrong = Minimal();
+    wrong["credits"] = 7;
+    ExpectRefusedAt(wrong, "$.credits");
+    EXPECT_TRUE(Parse(Minimal()).layout.credits.empty());
+}

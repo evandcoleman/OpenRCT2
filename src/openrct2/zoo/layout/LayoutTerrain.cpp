@@ -75,13 +75,21 @@ namespace OpenRCT2::Zoo::Layout::Detail
         }
         for (const auto& region : layout.terrain.regions)
             grid = ApplyRegion(grid, { region.rect, region.isRelative, region.value });
+        // M29 (D-3775): a shore body digs its bed and brings the banks down to it before anything settles.
+        for (const auto& body : layout.water)
+            if (body.shore)
+                grid = ShoreRings(grid, WaterTiles(body, layout.width, layout.height), body.level);
+        auto settled = SettleSlopes(MatchBorderToInterior(grid));
+        for (const auto& body : layout.water)
+            if (body.shore)
+                settled = PinWetTiles(settled, WaterTiles(body, layout.width, layout.height), body.level);
         // M26 (D-3743): moats are cut after settling, so settling cannot fill or slope the trench.
         std::vector<TrenchCut> trenches;
         for (const auto& moat : layout.moats)
             for (const auto& rect : moat.rects)
                 trenches.push_back(
                     { rect, moat.depth * kMoatStepUnits, moat.kind == MoatKind::water ? std::optional(moat.level) : std::nullopt });
-        layout.settledTerrain = CutTrenches(SettleSlopes(MatchBorderToInterior(grid)), trenches);
+        layout.settledTerrain = CutTrenches(settled, trenches);
     }
 
     std::vector<TileCoordsXY> PenTiles(const std::vector<TileRect>& rects)

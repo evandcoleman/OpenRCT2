@@ -26,6 +26,12 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // `layout.settledTerrain`. Reports a heightmap that cannot be read or does not fit.
     void ResolveLayoutTerrain(ParkLayout& layout, const HeightmapReader& readHeightmap, const std::string& layoutDir, ErrorSink& errors);
 
+    // M29 (D-3774): one `water[]` entry: its level, rects, polygons and shore flag.
+    std::optional<LayoutWater> ParseWater(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors);
+    // The tiles a water body covers: its rects together with its polygons' rasterised tiles, on the usable part of the map,
+    // row-major without duplicates.
+    std::vector<TileCoordsXY> WaterTiles(const LayoutWater& body, int32_t width, int32_t height);
+
     // The checks that need the whole layout and its terrain (D-3706, D-3707): pens (overlap, limits, shape, gate, pool,
     // habitat), paths, the entrance and shops on usable ground, water that would flood something, money.
     void ValidateLayoutGeometry(const ParkLayout& layout, ErrorSink& errors);
