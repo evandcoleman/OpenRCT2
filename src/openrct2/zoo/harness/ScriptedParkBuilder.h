@@ -151,7 +151,10 @@ namespace OpenRCT2::Zoo
         // The same, laid as a queue line (kQueueSurfaceObject, loading it when needed; D-3530).
         ScriptedParkBuilder& queueLine(const TileCoordsXY& from, const TileCoordsXY& to);
         // One wall on `edge` of `tile`.
-        ScriptedParkBuilder& fence(const TileCoordsXY& tile, Direction edge, std::string_view wallObject = kDefaultFenceObject);
+        // `colours` (primary, secondary, tertiary RCT2 colour indices) override the wall's default colour.
+        ScriptedParkBuilder& fence(
+            const TileCoordsXY& tile, Direction edge, std::string_view wallObject = kDefaultFenceObject,
+            std::optional<std::array<uint8_t, 3>> colours = std::nullopt);
         // Removes the wall on `edge` of `tile` (e.g. to open a pen after animals are in it).
         ScriptedParkBuilder& removeFence(const TileCoordsXY& tile, Direction edge);
         // Places a full-tile small scenery object (SmallSceneryPlaceAction) facing `direction`,
@@ -170,7 +173,10 @@ namespace OpenRCT2::Zoo
         std::vector<TileCoordsXY> largeSceneryTiles(std::string_view sceneryObject);
         // M29 (D-3778): a large scenery piece (LargeSceneryPlaceAction) turned to `direction`, its origin tile at `tile`, at the
         // height of the ground under it. Its tiles must lie on level ground at one height.
-        ScriptedParkBuilder& largeScenery(const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0);
+        // `colours` (primary, secondary, tertiary RCT2 colour indices) replace the neutral white, grey and white.
+        ScriptedParkBuilder& largeScenery(
+            const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction = 0,
+            std::optional<std::array<uint8_t, 3>> colours = std::nullopt);
         // A footpath addition (bench, bin, lamp, donation box) on the path already at `tile`.
         ScriptedParkBuilder& pathAddition(const TileCoordsXY& tile, std::string_view additionObject);
         // Gives the inclusive tile rectangle [from, to] another terrain surface (SurfaceSetStyleAction),

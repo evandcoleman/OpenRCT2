@@ -11,6 +11,7 @@
 #include "LayoutInternal.h"
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <set>
 
@@ -143,6 +144,35 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 }
             }
         }
+
+        constexpr int64_t kMaxColourIndex = 31; // RCT2 colour indices run 0..31
+        constexpr size_t kColourCount = 3;
+
+        // `colours` is [primary, secondary, tertiary], each an RCT2 colour index.
+        std::optional<std::array<uint8_t, 3>> ReadColours(ObjectReader& reader)
+        {
+            const auto* value = reader.get("colours");
+            if (value == nullptr)
+                return std::nullopt;
+            const auto path = reader.pathOf("colours");
+            if (!value->is_array() || value->size() != kColourCount)
+            {
+                reader.errors().add(path, "expected three colour indices: [primary, secondary, tertiary]");
+                return std::nullopt;
+            }
+            std::array<uint8_t, 3> colours{};
+            for (size_t i = 0; i < kColourCount; i++)
+            {
+                const auto& item = (*value)[i];
+                if (!item.is_number_integer() || item.get<int64_t>() < 0 || item.get<int64_t>() > kMaxColourIndex)
+                {
+                    reader.errors().add(IndexPath(path, i), "expected a colour index from 0 to " + std::to_string(kMaxColourIndex));
+                    return std::nullopt;
+                }
+                colours[i] = static_cast<uint8_t>(item.get<int64_t>());
+            }
+            return colours;
+        }
     } // namespace
 
     std::optional<LayoutFootprint> ParseFootprint(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
@@ -155,10 +185,12 @@ namespace OpenRCT2::Zoo::Layout::Detail
             errors.add(reader.pathOf("pieces"), "a footprint needs at least one piece");
         const auto wall = reader.string("wall");
         const auto facing = reader.choice("facing", DirectionNames());
+        const auto colours = ReadColours(reader);
         reader.finish();
-        if (!reader.isValid() || !rect || pieces.empty() || (reader.has("wall") && !wall))
+        if (!reader.isValid() || !rect || pieces.empty() || (reader.has("wall") && !wall) || (reader.has("colours") && !colours))
             return std::nullopt;
-        return LayoutFootprint{ *rect, std::move(pieces), wall.value_or(""), static_cast<Direction>(facing.value_or(0)) };
+        return LayoutFootprint{ *rect, std::move(pieces), wall.value_or(""), static_cast<Direction>(facing.value_or(0)),
+                                colours };
     }
 
     void ValidateFootprints(const ParkLayout& layout, ErrorSink& errors)

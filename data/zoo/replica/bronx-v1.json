@@ -16091,7 +16091,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16106,7 +16111,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16121,7 +16131,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "north"
+   "facing": "north",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16136,7 +16151,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "south"
+   "facing": "south",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16151,7 +16171,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "south"
+   "facing": "south",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16166,7 +16191,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "east"
+   "facing": "east",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16181,7 +16211,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "south"
+   "facing": "south",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16196,7 +16231,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "north"
+   "facing": "north",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16211,7 +16251,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16226,7 +16271,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16241,7 +16291,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "north"
+   "facing": "north",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16256,7 +16311,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16271,7 +16331,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16286,7 +16351,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16301,7 +16371,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16316,7 +16391,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16331,7 +16411,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16346,7 +16431,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16361,7 +16451,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16376,7 +16471,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16391,7 +16491,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   },
   {
    "rect": [
@@ -16406,7 +16511,12 @@
     "rct2.scenery_large.sth"
    ],
    "wall": "rct2.scenery_wall.wallcf32",
-   "facing": "west"
+   "facing": "west",
+   "colours": [
+    23,
+    2,
+    2
+   ]
   }
  ],
  "shops": [

@@ -254,12 +254,15 @@ namespace OpenRCT2::Zoo::Layout
 
     // M29 (D-3778): a reserved building footprint, filled with large scenery `pieces` (scanned row-major, the largest piece
     // first, turned to `facing`); leftover tiles get `wall` on the footprint's outer edges. A house inside it stays clear.
+    // `colours` (optional) are RCT2 colour indices (0..31) for the pieces and the wall (primary, secondary, tertiary); without
+    // them the pieces take white, grey and white, and the wall its default colour.
     struct LayoutFootprint
     {
         TileRect rect;
         std::vector<std::string> pieces;
         std::string wall; // empty: no wall
         Direction facing{};
+        std::optional<std::array<uint8_t, 3>> colours;
     };
 
     struct LayoutPathAddition

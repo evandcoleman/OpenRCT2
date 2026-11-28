@@ -223,6 +223,27 @@ TEST(ZooLayoutParse, AFootprintIsReadWithItsPiecesWallAndFacing)
     EXPECT_EQ(footprint.facing, 1) << "south";
 }
 
+TEST(ZooLayoutParse, AFootprintMayNameItsColoursAsThreeRct2Indices)
+{
+    auto coloured = Footprint();
+    coloured["colours"] = json_t::array({ 1, 2, 3 });
+    const auto parsed = Parse(WithFootprints({ coloured }));
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed);
+    ASSERT_TRUE(parsed.layout.footprints.front().colours.has_value());
+    EXPECT_EQ(*parsed.layout.footprints.front().colours, (std::array<uint8_t, 3>{ 1, 2, 3 }));
+
+    const auto plain = Parse(WithFootprints({ Footprint() }));
+    EXPECT_FALSE(plain.layout.footprints.front().colours.has_value()) << "neutral colours without the field";
+
+    auto outOfRange = Footprint();
+    outOfRange["colours"] = json_t::array({ 1, 32, 3 });
+    ExpectRefusedAt(WithFootprints({ outOfRange }), "$.footprints[0].colours[1]");
+
+    auto wrongCount = Footprint();
+    wrongCount["colours"] = json_t::array({ 1, 2 });
+    ExpectRefusedAt(WithFootprints({ wrongCount }), "$.footprints[0].colours");
+}
+
 TEST(ZooLayoutParse, AFootprintNeedsPiecesAndHasAnOptionalWall)
 {
     auto noPieces = Footprint();
