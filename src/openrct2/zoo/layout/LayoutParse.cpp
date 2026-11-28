@@ -34,6 +34,8 @@ namespace OpenRCT2::Zoo::Layout
         constexpr int64_t kMaxStaff = 64;
         constexpr int64_t kMaxAnimalsPerEntry = 255;
         constexpr int64_t kMaxPoolDepth = 16;
+        constexpr int64_t kMinMoatDepth = 2; // two land steps: what the enclosure detector's moat edge needs (D-3736)
+        constexpr int64_t kMaxMoatDepth = 8;
         constexpr int64_t kMaxObjectiveYear = 25;
         constexpr double kMaxPounds = 1e9;
         constexpr double kMoneyResolution = 0.1; // money64 counts tenths of a pound
@@ -44,6 +46,7 @@ namespace OpenRCT2::Zoo::Layout
         const std::vector<std::string_view> kObjectiveKindNames{ "animalsBy", "speciesCount", "avgWelfareBy", "birthsBy" };
         const std::vector<std::string_view> kFundingNames{ "none", "minimum", "normal", "maximum" };
         const std::vector<std::string_view> kSexNames{ "female", "male" };
+        const std::vector<std::string_view> kMoatKindNames{ "dry", "water" };
 
         // Money in the file is in pounds; money64 counts tenths of one, converted as the _GBP literal does.
         std::optional<money64> ReadMoney(ObjectReader& reader, std::string_view key, bool isRequired)
@@ -296,6 +299,16 @@ namespace OpenRCT2::Zoo::Layout
             return LayoutGate{ *tile, ToDirection(*edge), object.value_or(std::string(kGateObject)) };
         }
 
+        std::optional<LayoutDoor> ParseDoor(const json_t& json, const std::string& path, ErrorSink& errors)
+        {
+            ObjectReader reader(json, path, errors);
+            const auto object = reader.string("object");
+            reader.finish();
+            if (!reader.isValid())
+                return std::nullopt;
+            return LayoutDoor{ object.value_or(std::string(kLayoutNetDoorObject)) };
+        }
+
         LayoutHabitat ParseHabitat(const json_t& json, const std::string& path, ErrorSink& errors)
         {
             ObjectReader reader(json, path, errors);
@@ -354,6 +367,8 @@ namespace OpenRCT2::Zoo::Layout
             const auto barrier = reader.string("barrier", true);
             if (const auto* gate = reader.get("gate"))
                 pen.gate = ParseGate(*gate, reader.pathOf("gate"), map, errors);
+            if (const auto* door = reader.get("door"))
+                pen.door = ParseDoor(*door, reader.pathOf("door"), errors);
             pen.surface = reader.string("surface").value_or("");
             if (const auto* habitat = reader.get("habitat"))
                 pen.habitat = ParseHabitat(*habitat, reader.pathOf("habitat"), errors);
@@ -364,10 +379,95 @@ namespace OpenRCT2::Zoo::Layout
                 [&](const json_t& item, const std::string& itemPath) { return ParseAnimals(item, itemPath, errors); });
             reader.finish();
             if (!reader.isValid() || pen.rects.empty() || !barrier || (reader.has("gate") && !pen.gate)
-                || (reader.has("pool") && !pen.pool))
+                || (reader.has("door") && !pen.door) || (reader.has("pool") && !pen.pool))
                 return std::nullopt;
             pen.barrier = *barrier;
             return pen;
+        }
+
+        // ---- M26: houses and moats ----
+        std::optional<LayoutDisplaySpecies> ParseDisplaySpecies(const json_t& json, const std::string& path, ErrorSink& errors)
+        {
+            ObjectReader reader(json, path, errors);
+            const auto id = reader.string("id", true);
+            const auto count = reader.integer("count", 1, kMaxAnimalsPerEntry, true);
+            reader.finish();
+            if (!reader.isValid() || !id || !count)
+                return std::nullopt;
+            return LayoutDisplaySpecies{ *id, static_cast<uint32_t>(*count) };
+        }
+
+        std::optional<LayoutDisplay> ParseDisplay(const json_t& json, const std::string& path, ErrorSink& errors)
+        {
+            ObjectReader reader(json, path, errors);
+            const auto name = reader.string("kind", true);
+            std::optional<DisplayKind> kind;
+            if (name.has_value())
+            {
+                kind = DisplayKindFromName(*name);
+                if (!kind.has_value())
+                    errors.add(reader.pathOf("kind"), "unknown display kind \"" + *name + "\"");
+            }
+            LayoutDisplay display;
+            display.species = ReadList<LayoutDisplaySpecies>(
+                reader.get("species"), reader.pathOf("species"), errors,
+                [&](const json_t& item, const std::string& itemPath) { return ParseDisplaySpecies(item, itemPath, errors); });
+            reader.finish();
+            if (!reader.isValid() || !kind)
+                return std::nullopt;
+            display.kind = *kind;
+            return display;
+        }
+
+        std::optional<LayoutHouse> ParseHouse(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
+        {
+            ObjectReader reader(json, path, errors);
+            const auto object = reader.string("object", true);
+            const auto* tileValue = reader.get("tile", true);
+            const auto tile = tileValue != nullptr ? ReadTile(*tileValue, reader.pathOf("tile"), map, errors) : std::nullopt;
+            const auto facing = reader.choice("facing", DirectionNames(), true);
+            LayoutHouse house;
+            house.displays = ReadList<LayoutDisplay>(
+                reader.get("displays"), reader.pathOf("displays"), errors,
+                [&](const json_t& item, const std::string& itemPath) { return ParseDisplay(item, itemPath, errors); });
+            if (house.displays.size() > kMaxHouseDisplays)
+                errors.add(
+                    reader.pathOf("displays"), "a house holds at most " + std::to_string(kMaxHouseDisplays) + " displays");
+            reader.finish();
+            if (!reader.isValid() || !object || !tile || !facing)
+                return std::nullopt;
+            house.object = *object;
+            house.tile = *tile;
+            house.facing = ToDirection(*facing);
+            return house;
+        }
+
+        std::optional<LayoutMoat> ParseMoat(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
+        {
+            ObjectReader reader(json, path, errors);
+            const auto kind = reader.choice("kind", kMoatKindNames, true);
+            auto rects = ReadRectList(reader.get("rects", true), reader.pathOf("rects"), map, errors);
+            if (reader.has("rects") && rects.empty())
+                errors.add(reader.pathOf("rects"), "a moat needs at least one rectangle");
+            const auto depth = reader.integer("depth", kMinMoatDepth, kMaxMoatDepth);
+            const bool isWater = kind.has_value() && *kind == 1;
+            std::optional<int32_t> level;
+            if (isWater)
+                level = ReadHeight(reader, "level", true);
+            else if (reader.has("level"))
+            {
+                reader.get("level");
+                errors.add(reader.pathOf("level"), "\"level\" belongs to water moats");
+            }
+            reader.finish();
+            if (!reader.isValid() || !kind || rects.empty() || (isWater && !level))
+                return std::nullopt;
+            LayoutMoat moat;
+            moat.kind = isWater ? MoatKind::water : MoatKind::dry;
+            moat.rects = std::move(rects);
+            moat.depth = static_cast<uint8_t>(depth.value_or(kDefaultMoatDepth));
+            moat.level = level.value_or(0);
+            return moat;
         }
 
         // ---- scenery, additions, shops ----
@@ -549,6 +649,12 @@ namespace OpenRCT2::Zoo::Layout
             layout.sceneryGroups = ReadStringList(root.get("sceneryGroups"), root.pathOf("sceneryGroups"), errors);
             layout.pens = ReadSection<LayoutPen>(root, "pens", errors, [&](const json_t& item, const std::string& path) {
                 return ParsePen(item, path, map, errors);
+            });
+            layout.moats = ReadSection<LayoutMoat>(root, "moats", errors, [&](const json_t& item, const std::string& path) {
+                return ParseMoat(item, path, map, errors);
+            });
+            layout.houses = ReadSection<LayoutHouse>(root, "houses", errors, [&](const json_t& item, const std::string& path) {
+                return ParseHouse(item, path, map, errors);
             });
             layout.scenery = ReadSection<LayoutScenery>(root, "scenery", errors, [&](const json_t& item, const std::string& path) {
                 return ParseScenery(item, path, map, errors);

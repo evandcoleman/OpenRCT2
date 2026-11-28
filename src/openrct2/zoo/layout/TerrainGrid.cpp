@@ -189,4 +189,23 @@ namespace OpenRCT2::Zoo::Layout
         }
         return { std::move(settled), std::move(slope) };
     }
+
+    TerrainGrid CutTrenches(const TerrainGrid& settled, const std::vector<TrenchCut>& cuts)
+    {
+        TerrainGrid result = settled;
+        for (const auto& cut : cuts)
+        {
+            for (int32_t y = std::max(cut.rect.y0, 1); y <= std::min(cut.rect.y1, settled.height.height - 2); y++)
+            {
+                for (int32_t x = std::max(cut.rect.x0, 1); x <= std::min(cut.rect.x1, settled.height.width - 2); x++)
+                {
+                    const auto index = static_cast<size_t>(y) * static_cast<size_t>(settled.height.width) + static_cast<size_t>(x);
+                    const int32_t reference = cut.from.value_or(settled.height.cells[index]);
+                    result.height.cells[index] = clampEven(reference - cut.depth);
+                    result.slope[index] = kTileSlopeFlat;
+                }
+            }
+        }
+        return result;
+    }
 } // namespace OpenRCT2::Zoo::Layout

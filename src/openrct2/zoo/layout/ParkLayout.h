@@ -12,6 +12,8 @@
 #include "../../core/Money.hpp"
 #include "../../scenario/ScenarioCategory.h"
 #include "../../world/Location.hpp"
+#include "../aquarium/TankKind.h"
+#include "../enclosure/MoatEdge.h"
 #include "../lifecycle/Lifecycle.h"
 #include "../scenario/ZooObjectives.h"
 #include "TerrainGrid.h"
@@ -130,15 +132,57 @@ namespace OpenRCT2::Zoo::Layout
         std::optional<AnimalSex> sex;
     };
 
+    // M26 (D-3744): the door a net pen holds where a layout path crosses its barrier.
+    struct LayoutDoor
+    {
+        std::string object;
+    };
+
     struct LayoutPen
     {
         std::vector<TileRect> rects;
         std::string barrier;
         std::optional<LayoutGate> gate;
+        std::optional<LayoutDoor> door;
         std::string surface;
         LayoutHabitat habitat;
         std::optional<LayoutPool> pool;
         std::vector<LayoutAnimals> animals;
+    };
+
+    // M26 (D-3742): an exhibit house. Its 3x3 footprint's north-west tile is `tile`; `facing` is the side its doors are
+    // on; the entrance and the exit stand just outside the footprint on that side.
+    struct LayoutDisplaySpecies
+    {
+        std::string species;
+        uint32_t count{};
+    };
+
+    struct LayoutDisplay
+    {
+        DisplayKind kind{};
+        std::vector<LayoutDisplaySpecies> species;
+    };
+
+    struct LayoutHouse
+    {
+        std::string object;
+        TileCoordsXY tile;
+        Direction facing{};
+        std::vector<LayoutDisplay> displays;
+    };
+
+    // M26 (D-3743): a trench (dry) or a flooded strip (water) that stands in for a fence on the pen edges that face it. The
+    // builder cuts every tile `depth` land steps below the ground it stands on (water: below `level`).
+    constexpr uint8_t kDefaultMoatDepth = 2;
+    constexpr size_t kMaxHouseDisplays = 6;
+
+    struct LayoutMoat
+    {
+        MoatKind kind{};
+        std::vector<TileRect> rects;
+        uint8_t depth{ kDefaultMoatDepth };
+        int32_t level{}; // water only: the surface, in land-height units
     };
 
     struct LayoutScenery
@@ -209,6 +253,8 @@ namespace OpenRCT2::Zoo::Layout
         std::vector<std::string> objects;
         std::vector<std::string> sceneryGroups;
         std::vector<LayoutPen> pens;
+        std::vector<LayoutMoat> moats;
+        std::vector<LayoutHouse> houses;
         std::vector<LayoutScenery> scenery;
         std::vector<LayoutPathAddition> pathAdditions;
         std::vector<LayoutShop> shops;
@@ -221,4 +267,8 @@ namespace OpenRCT2::Zoo::Layout
 
     // The wall object a pool exhibit's viewing side uses.
     constexpr const char* kLayoutGlassObject = "zoo.wall.glass";
+    // M26 (D-3744): a pen whose barrier is this wall is a net pen (the parser cannot read a wall's `zooBarrier`, so the
+    // net is known by its object id); its door is the net door.
+    constexpr const char* kLayoutNetBarrierObject = "zoo.wall.net";
+    constexpr const char* kLayoutNetDoorObject = "zoo.wall.net_door";
 } // namespace OpenRCT2::Zoo::Layout

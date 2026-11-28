@@ -70,7 +70,7 @@ namespace OpenRCT2
     {
     private:
         static constexpr uint32_t kMagicNumber = 0x5844494F; // OIDX
-        static constexpr uint16_t kVersion = 31;
+        static constexpr uint16_t kVersion = 32;
         static constexpr auto kPattern = "*.dat;*.pob;*.json;*.parkobj";
 
     public:

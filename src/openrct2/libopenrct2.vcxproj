@@ -1545,6 +1545,7 @@
     <ClCompile Include="zoo\layout\LayoutJson.cpp" />
     <ClCompile Include="zoo\layout\LayoutTerrain.cpp" />
     <ClCompile Include="zoo\layout\LayoutValidate.cpp" />
+    <ClCompile Include="zoo\layout\LayoutExhibits.cpp" />
     <ClCompile Include="zoo\layout\LayoutObjects.cpp" />
     <ClCompile Include="zoo\lifecycle\AnimalLifecycle.cpp" />
     <ClCompile Include="zoo\lifecycle\Lifecycle.cpp" />

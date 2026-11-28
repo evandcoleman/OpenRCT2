@@ -692,3 +692,44 @@ TEST_F(ZooLayoutObjects, UnknownSpeciesNamesItsPath)
     EXPECT_TRUE(Has(errors, "$.unloadSpecies[0]"));
     EXPECT_TRUE(Has(errors, "$.research.steps[0].animals.invented[0]"));
 }
+
+// M26 (D-3742): a house is a ride object of the aquarium type, and its theme says which display kinds it holds.
+namespace
+{
+    json_t WithHouse(const char* object, const char* kind)
+    {
+        auto doc = Minimal();
+        doc["paths"] = { { { "from", { 2, 10 } }, { "to", { 28, 10 } } } };
+        doc["houses"] = { { { "object", object },
+                            { "tile", { 8, 12 } },
+                            { "facing", "north" },
+                            { "displays", { { { "kind", kind }, { "species", { { { "id", "zoo.animal.giant_tortoise" }, { "count", 1 } } } } } } } } } };
+        return doc;
+    }
+} // namespace
+
+TEST_F(ZooLayoutObjects, AHouseNeedsAnAquariumTypeRideObject)
+{
+    EXPECT_TRUE(check(WithHouse("zoo.ride.house_reptile", "terrarium")).empty());
+    EXPECT_TRUE(check(WithHouse("zoo.ride.aquarium", "reef")).empty()) << "the aquarium is the aquarium theme";
+
+    EXPECT_TRUE(Has(check(WithHouse("rct2.ride.mgr1", "reef")), "$.houses[0].object")) << "a carousel is no house";
+    EXPECT_TRUE(Has(check(WithHouse("zoo.wall.fence_wood", "reef")), "$.houses[0].object")) << "a wall is no house";
+    EXPECT_TRUE(Has(check(WithHouse("zoo.ride.no_such_house", "reef")), "$.houses[0].object"));
+}
+
+TEST_F(ZooLayoutObjects, AHouseDisplayKindTheThemeRefusesNamesItsPath)
+{
+    const auto errors = check(WithHouse("zoo.ride.house_reptile", "reef")); // a reef is an aquarium tank
+
+    EXPECT_TRUE(Has(errors, "$.houses[0].displays[0].kind"));
+    const auto aquarium = check(WithHouse("zoo.ride.aquarium", "terrarium"));
+    EXPECT_TRUE(Has(aquarium, "$.houses[0].displays[0].kind"));
+}
+
+TEST_F(ZooLayoutObjects, AHouseDisplaySpeciesMustBeASpecies)
+{
+    auto doc = WithHouse("zoo.ride.house_reptile", "terrarium");
+    doc["houses"][0]["displays"][0]["species"][0]["id"] = "zoo.wall.fence_wood";
+    EXPECT_TRUE(Has(check(doc), "$.houses[0].displays[0].species[0].id"));
+}

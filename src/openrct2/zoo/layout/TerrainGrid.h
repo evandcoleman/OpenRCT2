@@ -12,6 +12,7 @@
 #include "../../world/Location.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace OpenRCT2::World::MapGenerator
@@ -83,4 +84,18 @@ namespace OpenRCT2::Zoo::Layout
     // that share it is higher; a tile with all four corners raised becomes one step higher and flat, repeated until
     // nothing changes. Drops of more than one step stay cliffs on the high side. Border tiles stay flat.
     TerrainGrid SettleSlopes(const HeightGrid& grid);
+
+    // M26 (D-3743): a moat's trench. Every tile of `rect` ends up flat at `depth` land-height units below `from` (below the
+    // tile's own settled height when `from` is empty).
+    struct TrenchCut
+    {
+        TileRect rect;
+        int32_t depth{};
+        std::optional<int32_t> from;
+    };
+
+    // The terrain with the trenches cut after settling, so settling cannot fill or slope them: a one-tile pit would
+    // otherwise fill back to its neighbours. Tiles outside the grid's interior are left alone; a floor below zero is
+    // clamped to the lowest even height.
+    TerrainGrid CutTrenches(const TerrainGrid& settled, const std::vector<TrenchCut>& cuts);
 } // namespace OpenRCT2::Zoo::Layout

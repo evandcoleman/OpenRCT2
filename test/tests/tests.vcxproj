@@ -241,6 +241,7 @@
     <ClCompile Include="zoo\ZooLayoutTerrainTests.cpp" />
     <ClCompile Include="zoo\ZooLayoutParseTests.cpp" />
     <ClCompile Include="zoo\ZooLayoutBuildTests.cpp" />
+    <ClCompile Include="zoo\ZooLayoutExhibitParseTests.cpp" />
     <ClCompile Include="zoo\ZooLayoutParityTests.cpp" />
     <ClCompile Include="zoo\ZookeeperTests.cpp" />
     <ClCompile Include="zoo\ZooLegacyImportTests.cpp" />

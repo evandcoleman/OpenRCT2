@@ -263,8 +263,45 @@ Schema v1, in short (unknown keys are errors; only `schemaVersion` and `map` are
   troughs, enrichment, ponds and animals go on `rects[0]`; foliage spreads over the union. `glass` needs a single-rect pen.
   A pool keeps one tile in from the pen's edge. After the build every pen must read back as one enclosure of its own tiles.
 - **Order.** The loader builds in a fixed order (seed, map and terrain; ownership, entrance, paths, spawns; scenario,
-  objects, scenery groups; water; pens in file order; scenery, path additions, shops; staff; fee, research, funding;
-  finances, open), mirroring `BuildStarterScenario`. Rides are not in v1: shops and stalls only.
+  objects, scenery groups; water and water moats; pens in file order; scenery, path additions, shops; staff; fee,
+  research, funding; houses; finances, open), mirroring `BuildStarterScenario`. Rides are not in v1: shops and stalls
+  only, and the exhibit houses below.
+
+#### Exhibit houses, moats and walk-through net pens (M26, D-3742..D-3744)
+
+Three keys, all additive to schema 1 (an older build names them as unknown keys).
+
+```json
+{ "houses": [ { "object": "zoo.ride.house_reptile", "tile": [12, 16], "facing": "south",
+                "displays": [ { "kind": "terrarium", "species": [ { "id": "zoo.animal.giant_tortoise", "count": 2 } ] },
+                              { "kind": "habitat_case" } ] } ],
+  "moats": [ { "kind": "dry", "rects": [[6, 21, 14, 22]], "depth": 2 },
+             { "kind": "water", "rects": [[18, 21, 26, 22]], "level": 14 } ],
+  "pens": [ { "rects": [[30, 23, 38, 29]], "barrier": "zoo.wall.net", "door": { "object": "zoo.wall.net_door" } } ] }
+```
+
+- **`houses[i]`** (at most 6 `displays`; build order: after research, before finances). `object` is a ride object of
+  the aquarium ride type (`zoo.ride.aquarium` or a `zoo.ride.house_*` theme). `tile` is the north-west tile of the 3x3
+  footprint, which must be flat at one height. `facing` is the side the doors are on (`west|south|east|north`). The
+  entrance and the exit stand just outside the footprint on that side, over the footprint's first and last column;
+  for `north` that is `(x, y-1)` and `(x+2, y-1)`, and each needs a path tile in front of it, one step further out.
+  A display's `kind` is `reef|jellyfish|shark_tunnel|octopus_den|terrarium|habitat_case|nocturnal_case|aviary_room`,
+  and the theme must hold it (`$.houses[i].displays[j].kind` names the path when not). `species` is optional: each
+  `{id, count}` is stocked through the stock action, so the species needs a `display` block holding that kind. Costs are
+  paid in the build, before `finances` sets the cash.
+- **`moats[i]`.** `kind` is `dry` or `water`. `rects` are inclusive tile rects (rectangles only), and a moat may not
+  overlap a pen, path, entrance, shop, house, water body or another moat. `depth` is land steps (2..8, default 2). Heights
+  are in land-height units, 2 per step.
+  - A dry moat is cut after slopes are settled: each tile ends flat, `depth` steps below the ground it stood on.
+  - A water moat takes `level` (the surface) and is cut `depth` steps below it, then flooded. Both banks must be at least
+    2 steps above the floor, and a water moat's banks may not sit below its `level`.
+  - A pen gets no fence on an edge that faces a moat tile. Such a pen must keep a fenced side: a `gate` whose edge does not
+    face the moat and opens onto a path tile (keepers feed from there; a moat-only pen has no feed point). A path must reach
+    it across at most 2 moat tiles in a straight line, which is how guests view it (`kMoatViewReach`). A pool in the pen
+    may not touch the moat water.
+- **Net pens and paths.** A path may run through a pen whose `barrier` is `zoo.wall.net` when the pen names a `door` (the
+  net door). The builder puts the door on every pen edge where a path inside meets a path outside. Any other pen still
+  refuses a path.
 
 ## 8. Open base graphics and screenshots
 

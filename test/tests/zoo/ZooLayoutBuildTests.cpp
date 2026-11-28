@@ -9,6 +9,7 @@
 
 // M25 (D-3706, D-3709, D-3710): a layout file builds a park through the builder, and a failure names its element.
 
+#include "SaveReloadCheck.h"
 #include "ZooParkChunks.h"
 #include "ZooTestFixture.h"
 
@@ -16,14 +17,19 @@
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
+#include <set>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/core/FileStream.h>
+#include <openrct2/core/Json.hpp>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/Park.h>
 #include <openrct2/world/tile_element/Slope.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/ride/Ride.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/aquarium/AquariumRide.h>
+#include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/enclosure/EnclosureDetector.h>
 #include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
@@ -376,4 +382,117 @@ TEST_F(ZooLayoutWrite, AValidLayoutIsSavedAsAWholePark)
     EXPECT_FALSE(exists(out("good.park.tmp")));
     FileStream stream(out("good.park"), FileMode::open);
     EXPECT_FALSE(ParkChunks(stream).empty());
+}
+
+// M26 (D-3742..D-3744): the exhibit fixture, one house per theme, a dry-moat tiger pen, a water-moat zebra pen and a
+// walk-through kookaburra aviary.
+namespace
+{
+    std::string ExhibitFixturePath()
+    {
+        return std::string(ZOO_TEST_DATA_DIR) + "/layouts/m26-exhibits.json";
+    }
+
+    json_t ExhibitFixture()
+    {
+        return Json::ReadFromFile(ExhibitFixturePath());
+    }
+
+    constexpr TileCoordsXY kTigerPenTile{ 8, 25 };
+    constexpr TileCoordsXY kZebraPenTile{ 20, 25 };
+    constexpr TileCoordsXY kAviaryTile{ 31, 24 };
+    constexpr int32_t kSpineY = 20;
+    constexpr int32_t kServiceY = 30;
+}
+
+TEST_F(ZooLayoutBuild, EveryHouseThemeBuildsOpenWithItsDisplays)
+{
+    const auto doc = ExhibitFixture();
+    const auto built = build(doc);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    ASSERT_EQ(built.park.rides.size(), doc["houses"].size());
+    std::set<HouseTheme> themes;
+    for (size_t i = 0; i < built.park.rides.size(); i++)
+    {
+        const auto* ride = GetRide(built.park.rides[i]);
+        ASSERT_NE(ride, nullptr);
+        EXPECT_EQ(ride->status, RideStatus::open) << doc["houses"][i]["object"];
+        themes.insert(HouseThemeOf(*ride));
+        const auto* record = GetZooState(gameState()).aquariums.find(ride->id);
+        ASSERT_NE(record, nullptr) << doc["houses"][i]["object"];
+        const auto& displays = doc["houses"][i]["displays"];
+        ASSERT_EQ(record->tanks.size(), displays.size()) << doc["houses"][i]["object"];
+        for (size_t d = 0; d < displays.size(); d++)
+        {
+            EXPECT_EQ(DisplayKindName(record->tanks[d].kind), displays[d]["kind"].get<std::string>());
+            uint32_t stocked = 0;
+            for (const auto& entry : record->tanks[d].stock)
+                stocked += entry.count;
+            uint32_t wanted = 0;
+            for (const auto& species : displays[d].value("species", json_t::array()))
+                wanted += species["count"].get<uint32_t>();
+            EXPECT_EQ(stocked, wanted) << doc["houses"][i]["object"] << " display " << d;
+        }
+    }
+    EXPECT_EQ(themes.size(), static_cast<size_t>(kHouseThemeCount)) << "one house of every theme";
+}
+
+TEST_F(ZooLayoutBuild, AMoatPenIsHousedAndViewedAcrossTheMoat)
+{
+    const auto built = build(ExhibitFixture());
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    for (const auto& [pen, moatRows] : { std::pair{ kTigerPenTile, 2 }, std::pair{ kZebraPenTile, 2 } })
+    {
+        const auto* enclosure = enclosureAt(pen);
+        ASSERT_NE(enclosure, nullptr) << pen.x << "," << pen.y << " is housed";
+        EXPECT_EQ(enclosure->kind, ExhibitKind::pen) << "a moat pen is never an aviary";
+        EXPECT_EQ(enclosure->tiles.size(), 9u * 7u) << "the moat is outside the pen";
+        const bool isViewedFromTheSpine = std::any_of(
+            enclosure->viewEdges.begin(), enclosure->viewEdges.end(), [](const ViewEdge& e) { return e.pathTile.y == kSpineY; });
+        EXPECT_TRUE(isViewedFromTheSpine) << "guests on the spine see it across " << moatRows << " moat tiles";
+        EXPECT_TRUE(std::any_of(enclosure->gates.begin(), enclosure->gates.end(), [](const ViewEdge& e) {
+            return e.pathTile.y == kServiceY;
+        })) << "the keeper's gate is on the service path";
+        ASSERT_TRUE(enclosure->feedPoint.has_value());
+        EXPECT_EQ(enclosure->feedPoint->pathTile.y, kServiceY) << "keepers feed from the fenced side, never across the moat";
+    }
+}
+
+TEST_F(ZooLayoutBuild, TheWalkThroughAviaryHoldsItsPath)
+{
+    const auto built = build(ExhibitFixture());
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    const auto* enclosure = enclosureAt(kAviaryTile);
+    ASSERT_NE(enclosure, nullptr);
+    EXPECT_EQ(enclosure->kind, ExhibitKind::aviary);
+    EXPECT_EQ(enclosure->interiorPaths.size(), 7u) << "the path runs the pen's seven rows";
+    EXPECT_EQ(enclosure->tiles.size(), 9u * 7u);
+}
+
+TEST_F(ZooLayoutBuild, TheExhibitFixtureSavesReloadsAndStaysHoused)
+{
+    const auto built = build(ExhibitFixture());
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    tick(1);
+
+    ExpectReloadMatchesUnbroken(*context, 20);
+
+    const auto parkPath = (std::filesystem::temp_directory_path() / ("m26-exhibits-" + std::to_string(::getpid()) + ".park")).string();
+    const auto errors = WriteLayoutPark(*context, ExhibitFixturePath(), parkPath);
+    ASSERT_TRUE(errors.empty()) << Describe(errors);
+    ZooSimConfig config;
+    config.source = parkPath;
+    config.days = 1;
+    config.check = true;
+    const auto result = RunZooSim(*context, config);
+    std::filesystem::remove(parkPath);
+    ASSERT_TRUE(result.success) << result.error;
+    EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
+    ASSERT_FALSE(result.daily.empty());
+    EXPECT_EQ(result.daily.back().unhousedAnimals, 0u);
 }
