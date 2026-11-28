@@ -32,6 +32,9 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // row-major without duplicates.
     std::vector<TileCoordsXY> WaterTiles(const LayoutWater& body, int32_t width, int32_t height);
 
+    // M29 (D-3776): the checks for bridge decks (blockers, clearance, water, landings). `owner` is each pen tile's first pen.
+    void CheckBridges(const ParkLayout& layout, const std::map<int64_t, size_t>& owner, ErrorSink& errors);
+
     // The checks that need the whole layout and its terrain (D-3706, D-3707): pens (overlap, limits, shape, gate, pool,
     // habitat), paths, the entrance and shops on usable ground, water that would flood something, money.
     void ValidateLayoutGeometry(const ParkLayout& layout, ErrorSink& errors);

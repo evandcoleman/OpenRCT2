@@ -145,6 +145,9 @@ namespace OpenRCT2::Zoo
         // one-side slope along the line gets a sloped piece; a corner or valley slope, or a slope the line crosses
         // sideways, refuses the whole line before any of it is laid.
         ScriptedParkBuilder& pathLine(const TileCoordsXY& from, const TileCoordsXY& to);
+        // M29 (D-3776): a straight run of flat path at `deckHeight` land-height units (even), whatever the ground is, with the
+        // default surface and railings. The engine joins it to a path of the same height at either end.
+        ScriptedParkBuilder& bridgeLine(const TileCoordsXY& from, const TileCoordsXY& to, uint8_t deckHeight);
         // The same, laid as a queue line (kQueueSurfaceObject, loading it when needed; D-3530).
         ScriptedParkBuilder& queueLine(const TileCoordsXY& from, const TileCoordsXY& to);
         // One wall on `edge` of `tile`.

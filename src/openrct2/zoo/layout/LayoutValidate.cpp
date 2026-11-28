@@ -401,6 +401,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
             for (size_t i = 0; i < layout.paths.size(); i++)
             {
                 const auto& path = layout.paths[i];
+                if (path.bridge.has_value())
+                    continue; // a deck is not on the ground; CheckBridges looks at it (D-3776)
                 const auto tiles = RunTiles(path);
                 if (CheckPathInPens(tiles, i, layout, owner, doorless, errors))
                     continue;
@@ -446,8 +448,9 @@ namespace OpenRCT2::Zoo::Layout::Detail
             // What stands on each tile that water would damage, by tile.
             std::map<int64_t, std::string> occupant;
             for (size_t i = 0; i < layout.paths.size(); i++)
-                for (const auto& tile : RunTiles(layout.paths[i]))
-                    occupant.emplace(Key(tile), IndexPath("$.paths", i));
+                if (!layout.paths[i].bridge.has_value()) // a deck stands over the water it crosses
+                    for (const auto& tile : RunTiles(layout.paths[i]))
+                        occupant.emplace(Key(tile), IndexPath("$.paths", i));
             if (layout.entrance.has_value())
                 occupant.emplace(Key(layout.entrance->tile), "$.entrance");
             for (size_t i = 0; i < layout.shops.size(); i++)
@@ -479,6 +482,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
         const auto owner = CheckPens(layout, errors);
         CheckGround(layout, owner, errors);
         CheckWater(layout, owner, errors);
+        CheckBridges(layout, owner, errors);
         ValidateExhibits(layout, owner, errors);
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail

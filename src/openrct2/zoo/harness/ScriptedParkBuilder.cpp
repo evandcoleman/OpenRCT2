@@ -384,6 +384,37 @@ namespace OpenRCT2::Zoo
         return layPath(from, to, kQueueSurfaceObject);
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::bridgeLine(const TileCoordsXY& from, const TileCoordsXY& to, uint8_t deckHeight)
+    {
+        if (!canContinue())
+            return *this;
+        if (from.x != to.x && from.y != to.y)
+        {
+            fail("bridgeLine must be straight: " + TileName(from) + " -> " + TileName(to));
+            return *this;
+        }
+        auto& objectManager = _context.GetObjectManager();
+        if (objectManager.LoadObject(kPathSurfaceObject) == nullptr)
+        {
+            fail("missing object: " + std::string(kPathSurfaceObject));
+            return *this;
+        }
+        const auto surfaceIndex = objectManager.GetLoadedObjectEntryIndex(kPathSurfaceObject);
+        const auto railingsIndex = objectManager.GetLoadedObjectEntryIndex(kPathRailingsObject);
+        const TileCoordsXY step{ (to.x > from.x) - (to.x < from.x), (to.y > from.y) - (to.y < from.y) };
+        const auto length = std::max(std::abs(to.x - from.x), std::abs(to.y - from.y));
+        for (int32_t i = 0; i <= length && canContinue(); i++)
+        {
+            const TileCoordsXY tile{ from.x + step.x * i, from.y + step.y * i };
+            execute(
+                GameActions::FootpathPlaceAction(
+                    { tile.toCoordsXY(), deckHeight * kCoordsZStep }, FootpathSlope{ FootpathSlopeType::flat, 0 }, surfaceIndex,
+                    railingsIndex, kInvalidDirection, PathConstructFlags{}),
+                "bridge at " + TileName(tile));
+        }
+        return *this;
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::layPath(
         const TileCoordsXY& from, const TileCoordsXY& to, std::string_view surfaceObject)
     {

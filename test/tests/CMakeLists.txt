@@ -72,6 +72,8 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/EnclosureDetectorTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutPenTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutPinTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutBridgeTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/LayoutReachability.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutRasterTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ExhibitKindTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooMoatEdgeTests.cpp"

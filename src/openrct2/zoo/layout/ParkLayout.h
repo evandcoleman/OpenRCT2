@@ -85,11 +85,19 @@ namespace OpenRCT2::Zoo::Layout
         Direction facing{};
     };
 
+    // M29 (D-3776): a path run built as a flat deck at an absolute height (land-height units, even) instead of on the
+    // ground. Every tile from `from` to `to` is deck, with a landing path one tile past each end.
+    struct LayoutBridge
+    {
+        int32_t height{};
+    };
+
     struct LayoutPath
     {
         TileCoordsXY from;
         TileCoordsXY to;
         bool isQueue{};
+        std::optional<LayoutBridge> bridge;
     };
 
     struct LayoutSpawn

@@ -108,6 +108,8 @@ namespace OpenRCT2::Zoo::Layout
             for (size_t i = 0; i < layout.paths.size(); i++)
             {
                 const auto& path = layout.paths[i];
+                if (path.bridge.has_value())
+                    continue; // laid in phase 4b, once the water it crosses is in
                 steps.run(IndexPath("$.paths", i), [&] {
                     if (path.isQueue)
                         builder.queueLine(path.from, path.to);
@@ -155,6 +157,20 @@ namespace OpenRCT2::Zoo::Layout
                 steps.run(IndexPath("$.water", i), [&] {
                     for (const auto& tile : WaterTiles(body, layout.width, layout.height))
                         builder.water(tile, static_cast<uint8_t>(body.level));
+                });
+            }
+        }
+
+        // ---- phase 4b: bridges (D-3776) ----
+        void BuildBridges(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
+        {
+            for (size_t i = 0; i < layout.paths.size(); i++)
+            {
+                const auto& path = layout.paths[i];
+                if (!path.bridge.has_value())
+                    continue;
+                steps.run(IndexPath("$.paths", i), [&] {
+                    builder.bridgeLine(path.from, path.to, static_cast<uint8_t>(path.bridge->height));
                 });
             }
         }
@@ -346,6 +362,7 @@ namespace OpenRCT2::Zoo::Layout
         BuildAccess(builder, steps, layout);
         BuildScenario(builder, steps, layout);
         BuildWater(builder, steps, layout);
+        BuildBridges(builder, steps, layout);
         for (size_t i = 0; i < layout.pens.size(); i++)
             BuildPen(builder, steps, layout, layout.pens[i], i);
         BuildFurnishings(builder, steps, layout);

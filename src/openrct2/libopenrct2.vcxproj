@@ -1544,6 +1544,7 @@
     <ClCompile Include="zoo\layout\TerrainGrid.cpp" />
     <ClCompile Include="zoo\layout\Raster.cpp" />
     <ClCompile Include="zoo\layout\LayoutWater.cpp" />
+    <ClCompile Include="zoo\layout\LayoutBridge.cpp" />
     <ClCompile Include="zoo\layout\LayoutParse.cpp" />
     <ClCompile Include="zoo\layout\LayoutBuilder.cpp" />
     <ClCompile Include="zoo\layout\LayoutJson.cpp" />

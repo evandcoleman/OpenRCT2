@@ -182,6 +182,21 @@ namespace OpenRCT2::Zoo::Layout
             return LayoutEntrance{ *tile, ToDirection(*facing) };
         }
 
+        // The highest deck FootpathPlaceAction takes (1984 coords, 8 per land-height unit).
+        constexpr int32_t kMaxBridgeHeight = 248;
+
+        std::optional<LayoutBridge> ParseBridge(const json_t& json, const std::string& path, ErrorSink& errors)
+        {
+            ObjectReader reader(json, path, errors);
+            const auto height = ReadHeight(reader, "height", true);
+            if (height && *height > kMaxBridgeHeight)
+                errors.add(reader.pathOf("height"), "a bridge deck can be at most " + std::to_string(kMaxBridgeHeight) + " high");
+            reader.finish();
+            if (!reader.isValid() || !height || *height > kMaxBridgeHeight)
+                return std::nullopt;
+            return LayoutBridge{ *height };
+        }
+
         std::optional<LayoutPath> ParsePath(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
         {
             ObjectReader reader(json, path, errors);
@@ -190,15 +205,22 @@ namespace OpenRCT2::Zoo::Layout
             const auto from = fromValue != nullptr ? ReadTile(*fromValue, reader.pathOf("from"), map, errors) : std::nullopt;
             const auto to = toValue != nullptr ? ReadTile(*toValue, reader.pathOf("to"), map, errors) : std::nullopt;
             const auto isQueue = reader.boolean("queue");
+            const auto* bridgeValue = reader.get("bridge");
+            const auto bridge = bridgeValue != nullptr ? ParseBridge(*bridgeValue, reader.pathOf("bridge"), errors) : std::nullopt;
             reader.finish();
-            if (!reader.isValid() || !from || !to)
+            if (!reader.isValid() || !from || !to || (bridgeValue != nullptr && !bridge))
                 return std::nullopt;
+            if (bridge && isQueue.value_or(false))
+            {
+                errors.add(reader.pathOf("queue"), "a bridge cannot be a queue");
+                return std::nullopt;
+            }
             if (from->x != to->x && from->y != to->y)
             {
                 errors.add(path, "a path must be a straight line (the same x or the same y at both ends)");
                 return std::nullopt;
             }
-            return LayoutPath{ *from, *to, isQueue.value_or(false) };
+            return LayoutPath{ *from, *to, isQueue.value_or(false), bridge };
         }
 
         std::optional<LayoutSpawn> ParseSpawn(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
