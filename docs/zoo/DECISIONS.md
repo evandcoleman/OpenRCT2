@@ -5039,3 +5039,14 @@ D-3674..D-3699 stay unused: the spec reserves the 37xx block.
 - **D-3720: accepted looks.** Two things look different from the flat frames and are accepted:
   - frame 4 shows darker rails;
   - stone's courses slant with the slope instead of staying level.
+- **D-3721: S2 gates and accepted risks** (zoo/m25b-layouts on zoo/foundation @ 247e987ce4, RelWithDebInfo, macOS arm64):
+  - full suite 1951 passed, 0 failed, 13 skipped; `*Long.*` 8/8; build, install and `scan-objects` clean;
+  - RCT2-mode audit: 15 tours exit 0 (m22a is skipped under RCT2 data, D-3471), strict sprite audit 0 widget, 0 viewport, 0 load and 0 world misses;
+  - `buildpark` on bronx-v0 clean; `zoo-sim --days 30 --check` exit 0, 35 animals, 0 unhoused;
+  - 29 of the 31 replica pens now have a fence on a slope (the old generator terraced them all flat); no fence climbs more than one step and every gate edge is flat (`ZooReplica` and `ZooLayoutScale` read this off the built map);
+  - the old replica left 104 neighbouring-tile pairs more than two steps apart beside pens; the new one leaves 1.
+  - Accepted risks:
+    - one bison-range trough pad stands two steps over the ground beside it, so a one-tile dirt face shows inside the pen: the ground there falls a full step a tile, and a level pad cannot sit in it without a face;
+    - a pen on a slope loses foliage that needs flat tiles (bison-range 8 to 3);
+    - gates still need a flat edge, so a player cannot gate a slope without levelling it first;
+    - the first full-suite run failed `ZooAnimalMoveHolds.ADisconnectedPlayersAnimalsGoBackAndOthersKeepTheirs` (`missing object: zoo.wall.net`) while the audit tours ran beside it; it passes alone and in the rerun, cause not found.
