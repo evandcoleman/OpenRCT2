@@ -101,7 +101,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
         if (!layout.ownAll)
             return {};
         const auto obstacles = ObstaclesOf(layout);
-        const auto tiles = PenTiles(scatter.rects);
+        const auto tiles = scatter.polygon.has_value() ? PolygonTiles(*scatter.polygon, layout.width, layout.height)
+                                                       : PenTiles(scatter.rects);
         const auto blocked = AlwaysBlocked(layout, obstacles);
         const auto avoid = MarginTiles(obstacles, scatter.avoid);
         return PlanScatter(

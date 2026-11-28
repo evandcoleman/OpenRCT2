@@ -242,10 +242,12 @@ namespace OpenRCT2::Zoo::Layout
         int32_t margin{};
     };
 
-    // M29 (D-3777): scenery strewn over `rects`, deterministic from the seed.
+    // M29 (D-3777): scenery strewn over `rects` or over the tiles of `polygon` (a ring of tile corners, as for water),
+    // deterministic from the seed.
     struct LayoutScatter
     {
         std::vector<TileRect> rects;
+        std::optional<std::vector<TileCoordsXY>> polygon;
         LayoutScatterSpec spec;
         LayoutScatterAvoid avoid;
     };

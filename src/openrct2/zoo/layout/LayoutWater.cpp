@@ -49,37 +49,37 @@ namespace OpenRCT2::Zoo::Layout::Detail
             }
             return TileCoordsXY{ static_cast<int32_t>(x), static_cast<int32_t>(y) };
         }
-
-        std::optional<std::vector<TileCoordsXY>> ReadPolygon(
-            const json_t& value, const std::string& path, const MapBounds& map, ErrorSink& errors)
-        {
-            if (!value.is_array())
-            {
-                errors.add(path, "expected a polygon as a list of [x, y] vertices");
-                return std::nullopt;
-            }
-            if (value.size() < kMinPolygonVertices)
-            {
-                errors.add(path, "a polygon needs at least " + std::to_string(kMinPolygonVertices) + " vertices");
-                return std::nullopt;
-            }
-            if (value.size() > kMaxPolygonVertices)
-            {
-                errors.add(path, "a polygon holds at most " + std::to_string(kMaxPolygonVertices) + " vertices");
-                return std::nullopt;
-            }
-            std::vector<TileCoordsXY> ring;
-            bool isValid = true;
-            for (size_t i = 0; i < value.size(); i++)
-            {
-                if (const auto vertex = ReadVertex(value[i], IndexPath(path, i), map, errors))
-                    ring.push_back(*vertex);
-                else
-                    isValid = false;
-            }
-            return isValid ? std::optional(std::move(ring)) : std::nullopt;
-        }
     } // namespace
+
+    std::optional<std::vector<TileCoordsXY>> ReadPolygon(
+        const json_t& value, const std::string& path, const MapBounds& map, ErrorSink& errors)
+    {
+        if (!value.is_array())
+        {
+            errors.add(path, "expected a polygon as a list of [x, y] vertices");
+            return std::nullopt;
+        }
+        if (value.size() < kMinPolygonVertices)
+        {
+            errors.add(path, "a polygon needs at least " + std::to_string(kMinPolygonVertices) + " vertices");
+            return std::nullopt;
+        }
+        if (value.size() > kMaxPolygonVertices)
+        {
+            errors.add(path, "a polygon holds at most " + std::to_string(kMaxPolygonVertices) + " vertices");
+            return std::nullopt;
+        }
+        std::vector<TileCoordsXY> ring;
+        bool isValid = true;
+        for (size_t i = 0; i < value.size(); i++)
+        {
+            if (const auto vertex = ReadVertex(value[i], IndexPath(path, i), map, errors))
+                ring.push_back(*vertex);
+            else
+                isValid = false;
+        }
+        return isValid ? std::optional(std::move(ring)) : std::nullopt;
+    }
 
     std::optional<LayoutWater> ParseWater(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
     {

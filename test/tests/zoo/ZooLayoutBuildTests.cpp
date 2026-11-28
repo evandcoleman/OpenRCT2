@@ -316,6 +316,29 @@ TEST_F(ZooLayoutBuild, ScatterBuildsExactlyThePlannedItems)
     }
 }
 
+// M29 (D-3777): a polygon region plants on the tiles whose centres are inside it and nowhere else.
+TEST_F(ZooLayoutBuild, AScatterPolygonPlantsExactlyItsRasterisedTiles)
+{
+    auto doc = BasePark();
+    doc["scatter"] = json_t::parse(R"([ { "region": { "polygon": [[14, 2], [30, 2], [14, 10]] },
+        "objects": [ { "id": "rct2.scenery_small.tcf" } ], "density": 1.0, "seed": 1 } ])");
+    const auto built = BuildLayoutPark(gameState(), *context, parse(doc));
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+
+    // The hypotenuse runs from (30,2) to (14,10): a centre (x+.5, y+.5) is inside when x + 2y <= 32 (never a tie).
+    int32_t planted = 0;
+    for (int32_t y = 1; y <= 12; y++)
+    {
+        for (int32_t x = 12; x <= 31; x++)
+        {
+            const bool isInside = x >= 14 && y >= 2 && x + 2 * y <= 32;
+            EXPECT_EQ(!PlacedOn({ x, y }).empty(), isInside) << "tile " << x << "," << y;
+            planted += isInside ? 1 : 0;
+        }
+    }
+    EXPECT_GT(planted, 50);
+}
+
 TEST_F(ZooLayoutBuild, APenScatterFurnishesASlopedPen)
 {
     auto doc = BasePark();

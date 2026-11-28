@@ -34,6 +34,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // The tiles a water body covers: its rects together with its polygons' rasterised tiles, on the usable part of the map,
     // row-major without duplicates.
     std::vector<TileCoordsXY> WaterTiles(const LayoutWater& body, int32_t width, int32_t height);
+    // A polygon ring ([[x, y], ...], at least 3 vertices, corners on the map); errors name `path`.
+    std::optional<std::vector<TileCoordsXY>> ReadPolygon(const json_t& value, const std::string& path, const MapBounds& map, ErrorSink& errors);
     // The usable tiles one polygon covers (the map border is left out), row-major.
     std::vector<TileCoordsXY> PolygonTiles(std::span<const TileCoordsXY> ring, int32_t width, int32_t height);
 
