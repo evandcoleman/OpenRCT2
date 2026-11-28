@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.nicobar_pigeon",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 60,
+    "price": 3000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 2,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_nicobar_pigeon.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Nicobar pigeon"
+    },
+    "plural": {
+      "en-GB": "Nicobar pigeons"
+    },
+    "description": {
+      "en-GB": "A metallic green island pigeon with a mane of hackles that forages in pairs."
+    }
+  }
+}

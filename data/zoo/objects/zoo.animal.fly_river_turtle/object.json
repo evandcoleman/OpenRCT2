@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.fly_river_turtle",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 60,
+    "price": 5000,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "terrarium"
+      ],
+      "size": 4,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 1,
+      "maxPerDisplay": 4,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_fly_river_turtle.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Fly River turtle"
+    },
+    "plural": {
+      "en-GB": "Fly River turtles"
+    },
+    "description": {
+      "en-GB": "A soft-shelled river turtle with a piglike snout that never leaves its water."
+    }
+  }
+}

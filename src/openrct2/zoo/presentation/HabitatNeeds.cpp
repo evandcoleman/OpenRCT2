@@ -225,7 +225,7 @@ namespace OpenRCT2::Zoo
             for (const auto other : others)
             {
                 const auto* object = lookup ? lookup(other) : nullptr;
-                if (other == species || object == nullptr || object->getSpecies().isTankSpecies())
+                if (other == species || object == nullptr || object->getSpecies().isDisplayOnly())
                     continue;
                 if (AreCompatible(prefs, object->getSpecies().habitat))
                     mates.species.push_back(other);

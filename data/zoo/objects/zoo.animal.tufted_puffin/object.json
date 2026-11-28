@@ -1,0 +1,53 @@
+{
+  "id": "zoo.animal.tufted_puffin",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 70,
+    "price": 3800,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "habitat_case"
+      ],
+      "size": 2,
+      "temperature": [
+        "temperate",
+        "cold"
+      ],
+      "groupMin": 4,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_tufted_puffin.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Tufted puffin"
+    },
+    "plural": {
+      "en-GB": "puffins"
+    },
+    "description": {
+      "en-GB": "A stout, clownish seabird with a golden crest that swims after fish in a cold colony."
+    }
+  }
+}

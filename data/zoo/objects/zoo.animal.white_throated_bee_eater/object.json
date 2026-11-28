@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.white_throated_bee_eater",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 55,
+    "price": 1800,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 1,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 4,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_white_throated_bee_eater.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "White-throated bee-eater"
+    },
+    "plural": {
+      "en-GB": "bee-eaters"
+    },
+    "description": {
+      "en-GB": "A slim, long-tailed bird that hawks insects from a perch and roosts in a colony."
+    }
+  }
+}

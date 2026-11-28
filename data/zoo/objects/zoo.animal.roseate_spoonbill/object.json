@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.roseate_spoonbill",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 64,
+    "price": 4200,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 3,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_roseate_spoonbill.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Roseate spoonbill"
+    },
+    "plural": {
+      "en-GB": "spoonbills"
+    },
+    "description": {
+      "en-GB": "A pink wader that sweeps its flat bill through shallow water."
+    }
+  }
+}

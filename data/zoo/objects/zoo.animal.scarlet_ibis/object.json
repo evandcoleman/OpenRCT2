@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.scarlet_ibis",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 64,
+    "price": 3500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 2,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 3,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_scarlet_ibis.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Scarlet ibis"
+    },
+    "plural": {
+      "en-GB": "scarlet ibises"
+    },
+    "description": {
+      "en-GB": "A flame-red wader with a curved bill that roosts in a flock."
+    }
+  }
+}

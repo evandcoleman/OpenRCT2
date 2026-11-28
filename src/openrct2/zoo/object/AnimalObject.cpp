@@ -360,6 +360,20 @@ namespace OpenRCT2::Zoo
             "aquarium", "tankKinds", "maxPerTank", static_cast<DisplayKindSet>((1u << kTankKindCount) - 1u)
         };
 
+        // `properties.displayOnly` (M27, D-3750): false when absent; nullopt, after a load error, when it is not a boolean.
+        std::optional<bool> ReadDisplayOnlyFlag(IReadObjectContext* context, const json_t& properties)
+        {
+            const auto* flag = FindMember(properties, "displayOnly");
+            if (flag == nullptr)
+                return false;
+            if (!flag->is_boolean())
+            {
+                LogError(context, "Animal 'displayOnly' must be true or false.");
+                return std::nullopt;
+            }
+            return flag->get<bool>();
+        }
+
         /**
          * `properties.display` (M26, D-3733), or the legacy `properties.aquarium` (M24, D-3405). Unknown kinds and
          * temperatures are dropped and numbers clamped, with a warning. A block that leaves no allowed kind or no
@@ -660,14 +674,30 @@ namespace OpenRCT2::Zoo
         _species.appeal = ReadRequired<uint8_t>(context, properties, "appeal", 0, kMaxAppeal);
         _species.price = ReadRequired<money64>(context, properties, "price", 0, std::numeric_limits<int32_t>::max());
         const bool hasAquarium = FindMember(properties, "aquarium") != nullptr;
-        if (hasAquarium && FindMember(properties, "display") != nullptr)
+        const bool hasDisplay = FindMember(properties, "display") != nullptr;
+        if (hasAquarium && hasDisplay)
         {
             LogError(context, "Animal has both 'aquarium' and 'display'; a tank species uses 'aquarium' alone.");
             return;
         }
+        // M27 (D-3750): `displayOnly: true` makes a `display` block's species a display-only one, as the legacy
+        // `aquarium` block does.
+        const auto displayOnly = ReadDisplayOnlyFlag(context, properties);
+        if (!displayOnly.has_value())
+            return;
+        if (*displayOnly && !hasDisplay)
+        {
+            LogError(context, "Animal 'displayOnly' needs a 'display' block (not 'aquarium').");
+            return;
+        }
         if (hasAquarium)
         {
-            ReadTankSpecies(context, root, properties);
+            ReadDisplayOnlySpecies(context, root, properties, true);
+            return;
+        }
+        if (*displayOnly)
+        {
+            ReadDisplayOnlySpecies(context, root, properties, false);
             return;
         }
         _species.gaits = ReadGaits(context, properties);
@@ -756,21 +786,24 @@ namespace OpenRCT2::Zoo
         }
     }
 
-    // A tank-only species (M24, D-3405): appeal, price, the aquarium block and at least one image (its icon). It is
-    // never an entity, so it has no animations, needs tuning, gaits or footprint, and it lives only in a tank.
-    void AnimalObject::ReadTankSpecies(IReadObjectContext* context, json_t& root, const json_t& properties)
+    // A display-only species (a tank species, M24, D-3405, or a `displayOnly` one, M27, D-3750): appeal, price, its
+    // display block and at least one image (its icon). It is never an entity, so it has no animations, needs tuning,
+    // gaits or footprint, and it lives only in a house display.
+    void AnimalObject::ReadDisplayOnlySpecies(
+        IReadObjectContext* context, json_t& root, const json_t& properties, bool isLegacyAquarium)
     {
-        _species.tankOnly = true;
-        _species.display = ReadDisplay(context, properties, "aquarium", kAquariumKeys);
+        const char* key = isLegacyAquarium ? "aquarium" : "display";
+        _species.displayOnly = true;
+        _species.display = ReadDisplay(context, properties, key, isLegacyAquarium ? kAquariumKeys : kDisplayKeys);
         _species.habitat = ReadHabitat(context, properties);
         if (_species.habitat.exhibitKinds != std::vector<ExhibitKind>{ ExhibitKind::tank })
         {
-            LogSectionWarning(context, "aquarium", "a tank species lives only in a tank; 'exhibitKinds' is [\"tank\"].");
+            LogSectionWarning(context, key, "a display-only species lives only in a house display; 'exhibitKinds' is [\"tank\"].");
             _species.habitat.exhibitKinds = { ExhibitKind::tank };
         }
         PopulateTablesFromJson(context, root);
         if (context->ShouldLoadImages() && GetImageTable().GetCount() < 1)
-            context->LogError(ObjectError::badImageTable, "A tank species needs an icon image.");
+            context->LogError(ObjectError::badImageTable, "A display-only species needs an icon image.");
     }
 
     void AnimalObject::Load()
@@ -797,7 +830,7 @@ namespace OpenRCT2::Zoo
 
     void AnimalObject::DrawPreview(Drawing::RenderTarget& rt, int32_t width, int32_t height) const
     {
-        if (_species.isTankSpecies())
+        if (_species.isDisplayOnly())
         {
             if (_baseImageIndex != kImageIndexUndefined)
                 GfxDrawSprite(rt, ImageId(_baseImageIndex), ScreenCoordsXY{ width / 2 - 12, height / 2 - 12 });

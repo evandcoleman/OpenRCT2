@@ -18,6 +18,7 @@
 #include "../world/Footpath.h"
 #include "../world/Map.h"
 #include "../world/tile_element/SurfaceElement.h"
+#include "aquarium/HouseResearch.h"
 
 #include <array>
 #include <string_view>
@@ -115,6 +116,17 @@ namespace OpenRCT2::Zoo
         {
             if (auto err = load(id); !err.empty())
                 return err;
+        }
+        // M27 (D-3751): the reptile and bird houses and their display species.
+        for (const auto& step : kHouseResearchOrder)
+        {
+            if (auto err = load(step.house); !err.empty())
+                return err;
+            for (auto id : step.species)
+            {
+                if (auto err = load(id); !err.empty())
+                    return err;
+            }
         }
         for (auto id : extra)
         {

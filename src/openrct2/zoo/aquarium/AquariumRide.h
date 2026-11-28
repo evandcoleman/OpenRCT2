@@ -14,6 +14,7 @@
 #include "../object/AnimalObject.h"
 #include "AquariumRules.h"
 #include "AquariumState.h"
+#include "HouseResearch.h"
 #include "HouseTheme.h"
 
 #include "../../world/Location.hpp"

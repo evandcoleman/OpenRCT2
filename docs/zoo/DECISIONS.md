@@ -5136,3 +5136,46 @@ Spec `docs/zoo/specs/2026-11-28-m26-exhibit-types.md`, plan `docs/plans/2026-11-
   - red checks for the D1-D3 tests: with `ValidateExhibits`, `CutTrenches`, the house object checks and net-door placement stubbed out, 18 of the 25 new tests failed; with the moat depth minimum, the six-display cap, the net-pen door rule and the moat fence skip stubbed out, 5 failed (4 of them new, so 22 of 25 were shown red). Not shown red: `AHouseAndMoatsReadEveryField` and `APathInsideANetPenIsAllowed` (they assert that valid input is accepted) and `AFencedPenStillRefusesAPath` (a guard on behaviour that existed before M26);
   - captures (RCT2 mode, `~/.leo/agents/zoo-screenshots/m26/`, never committed): the replica's nine houses, the lions' dry moat and the zebra's water moat, Tiger Mountain, the walk-through aviary with guests inside it, the Displays page for each theme and the aquarium, and a tiger swimming across the water moat in a windowed 11-frame sequence with its position trace.
   - Capture helpers (`docs/zoo/BUILD.md`): `ZOO_M24_THEME` on the m24 tour and `ZOO_M26_SWIM_CAPTURE` on `WritesTheSwimmerCrossingCapture`.
+
+## M27: display species, batch 1 (reptile and bird houses) (D-3750..) (spec docs/zoo/specs/2026-11-28-m27-display-species-reptiles-birds.md, 2026-11-28)
+
+Product calls are open to veto. RCT2 data mode only.
+
+- **D-3750: the display-only flag.** `properties.displayOnly: true` with a `display` block makes a display-only species,
+  exactly as the legacy `aquarium` block does (never an entity: no animations, gaits or footprint; `exhibitKinds` forced
+  to `["tank"]`, so every refusal that applies to a tank species applies to it). The flag is a boolean, it needs `display`
+  and not `aquarium`, and `aquarium` plus `display` is still an error. `AnimalSpecies::tankOnly` and `isTankSpecies()` became
+  `displayOnly` and `isDisplayOnly()`; the aquarium tests are the pin and only their call names changed. The species'
+  `display.icon` is its icon (image 0 until the icon art lands).
+- **D-3751: research and loading.** `kHouseResearchOrder` (`aquarium/HouseResearch.h`) lists each house theme's ride object
+  and then its species, cheapest first. Every starter appends them after everything else (after `ridesLater`), so no
+  existing research item moves; each house comes before its species. `MinimalPark` loads the two houses and sixteen species
+  in every zoo park, `kEverySpeciesObject` grows by the sixteen, and the committed starter parks were regenerated.
+- **D-3752: species numbers.** Money in tenths of a pound; load per animal against terrarium 24 (tropical), habitat case 24
+  (temperate), aviary room 32 (tropical). No species uses the nocturnal case (no nocturnal animal is in this batch).
+  Appeal stays in 45..80 and price in 500..17000, inside the existing bands (clownfish 45/400 to gorilla 79/22000).
+  - Green anaconda: terrarium, tropical, size 12 (as the Nile crocodile: 4 to 5 m), 1 to 2 a display, appeal 72, 14000.
+  - King cobra: terrarium, tropical, size 6, max 1 (it eats snakes and does not share), appeal 74, 9000.
+  - Blue iguana: terrarium or habitat case, tropical and temperate, size 3, a pair (groupMin 2), max 4, appeal 58, 5500.
+  - Fly River turtle: terrarium (water-bound), tropical, size 4 (20 to 30 kg), max 4, appeal 60, 5000.
+  - Eastern hellbender: habitat case only (cool streams, so temperate), size 2, max 3, appeal 48, 2500.
+  - Poison dart frog: terrarium, tropical, size 1, a group of 4, no cap (24 frogs fill it), appeal 52, 500.
+  - Komodo dragon: terrarium, tropical, size 8 (70 kg), max 2, appeal 78, 17000.
+  - Inca tern: habitat case, temperate and cold (Humboldt Current coast), size 2, a colony of 4, appeal 58, 2200.
+  - Tufted puffin: habitat case, temperate and cold, size 2, a colony of 4, appeal 70 (a visitor favourite), 3800.
+  - Scarlet ibis: aviary room, tropical, size 2, a flock of 3, appeal 64, 3500.
+  - Roseate spoonbill: aviary room, tropical, size 3, a pair, appeal 64, 4200.
+  - Nicobar pigeon: aviary room, tropical, size 2, a pair, appeal 60, 3000.
+  - Andean cock-of-the-rock: aviary room, tropical, size 2, a pair (lek males), appeal 66, 4500.
+  - Lettered aracari: aviary room, tropical, size 2, a pair, appeal 62, 3500.
+  - White-throated bee-eater: aviary room, tropical, size 1, a colony of 4, appeal 55, 1800.
+  - Maleo: aviary room, tropical (a ground bird, so more room), size 3, a pair, appeal 58, 4000.
+- **D-3753: names follow ROSTER.** The spec said Atlantic puffin, collared aracari and carmine bee-eater; ROSTER names the
+  tufted puffin, lettered aracari and white-throated bee-eater, so those are the objects (ids `tufted_puffin`,
+  `lettered_aracari`, `white_throated_bee_eater`). ROSTER marks the sixteen `HAVE (display)`.
+- **D-3754: replica.** World of Reptiles holds six displays (anaconda, cobra, dart frogs, Fly River turtle in terrariums;
+  hellbender and blue iguana in habitat cases), Amazing Amphibians the Komodo dragon, World of Birds five aviary rooms,
+  the Aquatic Bird House puffins and terns (habitat cases) and ibis and spoonbills (aviary rooms). The stand-ins in these
+  four houses (macaw, Humboldt penguin, Nile crocodile, giant tortoise) are dropped, as the spec says, so the Aquatic Bird
+  House has no penguins; the other houses keep theirs. The `animalsBy` goal now counts pen animals only: animals in house
+  displays are not animals for the goal (D-3416), and counting fifty of them would have made it unreachable.

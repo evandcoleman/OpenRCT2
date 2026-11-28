@@ -796,6 +796,7 @@
     <ClInclude Include="zoo\aquarium\AquariumGuests.h" />
     <ClInclude Include="zoo\aquarium\AquariumLoad.h" />
     <ClInclude Include="zoo\aquarium\AquariumRide.h" />
+    <ClInclude Include="zoo\aquarium\HouseResearch.h" />
     <ClInclude Include="zoo\aquarium\AquariumState.h" />
     <ClInclude Include="zoo\aquarium\HouseTheme.h" />
     <ClInclude Include="zoo\aquarium\TankKind.h" />

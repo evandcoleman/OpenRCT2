@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.andean_cock_of_the_rock",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 66,
+    "price": 4500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 2,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_andean_cock_of_the_rock.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Andean cock-of-the-rock"
+    },
+    "plural": {
+      "en-GB": "cocks-of-the-rock"
+    },
+    "description": {
+      "en-GB": "A fiery orange cloud-forest bird whose males display together in a lek."
+    }
+  }
+}

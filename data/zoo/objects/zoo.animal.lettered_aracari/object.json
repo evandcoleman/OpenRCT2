@@ -1,0 +1,52 @@
+{
+  "id": "zoo.animal.lettered_aracari",
+  "authors": [
+    "Blackpaw Studio"
+  ],
+  "version": "1.0",
+  "sourceGame": [
+    "custom"
+  ],
+  "objectType": "animal",
+  "properties": {
+    "appeal": 62,
+    "price": 3500,
+    "displayOnly": true,
+    "habitat": {
+      "exhibitKinds": [
+        "tank"
+      ]
+    },
+    "display": {
+      "kinds": [
+        "aviary_room"
+      ],
+      "size": 2,
+      "temperature": [
+        "tropical"
+      ],
+      "groupMin": 2,
+      "maxPerDisplay": 0,
+      "escapeArtist": false,
+      "icon": 0
+    }
+  },
+  "images": [
+    {
+      "path": "images/icon_display_lettered_aracari.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "strings": {
+    "name": {
+      "en-GB": "Lettered aracari"
+    },
+    "plural": {
+      "en-GB": "aracaris"
+    },
+    "description": {
+      "en-GB": "A small toucan with a saw-edged bill that moves through the canopy in a loose group."
+    }
+  }
+}
