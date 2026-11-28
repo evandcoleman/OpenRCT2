@@ -154,6 +154,23 @@ TEST(ZooEnclosureDetector, ExceedingMaxTilesIsTooLarge)
     EXPECT_TRUE(exactCap.enclosed);
 }
 
+TEST(ZooEnclosureDetector, A32By32PenIsEnclosedAndA33By32IsTooLarge)
+{
+    // M25 (D-3704): the largest pen is exactly the default cap, so one more tile is too many.
+    FakeEnclosureMapView atCap(40, 40);
+    atCap.fenceRect({ 2, 2 }, { 33, 33 });
+    FakeEnclosureMapView overCap(40, 40);
+    overCap.fenceRect({ 2, 2 }, { 34, 33 });
+
+    const auto fits = DetectRegion(atCap, { 10, 10 });
+    const auto tooBig = DetectRegion(overCap, { 10, 10 });
+
+    EXPECT_TRUE(fits.enclosed);
+    EXPECT_EQ(fits.tiles.size(), 32u * 32u);
+    EXPECT_FALSE(tooBig.enclosed);
+    EXPECT_EQ(tooBig.reason, RegionReason::tooLarge);
+}
+
 TEST(ZooEnclosureDetector, LShapedRegion)
 {
     // L: column x=3, y=3..6 plus row y=6, x=4..5.

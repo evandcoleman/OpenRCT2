@@ -125,7 +125,7 @@ build/openrct2-cli zoo-sim scripted:m1-capybara --days 65 --set keepers=0,entran
 - **`--set key=value[,key=value...]`:**
   - `animals`, `keepers` and `entranceFee` apply to scripted parks only. `entranceFee` is raw
     money: 10 = £1.
-  - `troughs` and `enrichment` (0-2 each), `penSize` (2-9), `openPen` (0/1) and `parkOpen` (0/1,
+  - `troughs` and `enrichment` (0-2 each), `penSize` (2-32), `openPen` (0/1) and `parkOpen` (0/1,
     default 1) also apply to scripted parks only.
   - `breeding=0` switches breeding off in every pen for the whole run (M9, any park).
   - M11: `vets` (scripted parks) hires that many vets. `breach=from..to` (single-pen scripted parks) removes the
