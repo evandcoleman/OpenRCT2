@@ -25,6 +25,12 @@ FIXED_RECT = {"otter-pool", "sea-lion-pool"}
 # bend): name, body, a tile on the water to cross near. The far bank gets a short loop so the deck lands on a path.
 HAND_BRIDGES = (("Wild Asia approach", "Bronx River below the dams", (80, 62)),)
 WATER_ROOM = 2  # added water stays out of this many tiles round every pen and reserved footprint (the water margin)
+GATE_MARGIN = 2  # a gate only moves for a saving of at least this many steps
+GATE_ROUNDS = 4
+STAIR_RUN = 2  # corner tiles in a row that count as a staircase (a one-tile jog is two)
+SPUR_REACH = 24  # the longest spur the gate choice looks for, in tiles
+SPUR_TRIES = 4  # candidate gate edges routed per pen, best entrance walk first
+JOIN_SLACK = 3  # a spur may join this many steps (of entrance walk) beyond the best join, to keep its route straight
 LOOP_SIDE = 4  # the far-bank loop is a ring this many tiles on a side
 
 
@@ -196,6 +202,7 @@ class Park:
         self.decks = []
         self.failures = []
         self.spur_tile = {}
+        self.spur_path = {}  # pen id -> the path tiles its spur added
         self.gates = {}
         self.shops = []
         self.houses = []  # {"piece", "nw", "facing", "doors", "fronts"}
@@ -396,6 +403,8 @@ class Park:
             if piece["id"] in self.house_ids or piece["id"] == AVIARY[0]:
                 continue
             self.add_spur(piece, blocked)
+        self.improve_gates(self.pens)
+        self.straighten_stairs()
 
     def aviary_id(self):
         return self.aviary["piece"]["id"] if self.aviary else None
@@ -540,8 +549,45 @@ class Park:
                 row.add(t)
         return row
 
+    def walk_from_entrance(self):
+        """{tile: footpath steps from the tile in front of the entrance} over the path network and the bridge decks (4-neighbour
+        walk). The staff spawn at the stub beside it, so this is how far a vet or keeper has to walk to a tile."""
+        walkable = self.paths | {t for d in self.decks for t in d.tiles}
+        root = (ENTRANCE[0], ENTRANCE[1] + 1)
+        dist, queue = {root: 0}, deque([root])
+        while queue:
+            t = queue.popleft()
+            for step in N4:
+                n = add(t, step)
+                if n in walkable and n not in dist:
+                    dist[n] = dist[t] + 1
+                    queue.append(n)
+        return dist
+
+    def spur_reach(self, walk, blocked):
+        """{tile: (steps, network tile)}: the footpath steps from the entrance to each free tile through a straight-ish spur
+        of at most SPUR_REACH tiles from the network, and the network tile that spur leaves from (Dijkstra over the tiles a
+        spur may use)."""
+        frontier = [(d, 0, t, t) for t, d in walk.items()]
+        heapq.heapify(frontier)
+        best = {}
+        while frontier:
+            d, length, t, origin = heapq.heappop(frontier)
+            if t in best:
+                continue
+            best[t] = (d, origin)
+            if length >= SPUR_REACH:
+                continue
+            for step in N4:
+                n = add(t, step)
+                if n not in best and self.is_free(n, blocked):
+                    heapq.heappush(frontier, (d + 1, length + 1, n, origin))
+        return best
+
     def add_spur(self, piece, blocked):
-        """A one-tile spur beside the piece (its gate or door), joined to the network by a route."""
+        """A one-tile spur beside the piece (its gate or door), joined to the network by a route. Among the first rect's edges the
+        gate takes the one with the shortest walk from the entrance (M29b): the spur's own length plus the network walk to
+        where it joins, so a gate never opens on a dead-end strip behind the pen when another side is closer by foot."""
         own = set(piece["tiles"])
         first = set(rect_tiles(piece["rects"][0] if "rects" in piece else piece["rect"]))
         others = {t for t, k in self.anchor_of.items() if k != piece["id"]}
@@ -551,29 +597,151 @@ class Park:
                 s = add(inside, step)
                 if s in own or not in_bounds(s, 2) or s in self.near_wet or s in others:
                     continue
-                if ring([s], GAP) & others:
+                if s not in self.paths and ring([s], GAP) & others:  # a new spur tile stays clear; a path that is there already may not
                     continue
                 candidates.append((s, inside, direction))
         field = self.distance_to_network()
-        candidates.sort(key=lambda c: (field.get(c[0], 99), c[0]))
+        walk = self.walk_from_entrance()
+        reach = self.spur_reach(walk, blocked)
+        unreachable = BIG
+
+        def steps(s):
+            if s in walk:
+                return walk[s]
+            near = [reach[n][0] + 1 for n in (add(s, o) for o in N4) if n in reach]
+            return min(near, default=unreachable)
+
+        candidates.sort(key=lambda c: (steps(c[0]), field.get(c[0], 99), c[0]))
         best = None
-        for s, inside, direction in candidates[:40]:
+        for s, inside, direction in candidates[:SPUR_TRIES]:
             if s in self.paths:
                 best = (0, [s], s, inside, direction)
                 break
-            path = self.astar([s], lambda t: t in self.paths, lambda t: field.get(t, 0),
-                              blocked - {s} | set())
+            join = min((reach[n][1] for n in (add(s, o) for o in N4) if n in reach and reach[n][0] + 1 == steps(s)), default=None)
+            near_join = lambda t: t in self.paths and join is not None and walk.get(t, unreachable) <= walk.get(join, unreachable) + JOIN_SLACK  # noqa: E731
+            path = self.astar([s], near_join, lambda t: field.get(t, 0), blocked - {s}) if join is not None else None
+            if path is None:
+                path = self.astar([s], lambda t: t in self.paths, lambda t: field.get(t, 0), blocked - {s})
             if path is not None:
-                cost = len(path)
+                cost = walk.get(path[-1], unreachable) + len(path)
                 if best is None or cost < best[0]:
                     best = (cost, path, s, inside, direction)
         if best is None:
             self.failures.append(f"no spur for {piece['id']}")
             return
         _, path, s, inside, direction = best
+        self.spur_path[piece["id"]] = frozenset(path) - self.paths
         self.paths.update(path)
         self.spur_tile[piece["id"]] = s
         self.gates[piece["id"]] = (inside, direction)
+
+    def gate_candidates(self, piece):
+        """(across tile, gate tile, edge) for every edge of the piece's first rect that faces free ground (as add_spur takes them)."""
+        own = set(piece["tiles"])
+        first = set(rect_tiles(piece["rects"][0] if "rects" in piece else piece["rect"]))
+        others = {t for t, k in self.anchor_of.items() if k != piece["id"]}
+        out = []
+        for inside in sorted(first):
+            for direction, step in DIR_STEP.items():
+                s = add(inside, step)
+                if s in own or not in_bounds(s, 2) or s in self.near_wet or s in others:
+                    continue
+                if s not in self.paths and ring([s], GAP) & others:
+                    continue
+                out.append((s, inside, direction))
+        return out
+
+    def gate_steps(self, walk, s):
+        """Entrance walk to a gate whose front tile is `s`: the tile's own walk, or one step past the nearest path tile."""
+        if s in walk:
+            return walk[s]
+        return min((walk[n] + 1 for n in (add(s, o) for o in N4) if n in walk), default=BIG)
+
+    def protected_path_tiles(self):
+        """Path tiles that other pieces lean on: gate fronts, house door fronts, deck landings, the entrance stub and its front."""
+        keep = set(self.spur_tile.values()) | set(STUB) | {(ENTRANCE[0], ENTRANCE[1] + 1)}
+        keep |= {t for h in self.houses for t in h["fronts"]}
+        keep |= {t for d in self.decks for t in d.landings}
+        return keep
+
+    def straighten_stairs(self):
+        """Replaces each staircase run (3 or more corner tiles in a row, which the gate spurs and links laid after the OSM
+        network can leave) by one L between the path tiles at its ends, the way netpaths.destair does for the OSM network. A run
+        is left alone when neither L is free ground (clear of pens, water and the pen buffer) or when the swap would drop a protected
+        tile, break the network or lengthen any gate's walk. Returns the runs straightened."""
+        done, tried = 0, set()
+        keep = self.protected_path_tiles()
+        base_blocked = self.buffer()
+        while True:
+            corners = {t for t in self.paths if netpaths._is_corner(t, self.paths)}
+            run = next((c for c in netpaths.components(corners) if len(c) >= STAIR_RUN and min(c) not in tried), None)
+            if run is None:
+                return done
+            tried.add(min(run))
+            ends = sorted({n for t in run for n in netpaths.neighbours(t, self.paths)} - run)
+            if len(ends) != 2:
+                continue
+            a, b = ends
+            before = self.gate_walks()
+            # the pens whose gate front is in the run may be touched by the straightened run (their gate is there already)
+            gated = [p for p in self.pens if self.spur_tile.get(p["id"]) in run]
+            blocked = base_blocked - ring([t for p in gated for t in p["tiles"]], GAP)
+            for corner in ([] if a[0] == b[0] or a[1] == b[1] else [(a[0], b[1]), (b[0], a[1])]) or [None]:
+                legs = netpaths.corners_to_tiles([a, b] if corner is None else [a, corner, b])
+                if not all(t in self.paths or self.is_free(t, blocked) for t in legs):
+                    continue
+                old = set(self.paths)
+                self.paths = (self.paths - run) | legs
+                if keep <= self.paths and self.connected() and not any(w > before[k] for k, w in self.gate_walks().items()):
+                    done += 1
+                    break
+                self.paths = old
+
+    def gate_walks(self):
+        """{pen id: entrance walk to its gate front} for every pen with a gate (BIG when the front is off the network)."""
+        walk = self.walk_from_entrance()
+        return {pid: walk.get(add(inside, DIR_STEP[direction]), BIG) for pid, (inside, direction) in self.gates.items()}
+
+    def connected(self):
+        """Whether every path tile can be walked to from the tile in front of the entrance (bridge decks count as walkable; the
+        stub behind the entrance, where guests and staff spawn, is the one part that is not)."""
+        return set(self.walk_from_entrance()) >= self.paths - set(STUB)
+
+    def improve_gates(self, pens, margin=GATE_MARGIN):
+        """Moves a pen's gate to an edge of its first rect that is nearer the entrance by footpath, now that every spur is laid
+        (a pen processed early could not see the shortcuts later spurs made). The old spur goes when nothing else needs it.
+        Repeats while any gate moves. Returns the ids moved."""
+        moved = []
+        for _ in range(GATE_ROUNDS):
+            changed = False
+            for pen in pens:
+                if pen["id"] not in self.gates:
+                    continue
+                walk = self.walk_from_entrance()
+                inside, direction = self.gates[pen["id"]]
+                old_front = add(inside, DIR_STEP[direction])
+                now = self.gate_steps(walk, old_front)
+                options = [(self.gate_steps(walk, s), s, i, d) for s, i, d in self.gate_candidates(pen)]
+                options = [o for o in options if o[0] < BIG]
+                if not options:
+                    continue
+                steps, s, i, d = min(options)
+                if steps + margin > now:
+                    continue
+                gone = set(self.spur_path.get(pen["id"], ())) - {s}
+                self.paths.add(s)
+                self.spur_tile[pen["id"]] = s
+                self.gates[pen["id"]] = (i, d)
+                self.spur_path[pen["id"]] = frozenset() if s in walk else frozenset({s})
+                before = self.gate_walks()
+                self.paths -= gone
+                if not self.connected() or any(w > before[k] for k, w in self.gate_walks().items()):
+                    self.paths |= gone  # another gate leans on that spur: it stays
+                moved.append(pen["id"])
+                changed = True
+            if not changed:
+                break
+        return moved
 
     def lay_shops(self):
         blocked = self.buffer()
@@ -694,6 +862,8 @@ class Park:
                 for t in piece["tiles"]:
                     self.anchor_of.pop(t, None)
                 self.notes.append(f"{piece['id']}: dropped, no path could reach a gate")
+        self.improve_gates(self.pens)
+        self.straighten_stairs()
 
     # -- heights --
     def habitat_avoid(self, pen):

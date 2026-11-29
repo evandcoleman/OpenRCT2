@@ -164,7 +164,7 @@ def todo_text(park, stats):
         lines.append(f"- {d.name}: deck {d.start} to {d.end}, height {d.height}, over {len(d.wet)} wet tiles at level {d.level}; {kind}")
     lines += ["", "OSM has one footway over the Bronx River (the Bronx River Gate approach). The Wild Asia approach deck is hand placed: "
               "REFERENCE section 6 puts the Wild Asia road on the river's east side, OSM draws no crossing, and the far bank "
-              "carries a short loop so the deck lands on a path. The northern ponds the main spine crosses are left dry.", "",
+              "carries a short loop so the deck lands on a path. The northern ponds are water (M29b), so the footway that crossed the upper one is a short deck.", "",
               "The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it rasterises to a one-tile staircase that "
               "reads as a chain of puddles. Each diagonal step is widened to a 2x2 block (water.widen_diagonals), any corner-only "
               "join left is closed on the lower ground, and lone wet tiles are dropped. Added water keeps clear of the pens, "

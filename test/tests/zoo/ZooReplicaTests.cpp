@@ -242,10 +242,16 @@ TEST_F(ZooReplica, BronxV1EveryPenKeepsItsSpeciesAndIsOneEnclosure)
 {
     ASSERT_GE(layout().pens.size(), kMinPens);
 
-    // Each frozen v0 pen, the empty ones too, lies inside exactly one v1 pen that holds the same animals.
+    // Each frozen v0 pen, the empty ones too, lies inside exactly one v1 pen that holds the same animals. Two pens moved on
+    // purpose in M29b (generator tables.MOVED_FROM_V0): the v0 tiger rect and deer rect ran to x63, mostly in the Wild Asia box,
+    // so the tigers stood beside the elephants. Their v0 rects (first corners below) are not pens in v1; the tigers are.
+    const std::vector<std::pair<int32_t, int32_t>> movedFromV0{ { 55, 61 }, { 55, 54 } };
     for (const auto& old : sV0.layout.pens)
     {
         const auto oldTiles = TilesOf(old);
+        if (std::find(movedFromV0.begin(), movedFromV0.end(), std::pair{ old.rects.front().x0, old.rects.front().y0 })
+            != movedFromV0.end())
+            continue;
         std::vector<const LayoutPen*> touching;
         for (const auto& pen : layout().pens)
         {
@@ -330,7 +336,17 @@ TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
     const auto river = RiverBodies(layout());
     ASSERT_EQ(river.size(), 2u) << "the layout lost a river body";
 
-    size_t decks = 0;
+    // Every body of the layout: a deck may also cross one of the northern ponds (M29b), but never two bodies at once.
+    std::vector<std::set<std::pair<int32_t, int32_t>>> allBodies;
+    for (const auto& body : layout().water)
+    {
+        std::set<std::pair<int32_t, int32_t>> tiles;
+        for (const auto& tile : Zoo::Layout::Detail::WaterTiles(body, layout().width, layout().height))
+            tiles.insert({ tile.x, tile.y });
+        allBodies.push_back(std::move(tiles));
+    }
+
+    size_t decks = 0, riverDecks = 0;
     for (const auto& run : layout().paths)
     {
         if (!run.bridge.has_value())
@@ -339,16 +355,23 @@ TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
         const auto tiles = Zoo::Layout::Detail::RunTiles(run);
         const auto where = std::to_string(run.from.x) + "," + std::to_string(run.from.y);
         ASSERT_GE(tiles.size(), 2u);
-        // The deck crosses the Bronx River: it is over water, and every wet tile under it belongs to a river body.
+        // The deck is over water, and every wet tile under it belongs to one body: the Bronx River, or a northern pond.
         size_t wet = 0;
+        std::set<size_t> bodiesCrossed;
+        bool overRiver = false;
         for (const auto& t : tiles)
         {
             if (MapGetSurfaceElementAt(t)->getWaterHeight() == 0)
                 continue;
             wet++;
-            EXPECT_TRUE(std::any_of(river.begin(), river.end(), [&](const auto& body) { return body.contains({ t.x, t.y }); }))
-                << "the deck at " << where << " crosses water at " << t.x << "," << t.y << " that is not the Bronx River";
+            for (size_t i = 0; i < allBodies.size(); i++)
+                if (allBodies[i].contains({ t.x, t.y }))
+                    bodiesCrossed.insert(i);
+            overRiver |= std::any_of(river.begin(), river.end(), [&](const auto& body) { return body.contains({ t.x, t.y }); });
         }
+        EXPECT_LE(bodiesCrossed.size(), 1u) << "the deck at " << where << " crosses more than one body of water";
+        if (overRiver)
+            riverDecks++;
         EXPECT_GT(wet, 0u) << "the deck at " << where << " crosses no water";
         // Every deck tile is walked at the deck's own height: it is joined to its landings there, not by some other path.
         for (const auto& tile : tiles)
@@ -372,6 +395,7 @@ TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
         }
     }
     EXPECT_GE(decks, kMinDecks);
+    EXPECT_GE(riverDecks, kMinDecks) << "the Bronx River keeps its two crossings";
 }
 
 // A pen's scatter block is planned against the tiles the loader leaves free (laid-out foliage, water, the pool, a walk-through

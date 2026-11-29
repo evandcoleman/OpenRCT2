@@ -17,7 +17,7 @@ import make_replica  # noqa: E402
 from replica import bridges, emit, outlines, pens, terrain, validate, vegetation, water  # noqa: E402
 from replica import paths as netpaths  # noqa: E402
 from replica import park as parklib  # noqa: E402
-from replica.tables import DIR_NAME, DIR_STEP, SIZE  # noqa: E402
+from replica.tables import DIR_NAME, DIR_STEP, MOVED_FROM_V0, SIZE  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 COMMITTED = os.path.join(ROOT, "data", "zoo", "replica")
@@ -112,13 +112,25 @@ class Emitted(unittest.TestCase):
     def test_every_v0_pen_sits_inside_one_v1_pen_with_the_same_animals(self):
         v1 = [(rect_tiles(p["rects"]), animals_of(p)) for p in self.layout["pens"]]
         self.assertEqual(len(self.v0["pens"]), 32)
+        moved = {t for pid in MOVED_FROM_V0 for t in rect_tiles([self.park.piece(pid)["seed"]])}
         for old in self.v0["pens"]:
             tiles = rect_tiles(old["rects"])
+            if tiles & moved:
+                continue  # moved on purpose in M29b: test_moved_pens_keep_their_animals checks those
             touching = [(t, a) for t, a in v1 if t & tiles]
             self.assertEqual(len(touching), 1, f"the v0 pen at {old['rects'][0]} touches {len(touching)} v1 pens")
             grown, animals = touching[0]
             self.assertTrue(tiles <= grown, f"the v0 pen at {old['rects'][0]} is not inside its v1 pen")
             self.assertEqual(animals, animals_of(old), f"the v0 pen at {old['rects'][0]} changed its animals")
+
+    def test_moved_pens_keep_their_animals(self):
+        """A pen moved off its v0 rect (MOVED_FROM_V0) still holds the v0 animals; the v0 rect it left is no longer a pen."""
+        for pid in MOVED_FROM_V0:
+            seed = self.park.piece(pid)["seed"]
+            old = [p for p in self.v0["pens"] if rect_tiles(p["rects"]) & rect_tiles([seed])]
+            self.assertEqual(len(old), 1, f"{pid}: the moved rect should overlap exactly one v0 pen")
+            pen = next(p for p in self.layout["pens"] if tuple(p["rects"][0]) == tuple(seed))
+            self.assertEqual(animals_of(pen), animals_of(old[0]), pid)
 
     def test_every_v1_pen_is_one_closed_enclosure_with_a_gate_facing_a_path(self):
         path_tiles = {t for run in self.layout["paths"] if "bridge" not in run

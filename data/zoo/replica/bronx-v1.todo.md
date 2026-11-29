@@ -6,15 +6,15 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 
 OSM maps no exhibit outlines at the Bronx Zoo (0 `zoo=enclosure` ways). Each outlined zone is its REFERENCE guess box scaled to the published acreage (40.5 tiles an acre; Bison Range ~800 tiles). Tiles are what the pens hold now.
 
-- Z8 Children's Zoo: 225 pen tiles for a target of 308 (73%), 4 pens (otter-pool, farmyard, anteater-yard, sloth-monkey-yard)
-- Z11 Tiger Mountain: 222 pen tiles for a target of 238 (93%), 2 pens (tiger-mountain, pere-davids-deer)
+- Z8 Children's Zoo: 214 pen tiles for a target of 308 (69%), 4 pens (otter-pool, farmyard, anteater-yard, sloth-monkey-yard)
+- Z11 Tiger Mountain: 161 pen tiles for a target of 238 (68%), 2 pens (tiger-mountain, pere-davids-deer)
 - Z19 Gelada Reserve: 76 pen tiles for a target of 96 (79%), 1 pens (gelada-reserve)
 - Z22 Big Bears: 48 pen tiles for a target of 35 (137%), 2 pens (big-bears, dholes)
-- Z23 Himalayan Highlands: 87 pen tiles for a target of 80 (109%), 2 pens (snow-leopard, red-panda)
+- Z23 Himalayan Highlands: 85 pen tiles for a target of 80 (106%), 2 pens (snow-leopard, red-panda)
 - Z24 Congo Gorilla Forest: 241 pen tiles for a target of 263 (92%), 4 pens (gorilla-yard, mandrill-yard, okapi-yard, river-hog-yard)
-- Z25 African Plains: 892 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
-- Z28 Wild Asia: 1486 pen tiles for a target of 1539 (97%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
-- Z29 Bison Range: 752 pen tiles for a target of 800 (94%), 4 pens (bison-range, bison-range-1, bison-range-2, bison-range-3)
+- Z25 African Plains: 890 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
+- Z28 Wild Asia: 1436 pen tiles for a target of 1539 (93%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
+- Z29 Bison Range: 730 pen tiles for a target of 800 (91%), 3 pens (bison-range, bison-range-1, bison-range-2)
 
 ### How overlapping boxes were resolved
 
@@ -24,10 +24,9 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 
 ### Pens that were split or added
 
-- `bison-range-1` (Z29): empty fenced pen, 528 tiles: the part of Bison Range no v0 pen reaches
+- `bison-range-1` (Z29): empty fenced pen, 558 tiles: the part of Bison Range no v0 pen reaches
 - `bison-range-2` (Z29): empty fenced pen, 112 tiles: the part of Bison Range no v0 pen reaches
-- `bison-range-3` (Z29): empty fenced pen, 52 tiles: the part of Bison Range no v0 pen reaches
-- `wild-asia-1` (Z28): empty fenced pen, 907 tiles: the part of Wild Asia no v0 pen reaches
+- `wild-asia-1` (Z28): empty fenced pen, 870 tiles: the part of Wild Asia no v0 pen reaches
 - `wild-asia-2` (Z28): empty fenced pen, 86 tiles: the part of Wild Asia no v0 pen reaches
 
 ## Fenced and empty (every species missing, or its exhibit type not built)
@@ -98,12 +97,18 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 
 ## Bridges (M29)
 
+- Northern Pond, upper crossing at 47,56: deck (45, 56) to (51, 56), height 24, over 1 wet tiles at level 20; OSM footway crossing, straightened
 - Bronx River below the dams crossing at 76,43: deck (72, 41) to (79, 41), height 14, over 1 wet tiles at level 10; OSM footway crossing, straightened
 - Wild Asia approach: deck (77, 61) to (84, 61), height 14, over 2 wet tiles at level 10; hand-placed (not in OSM)
 
-OSM has one footway over the Bronx River (the Bronx River Gate approach). The Wild Asia approach deck is hand placed: REFERENCE section 6 puts the Wild Asia road on the river's east side, OSM draws no crossing, and the far bank carries a short loop so the deck lands on a path. The northern ponds the main spine crosses are left dry.
+OSM has one footway over the Bronx River (the Bronx River Gate approach). The Wild Asia approach deck is hand placed: REFERENCE section 6 puts the Wild Asia road on the river's east side, OSM draws no crossing, and the far bank carries a short loop so the deck lands on a path. The northern ponds are water (M29b), so the footway that crossed the upper one is a short deck.
 
 The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it rasterises to a one-tile staircase that reads as a chain of puddles. Each diagonal step is widened to a 2x2 block (water.widen_diagonals), any corner-only join left is closed on the lower ground, and lone wet tiles are dropped. Added water keeps clear of the pens, reserved footprints, other water bodies (the shore rings need the room) and, for the widening, the OSM footways.
+
+## Pens on slopes: habitat foliage cut to the flat ground free for it (the pen's own scatter covers the slopes)
+
+- `lions`: 10 planned, 3 placed
+- `bison-range`: 8 planned, 7 placed
 
 ## Species still missing from the houses
 
