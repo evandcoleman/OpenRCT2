@@ -114,8 +114,8 @@ namespace OpenRCT2::Zoo::Layout
                         builder.fence(edge.tile, edge.edge, pen.door->object);
                 });
             }
-            if (layout.entrance.has_value())
-                steps.run("$.entrance", [&] { builder.parkEntrance(layout.entrance->tile, layout.entrance->facing); });
+            for (const auto& entrance : layout.entrances)
+                steps.run(entrance.path, [&] { builder.parkEntrance(entrance.tile, entrance.facing); });
             for (size_t i = 0; i < layout.paths.size(); i++)
             {
                 const auto& path = layout.paths[i];

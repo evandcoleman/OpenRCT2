@@ -251,6 +251,7 @@ Schema v1, in short (unknown keys are errors; only `schemaVersion` and `map` are
   "finances": { "cash": 500.00, "loan": 4000.00, "maxLoan": 4000.00 }, "entranceFee": 3.80, "open": true }
 ```
 
+- **Entrances.** `entrance` is one park entrance; `entrances` lists several (D-3790, below).
 - **Units.** Tiles are `[x, y]`, rects `[x0, y0, x1, y1]` inclusive. Heights and water levels are land-height units (2 per
   one-step slope), even, 2..254. Money is in pounds, in steps of 0.10. Directions are `west|south|east|north` (0..3).
 - **Map border.** Cells with x or y = 0 or size-1 may not be edited or used; tiles are 1..size-2. Before slopes are settled
@@ -264,8 +265,8 @@ Schema v1, in short (unknown keys are errors; only `schemaVersion` and `map` are
   A pool keeps one tile in from the pen's edge. After the build every pen must read back as one enclosure of its own tiles.
 - **Order.** The loader builds in a fixed order (seed, map and terrain; ownership, entrance, paths, spawns; scenario,
   objects, scenery groups; water and water moats; pens in file order; scenery, path additions, shops; staff; fee,
-  research, funding; houses; finances, open), mirroring `BuildStarterScenario`. Rides are not in v1: shops and stalls
-  only, and the exhibit houses below.
+  research, funding; houses; finances, open), mirroring `BuildStarterScenario`. Tracked rides (`rides[]`, M30, below) go
+  after the pens and before the scenery; shops and stalls stay in `shops[]`, and the exhibit houses are below.
 
 #### Exhibit houses, moats and walk-through net pens (M26, D-3742..D-3744)
 
@@ -349,6 +350,68 @@ Additive again (an older build names these as unknown keys). Replica v1 (`data/z
   `build/openrct2-cli zoo-sim "$SCRATCH/b1.park" --days 30 --seed 4 --check`. RCT2-mode captures use a scratch user directory
   whose `config.ini` sets `game_path` (see "Running with RCT2 data"): `screenshot "$SCRATCH/b1.park" out.png giant 1 0` for
   the whole park, `screenshot ... 960 640 <x*32+16> <y*32+16> <z> 0 0` for native-pixel views (z is the height times 8).
+
+#### Tracked rides and mechanics (M30, D-3784..D-3789)
+
+Additive again: an older build names `rides` and `staff.mechanics` as unknown keys, and a layout without them builds as
+before (no ride step runs, no mechanic is hired, so the RNG stream is unchanged). Replica v1 carries the Wild Asia Monorail
+(`tools/zoo-layout/replica/monorail.py` plans it; the fixture is `test/tests/testdata/zoo/layouts/m30-monorail.json`).
+
+```json
+{ "rides": [ { "object": "rct2.ride.mono1", "name": "Wild Asia Monorail",
+               "track": { "start": [55, 118], "z": 18, "direction": "south",
+                          "pieces": ["beginStation", "middleStation", "middleStation", "middleStation", "middleStation",
+                                     "endStation", "flat", "flatToUp25", "up25", "up25ToFlat", "rightQuarterTurn3Tiles", "…"] },
+               "entrance": [54, 119], "exit": [54, 122], "price": 0, "open": true } ],
+  "staff": { "zookeepers": 10, "vets": 2, "mechanics": 1 } }
+```
+
+- **`rides[]`.** `object` is a ride object id (it must load as a ride). `name` is optional (the ride's own name rules
+  apply). `track.start` is the first piece's tile, `track.z` its base in land-height units, and `track.direction` the
+  heading it starts in (`west|south|east|north`). `track.pieces` lists at least one piece, stations inline, each laid where
+  the previous one ends. A piece name outside the 14 below is a parse error that lists them: `flat`, `beginStation`,
+  `middleStation`, `endStation`, `flatToUp25`, `up25`, `up25ToFlat`, `flatToDown25`, `down25`, `down25ToFlat`,
+  `leftQuarterTurn3Tiles`, `rightQuarterTurn3Tiles`, `leftQuarterTurn5Tiles`, `rightQuarterTurn5Tiles` (what the monorail
+  builds without diagonals, banks or sloped curves). `entrance` and `exit` are tiles; `price` (default 0) is money as
+  elsewhere; `open` (default true) opens the ride once it is built.
+- **Validation** (`$.rides[i]…`): every track tile, the entrance and the exit lie on the usable map on owned land, and
+  none of them stands on a house or its doors, a shop, a footprint, explicit scenery or the park entrance. The entrance
+  and the exit each sit beside a station piece, off the ride's own track, and not on the same tile.
+- **Build.** Each piece is placed by a game action in file order under `$.rides[i].track.pieces[k]`, so the first piece
+  that will not place names its JSON path (ground or a path in the way, too high, or track below a pen's clearance:
+  over a pen the track's underside must clear the fence or the tallest animal by 16 z, D-2805). Then the entrance, the
+  exit, the name, the price, and opening when `open`. After the build no track support may stand on a wet tile or a path
+  tile, else `$.rides[i].track.pieces[k]` (D-3787). A support stands where its piece paints one (the monorail's own rule:
+  every station tile, and a straight's supports only on alternate tiles), and over a pen only on a footing tile.
+- **Around the track.** Every ride tile (track, entrance and exit) is kept free of `scatter[]` items and of pen foliage
+  and pen scatter. Troughs, enrichment and ponds keep their fixed places on the pen's first rect, so a generator keeps
+  the track off them.
+- **Running.** A layout ride runs and guests ride it whether or not the player's ride menu is enabled (D-3785); the
+  build menu stays as the scenario sets it.
+- **`staff.mechanics`** (0..64, default 0): mechanics hired after the keepers and vets, to inspect and fix the rides
+  (D-3789). Each hire draws on the scenario RNG, which is why a layout without the key hires none.
+
+#### Several park entrances (D-3790)
+
+`entrance` takes one park entrance. `entrances` takes a list of them in the same form, for a park with several gates
+(replica v1: the Fordham Road Gate and the Asia Gate). A layout gives one key or the other; both together is an error at
+`$.entrances`. Errors name the item (`$.entrances[1].tile`), and a single `entrance` keeps its old paths, so older layouts
+load, build and pin exactly as before.
+
+```json
+{ "ownership": { "ownAll": true, "unown": [[1, 16, 2, 16], [27, 16, 28, 16]] },
+  "entrances": [ { "tile": [3, 16], "facing": "east" }, { "tile": [26, 16], "facing": "west" } ],
+  "peepSpawns": [ { "tile": [1, 16], "facing": "west" }, { "tile": [28, 16], "facing": "east" } ] }
+```
+
+- Each entrance is built in file order and checked like the single one: flat ground, outside every pen, and kept clear
+  of footprints, houses, shops, scenery, bridges, scatter and ride tiles.
+- Give each gate its own unowned approach path and a spawn on it (`peepSpawns` already takes a list). The spawn's
+  `facing` points away from the park: new guests walk the other way. Each new guest takes a spawn at random and walks
+  in through the gate in front of it. The engine already handles several entrances: guests leaving head for the
+  nearest one, and each charges the entrance fee.
+- Keep other paths off a gate's approach. Two path tiles side by side join, so a park path beside the approach would
+  let guests walk round the gate.
 
 ## 8. Open base graphics and screenshots
 

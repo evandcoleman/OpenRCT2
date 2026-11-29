@@ -29,12 +29,17 @@
 #include <openrct2/GameState.h>
 #include <openrct2/OpenRCT2.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/ride/Ride.h>
+#include <openrct2/ride/RideManager.hpp>
+#include <openrct2/ride/ted/TrackElemType.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/PathElement.h>
 #include <openrct2/world/tile_element/SmallSceneryElement.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/world/tile_element/TrackElement.h>
 #include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureMapView.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
@@ -69,9 +74,20 @@ namespace
     constexpr double kWildAsiaTiles = 38 * kTilesPerAcre;
     constexpr double kBisonTiles = 800;
     constexpr double kReachedShare = 0.85;
+    // A zone's pens are those whose centre lies in its box (the zone outline grown to the zoo edge at x = 96).
+    struct Box
+    {
+        double x0, y0, x1, y1;
+    };
+    constexpr Box kWildAsiaBox{ 58, 51, 96, 140 };
+    constexpr Box kBisonBox{ 50, 17, 96, 50 };
     // Trees on the map outside the pens: the layout strews about 700 over its woods, lawns and plazas.
     constexpr size_t kMinWoodsItems = 500;
     constexpr uint32_t kLongDays = 30;
+    // M30 (D-3785): guests ride the Wild Asia Monorail within this many days of the park opening.
+    constexpr uint32_t kFirstRiderDays = 10;
+    // D-3791: the ten-day rider check holds on each of these sim seeds (4 is the zoo-sim smoke seed, 1 the default).
+    constexpr uint64_t kRiderSeeds[] = { 4, 1 };
 
     std::string ReplicaPath()
     {
@@ -170,6 +186,85 @@ namespace
         return bodies;
     }
 
+    // The direction from `door` to the station piece of `rideId` beside it, if one is.
+    std::optional<Direction> StationSideOf(const TileCoordsXY& door, RideId rideId)
+    {
+        for (Direction direction = 0; direction < 4; direction++)
+            for (const auto* track : TileElementsView<TrackElement>(Across(door, direction)))
+                if (track->getRideIndex() == rideId && track->isStation())
+                    return direction;
+        return std::nullopt;
+    }
+
+    const PathElement* PathAt(const PathNode& node)
+    {
+        for (const auto* path : TileElementsView<PathElement>(node.tile))
+            if (path->baseHeight == node.baseHeight)
+                return path;
+        return nullptr;
+    }
+
+    // Follows the park's monorail through a sim run, tick by tick (ZooSimConfig::traceSink): its customers (counted as each
+    // rider gets off), the day a guest first boarded and the day the first got off (days count from 1), and its state at the
+    // last tick for a failure message.
+    struct MonorailWatch
+    {
+        uint32_t day = 1;
+        int32_t lastDate = -1;
+        size_t monorails = 0;
+        uint32_t customers = 0;
+        uint16_t riders = 0;
+        std::optional<uint32_t> firstBoardDay;
+        std::optional<uint32_t> firstRideDay;
+        // The first day that ended with a guest riding (numRiders) or having ridden (totalCustomers), read at the boundary.
+        std::optional<uint32_t> firstRidingDay;
+        bool isOpen = false;
+        bool isTested = false;
+        bool isBrokenDown = false;
+
+        void observe(const GameState_t& state)
+        {
+            const auto date = static_cast<int32_t>(state.date.GetDay());
+            const bool dayEnded = lastDate >= 0 && date != lastDate;
+            lastDate = date;
+            monorails = 0;
+            for (const auto& ride : RideManager(state))
+            {
+                if (ride.type != RIDE_TYPE_MONORAIL)
+                    continue;
+                monorails++;
+                customers = ride.totalCustomers;
+                riders = ride.numRiders;
+                isOpen = ride.status == RideStatus::open;
+                isTested = ride.flags.has(RideFlag::tested);
+                isBrokenDown = ride.flags.has(RideFlag::brokenDown);
+            }
+            if (dayEnded)
+            {
+                if ((riders > 0 || customers > 0) && !firstRidingDay.has_value())
+                    firstRidingDay = day;
+                day++;
+            }
+            if (riders > 0 && !firstBoardDay.has_value())
+                firstBoardDay = day;
+            if (customers > 0 && !firstRideDay.has_value())
+                firstRideDay = day;
+        }
+
+        static std::string dayText(const std::optional<uint32_t>& value)
+        {
+            return value.has_value() ? "day " + std::to_string(*value) : "never";
+        }
+
+        std::string describe() const
+        {
+            return std::to_string(monorails) + " monorail(s); " + std::to_string(customers) + " customers, " + std::to_string(riders)
+                + " aboard; first boarded " + dayText(firstBoardDay) + ", first got off " + dayText(firstRideDay)
+                + ", first day ending with a rider " + dayText(firstRidingDay) + "; open "
+                + (isOpen ? "yes" : "no") + ", tested " + (isTested ? "yes" : "no") + ", broken down " + (isBrokenDown ? "yes" : "no");
+        }
+    };
+
     int64_t Millis(Clock::time_point from, Clock::time_point to)
     {
         return std::chrono::duration_cast<std::chrono::milliseconds>(to - from).count();
@@ -223,18 +318,31 @@ protected:
         return sV1.layout;
     }
 
-    // The v1 pens whose centre lies in the box, with their tiles.
-    static size_t TilesInBox(double x0, double y0, double x1, double y1)
+    // Every pen gate, net pen, house door and shop front is reached from the path tile `front`.
+    static void ExpectEverythingReachedFrom(const TileCoordsXY& front);
+
+    // The tiles of the v1 pens whose centre lies in the box.
+    static std::vector<TileCoordsXY> PenTilesInBox(const Box& box)
     {
-        size_t total = 0;
+        std::vector<TileCoordsXY> inBox;
         for (const auto& pen : layout().pens)
         {
             const auto tiles = TilesOf(pen);
             const auto [cx, cy] = CentreOf(tiles);
-            if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1)
-                total += tiles.size();
+            if (cx >= box.x0 && cx <= box.x1 && cy >= box.y0 && cy <= box.y1)
+                inBox.insert(inBox.end(), tiles.begin(), tiles.end());
         }
-        return total;
+        return inBox;
+    }
+
+    // The built rides that are monorails (the park's rides also hold its shops and exhibit houses).
+    static std::vector<const Ride*> Monorails()
+    {
+        std::vector<const Ride*> monorails;
+        for (const auto id : sBuilt->park.rides)
+            if (const auto* ride = GetRide(id); ride != nullptr && ride->type == RIDE_TYPE_MONORAIL)
+                monorails.push_back(ride);
+        return monorails;
     }
 };
 
@@ -290,12 +398,24 @@ TEST_F(ZooReplica, BronxV1EveryPenKeepsItsSpeciesAndIsOneEnclosure)
     EXPECT_GT(populated, 0u);
 }
 
+// From every park entrance (D-3790: the Fordham Road Gate and the Asia Gate), the path network reaches every pen gate, house
+// door and shop.
 TEST_F(ZooReplica, BronxV1EveryGateHouseAndShopIsReachableFromTheEntrance)
 {
-    ASSERT_TRUE(layout().entrance.has_value());
-    const auto front = Across(layout().entrance->tile, layout().entrance->facing);
-    ASSERT_TRUE(HasPath(front));
-    const auto reached = ReachableTiles(front); // z-aware: a ramp or a deck counts only where its heights meet
+    ASSERT_GE(layout().entrances.size(), 1u);
+    for (const auto& entrance : layout().entrances)
+    {
+        SCOPED_TRACE("from the park entrance " + entrance.path);
+        const auto front = Across(entrance.tile, entrance.facing);
+        ASSERT_TRUE(HasPath(front));
+        ExpectEverythingReachedFrom(front);
+    }
+}
+
+// z-aware: a ramp or a deck counts only where its heights meet.
+void ZooReplica::ExpectEverythingReachedFrom(const TileCoordsXY& front)
+{
+    const auto reached = ReachableTiles(front);
     const auto isReached = [&](const TileCoordsXY& t) { return reached.contains({ t.x, t.y }); };
 
     for (const auto& pen : layout().pens)
@@ -327,8 +447,8 @@ TEST_F(ZooReplica, BronxV1EveryGateHouseAndShopIsReachableFromTheEntrance)
 
 TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
 {
-    ASSERT_TRUE(layout().entrance.has_value());
-    const auto front = Across(layout().entrance->tile, layout().entrance->facing);
+    ASSERT_GE(layout().entrances.size(), 1u);
+    const auto front = Across(layout().entrances.front().tile, layout().entrances.front().facing);
     const auto start = PathNodesAt(front);
     ASSERT_FALSE(start.empty());
     const auto walk = ReachableFrom(start.front());
@@ -427,8 +547,8 @@ TEST_F(ZooReplica, BronxV1WildAsiaAndBisonReachTheirPublishedArea)
 {
     // Pens carry no zone, so a zone is the pens whose centre lies in its boxes (the zone outline grown to the zoo edge at
     // x = 96). The boxes keep clear of the pens of neighbouring zones; a stray pen could only add tiles, not hide a lack.
-    const auto wildAsia = TilesInBox(58, 51, 96, 140);
-    const auto bison = TilesInBox(50, 17, 96, 50);
+    const auto wildAsia = PenTilesInBox(kWildAsiaBox).size();
+    const auto bison = PenTilesInBox(kBisonBox).size();
     std::printf("[ replica ] Wild Asia %zu of %.0f tiles, Bison Range %zu of %.0f\n", wildAsia, kWildAsiaTiles, bison, kBisonTiles);
     EXPECT_GE(static_cast<double>(wildAsia), kReachedShare * kWildAsiaTiles);
     EXPECT_GE(static_cast<double>(bison), kReachedShare * kBisonTiles);
@@ -479,6 +599,60 @@ TEST_F(ZooReplica, BronxV1PensStandOnSlopesWithFlatGatesAndOneStepFences)
     EXPECT_GE(hillsidePens, kMinHillsidePens) << "the replica should no longer be terraced flat";
 }
 
+// M30 (D-3786): the Wild Asia Monorail is built and open, and part of its loop is level track high over a Wild Asia pen: at
+// or above the pen's clearance (the fence or the tallest animal, plus headroom), where the engine keeps the pen whole under
+// it (D-2805).
+TEST_F(ZooReplica, BronxV1MonorailOpenOverWildAsia)
+{
+    const auto monorails = Monorails();
+    ASSERT_EQ(monorails.size(), 1u) << "bronx-v1 builds one monorail, the Wild Asia Monorail";
+    const auto* ride = monorails.front();
+    EXPECT_EQ(ride->getName(), "Wild Asia Monorail");
+    EXPECT_EQ(ride->status, RideStatus::open);
+
+    const EnclosureMapView view;
+    size_t highFlats = 0;
+    for (const auto& tile : PenTilesInBox(kWildAsiaBox))
+        for (const auto* track : TileElementsView<TrackElement>(tile))
+            if (track->getRideIndex() == ride->id && track->getTrackType() == TrackElemType::flat
+                && track->getBaseZ() >= view.trackClearanceZ(tile))
+                highFlats++;
+    std::printf("[ replica ] the monorail has %zu level track tiles high over Wild Asia pens\n", highFlats);
+    EXPECT_GE(highFlats, 1u) << "no level monorail track passes high over a Wild Asia pen";
+}
+
+// The monorail's entrance and exit open onto the path network, z-aware: the path tile in front of each door is reached from
+// the park entrance at the door's own height (LayoutReachability), and its edge is joined to the door.
+TEST_F(ZooReplica, BronxV1MonorailEntranceAndExitReachable)
+{
+    const auto monorails = Monorails();
+    ASSERT_EQ(monorails.size(), 1u) << "bronx-v1 builds one monorail, the Wild Asia Monorail";
+    const auto* ride = monorails.front();
+    const auto& station = ride->getStation();
+    ASSERT_GE(layout().entrances.size(), 1u);
+    for (const auto& entrance : layout().entrances)
+    {
+        SCOPED_TRACE("from the park entrance " + entrance.path);
+        const auto starts = PathNodesAt(Across(entrance.tile, entrance.facing));
+        ASSERT_FALSE(starts.empty());
+        const auto walk = ReachableFrom(starts.front());
+        for (const auto& [what, door] : { std::pair{ "entrance", station.entrance }, std::pair{ "exit", station.exit } })
+        {
+            ASSERT_FALSE(door.isNull()) << "the monorail has no " << what;
+            const TileCoordsXY doorTile{ door.x, door.y };
+            const auto toStation = StationSideOf(doorTile, ride->id);
+            ASSERT_TRUE(toStation.has_value()) << "the " << what << " at " << door.x << "," << door.y << " is not beside the station";
+            const PathNode front{ Across(doorTile, DirectionReverse(*toStation)), door.z };
+            EXPECT_TRUE(walk.contains(front)) << "no path from the park entrance reaches " << front.tile.x << "," << front.tile.y
+                                              << " at height " << front.baseHeight << ", in front of the monorail " << what;
+            const auto* path = PathAt(front);
+            ASSERT_NE(path, nullptr) << "no path at the " << what << "'s height in front of it";
+            EXPECT_NE(path->getEdges() & (1u << *toStation), 0u)
+                << "the path in front of the monorail " << what << " is not joined to it";
+        }
+    }
+}
+
 // The 30-day run of v1, only with ZOO_LONG_TESTS=1: the housing check on every tick, no animal dies. Prints the build and
 // save time and the milliseconds of each day.
 class ZooReplicaLong : public ZooTestFixture
@@ -524,7 +698,9 @@ TEST_F(ZooReplicaLong, BronxV1ThirtyDaysNoDeaths)
     std::vector<int64_t> dayMs;
     auto dayStart = Clock::now();
     int32_t lastDay = -1;
+    MonorailWatch monorail;
     config.traceSink = [&](GameState_t& state) {
+        monorail.observe(state);
         const auto day = static_cast<int32_t>(state.date.GetDay());
         if (lastDay >= 0 && day != lastDay)
         {
@@ -551,4 +727,39 @@ TEST_F(ZooReplicaLong, BronxV1ThirtyDaysNoDeaths)
     const auto& last = result.daily.back();
     std::printf("[ replica ] day %u: %u animals, %u deaths, %u guests, cash %lld\n", last.day, last.animals, last.deaths,
         last.guestsInPark, static_cast<long long>(last.cash));
+    std::printf("[ replica ] monorail after %u days: %s\n", kLongDays, monorail.describe().c_str());
+}
+
+// M30 (D-3785, D-3791): guests ride the Wild Asia Monorail within the first ten sim days (price 0, the station on the Asia
+// Gate spine, guests arriving at both gates), on every seed in kRiderSeeds.
+// A guest riding counts from boarding. The ride's numRiders counts guests from the moment they pass its entrance until they
+// leave it (PeepState enteringRide and onRide: the ride window's "people on ride"). totalCustomers only counts a rider once
+// they get off at the exit, and one loop of the 112-tile route takes about 3.2 days (some 1,680 ticks; a day is 528). So a
+// guest who boards on day 9 rides on day 10 but reaches totalCustomers only on day 13 or 14. That lag is how the engine
+// measures, not what the spec asks. The check reads both at each day boundary up to day ten. Prints each seed's first boarding.
+TEST_F(ZooReplicaLong, BronxV1GuestsRideMonorailWithinTenDays)
+{
+    const auto parkPath = (scratch() / "bronx-v1.park").string();
+    const auto errors = WriteLayoutPark(*context, ReplicaPath(), parkPath);
+    ASSERT_TRUE(errors.empty()) << Describe("bronx-v1.json", errors);
+
+    for (const auto seed : kRiderSeeds)
+    {
+        SCOPED_TRACE("seed " + std::to_string(seed));
+        ZooSimConfig config;
+        config.source = parkPath;
+        config.days = kFirstRiderDays;
+        config.seed = seed;
+        MonorailWatch monorail;
+        config.traceSink = [&monorail](GameState_t& state) { monorail.observe(state); };
+        const auto result = RunZooSim(*context, config);
+        ASSERT_TRUE(result.success) << result.error;
+        std::printf("[ replica ] seed %llu, monorail after %u days: %s\n", static_cast<unsigned long long>(seed),
+            kFirstRiderDays, monorail.describe().c_str());
+
+        ASSERT_EQ(monorail.monorails, 1u) << "the replica park holds one monorail";
+        ASSERT_TRUE(monorail.firstRidingDay.has_value())
+            << "no guest rode the Wild Asia Monorail in " << kFirstRiderDays << " days: " << monorail.describe();
+        EXPECT_LE(*monorail.firstRidingDay, kFirstRiderDays) << monorail.describe();
+    }
 }

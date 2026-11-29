@@ -50,8 +50,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
         Occupants DeckBlockers(const ParkLayout& layout, const std::map<int64_t, size_t>& owner)
         {
             Occupants blockers;
-            if (layout.entrance.has_value())
-                blockers.emplace(Key(layout.entrance->tile), "$.entrance");
+            for (const auto& entrance : layout.entrances)
+                blockers.emplace(Key(entrance.tile), entrance.path);
             for (size_t i = 0; i < layout.shops.size(); i++)
                 blockers.emplace(Key(layout.shops[i].tile), IndexPath("$.shops", i));
             for (size_t i = 0; i < layout.houses.size(); i++)

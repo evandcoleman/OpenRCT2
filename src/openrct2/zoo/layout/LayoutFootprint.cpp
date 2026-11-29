@@ -54,8 +54,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 add(IndexPath("$.scenery", i), { layout.scenery[i].tile });
             for (size_t i = 0; i < layout.peepSpawns.size(); i++)
                 add(IndexPath("$.peepSpawns", i), { layout.peepSpawns[i].tile });
-            if (layout.entrance.has_value())
-                add("$.entrance", EntranceTiles(*layout.entrance));
+            for (const auto& entrance : layout.entrances)
+                add(entrance.path, EntranceTiles(entrance));
             for (size_t i = 0; i < layout.water.size(); i++)
             {
                 std::vector<TileCoordsXY> flooded;

@@ -57,8 +57,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 add(IndexPath("$.footprints", i), PenTiles({ layout.footprints[i].rect }));
             for (size_t i = 0; i < layout.scenery.size(); i++)
                 add(IndexPath("$.scenery", i), { layout.scenery[i].tile });
-            if (layout.entrance.has_value())
-                add("$.entrance", EntranceTiles(*layout.entrance));
+            for (const auto& entrance : layout.entrances)
+                add(entrance.path, EntranceTiles(entrance));
             return occupant;
         }
 

@@ -1,17 +1,51 @@
 """Replica tables: constants and the v0 pen, footprint, house and kiosk tables transcribed from REFERENCE.md sections 3 to 6.
 (Moved out of make_replica.py in M29 S8b; the content is the v0 tables.) Zone numbers are REFERENCE section 4.
 """
+from typing import List, NamedTuple, Tuple
+
 SIZE = 160
 STEP = 2
 MIN_FLAT = 8  # no terrace below this: pools dig up to two steps under it
 WALL_FLOOR = 2
 GAP = 1  # Chebyshev distance 1 means touching; two flat pieces must be at least this far apart or share a height
-ENTRANCE = (47, 18)  # Fordham Road Gate, facing south
-STUB = [(47, 16), (47, 17)]
 
 WEST, SOUTH, EAST, NORTH = 0, 1, 2, 3
 DIR_NAME = {WEST: "west", SOUTH: "south", EAST: "east", NORTH: "north"}
 DIR_STEP = {WEST: (-1, 0), SOUTH: (0, 1), EAST: (1, 0), NORTH: (0, -1)}
+REVERSE = {WEST: EAST, EAST: WEST, NORTH: SOUTH, SOUTH: NORTH}
+
+
+class Gate(NamedTuple):
+    """A park entrance (REFERENCE section 3) with the two-tile unowned approach outside it, where guests spawn."""
+    name: str
+    tile: Tuple[int, int]  # the middle of the three-tile entrance building
+    facing: int  # the way guests walk in
+
+    def _at(self, k: int) -> Tuple[int, int]:
+        dx, dy = DIR_STEP[self.facing]
+        return (self.tile[0] + k * dx, self.tile[1] + k * dy)
+
+    @property
+    def front(self) -> Tuple[int, int]:
+        """The path tile inside the gate, where guests step into the park."""
+        return self._at(1)
+
+    @property
+    def building(self) -> List[Tuple[int, int]]:
+        """The entrance's three tiles, across the way guests walk."""
+        dx, dy = DIR_STEP[self.facing]
+        return [(self.tile[0] - dy, self.tile[1] - dx), self.tile, (self.tile[0] + dy, self.tile[1] + dx)]
+
+    @property
+    def approach(self) -> List[Tuple[int, int]]:
+        """The unowned path outside the gate, outer tile first: guests spawn on the outer tile and walk in."""
+        return [self._at(-2), self._at(-1)]
+
+
+# The first gate is the main one: gate placement measures footpath walks from it (M29b). D-3790 added the Asia Gate so guests
+# also arrive at the Wild Asia end, beside the monorail station.
+GATES = (Gate("Fordham Road Gate", (47, 18), SOUTH), Gate("Asia Gate", (49, 135), NORTH))
+MAIN_GATE = GATES[0]
 N4 = list(DIR_STEP.values())
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 
@@ -60,7 +94,6 @@ RESERVED_BOXES = [
     ("butterfly-garden", 17, (31, 86, 35, 88), "butterfly conservatory (seasonal)"),
     ("nature-trek", 26, (43, 119, 45, 122), "kids' play trail"),
     ("treetop", 30, (71, 55, 74, 57), "Treetop Adventure ropes course"),
-    ("monorail-station", 28, (71, 65, 73, 66), "Wild Asia Monorail station (the route is not published)"),
 ]
 # Pens. rects[0] holds the gate; troughs, enrichment, foliage, ponds follow the loader's PenSpec. species None = fenced, empty.
 # id, zone, rects, species, count, barrier, surface, habitat (t, e, f, p), pool rect or None, note
@@ -188,5 +221,27 @@ ZONE_ROSTER = {
     27: {"white_cheeked_gibbon", "ebony_langur", "malayan_tapir", "indian_gharial", "matschies_tree_kangaroo", "rodrigues_fruit_bat"},
     28: {"elephant"},
 }
-STAFF = {"zookeepers": 10, "vets": 2}
+STAFF = {"zookeepers": 10, "vets": 2, "mechanics": 1}  # D-3789: a mechanic fixes the monorail's breakdowns
+
+# M30 (D-3786): the Wild Asia Monorail. OSM maps it (docs/zoo/replica/sources/osm-railway.geojson, fetched 2026-11-29): one
+# loop from Asia Plaza by JungleWorld, along the Bronx River's west bank (way 129147026: (71, 96) west to (64, 97), then south
+# at x 61-64 to y 131), over the river twice (bridge ways 129147027 at (61, 130)-(64, 133) and 129147028 at (71, 96)-(77, 97))
+# and round the east bank (way 129147029, x 56-95, y 72-156; sidings 232723897-99 at x 69-81, y 146-153). The
+# replica's river is 3 to 6 tiles wide there, and a straight over 2 or more wet tiles puts a support in the water (D-3787),
+# so the replica keeps the west-bank part only:
+# - the east leg follows way 129147026 at x 62 (H, OSM, snapped to one column) from the Bronx River bend at y 126 north to the
+#   elephants at y 77;
+# - the station sits at its south end beside the Asia Gate spine (the x 53 path to Asia Plaza), where the zoo's map puts the
+#   boarding area (M: map.bronxzoo.com lists the monorail by Asia Plaza);
+# - the return leg (x 59, then x 55 into the station) and the northern turn over the elephants are a guess (L), closing the
+#   loop on the west bank between the spine and the Asia pens.
+# `route` lists the loop's corners; route[0] begins the six-tile station and the station heads to the next corner.
+MONORAIL = {
+    "object": "rct2.ride.mono1",
+    "name": "Wild Asia Monorail",
+    "route": ((55, 118), (55, 126), (62, 126), (62, 77), (59, 77), (59, 110), (55, 110)),
+    "entrance": (54, 119),
+    "exit": (54, 122),
+    "price": 0,  # D-3786 plan: free, so guests passing on the spine take it
+}
 

@@ -1,7 +1,7 @@
 """The emitter's own check (M29 S8b): the loader's terrain rules re-derived in Python (terrain.py), then the rules the
 validators apply to paths, pens, water and bridge decks. It stops the generator on any mismatch, before a file is written."""
 from . import terrain, water
-from .tables import DIR_NAME, DIR_STEP, EAST, ENTRANCE, NORTH, SIZE, SOUTH, STEP, STUB, WEST
+from .tables import DIR_NAME, DIR_STEP, EAST, GATES, NORTH, SIZE, SOUTH, STEP, WEST
 
 EDGE_CORNERS = {WEST: ("S", "W"), EAST: ("E", "N"), SOUTH: ("N", "W"), NORTH: ("E", "S")}
 MAX_PROBLEMS = 60
@@ -124,9 +124,9 @@ def check_pens(park, grid, slopes, problems):
 
 def occupants(park):
     """What stands on each tile that water would damage (the loader's CheckWater): ground paths (a deck stands over its water),
-    the entrance, kiosks and pen tiles."""
+    the entrances, kiosks and pen tiles."""
     out = {t: "a path" for t in park.paths}
-    out[ENTRANCE] = "the entrance"
+    out.update({g.tile: f"the {g.name}" for g in GATES})
     out.update({s["tile"]: f"the {s['object']} kiosk" for s in park.shops})
     out.update({t: f"pen {p['id']}" for p in park.pens for t in p["tiles"]})
     return out
@@ -193,9 +193,10 @@ def check_connected(park, problems):
         a, b = d.landings
         links.setdefault(a, []).append(b)
         links.setdefault(b, []).append(a)
-    entrance = ((STUB[-1]), (ENTRANCE[0], ENTRANCE[1] + 1))  # guests walk in through the entrance building
-    links.setdefault(entrance[0], []).append(entrance[1])
-    links.setdefault(entrance[1], []).append(entrance[0])
+    for gate in GATES:  # guests walk in through the entrance building
+        inner, front = gate.approach[-1], gate.front
+        links.setdefault(inner, []).append(front)
+        links.setdefault(front, []).append(inner)
     start = min(paths)
     seen, stack = set(), [start]
     while stack:

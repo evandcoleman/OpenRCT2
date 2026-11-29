@@ -237,8 +237,8 @@ TEST_F(ZooVetRoute, BronxV0VetReachesEveryOccupiedPenGateFromTheEntrance)
     for (auto* staff : EntityList<Staff>())
         if (staff != vet && staff->assignedStaffType == StaffType::vet)
             staff->pickup();
-    ASSERT_TRUE(layout.entrance.has_value());
-    const auto front = Across(layout.entrance->tile, layout.entrance->facing);
+    ASSERT_EQ(layout.entrances.size(), 1u);
+    const auto front = Across(layout.entrances.front().tile, layout.entrances.front().facing);
     const auto frontZ = LowestPathHeight(front);
     ASSERT_TRUE(frontZ.has_value());
 

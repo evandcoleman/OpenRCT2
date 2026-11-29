@@ -408,10 +408,10 @@ namespace OpenRCT2::Zoo::Layout::Detail
                     continue;
                 CheckPathGround(path, i, layout, errors);
             }
-            if (layout.entrance.has_value())
+            for (const auto& entrance : layout.entrances)
             {
-                CheckInsidePen("$.entrance.tile", layout.entrance->tile, owner, errors);
-                CheckFlat("$.entrance.tile", layout.entrance->tile, layout, errors);
+                CheckInsidePen(entrance.path + ".tile", entrance.tile, owner, errors);
+                CheckFlat(entrance.path + ".tile", entrance.tile, layout, errors);
             }
             for (size_t i = 0; i < layout.shops.size(); i++)
             {
@@ -487,8 +487,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 if (!layout.paths[i].bridge.has_value()) // a deck stands over the water it crosses
                     for (const auto& tile : RunTiles(layout.paths[i]))
                         occupant.emplace(Key(tile), IndexPath("$.paths", i));
-            if (layout.entrance.has_value())
-                occupant.emplace(Key(layout.entrance->tile), "$.entrance");
+            for (const auto& entrance : layout.entrances)
+                occupant.emplace(Key(entrance.tile), entrance.path);
             for (size_t i = 0; i < layout.shops.size(); i++)
                 occupant.emplace(Key(layout.shops[i].tile), IndexPath("$.shops", i));
             for (const auto& [key, penIndex] : owner)

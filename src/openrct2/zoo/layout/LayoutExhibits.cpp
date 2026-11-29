@@ -83,8 +83,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
         Occupants OtherOccupants(const ParkLayout& layout, const std::map<int64_t, size_t>& owner)
         {
             Occupants occupant;
-            if (layout.entrance.has_value())
-                occupant.emplace(Key(layout.entrance->tile), "$.entrance");
+            for (const auto& entrance : layout.entrances)
+                occupant.emplace(Key(entrance.tile), entrance.path);
             for (size_t i = 0; i < layout.shops.size(); i++)
                 occupant.emplace(Key(layout.shops[i].tile), IndexPath("$.shops", i));
             for (const auto& [key, penIndex] : owner)

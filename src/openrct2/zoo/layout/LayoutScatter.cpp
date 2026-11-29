@@ -69,8 +69,8 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 blocked.push_back(item.tile);
             for (const auto& spawn : layout.peepSpawns)
                 blocked.push_back(spawn.tile);
-            if (layout.entrance.has_value())
-                Append(blocked, EntranceTiles(*layout.entrance));
+            for (const auto& entrance : layout.entrances)
+                Append(blocked, EntranceTiles(entrance));
             for (const auto& rect : layout.unown)
                 Append(blocked, PenTiles({ rect }));
             return blocked;

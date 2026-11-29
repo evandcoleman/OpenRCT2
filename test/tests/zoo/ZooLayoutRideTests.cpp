@@ -23,7 +23,10 @@
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/object/ObjectRepository.h>
+#include <openrct2/paint/support/MetalSupports.h>
 #include <openrct2/ride/Ride.h>
+#include <openrct2/ride/TrackData.h>
+#include <openrct2/ride/ted/TrackElementDescriptor.h>
 #include <openrct2/sim/RideGate.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
@@ -384,4 +387,64 @@ TEST_F(ZooLayoutRides, PieceUnderThePenHeadroomIsRefused)
     EXPECT_EQ(built.errorPath, "$.rides[0].track.pieces[10]") << built.park.error;
     EXPECT_NE(built.park.error.find("must pass overhead"), std::string::npos) << built.park.error;
     EXPECT_EQ(built.park.error.find("open a pen"), std::string::npos) << built.park.error;
+}
+
+// M30 S4: the Python planner's piece table (tools/zoo-layout/replica/monorail_pieces.json) is a hand transcription of the
+// engine's track data. Every piece a layout track may use must match its TrackElementDescriptor: rotation, entry and exit
+// heights, exit offset, and per sequence its tile offset, clearance and where the monorail paints a support (a station on
+// every tile; otherwise the metal support only, on the parity tiles when it alternates), or the planner lays tracks the
+// builder does not.
+TEST_F(ZooLayoutRides, PythonPieceTableMatchesTrackData)
+{
+    using T = TrackElemType;
+    const std::vector<std::pair<std::string, TrackElemType>> kLayoutPieces{
+        { "flat", T::flat },
+        { "beginStation", T::beginStation },
+        { "middleStation", T::middleStation },
+        { "endStation", T::endStation },
+        { "flatToUp25", T::flatToUp25 },
+        { "up25", T::up25 },
+        { "up25ToFlat", T::up25ToFlat },
+        { "flatToDown25", T::flatToDown25 },
+        { "down25", T::down25 },
+        { "down25ToFlat", T::down25ToFlat },
+        { "leftQuarterTurn3Tiles", T::leftQuarterTurn3Tiles },
+        { "rightQuarterTurn3Tiles", T::rightQuarterTurn3Tiles },
+        { "leftQuarterTurn5Tiles", T::leftQuarterTurn5Tiles },
+        { "rightQuarterTurn5Tiles", T::rightQuarterTurn5Tiles },
+    };
+    const auto table = Json::ReadFromFile(std::string(ZOO_SOURCE_DATA_DIR) + "/../../tools/zoo-layout/replica/monorail_pieces.json");
+    const auto& pieces = table["pieces"];
+    ASSERT_TRUE(pieces.is_object()) << "monorail_pieces.json has no pieces object";
+    ASSERT_EQ(pieces.size(), kLayoutPieces.size()) << "the table covers exactly the pieces a layout track may use";
+    for (const auto& [name, type] : kLayoutPieces)
+    {
+        SCOPED_TRACE(name);
+        ASSERT_TRUE(pieces.contains(name)) << "missing from monorail_pieces.json";
+        const auto& piece = pieces[name];
+        const auto& ted = TrackMetadata::GetTrackElementDescriptor(type);
+        EXPECT_EQ(piece["rotationBegin"].get<int32_t>(), ted.coordinates.rotationBegin);
+        EXPECT_EQ(piece["rotationEnd"].get<int32_t>(), ted.coordinates.rotationEnd);
+        EXPECT_EQ(piece["zBegin"].get<int32_t>(), ted.coordinates.zBegin);
+        EXPECT_EQ(piece["zEnd"].get<int32_t>(), ted.coordinates.zEnd);
+        EXPECT_EQ(piece["x"].get<int32_t>(), ted.coordinates.x);
+        EXPECT_EQ(piece["y"].get<int32_t>(), ted.coordinates.y);
+        const auto& sequences = piece["sequences"];
+        ASSERT_EQ(sequences.size(), ted.sequenceData.numSequences);
+        const bool isStation = type == T::beginStation || type == T::middleStation || type == T::endStation;
+        for (uint8_t i = 0; i < ted.sequenceData.numSequences; i++)
+        {
+            SCOPED_TRACE("sequence " + std::to_string(i));
+            const auto& sequence = ted.sequenceData.sequences[i];
+            const auto& metal = sequence.metalSupports;
+            const std::string support = isStation ? "always"
+                : metal.place == MetalSupportPlace::none ? "none"
+                : metal.alternates                       ? "parity"
+                                                         : "always";
+            EXPECT_EQ(sequences[i]["x"].get<int32_t>(), sequence.clearance.x);
+            EXPECT_EQ(sequences[i]["y"].get<int32_t>(), sequence.clearance.y);
+            EXPECT_EQ(sequences[i]["clearanceZ"].get<int32_t>(), sequence.clearance.clearanceZ);
+            EXPECT_EQ(sequences[i]["support"].get<std::string>(), support);
+        }
+    }
 }

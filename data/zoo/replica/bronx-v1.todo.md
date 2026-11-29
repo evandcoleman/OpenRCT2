@@ -13,7 +13,7 @@ OSM maps no exhibit outlines at the Bronx Zoo (0 `zoo=enclosure` ways). Each out
 - Z23 Himalayan Highlands: 85 pen tiles for a target of 80 (106%), 2 pens (snow-leopard, red-panda)
 - Z24 Congo Gorilla Forest: 241 pen tiles for a target of 263 (92%), 4 pens (gorilla-yard, mandrill-yard, okapi-yard, river-hog-yard)
 - Z25 African Plains: 890 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
-- Z28 Wild Asia: 1436 pen tiles for a target of 1539 (93%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
+- Z28 Wild Asia: 1431 pen tiles for a target of 1539 (93%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
 - Z29 Bison Range: 730 pen tiles for a target of 800 (91%), 3 pens (bison-range, bison-range-1, bison-range-2)
 
 ### How overlapping boxes were resolved
@@ -26,8 +26,8 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 
 - `bison-range-1` (Z29): empty fenced pen, 558 tiles: the part of Bison Range no v0 pen reaches
 - `bison-range-2` (Z29): empty fenced pen, 112 tiles: the part of Bison Range no v0 pen reaches
-- `wild-asia-1` (Z28): empty fenced pen, 870 tiles: the part of Wild Asia no v0 pen reaches
-- `wild-asia-2` (Z28): empty fenced pen, 86 tiles: the part of Wild Asia no v0 pen reaches
+- `wild-asia-1` (Z28): empty fenced pen, 879 tiles: the part of Wild Asia no v0 pen reaches
+- `wild-asia-2` (Z28): empty fenced pen, 102 tiles: the part of Wild Asia no v0 pen reaches
 
 ## Fenced and empty (every species missing, or its exhibit type not built)
 
@@ -67,7 +67,7 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 
 ## Footprints (M29: large scenery on the reserved flat pads, limestone and brick pieces)
 
-22 reserved footprints are filled with palette pieces and walled; a reserved box that the water margin cut (Jungle World) keeps the largest clear rect.
+21 reserved footprints are filled with palette pieces and walled; a reserved box that the water margin cut (Jungle World) keeps the largest clear rect.
 
 ## Moats (M26)
 
@@ -93,7 +93,6 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 - Z17 `butterfly-garden` (31, 86, 35, 88): butterfly conservatory (seasonal)
 - Z26 `nature-trek` (43, 119, 45, 122): kids' play trail
 - Z30 `treetop` (71, 55, 74, 57): Treetop Adventure ropes course
-- Z28 `monorail-station` (71, 65, 73, 66): Wild Asia Monorail station (the route is not published)
 
 ## Bridges (M29)
 
@@ -104,6 +103,27 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 OSM has one footway over the Bronx River (the Bronx River Gate approach). The Wild Asia approach deck is hand placed: REFERENCE section 6 puts the Wild Asia road on the river's east side, OSM draws no crossing, and the far bank carries a short loop so the deck lands on a path. The northern ponds are water (M29b), so the footway that crossed the upper one is a short deck.
 
 The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it rasterises to a one-tile staircase that reads as a chain of puddles. Each diagonal step is widened to a 2x2 block (water.widen_diagonals), any corner-only join left is closed on the lower ground, and lone wet tiles are dropped. Added water keeps clear of the pens, reserved footprints, other water bodies (the shore rings need the room) and, for the widening, the OSM footways.
+
+## Park entrances (D-3790)
+
+- Fordham Road Gate: entrance at (47, 18) facing south (H, the OSM gate node, REFERENCE section 3); guests spawn at (47, 16) on an unowned two-tile approach and walk in.
+- Asia Gate: entrance at (49, 135) facing north (H, the OSM gate node, REFERENCE section 3); guests spawn at (49, 137) on an unowned two-tile approach and walk in.
+- The approaches are a stand-in for the street outside: the park owns the whole map, so a spawn stands two tiles outside its gate, not on the map edge. No other path runs on or beside an approach, so the OSM footway that ran south past the Asia Gate is cut there and the paths south of it join the network further west.
+- The other gates (Southern Boulevard, Bronx River) are not built. Gate placement still measures walks from the Fordham Road Gate.
+
+## Wild Asia Monorail (M30)
+
+- One rct2.ride.mono1 loop, open all year at no charge: 112 route tiles, 100 pieces (21 slope pieces), 118 tiles under the track, highest base z 34. It passes over `wild-asia-elephants`, `wild-asia-horse-gaur`, `wild-asia-rhino`.
+- Station: six tiles (55, 118) to (55, 123) at z 18, by Asia Plaza on the Asia Gate path; entrance (54, 119), exit (54, 122), both opening west onto that path.
+- Route (L, REFERENCE section 6): OSM maps the line (ways 129147026 and 129147029, osm-railway.geojson). The east leg along x 62 follows it (H); the station is placed from the zoo map (M); the turns, the x 59 return leg and the connector at y 110 are a guess (L). The track planner lays straight runs and three-tile quarter turns only, so the real line's curves are squared off.
+- The Bronx River: the real line crosses it twice on bridges (OSM 129147027, 129147028). The replica river is three to six tiles wide through Wild Asia, with no one-tile span to bridge, so the loop keeps to the west bank.
+- Seasonality (D-3788): the real monorail runs May to October only; the replica's runs all year.
+- Pens do not grow onto the station or its approaches (14 route tiles each side, where the track is low); elsewhere the track runs over the pens with the 16-unit headroom, and no foliage or scatter stands under it.
+
+### Follow-ups (seen in the sim, D-3791; not fixed)
+
+- Guests never choose the monorail as a destination: `guestHeadingToRideId` stays 0 for it (traced to day 15, seed 1). The first riders get on because they walk past its entrance.
+- Guests arrive at about 4 to 5 a day across both gates (40 in the park by day 9, seed 1), so the first rider boards around day 9 and one loop takes about 3.2 days.
 
 ## Pens on slopes: habitat foliage cut to the flat ground free for it (the pen's own scatter covers the slopes)
 
@@ -124,4 +144,4 @@ The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it 
 - Z6 Monkey House, Z25 Carter Giraffe Building: houses kept as footprints (closed or indoor winter quarters only).
 - Z11 Tiger Valley Pavilion (50, 59): no room between the Northern Ponds and the Tiger Mountain pen.
 - Z31 Mitsubishi Riverwalk: it runs on the far bank of the Bronx River, outside the fence.
-- The monorail route and rides (M30). Moats are on four pens only. Small OSM ponds (flamingos, sea lions, Fountain Circle) are not water bodies: their pens keep their own pools.
+- Rides other than the Wild Asia Monorail (the Bug Carousel, REFERENCE row 13). Moats are on four pens only. Small OSM ponds (flamingos, sea lions, Fountain Circle) are not water bodies: their pens keep their own pools.
