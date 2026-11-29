@@ -320,6 +320,7 @@
     <ClInclude Include="interface\WindowClasses.h" />
     <ClInclude Include="interface\WindowFlags.h" />
     <ClInclude Include="interface\ZoomLevel.h" />
+    <ClInclude Include="interface\ViewportHitTest.h" />
     <ClInclude Include="Limits.h" />
     <ClInclude Include="localisation\Currency.h" />
     <ClInclude Include="localisation\CurrencyTypes.h" />
@@ -621,6 +622,7 @@
     <ClInclude Include="ride\VehicleFlags.h" />
     <ClInclude Include="ride\VehicleGeometry.h" />
     <ClInclude Include="ride\VehicleSubpositionData.h" />
+    <ClInclude Include="ride\NewRideViewOrder.h" />
     <ClInclude Include="sawyer_coding\SawyerCoding.h" />
     <ClInclude Include="sawyer_coding\SawyerChunk.h" />
     <ClInclude Include="sawyer_coding\SawyerChunkReader.h" />
@@ -769,6 +771,7 @@
     <ClInclude Include="zoo\actions\AquariumTankRemoveAction.h" />
     <ClInclude Include="zoo\actions\EnclosureSetBreedingAction.h" />
     <ClInclude Include="zoo\awards\ZooAwards.h" />
+    <ClInclude Include="zoo\awards\ZooAwardFacts.h" />
     <ClInclude Include="zoo\care\AnimalCare.h" />
     <ClInclude Include="zoo\care\Care.h" />
     <ClInclude Include="zoo\care\RecaptureRoute.h" />
@@ -821,6 +824,7 @@
     <ClInclude Include="zoo\guest\GuestViewHistory.h" />
     <ClInclude Include="zoo\guest\PassengerViewing.h" />
     <ClInclude Include="zoo\guest\ViewCooldowns.h" />
+    <ClInclude Include="zoo\guest\FamilyCrowd.h" />
     <ClInclude Include="zoo\harness\DemoPark.h" />
     <ClInclude Include="zoo\harness\AquariumTrace.h" />
     <ClInclude Include="zoo\harness\EncounterTrace.h" />
@@ -851,6 +855,11 @@
     <ClInclude Include="zoo\presentation\AnimalWindowLines.h" />
     <ClInclude Include="zoo\presentation\EnclosureSummary.h" />
     <ClInclude Include="zoo\presentation\GateDoor.h" />
+    <ClInclude Include="zoo\presentation\AnimalList.h" />
+    <ClInclude Include="zoo\presentation\AnimalPick.h" />
+    <ClInclude Include="zoo\presentation\HabitatNeeds.h" />
+    <ClInclude Include="zoo\presentation\HabitatStringIds.h" />
+    <ClInclude Include="zoo\presentation\HabitatText.h" />
     <ClInclude Include="zoo\research\AnimalResearch.h" />
     <ClInclude Include="zoo\rides\Footings.h" />
     <ClInclude Include="zoo\rides\RideViewBonus.h" />
@@ -869,6 +878,7 @@
     <ClInclude Include="zoo\staff\ZookeeperBehaviour.h" />
     <ClInclude Include="zoo\staff\ZookeeperStaffType.h" />
     <ClInclude Include="zoo\staff\ZookeeperTasks.h" />
+    <ClInclude Include="zoo\staff\KeeperClaims.h" />
     <ClInclude Include="zoo\title\ZooTitleSequence.h" />
     <ClInclude Include="zoo\welfare\Compatibility.h" />
     <ClInclude Include="zoo\welfare\DungLevel.h" />
@@ -1490,6 +1500,7 @@
     <ClCompile Include="zoo\actions\AquariumTankRemoveAction.cpp" />
     <ClCompile Include="zoo\actions\EnclosureSetBreedingAction.cpp" />
     <ClCompile Include="zoo\awards\ZooAwards.cpp" />
+    <ClCompile Include="zoo\awards\ZooAwardFacts.cpp" />
     <ClCompile Include="zoo\care\AnimalCare.cpp" />
     <ClCompile Include="zoo\care\Care.cpp" />
     <ClCompile Include="zoo\care\RecaptureRoute.cpp" />
@@ -1538,6 +1549,7 @@
     <ClCompile Include="zoo\guest\GuestViewHistory.cpp" />
     <ClCompile Include="zoo\guest\PassengerViewing.cpp" />
     <ClCompile Include="zoo\guest\ViewCooldowns.cpp" />
+    <ClCompile Include="zoo\guest\FamilyCrowd.cpp" />
     <ClCompile Include="zoo\harness\DemoPark.cpp" />
     <ClCompile Include="zoo\harness\Scenarios.cpp" />
     <ClCompile Include="zoo\harness\ScriptedParkBuilder.cpp" />
@@ -1571,6 +1583,10 @@
     <ClCompile Include="zoo\presentation\AnimalWindowLines.cpp" />
     <ClCompile Include="zoo\presentation\EnclosureSummary.cpp" />
     <ClCompile Include="zoo\presentation\GateDoor.cpp" />
+    <ClCompile Include="zoo\presentation\AnimalList.cpp" />
+    <ClCompile Include="zoo\presentation\AnimalPick.cpp" />
+    <ClCompile Include="zoo\presentation\HabitatNeeds.cpp" />
+    <ClCompile Include="zoo\presentation\HabitatText.cpp" />
     <ClCompile Include="zoo\research\AnimalResearch.cpp" />
     <ClCompile Include="zoo\rides\Footings.cpp" />
     <ClCompile Include="zoo\rides\RideViewBonus.cpp" />
@@ -1592,6 +1608,7 @@
     <ClCompile Include="zoo\staff\ZookeeperRefill.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperStaffType.cpp" />
     <ClCompile Include="zoo\staff\ZookeeperTending.cpp" />
+    <ClCompile Include="zoo\staff\KeeperClaims.cpp" />
     <ClCompile Include="zoo\title\ZooTitleSequence.cpp" />
     <ClCompile Include="zoo\welfare\Compatibility.cpp" />
     <ClCompile Include="zoo\welfare\DungLevel.cpp" />

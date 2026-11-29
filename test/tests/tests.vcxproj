@@ -95,6 +95,7 @@
     <ClInclude Include="zoo\ZooTestData.h" />
     <ClInclude Include="zoo\ZooSpeciesRoster.h" />
     <ClInclude Include="zoo\ZooTestFixture.h" />
+    <ClInclude Include="zoo\ZooAwardFixture.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\src\openrct2-ui\CursorData.cpp" />
@@ -289,6 +290,20 @@
     <ClCompile Include="zoo\ZooTitleTests.cpp" />
     <ClCompile Include="zoo\ZooTrackOverPenTests.cpp" />
     <ClCompile Include="zoo\ZooUpstreamParityTests.cpp" />
+    <ClCompile Include="zoo\AnimalListTests.cpp" />
+    <ClCompile Include="zoo\AnimalPickTests.cpp" />
+    <ClCompile Include="zoo\HabitatNeedsTests.cpp" />
+    <ClCompile Include="zoo\HabitatTextTests.cpp" />
+    <ClCompile Include="zoo\KeeperSpreadTests.cpp" />
+    <ClCompile Include="zoo\SceneryCoverTests.cpp" />
+    <ClCompile Include="zoo\ZooAwardFactsTests.cpp" />
+    <ClCompile Include="zoo\ZooAwardStartersTests.cpp" />
+    <ClCompile Include="zoo\ZooFamilyCrowdTests.cpp" />
+    <ClCompile Include="zoo\ZooLayoutScaleTests.cpp" />
+    <ClCompile Include="zoo\ZooPathFurnitureTests.cpp" />
+    <ClCompile Include="zoo\ZooRct2StallTests.cpp" />
+    <ClCompile Include="zoo\ZooReplicaTests.cpp" />
+    <ClCompile Include="zoo\ZooWaterWalkTests.cpp" />
     <ClCompile Include="ZooHeadlessTests.cpp" />
   </ItemGroup>
   <ItemGroup>
