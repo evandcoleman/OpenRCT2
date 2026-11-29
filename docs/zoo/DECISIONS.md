@@ -5389,3 +5389,37 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   saved, so the save format is unchanged. Keepers walk the shortest footpath route too. The title sequence was re-recorded.
   - At 8× illness: 100 deaths against a base of 133 over 8 seeds, with seed 2 worse (22 vs 15). Accepted risk.
   - Follow-up: generator gate placement, since pens whose gate sits far from the paths still cost the vets long walks.
+
+## M30 Wild Asia Monorail (D-3784..D-3791) (spec docs/zoo/specs/2026-11-29-m30-wild-asia-monorail.md, plan docs/plans/2026-11-29-m30-wild-asia-monorail.md, 2026-11-29)
+
+- **D-3784: layout `rides[]` (schema v1, additive).** Each ride gives `object`, `name`, `track` (start tile, z, direction, ordered
+  pieces with stations inline), `entrance`, `exit`, `price` and `open`. The generator plans the pieces; the engine only places
+  them through the `ScriptedParkBuilder` actions. Validation names the JSON path of the first piece that won't place. Old
+  layouts load unchanged.
+- **D-3785: layout rides run without the player ride menu.** They operate and guests ride them whether or not
+  `features.ridesEnabled` is set. The build menu is unchanged.
+- **D-3786: route.** `fetch_osm.py` gained a railway/monorail query; see the deviations for what it found.
+- **D-3787: clearances.** The 16-unit headroom over pens stays, track never stands on underwater ground, it crosses paths and the
+  river only on supports on dry land, and the station's entrance and exit join the main path network.
+- **D-3788: seasonality is out of scope.** The monorail is open all year; the real ride runs May to October. Noted in the todo list.
+- **D-3789: `staff.mechanics` is optional, default 0.** It stops the new ride breaking down with nobody to fix it. bronx-v1 hires 1.
+- **D-3790: the real Asia Gate is a second entrance to bronx-v1.** Layouts take several park entrances through an additive
+  `entrances[]`. The first monorail boarding moved from day 27 to day 9.
+- **D-3791: the 10-day rider test counts boarding.** `numRiders > 0 || totalCustomers > 0`, because the engine counts a customer
+  only when they get off. It holds on seeds 4 and 1; the margin is thin (first boarding on day 9).
+- **Deviations from the spec.**
+  - OSM does map the line (7 ways). The east leg is confidence H, the station M and the rest L.
+  - The loop stays on the west bank. The river is 3-6 tiles wide, too wide to cross; the real line crosses twice.
+  - A monorail-only support rule follows the painter.
+  - The station has no queue line.
+  - Monorail cars draw no riders.
+- **Follow-ups.** Guests never choose the monorail as a destination; they only ride it in passing. Guests arrive at only 4-5 a
+  day. Seasonality (D-3788).
+- **Gate results** (zoo/foundation at 08cf8a962e, macOS arm64).
+  - Build, install and `scan-objects` clean. Python `tools/zoo-layout/tests` 75 OK. `test_check_msbuild_sync.py` OK.
+  - Full suite 2181 passed, 0 failed. `*Long.*` 10/10 (230 s), including `ZooReplicaLong.BronxV1GuestsRideMonorailWithinTenDays`
+    (2.2 s) and `BronxV1ThirtyDaysNoDeaths` (4.7 s).
+  - RCT2 audit: 15 tours exit 0. Strict audit exit 0: 0 widget, 0 viewport, 0 load, 0 world misses.
+  - Pre-M29 pins 43/43.
+  - bronx-v1 `buildpark` 0.3 s. `zoo-sim --days 30 --check` exit 0 with 0 deaths: seed 4 3.9 s wall, seed 1 4.3 s wall.
+  - Replay tests still print "Entity index corrupted!" (38 lines); it predates M29 (D-3782).
