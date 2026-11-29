@@ -20,8 +20,9 @@
 #include "../entity/Animal.h"
 #include "PenVisit.h"
 
-#include <cstdlib>
-#include <limits>
+#include <algorithm>
+#include <utility>
+#include <vector>
 
 namespace OpenRCT2::Zoo
 {
@@ -127,6 +128,54 @@ namespace OpenRCT2::Zoo
             return task;
         }
 
+        // Ill before injured (only illness kills), then the longest ill.
+        bool MoreInNeed(const Animal& a, const Animal& b)
+        {
+            const bool aIll = a.condition == AnimalCondition::ill;
+            const bool bIll = b.condition == AnimalCondition::ill;
+            if (aIll != bIll)
+                return aIll;
+            return a.conditionDays > b.conditionDays;
+        }
+
+        // Every animal a vet could treat, most in need first (entity order among equals), with the gates to reach it by.
+        std::vector<std::pair<EntityId, std::vector<ViewEdge>>> PatientsByNeed(const EnclosureRegistry& enclosures)
+        {
+            std::vector<const Animal*> animals;
+            for (const auto* animal : EntityList<Animal>())
+                if (NeedsVet(*animal) && enclosures.get(animal->enclosure) != nullptr)
+                    animals.push_back(animal);
+            std::stable_sort(animals.begin(), animals.end(), [](const auto* a, const auto* b) { return MoreInNeed(*a, *b); });
+            std::vector<std::pair<EntityId, std::vector<ViewEdge>>> patients;
+            for (const auto* animal : animals)
+            {
+                std::vector<ViewEdge> gates;
+                for (const auto& gate : enclosures.get(animal->enclosure)->gates)
+                    if (!PenVisit::GateOpensOnWater(gate))
+                        gates.push_back(gate);
+                if (!gates.empty())
+                    patients.emplace_back(animal->id, std::move(gates));
+            }
+            return patients;
+        }
+
+        // `self` and every other vet patrolling on a footpath.
+        std::vector<VetOnDuty> VetsOnDuty(const Staff& self)
+        {
+            std::vector<VetOnDuty> vets;
+            for (const auto* staff : EntityList<Staff>())
+            {
+                if (staff->assignedStaffType != StaffType::vet)
+                    continue;
+                if (staff != &self && (staff->state != PeepState::patrolling || staff->getNextIsSurface()))
+                    continue;
+                vets.push_back(VetOnDuty{ staff->id, TileCoordsXYZ{ staff->nextLoc }, [staff](const TileCoordsXY& tile) {
+                                             return staff->isLocationInPatrol(tile.toCoordsXY());
+                                         } });
+            }
+            return vets;
+        }
+
         Animal* AnimalById(EntityId id)
         {
             return getGameState().entities.getEntity<Animal>(id);
@@ -134,32 +183,44 @@ namespace OpenRCT2::Zoo
     } // namespace
 
     std::optional<Patient> FindPatient(
-        const EnclosureRegistry& enclosures, const TileCoordsXY& vetTile,
-        const std::function<bool(const TileCoordsXY&)>& inPatrol)
+        const EnclosureRegistry& enclosures, EntityId self, const std::vector<VetOnDuty>& vets,
+        const FootpathRoute::StepsFrom& stepsInto)
     {
-        std::optional<Patient> best;
-        int32_t bestDistance = std::numeric_limits<int32_t>::max();
-        for (const auto* animal : EntityList<Animal>())
+        std::vector<const VetOnDuty*> free;
+        for (const auto& vet : vets)
+            free.push_back(&vet);
+        std::sort(free.begin(), free.end(), [](const auto* a, const auto* b) { return a->id.ToUnderlying() < b->id.ToUnderlying(); });
+
+        for (const auto& [animal, gates] : PatientsByNeed(enclosures))
         {
-            if (!NeedsVet(*animal))
+            if (free.empty())
+                break;
+            std::vector<FootpathRoute::Node> starts;
+            for (const auto& gate : gates)
+                starts.push_back(gate.pathTile);
+            const VetOnDuty* taker = nullptr;
+            const auto reached = FootpathRoute::Search(
+                starts,
+                [&](const FootpathRoute::Reached& at) {
+                    const auto& pathTile = gates[at.source].pathTile;
+                    const auto vet = std::find_if(free.begin(), free.end(), [&](const auto* candidate) {
+                        return candidate->node == at.node && candidate->inPatrol({ pathTile.x, pathTile.y });
+                    });
+                    taker = vet == free.end() ? nullptr : *vet;
+                    return taker != nullptr;
+                },
+                stepsInto);
+            if (!reached.has_value())
                 continue;
-            const auto* pen = enclosures.get(animal->enclosure);
-            if (pen == nullptr)
-                continue;
-            for (const auto& gate : pen->gates)
+            if (taker->id == self)
             {
-                const TileCoordsXY pathTile{ gate.pathTile.x, gate.pathTile.y };
-                if (!inPatrol(pathTile) || PenVisit::GateOpensOnWater(gate))
-                    continue;
-                const auto distance = std::abs(pathTile.x - vetTile.x) + std::abs(pathTile.y - vetTile.y);
-                if (distance < bestDistance)
-                {
-                    best = Patient{ animal->id, gate };
-                    bestDistance = distance;
-                }
+                const auto firstStep = reached->cameFrom == kInvalidDirection ? kInvalidDirection
+                                                                              : DirectionReverse(reached->cameFrom);
+                return Patient{ animal, gates[reached->source], reached->steps, firstStep };
             }
+            free.erase(std::find(free.begin(), free.end(), taker));
         }
-        return best;
+        return std::nullopt;
     }
 
     bool VetBehaviour::doPathFinding(Staff& vet)
@@ -173,17 +234,18 @@ namespace OpenRCT2::Zoo
         }
         const auto& zoo = GetZooState(getGameState());
         const TileCoordsXYZ here{ vet.nextLoc };
-        const auto patient = FindPatient(zoo.enclosures, { here.x, here.y }, [&vet](const TileCoordsXY& tile) {
-            return vet.isLocationInPatrol(tile.toCoordsXY());
-        });
+        const auto patient = FindPatient(zoo.enclosures, vet.id, VetsOnDuty(vet));
         if (!patient.has_value())
             return vet.doMiscPathFinding();
-        if (patient->gate.pathTile == here)
+        if (patient->firstStep != kInvalidDirection)
         {
-            // At the gate: the claim keeps every other vet away from this animal (one carer per animal).
-            if (auto* animal = AnimalById(patient->animal))
-                animal->carerId = vet.id;
+            // One step along the shortest route; the next tile chooses again, so a removed path is routed round.
+            PenVisit::StepToward(vet, patient->firstStep);
+            return false;
         }
+        // At the gate: the claim keeps every other vet away from this animal (one carer per animal).
+        if (auto* animal = AnimalById(patient->animal))
+            animal->carerId = vet.id;
         return PenVisit::GoInBy(vet, here, patient->gate, PenVisit::TaskKind::treat);
     }
 

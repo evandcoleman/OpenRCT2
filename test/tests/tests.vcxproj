@@ -223,6 +223,7 @@
     <ClCompile Include="zoo\StaffTaskTextTests.cpp" />
     <ClCompile Include="zoo\TradeTests.cpp" />
     <ClCompile Include="zoo\VetTests.cpp" />
+    <ClCompile Include="zoo\VetRouteTests.cpp" />
     <ClCompile Include="zoo\ZooEntertainerTests.cpp" />
     <ClCompile Include="zoo\ZooFinancesTests.cpp" />
     <ClCompile Include="zoo\ZooSceneryGroupTests.cpp" />

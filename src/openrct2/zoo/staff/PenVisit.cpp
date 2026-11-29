@@ -363,10 +363,15 @@ namespace OpenRCT2::Zoo::PenVisit
             staff.resetPathfindGoal();
             return staff.doMiscPathFinding();
         }
+        StepToward(staff, direction);
+        return false;
+    }
+
+    void StepToward(Staff& staff, Direction direction)
+    {
         staff.peepDirection = direction;
         const auto nextTileCentre = CoordsXY{ staff.nextLoc } + CoordsDirectionDelta[direction] + CoordsXY{ 16, 16 };
         staff.setDestination(nextTileCentre, kPathStepTolerance);
-        return false;
     }
 
     bool GoInBy(Staff& staff, const TileCoordsXYZ& here, const ViewEdge& gate, TaskKind kind)

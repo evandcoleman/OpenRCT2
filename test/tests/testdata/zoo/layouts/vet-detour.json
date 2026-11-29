@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "map": {"width": 44, "height": 40},
+  "ownership": {"ownAll": true, "unown": [[1, 24, 2, 24]]},
+  "entrance": {"tile": [3, 24], "facing": "east"},
+  "paths": [
+    {"from": [1, 24], "to": [2, 24]},
+    {"from": [4, 24], "to": [12, 24]},
+    {"from": [4, 10], "to": [40, 10]},
+    {"from": [40, 11], "to": [40, 34]},
+    {"from": [8, 34], "to": [39, 34]},
+    {"from": [8, 31], "to": [8, 33]},
+    {"from": [4, 25], "to": [4, 30]},
+    {"from": [6, 25], "to": [6, 30]},
+    {"from": [8, 25], "to": [8, 30]},
+    {"from": [10, 25], "to": [10, 30]},
+    {"from": [12, 25], "to": [12, 30]},
+    {"from": [4, 26], "to": [12, 26]},
+    {"from": [4, 28], "to": [12, 28]},
+    {"from": [4, 30], "to": [12, 30]},
+    {"from": [10, 35], "to": [10, 36]},
+    {"from": [12, 35], "to": [12, 36]},
+    {"from": [14, 35], "to": [14, 36]},
+    {"from": [16, 35], "to": [16, 36]},
+    {"from": [18, 35], "to": [18, 36]},
+    {"from": [20, 35], "to": [20, 36]},
+    {"from": [22, 35], "to": [22, 36]},
+    {"from": [24, 35], "to": [24, 36]},
+    {"from": [26, 35], "to": [26, 36]},
+    {"from": [28, 35], "to": [28, 36]},
+    {"from": [30, 35], "to": [30, 36]},
+    {"from": [32, 35], "to": [32, 36]},
+    {"from": [34, 35], "to": [34, 36]},
+    {"from": [36, 35], "to": [36, 36]},
+    {"from": [38, 35], "to": [38, 36]}
+  ],
+  "peepSpawns": [
+    {"tile": [1, 24], "facing": "west"}
+  ],
+  "scenario": {"name": "Vet Detour", "details": "M29c fixture: a pen whose gate is reached only by a long walk round a row of pens.", "category": "beginner", "objective": {"kind": "animalsBy", "year": 2, "target": 1}},
+  "pens": [
+    {"rects": [[4, 11, 12, 23]], "barrier": "zoo.wall.fence_steel", "gate": {"tile": [8, 11], "edge": "north"}, "habitat": {"troughs": 1, "foliage": 2}, "animals": [{"species": "zoo.animal.zebra", "count": 1}]},
+    {"rects": [[14, 11, 24, 23]], "barrier": "zoo.wall.fence_steel", "gate": {"tile": [19, 11], "edge": "north"}, "habitat": {"troughs": 1}},
+    {"rects": [[26, 11, 38, 23]], "barrier": "zoo.wall.fence_steel", "gate": {"tile": [32, 11], "edge": "north"}, "habitat": {"troughs": 1}}
+  ],
+  "staff": {"zookeepers": 0, "vets": 1},
+  "finances": {"cash": 50000.0, "loan": 0.0, "maxLoan": 5000.0},
+  "entranceFee": 0.0
+}

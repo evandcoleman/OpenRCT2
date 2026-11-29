@@ -1,0 +1,320 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// M29c: a vet reaches every sick animal whose pen gate it can walk to. Before, a vet chose the patient whose gate was
+// nearest as the crow flies and walked with the staff pathfinder, which sees eight junctions ahead and scores tiles by
+// straight-line distance: a gate behind a wall of pens pulled every vet to the nearest point on the wrong side, where it
+// loitered for weeks (5 of 13 occupied gates on the Bronx replica, illness deaths on seed 1).
+
+#include "ZooTestFixture.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <gtest/gtest.h>
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/EntityRegistry.h>
+#include <openrct2/entity/Staff.h>
+#include <openrct2/sim/SimModule.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/PathElement.h>
+#include <openrct2/zoo/ZooModule.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/enclosure/EnclosureRegistry.h>
+#include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/harness/ZooSim.h>
+#include <openrct2/zoo/layout/LayoutBuilder.h>
+#include <openrct2/zoo/layout/LayoutParse.h>
+#include <openrct2/zoo/staff/FootpathRoute.h>
+#include <openrct2/zoo/staff/PenVisit.h>
+#include <string>
+#include <unistd.h>
+#include <vector>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::Zoo::Layout;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    namespace fs = std::filesystem;
+
+    std::string FixturePath(const char* name)
+    {
+        return std::string(ZOO_TEST_DATA_DIR) + "/layouts/" + name;
+    }
+
+    // Direction: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
+    TileCoordsXY Across(const TileCoordsXY& tile, Direction edge)
+    {
+        constexpr TileCoordsXY kStep[4] = { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
+        return { tile.x + kStep[edge].x, tile.y + kStep[edge].y };
+    }
+
+    std::optional<int32_t> LowestPathHeight(const TileCoordsXY& tile)
+    {
+        std::optional<int32_t> lowest;
+        for (const auto* path : TileElementsView<PathElement>(tile))
+            if (!lowest.has_value() || path->baseHeight < *lowest)
+                lowest = path->baseHeight;
+        return lowest;
+    }
+
+    // Where a walker on the path element `from` lands stepping onto `to`, by the engine's own rule
+    // (Peep::PerformNextAction): the first path element there within two units below to one above the height it leaves
+    // at. Written out here rather than borrowed from the vet's route search, so the two cannot share a mistake.
+    std::optional<FootpathRoute::Node> EngineStepOnto(const FootpathRoute::Node& from, const TileCoordsXY& to)
+    {
+        if (std::abs(to.x - from.x) + std::abs(to.y - from.y) != 1)
+            return std::nullopt;
+        int32_t leaveZ = from.z;
+        for (const auto* path : TileElementsView<PathElement>(TileCoordsXY{ from.x, from.y }))
+        {
+            if (path->baseHeight != from.z || !path->isSloped())
+                continue;
+            const auto rise = CoordsDirectionDelta[path->getSlopeDirection()];
+            if (TileCoordsXY{ from.x + rise.x / kCoordsXYStep, from.y + rise.y / kCoordsXYStep } == to)
+                leaveZ = from.z + 2;
+        }
+        for (const auto* path : TileElementsView<PathElement>(to))
+            if (path->baseHeight >= leaveZ - 2 && path->baseHeight <= leaveZ + 1)
+                return FootpathRoute::Node{ to.x, to.y, path->baseHeight };
+        return std::nullopt;
+    }
+
+    Staff* FirstVet()
+    {
+        for (auto* staff : EntityList<Staff>())
+            if (staff->assignedStaffType == StaffType::vet)
+                return staff;
+        return nullptr;
+    }
+
+    void ClearConditions()
+    {
+        for (auto* animal : EntityList<Animal>())
+        {
+            animal->condition = AnimalCondition::none;
+            animal->conditionDays = 0;
+        }
+    }
+} // namespace
+
+class ZooVetRoute : public ZooTestFixture
+{
+protected:
+    fs::path scratch() const
+    {
+        return fs::temp_directory_path() / ("zoo-vet-route-" + std::to_string(::getpid()));
+    }
+
+    void SetUp() override
+    {
+        ZooTestFixture::SetUp();
+        fs::remove_all(scratch());
+        fs::create_directories(scratch());
+    }
+
+    void TearDown() override
+    {
+        fs::remove_all(scratch());
+        ZooTestFixture::TearDown();
+    }
+
+    void disableCareRolls()
+    {
+        auto* module = dynamic_cast<ZooModule*>(context->GetSimModules().find(ZooModule::kId));
+        ASSERT_NE(module, nullptr);
+        module->setCareSettings({ .enabled = false });
+    }
+
+    void buildLayout(const char* name, ParkLayout& layout)
+    {
+        auto parsed = ParseLayoutFile(FixturePath(name));
+        ASSERT_TRUE(parsed.errors.empty()) << FormatLayoutError(name, parsed.errors.front());
+        layout = std::move(parsed.layout);
+        const auto built = BuildLayoutPark(gameState(), *context, layout);
+        ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+        tick(1);
+    }
+
+    // Puts the vet down on the path on `tile`, as a player's drop does.
+    void dropVetOn(Staff& vet, const TileCoordsXY& tile)
+    {
+        const auto z = LowestPathHeight(tile);
+        ASSERT_TRUE(z.has_value()) << "no path at " << tile.x << "," << tile.y;
+        vet.pickup();
+        ASSERT_EQ(vet.place(TileCoordsXYZ{ tile.x, tile.y, *z }, true).error, GameActions::Status::ok);
+    }
+};
+
+// The fixture (vet-detour.json): a row of pens, y 11-23. The west pen's gate (8,11) opens north onto a path on y 10
+// that joins the rest of the park only at its far end: down x 40 to a path on y 34, which reaches the vet's side by way of
+// a small grid of paths right under the pen (x 4-12, y 24-30). From the grid the gate is 98 steps on foot (south, east,
+// north, west), past fifteen junctions. The staff pathfinder sees eight junctions ahead and scores where its search stops
+// by straight-line distance, so the grid always looked closest and the old vet circled it for good (still ill after 40
+// days in the fixture's history).
+TEST_F(ZooVetRoute, TreatsAPatientWhoseGateIsBehindARowOfPens)
+{
+    // A staff member walks a path tile in about 43 ticks (measured on this route: 98 tiles in 4,200 ticks), so the walk
+    // is about 4,200 ticks; the visit (in through the gate, across to the zebra, three loops of the treatment animation)
+    // took about 300 more, under a day (528 ticks: the date advances a month every 16,384 ticks, 31 days to a month). That
+    // is about 8.5 days; 10 leaves a day and a half for the walk's turns and the zebra's wandering.
+    constexpr uint32_t kDaysToTreat = 10;
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("vet-detour.json", layout));
+    ClearConditions();
+    auto* vet = FirstVet();
+    ASSERT_NE(vet, nullptr);
+    ASSERT_NO_FATAL_FAILURE(dropVetOn(*vet, { 8, 24 }));
+
+    std::vector<Animal*> patients;
+    for (auto* animal : EntityList<Animal>())
+        patients.push_back(animal);
+    ASSERT_EQ(patients.size(), 1u);
+    const auto patientId = patients.front()->id;
+    patients.front()->condition = AnimalCondition::ill;
+
+    tickDays(kDaysToTreat);
+    const auto* patient = gameState().entities.getEntity<Animal>(patientId);
+    ASSERT_NE(patient, nullptr);
+    EXPECT_EQ(patient->condition, AnimalCondition::none)
+        << "the zebra behind the row of pens was still ill after " << kDaysToTreat << " days; the vet is at "
+        << vet->nextLoc.x / kCoordsXYStep << "," << vet->nextLoc.y / kCoordsXYStep;
+    EXPECT_EQ(GetZooState(gameState()).careTotals.treatments, 1u);
+}
+
+// The permanent walk invariant: on the replica, from the path in front of the entrance, the vet's own navigation
+// (Staff::doPathFinding, one footpath step a call, the step taken as the engine takes it) reaches the gate of every pen
+// that holds an animal. One patient and one vet at a time; the walk gives up after more steps than the park has path
+// tiles.
+TEST_F(ZooVetRoute, BronxV0VetReachesEveryOccupiedPenGateFromTheEntrance)
+{
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("bronx-v0.json", layout));
+    auto* vet = FirstVet();
+    ASSERT_NE(vet, nullptr);
+    // The walk is this vet's alone: every other vet is in the player's hand, so none is nearer the patient.
+    for (auto* staff : EntityList<Staff>())
+        if (staff != vet && staff->assignedStaffType == StaffType::vet)
+            staff->pickup();
+    ASSERT_TRUE(layout.entrance.has_value());
+    const auto front = Across(layout.entrance->tile, layout.entrance->facing);
+    const auto frontZ = LowestPathHeight(front);
+    ASSERT_TRUE(frontZ.has_value());
+
+    const size_t pathTiles = countPathTiles();
+    const auto& registry = GetZooState(gameState()).enclosures;
+    std::vector<std::string> missed;
+    size_t pens = 0;
+    for (const auto& pen : registry.all())
+    {
+        Animal* patient = nullptr;
+        for (auto* animal : EntityList<Animal>())
+            if (animal->enclosure == pen.id && animal->isHoused() && patient == nullptr)
+                patient = animal;
+        if (patient == nullptr || pen.gates.empty())
+            continue;
+        pens++;
+        ClearConditions();
+        patient->condition = AnimalCondition::ill;
+        dropVetOn(*vet, front);
+
+        FootpathRoute::Node here{ front.x, front.y, *frontZ };
+        bool reached = false;
+        const char* stop = "ran out of steps";
+        for (size_t step = 0; step <= pathTiles && !reached; step++)
+        {
+            vet->nextLoc = { here.x * kCoordsXYStep, here.y * kCoordsXYStep, here.z * kCoordsZStep };
+            vet->setNextFlags(0, false, false);
+            if (vet->doPathFinding())
+            {
+                stop = "set no destination";
+                break;
+            }
+            if (vet->state == PeepState::tendingEnclosure)
+            {
+                reached = true;
+                break;
+            }
+            const auto taken = EngineStepOnto(here, TileCoordsXY{ vet->getDestination() });
+            if (!taken.has_value())
+            {
+                stop = "headed off the path";
+                break;
+            }
+            here = *taken;
+        }
+        if (!reached)
+            missed.push_back(
+                "pen " + std::to_string(pen.id.ToUnderlying()) + " (gate path " + std::to_string(pen.gates.front().pathTile.x)
+                + "," + std::to_string(pen.gates.front().pathTile.y) + "): " + stop + ", stopped at "
+                + std::to_string(here.x) + "," + std::to_string(here.y));
+        if (vet->state == PeepState::tendingEnclosure)
+            PenVisit::Release(*vet);
+        for (auto* animal : EntityList<Animal>())
+            if (animal->carerId == vet->id)
+                animal->releaseFromCarer();
+    }
+    EXPECT_GT(pens, 0u);
+    std::string text;
+    for (const auto& line : missed)
+        text += "\n  " + line;
+    EXPECT_TRUE(missed.empty()) << missed.size() << " of " << pens << " occupied pens' gates not reached:" << text;
+}
+
+// Thirty days of the replica on the seeds that showed the trap (seed 1: an animal ill for 20 days, then dead; seed 10: an
+// animal ill and untreated at day 30). With care rolls on, both vets working and keepers about, no animal dies of illness
+// and none stays ill longer than kMaxIllDays.
+//
+// kMaxIllDays: the longest walk is set by the layout, not the vet. Pen 3's gate (15,80) sits on a cul-de-sac behind a wall
+// of pens, 183 steps on foot from the corridor on y 68 where the nearer vet roams on seed 1. Over the replica's sloped
+// paths a vet covers a tile in about 47 ticks, so the walk alone is about 8,600 ticks, 16.3 days at 528 ticks a day, and
+// with the visit and the day count's rounding the animal is treated on its 18th ill day. 19 days allows that and stays
+// under the 20 days an ill animal took to die on seed 1.
+TEST_F(ZooVetRoute, BronxV0ThirtyDaysLeaveNoIllnessDeathsOrLongIllness)
+{
+    constexpr uint32_t kDays = 30;
+    constexpr uint16_t kMaxIllDays = 19;
+    const auto parkPath = (scratch() / "bronx-v0.park").string();
+    const auto errors = WriteLayoutPark(*context, FixturePath("bronx-v0.json"), parkPath);
+    ASSERT_TRUE(errors.empty()) << FormatLayoutError("bronx-v0.json", errors.front());
+    for (const uint64_t seed : { 1u, 10u })
+    {
+        SCOPED_TRACE("seed " + std::to_string(seed));
+        uint16_t maxIllDays = 0;
+        uint32_t longestId = 0;
+        ZooSimConfig config;
+        config.source = parkPath;
+        config.days = kDays;
+        config.seed = seed;
+        config.traceSink = [&](GameState_t&) {
+            for (const auto* animal : EntityList<Animal>())
+                if (animal->condition != AnimalCondition::none && animal->conditionDays > maxIllDays)
+                {
+                    maxIllDays = animal->conditionDays;
+                    longestId = animal->id.ToUnderlying();
+                }
+        };
+        const auto result = RunZooSim(*context, config);
+        ASSERT_TRUE(result.success) << result.error;
+        std::printf(
+            "[ bronx-v0 seed %llu ] animals %u, illness deaths %u, illnesses %u, treatments %u, longest illness %u days\n",
+            static_cast<unsigned long long>(seed), result.daily.empty() ? 0u : result.daily.back().animals,
+            result.final.care.illnessDeaths, result.final.care.illnesses, result.final.care.treatments, maxIllDays);
+        EXPECT_EQ(result.final.care.illnessDeaths, 0u);
+        EXPECT_LE(maxIllDays, kMaxIllDays) << "animal " << longestId << " stayed ill " << maxIllDays << " days";
+    }
+}
