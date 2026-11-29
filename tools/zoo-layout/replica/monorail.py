@@ -245,4 +245,9 @@ def todo_lines(park) -> List[str]:
             "to six tiles wide through Wild Asia, with no one-tile span to bridge, so the loop keeps to the west bank.",
             "- Seasonality (D-3788): the real monorail runs May to October only; the replica's runs all year.",
             f"- Pens do not grow onto the station or its approaches ({APPROACH} route tiles each side, where the track is low); "
-            "elsewhere the track runs over the pens with the 16-unit headroom, and no foliage or scatter stands under it.", ""]
+            "elsewhere the track runs over the pens with the 16-unit headroom, and no foliage or scatter stands under it.", "",
+            "### Follow-ups (seen in the sim, D-3791; not fixed)", "",
+            "- Guests never choose the monorail as a destination: `guestHeadingToRideId` stays 0 for it (traced to day 15, "
+            "seed 1). The first riders get on because they walk past its entrance.",
+            "- Guests arrive at about 4 to 5 a day across both gates (40 in the park by day 9, seed 1), so the first rider boards "
+            "around day 9 and one loop takes about 3.2 days.", ""]

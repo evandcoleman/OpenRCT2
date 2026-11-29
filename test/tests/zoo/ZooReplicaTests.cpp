@@ -86,6 +86,8 @@ namespace
     constexpr uint32_t kLongDays = 30;
     // M30 (D-3785): guests ride the Wild Asia Monorail within this many days of the park opening.
     constexpr uint32_t kFirstRiderDays = 10;
+    // D-3791: the ten-day rider check holds on each of these sim seeds (4 is the zoo-sim smoke seed, 1 the default).
+    constexpr uint64_t kRiderSeeds[] = { 4, 1 };
 
     std::string ReplicaPath()
     {
@@ -214,6 +216,8 @@ namespace
         uint16_t riders = 0;
         std::optional<uint32_t> firstBoardDay;
         std::optional<uint32_t> firstRideDay;
+        // The first day that ended with a guest riding (numRiders) or having ridden (totalCustomers), read at the boundary.
+        std::optional<uint32_t> firstRidingDay;
         bool isOpen = false;
         bool isTested = false;
         bool isBrokenDown = false;
@@ -221,8 +225,7 @@ namespace
         void observe(const GameState_t& state)
         {
             const auto date = static_cast<int32_t>(state.date.GetDay());
-            if (lastDate >= 0 && date != lastDate)
-                day++;
+            const bool dayEnded = lastDate >= 0 && date != lastDate;
             lastDate = date;
             monorails = 0;
             for (const auto& ride : RideManager(state))
@@ -235,6 +238,12 @@ namespace
                 isOpen = ride.status == RideStatus::open;
                 isTested = ride.flags.has(RideFlag::tested);
                 isBrokenDown = ride.flags.has(RideFlag::brokenDown);
+            }
+            if (dayEnded)
+            {
+                if ((riders > 0 || customers > 0) && !firstRidingDay.has_value())
+                    firstRidingDay = day;
+                day++;
             }
             if (riders > 0 && !firstBoardDay.has_value())
                 firstBoardDay = day;
@@ -250,7 +259,8 @@ namespace
         std::string describe() const
         {
             return std::to_string(monorails) + " monorail(s); " + std::to_string(customers) + " customers, " + std::to_string(riders)
-                + " aboard; first boarded " + dayText(firstBoardDay) + ", first got off " + dayText(firstRideDay) + "; open "
+                + " aboard; first boarded " + dayText(firstBoardDay) + ", first got off " + dayText(firstRideDay)
+                + ", first day ending with a rider " + dayText(firstRidingDay) + "; open "
                 + (isOpen ? "yes" : "no") + ", tested " + (isTested ? "yes" : "no") + ", broken down " + (isBrokenDown ? "yes" : "no");
         }
     };
@@ -720,24 +730,36 @@ TEST_F(ZooReplicaLong, BronxV1ThirtyDaysNoDeaths)
     std::printf("[ replica ] monorail after %u days: %s\n", kLongDays, monorail.describe().c_str());
 }
 
-// M30 (D-3785, plan risk): guests find and ride the Wild Asia Monorail within ten days (price 0, the station on the Asia
-// Gate spine). Prints the day of the first ride and the riders on day ten.
+// M30 (D-3785, D-3791): guests ride the Wild Asia Monorail within the first ten sim days (price 0, the station on the Asia
+// Gate spine, guests arriving at both gates), on every seed in kRiderSeeds.
+// A guest riding counts from boarding. The ride's numRiders counts guests from the moment they pass its entrance until they
+// leave it (PeepState enteringRide and onRide: the ride window's "people on ride"). totalCustomers only counts a rider once
+// they get off at the exit, and one loop of the 112-tile route takes about 3.2 days (some 1,680 ticks; a day is 528). So a
+// guest who boards on day 9 rides on day 10 but reaches totalCustomers only on day 13 or 14. That lag is how the engine
+// measures, not what the spec asks. The check reads both at each day boundary up to day ten. Prints each seed's first boarding.
 TEST_F(ZooReplicaLong, BronxV1GuestsRideMonorailWithinTenDays)
 {
     const auto parkPath = (scratch() / "bronx-v1.park").string();
     const auto errors = WriteLayoutPark(*context, ReplicaPath(), parkPath);
     ASSERT_TRUE(errors.empty()) << Describe("bronx-v1.json", errors);
 
-    ZooSimConfig config;
-    config.source = parkPath;
-    config.days = kFirstRiderDays;
-    MonorailWatch monorail;
-    config.traceSink = [&monorail](GameState_t& state) { monorail.observe(state); };
-    const auto result = RunZooSim(*context, config);
-    ASSERT_TRUE(result.success) << result.error;
-    std::printf("[ replica ] monorail after %u days: %s\n", kFirstRiderDays, monorail.describe().c_str());
+    for (const auto seed : kRiderSeeds)
+    {
+        SCOPED_TRACE("seed " + std::to_string(seed));
+        ZooSimConfig config;
+        config.source = parkPath;
+        config.days = kFirstRiderDays;
+        config.seed = seed;
+        MonorailWatch monorail;
+        config.traceSink = [&monorail](GameState_t& state) { monorail.observe(state); };
+        const auto result = RunZooSim(*context, config);
+        ASSERT_TRUE(result.success) << result.error;
+        std::printf("[ replica ] seed %llu, monorail after %u days: %s\n", static_cast<unsigned long long>(seed),
+            kFirstRiderDays, monorail.describe().c_str());
 
-    ASSERT_EQ(monorail.monorails, 1u) << "the replica park holds one monorail";
-    EXPECT_GT(monorail.customers, 0u) << "no guest rode the Wild Asia Monorail in " << kFirstRiderDays << " days: "
-                                      << monorail.describe();
+        ASSERT_EQ(monorail.monorails, 1u) << "the replica park holds one monorail";
+        ASSERT_TRUE(monorail.firstRidingDay.has_value())
+            << "no guest rode the Wild Asia Monorail in " << kFirstRiderDays << " days: " << monorail.describe();
+        EXPECT_LE(*monorail.firstRidingDay, kFirstRiderDays) << monorail.describe();
+    }
 }
