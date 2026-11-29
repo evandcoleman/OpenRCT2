@@ -251,6 +251,7 @@ Schema v1, in short (unknown keys are errors; only `schemaVersion` and `map` are
   "finances": { "cash": 500.00, "loan": 4000.00, "maxLoan": 4000.00 }, "entranceFee": 3.80, "open": true }
 ```
 
+- **Entrances.** `entrance` is one park entrance; `entrances` lists several (D-3790, below).
 - **Units.** Tiles are `[x, y]`, rects `[x0, y0, x1, y1]` inclusive. Heights and water levels are land-height units (2 per
   one-step slope), even, 2..254. Money is in pounds, in steps of 0.10. Directions are `west|south|east|north` (0..3).
 - **Map border.** Cells with x or y = 0 or size-1 may not be edited or used; tiles are 1..size-2. Before slopes are settled
@@ -389,6 +390,28 @@ before (no ride step runs, no mechanic is hired, so the RNG stream is unchanged)
   build menu stays as the scenario sets it.
 - **`staff.mechanics`** (0..64, default 0): mechanics hired after the keepers and vets, to inspect and fix the rides
   (D-3789). Each hire draws on the scenario RNG, which is why a layout without the key hires none.
+
+#### Several park entrances (D-3790)
+
+`entrance` takes one park entrance. `entrances` takes a list of them in the same form, for a park with several gates
+(replica v1: the Fordham Road Gate and the Asia Gate). A layout gives one key or the other; both together is an error at
+`$.entrances`. Errors name the item (`$.entrances[1].tile`), and a single `entrance` keeps its old paths, so older layouts
+load, build and pin exactly as before.
+
+```json
+{ "ownership": { "ownAll": true, "unown": [[1, 16, 2, 16], [27, 16, 28, 16]] },
+  "entrances": [ { "tile": [3, 16], "facing": "east" }, { "tile": [26, 16], "facing": "west" } ],
+  "peepSpawns": [ { "tile": [1, 16], "facing": "west" }, { "tile": [28, 16], "facing": "east" } ] }
+```
+
+- Each entrance is built in file order and checked like the single one: flat ground, outside every pen, and kept clear
+  of footprints, houses, shops, scenery, bridges, scatter and ride tiles.
+- Give each gate its own unowned approach path and a spawn on it (`peepSpawns` already takes a list). The spawn's
+  `facing` points away from the park: new guests walk the other way. Each new guest takes a spawn at random and walks
+  in through the gate in front of it. The engine already handles several entrances: guests leaving head for the
+  nearest one, and each charges the entrance fee.
+- Keep other paths off a gate's approach. Two path tiles side by side join, so a park path beside the approach would
+  let guests walk round the gate.
 
 ## 8. Open base graphics and screenshots
 

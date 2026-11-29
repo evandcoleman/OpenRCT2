@@ -152,16 +152,16 @@ namespace OpenRCT2::Zoo::Layout
         }
 
         // ---- entrance, paths, spawns ----
-        std::optional<LayoutEntrance> ParseEntrance(const json_t& json, const MapBounds& map, ErrorSink& errors)
+        std::optional<LayoutEntrance> ParseEntrance(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
         {
-            ObjectReader reader(json, "$.entrance", errors);
+            ObjectReader reader(json, path, errors);
             const auto* tileValue = reader.get("tile", true);
             const auto tile = tileValue != nullptr ? ReadTile(*tileValue, reader.pathOf("tile"), map, errors) : std::nullopt;
             const auto facing = reader.choice("facing", DirectionNames(), true);
             reader.finish();
             if (!reader.isValid() || !tile || !facing)
                 return std::nullopt;
-            return LayoutEntrance{ *tile, ToDirection(*facing) };
+            return LayoutEntrance{ *tile, ToDirection(*facing), path };
         }
 
         // The highest deck FootpathPlaceAction takes (1984 coords, 8 per land-height unit).
@@ -644,8 +644,22 @@ namespace OpenRCT2::Zoo::Layout
             });
             if (const auto* ownership = root.get("ownership"))
                 ParseOwnership(*ownership, layout, map, errors);
-            if (const auto* entrance = root.get("entrance"))
-                layout.entrance = ParseEntrance(*entrance, map, errors);
+            // D-3790: one park entrance under `entrance`, or several under `entrances`; not both.
+            if (root.has("entrance") && root.has("entrances"))
+            {
+                root.get("entrance");
+                root.get("entrances");
+                errors.add("$.entrances", "a layout gives `entrance` or `entrances`, not both");
+            }
+            else if (const auto* entrance = root.get("entrance"))
+            {
+                if (auto parsed = ParseEntrance(*entrance, "$.entrance", map, errors))
+                    layout.entrances.push_back(std::move(*parsed));
+            }
+            else
+                layout.entrances = ReadSection<LayoutEntrance>(
+                    root, "entrances", errors,
+                    [&](const json_t& item, const std::string& path) { return ParseEntrance(item, path, map, errors); });
             layout.paths = ReadSection<LayoutPath>(root, "paths", errors, [&](const json_t& item, const std::string& path) {
                 return ParsePath(item, path, map, errors);
             });

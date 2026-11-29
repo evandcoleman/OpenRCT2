@@ -308,6 +308,9 @@ protected:
         return sV1.layout;
     }
 
+    // Every pen gate, net pen, house door and shop front is reached from the path tile `front`.
+    static void ExpectEverythingReachedFrom(const TileCoordsXY& front);
+
     // The tiles of the v1 pens whose centre lies in the box.
     static std::vector<TileCoordsXY> PenTilesInBox(const Box& box)
     {
@@ -385,12 +388,24 @@ TEST_F(ZooReplica, BronxV1EveryPenKeepsItsSpeciesAndIsOneEnclosure)
     EXPECT_GT(populated, 0u);
 }
 
+// From every park entrance (D-3790: the Fordham Road Gate and the Asia Gate), the path network reaches every pen gate, house
+// door and shop.
 TEST_F(ZooReplica, BronxV1EveryGateHouseAndShopIsReachableFromTheEntrance)
 {
-    ASSERT_TRUE(layout().entrance.has_value());
-    const auto front = Across(layout().entrance->tile, layout().entrance->facing);
-    ASSERT_TRUE(HasPath(front));
-    const auto reached = ReachableTiles(front); // z-aware: a ramp or a deck counts only where its heights meet
+    ASSERT_GE(layout().entrances.size(), 1u);
+    for (const auto& entrance : layout().entrances)
+    {
+        SCOPED_TRACE("from the park entrance " + entrance.path);
+        const auto front = Across(entrance.tile, entrance.facing);
+        ASSERT_TRUE(HasPath(front));
+        ExpectEverythingReachedFrom(front);
+    }
+}
+
+// z-aware: a ramp or a deck counts only where its heights meet.
+void ZooReplica::ExpectEverythingReachedFrom(const TileCoordsXY& front)
+{
+    const auto reached = ReachableTiles(front);
     const auto isReached = [&](const TileCoordsXY& t) { return reached.contains({ t.x, t.y }); };
 
     for (const auto& pen : layout().pens)
@@ -422,8 +437,8 @@ TEST_F(ZooReplica, BronxV1EveryGateHouseAndShopIsReachableFromTheEntrance)
 
 TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
 {
-    ASSERT_TRUE(layout().entrance.has_value());
-    const auto front = Across(layout().entrance->tile, layout().entrance->facing);
+    ASSERT_GE(layout().entrances.size(), 1u);
+    const auto front = Across(layout().entrances.front().tile, layout().entrances.front().facing);
     const auto start = PathNodesAt(front);
     ASSERT_FALSE(start.empty());
     const auto walk = ReachableFrom(start.front());
@@ -603,23 +618,28 @@ TEST_F(ZooReplica, BronxV1MonorailEntranceAndExitReachable)
     const auto monorails = Monorails();
     ASSERT_EQ(monorails.size(), 1u) << "bronx-v1 builds one monorail, the Wild Asia Monorail";
     const auto* ride = monorails.front();
-    ASSERT_TRUE(layout().entrance.has_value());
-    const auto starts = PathNodesAt(Across(layout().entrance->tile, layout().entrance->facing));
-    ASSERT_FALSE(starts.empty());
-    const auto walk = ReachableFrom(starts.front());
     const auto& station = ride->getStation();
-    for (const auto& [what, door] : { std::pair{ "entrance", station.entrance }, std::pair{ "exit", station.exit } })
+    ASSERT_GE(layout().entrances.size(), 1u);
+    for (const auto& entrance : layout().entrances)
     {
-        ASSERT_FALSE(door.isNull()) << "the monorail has no " << what;
-        const TileCoordsXY doorTile{ door.x, door.y };
-        const auto toStation = StationSideOf(doorTile, ride->id);
-        ASSERT_TRUE(toStation.has_value()) << "the " << what << " at " << door.x << "," << door.y << " is not beside the station";
-        const PathNode front{ Across(doorTile, DirectionReverse(*toStation)), door.z };
-        EXPECT_TRUE(walk.contains(front)) << "no path from the park entrance reaches " << front.tile.x << "," << front.tile.y
-                                          << " at height " << front.baseHeight << ", in front of the monorail " << what;
-        const auto* path = PathAt(front);
-        ASSERT_NE(path, nullptr) << "no path at the " << what << "'s height in front of it";
-        EXPECT_NE(path->getEdges() & (1u << *toStation), 0u) << "the path in front of the monorail " << what << " is not joined to it";
+        SCOPED_TRACE("from the park entrance " + entrance.path);
+        const auto starts = PathNodesAt(Across(entrance.tile, entrance.facing));
+        ASSERT_FALSE(starts.empty());
+        const auto walk = ReachableFrom(starts.front());
+        for (const auto& [what, door] : { std::pair{ "entrance", station.entrance }, std::pair{ "exit", station.exit } })
+        {
+            ASSERT_FALSE(door.isNull()) << "the monorail has no " << what;
+            const TileCoordsXY doorTile{ door.x, door.y };
+            const auto toStation = StationSideOf(doorTile, ride->id);
+            ASSERT_TRUE(toStation.has_value()) << "the " << what << " at " << door.x << "," << door.y << " is not beside the station";
+            const PathNode front{ Across(doorTile, DirectionReverse(*toStation)), door.z };
+            EXPECT_TRUE(walk.contains(front)) << "no path from the park entrance reaches " << front.tile.x << "," << front.tile.y
+                                              << " at height " << front.baseHeight << ", in front of the monorail " << what;
+            const auto* path = PathAt(front);
+            ASSERT_NE(path, nullptr) << "no path at the " << what << "'s height in front of it";
+            EXPECT_NE(path->getEdges() & (1u << *toStation), 0u)
+                << "the path in front of the monorail " << what << " is not joined to it";
+        }
     }
 }
 

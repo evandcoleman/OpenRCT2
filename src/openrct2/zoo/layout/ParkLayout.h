@@ -84,6 +84,8 @@ namespace OpenRCT2::Zoo::Layout
     {
         TileCoordsXY tile;
         Direction facing{};
+        // D-3790: the JSON path it was read from (`$.entrance`, or `$.entrances[i]`), which errors about it name.
+        std::string path{ "$.entrance" };
     };
 
     // M29 (D-3776): a path run built as a flat deck at an absolute height (land-height units, even) instead of on the
@@ -347,7 +349,8 @@ namespace OpenRCT2::Zoo::Layout
         std::vector<LayoutWater> water;
         bool ownAll{ true };
         std::vector<TileRect> unown;
-        std::optional<LayoutEntrance> entrance;
+        // D-3790: the park entrances in file order, from `entrance` (one) or `entrances` (several).
+        std::vector<LayoutEntrance> entrances;
         std::vector<LayoutPath> paths;
         std::vector<LayoutSpawn> peepSpawns;
         std::optional<LayoutScenario> scenario;

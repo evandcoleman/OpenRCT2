@@ -137,9 +137,10 @@ TEST(ZooLayoutParse, AFullLayoutReadsEveryField)
     ASSERT_EQ(layout.water.size(), 1u);
     EXPECT_EQ(layout.water[0].level, 14);
     ASSERT_EQ(layout.unown.size(), 1u);
-    ASSERT_TRUE(layout.entrance.has_value());
-    EXPECT_EQ(layout.entrance->tile, TileCoordsXY(3, 16));
-    EXPECT_EQ(layout.entrance->facing, 2);
+    ASSERT_EQ(layout.entrances.size(), 1u);
+    EXPECT_EQ(layout.entrances.front().tile, TileCoordsXY(3, 16));
+    EXPECT_EQ(layout.entrances.front().facing, 2);
+    EXPECT_EQ(layout.entrances.front().path, "$.entrance");
     ASSERT_EQ(layout.paths.size(), 2u);
     EXPECT_TRUE(layout.paths[1].isQueue);
     EXPECT_EQ(layout.peepSpawns[0].facing, 0);
@@ -189,6 +190,19 @@ TEST(ZooLayoutParse, WrongSchemaVersionIsRefused)
     auto missing = Minimal();
     missing.erase("schemaVersion");
     ExpectRefusedAt(missing, "$.schemaVersion", "required");
+}
+
+// D-3790: `entrances` lists several park entrances; its errors name the item, and a layout uses one form or the other.
+TEST(ZooLayoutParse, EntrancesListNamesItsItemsAndExcludesTheSingleForm)
+{
+    auto list = Minimal();
+    list["entrances"] = json_t::parse(R"([ { "tile": [3, 16], "facing": "east" }, { "tile": [40, 5], "facing": "west" } ])");
+    ExpectRefusedAt(list, "$.entrances[1].tile");
+
+    auto both = Minimal();
+    both["entrance"] = { { "tile", { 3, 16 } }, { "facing", "east" } };
+    both["entrances"] = json_t::parse(R"([ { "tile": [20, 16], "facing": "west" } ])");
+    ExpectRefusedAt(both, "$.entrances", "not both");
 }
 
 TEST(ZooLayoutParse, OutOfMapCoordinateNamesItsPath)

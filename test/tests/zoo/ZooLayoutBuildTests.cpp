@@ -24,6 +24,7 @@
 #include <openrct2/core/FileStream.h>
 #include <openrct2/core/Json.hpp>
 #include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/Guest.h>
 #include <openrct2/park/ParkFile.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/world/Map.h>
@@ -122,6 +123,43 @@ protected:
         return id.has_value() ? registry.get(*id) : nullptr;
     }
 };
+
+// D-3790: a layout lists several park entrances, each with its own unowned approach and spawn. BasePark's west gate plus an
+// east gate at the far end of the spine.
+TEST_F(ZooLayoutBuild, TwoEntrancesBuildAndGuestsArriveThroughEach)
+{
+    // Each new guest takes a spawn at random: twelve leave both unused with chance 2^-11, and the seed is fixed anyway.
+    constexpr int32_t kGuests = 12;
+    // A guest crosses its two-tile approach and the gate well within this.
+    constexpr uint32_t kWalkTicks = 400;
+    const TileCoordsXY kGates[2] = { { 3, 16 }, { 26, 16 } };
+
+    auto document = BasePark();
+    document.erase("entrance");
+    document["entrances"] = json_t::parse(R"([ { "tile": [3, 16], "facing": "east" }, { "tile": [26, 16], "facing": "west" } ])");
+    document["ownership"]["unown"] = json_t::parse("[[1, 16, 2, 16], [27, 16, 28, 16]]");
+    document["paths"].push_back(json_t::parse(R"({ "from": [27, 16], "to": [28, 16] })"));
+    document["peepSpawns"].push_back(json_t::parse(R"({ "tile": [28, 16], "facing": "east" })"));
+    const auto built = build(document);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    ASSERT_EQ(gameState().park.entrances.size(), 2u);
+    ASSERT_EQ(gameState().peepSpawns.size(), 2u);
+
+    for (int32_t i = 0; i < kGuests; i++)
+        ASSERT_NE(Park::GenerateGuest(), nullptr);
+    std::set<EntityId> through[2];
+    for (uint32_t t = 0; t < kWalkTicks; t++)
+    {
+        tick(1);
+        for (const auto* guest : EntityList<Guest>())
+            for (size_t gate = 0; gate < 2; gate++)
+                if (TileCoordsXY(CoordsXY{ guest->x, guest->y }) == kGates[gate])
+                    through[gate].insert(guest->id);
+    }
+    EXPECT_GT(through[0].size(), 0u) << "no guest came in through the west gate";
+    EXPECT_GT(through[1].size(), 0u) << "no guest came in through the east gate";
+    EXPECT_EQ(through[0].size() + through[1].size(), static_cast<size_t>(kGuests)) << "every guest came in through one gate";
+}
 
 TEST_F(ZooLayoutBuild, AMinimalLayoutBuildsAnOpenPark)
 {

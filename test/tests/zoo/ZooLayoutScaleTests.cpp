@@ -215,8 +215,8 @@ TEST_F(ZooLayoutScale, The160ParkBuildsSavesReloadsAndStaysHoused)
     EXPECT_EQ(registry.all().size(), layout.pens.size());
 
     // The path network: from the path in front of the entrance, every gate has a path across it.
-    ASSERT_TRUE(layout.entrance.has_value());
-    const auto front = Across(layout.entrance->tile, layout.entrance->facing);
+    ASSERT_EQ(layout.entrances.size(), 1u);
+    const auto front = Across(layout.entrances.front().tile, layout.entrances.front().facing);
     ASSERT_TRUE(HasPath(front));
     const auto reached = ReachablePath(front);
     for (const auto& pen : layout.pens)
