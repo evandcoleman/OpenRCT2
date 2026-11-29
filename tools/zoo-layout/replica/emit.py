@@ -4,8 +4,9 @@ from .tables import AVIARY, DIR_NAME, EAST, GATE, HOUSES, MOAT_DEPTH, NET, NET_D
     display_species, ENTRANCE, SIZE
 
 NAME = "bronx-v1"
-CREDITS = ("Outlines, water, footways and landuse: map data (c) OpenStreetMap contributors, ODbL "
-           "(https://www.openstreetmap.org/copyright), fetched 2026-11-28; see docs/zoo/replica/REFERENCE.md section Sources. "
+CREDITS = ("Outlines, water, footways, landuse and the monorail line: map data (c) OpenStreetMap contributors, ODbL "
+           "(https://www.openstreetmap.org/copyright), fetched 2026-11-28 (the railway layer 2026-11-29); see "
+           "docs/zoo/replica/REFERENCE.md section Sources. "
            "Elevation, gates and acreages: the Bronx Zoo's published map and pages, as transcribed in REFERENCE.md.")
 
 
