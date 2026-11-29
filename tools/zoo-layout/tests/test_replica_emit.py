@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import make_replica  # noqa: E402
-from replica import bridges, emit, outlines, pens, terrain, validate, water  # noqa: E402
+from replica import bridges, emit, outlines, pens, terrain, validate, vegetation, water  # noqa: E402
 from replica import paths as netpaths  # noqa: E402
 from replica import park as parklib  # noqa: E402
 from replica.tables import DIR_NAME, DIR_STEP, SIZE  # noqa: E402
@@ -143,6 +143,15 @@ class Emitted(unittest.TestCase):
         clean = []
         validate.check_flooding(park, grid, clean)
         self.assertEqual(clean, [])
+
+    def test_every_pen_scatter_plants_something(self):
+        """A density is a chance per tile, so the generator salts each pen's seed until the loader's own draw picks tiles."""
+        for pen in self.layout["pens"]:
+            if "scatter" not in pen:
+                continue
+            sc = pen["scatter"]
+            chosen = vegetation.scatter_chosen(rect_tiles(pen["rects"]), sc["density"], sc["seed"])
+            self.assertGreaterEqual(len(chosen), 1, f"the pen at {pen['rects'][0]} would stay bare")
 
     def test_pens_are_disjoint_and_within_the_engine_limits(self):
         seen = {}

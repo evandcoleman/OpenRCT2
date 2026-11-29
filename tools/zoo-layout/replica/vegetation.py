@@ -14,6 +14,11 @@ WOODS_TAGS = (("landuse", "forest"), ("natural", "wood"), ("natural", "scrub"))
 LAWN_TAGS = (("landuse", "grass"), ("natural", "grassland"), ("leisure", "garden"))
 DENSITY = {"woods": 0.30, "lawn": 0.05, "plaza": 0.12}
 PEN_DENSITY = {"pen-woods": 0.30, "pen-scrub": 0.12}
+# A density is a chance per tile, so a small pen can come up bare. The seed of a pen's scatter is the first of its salted seeds
+# that plants at least this many items on the pen's free tiles (the loader's own draw, scatter_chosen below).
+MIN_PEN_ITEMS = 2
+MAX_SEED_SALT = 64
+MASK64 = (1 << 64) - 1
 MIN_PIECE = 6
 MIN_FOOTPRINT_SIDE = 2
 # Pens whose real exhibit is woodland; everything else outdoors is open range.
@@ -90,12 +95,34 @@ def scatter_entries(classes=None):
     return out
 
 
-def pen_scatter(pen):
-    """The pen's own cover: woodland for wooded exhibits, scrub for open range."""
+def scatter_chosen(tiles, density, seed):
+    """The tiles the loader's scatter plan picks (Scatter.cpp PlanScatter): a splitmix64 stream, four draws a tile in row-major
+    order, a tile chosen when its first draw lies under the density. Blocked tiles are dropped by the caller."""
+    state, chosen = seed, []
+    for tile in sorted(tiles, key=lambda t: (t[1], t[0])):
+        draws = []
+        for _ in range(4):
+            state = (state + 0x9E3779B97F4A7C15) & MASK64
+            z = ((state ^ (state >> 30)) * 0xBF58476D1CE4E5B9) & MASK64
+            z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & MASK64
+            draws.append(z ^ (z >> 31))
+        if (draws[0] >> 11) * 2.0 ** -53 < density:
+            chosen.append(tile)
+    return chosen
+
+
+def pen_scatter(pen, free):
+    """The pen's own cover: woodland for wooded exhibits, scrub for open range. `free` are the pen tiles nothing else claims
+    (gate, fixtures, pool); the seed is salted until at least MIN_PEN_ITEMS of them get an item."""
     wooded = pen["id"] in WOODED_PENS or pen.get("wooded", False)
     cls = "pen-woods" if wooded else "pen-scrub"
-    return {"objects": [{"id": o, "weight": w} for o, w in palette.SCATTER[cls]], "density": PEN_DENSITY[cls],
-            "seed": seed_for("pen:" + pen["id"])}
+    density = PEN_DENSITY[cls]
+    want = min(MIN_PEN_ITEMS, len(free))
+    for salt in range(MAX_SEED_SALT):
+        seed = seed_for("pen:" + pen["id"] + (f":{salt}" if salt else ""))
+        if len(set(scatter_chosen(pen["tiles"], density, seed)) & set(free)) >= want:
+            break
+    return {"objects": [{"id": o, "weight": w} for o, w in palette.SCATTER[cls]], "density": density, "seed": seed}
 
 
 # The pieces are red-brick buildings; the boundary wall is buff limestone (wallColours), each from palette.COLOURS.

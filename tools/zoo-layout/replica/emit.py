@@ -31,7 +31,7 @@ def layout_json(park, heights, low, high, scatter):
             glass = {WEST: EAST, EAST: WEST, SOUTH: NORTH, NORTH: SOUTH}[direction]
             entry["pool"] = {"rects": [list(pen["pool"])], "depth": 2, "glass": DIR_NAME[glass]}
         if pen["id"] not in park.no_scatter:
-            entry["scatter"] = vegetation.pen_scatter(pen)
+            entry["scatter"] = vegetation.pen_scatter(pen, park.free_tiles(pen))
         pens.append(entry)
     if park.aviary:
         pens.append({

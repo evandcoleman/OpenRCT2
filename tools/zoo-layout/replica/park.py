@@ -688,16 +688,20 @@ class Park:
                 self.notes.append(f"{piece['id']}: dropped, no path could reach a gate")
 
     # -- heights --
+    def free_tiles(self, pen):
+        """The pen's tiles that no fixture, pool or gate holds: where its scatter may plant."""
+        taken = set(fixture_tiles(pen["rects"][0], pen["habitat"])) | {self.gates[pen["id"]][0]}
+        if pen["pool"]:
+            taken |= set(rect_tiles(pen["pool"]))
+        return [t for t in pen["tiles"] if t not in taken]
+
     def fit_foliage(self, slopes):
         """Cuts each pen's foliage to what the loader can place: small scenery needs flat ground (D-3713), and keeps off
         the pool, the fixtures and the gate tile. Pens that stay level keep their count."""
         self.foliage_cut = []
         for pen in self.pens:
             troughs, enrichment, foliage, ponds = pen["habitat"]
-            taken = set(fixture_tiles(pen["rects"][0], pen["habitat"])) | {self.gates[pen["id"]][0]}
-            if pen["pool"]:
-                taken |= set(rect_tiles(pen["pool"]))
-            room = sum(1 for t in pen["tiles"] if t not in taken and not slopes[t])
+            room = sum(1 for t in self.free_tiles(pen) if not slopes[t])
             if room < foliage:
                 self.foliage_cut.append((pen["id"], foliage, room))
                 pen["habitat"] = (troughs, enrichment, room, ponds)
