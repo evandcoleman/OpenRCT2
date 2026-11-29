@@ -1,0 +1,338 @@
+{
+ "schema": 1,
+ "units": "engine: x/y in world units (32 per tile), zBegin/zEnd in z (8 per land-height unit); rotation in quarter turns; sequences[].clearanceZ in z (SequenceClearance.clearanceZ, TrackData.cpp :59-172 for the flat and slope sequences, 0 for stations and turns)",
+ "pieces": {
+  "beginStation": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "always",
+     "clearanceZ": 0
+    }
+   ]
+  },
+  "middleStation": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "always",
+     "clearanceZ": 0
+    }
+   ]
+  },
+  "endStation": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "always",
+     "clearanceZ": 0
+    }
+   ]
+  },
+  "flat": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "parity",
+     "clearanceZ": 0
+    }
+   ]
+  },
+  "flatToUp25": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 0,
+   "zEnd": 8,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "parity",
+     "clearanceZ": 8
+    }
+   ]
+  },
+  "up25": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 0,
+   "zEnd": 16,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "parity",
+     "clearanceZ": 16
+    }
+   ]
+  },
+  "up25ToFlat": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 0,
+   "zEnd": 8,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "parity",
+     "clearanceZ": 8
+    }
+   ]
+  },
+  "flatToDown25": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 8,
+   "zEnd": 0,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "parity",
+     "clearanceZ": 8
+    }
+   ]
+  },
+  "down25": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 16,
+   "zEnd": 0,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "parity",
+     "clearanceZ": 16
+    }
+   ]
+  },
+  "down25ToFlat": {
+   "rotationBegin": 0,
+   "rotationEnd": 0,
+   "zBegin": 8,
+   "zEnd": 0,
+   "x": 0,
+   "y": 0,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "parity",
+     "clearanceZ": 8
+    }
+   ]
+  },
+  "leftQuarterTurn3Tiles": {
+   "rotationBegin": 0,
+   "rotationEnd": 3,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": -32,
+   "y": -32,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "always",
+     "clearanceZ": 0
+    },
+    {
+     "x": 0,
+     "y": -32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": 0,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": -32,
+     "support": "always",
+     "clearanceZ": 0
+    }
+   ]
+  },
+  "rightQuarterTurn3Tiles": {
+   "rotationBegin": 0,
+   "rotationEnd": 1,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": -32,
+   "y": 32,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "always",
+     "clearanceZ": 0
+    },
+    {
+     "x": 0,
+     "y": 32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": 0,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": 32,
+     "support": "always",
+     "clearanceZ": 0
+    }
+   ]
+  },
+  "leftQuarterTurn5Tiles": {
+   "rotationBegin": 0,
+   "rotationEnd": 3,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": -64,
+   "y": -64,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "always",
+     "clearanceZ": 0
+    },
+    {
+     "x": 0,
+     "y": -32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": 0,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": -32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": -64,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -64,
+     "y": -32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -64,
+     "y": -64,
+     "support": "always",
+     "clearanceZ": 0
+    }
+   ]
+  },
+  "rightQuarterTurn5Tiles": {
+   "rotationBegin": 0,
+   "rotationEnd": 1,
+   "zBegin": 0,
+   "zEnd": 0,
+   "x": -64,
+   "y": 64,
+   "sequences": [
+    {
+     "x": 0,
+     "y": 0,
+     "support": "always",
+     "clearanceZ": 0
+    },
+    {
+     "x": 0,
+     "y": 32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": 0,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": 32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -32,
+     "y": 64,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -64,
+     "y": 32,
+     "support": "none",
+     "clearanceZ": 0
+    },
+    {
+     "x": -64,
+     "y": 64,
+     "support": "always",
+     "clearanceZ": 0
+    }
+   ]
+  }
+ }
+}
