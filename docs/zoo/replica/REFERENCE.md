@@ -55,6 +55,8 @@ Data © OpenStreetMap contributors, licensed under the [Open Database License (O
 | Southern Blvd parking | (11, 80) | M | official-map fit only |
 | Service gates (about 25 locked or `delivery=no` gates around the perimeter) | along the outline | H | OSM `barrier=gate`; ignore for visitors |
 
+Replica v1 builds two of these as park entrances (D-3790): the Fordham Road Gate (47, 18), facing south, and the Asia Gate (49, 135), facing north into Asia Plaza. Each has a two-tile unowned approach outside it, where guests spawn (`tools/zoo-layout/replica/tables.py` `GATES`). The Asia Gate puts guests beside the monorail station; with only the Fordham Road Gate, the first guest reached the station on day 27. No other path runs on or beside an approach, so the OSM footway that ran south past the Asia Gate (x 48) is cut there.
+
 ## 4. Zones and exhibits
 
 Tile boxes are `x0–x1, y0–y1`. "OSM bld" = a building footprint in OSM (H). A box marked *guess* is my estimate of a pen or paddock that OSM does not map. Species lists come from official pages and the map's parent list; see ROSTER.md for the full roster and what we have.

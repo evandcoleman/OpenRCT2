@@ -104,6 +104,13 @@ OSM has one footway over the Bronx River (the Bronx River Gate approach). The Wi
 
 The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it rasterises to a one-tile staircase that reads as a chain of puddles. Each diagonal step is widened to a 2x2 block (water.widen_diagonals), any corner-only join left is closed on the lower ground, and lone wet tiles are dropped. Added water keeps clear of the pens, reserved footprints, other water bodies (the shore rings need the room) and, for the widening, the OSM footways.
 
+## Park entrances (D-3790)
+
+- Fordham Road Gate: entrance at (47, 18) facing south (H, the OSM gate node, REFERENCE section 3); guests spawn at (47, 16) on an unowned two-tile approach and walk in.
+- Asia Gate: entrance at (49, 135) facing north (H, the OSM gate node, REFERENCE section 3); guests spawn at (49, 137) on an unowned two-tile approach and walk in.
+- The approaches are a stand-in for the street outside: the park owns the whole map, so a spawn stands two tiles outside its gate, not on the map edge. No other path runs on or beside an approach, so the OSM footway that ran south past the Asia Gate is cut there and the paths south of it join the network further west.
+- The other gates (Southern Boulevard, Bronx River) are not built. Gate placement still measures walks from the Fordham Road Gate.
+
 ## Wild Asia Monorail (M30)
 
 - One rct2.ride.mono1 loop, open all year at no charge: 112 route tiles, 100 pieces (21 slope pieces), 118 tiles under the track, highest base z 34. It passes over `wild-asia-elephants`, `wild-asia-horse-gaur`, `wild-asia-rhino`.

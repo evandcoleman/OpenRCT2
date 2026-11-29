@@ -13,8 +13,8 @@ from collections import deque
 
 from . import bridges, monorail, outlines, osm, pens as penlib, regions, vegetation, water
 from . import paths as netpaths
-from .tables import (AVIARY, DIR_STEP, ENTRANCE, GAP, HOUSES, MIN_FLAT, MOATS, N4, N8, PENS, RESERVED, RESERVED_BOXES,
-                     SHOPS, SIZE, STEP, STUB, WALL_FLOOR, EAST, NORTH, SOUTH, WEST, STEEL)
+from .tables import (AVIARY, DIR_STEP, GAP, GATES, HOUSES, MIN_FLAT, MOATS, N4, N8, PENS, RESERVED, RESERVED_BOXES,
+                     MAIN_GATE, SHOPS, SIZE, STEP, WALL_FLOOR, EAST, NORTH, SOUTH, WEST, STEEL)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCES = osm.SOURCES
@@ -174,8 +174,8 @@ class Park:
                       "surface": p[6], "habitat": p[7], "pool": p[8], "note": p[9],
                       "tiles": sorted({t for r in p[2] for t in rect_tiles(r)}), "grown": 0}
                      for p in PENS]
-        ex, ey = ENTRANCE
-        self.entrance_tiles = [(ex - 1, ey), (ex, ey), (ex + 1, ey)]
+        self.entrance_tiles = [t for g in GATES for t in g.building]
+        self.approaches = [t for g in GATES for t in g.approach]  # the unowned stubs outside the gates, where guests spawn
         self.anchor_of = {}  # tile -> piece key: everything that paths keep clear of
         self.flat_of = {}  # tile -> piece key: the tiles that must be level (M25b: not whole pens any more)
         problems = []
@@ -188,6 +188,8 @@ class Park:
         for t in self.entrance_tiles:
             self.anchor_of[t] = "entrance"
             self.flat_of[t] = "entrance"
+        for t in self.approaches:  # no spur, kiosk, door or pen lands on or beside an approach (only the gate opens onto it)
+            self.anchor_of[t] = "entrance:approach"
         for piece in self.reserved:
             for t in piece["tiles"]:
                 self.flat_of[t] = piece["id"]
@@ -300,12 +302,10 @@ class Park:
         sys.exit(f"nothing free near {t}")
 
     def lay_network(self):
-        blocked = self.seed_tiles() | set(self.entrance_tiles) | set(STUB)
-        targets = []
-        for name, t in netpaths.TARGETS:
-            if name == "Fordham Road Gate":
-                t = (ENTRANCE[0], ENTRANCE[1] + 1)
-            targets.append(self.nearest_free(t, blocked))
+        # the footways keep off each gate's approach and the tiles beside it: guests outside the park reach it only by the gate
+        blocked = self.seed_tiles() | set(self.entrance_tiles) | ring(self.approaches, 1) | set(self.approaches)
+        front_of = {g.name: g.front for g in GATES}
+        targets = [self.nearest_free(front_of.get(name, t), blocked) for name, t in netpaths.TARGETS]
         zone_raw = frozenset().union(*(r.tiles for regs in self.zone_regions.values() for r in regs))
         polylines = netpaths.footway_polylines(osm.load_features("footways"))
         net = netpaths.build_network(polylines, self.wet | zone_raw | blocked, osm.plaza_tiles(), targets, self.wet,
@@ -396,8 +396,8 @@ class Park:
         return tiles
 
     def lay_paths(self):
-        self.paths.update(STUB)
-        self.paths.add((ENTRANCE[0], ENTRANCE[1] + 1))  # the tile in front of the entrance
+        self.paths.update(self.approaches)
+        self.paths.update(g.front for g in GATES)  # the tile inside each gate
         monorail.reserve(self)  # before the houses, moats and spurs, which keep off its anchors
         self.place_aviary()
         self.place_houses()
@@ -554,10 +554,10 @@ class Park:
         return row
 
     def walk_from_entrance(self):
-        """{tile: footpath steps from the tile in front of the entrance} over the path network and the bridge decks (4-neighbour
-        walk). The staff spawn at the stub beside it, so this is how far a vet or keeper has to walk to a tile."""
+        """{tile: footpath steps from the tile inside the main gate} over the path network and the bridge decks (4-neighbour
+        walk). Gate placement measures from there (M29b); the other gates' fronts are on the same network."""
         walkable = self.paths | {t for d in self.decks for t in d.tiles}
-        root = (ENTRANCE[0], ENTRANCE[1] + 1)
+        root = MAIN_GATE.front
         dist, queue = {root: 0}, deque([root])
         while queue:
             t = queue.popleft()
@@ -662,8 +662,8 @@ class Park:
         return min((walk[n] + 1 for n in (add(s, o) for o in N4) if n in walk), default=BIG)
 
     def protected_path_tiles(self):
-        """Path tiles that other pieces lean on: gate fronts, house door fronts, deck landings, the entrance stub and its front."""
-        keep = set(self.spur_tile.values()) | set(STUB) | {(ENTRANCE[0], ENTRANCE[1] + 1)}
+        """Path tiles that other pieces lean on: gate fronts, house door fronts, deck landings, each entrance's stub and front."""
+        keep = set(self.spur_tile.values()) | set(self.approaches) | {g.front for g in GATES}
         keep |= {t for h in self.houses for t in h["fronts"]}
         keep |= {t for d in self.decks for t in d.landings}
         return keep
@@ -707,9 +707,9 @@ class Park:
         return {pid: walk.get(add(inside, DIR_STEP[direction]), BIG) for pid, (inside, direction) in self.gates.items()}
 
     def connected(self):
-        """Whether every path tile can be walked to from the tile in front of the entrance (bridge decks count as walkable; the
-        stub behind the entrance, where guests and staff spawn, is the one part that is not)."""
-        return set(self.walk_from_entrance()) >= self.paths - set(STUB)
+        """Whether every path tile can be walked to from the tile inside the main gate (bridge decks count as walkable; the
+        stubs outside the gates, where guests spawn, are the one part that is not)."""
+        return set(self.walk_from_entrance()) >= self.paths - set(self.approaches)
 
     def improve_gates(self, pens, margin=GATE_MARGIN):
         """Moves a pen's gate to an edge of its first rect that is nearer the entrance by footpath, now that every spur is laid
