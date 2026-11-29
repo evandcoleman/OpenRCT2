@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """One-off fetch of Bronx Zoo OSM sources (M29 D-3770/D-3781).
 
-Writes docs/zoo/replica/sources/osm-{footways,water,landuse,exhibits}.geojson.
+Writes docs/zoo/replica/sources/osm-{footways,water,landuse,exhibits,railway}.geojson.
 Data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
-Four sequential Overpass queries, >=10 s apart, no retries: on HTTP 429 or a
+Sequential Overpass queries, >=10 s apart, no retries: on HTTP 429 or a
 timeout the script stops with a nonzero exit. The generator then runs offline.
+
+    python3 -I tools/zoo-layout/fetch_osm.py [query ...]   # default: every query; e.g. `railway` (M30, D-3786)
 """
 import datetime
 import hashlib
@@ -37,6 +39,8 @@ QUERIES = {
         f"way({ZOO_WAY});map_to_area->.zoo;"
         '(nwr[zoo=enclosure];way[barrier~"^(fence|wall)$"](area.zoo););'
     ),
+    # M30 (D-3786): the Wild Asia Monorail, if OSM maps it
+    "railway": 'way[railway~"^(monorail|light_rail|narrow_gauge|miniature)$"];',
 }
 
 
@@ -155,10 +159,18 @@ def fetch(query):
         raise ValueError(f"Overpass sent a 200 that is not Overpass JSON ({err}); starts: {body[:120]!r}") from err
 
 
+def selected(names):
+    """The queries named on the command line, in table order; all of them when none is named."""
+    unknown = sorted(set(names) - set(QUERIES))
+    if unknown:
+        sys.exit(f"unknown query {', '.join(unknown)}; expected one of {', '.join(QUERIES)}")
+    return [(name, body) for name, body in QUERIES.items() if not names or name in names]
+
+
 def main():
     fetched = datetime.date.today().isoformat()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for i, (name, body) in enumerate(QUERIES.items()):
+    for i, (name, body) in enumerate(selected(sys.argv[1:])):
         if i:
             time.sleep(QUERY_GAP_S)
         query = build_query(body)
