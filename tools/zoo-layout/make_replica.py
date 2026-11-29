@@ -100,21 +100,26 @@ def write(out_dir, park, heights):
     high = max(heights.values()) + (max(heights.values()) % 2)
     rows = [[greyscale_for(heights[(py + 1, px + 1)], LOW, high) for px in range(SIZE - 2)] for py in range(SIZE - 2)]
     scatter = vegetation.scatter_entries()
+    layout = emit.layout_json(park, heights, LOW, high, scatter)  # before any file opens: a problem leaves the old files whole
+    todo = emit.todo_text(park, {"zones": zone_stats(park)})
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, f"{emit.NAME}-height.png"), "wb") as f:
         f.write(png_bytes(rows))
     with open(os.path.join(out_dir, f"{emit.NAME}.json"), "w") as f:
-        json.dump(emit.layout_json(park, heights, LOW, high, scatter), f, indent=1)
+        json.dump(layout, f, indent=1)
         f.write("\n")
     with open(os.path.join(out_dir, f"{emit.NAME}.todo.md"), "w") as f:
-        f.write(emit.todo_text(park, {"zones": zone_stats(park)}))
+        f.write(todo)
     return len(scatter)
 
 
 def main():
     out_dir = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "data", "zoo", "replica"))
     park, heights, slopes = build()
-    scatter_count = write(out_dir, park, heights)
+    try:
+        scatter_count = write(out_dir, park, heights)
+    except vegetation.ScatterProblem as problem:
+        sys.exit(f"scatter: {problem}")
     populated = sum(1 for p in park.pens if p["species"])
     hilly = [p["id"] for p in park.pens if any(slopes[t] for t in p["tiles"])]
     print(f"{len(hilly)} pens stand on sloped ground: {', '.join(hilly)}")

@@ -28,6 +28,7 @@
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/OpenRCT2.h>
+#include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
 #include <openrct2/world/tile_element/PathElement.h>
@@ -151,6 +152,22 @@ namespace
     bool IsSloped(const TileCoordsXY& tile)
     {
         return MapGetSurfaceElementAt(tile)->getSlope() != 0;
+    }
+
+    // The Bronx River is the two biggest water bodies (above and below the twin dams); the rest are ponds and the lake.
+    std::vector<std::set<std::pair<int32_t, int32_t>>> RiverBodies(const ParkLayout& layout)
+    {
+        std::vector<std::set<std::pair<int32_t, int32_t>>> bodies;
+        for (const auto& body : layout.water)
+        {
+            std::set<std::pair<int32_t, int32_t>> tiles;
+            for (const auto& tile : Zoo::Layout::Detail::WaterTiles(body, layout.width, layout.height))
+                tiles.insert({ tile.x, tile.y });
+            bodies.push_back(std::move(tiles));
+        }
+        std::sort(bodies.begin(), bodies.end(), [](const auto& a, const auto& b) { return a.size() > b.size(); });
+        bodies.resize(std::min<size_t>(bodies.size(), 2));
+        return bodies;
     }
 
     int64_t Millis(Clock::time_point from, Clock::time_point to)
@@ -310,6 +327,8 @@ TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
     ASSERT_FALSE(start.empty());
     const auto walk = ReachableFrom(start.front());
     const auto tilesReached = ReachableTiles(front);
+    const auto river = RiverBodies(layout());
+    ASSERT_EQ(river.size(), 2u) << "the layout lost a river body";
 
     size_t decks = 0;
     for (const auto& run : layout().paths)
@@ -320,9 +339,17 @@ TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
         const auto tiles = Zoo::Layout::Detail::RunTiles(run);
         const auto where = std::to_string(run.from.x) + "," + std::to_string(run.from.y);
         ASSERT_GE(tiles.size(), 2u);
-        EXPECT_TRUE(std::any_of(tiles.begin(), tiles.end(), [](const TileCoordsXY& t) {
-            return MapGetSurfaceElementAt(t)->getWaterHeight() > 0;
-        })) << "the deck at " << where << " crosses no water";
+        // The deck crosses the Bronx River: it is over water, and every wet tile under it belongs to a river body.
+        size_t wet = 0;
+        for (const auto& t : tiles)
+        {
+            if (MapGetSurfaceElementAt(t)->getWaterHeight() == 0)
+                continue;
+            wet++;
+            EXPECT_TRUE(std::any_of(river.begin(), river.end(), [&](const auto& body) { return body.contains({ t.x, t.y }); }))
+                << "the deck at " << where << " crosses water at " << t.x << "," << t.y << " that is not the Bronx River";
+        }
+        EXPECT_GT(wet, 0u) << "the deck at " << where << " crosses no water";
         // Every deck tile is walked at the deck's own height: it is joined to its landings there, not by some other path.
         for (const auto& tile : tiles)
         {
@@ -337,10 +364,39 @@ TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
         const auto b = tiles.back();
         const TileCoordsXY step{ (b.x > a.x) - (b.x < a.x), (b.y > a.y) - (b.y < a.y) };
         for (const auto& landing : { TileCoordsXY{ a.x - step.x, a.y - step.y }, TileCoordsXY{ b.x + step.x, b.y + step.y } })
+        {
             EXPECT_TRUE(tilesReached.contains({ landing.x, landing.y }))
                 << "the landing " << landing.x << "," << landing.y << " of the bridge at " << where << " is not reachable";
+            EXPECT_EQ(MapGetSurfaceElementAt(landing)->getWaterHeight(), 0)
+                << "the landing " << landing.x << "," << landing.y << " of the bridge at " << where << " is under water";
+        }
     }
     EXPECT_GE(decks, kMinDecks);
+}
+
+// A pen's scatter block is planned against the tiles the loader leaves free (laid-out foliage, water, the pool, a walk-through
+// path, the gate). A generator that salts its seed against the wrong free set leaves the pen bare: every pen with a scatter
+// block holds at least one of its scatter items.
+TEST_F(ZooReplica, BronxV1EveryPenWithScatterHoldsAScatterItem)
+{
+    auto& objects = sContext->GetObjectManager();
+    size_t withScatter = 0;
+    for (const auto& pen : layout().pens)
+    {
+        if (!pen.scatter.has_value())
+            continue;
+        withScatter++;
+        std::set<ObjectEntryIndex> entries;
+        for (const auto& object : pen.scatter->objects)
+            entries.insert(objects.GetLoadedObjectEntryIndex(object.id));
+        size_t placed = 0;
+        const auto tiles = TilesOf(pen);
+        for (const auto& tile : tiles)
+            for (const auto* item : TileElementsView<SmallSceneryElement>(tile))
+                placed += entries.contains(item->getEntryIndex()) ? 1 : 0;
+        EXPECT_GE(placed, 1u) << "the pen at " << tiles.front().x << "," << tiles.front().y << " has a scatter block but none of its items";
+    }
+    EXPECT_GE(withScatter, kMinPens);
 }
 
 TEST_F(ZooReplica, BronxV1WildAsiaAndBisonReachTheirPublishedArea)

@@ -18,6 +18,12 @@ PEN_DENSITY = {"pen-woods": 0.30, "pen-scrub": 0.12}
 # that plants at least this many items on the pen's free tiles (the loader's own draw, scatter_chosen below).
 MIN_PEN_ITEMS = 2
 MAX_SEED_SALT = 64
+
+
+class ScatterProblem(Exception):
+    """No seed gives a pen the cover it needs: the design (its free tiles or density) has to change."""
+
+
 MASK64 = (1 << 64) - 1
 MIN_PIECE = 6
 MIN_FOOTPRINT_SIDE = 2
@@ -118,10 +124,13 @@ def pen_scatter(pen, free):
     cls = "pen-woods" if wooded else "pen-scrub"
     density = PEN_DENSITY[cls]
     want = min(MIN_PEN_ITEMS, len(free))
+    free = set(free)
     for salt in range(MAX_SEED_SALT):
         seed = seed_for("pen:" + pen["id"] + (f":{salt}" if salt else ""))
-        if len(set(scatter_chosen(pen["tiles"], density, seed)) & set(free)) >= want:
+        if len(set(scatter_chosen(pen["tiles"], density, seed)) & free) >= want:
             break
+    else:
+        raise ScatterProblem(f"{pen['id']}: none of {MAX_SEED_SALT} seeds plants {want} items on its {len(free)} free tiles")
     return {"objects": [{"id": o, "weight": w} for o, w in palette.SCATTER[cls]], "density": density, "seed": seed}
 
 

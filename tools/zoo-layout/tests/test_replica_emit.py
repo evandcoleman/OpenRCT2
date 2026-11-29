@@ -157,14 +157,41 @@ class Emitted(unittest.TestCase):
         validate.check_flooding(park, grid, clean)
         self.assertEqual(clean, [])
 
-    def test_every_pen_scatter_plants_something(self):
-        """A density is a chance per tile, so the generator salts each pen's seed until the loader's own draw picks tiles."""
-        for pen in self.layout["pens"]:
-            if "scatter" not in pen:
+    def test_pen_scatter_plants_on_the_tiles_the_loader_leaves_free(self):
+        """The loader's PlanPenScatter blocks the pool, a walk-through pen's path, the troughs, enrichment, ponds and the
+        foliage it laid out, the gate, explicit scenery and water. The generator salts each pen's seed against its free
+        tiles, so those must be exactly the tiles left: items land there, never on a blocked tile."""
+        water_tiles = set()
+        for body in self.layout["water"]:
+            for ring in body["polygons"]:
+                water_tiles |= water.rasterise([tuple(v) for v in ring])
+        path_tiles = set()
+        for run in self.layout["paths"]:
+            (x0, y0), (x1, y1) = run["from"], run["to"]
+            for i in range(max(abs(x1 - x0), abs(y1 - y0)) + 1):
+                path_tiles.add((x0 + i * ((x1 > x0) - (x1 < x0)), y0 + i * ((y1 > y0) - (y1 < y0))))
+        self.assertFalse(self.layout.get("scenery"), "explicit scenery would block scatter too: model it in free_tiles")
+        checked = 0
+        for entry, pen in zip(self.layout["pens"], self.park.pens):
+            if "scatter" not in entry:
                 continue
-            sc = pen["scatter"]
-            chosen = vegetation.scatter_chosen(rect_tiles(pen["rects"]), sc["density"], sc["seed"])
-            self.assertGreaterEqual(len(chosen), 1, f"the pen at {pen['rects'][0]} would stay bare")
+            tiles = set(rect_tiles(entry["rects"]))
+            free = set(self.park.free_tiles(pen))
+            blocked = {tuple(entry["gate"]["tile"])} | water_tiles | (path_tiles & tiles) | set(self.park.laid_out_foliage(pen, self.park.slopes))
+            blocked |= set(parklib.fixture_tiles(entry["rects"][0], pen["habitat"]))
+            blocked |= set(rect_tiles(entry.get("pool", {}).get("rects", [])))
+            where = f"the pen at {entry['rects'][0]}"
+            self.assertEqual(free, tiles - blocked, f"{where}: free tiles differ from what the loader leaves")
+            planted = set(vegetation.scatter_chosen(sorted(tiles, key=lambda t: (t[1], t[0])), entry["scatter"]["density"],
+                                                     entry["scatter"]["seed"])) & free
+            self.assertGreaterEqual(len(planted), min(vegetation.MIN_PEN_ITEMS, len(free)), f"{where} would stay bare")
+            checked += 1
+        self.assertGreater(checked, 20)
+
+    def test_a_pen_no_seed_can_plant_is_a_problem_not_a_silent_last_seed(self):
+        pen = {"id": "unplantable", "tiles": [(1, 1), (2, 1)]}
+        with self.assertRaises(vegetation.ScatterProblem):
+            vegetation.pen_scatter(pen, [(9, 9)])  # a free tile outside the pen: no seed can ever pick it
 
     def test_pens_are_disjoint_and_within_the_engine_limits(self):
         seen = {}
@@ -237,6 +264,19 @@ class Emitted(unittest.TestCase):
         congo, plains = got[24], got[25]
         self.assertTrue((raw[24] & raw[25]) <= congo, "Congo (smaller) keeps the contested tiles")
         self.assertTrue((raw[24] & raw[25]).isdisjoint(plains))
+
+
+class CornerJoins(unittest.TestCase):
+    ground = staticmethod(lambda t: 0)
+
+    def test_a_corner_join_closes_on_a_tile_that_may_flood(self):
+        joined = water.join_corners({(5, 5), (6, 6)}, self.ground, keep_dry={(6, 5)})
+        self.assertEqual(joined, {(5, 5), (6, 6), (5, 6)})
+
+    def test_a_corner_join_never_floods_a_kept_dry_tile(self):
+        """The generator passes the footway ring (`no_widen`) as keep-dry, so a bank path keeps its ground."""
+        tiles = {(5, 5), (6, 6)}
+        self.assertEqual(water.join_corners(tiles, self.ground, keep_dry={(6, 5), (5, 6)}), tiles)
 
 
 class Shore(unittest.TestCase):

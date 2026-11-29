@@ -118,7 +118,7 @@ def drop_specks(tiles, smallest=MIN_PIECE):
 
 def bodies(keep_dry=frozenset(), ground=None, no_widen=frozenset()):
     """The kept water bodies, in a fixed order. `keep_dry` are tiles no added water may flood (the room the pens and reserved
-    footprints need), `no_widen` tiles widening may not flood but the corner joins may (round the OSM footways, so a bank
+    footprints need), `no_widen` tiles neither widening nor the corner joins may flood (round the OSM footways, so a bank
     path keeps its ground); `ground(x, y)` is the terrain in metres, the tie-break of join_corners. The OSM river is 1 to 2 tiles wide, so its raster is a staircase where it runs
     along the tile diagonal: those steps are widened to 2x2 and lone river tiles dropped."""
     river = set()
@@ -146,7 +146,7 @@ def bodies(keep_dry=frozenset(), ground=None, no_widen=frozenset()):
                 room = abs(height_of(SPECS[n][1]) - height_of(metres)) // 2 + 1  # a ring-1 bank 2*room up needs the room
                 clear |= {(x + dx, y + dy) for x, y in other for dy in range(-room, room + 1) for dx in range(-room, room + 1)}
             dry = clear | set(keep_dry)
-            tiles = drop_specks(join_corners(widen_diagonals(tiles, dry | set(no_widen)), height, dry))
+            tiles = drop_specks(join_corners(widen_diagonals(tiles, dry | set(no_widen)), height, dry | set(no_widen)))
         out.append(Body(name, height_of(metres), fill_holes(tiles)))
     return tuple(out)
 

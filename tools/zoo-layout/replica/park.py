@@ -203,6 +203,7 @@ class Park:
         self.aviary = None  # {"piece", "rect", "line"}
         self.unplaced = {}  # reserved id -> why it stayed a plain footprint
         self.no_scatter = set()  # pen ids that take no scatter block
+        self.slopes = None  # the settled slopes, set by fit_foliage
         self.footprints = []
         self.notes = []  # what the generator changed from the raw sources, for the todo file
         self.zone_regions = outlines.zone_regions()
@@ -695,20 +696,40 @@ class Park:
                 self.notes.append(f"{piece['id']}: dropped, no path could reach a gate")
 
     # -- heights --
+    def habitat_avoid(self, pen):
+        """What the loader's HabitatAvoidTiles keeps clear of a pen's habitat (sloped ground aside): the pool and any path
+        tile inside the pen (a walk-through pen's path is not habitat)."""
+        pool = set(rect_tiles(pen["pool"])) if pen["pool"] else set()
+        return pool | (self.paths & set(pen["tiles"]))
+
+    def laid_out_foliage(self, pen, slopes=None):
+        """The tiles the loader's LayOutPen / LayOutShapedPen gives the pen's foliage (Scenarios.cpp): every n-th of the pen's
+        tiles in row order that no fixture, the gate, the pool or a path holds and (when `slopes` is known) that are flat."""
+        troughs, enrichment, foliage, ponds = pen["habitat"]
+        taken = set(fixture_tiles(pen["rects"][0], pen["habitat"])) | {self.gates[pen["id"]][0]} | self.habitat_avoid(pen)
+        if slopes is not None:
+            taken |= {t for t in pen["tiles"] if slopes[t]}
+        free = [t for t in sorted(pen["tiles"], key=lambda t: (t[1], t[0])) if t not in taken]
+        count = min(foliage, len(free))
+        return [free[i * len(free) // count] for i in range(count)]
+
     def free_tiles(self, pen):
-        """The pen's tiles that no fixture, pool or gate holds: where its scatter may plant."""
-        taken = set(fixture_tiles(pen["rects"][0], pen["habitat"])) | {self.gates[pen["id"]][0]}
-        if pen["pool"]:
-            taken |= set(rect_tiles(pen["pool"]))
+        """The pen's tiles the loader's PlanPenScatter leaves free (LayoutScatter.cpp): not the habitat's pool or path, the
+        fixtures and foliage it laid out, the gate, explicit scenery (none in the replica) or water."""
+        taken = (self.habitat_avoid(pen) | set(fixture_tiles(pen["rects"][0], pen["habitat"])) | {self.gates[pen["id"]][0]}
+                 | set(self.laid_out_foliage(pen, self.slopes)) | self.wet)
         return [t for t in pen["tiles"] if t not in taken]
 
     def fit_foliage(self, slopes):
         """Cuts each pen's foliage to what the loader can place: small scenery needs flat ground (D-3713), and keeps off
-        the pool, the fixtures and the gate tile. Pens that stay level keep their count."""
+        the pool, the fixtures, the gate tile and paths. Pens that stay level keep their count. Keeps `slopes` for the
+        scatter's free tiles."""
+        self.slopes = slopes
         self.foliage_cut = []
         for pen in self.pens:
             troughs, enrichment, foliage, ponds = pen["habitat"]
-            room = sum(1 for t in self.free_tiles(pen) if not slopes[t])
+            taken = set(fixture_tiles(pen["rects"][0], pen["habitat"])) | {self.gates[pen["id"]][0]} | self.habitat_avoid(pen)
+            room = sum(1 for t in pen["tiles"] if t not in taken and not slopes[t])
             if room < foliage:
                 self.foliage_cut.append((pen["id"], foliage, room))
                 pen["habitat"] = (troughs, enrichment, room, ponds)
