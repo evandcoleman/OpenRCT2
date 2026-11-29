@@ -7,13 +7,13 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 OSM maps no exhibit outlines at the Bronx Zoo (0 `zoo=enclosure` ways). Each outlined zone is its REFERENCE guess box scaled to the published acreage (40.5 tiles an acre; Bison Range ~800 tiles). Tiles are what the pens hold now.
 
 - Z8 Children's Zoo: 225 pen tiles for a target of 308 (73%), 4 pens (otter-pool, farmyard, anteater-yard, sloth-monkey-yard)
-- Z11 Tiger Mountain: 222 pen tiles for a target of 238 (93%), 2 pens (tiger-mountain, pere-davids-deer)
+- Z11 Tiger Mountain: 215 pen tiles for a target of 238 (90%), 2 pens (tiger-mountain, pere-davids-deer)
 - Z19 Gelada Reserve: 76 pen tiles for a target of 96 (79%), 1 pens (gelada-reserve)
 - Z22 Big Bears: 48 pen tiles for a target of 35 (137%), 2 pens (big-bears, dholes)
 - Z23 Himalayan Highlands: 87 pen tiles for a target of 80 (109%), 2 pens (snow-leopard, red-panda)
 - Z24 Congo Gorilla Forest: 241 pen tiles for a target of 263 (92%), 4 pens (gorilla-yard, mandrill-yard, okapi-yard, river-hog-yard)
 - Z25 African Plains: 892 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
-- Z28 Wild Asia: 1486 pen tiles for a target of 1539 (97%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
+- Z28 Wild Asia: 1472 pen tiles for a target of 1539 (96%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
 - Z29 Bison Range: 752 pen tiles for a target of 800 (94%), 4 pens (bison-range, bison-range-1, bison-range-2, bison-range-3)
 
 ### How overlapping boxes were resolved
@@ -27,7 +27,7 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 - `bison-range-1` (Z29): empty fenced pen, 528 tiles: the part of Bison Range no v0 pen reaches
 - `bison-range-2` (Z29): empty fenced pen, 112 tiles: the part of Bison Range no v0 pen reaches
 - `bison-range-3` (Z29): empty fenced pen, 52 tiles: the part of Bison Range no v0 pen reaches
-- `wild-asia-1` (Z28): empty fenced pen, 907 tiles: the part of Wild Asia no v0 pen reaches
+- `wild-asia-1` (Z28): empty fenced pen, 881 tiles: the part of Wild Asia no v0 pen reaches
 - `wild-asia-2` (Z28): empty fenced pen, 86 tiles: the part of Wild Asia no v0 pen reaches
 
 ## Fenced and empty (every species missing, or its exhibit type not built)

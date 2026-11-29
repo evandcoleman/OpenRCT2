@@ -74,8 +74,8 @@ PENS = [
     ("birds-of-prey", 7, [(23, 37, 27, 40)], None, 0, STEEL, None, (1, 0, 0, 0), None, "bald eagle, snowy owl, condor (aviary)"),
     ("sea-lion-pool", 4, [(36, 39, 41, 43)], None, 0, STEEL, None, (0, 0, 0, 0), (37, 40, 40, 42), "California sea lion"),
     ("flamingo-pond", 14, [(16, 80, 21, 87)], A("flamingo"), 6, WOOD, SAND, (1, 0, 4, 3), None, "American and Chilean flamingo"),
-    ("tiger-mountain", 11, [(55, 61, 63, 71)], A("tiger"), 2, STEEL, None, (1, 1, 18, 2), None, "Amur tiger (HAVE†)"),
-    ("pere-davids-deer", 11, [(55, 54, 63, 58)], None, 0, STEEL, None, (1, 0, 8, 0), None, "Pere David's deer"),
+    ("tiger-mountain", 11, [(54, 60, 58, 70)], A("tiger"), 2, STEEL, None, (1, 1, 18, 2), None, "Amur tiger (HAVE†)"),
+    ("pere-davids-deer", 11, [(53, 54, 58, 58)], None, 0, STEEL, None, (1, 0, 8, 0), None, "Pere David's deer"),
     ("pheasant-cranes", 12, [(39, 70, 42, 76)], None, 0, WOOD, None, (1, 0, 3, 0), None, "white-naped and grey crowned cranes, pheasants"),
     ("big-bears", 22, [(43, 84, 47, 90)], None, 0, STEEL, None, (1, 1, 0, 0), None, "brown bear"),
     ("dholes", 22, [(48, 80, 49, 83)], None, 0, STEEL, None, (0, 0, 0, 0), None, "dhole"),
@@ -98,6 +98,12 @@ PENS = [
     ("wild-asia-horse-gaur", 28, [(58, 101, 66, 108)], None, 0, STEEL, None, (1, 0, 8, 0), None, "Przewalski's horse, gaur"),
     ("bison-range", 29, [(65, 40, 68, 49)], None, 0, STEEL, None, (1, 0, 8, 0), None, "American bison"),
 ]
+# Pens whose first rect moved off the frozen bronx-v0 one in M29b: pen id -> why. Everything else keeps its v0 rect.
+MOVED_FROM_V0 = {
+    "tiger-mountain": "v0 rect (55,61)-(63,71) stood mostly in the Wild Asia box, beside the elephants; REFERENCE row 11 puts "
+                      "Tiger Mountain at x44-58",
+    "pere-davids-deer": "same: v0 rect (55,54)-(63,58) ran to x63; the deer face the tiger entrance inside x44-58 (row 11)",
+}
 # Exhibit houses (M26): reserved footprint id -> (house object, ride name, displays). A display is (kind, species or None,
 # count). A house is a 3x3 ride on the footprint's flat ground with its two doors on the side that is cheapest to reach by
 # path. Species marked HAVE† in the reserved list above are stand-ins; a display with no species stays an empty case. The
@@ -163,5 +169,24 @@ SHOPS = [
     ("zoo.ride.gift_shop", 27, (50, 133)),
     ("zoo.ride.food_stall", 27, (47, 134)),
 ]
+# The species each zone shows (REFERENCE section 4 "Key species"), by species id without the "zoo.animal." prefix. A pen or a
+# house display may only hold what its zone's row names (M29b); a stand-in is still its real zone's species.
+ZONE_ROSTER = {
+    3: {"tufted_puffin", "inca_tern", "scarlet_ibis", "roseate_spoonbill", "kookaburra", "humboldt_penguin"},
+    5: {"ring_tailed_lemur", "red_ruffed_lemur", "coquerels_sifaka", "fosa", "nile_crocodile", "radiated_tortoise", "panther_chameleon"},
+    8: {"otter"},
+    9: {"white_rhino", "giant_tortoise", "komodo_dragon"},
+    10: {"andean_cock_of_the_rock", "nicobar_pigeon", "lettered_aracari", "white_throated_bee_eater", "maleo"},
+    11: {"tiger"},
+    14: {"flamingo"},
+    15: {"green_anaconda", "king_cobra", "poison_dart_frog", "fly_river_turtle", "eastern_hellbender", "blue_iguana"},
+    16: {"chinchilla", "giant_elephant_shrew", "giant_cloud_rat", "naked_mole_rat"},
+    21: {"aye_aye", "slow_loris", "common_vampire_bat", "egyptian_fruit_bat", "sand_cat", "two_toed_sloth", "naked_mole_rat"},
+    23: {"red_panda"},
+    24: {"gorilla"},
+    25: {"lion", "giraffe", "zebra"},
+    27: {"white_cheeked_gibbon", "ebony_langur", "malayan_tapir", "indian_gharial", "matschies_tree_kangaroo", "rodrigues_fruit_bat"},
+    28: {"elephant"},
+}
 STAFF = {"zookeepers": 10, "vets": 2}
 
