@@ -6,14 +6,14 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 
 OSM maps no exhibit outlines at the Bronx Zoo (0 `zoo=enclosure` ways). Each outlined zone is its REFERENCE guess box scaled to the published acreage (40.5 tiles an acre; Bison Range ~800 tiles). Tiles are what the pens hold now.
 
-- Z8 Children's Zoo: 214 pen tiles for a target of 308 (69%), 4 pens (otter-pool, farmyard, anteater-yard, sloth-monkey-yard)
+- Z8 Children's Zoo: 211 pen tiles for a target of 308 (69%), 4 pens (otter-pool, farmyard, anteater-yard, sloth-monkey-yard)
 - Z11 Tiger Mountain: 161 pen tiles for a target of 238 (68%), 2 pens (tiger-mountain, pere-davids-deer)
 - Z19 Gelada Reserve: 76 pen tiles for a target of 96 (79%), 1 pens (gelada-reserve)
 - Z22 Big Bears: 48 pen tiles for a target of 35 (137%), 2 pens (big-bears, dholes)
 - Z23 Himalayan Highlands: 85 pen tiles for a target of 80 (106%), 2 pens (snow-leopard, red-panda)
-- Z24 Congo Gorilla Forest: 241 pen tiles for a target of 263 (92%), 4 pens (gorilla-yard, mandrill-yard, okapi-yard, river-hog-yard)
-- Z25 African Plains: 890 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
-- Z28 Wild Asia: 1431 pen tiles for a target of 1539 (93%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
+- Z24 Congo Gorilla Forest: 240 pen tiles for a target of 263 (91%), 4 pens (gorilla-yard, mandrill-yard, okapi-yard, river-hog-yard)
+- Z25 African Plains: 891 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
+- Z28 Wild Asia: 1437 pen tiles for a target of 1539 (93%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
 - Z29 Bison Range: 730 pen tiles for a target of 800 (91%), 3 pens (bison-range, bison-range-1, bison-range-2)
 
 ### How overlapping boxes were resolved
@@ -26,7 +26,7 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 
 - `bison-range-1` (Z29): empty fenced pen, 558 tiles: the part of Bison Range no v0 pen reaches
 - `bison-range-2` (Z29): empty fenced pen, 112 tiles: the part of Bison Range no v0 pen reaches
-- `wild-asia-1` (Z28): empty fenced pen, 879 tiles: the part of Wild Asia no v0 pen reaches
+- `wild-asia-1` (Z28): empty fenced pen, 885 tiles: the part of Wild Asia no v0 pen reaches
 - `wild-asia-2` (Z28): empty fenced pen, 102 tiles: the part of Wild Asia no v0 pen reaches
 
 ## Fenced and empty (every species missing, or its exhibit type not built)
@@ -54,15 +54,29 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 
 ## Exhibit houses placed (M26: a 3x3 house on the flat footprint, its doors on the cheapest side to reach)
 
-- Z3 `aquatic-bird-house` at (28, 30) facing south, house_bird, named "Aquatic Bird House": habitat_case: 6 tufted_puffin; habitat_case: 4 inca_tern; aviary_room: 3 scarlet_ibis; aviary_room: 2 roseate_spoonbill
-- Z24 `gorilla-hall` at (8, 97) facing west, house_jungle, named "Congo Gorilla Forest": habitat_case: 1 gorilla
-- Z27 `jungleworld` at (51, 129) facing north, house_jungle, named "JungleWorld": terrarium: 2 white_cheeked_gibbon; terrarium: 2 ebony_langur; terrarium: 1 malayan_tapir; terrarium: 1 indian_gharial; terrarium: 1 matschies_tree_kangaroo; aviary_room: 6 rodrigues_fruit_bat
-- Z5 `madagascar` at (30, 40) facing west, house_jungle, named "Madagascar!": habitat_case: 3 ring_tailed_lemur + 2 red_ruffed_lemur; habitat_case: 2 coquerels_sifaka; terrarium: 1 fosa; terrarium: 2 radiated_tortoise; terrarium: 1 panther_chameleon; terrarium: 1 nile_crocodile
-- Z16 `mouse-house` at (26, 82) facing east, house_small_mammal, named "Mouse House": habitat_case: 4 chinchilla; habitat_case: 2 giant_elephant_shrew; nocturnal_case: 2 giant_cloud_rat; nocturnal_case: 8 naked_mole_rat
-- Z10 `world-of-birds` at (57, 43) facing north, house_bird, named "World of Birds": aviary_room: 3 andean_cock_of_the_rock; aviary_room: 2 nicobar_pigeon; aviary_room: 2 lettered_aracari; aviary_room: 4 white_throated_bee_eater; aviary_room: 2 maleo
-- Z21 `world-of-darkness` at (42, 96) facing south, house_nocturnal, named "World of Darkness": nocturnal_case: 1 aye_aye; nocturnal_case: 1 slow_loris; nocturnal_case: 6 common_vampire_bat; nocturnal_case: 6 egyptian_fruit_bat; nocturnal_case: 1 sand_cat; nocturnal_case: 1 two_toed_sloth
-- Z15 `world-of-reptiles` at (34, 78) facing south, house_reptile, named "World of Reptiles": terrarium: 1 green_anaconda; terrarium: 1 king_cobra; terrarium: 6 poison_dart_frog; terrarium: 2 fly_river_turtle; habitat_case: 2 eastern_hellbender; habitat_case: 2 blue_iguana
-- Z9 `zoo-center` at (29, 56) facing north, house_reptile, named "Amazing Amphibians": terrarium: 2 komodo_dragon
+- Z3 `aquatic-bird-house` at (28, 27) facing north, house_bird, named "Aquatic Bird House": habitat_case: 6 tufted_puffin; habitat_case: 4 inca_tern; aviary_room: 3 scarlet_ibis; aviary_room: 2 roseate_spoonbill
+- Z24 `gorilla-hall` at (8, 99) facing west, house_jungle, named "Congo Gorilla Forest": habitat_case: 1 gorilla
+- Z27 `jungleworld` at (52, 129) facing west, house_jungle, named "JungleWorld": terrarium: 2 white_cheeked_gibbon; terrarium: 2 ebony_langur; terrarium: 1 malayan_tapir; terrarium: 1 indian_gharial; terrarium: 1 matschies_tree_kangaroo; aviary_room: 6 rodrigues_fruit_bat
+- Z5 `madagascar` at (31, 44) facing south, house_jungle, named "Madagascar!": habitat_case: 3 ring_tailed_lemur + 2 red_ruffed_lemur; habitat_case: 2 coquerels_sifaka; terrarium: 1 fosa; terrarium: 2 radiated_tortoise; terrarium: 1 panther_chameleon; terrarium: 1 nile_crocodile
+- Z16 `mouse-house` at (26, 82) facing west, house_small_mammal, named "Mouse House": habitat_case: 4 chinchilla; habitat_case: 2 giant_elephant_shrew; nocturnal_case: 2 giant_cloud_rat; nocturnal_case: 8 naked_mole_rat
+- Z10 `world-of-birds` at (57, 43) facing west, house_bird, named "World of Birds": aviary_room: 3 andean_cock_of_the_rock; aviary_room: 2 nicobar_pigeon; aviary_room: 2 lettered_aracari; aviary_room: 4 white_throated_bee_eater; aviary_room: 2 maleo
+- Z21 `world-of-darkness` at (42, 97) facing east, house_nocturnal, named "World of Darkness": nocturnal_case: 1 aye_aye; nocturnal_case: 1 slow_loris; nocturnal_case: 6 common_vampire_bat; nocturnal_case: 6 egyptian_fruit_bat; nocturnal_case: 1 sand_cat; nocturnal_case: 1 two_toed_sloth
+- Z15 `world-of-reptiles` at (36, 78) facing east, house_reptile, named "World of Reptiles": terrarium: 1 green_anaconda; terrarium: 1 king_cobra; terrarium: 6 poison_dart_frog; terrarium: 2 fly_river_turtle; habitat_case: 2 eastern_hellbender; habitat_case: 2 blue_iguana
+- Z9 `zoo-center` at (28, 56) facing north, house_reptile, named "Amazing Amphibians": terrarium: 2 komodo_dragon
+
+## Queue lines (D-3794)
+
+An RCT2 ride without a queue holds one waiting guest, and a guest turned away hides the ride, so a house on a bare path got under one visitor a day. Every house opens onto a queue line, as every RCT2 park builds one: a 3 to 8 tile queue from the entrance front to the walking network. It is a dead end (it touches walking path only at its join and beside the exit front), so wandering guests keep to the walking paths. The exit joins the network by its own path.
+
+- `aquatic-bird-house`: 8 queue tiles from (28, 25) to (28, 18), joining at (28, 17)
+- `gorilla-hall`: 4 queue tiles from (6, 101) to (4, 100), joining at (4, 99)
+- `jungleworld`: 4 queue tiles from (50, 131) to (47, 131), joining at (46, 131)
+- `madagascar`: 4 queue tiles from (33, 48) to (35, 49), joining at (36, 49)
+- `mouse-house`: 4 queue tiles from (24, 84) to (23, 86), joining at (23, 87)
+- `world-of-birds`: 4 queue tiles from (55, 45) to (52, 45), joining at (51, 45)
+- `world-of-darkness`: 4 queue tiles from (46, 97) to (47, 99), joining at (46, 99)
+- `world-of-reptiles`: 7 queue tiles from (40, 78) to (43, 81), joining at (43, 82)
+- `zoo-center`: 4 queue tiles from (28, 54) to (30, 53), joining at (30, 54)
 - Z3 `sea-bird-aviary`: walk-through net pen, 3 kookaburra, a path through its centre
 
 ## Footprints (M29: large scenery on the reserved flat pads, limestone and brick pieces)
@@ -127,8 +141,8 @@ The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it 
 
 ## Pens on slopes: habitat foliage cut to the flat ground free for it (the pen's own scatter covers the slopes)
 
+- `pere-davids-deer`: 8 planned, 7 placed
 - `lions`: 10 planned, 3 placed
-- `bison-range`: 8 planned, 7 placed
 
 ## Species still missing from the houses
 

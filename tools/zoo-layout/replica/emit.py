@@ -70,7 +70,8 @@ def layout_json(park, heights, low, high, scatter):
     # Animals in a house display are not animals for the goal (D-3416, D-3750): only the pens' count towards "animalsBy".
     animals = sum(c for _, c in stock)
     species = len({sid for sid, _ in stock + shown})
-    paths = [{"from": list(a), "to": list(b)} for a, b in park.runs]
+    queue = park.queue_tiles
+    paths = [{"from": list(a), "to": list(b), **({"queue": True} if a in queue else {})} for a, b in park.runs]
     paths += [{"from": list(d.start), "to": list(d.end), "bridge": {"height": d.height}} for d in park.decks]
     return {
         "schemaVersion": 1,
@@ -167,6 +168,13 @@ def todo_text(park, stats):
                     f"{count} {sid.split('.')[-1]}" + ("†" if sid in STAND_INS else "") for sid, count in pairs))
         lines.append(f"- Z{piece['zone']} `{piece['id']}` at {h['nw']} facing {DIR_NAME[h['facing']]}, "
                      f"{HOUSES[piece['id']][0].split('.')[-1]}, named \"{HOUSES[piece['id']][1]}\": {'; '.join(shown)}")
+    lines += ["", "## Queue lines (D-3794)", "",
+              "An RCT2 ride without a queue holds one waiting guest, and a guest turned away hides the ride, so a house on a bare path "
+              "got under one visitor a day. Every house opens onto a queue line, as every RCT2 park builds one: a 3 to 8 tile queue "
+              "from the entrance front to the walking network. It is a dead end (it touches walking path only at its join and beside "
+              "the exit front), so wandering guests keep to the walking paths. The exit joins the network by its own path.", ""]
+    for h in park.houses:
+        lines.append(f"- `{h['piece']['id']}`: {len(h['queue'])} queue tiles from {h['queue'][0]} to {h['queue'][-1]}, joining at {h['join']}")
     if park.aviary:
         lines.append(f"- Z3 `{AVIARY[0]}`: walk-through net pen, {AVIARY[2]} {AVIARY[1].split('.')[-1]}, a path through its centre")
     lines += ["", "## Footprints (M29: large scenery on the reserved flat pads, limestone and brick pieces)", "",

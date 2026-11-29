@@ -5444,3 +5444,39 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   2/2, including the 10-day monorail rider and the 30-day no-deaths. `zoo-sim --days 30 --check`, 0 deaths, exit 0:
   seed 4 308 / 359 / 438 guests on days 1 / 10 / 30, rating 935 / 971 / 999, 4.1 s wall; seed 1 304 / 353 / 436, rating
   927 / 971 / 999, 4.0 s wall (before: 3.9 s and 4.3 s).
+
+## House queue lines (D-3794)
+
+- **D-3794: every exhibit house opens onto a queue line, as data.** The replica's houses drew under one visitor a day.
+  Their entrances opened straight onto a footpath (D-3742, `LayoutExhibits.cpp`), and RCT2 lets a ride without a queue hold
+  one waiting guest (`Guest.cpp` ~1861): the next guest is turned away, which sets `queueFull` and hides the house from the
+  other guests' ride choice (~2314, ~1810). One queue tile in front of World of Darkness had already doubled its admissions.
+  - **Fix: queue lines, the way every RCT2 park does it. No engine, queue-rule or game-dynamics change** (Evan's fidelity
+    rule: match the original's real parks, never bend the game for one replica). The existing `"queue": true` path flag is the
+    whole mechanism.
+  - **Generator.** `replica/queues.py` plans a queue from the entrance's front tile: 3 to 8 tiles (4 to 8 where room allows),
+    ending beside the walking network. It is a dead end, touching walking path only at its join and beside the exit front,
+    because wandering guests keep to walking paths. A queue that finds no join within 8 tiles ends in a plain connector
+    path (Aquatic Bird House). The exit joins the network by its own route; a join that would make a corner staircase is
+    refused (`straighten_stairs` cannot fix it). Houses moved or turned to make room for their queue: that is a path rework,
+    not a new rule. `make_replica.py` merges the queue tiles into `park.paths` for the terrain and the checks, and `emit.py`
+    writes them as separate `"queue": true` runs. bronx-v1 still has 9 houses, 36 pens, 21 footprints, 17 kiosks.
+  - **Test** (`tests/test_replica_queues.py`, read from the emitted JSON): each house's entrance front is a queue tile; its
+    run is 3 to 8 tiles and touches a walking tile; the walking paths alone still reach every exit and both gates; a queue
+    touches walking path only at one join (plus the exit front). Watched failing first (28 failures: no queue anywhere).
+  - **Before and after** (bronx-v1, seeds 4 and 1, days 10 to 20, nine houses, the D-3742 instrumentation, uncommitted):
+    admissions 55 and 63 (5.0 and 5.7 a day), turned away at the entrance 106 and 132 (38 / 59 heading, 68 / 73 passing).
+    After: admissions 140 and 138 (12.7 and 12.5 a day), turned away 15 and 15. Per house, seed 4 before to after: Aquatic
+    Bird 8 to 9, Congo 5 to 8, JungleWorld 6 to 31, Madagascar 5 to 29, Mouse House 5 to 2, World of Birds 7 to 5, World of
+    Darkness 10 to 26, World of Reptiles 3 to 6, Amazing Amphibians 6 to 24. Mouse House and World of Birds stay low (a
+    queue does not bring guests to a house away from the crowd; not investigated further). Guests in the park on day 30: 438 to 478 (seed 4),
+    436 to 461 (seed 1).
+  - **Other parks.** Fernley's aquarium (built at run time by the starter's player, `StarterScenarios.cpp`) had its doors on
+    the spine with no queue; they now face east onto a five-tile queue and an exit path, both reaching the spine's end, so
+    the committed `fernley.park` (built before the aquarium) is unchanged. The competent player still wins on day 735. No
+    other starter or committed park places a house: Duckweed Common and the other `.park` files hold pens only, and
+    `m26-exhibits.json` is the loader's exhibit fixture whose six houses open onto a spine the moat and view tests are
+    written against, so it keeps its bare path (not a played park). `bronx-v0.json` is frozen.
+  - **Pins.** No gate-6 pin moved (43/43): the pre-M29 parks and the goldens do not include bronx-v1's houses or Fernley's
+    aquarium doors. `bronx-v1.json`, its height map and todo file are regenerated; `bronx-v1.todo.md` gains a "Queue lines"
+    section.
