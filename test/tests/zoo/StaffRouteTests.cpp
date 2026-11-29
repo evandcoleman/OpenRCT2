@@ -7,7 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-// M29c: a vet reaches every sick animal whose pen gate it can walk to. Before, a vet chose the patient whose gate was
+// M29c: a vet reaches every sick animal whose pen gate it can walk to, and a keeper every pen it has work in. Before, a vet chose the patient whose gate was
 // nearest as the crow flies and walked with the staff pathfinder, which sees eight junctions ahead and scores tiles by
 // straight-line distance: a gate behind a wall of pens pulled every vet to the nearest point on the wrong side, where it
 // loitered for weeks (5 of 13 occupied gates on the Bronx replica, illness deaths on seed 1).
@@ -20,6 +20,9 @@
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <openrct2/Context.h>
+#include <openrct2/Game.h>
+#include <openrct2/actions/GameActionRunner.h>
+#include <openrct2/actions/peep/StaffHireNewAction.h>
 #include <openrct2/GameState.h>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/EntityRegistry.h>
@@ -31,6 +34,7 @@
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/entity/Dung.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
@@ -110,12 +114,12 @@ namespace
     }
 } // namespace
 
-class ZooVetRoute : public ZooTestFixture
+class ZooStaffRouteFixture : public ZooTestFixture
 {
 protected:
     fs::path scratch() const
     {
-        return fs::temp_directory_path() / ("zoo-vet-route-" + std::to_string(::getpid()));
+        return fs::temp_directory_path() / ("zoo-staff-route-" + std::to_string(::getpid()));
     }
 
     void SetUp() override
@@ -148,13 +152,33 @@ protected:
         tick(1);
     }
 
-    // Puts the vet down on the path on `tile`, as a player's drop does.
-    void dropVetOn(Staff& vet, const TileCoordsXY& tile)
+    // Puts a staff member down on the path on `tile`, as a player's drop does.
+    void dropOn(Staff& staff, const TileCoordsXY& tile)
     {
         const auto z = LowestPathHeight(tile);
         ASSERT_TRUE(z.has_value()) << "no path at " << tile.x << "," << tile.y;
-        vet.pickup();
-        ASSERT_EQ(vet.place(TileCoordsXYZ{ tile.x, tile.y, *z }, true).error, GameActions::Status::ok);
+        staff.pickup();
+        ASSERT_EQ(staff.place(TileCoordsXYZ{ tile.x, tile.y, *z }, true).error, GameActions::Status::ok);
+    }
+};
+
+class ZooVetRoute : public ZooStaffRouteFixture
+{
+};
+
+class ZooKeeperRoute : public ZooStaffRouteFixture
+{
+protected:
+    Staff* hireKeeper()
+    {
+        GameActions::StaffHireNewAction action(true, StaffType::zookeeper, kObjectEntryIndexNull, 0);
+        gInUpdateCode = true;
+        const auto result = GameActions::Execute(&action, gameState());
+        gInUpdateCode = false;
+        EXPECT_EQ(result.error, GameActions::Status::ok) << result.getErrorMessage();
+        if (result.error != GameActions::Status::ok)
+            return nullptr;
+        return gameState().entities.getEntity<Staff>(result.getData<GameActions::StaffHireNewActionResult>().StaffEntityId);
     }
 };
 
@@ -177,7 +201,7 @@ TEST_F(ZooVetRoute, TreatsAPatientWhoseGateIsBehindARowOfPens)
     ClearConditions();
     auto* vet = FirstVet();
     ASSERT_NE(vet, nullptr);
-    ASSERT_NO_FATAL_FAILURE(dropVetOn(*vet, { 8, 24 }));
+    ASSERT_NO_FATAL_FAILURE(dropOn(*vet, { 8, 24 }));
 
     std::vector<Animal*> patients;
     for (auto* animal : EntityList<Animal>())
@@ -230,7 +254,7 @@ TEST_F(ZooVetRoute, BronxV0VetReachesEveryOccupiedPenGateFromTheEntrance)
         pens++;
         ClearConditions();
         patient->condition = AnimalCondition::ill;
-        dropVetOn(*vet, front);
+        dropOn(*vet, front);
 
         FootpathRoute::Node here{ front.x, front.y, *frontZ };
         bool reached = false;
@@ -317,4 +341,38 @@ TEST_F(ZooVetRoute, BronxV0ThirtyDaysLeaveNoIllnessDeathsOrLongIllness)
         EXPECT_EQ(result.final.care.illnessDeaths, 0u);
         EXPECT_LE(maxIllDays, kMaxIllDays) << "animal " << longestId << " stayed ill " << maxIllDays << " days";
     }
+}
+
+// Keepers walked with the same pathfinder (PenVisit::HeadToward) and fell into the same trap: in the vet-detour fixture a
+// keeper dropped in the grid under the pen circled it and never reached the gate to clean (20 days, three piles left).
+TEST_F(ZooKeeperRoute, CleansAPenWhoseGateIsBehindARowOfPens)
+{
+    // The 98-step walk took 4,250 ticks (8 days at 528 ticks a day, as for the vet above), and cleaning the three piles, a
+    // few tiles apart inside the pen, about 1,150 more: about 10.3 days. 12 leaves a day and a half for a feed on the way.
+    constexpr uint32_t kDaysToClean = 12;
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("vet-detour.json", layout));
+    ClearConditions();
+    auto* vet = FirstVet();
+    ASSERT_NE(vet, nullptr);
+    vet->pickup();
+    auto* keeper = hireKeeper();
+    ASSERT_NE(keeper, nullptr);
+    tick(1);
+    ASSERT_NO_FATAL_FAILURE(dropOn(*keeper, { 8, 24 }));
+    std::vector<EntityId> piles;
+    for (const TileCoordsXY tile : { TileCoordsXY{ 6, 14 }, TileCoordsXY{ 9, 17 }, TileCoordsXY{ 10, 20 } })
+    {
+        const auto centre = tile.toCoordsXY().toTileCentre();
+        auto* dung = Dung::create(gameState(), { centre, TileElementHeight(centre) }, 0, 0);
+        ASSERT_NE(dung, nullptr);
+        piles.push_back(dung->id);
+    }
+
+    tickDays(kDaysToClean);
+    for (const auto id : piles)
+        EXPECT_EQ(gameState().entities.getEntity<Dung>(id), nullptr)
+            << "pile " << id.ToUnderlying() << " still in the pen after " << kDaysToClean << " days; the keeper is at "
+            << keeper->nextLoc.x / kCoordsXYStep << "," << keeper->nextLoc.y / kCoordsXYStep;
 }

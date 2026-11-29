@@ -13,14 +13,13 @@
 
 #include "../../GameState.h"
 #include "../../entity/Staff.h"
-#include "../../peep/GuestPathfinding.h"
-#include "../../ride/RideTypes.h"
 #include "../../world/Map.h"
 #include "../ZooState.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
 #include "../enclosure/EnclosureRegistry.h"
 #include "../entity/AnimalRoute.h"
+#include "FootpathRoute.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -356,14 +355,20 @@ namespace OpenRCT2::Zoo::PenVisit
 
     bool HeadToward(Staff& staff, const TileCoordsXYZ& here, const TileCoordsXYZ& goal)
     {
-        const auto direction = PathFinding::ChooseDirection(here, goal, staff, false, RideId::GetNull());
-        if (direction == kInvalidDirection)
+        // The shortest footpath route, searched afresh on every tile (M29c): the core pathfinder's eight-junction horizon
+        // left keepers circling the wrong side of a wall of pens.
+        const auto reached = FootpathRoute::Search(
+            { goal }, [&here](const FootpathRoute::Reached& at) { return at.node == here; }, FootpathRoute::StaffStepsInto);
+        if (!reached.has_value() || reached->cameFrom == kInvalidDirection)
         {
             // No route (path edited, or the goal is on another level): wander and retry from the next tile.
             staff.resetPathfindGoal();
             return staff.doMiscPathFinding();
         }
-        StepToward(staff, direction);
+        // The goal says where this staff member is heading, as the core pathfinder kept it: other keepers read it as a
+        // claim (KeeperClaims, D-3521, D-3525).
+        staff.pathfindGoal = { goal, 0 };
+        StepToward(staff, DirectionReverse(reached->cameFrom));
         return false;
     }
 

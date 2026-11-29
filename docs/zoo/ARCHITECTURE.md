@@ -735,7 +735,10 @@ free, through the pen's gate (D-2106).
 walk out. Keeper priority is recapture > feed > refill > clean (D-2107). The vet is a second module staff row in
 `StaffTypeRegistry` (`zoo/staff/VetStaffType`, `VetBehaviour`, D-2110): it claims one patient at a time
 (`Animal::carerId`), goes in through the gate, and treats it with three `staffWatering` loops while the animal holds
-still (`AnimalState::beingTreated`). Recapture (`zoo/staff/ZookeeperRecapture.cpp`, `zoo/care/RecaptureRoute.{h,cpp}`,
+still (`AnimalState::beingTreated`). Staff walking to a gate, feed spot, kiosk or service door take the shortest
+footpath route (`zoo/staff/FootpathRoute.{h,cpp}`, M29c): a breadth-first search over the path graph walked backwards
+from the goal, re-run on every tile, so an edited path is routed round and nothing extra is saved. Patients go most in
+need first (ill before injured, longest ill first), each to the free vet nearest it on foot. Recapture (`zoo/staff/ZookeeperRecapture.cpp`, `zoo/care/RecaptureRoute.{h,cpp}`,
 D-2111, D-2112): a keeper on a ground-level path walks to the escapee, darts it (`sedated`), and leads it home
 (`led`) at the animal's walking pace along a route that walls, deep water, track and steep ground close, through the gate of the
 closed region round its `homeTile`, then lets it go. Sedated and led animals frighten nobody.
