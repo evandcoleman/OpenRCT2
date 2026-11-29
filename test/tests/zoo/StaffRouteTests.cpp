@@ -258,6 +258,8 @@ TEST_F(ZooVetRoute, BronxV0VetReachesEveryOccupiedPenGateFromTheEntrance)
         ClearConditions();
         patient->condition = AnimalCondition::ill;
         dropOn(*vet, front);
+        // Vets choose their way while patrolling; a drop leaves the vet falling until the next tick lands it.
+        vet->setState(PeepState::patrolling);
 
         FootpathRoute::Node here{ front.x, front.y, *frontZ };
         bool reached = false;
@@ -266,6 +268,8 @@ TEST_F(ZooVetRoute, BronxV0VetReachesEveryOccupiedPenGateFromTheEntrance)
         {
             vet->nextLoc = { here.x * kCoordsXYStep, here.y * kCoordsXYStep, here.z * kCoordsZStep };
             vet->setNextFlags(0, false, false);
+            // Each step is a tick of its own, as in play: the vets' patients are worked out once a tick.
+            gameState().currentTicks++;
             if (vet->doPathFinding())
             {
                 stop = "set no destination";
@@ -545,6 +549,56 @@ TEST_F(ZooVetRoute, AnUrgentPatientIsTreatedBeforeNearerOnes)
     }
     ASSERT_TRUE(firstTreated.has_value()) << "no patient was treated in " << kMaxDays << " days";
     EXPECT_EQ(*firstTreated, urgent) << "the vet treated a nearer patient before the one at half health";
+}
+
+// Review fix (M29c): the vets' routing costs about one search of the path network a tick, however many vets walk it. Ten
+// vets patrol a loop; the one patient is behind a gate on a path stub none of them can reach. Before, every vet's step
+// onto a new tile re-ran the whole assignment, and each vet's search covered the loop, so one tick could visit the network
+// ten times over.
+TEST_F(ZooVetRoute, TenWalkingVetsAndAnUnreachablePatientCostAboutOneNetworkSearchATick)
+{
+    constexpr size_t kVets = 10;
+    constexpr uint32_t kTicks = 2 * 528;
+    // One search of the network a tick for the assignment, and the vets' own short routes on top.
+    constexpr uint64_t kNetworkSearchesATick = 2;
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("vet-unreachable.json", layout));
+    ClearConditions();
+    size_t vets = 0;
+    for (const auto* staff : EntityList<Staff>())
+        vets += staff->assignedStaffType == StaffType::vet ? 1 : 0;
+    ASSERT_EQ(vets, kVets);
+
+    const TileCoordsXY loopTile{ 4, 10 };
+    const auto loopZ = LowestPathHeight(loopTile);
+    ASSERT_TRUE(loopZ.has_value());
+    const auto beforeNetwork = FootpathRoute::NodesVisited();
+    (void)FootpathRoute::Search(
+        { { loopTile.x, loopTile.y, *loopZ } }, [](const FootpathRoute::Reached&) { return false; },
+        FootpathRoute::StaffStepsFrom);
+    const auto network = FootpathRoute::NodesVisited() - beforeNetwork;
+    ASSERT_GT(network, 0u);
+
+    std::vector<Animal*> animals;
+    for (auto* animal : EntityList<Animal>())
+        animals.push_back(animal);
+    ASSERT_EQ(animals.size(), 1u);
+    animals.front()->condition = AnimalCondition::ill;
+
+    uint64_t worstTick = 0;
+    uint32_t ticksThatSearched = 0;
+    for (uint32_t t = 0; t < kTicks; t++)
+    {
+        const auto before = FootpathRoute::NodesVisited();
+        tick(1);
+        const auto visited = FootpathRoute::NodesVisited() - before;
+        worstTick = std::max(worstTick, visited);
+        ticksThatSearched += visited > 0 ? 1 : 0;
+    }
+    EXPECT_GT(ticksThatSearched, 0u) << "the vets never looked for the patient";
+    EXPECT_LE(worstTick, kNetworkSearchesATick * network)
+        << "one tick visited " << worstTick << " nodes; the network has " << network;
 }
 
 // Keepers walked with the same pathfinder (PenVisit::HeadToward) and fell into the same trap: in the vet-detour fixture a

@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <functional>
 #include <map>
+#include <set>
 #include <tuple>
 #include <optional>
 #include <utility>
@@ -197,15 +198,16 @@ namespace OpenRCT2::Zoo
             std::function<bool(const TileCoordsXY&)> inPatrol;
         };
 
-        // `self` and every other vet patrolling on a footpath.
-        std::vector<VetOnDuty> VetsOnDuty(const Staff& self)
+        // Every vet patrolling on a footpath. Vets choose their way only while patrolling there, so the vet asking is
+        // always among them, and the list does not depend on which vet asks.
+        std::vector<VetOnDuty> VetsOnDuty()
         {
             std::vector<VetOnDuty> vets;
             for (const auto* staff : EntityList<Staff>())
             {
                 if (staff->assignedStaffType != StaffType::vet)
                     continue;
-                if (staff != &self && (staff->state != PeepState::patrolling || staff->getNextIsSurface()))
+                if (staff->state != PeepState::patrolling || staff->getNextIsSurface())
                     continue;
                 vets.push_back(VetOnDuty{ staff->id, TileCoordsXYZ{ staff->nextLoc }, [staff](const TileCoordsXY& tile) {
                                              return staff->isLocationInPatrol(tile.toCoordsXY());
@@ -278,18 +280,30 @@ namespace OpenRCT2::Zoo
             const std::vector<PatientNeed>& patients, const std::vector<const VetOnDuty*>& free,
             const std::function<bool(const PatientNeed&)>& inTier, Matching& matching)
         {
-            std::vector<const VetOnDuty*> searching;
+            std::vector<const VetOnDuty*> untaken;
             for (size_t vet = 0; vet < free.size(); vet++)
                 if (!matching.vetTaken[vet])
-                    searching.push_back(free[vet]);
+                    untaken.push_back(free[vet]);
             const auto gates = GatesToSearchFor(
                 patients,
-                [&](size_t patient) { return !matching.patientTaken[patient] && inTier(patients[patient]); }, searching);
+                [&](size_t patient) { return !matching.patientTaken[patient] && inTier(patients[patient]); }, untaken);
+            // Only vets whose patrol holds one of the tier's gates search.
+            const auto mayTakeAny = [&](size_t vet) {
+                return std::any_of(gates.begin(), gates.end(), [&](const auto& entry) {
+                    return std::any_of(entry.second.begin(), entry.second.end(), [&](const auto& pair) {
+                        return InPatrol(*free[vet], patients[pair.first].gates[pair.second]);
+                    });
+                });
+            };
+            std::vector<size_t> vetOfStart;
+            for (size_t vet = 0; vet < free.size(); vet++)
+                if (!matching.vetTaken[vet] && mayTakeAny(vet))
+                    vetOfStart.push_back(vet);
             std::vector<bool> inSearch(patients.size());
             for (const auto& [tile, onTile] : gates)
                 for (const auto& [patient, gate] : onTile)
                     inSearch[patient] = true;
-            size_t vetsLeft = searching.size();
+            size_t vetsLeft = vetOfStart.size();
             size_t patientsLeft = std::count(inSearch.begin(), inSearch.end(), true);
             if (vetsLeft == 0 || patientsLeft == 0)
                 return;
@@ -317,13 +331,8 @@ namespace OpenRCT2::Zoo
             };
 
             std::vector<FootpathRoute::Node> starts;
-            std::vector<size_t> vetOfStart;
-            for (size_t vet = 0; vet < free.size(); vet++)
-                if (!matching.vetTaken[vet])
-                {
-                    starts.push_back(free[vet]->node);
-                    vetOfStart.push_back(vet);
-                }
+            for (const auto vet : vetOfStart)
+                starts.push_back(free[vet]->node);
             uint32_t levelSteps = 0;
             FootpathRoute::Explore(
                 starts,
@@ -357,6 +366,34 @@ namespace OpenRCT2::Zoo
          * another vet is nearer it, or when an animal turns urgent. (Review: on scale-160 at 8x illness, need-first vets
          * walked 43 path tiles a treatment against 30; nearest-first alone left far patients to die untreated.)
          */
+        // The patients with their gates cut to those some free vet can walk to: one search from every vet together, so a
+        // patient no vet can reach costs one search of the network, however many vets there are, and the per-vet search
+        // after it never looks for it.
+        std::vector<PatientNeed> ReachablePatients(
+            std::vector<PatientNeed> patients, const std::vector<const VetOnDuty*>& free)
+        {
+            std::set<TileKey> wanted;
+            for (const auto& patient : patients)
+                for (const auto& gate : patient.gates)
+                    wanted.insert(KeyOf(gate.pathTile));
+            std::set<TileKey> found;
+            std::vector<FootpathRoute::Node> starts;
+            for (const auto* vet : free)
+                starts.push_back(vet->node);
+            if (!wanted.empty())
+                FootpathRoute::Explore(
+                    starts,
+                    [&](const FootpathRoute::Reached& at) {
+                        if (wanted.count(KeyOf(at.node)) != 0)
+                            found.insert(KeyOf(at.node));
+                        return found.size() == wanted.size() ? FootpathRoute::Visit::stop : FootpathRoute::Visit::expand;
+                    },
+                    FootpathRoute::StaffStepsFrom, FootpathRoute::Waves::merged);
+            for (auto& patient : patients)
+                std::erase_if(patient.gates, [&](const ViewEdge& gate) { return found.count(KeyOf(gate.pathTile)) == 0; });
+            return patients;
+        }
+
         std::vector<VetAssignment> AssignPatients(const std::vector<PatientNeed>& patients, const std::vector<VetOnDuty>& vets)
         {
             std::vector<const VetOnDuty*> free;
@@ -365,32 +402,40 @@ namespace OpenRCT2::Zoo
             std::sort(free.begin(), free.end(), [](const auto* a, const auto* b) {
                 return a->id.ToUnderlying() < b->id.ToUnderlying();
             });
-            Matching matching{ std::vector<bool>(free.size()), std::vector<bool>(patients.size()), {} };
-            MatchNearest(patients, free, [](const PatientNeed& patient) { return patient.urgent; }, matching);
-            MatchNearest(patients, free, [](const PatientNeed&) { return true; }, matching);
+            if (free.empty() || patients.empty())
+                return {};
+            const auto reachable = ReachablePatients(patients, free);
+            Matching matching{ std::vector<bool>(free.size()), std::vector<bool>(reachable.size()), {} };
+            MatchNearest(reachable, free, [](const PatientNeed& patient) { return patient.urgent; }, matching);
+            MatchNearest(reachable, free, [](const PatientNeed&) { return true; }, matching);
             return std::move(matching.assignments);
         }
 
-        // The patient `vet` should walk to next. Worked out once a tick for all vets (review P1-2): every vet choosing
-        // on the same tick from the same vets and patients shares one assignment from the memo.
+        // The patient `vet` should walk to next, and its first step there. Every vet's patient is worked out once a tick,
+        // by the first vet to choose on it (entity order), from every vet patrolling on a path; each vet then routes to
+        // its own patient's gate from where it stands now (review: a memo keyed on the vets' tiles missed on every
+        // step). nullopt when it has none, or its patient was treated, died or can no longer be walked to.
         std::optional<Patient> PatientFor(const Staff& vet, ZooState& zoo, uint32_t tick)
         {
-            const auto vets = VetsOnDuty(vet);
-            const auto patients = PatientsByNeed(zoo.enclosures);
-            std::vector<std::pair<EntityId, TileCoordsXYZ>> vetKey;
-            for (const auto& onDuty : vets)
-                vetKey.emplace_back(onDuty.id, onDuty.node);
-            std::vector<std::pair<EntityId, bool>> patientKey;
-            for (const auto& patient : patients)
-                patientKey.emplace_back(patient.animal, patient.urgent);
-
             auto& memo = zoo.patientAssignments;
-            if (!memo.has_value() || memo->tick != tick || memo->vets != vetKey || memo->patients != patientKey)
-                memo = PatientAssignmentMemo{ tick, std::move(vetKey), std::move(patientKey), AssignPatients(patients, vets) };
-            for (const auto& assignment : memo->assignments)
-                if (assignment.vet == vet.id)
-                    return assignment.patient;
-            return std::nullopt;
+            if (!memo.has_value() || memo->tick != tick)
+                memo = PatientAssignmentMemo{ tick, AssignPatients(PatientsByNeed(zoo.enclosures), VetsOnDuty()) };
+            const auto mine = std::find_if(memo->assignments.begin(), memo->assignments.end(), [&](const auto& assignment) {
+                return assignment.vet == vet.id;
+            });
+            if (mine == memo->assignments.end())
+                return std::nullopt;
+            const auto* animal = AnimalById(mine->patient.animal);
+            if (animal == nullptr || !NeedsVet(*animal))
+                return std::nullopt;
+            const TileCoordsXYZ here{ vet.nextLoc };
+            const auto& gate = mine->patient.gate;
+            const auto route = FootpathRoute::Search(
+                { here }, [&gate](const FootpathRoute::Reached& at) { return at.node == gate.pathTile; },
+                FootpathRoute::StaffStepsFrom);
+            if (!route.has_value())
+                return std::nullopt;
+            return Patient{ mine->patient.animal, gate, route->steps, route->firstStep };
         }
     } // namespace
 

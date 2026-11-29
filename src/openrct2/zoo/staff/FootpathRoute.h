@@ -39,6 +39,14 @@ namespace OpenRCT2::Zoo::FootpathRoute
         Direction firstStep{ kInvalidDirection };
     };
 
+    // Whether each start's wave keeps its own visited set (a node is reached once per start) or all share one (a node is
+    // reached once, from the nearest start).
+    enum class Waves : uint8_t
+    {
+        separate,
+        merged,
+    };
+
     // What a search does with a node it reached: go on past it, go on but not past it, or end.
     enum class Visit : uint8_t
     {
@@ -65,11 +73,16 @@ namespace OpenRCT2::Zoo::FootpathRoute
     /**
      * The same breadth-first search, offering every (node, start) it reaches to `visit` in the same order and going on
      * as `visit` says: past the node, not past it, or no further. Nodes come in order of steps from their start, so all
-     * nodes `n` steps out come before any `n + 1` steps out (M29c).
+     * nodes `n` steps out come before any `n + 1` steps out. With merged waves each node is offered once, for the
+     * nearest start (M29c).
      */
     void Explore(
         const std::vector<Node>& starts, const std::function<Visit(const Reached&)>& visit, const StepsFrom& stepsFrom,
-        size_t maxNodes = kMaxNodes);
+        Waves waves = Waves::separate, size_t maxNodes = kMaxNodes);
+
+    // How many nodes searches have visited since the program started. Instrumentation for tests that bound the cost of
+    // routing (M29c); nothing in the game reads it.
+    [[nodiscard]] uint64_t NodesVisited();
 
     /**
      * The loaded map's footpath graph as a staff member walks it (Peep::PerformNextAction): out of a path element by

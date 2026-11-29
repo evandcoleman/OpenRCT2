@@ -23,6 +23,8 @@ namespace OpenRCT2::Zoo::FootpathRoute
 {
     namespace
     {
+        uint64_t gNodesVisited = 0;
+
         // A ramp is one land step (two units) high.
         constexpr int32_t kRampRise = 2;
         constexpr TileCoordsXY kStep[kNumOrthogonalDirections] = { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
@@ -78,17 +80,19 @@ namespace OpenRCT2::Zoo::FootpathRoute
 
     void Explore(
         const std::vector<Node>& starts, const std::function<Visit(const Reached&)>& visit, const StepsFrom& stepsFrom,
-        size_t maxNodes)
+        Waves waves, size_t maxNodes)
     {
         // Each start's wave keeps its own visited set, so a node one start reached is still reached from the others: a
         // visit that accepts a node only for some starts (a vet's patrol holds one gate of a pen) sees every start.
-        std::vector<std::unordered_set<uint64_t>> seen(starts.size());
+        std::vector<std::unordered_set<uint64_t>> seen(waves == Waves::merged ? 1 : starts.size());
         std::deque<Reached> frontier;
         size_t visited = 0;
         const auto enqueue = [&](const Reached& reached) {
-            if (visited < maxNodes && seen[reached.source].insert(KeyOf(reached.node)).second)
+            auto& seenByWave = seen[waves == Waves::merged ? 0 : reached.source];
+            if (visited < maxNodes && seenByWave.insert(KeyOf(reached.node)).second)
             {
                 visited++;
+                gNodesVisited++;
                 frontier.push_back(reached);
             }
         };
@@ -114,6 +118,11 @@ namespace OpenRCT2::Zoo::FootpathRoute
         }
     }
 
+    uint64_t NodesVisited()
+    {
+        return gNodesVisited;
+    }
+
     std::optional<Reached> Search(
         const std::vector<Node>& starts, const std::function<bool(const Reached&)>& stopAt, const StepsFrom& stepsFrom,
         size_t maxNodes)
@@ -127,7 +136,7 @@ namespace OpenRCT2::Zoo::FootpathRoute
                 found = reached;
                 return Visit::stop;
             },
-            stepsFrom, maxNodes);
+            stepsFrom, Waves::separate, maxNodes);
         return found;
     }
 
