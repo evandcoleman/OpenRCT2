@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "map": { "width": 36, "height": 36 },
+  "terrain": { "baseHeight": 14 },
+  "paths": [ { "from": [6, 32], "to": [8, 32] }, { "from": [6, 33], "to": [6, 34] } ],
+  "pens": [
+    { "rects": [[9, 19, 14, 24]], "barrier": "zoo.wall.fence_steel",
+      "animals": [ { "species": "zoo.animal.zebra", "count": 4 } ] }
+  ],
+  "rides": [
+    {
+      "object": "rct2.ride.mono1",
+      "name": "Test Monorail",
+      "track": {
+        "start": [6, 30],
+        "z": 14,
+        "direction": "east",
+        "pieces": [
+          "beginStation", "middleStation", "endStation", "flat", "flat",
+          "rightQuarterTurn3Tiles",
+          "flatToUp25", "up25", "up25", "up25ToFlat",
+          "flat", "flat", "flat", "flat", "flat", "flat",
+          "flatToDown25", "down25", "down25", "down25ToFlat",
+          "rightQuarterTurn3Tiles",
+          "flat", "flat", "flat", "flat", "flat",
+          "rightQuarterTurn3Tiles",
+          "flat", "flat", "flat", "flat", "flat", "flat", "flat", "flat", "flat", "flat", "flat", "flat", "flat", "flat",
+          "rightQuarterTurn3Tiles"
+        ]
+      },
+      "entrance": [6, 31],
+      "exit": [8, 31],
+      "price": 0,
+      "open": true
+    }
+  ]
+}

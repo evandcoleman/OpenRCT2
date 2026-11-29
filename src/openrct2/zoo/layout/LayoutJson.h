@@ -105,6 +105,14 @@ namespace OpenRCT2::Zoo::Layout::Detail
         std::set<std::string, std::less<>> _read;
     };
 
+    // Money in the file is in pounds; money64 counts tenths of one, converted as the _GBP literal does.
+    std::optional<money64> ReadMoney(ObjectReader& reader, std::string_view key, bool isRequired);
+
+    // M28 (D-3763), M30: why `name` cannot name a ride (an exhibit house is one), or an empty string; `what` opens the
+    // message ("a house name"). The rename action takes any text, so the layout keeps the names a player could type and
+    // read: not blank, no control characters, within the rename window's limit.
+    std::string RideNameProblem(const std::string& name, std::string_view what);
+
     // A land height: an integer in the engine's range that is even.
     std::optional<int32_t> ReadHeight(ObjectReader& reader, std::string_view key, bool isRequired);
 

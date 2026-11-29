@@ -113,13 +113,20 @@ namespace OpenRCT2::Zoo::Layout::Detail
         for (const auto& tile : penTiles)
             if (includeSloped && layout.settledTerrain.slopeAt(tile) != kTileSlopeFlat)
                 avoid.push_back(tile);
+        const auto isInPen = [&penTiles](const TileCoordsXY& tile) {
+            return std::binary_search(penTiles.begin(), penTiles.end(), tile, [](const TileCoordsXY& a, const TileCoordsXY& b) {
+                return a.y != b.y ? a.y < b.y : a.x < b.x;
+            });
+        };
         // A walk-through pen's path (D-3744) is not habitat.
         for (const auto& path : layout.paths)
             for (const auto& tile : RunTiles(path))
-                if (std::binary_search(penTiles.begin(), penTiles.end(), tile, [](const TileCoordsXY& a, const TileCoordsXY& b) {
-                        return a.y != b.y ? a.y < b.y : a.x < b.x;
-                    }))
+                if (isInPen(tile))
                     avoid.push_back(tile);
+        // M30 (D-3787): nor is the ground under a ride: a tree there would stand in the track's way.
+        for (const auto& tile : RideTiles(layout))
+            if (isInPen(tile))
+                avoid.push_back(tile);
         return avoid;
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail

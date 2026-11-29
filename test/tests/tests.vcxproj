@@ -187,6 +187,7 @@
     <ClCompile Include="zoo\ZooLayoutRasterTests.cpp" />
     <ClCompile Include="zoo\ZooLayoutScatterTests.cpp" />
     <ClCompile Include="zoo\ZooLayoutFootprintTests.cpp" />
+    <ClCompile Include="zoo\ZooLayoutRideTests.cpp" />
     <ClCompile Include="zoo\ExhibitKindTests.cpp" />
     <ClCompile Include="zoo\ZooMoatEdgeTests.cpp" />
     <ClCompile Include="zoo\ZooMoatContainmentTests.cpp" />

@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../../core/Money.hpp"
+#include "../../ride/ted/TrackElemType.h"
 #include "../../scenario/ScenarioCategory.h"
 #include "../../world/Location.hpp"
 #include "../aquarium/TankKind.h"
@@ -284,6 +285,32 @@ namespace OpenRCT2::Zoo::Layout
     {
         uint32_t zookeepers{};
         uint32_t vets{};
+        // M30 (D-3789): hired after the rides, since the game offers a mechanic only once a ride can break down.
+        uint32_t mechanics{};
+    };
+
+    // M30 (D-3784): a ride's track, laid piece by piece as a track design is: the first piece's origin is `start`, its base
+    // is `z` (land-height units, 8 world z each) and it heads `direction`; each later piece starts where the last one
+    // ended. Stations are pieces in the list.
+    struct LayoutTrack
+    {
+        TileCoordsXY start;
+        int32_t z{};
+        Direction direction{};
+        std::vector<TrackElemType> pieces;
+    };
+
+    // M30 (D-3784, D-3785): a tracked ride built from a ride object, its entrance and exit beside a station. It runs, and
+    // guests ride it, whether or not the player's ride menu is on.
+    struct LayoutRide
+    {
+        std::string object;
+        std::optional<std::string> name;
+        LayoutTrack track;
+        TileCoordsXY entrance;
+        TileCoordsXY exit;
+        money64 price{};
+        bool isOpen{ true };
     };
 
     // One research list edit: species or rides, offered at once (`invented`) or waiting for research (`uninvented`).
@@ -335,6 +362,7 @@ namespace OpenRCT2::Zoo::Layout
         std::vector<LayoutFootprint> footprints;
         std::vector<LayoutPathAddition> pathAdditions;
         std::vector<LayoutShop> shops;
+        std::vector<LayoutRide> rides;
         LayoutStaff staff;
         LayoutResearch research;
         std::optional<LayoutFinances> finances;

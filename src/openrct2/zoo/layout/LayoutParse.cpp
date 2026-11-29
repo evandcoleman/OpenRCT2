@@ -39,8 +39,6 @@ namespace OpenRCT2::Zoo::Layout
         constexpr int64_t kMaxMoatDepth = 8;
         constexpr int64_t kMaxObjectiveYear = 25;
         constexpr size_t kMaxCreditsLength = 4096;
-        constexpr double kMaxPounds = 1e9;
-        constexpr double kMoneyResolution = 0.1; // money64 counts tenths of a pound
 
         static_assert(RESEARCH_FUNDING_NONE == 0 && RESEARCH_FUNDING_MAXIMUM == 3, "funding names are listed by value");
 
@@ -49,22 +47,6 @@ namespace OpenRCT2::Zoo::Layout
         const std::vector<std::string_view> kFundingNames{ "none", "minimum", "normal", "maximum" };
         const std::vector<std::string_view> kSexNames{ "female", "male" };
         const std::vector<std::string_view> kMoatKindNames{ "dry", "water" };
-
-        // Money in the file is in pounds; money64 counts tenths of one, converted as the _GBP literal does.
-        std::optional<money64> ReadMoney(ObjectReader& reader, std::string_view key, bool isRequired)
-        {
-            const auto pounds = reader.number(key, 0.0, kMaxPounds, isRequired);
-            if (!pounds.has_value())
-                return std::nullopt;
-            const double tenths = *pounds / kMoneyResolution;
-            constexpr double kRoundingSlack = 1e-6;
-            if (std::abs(tenths - std::round(tenths)) > kRoundingSlack)
-            {
-                reader.errors().add(reader.pathOf(key), "money is counted in steps of 0.10");
-                return std::nullopt;
-            }
-            return ToMoney64FromGBP(*pounds);
-        }
 
         // M29 (D-3773): attribution text, kept as given.
         std::string ReadCredits(ObjectReader& root)
@@ -433,25 +415,6 @@ namespace OpenRCT2::Zoo::Layout
             return display;
         }
 
-        static_assert(kMaxHouseNameCharacters == kUserStringMaxLength, "a house name fits the ride rename window");
-
-        // M28 (D-3763): why `name` cannot name a ride, or an empty string. The rename action takes any text, so the
-        // layout keeps the names a player could type and read: not blank, no control characters, within the window's limit.
-        std::string HouseNameProblem(const std::string& name)
-        {
-            const auto isSpace = [](unsigned char c) { return c == ' ' || (c >= '\t' && c <= '\r'); };
-            if (std::all_of(name.begin(), name.end(), isSpace))
-                return "a house name must not be empty or blank";
-            if (std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 0x20 || c == 0x7F; }))
-                return "a house name must not hold control characters";
-            // Code points, not bytes: a UTF-8 continuation byte is 10xxxxxx.
-            const auto characters = std::count_if(name.begin(), name.end(), [](unsigned char c) { return (c & 0xC0) != 0x80; });
-            if (static_cast<size_t>(characters) > kMaxHouseNameCharacters)
-                return "a house name is at most " + std::to_string(kMaxHouseNameCharacters) + " characters, not "
-                    + std::to_string(characters);
-            return {};
-        }
-
         std::optional<LayoutHouse> ParseHouse(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors)
         {
             ObjectReader reader(json, path, errors);
@@ -461,7 +424,7 @@ namespace OpenRCT2::Zoo::Layout
             const auto facing = reader.choice("facing", DirectionNames(), true);
             const auto name = reader.string("name", false);
             if (name.has_value())
-                if (const auto problem = HouseNameProblem(*name); !problem.empty())
+                if (const auto problem = RideNameProblem(*name, "a house name"); !problem.empty())
                     errors.add(reader.pathOf("name"), problem);
             LayoutHouse house;
             house.displays = ReadList<LayoutDisplay>(
@@ -562,6 +525,7 @@ namespace OpenRCT2::Zoo::Layout
             ObjectReader reader(json, "$.staff", errors);
             layout.staff.zookeepers = static_cast<uint32_t>(reader.integer("zookeepers", 0, kMaxStaff).value_or(0));
             layout.staff.vets = static_cast<uint32_t>(reader.integer("vets", 0, kMaxStaff).value_or(0));
+            layout.staff.mechanics = static_cast<uint32_t>(reader.integer("mechanics", 0, kMaxStaff).value_or(0));
             reader.finish();
         }
 
@@ -716,6 +680,9 @@ namespace OpenRCT2::Zoo::Layout
                 [&](const json_t& item, const std::string& path) { return ParsePathAddition(item, path, map, errors); });
             layout.shops = ReadSection<LayoutShop>(root, "shops", errors, [&](const json_t& item, const std::string& path) {
                 return ParseShop(item, path, map, errors);
+            });
+            layout.rides = ReadSection<LayoutRide>(root, "rides", errors, [&](const json_t& item, const std::string& path) {
+                return ParseRide(item, path, map, errors);
             });
             if (const auto* staff = root.get("staff"))
                 ParseStaff(*staff, layout, errors);

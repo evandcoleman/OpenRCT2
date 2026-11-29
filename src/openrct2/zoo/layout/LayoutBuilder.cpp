@@ -12,12 +12,22 @@
 #include "../../Context.h"
 #include "../../GameState.h"
 #include "../../core/FileStream.h"
+#include "../../paint/support/MetalSupports.h"
+#include "../../ride/Ride.h"
 #include "../../ride/Track.h"
+#include "../../ride/TrackData.h"
+#include "../../ride/TrackPaint.h"
+#include "../../ride/ted/TrackElementDescriptor.h"
 #include "../../scenario/Scenario.h"
 #include "../../world/Location.hpp"
+#include "../../world/Map.h"
+#include "../../world/TileElementsView.h"
+#include "../../world/tile_element/PathElement.h"
+#include "../../world/tile_element/SurfaceElement.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
 #include "../harness/Scenarios.h"
+#include "../rides/Footings.h"
 #include "../scenario/StarterScenarios.h"
 #include "LayoutInternal.h"
 
@@ -25,6 +35,7 @@
 #include <exception>
 #include <filesystem>
 #include <functional>
+#include <set>
 #include <string_view>
 
 namespace OpenRCT2::Zoo::Layout
@@ -319,6 +330,31 @@ namespace OpenRCT2::Zoo::Layout
             }
         }
 
+        // ---- phase 5c: rides (D-3784) ----
+        // After the pens, so a piece low over a pen is refused as a player's would be; each piece is its own step, so a
+        // piece that will not place names its JSON path.
+        void BuildRide(ScriptedParkBuilder& builder, StepTracker& steps, const LayoutRide& ride, size_t index)
+        {
+            const auto path = IndexPath("$.rides", index);
+            steps.run(path + ".object", [&] { builder.ride(ride.object); });
+            const auto laid = LayTrack(ride.track);
+            for (size_t k = 0; k < laid.size(); k++)
+            {
+                const auto& piece = laid[k];
+                steps.run(IndexPath(path + ".track.pieces", k), [&] {
+                    builder.track(
+                        piece.type, TileCoordsXY(piece.cursor.position), piece.cursor.direction, TrackPieceBaseZ(piece.type, piece.cursor));
+                });
+            }
+            steps.run(path + ".entrance", [&] { builder.rideEntrance(ride.entrance); });
+            steps.run(path + ".exit", [&] { builder.rideExit(ride.exit); });
+            if (ride.name.has_value())
+                steps.run(path + ".name", [&] { builder.rideName(*ride.name); });
+            steps.run(path + ".price", [&] { builder.ridePrice(ride.price); });
+            if (ride.isOpen)
+                steps.run(path + ".open", [&] { builder.openRide(ride.price); });
+        }
+
         // ---- phases 6 to 9 ----
         void BuildFurnishings(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
         {
@@ -349,6 +385,12 @@ namespace OpenRCT2::Zoo::Layout
                 for (uint32_t i = 0; i < staff.vets; i++)
                     builder.vet();
             });
+            // D-3789: only a layout that asks for mechanics hires any (each hire draws on ScenarioRand).
+            if (staff.mechanics > 0)
+                steps.run("$.staff.mechanics", [&] {
+                    for (uint32_t i = 0; i < staff.mechanics; i++)
+                        builder.mechanic();
+                });
         }
 
         void BuildResearch(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
@@ -400,6 +442,98 @@ namespace OpenRCT2::Zoo::Layout
             }
             return std::nullopt;
         }
+
+        // ---- M30 (D-3787): what stands under a ride ----
+        bool IsWet(const TileCoordsXY& tile)
+        {
+            const auto* surface = MapGetSurfaceElementAt(tile);
+            return surface != nullptr && surface->getWaterHeight() > surface->getBaseZ();
+        }
+
+        bool HoldsPath(const TileCoordsXY& tile)
+        {
+            auto paths = TileElementsView<PathElement>(tile);
+            return paths.begin() != paths.end();
+        }
+
+        // The tiles of the pens with animals in them: the ones the game makes enclosures, where only footings stand.
+        std::set<std::pair<int32_t, int32_t>> AnimalPenTiles(const ParkLayout& layout)
+        {
+            std::set<std::pair<int32_t, int32_t>> tiles;
+            for (const auto& pen : layout.pens)
+            {
+                const bool hasAnimals = std::any_of(pen.animals.begin(), pen.animals.end(), [](const LayoutAnimals& a) { return a.count > 0; });
+                if (hasAnimals)
+                    for (const auto& tile : PenTiles(pen.rects))
+                        tiles.insert({ tile.x, tile.y });
+            }
+            return tiles;
+        }
+
+        bool IsStationPiece(TrackElemType type)
+        {
+            return type == TrackElemType::beginStation || type == TrackElemType::middleStation
+                || type == TrackElemType::endStation;
+        }
+
+        // Where the monorail's painter (paint/track/transport/Monorail.cpp) puts a support, which the generic
+        // SupportPaints over-counts (M30 review P1s):
+        // - a station with a platform paints DrawSupportsSideBySide under every tile, whatever its parity (461-468);
+        // - every other piece paints only its metal support, never the wooden one in its track data (the 5-tile turns
+        //   paint sequences 0 and 6, 639-642 and 693-699; the 3-tile turns 0 and 3, 849-851 and 875-879);
+        // - a support that alternates paints on the tiles TrackPaintUtilShouldPaintSupports picks (flat 433-435, 25Up
+        //   507-509, FlatTo25Up 550-552, 25UpToFlat 593-595; the down pieces mirror these).
+        // A layout ride keeps its default station style, which has platforms (TrackPaintUtilDrawStation returns true).
+        bool MonorailSupportPaints(TrackElemType type, uint8_t sequence, const TileCoordsXY& tile)
+        {
+            if (IsStationPiece(type))
+                return true;
+            const auto& sequences = TrackMetadata::GetTrackElementDescriptor(type).sequenceData;
+            if (sequence >= sequences.numSequences)
+                return false;
+            const auto& metal = sequences.sequences[sequence].metalSupports;
+            if (metal.place == MetalSupportPlace::none)
+                return false;
+            return !metal.alternates || TrackPaintUtilShouldPaintSupports(tile.toCoordsXY());
+        }
+
+        // Whether a support of the ride of `rideType` stands under this block: where its piece paints one, outside an
+        // animal pen (TrackSupportStands); inside one, only where a footing is. Only the monorail has its own rule.
+        bool SupportStands(ride_type_t rideType, TrackElemType type, uint8_t sequence, const TileCoordsXY& tile, bool isInPen)
+        {
+            if (rideType != RIDE_TYPE_MONORAIL)
+                return isInPen ? IsFootingTile(type, sequence, tile) : SupportPaints(type, sequence, tile);
+            return MonorailSupportPaints(type, sequence, tile) && (!isInPen || IsFootingTile(type, sequence, tile));
+        }
+
+        // No ride support may stand in water or on a path (D-3787). Read from the built map. The layout's rides are the
+        // first the builder made (phase 5c, before any house or shop), so `rides[i]` is `layout.rides[i]`.
+        std::optional<LayoutError> CheckRideSupports(const ParkLayout& layout, const std::vector<RideId>& rides)
+        {
+            const auto penTiles = AnimalPenTiles(layout);
+            for (size_t i = 0; i < layout.rides.size() && i < rides.size(); i++)
+            {
+                const auto* ride = GetRide(rides[i]);
+                const auto rideType = ride != nullptr ? ride->type : kRideTypeNull;
+                const auto laid = LayTrack(layout.rides[i].track);
+                for (size_t k = 0; k < laid.size(); k++)
+                {
+                    for (const auto& block : TrackPieceBlocks(laid[k].type, laid[k].cursor))
+                    {
+                        const bool isInPen = penTiles.contains({ block.tile.x, block.tile.y });
+                        const bool stands = SupportStands(rideType, laid[k].type, block.sequence, block.tile, isInPen);
+                        if (!stands)
+                            continue;
+                        const auto path = IndexPath(IndexPath("$.rides", i) + ".track.pieces", k);
+                        if (IsWet(block.tile))
+                            return LayoutError{ path, "a support of this piece would stand in the water at tile " + TileName(block.tile) };
+                        if (HoldsPath(block.tile))
+                            return LayoutError{ path, "a support of this piece would stand on the path at tile " + TileName(block.tile) };
+                    }
+                }
+            }
+            return std::nullopt;
+        }
     } // namespace
 
     LayoutBuildResult BuildLayoutPark(GameState_t& gameState, IContext& context, const ParkLayout& layout)
@@ -416,6 +550,8 @@ namespace OpenRCT2::Zoo::Layout
         BuildBridges(builder, steps, layout);
         for (size_t i = 0; i < layout.pens.size(); i++)
             BuildPen(builder, steps, layout, layout.pens[i], i);
+        for (size_t i = 0; i < layout.rides.size(); i++)
+            BuildRide(builder, steps, layout.rides[i], i);
         BuildFurnishings(builder, steps, layout);
         BuildScatter(builder, steps, layout);
         BuildStaff(builder, steps, layout.staff);
@@ -434,7 +570,10 @@ namespace OpenRCT2::Zoo::Layout
             result.errorPath = steps.failedPath().empty() ? "$" : steps.failedPath();
             return result;
         }
-        if (const auto problem = CheckPensEnclosed(layout))
+        auto problem = CheckPensEnclosed(layout);
+        if (!problem.has_value() && !layout.rides.empty())
+            problem = CheckRideSupports(layout, result.park.rides);
+        if (problem.has_value())
         {
             result.park.success = false;
             result.park.error = problem->message;

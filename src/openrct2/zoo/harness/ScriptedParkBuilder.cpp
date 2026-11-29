@@ -822,6 +822,13 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::mechanic()
+    {
+        if (canContinue())
+            execute(GameActions::StaffHireNewAction(true, StaffType::mechanic, kObjectEntryIndexNull, 0), "hire mechanic");
+        return *this;
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::researchAnimals(
         std::span<const std::string_view> invented, std::span<const std::string_view> uninvented)
     {

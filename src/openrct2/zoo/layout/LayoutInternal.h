@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../harness/Scenarios.h"
+#include "../harness/TrackCursor.h"
 #include "LayoutJson.h"
 #include "LayoutParse.h"
 #include "Footprint.h"
@@ -101,6 +102,25 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // needs flat ground, D-3713).
     // `includeSloped` false leaves the sloped tiles out, for scenery that can stand on a slope (M29, D-3777).
     std::vector<TileCoordsXY> HabitatAvoidTiles(const ParkLayout& layout, const LayoutPen& pen, bool includeSloped = true);
+
+    // M30 (D-3784): rides. `ParseRide` reads one `rides[]` entry.
+    std::optional<LayoutRide> ParseRide(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors);
+    // One piece of a layout track and where it is laid.
+    struct LaidPiece
+    {
+        TrackElemType type{};
+        TrackCursor cursor;
+    };
+    // The track's pieces in order, each where the last one ended; the first one's base is the track's `z`. A piece that
+    // ends on a diagonal ends the list (no listed piece does).
+    std::vector<LaidPiece> LayTrack(const LayoutTrack& track);
+    // The checks on each ride (D-3784): every track tile on the usable map and owned; the entrance and the exit owned, off
+    // the track and beside a station; nothing of the ride on a house, shop, footprint, scenery item or the park entrance.
+    // Errors name `$.rides[i].track.pieces[k]`, `$.rides[i].entrance` or `$.rides[i].exit`.
+    void ValidateRides(const ParkLayout& layout, ErrorSink& errors);
+    // M30 (D-3787): every tile a ride of the layout stands on, its track's and its entrance's and exit's, in ride order.
+    // Scatter, pen scatter and pen foliage keep off them. Empty for a layout without rides.
+    std::vector<TileCoordsXY> RideTiles(const ParkLayout& layout);
 
     // M29 (D-3778): a park entrance is three tiles wide; the tile the file names and one either side of it.
     constexpr int32_t kEntranceReach = 1;

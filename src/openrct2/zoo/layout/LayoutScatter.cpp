@@ -30,6 +30,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
             Tiles footprints;
             Tiles shops;
             Tiles water;
+            Tiles rides; // M30 (D-3787)
         };
 
         Obstacles ObstaclesOf(const ParkLayout& layout)
@@ -54,6 +55,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
                 found.shops.push_back(shop.tile);
             for (const auto& body : layout.water)
                 Append(found.water, WaterTiles(body, layout.width, layout.height));
+            found.rides = RideTiles(layout);
             return found;
         }
 
@@ -61,7 +63,7 @@ namespace OpenRCT2::Zoo::Layout::Detail
         Tiles AlwaysBlocked(const ParkLayout& layout, const Obstacles& obstacles)
         {
             Tiles blocked;
-            for (const auto* tiles : { &obstacles.paths, &obstacles.pens, &obstacles.houses, &obstacles.footprints, &obstacles.shops, &obstacles.water })
+            for (const auto* tiles : { &obstacles.paths, &obstacles.pens, &obstacles.houses, &obstacles.footprints, &obstacles.shops, &obstacles.water, &obstacles.rides })
                 Append(blocked, *tiles);
             for (const auto& item : layout.scenery)
                 blocked.push_back(item.tile);

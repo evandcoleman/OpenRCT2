@@ -9,6 +9,7 @@
 
 #include "LayoutJson.h"
 
+#include "../../localisation/Formatting.h"
 #include "../../world/MapLimits.h"
 
 #include <algorithm>
@@ -18,6 +19,9 @@ namespace OpenRCT2::Zoo::Layout::Detail
 {
     namespace
     {
+        constexpr double kMaxPounds = 1e9;
+        constexpr double kMoneyResolution = 0.1; // money64 counts tenths of a pound
+
         std::string RangeText(int64_t low, int64_t high)
         {
             return "from " + std::to_string(low) + " to " + std::to_string(high);
@@ -273,5 +277,37 @@ namespace OpenRCT2::Zoo::Layout::Detail
         return ReadList<TileRect>(value, path, errors, [&](const json_t& item, const std::string& itemPath) {
             return ReadRect(item, itemPath, map, errors);
         });
+    }
+
+    std::optional<money64> ReadMoney(ObjectReader& reader, std::string_view key, bool isRequired)
+    {
+        const auto pounds = reader.number(key, 0.0, kMaxPounds, isRequired);
+        if (!pounds.has_value())
+            return std::nullopt;
+        const double tenths = *pounds / kMoneyResolution;
+        constexpr double kRoundingSlack = 1e-6;
+        if (std::abs(tenths - std::round(tenths)) > kRoundingSlack)
+        {
+            reader.errors().add(reader.pathOf(key), "money is counted in steps of 0.10");
+            return std::nullopt;
+        }
+        return ToMoney64FromGBP(*pounds);
+    }
+
+    static_assert(kMaxHouseNameCharacters == kUserStringMaxLength, "a ride name fits the ride rename window");
+
+    std::string RideNameProblem(const std::string& name, std::string_view what)
+    {
+        const auto isSpace = [](unsigned char c) { return c == ' ' || (c >= '\t' && c <= '\r'); };
+        if (std::all_of(name.begin(), name.end(), isSpace))
+            return std::string(what) + " must not be empty or blank";
+        if (std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 0x20 || c == 0x7F; }))
+            return std::string(what) + " must not hold control characters";
+        // Code points, not bytes: a UTF-8 continuation byte is 10xxxxxx.
+        const auto characters = std::count_if(name.begin(), name.end(), [](unsigned char c) { return (c & 0xC0) != 0x80; });
+        if (static_cast<size_t>(characters) > kMaxHouseNameCharacters)
+            return std::string(what) + " is at most " + std::to_string(kMaxHouseNameCharacters) + " characters, not "
+                + std::to_string(characters);
+        return {};
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail

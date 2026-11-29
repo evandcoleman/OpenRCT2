@@ -521,5 +521,6 @@ namespace OpenRCT2::Zoo::Layout::Detail
         CheckBridges(layout, owner, errors);
         ValidateExhibits(layout, owner, errors);
         ValidateFootprints(layout, errors);
+        ValidateRides(layout, errors);
     }
 } // namespace OpenRCT2::Zoo::Layout::Detail

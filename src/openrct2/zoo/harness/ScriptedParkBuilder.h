@@ -212,6 +212,9 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& zookeeper();
         // Hires a vet the same way (M11, D-2110).
         ScriptedParkBuilder& vet();
+        // Hires a mechanic the same way (M30, D-3789). In a park with the ride menu off the game allows one only once a
+        // ride that can break down is built.
+        ScriptedParkBuilder& mechanic();
 
         /**
          * Puts each species in the research lists as an animal item (D-1704): `invented` ones are
@@ -261,6 +264,8 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& rideExit(const TileCoordsXY& tile);
         // Opens the current ride at `price`.
         ScriptedParkBuilder& openRide(money64 price = 0);
+        // Sets the current ride's price (M30), through the game's price action; a ride already at `price` is left alone.
+        ScriptedParkBuilder& ridePrice(money64 price);
         // Names the current ride through the game's rename action (M28, D-3763); the build fails if the game refuses it.
         ScriptedParkBuilder& rideName(const std::string& name);
         // A shop or stall from `objectId` on `tile`, facing `direction`, open at its default prices; it becomes the

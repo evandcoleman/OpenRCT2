@@ -838,6 +838,7 @@
     <ClInclude Include="zoo\layout\TerrainGrid.h" />
     <ClInclude Include="zoo\layout\Raster.h" />
     <ClInclude Include="zoo\layout\ParkLayout.h" />
+    <ClInclude Include="zoo\harness\TrackCursor.h" />
     <ClInclude Include="zoo\layout\LayoutBuilder.h" />
     <ClInclude Include="zoo\layout\LayoutParse.h" />
     <ClInclude Include="zoo\layout\LayoutJson.h" />
@@ -1573,6 +1574,8 @@
     <ClCompile Include="zoo\layout\LayoutScatter.cpp" />
     <ClCompile Include="zoo\layout\LayoutFootprint.cpp" />
     <ClCompile Include="zoo\layout\LayoutScatterParse.cpp" />
+    <ClCompile Include="zoo\layout\LayoutRideParse.cpp" />
+    <ClCompile Include="zoo\layout\LayoutRideValidate.cpp" />
     <ClCompile Include="zoo\lifecycle\AnimalLifecycle.cpp" />
     <ClCompile Include="zoo\lifecycle\Lifecycle.cpp" />
     <ClCompile Include="zoo\MinimalPark.cpp" />
