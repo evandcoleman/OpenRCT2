@@ -1,18 +1,24 @@
 """Scatter regions from OSM landuse, pen cover and footprints (M29 D-3777, D-3778, D-3779).
 
 Landuse classes: woods (landuse=forest, natural=wood|scrub), lawn (landuse=grass, natural=grassland, leisure=garden) and plaza
-(place=square, area:highway, pedestrian polygons; `osm.plaza_tiles`). `leisure=park` is the zoo's own polygon and is left out.
-Where classes overlap plaza wins, then woods, then lawn. Tiles are clipped to the zoo box. Each 8-connected piece is one
-scatter, written as a polygon when it has no holes and as rects otherwise.
+(place=square, area:highway, pedestrian polygons; `osm.plaza_tiles`). Inside the zoo box `leisure=park` is left out: it is the
+zoo's own polygon. Where classes overlap plaza wins, then woods, then lawn. Each 8-connected piece is one scatter, written as a
+polygon when it has no holes and as rects otherwise.
+
+Outside the zoo box (M29b) the Bronx Park woods and lawns round the zoo are scattered too: outer-woods from the same wood
+tags, outer-lawn from the lawn tags plus the Bronx Park polygon (what is not wood). No path or fence goes there, so guests stay
+in, and every scatter avoids paths, pens, houses, footprints, water and shops like the ones inside.
 """
 import zlib
 
-from . import osm, palette, paths as netpaths, regions, water
+from . import osm, palette, paths as netpaths, regions, terrain, water
 from .pens import components
 
 WOODS_TAGS = (("landuse", "forest"), ("natural", "wood"), ("natural", "scrub"))
 LAWN_TAGS = (("landuse", "grass"), ("natural", "grassland"), ("leisure", "garden"))
-DENSITY = {"woods": 0.30, "lawn": 0.05, "plaza": 0.12}
+PARK_TAGS = (("leisure", "park"),)  # Bronx Park: lawn outside the zoo box only (inside, the zoo's own tags decide)
+DENSITY = {"woods": 0.30, "lawn": 0.05, "plaza": 0.12, "outer-woods": 0.30, "outer-lawn": 0.05}
+PALETTE_OF = {"outer-woods": "woods", "outer-lawn": "lawn"}  # an outside class draws from the inside class's trees
 PEN_DENSITY = {"pen-woods": 0.30, "pen-scrub": 0.12}
 # A density is a chance per tile, so a small pen can come up bare. The seed of a pen's scatter is the first of its salted seeds
 # that plants at least this many items on the pen's free tiles (the loader's own draw, scatter_chosen below).
@@ -54,7 +60,11 @@ def landuse_classes():
     plaza = {t for t in osm.plaza_tiles() if inside(t)}
     woods = {t for t in _tiles_with(WOODS_TAGS) if inside(t)} - plaza
     lawn = {t for t in _tiles_with(LAWN_TAGS) if inside(t)} - plaza - woods
-    return {"woods": frozenset(woods), "lawn": frozenset(lawn), "plaza": frozenset(plaza)}
+    outside = lambda t: terrain.is_interior(t) and not inside(t)  # noqa: E731
+    outer_woods = {t for t in _tiles_with(WOODS_TAGS) if outside(t)}
+    outer_lawn = {t for t in _tiles_with(LAWN_TAGS + PARK_TAGS) if outside(t)} - outer_woods
+    return {"woods": frozenset(woods), "lawn": frozenset(lawn), "plaza": frozenset(plaza),
+            "outer-woods": frozenset(outer_woods), "outer-lawn": frozenset(outer_lawn)}
 
 
 def components8(tiles):
@@ -85,18 +95,18 @@ def region_of(tiles):
 def scatter_entries(classes=None):
     classes = classes or landuse_classes()
     out = []
-    for cls in ("woods", "lawn", "plaza"):
+    for cls in ("woods", "lawn", "plaza", "outer-woods", "outer-lawn"):
         for k, comp in enumerate(components8(classes[cls]), 1):
             if len(comp) < MIN_PIECE:
                 continue
             label = f"{cls}-{k}"
             out.append({
                 "region": region_of(comp),
-                "objects": [{"id": o, "weight": w} for o, w in palette.SCATTER[cls]],
+                "objects": [{"id": o, "weight": w} for o, w in palette.SCATTER[PALETTE_OF.get(cls, cls)]],
                 "density": DENSITY[cls],
                 "seed": seed_for(label),
                 "avoid": {"paths": True, "pens": True, "houses": True, "footprints": True, "water": True, "shops": True,
-                          "margin": 0 if cls == "woods" else 1},
+                          "margin": 0 if cls.endswith("woods") else 1},
             })
     return out
 

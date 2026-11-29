@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import make_replica  # noqa: E402
-from replica import osm, outlines, water  # noqa: E402
+from replica import osm, outlines, paths as netpaths, vegetation, water  # noqa: E402
 from replica.tables import A, AVIARY, DIR_STEP, HOUSES, ZONE_ROSTER, display_species  # noqa: E402
 
 _BUILT = {}
@@ -108,6 +108,41 @@ class NorthernPonds(unittest.TestCase):
             for t, (low, high) in water.shore_bounds([body]).items():
                 if t not in water.all_wet(park.bodies):
                     self.assertTrue(low <= heights[t] <= high, f"{body.name} bank {t}: {heights[t]} outside {low}..{high}")
+
+
+def region_tiles(region):
+    if "polygon" in region:
+        return water.rasterise([tuple(v) for v in region["polygon"]])
+    return {(x, y) for x0, y0, x1, y1 in region["rects"] for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)}
+
+
+def inside_zoo(t):
+    x0, y0, x1, y1 = netpaths.ZOO_BOX
+    return x0 <= t[0] <= x1 and y0 <= t[1] <= y1
+
+
+class OutsideTheZoo(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.scatter = vegetation.scatter_entries()
+        cls.outer = [s for s in cls.scatter if not any(inside_zoo(t) for t in region_tiles(s["region"]))]
+
+    def test_woodland_and_lawn_are_scattered_outside_the_zoo_box(self):
+        wooded = [s for s in self.outer if s["density"] == vegetation.DENSITY["woods"]]
+        self.assertGreaterEqual(len(wooded), 3, "Bronx Park's woods around the zoo")
+        self.assertTrue(any(s["density"] == vegetation.DENSITY["lawn"] for s in self.outer))
+
+    def test_outer_woods_stand_on_osm_woodland_and_outer_lawn_on_osm_grass_or_park(self):
+        woods = {t for t in vegetation._tiles_with(vegetation.WOODS_TAGS)}
+        open_ground = {t for t in vegetation._tiles_with(vegetation.LAWN_TAGS + vegetation.PARK_TAGS)}
+        for s in self.outer:
+            tiles = region_tiles(s["region"])
+            allowed = woods if s["density"] == vegetation.DENSITY["woods"] else open_ground | woods
+            self.assertTrue(tiles <= allowed, "a scatter region outside the zoo covers ground OSM does not tag as woods or grass")
+
+    def test_the_outer_scatter_keeps_clear_of_paths_pens_and_water(self):
+        for s in self.outer:
+            self.assertTrue(all(s["avoid"][k] for k in ("paths", "pens", "houses", "footprints", "water", "shops")))
 
 
 if __name__ == "__main__":
