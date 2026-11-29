@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import make_replica  # noqa: E402
-from replica import outlines  # noqa: E402
+from replica import osm, outlines, water  # noqa: E402
 from replica.tables import A, AVIARY, DIR_STEP, HOUSES, ZONE_ROSTER, display_species  # noqa: E402
 
 _BUILT = {}
@@ -82,6 +82,32 @@ class GatesAreNearTheEntranceByFoot(unittest.TestCase):
             with self.subTest(pen=pen["id"]):
                 self.assertLessEqual(walk[front], best + GATE_SLACK,
                                      f"{pen['id']}: gate is {walk[front]} steps from the entrance, a gate {best} steps away was possible")
+
+
+# the OSM ponds of the northern chain (REFERENCE section 5, "Northern Ponds"): the upper pond and the small one beside the path
+NORTHERN_POND_IDS = ("way/742062936", "way/1133167833")
+
+
+class NorthernPonds(unittest.TestCase):
+    def test_every_northern_pond_of_osm_is_a_water_body(self):
+        park = built()
+        wet = water.all_wet(park.bodies)
+        for fid in NORTHERN_POND_IDS:
+            with self.subTest(pond=fid):
+                tiles = water.feature_tiles(fid)
+                self.assertTrue(tiles)
+                self.assertTrue(tiles <= wet, f"{fid} is not water in the layout")
+
+    def test_every_body_sits_below_its_level_and_its_banks_rise_from_it(self):
+        """Bank below level: a body tile is dug under its level, and the land beside it steps up from the level."""
+        park = built()
+        heights = _BUILT["heights"]
+        for body in park.bodies:
+            for t in body.tiles:
+                self.assertLess(heights[t], body.level, f"{body.name} tile {t}")
+            for t, (low, high) in water.shore_bounds([body]).items():
+                if t not in water.all_wet(park.bodies):
+                    self.assertTrue(low <= heights[t] <= high, f"{body.name} bank {t}: {heights[t]} outside {low}..{high}")
 
 
 if __name__ == "__main__":

@@ -6,8 +6,9 @@ inside); `polygon_rings` writes them back as integer-corner rings the engine ras
 
 Bodies and their surface levels are REFERENCE section 5. The Bronx River is one body above the twin dams and one below,
 split at the dams (the OSM river is a single polygon). Ponds the zoo draws as part of an exhibit (flamingos, sea lions,
-the Fountain Circle basin, the pools inside pens) are not bodies: those pens dig or fill their own. The two northern
-ponds the main spine crosses stay dry, so the spine needs no causeway; the southern Northern Pond is kept.
+the Fountain Circle basin, the pools inside pens) are not bodies: those pens dig or fill their own. The ponds of the
+northern chain are bodies too (M29b): the upper pond and the small one beside it, a step above the southern Northern Pond
+since the chain falls north to south; the footways near them go round or over them.
 """
 from dataclasses import dataclass
 
@@ -25,7 +26,12 @@ SPECS = (  # name, level in metres, OSM feature ids (None: the river)
     ("Bronx River below the dams", 7.0, None),
     ("Cope Lake", 16.0, ("relation/3125353",)),
     ("Northern Ponds", 14.5, ("way/742062942",)),
+    ("Northern Pond, upper", 15.0, ("way/742062936",)),  # M29b: the head of the chain, a little above the pond below it
+    ("Northern Pond, small", 15.0, ("way/1133167833",)),
 )
+
+
+WIDENED = {"Northern Pond, upper"}  # a pond OSM draws as a diagonal sliver gets the river's widening, so it is not a puddle chain
 
 
 def height_of(metres):
@@ -138,7 +144,7 @@ def bodies(keep_dry=frozenset(), ground=None, no_widen=frozenset()):
     out = []
     for k, (name, metres, ids) in enumerate(SPECS):
         tiles = raw[k]
-        if ids is None:  # added water keeps clear of every other body, so the shore rings of the two never meet
+        if ids is None or name in WIDENED:  # added water keeps clear of every other body, so the shore rings of the two never meet
             clear = set()
             for n, other in enumerate(raw):
                 if n == k:
