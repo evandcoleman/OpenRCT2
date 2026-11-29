@@ -100,6 +100,8 @@ namespace OpenRCT2::Zoo
         // Staff::doPathFinding helpers for any staff type that visits pens (false: a new destination was set).
         // One footpath step from `here` toward `goal`; with no route, wanders.
         bool HeadToward(Staff& staff, const TileCoordsXYZ& here, const TileCoordsXYZ& goal);
+        // One footpath step in `direction` from the staff member's next tile: a route the caller worked out itself.
+        void StepToward(Staff& staff, Direction direction);
         // To the gate's path tile, then in for `kind`.
         bool GoInBy(Staff& staff, const TileCoordsXYZ& here, const ViewEdge& gate, TaskKind kind);
         // One tick of the visit's own steps (0-4).

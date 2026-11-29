@@ -573,8 +573,9 @@ namespace OpenRCT2::Zoo
         return IsZooPark(_speciesLookup) ? ZooObjectiveOptions() : std::vector<Sim::ModuleObjectiveOption>{};
     }
 
-    void ZooModule::onReset(GameState_t&)
+    void ZooModule::onReset(GameState_t& gameState)
     {
+        GetZooState(gameState).patientAssignments.reset();
     }
 
     void ZooModule::readWriteChunk(OrcaStream& os, GameState_t& gameState)
@@ -584,6 +585,7 @@ namespace OpenRCT2::Zoo
 
     void ZooModule::onPostLoad(GameState_t& gameState)
     {
+        GetZooState(gameState).patientAssignments.reset();
         const EnclosureMapView view;
         // Read before RecomputeEnclosures drops a pen the saved registry still holds. A hanging ride built to the M18
         // clearance now has its car inside the pen (D-2906); there is no migration, the log says which ride and pen.
