@@ -28,13 +28,23 @@ namespace OpenRCT2::Zoo::FootpathRoute
     using StepsFrom = std::function<Steps(const Node& node)>;
 
     // A node a search reached: which start's wave reached it (an index into the starts), how many steps from it, and
-    // the direction of the search's last step onto it (kInvalidDirection on a start).
+    // the directions of the search's first step out of the start and last step onto the node (both kInvalidDirection
+    // on a start).
     struct Reached
     {
         Node node;
         uint32_t steps{};
         size_t source{};
         Direction cameFrom{ kInvalidDirection };
+        Direction firstStep{ kInvalidDirection };
+    };
+
+    // What a search does with a node it reached: go on past it, go on but not past it, or end.
+    enum class Visit : uint8_t
+    {
+        expand,
+        prune,
+        stop,
     };
 
     // The most path elements one search visits. A 160x160 park has at most 25,600 path tiles a level; bridges add a few
@@ -50,6 +60,15 @@ namespace OpenRCT2::Zoo::FootpathRoute
      */
     [[nodiscard]] std::optional<Reached> Search(
         const std::vector<Node>& starts, const std::function<bool(const Reached&)>& stopAt, const StepsFrom& stepsFrom,
+        size_t maxNodes = kMaxNodes);
+
+    /**
+     * The same breadth-first search, offering every (node, start) it reaches to `visit` in the same order and going on
+     * as `visit` says: past the node, not past it, or no further. Nodes come in order of steps from their start, so all
+     * nodes `n` steps out come before any `n + 1` steps out (M29c).
+     */
+    void Explore(
+        const std::vector<Node>& starts, const std::function<Visit(const Reached&)>& visit, const StepsFrom& stepsFrom,
         size_t maxNodes = kMaxNodes);
 
     /**

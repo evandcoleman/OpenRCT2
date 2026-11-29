@@ -37,7 +37,7 @@ namespace OpenRCT2::Zoo
 
     /**
      * Every vet's patient as worked out on one tick, with what it was worked out from: the vets on duty (id, path
-     * element) and the patients in order of need. A vet choosing on the same tick from the same vets and patients
+     * element) and the patients in order of need (id, urgent). A vet choosing on the same tick from the same vets and patients
      * reads it instead of searching again; the map and patrols only change between ticks, so the result is the one a
      * fresh search would give. Kept in ZooState, never saved (M29c).
      */
@@ -45,7 +45,7 @@ namespace OpenRCT2::Zoo
     {
         uint32_t tick{};
         std::vector<std::pair<EntityId, TileCoordsXYZ>> vets;
-        std::vector<EntityId> patients;
+        std::vector<std::pair<EntityId, bool>> patients;
         std::vector<VetAssignment> assignments;
     };
 } // namespace OpenRCT2::Zoo

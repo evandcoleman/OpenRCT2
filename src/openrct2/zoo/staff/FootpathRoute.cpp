@@ -76,16 +76,16 @@ namespace OpenRCT2::Zoo::FootpathRoute
 
     } // namespace
 
-    std::optional<Reached> Search(
-        const std::vector<Node>& starts, const std::function<bool(const Reached&)>& stopAt, const StepsFrom& stepsFrom,
+    void Explore(
+        const std::vector<Node>& starts, const std::function<Visit(const Reached&)>& visit, const StepsFrom& stepsFrom,
         size_t maxNodes)
     {
         // Each start's wave keeps its own visited set, so a node one start reached is still reached from the others: a
-        // stopAt that accepts a node only for some starts (a vet's patrol holds one gate of a pen) sees every start.
+        // visit that accepts a node only for some starts (a vet's patrol holds one gate of a pen) sees every start.
         std::vector<std::unordered_set<uint64_t>> seen(starts.size());
         std::deque<Reached> frontier;
         size_t visited = 0;
-        const auto visit = [&](const Reached& reached) {
+        const auto enqueue = [&](const Reached& reached) {
             if (visited < maxNodes && seen[reached.source].insert(KeyOf(reached.node)).second)
             {
                 visited++;
@@ -93,19 +93,42 @@ namespace OpenRCT2::Zoo::FootpathRoute
             }
         };
         for (size_t i = 0; i < starts.size(); i++)
-            visit(Reached{ starts[i], 0, i, kInvalidDirection });
+            enqueue(Reached{ starts[i], 0, i, kInvalidDirection, kInvalidDirection });
         while (!frontier.empty())
         {
             const auto reached = frontier.front();
             frontier.pop_front();
-            if (stopAt(reached))
-                return reached;
+            const auto next = visit(reached);
+            if (next == Visit::stop)
+                return;
+            if (next == Visit::prune)
+                continue;
             const auto steps = stepsFrom(reached.node);
             for (Direction direction = 0; direction < kNumOrthogonalDirections; direction++)
-                if (steps[direction].has_value())
-                    visit(Reached{ *steps[direction], reached.steps + 1, reached.source, direction });
+            {
+                if (!steps[direction].has_value())
+                    continue;
+                const auto firstStep = reached.steps == 0 ? direction : reached.firstStep;
+                enqueue(Reached{ *steps[direction], reached.steps + 1, reached.source, direction, firstStep });
+            }
         }
-        return std::nullopt;
+    }
+
+    std::optional<Reached> Search(
+        const std::vector<Node>& starts, const std::function<bool(const Reached&)>& stopAt, const StepsFrom& stepsFrom,
+        size_t maxNodes)
+    {
+        std::optional<Reached> found;
+        Explore(
+            starts,
+            [&](const Reached& reached) {
+                if (!stopAt(reached))
+                    return Visit::expand;
+                found = reached;
+                return Visit::stop;
+            },
+            stepsFrom, maxNodes);
+        return found;
     }
 
     Steps StaffStepsFrom(const Node& node)

@@ -42,6 +42,7 @@
 #include <openrct2/zoo/layout/LayoutParse.h>
 #include <openrct2/zoo/staff/FootpathRoute.h>
 #include <openrct2/zoo/staff/PenVisit.h>
+#include <optional>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -443,6 +444,107 @@ TEST_F(ZooVetRoute, LeavesAPatientNoVetsPatrolCovers)
     EXPECT_EQ(patient->condition, AnimalCondition::ill);
     EXPECT_EQ(vet->state, PeepState::patrolling);
     EXPECT_GT(visited.size(), 3u) << "the vet stood still instead of patrolling";
+}
+
+// Review fix (M29c): one vet and more patients than it can treat at once. The patient ill longest is far down the path,
+// the other two are near the vet. Sending the vet to the neediest patient first walked it 28 tiles out and 30 back,
+// about 58 in all; nearest first is 2 + 6 + 24 = 32, and under overload the walking is what limits treatments (on
+// scale-160 at 8x illness, need-first vets treated a third fewer animals and twice as many died).
+TEST_F(ZooVetRoute, AnOverloadedVetTreatsTheNearestPatientsFirst)
+{
+    constexpr TileCoordsXY kStart{ 29, 10 };
+    constexpr int32_t kFarPenFrom = 56;
+    // The nearest-first walk on the path: to (27,10), then (33,10), then (57,10).
+    constexpr uint32_t kNearestFirstWalk = 2 + 6 + 24;
+    // Each visit may count the gate tile once more as the vet leaves the pen onto the path.
+    constexpr uint32_t kTilesPerVisitLeeway = 2;
+    constexpr uint32_t kPatients = 3;
+    constexpr uint32_t kMaxDays = 10;
+    constexpr uint32_t kTicksADay = 528;
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("vet-overload.json", layout));
+    ClearConditions();
+    auto* vet = FirstVet();
+    ASSERT_NE(vet, nullptr);
+    ASSERT_NO_FATAL_FAILURE(dropOn(*vet, kStart));
+    std::vector<EntityId> patients;
+    for (auto* animal : EntityList<Animal>())
+    {
+        animal->condition = AnimalCondition::ill;
+        // The far patient has been ill longest: first in need.
+        animal->conditionDays = TileCoordsXY{ CoordsXY{ animal->x, animal->y } }.x >= kFarPenFrom ? 10 : 0;
+        patients.push_back(animal->id);
+    }
+    ASSERT_EQ(patients.size(), kPatients);
+
+    const auto untreated = [&] {
+        return std::count_if(patients.begin(), patients.end(), [&](EntityId id) {
+            const auto* animal = gameState().entities.getEntity<Animal>(id);
+            return animal != nullptr && animal->condition != AnimalCondition::none;
+        });
+    };
+    uint32_t walked = 0;
+    TileCoordsXY last{ CoordsXY{ vet->nextLoc } };
+    for (uint32_t t = 0; t < kMaxDays * kTicksADay && untreated() > 0; t++)
+    {
+        tick(1);
+        const TileCoordsXY here{ CoordsXY{ vet->nextLoc } };
+        if (here != last && vet->state == PeepState::patrolling)
+            walked++;
+        last = here;
+    }
+    ASSERT_EQ(untreated(), 0) << "not every patient was treated in " << kMaxDays << " days";
+    EXPECT_LE(walked, kNearestFirstWalk + kPatients * kTilesPerVisitLeeway)
+        << "the vet walked " << walked << " path tiles to treat " << kPatients << " patients";
+}
+
+// Review fix (M29c): nearest first, but not to the death. Illness takes health away until the animal dies at 0, so an ill
+// animal at half health is urgent and is treated before nearer patients that can wait (on scale-160 at 8x illness, plain
+// nearest-first left far patients untreated until they died).
+TEST_F(ZooVetRoute, AnUrgentPatientIsTreatedBeforeNearerOnes)
+{
+    constexpr TileCoordsXY kStart{ 29, 10 };
+    constexpr int32_t kFarPenFrom = 56;
+    constexpr uint8_t kHalfHealth = 128;
+    constexpr uint8_t kFullHealth = 255;
+    constexpr uint32_t kMaxDays = 10;
+    constexpr uint32_t kTicksADay = 528;
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("vet-overload.json", layout));
+    ClearConditions();
+    auto* vet = FirstVet();
+    ASSERT_NE(vet, nullptr);
+    ASSERT_NO_FATAL_FAILURE(dropOn(*vet, kStart));
+    std::vector<EntityId> patients;
+    EntityId urgent = EntityId::GetNull();
+    for (auto* animal : EntityList<Animal>())
+    {
+        const bool far = TileCoordsXY{ CoordsXY{ animal->x, animal->y } }.x >= kFarPenFrom;
+        animal->condition = AnimalCondition::ill;
+        animal->conditionDays = 0;
+        animal->health = far ? kHalfHealth : kFullHealth;
+        if (far)
+            urgent = animal->id;
+        patients.push_back(animal->id);
+    }
+    ASSERT_FALSE(urgent.IsNull());
+
+    std::optional<EntityId> firstTreated;
+    for (uint32_t t = 0; t < kMaxDays * kTicksADay && !firstTreated.has_value(); t++)
+    {
+        tick(1);
+        for (const auto id : patients)
+        {
+            const auto* animal = gameState().entities.getEntity<Animal>(id);
+            ASSERT_NE(animal, nullptr) << "a patient died before any was treated";
+            if (animal->condition == AnimalCondition::none)
+                firstTreated = id;
+        }
+    }
+    ASSERT_TRUE(firstTreated.has_value()) << "no patient was treated in " << kMaxDays << " days";
+    EXPECT_EQ(*firstTreated, urgent) << "the vet treated a nearer patient before the one at half health";
 }
 
 // Keepers walked with the same pathfinder (PenVisit::HeadToward) and fell into the same trap: in the vet-detour fixture a
