@@ -1,7 +1,7 @@
 """The layout JSON and the todo file for bronx-v1 (M29 S8b, schema v1 with the M29 additions)."""
 from . import monorail, palette, vegetation, water
-from .tables import AVIARY, DIR_NAME, EAST, GATE, HOUSES, MOAT_DEPTH, NET, NET_DOOR, NORTH, SOUTH, STAFF, STAND_INS, WEST, \
-    display_species, GATES, REVERSE, SIZE
+from .tables import AVIARY, DIR_NAME, EAST, GATE, HOUSES, MOAT_DEPTH, NET, NET_DOOR, NORTH, SOUTH, STAFF, STAND_INS, \
+    STARTING_GUESTS, WEST, display_species, GATES, REVERSE, SIZE
 
 NAME = "bronx-v1"
 CREDITS = ("Outlines, water, footways, landuse and the monorail line: map data (c) OpenStreetMap contributors, ODbL "
@@ -105,6 +105,7 @@ def layout_json(park, heights, low, high, scatter):
         "staff": STAFF,
         "finances": {"cash": 600000.00, "loan": 0.00, "maxLoan": 0.00},
         "entranceFee": 6.00,
+        "startingGuests": STARTING_GUESTS,
         "open": True,
         "credits": CREDITS,
     }

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "seed": [ 1592590337, 1592590338 ],
+  "map": { "width": 32, "height": 32 },
+  "terrain": { "baseHeight": 14 },
+  "ownership": { "ownAll": true, "unown": [ [1, 16, 2, 16] ] },
+  "entrance": { "tile": [3, 16], "facing": "east" },
+  "paths": [
+    { "from": [1, 16], "to": [2, 16] },
+    { "from": [4, 16], "to": [25, 16] },
+    { "from": [14, 17], "to": [14, 26] },
+    { "from": [26, 3], "to": [28, 3] }
+  ],
+  "peepSpawns": [ { "tile": [1, 16], "facing": "west" } ],
+  "pens": [
+    { "rects": [[8, 10, 11, 15]], "barrier": "zoo.wall.fence_steel",
+      "gate": { "tile": [8, 15], "edge": "south", "object": "zoo.wall.fence_gate" },
+      "habitat": { "troughs": 1, "enrichment": 1, "foliage": 6, "ponds": 0 },
+      "animals": [ { "species": "zoo.animal.zebra", "count": 2 } ] }
+  ],
+  "staff": { "zookeepers": 1 },
+  "entranceFee": 3.8,
+  "finances": { "cash": 5000.0, "loan": 4000.0, "maxLoan": 4000.0 },
+  "startingGuests": 40,
+  "open": true
+}

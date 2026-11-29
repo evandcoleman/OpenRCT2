@@ -222,6 +222,9 @@ ZONE_ROSTER = {
     28: {"elephant"},
 }
 STAFF = {"zookeepers": 10, "vets": 2, "mechanics": 1}  # D-3789: a mechanic fixes the monorail's breakdowns
+# D-3792: the park opens with this many guests on its paths. The game lets in only about 5.7 guests a day (the per-tick
+# ceiling in Park.cpp, whatever the rating), so a 160x160 zoo would be empty for weeks. No opening marketing (D-3793).
+STARTING_GUESTS = 300
 
 # M30 (D-3786): the Wild Asia Monorail. OSM maps it (docs/zoo/replica/sources/osm-railway.geojson, fetched 2026-11-29): one
 # loop from Asia Plaza by JungleWorld, along the Bronx River's west bank (way 129147026: (71, 96) west to (64, 97), then south

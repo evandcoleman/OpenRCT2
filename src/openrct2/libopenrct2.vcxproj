@@ -844,6 +844,8 @@
     <ClInclude Include="zoo\layout\LayoutJson.h" />
     <ClInclude Include="zoo\layout\LayoutInternal.h" />
     <ClInclude Include="zoo\layout\Scatter.h" />
+    <ClInclude Include="zoo\layout\SplitMix64.h" />
+    <ClInclude Include="zoo\layout\StartingCrowd.h" />
     <ClInclude Include="zoo\layout\Footprint.h" />
     <ClInclude Include="zoo\lifecycle\AnimalLifecycle.h" />
     <ClInclude Include="zoo\lifecycle\Lifecycle.h" />
@@ -1570,6 +1572,9 @@
     <ClCompile Include="zoo\layout\LayoutExhibits.cpp" />
     <ClCompile Include="zoo\layout\LayoutObjects.cpp" />
     <ClCompile Include="zoo\layout\Scatter.cpp" />
+    <ClCompile Include="zoo\layout\StartingCrowd.cpp" />
+    <ClCompile Include="zoo\layout\LayoutCrowd.cpp" />
+    <ClCompile Include="zoo\layout\LayoutMarketing.cpp" />
     <ClCompile Include="zoo\layout\Footprint.cpp" />
     <ClCompile Include="zoo\layout\LayoutScatter.cpp" />
     <ClCompile Include="zoo\layout\LayoutFootprint.cpp" />

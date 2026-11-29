@@ -705,6 +705,8 @@ namespace OpenRCT2::Zoo::Layout
             if (const auto* finances = root.get("finances"))
                 layout.finances = ParseFinances(*finances, errors);
             layout.entranceFee = ReadMoney(root, "entranceFee", false);
+            layout.startingGuests = static_cast<uint32_t>(root.integer("startingGuests", 0, kMaxStartingGuests).value_or(0));
+            layout.marketing = ParseMarketingList(root.get("marketing"), root.pathOf("marketing"), layout.rides.size(), errors);
             layout.isOpen = root.boolean("open").value_or(true);
             layout.credits = ReadCredits(root);
             root.finish();

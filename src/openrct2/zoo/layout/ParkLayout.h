@@ -337,6 +337,23 @@ namespace OpenRCT2::Zoo::Layout
         money64 maxLoan{};
     };
 
+    // D-3792: the most guests a layout can open with.
+    constexpr int64_t kMaxStartingGuests = 2000;
+
+    // D-3793: a campaign the park opens with. `type` is the game's campaign type (ADVERTISING_CAMPAIGN_*), in the file
+    // "parkEntryFree", "rideFree", "parkEntryHalfPrice", "foodOrDrinkFree", "park" or "ride". The action takes 1 to 255 weeks.
+    constexpr int64_t kMinCampaignWeeks = 1;
+    constexpr int64_t kMaxCampaignWeeks = 255;
+    struct LayoutMarketing
+    {
+        uint8_t type{};
+        uint8_t weeks{};
+        // "ride" and "rideFree": the index into `rides[]`.
+        std::optional<uint32_t> ride;
+        // "foodOrDrinkFree": the ShopItem given away.
+        std::optional<uint8_t> item;
+    };
+
     struct ParkLayout
     {
         std::array<uint32_t, 2> seed{ kDefaultLayoutSeed };
@@ -370,6 +387,10 @@ namespace OpenRCT2::Zoo::Layout
         LayoutResearch research;
         std::optional<LayoutFinances> finances;
         std::optional<money64> entranceFee;
+        // D-3792: guests put on the footpaths reachable from an entrance when the park is built; 0 adds none.
+        uint32_t startingGuests{};
+        // D-3793: campaigns started when the park is built, paid from `finances`.
+        std::vector<LayoutMarketing> marketing;
         bool isOpen{ true };
         // M29 (D-3773): attribution for the data the layout was drawn from; kept with the layout, not written into the park.
         std::string credits;
