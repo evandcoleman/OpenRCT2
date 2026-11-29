@@ -303,6 +303,53 @@ Three keys, all additive to schema 1 (an older build names them as unknown keys)
   net door). The builder puts the door on every pen edge where a path inside meets a path outside. Any other pen still
   refuses a path.
 
+#### Replica fidelity: polygon water, bridges, scatter, footprints (M29, D-3770..D-3781)
+
+Additive again (an older build names these as unknown keys). Replica v1 (`data/zoo/replica/bronx-v1.json`, from
+`tools/zoo-layout/make_replica.py`) is built on them. The frozen v0 stays in `test/tests/testdata/zoo/layouts/`.
+
+```json
+{ "water": [ { "level": 10, "polygons": [[[70, 30], [74, 30], [74, 44], [70, 44]]], "shore": true } ],
+  "paths": [ { "from": [72, 41], "to": [79, 41], "bridge": { "height": 14 } } ],
+  "scatter": [ { "region": { "polygon": [[30, 20], [40, 20], [40, 30], [30, 30]] },
+                 "objects": [ { "id": "rct2.scenery_small.tco", "weight": 5 }, { "id": "rct2.scenery_small.tcf", "weight": 3 } ],
+                 "density": 0.30, "seed": 1234,
+                 "avoid": { "paths": true, "pens": true, "houses": true, "footprints": true, "water": true, "shops": true, "margin": 1 } } ],
+  "pens": [ { "rects": [[40, 40, 50, 50]], "scatter": { "objects": [ { "id": "rct2.scenery_small.tsh0" } ], "density": 0.12, "seed": 99 } } ],
+  "footprints": [ { "rect": [20, 20, 25, 23], "pieces": ["rct2.scenery_large.shs2", "rct2.scenery_large.shs1"],
+                    "wall": "rct2.scenery_wall.wallcf32", "facing": "south",
+                    "colours": [23, 2, 2], "wallColours": [22, 2, 2] } ],
+  "credits": "Map data © OpenStreetMap contributors (ODbL)" }
+```
+
+- **`water[].polygons`** (instead of `rects`, or with them): each ring lists integer tile-corner vertices. A tile is wet when
+  its centre `(2x+1, 2y+1)` is inside the ring (even-odd); rings are rasterised separately and joined. A body needs no holes.
+- **`water[].shore`.** With `shore: true` the loader digs the wet tiles to `level - 2` and smooths the banks: ring k of the
+  land around the water (8-neighbour, k = 1 next to it) is capped at `level + 2(k-1)`, so ring 1 ends exactly at `level`.
+  A body or shore errors when a land tile beside it lies below `level`, and water may not flood a path, shop, entrance or
+  pen tile (`$.water[i]`).
+- **`paths[].bridge {height}`.** The run is a flat deck at `height` (even, absolute) over the water or dip below it: its
+  ground and water must be at least 2 below the deck, no other path may share a deck tile, and each end needs a landing, a
+  ground path tile flat at `height` or a ramp whose high end faces the deck. Errors name `$.paths[i]`.
+- **`scatter[]`.** A `region` of `rects` or one `polygon`, an `objects` list (`id`, `weight`), a per-tile chance `density`
+  (0 < d <= 1), a `seed`, and `avoid` (`paths`, `pens`, `houses`, `footprints`, `water`, `shops`, and a `margin` in tiles).
+  The plan is pure: the same layout always plants the same items (a splitmix64 stream, four draws a tile in row-major order).
+  Objects that need flat ground skip slopes. `pens[].scatter` takes the same without `region` and `avoid`: it plants over
+  the pen's free tiles, on slopes too, which is how a pen on a hillside gets trees (habitat foliage stays flat-only).
+- **`footprints[]`.** A level rect (no paths, pens, water or shops on it) filled with large-scenery `pieces`, largest first,
+  and fenced with `wall` on the rest; `facing` orients the pieces and keeps a house's doors outside. `colours` and
+  `wallColours` are `[primary, secondary, tertiary]` RCT2 colour indices (0..31). Without `colours` the pieces take white,
+  grey and white and the wall its default; without `wallColours` the wall takes `colours`.
+- **Replica workflow.** `python3 -I tools/zoo-layout/make_replica.py` writes `bronx-v1.json`, `-height.png` and `.todo.md`
+  (stdlib only, deterministic, about 1 s; the Python test compares the output with the committed files, so regenerate
+  after any change). `REPLICA_DEBUG=<dir>` also writes the OSM overlay PNGs of each area at 8 px a tile. The C++ side:
+  `ZOO_USER_DATA_PATH="$PWD/build/zoo-user" build/OpenRCT2Tests --gtest_filter='*ZooReplica*'` (the suite builds the park
+  once, under a second), and the 30-day run with `ZOO_LONG_TESTS=1 ... heavy ... --gtest_filter='ZooReplicaLong*'`, or
+  `build/openrct2-cli zoo buildpark data/zoo/replica/bronx-v1.json "$SCRATCH/b1.park"` then
+  `build/openrct2-cli zoo-sim "$SCRATCH/b1.park" --days 30 --seed 4 --check`. RCT2-mode captures use a scratch user directory
+  whose `config.ini` sets `game_path` (see "Running with RCT2 data"): `screenshot "$SCRATCH/b1.park" out.png giant 1 0` for
+  the whole park, `screenshot ... 960 640 <x*32+16> <y*32+16> <z> 0 0` for native-pixel views (z is the height times 8).
+
 ## 8. Open base graphics and screenshots
 
 With `ZOO_NO_RCT2=1` the stub g1 is blank except for the entries listed in

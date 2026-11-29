@@ -15,7 +15,8 @@ AREAS = {  # name: (x0, y0, x1, y1) in tiles
     "overview": (0, 0, 120, 160),
     "bronx-river-gate": (58, 24, 96, 60),
     "wild-asia": (50, 45, 96, 145),
-    "wooded-path": (22, 28, 62, 68),
+    "wild-asia-bridge": (66, 52, 94, 74),
+    "wooded-path": (41, 69, 69, 93),  # the path with the most woods around it, centred on (55, 81)
     "bison-and-tiger": (40, 20, 90, 75),
     "african-plains": (0, 80, 60, 130),
 }
