@@ -13,8 +13,8 @@ OSM maps no exhibit outlines at the Bronx Zoo (0 `zoo=enclosure` ways). Each out
 - Z23 Himalayan Highlands: 87 pen tiles for a target of 80 (109%), 2 pens (snow-leopard, red-panda)
 - Z24 Congo Gorilla Forest: 241 pen tiles for a target of 263 (92%), 4 pens (gorilla-yard, mandrill-yard, okapi-yard, river-hog-yard)
 - Z25 African Plains: 892 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
-- Z28 Wild Asia: 1481 pen tiles for a target of 1539 (96%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
-- Z29 Bison Range: 743 pen tiles for a target of 800 (93%), 4 pens (bison-range, bison-range-1, bison-range-2, bison-range-3)
+- Z28 Wild Asia: 1486 pen tiles for a target of 1539 (97%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
+- Z29 Bison Range: 752 pen tiles for a target of 800 (94%), 4 pens (bison-range, bison-range-1, bison-range-2, bison-range-3)
 
 ### How overlapping boxes were resolved
 
@@ -24,11 +24,11 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 
 ### Pens that were split or added
 
-- `bison-range-1` (Z29): empty fenced pen, 543 tiles: the part of Bison Range no v0 pen reaches
-- `bison-range-2` (Z29): empty fenced pen, 61 tiles: the part of Bison Range no v0 pen reaches
-- `bison-range-3` (Z29): empty fenced pen, 50 tiles: the part of Bison Range no v0 pen reaches
-- `wild-asia-1` (Z28): empty fenced pen, 898 tiles: the part of Wild Asia no v0 pen reaches
-- `wild-asia-2` (Z28): empty fenced pen, 81 tiles: the part of Wild Asia no v0 pen reaches
+- `bison-range-1` (Z29): empty fenced pen, 528 tiles: the part of Bison Range no v0 pen reaches
+- `bison-range-2` (Z29): empty fenced pen, 112 tiles: the part of Bison Range no v0 pen reaches
+- `bison-range-3` (Z29): empty fenced pen, 52 tiles: the part of Bison Range no v0 pen reaches
+- `wild-asia-1` (Z28): empty fenced pen, 907 tiles: the part of Wild Asia no v0 pen reaches
+- `wild-asia-2` (Z28): empty fenced pen, 86 tiles: the part of Wild Asia no v0 pen reaches
 
 ## Fenced and empty (every species missing, or its exhibit type not built)
 
@@ -99,9 +99,11 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 ## Bridges (M29)
 
 - Bronx River below the dams crossing at 76,43: deck (72, 41) to (79, 41), height 14, over 1 wet tiles at level 10; OSM footway crossing, straightened
-- Wild Asia approach: deck (77, 62) to (84, 62), height 14, over 2 wet tiles at level 10; hand-placed (not in OSM)
+- Wild Asia approach: deck (77, 61) to (84, 61), height 14, over 2 wet tiles at level 10; hand-placed (not in OSM)
 
 OSM has one footway over the Bronx River (the Bronx River Gate approach). The Wild Asia approach deck is hand placed: REFERENCE section 6 puts the Wild Asia road on the river's east side, OSM draws no crossing, and the far bank carries a short loop so the deck lands on a path. The northern ponds the main spine crosses are left dry.
+
+The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it rasterises to a one-tile staircase that reads as a chain of puddles. Each diagonal step is widened to a 2x2 block (water.widen_diagonals), any corner-only join left is closed on the lower ground, and lone wet tiles are dropped. Added water keeps clear of the pens, reserved footprints, other water bodies (the shore rings need the room) and, for the widening, the OSM footways.
 
 ## Species still missing from the houses
 

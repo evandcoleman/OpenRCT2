@@ -90,6 +90,19 @@ class Emitted(unittest.TestCase):
         _, _, problems = validate.check(park, read_back)
         self.assertEqual(problems, [])
 
+    def test_no_water_body_has_a_diagonal_only_join(self):
+        """Two wet tiles that meet only at a corner read as separate puddles, not a river: every diagonal pair of wet tiles of
+        a body has at least one of the two tiles they share wet too."""
+        for body in self.layout["water"]:
+            tiles = set()
+            for ring in body["polygons"]:
+                tiles |= water.rasterise([tuple(v) for v in ring])
+            for x, y in sorted(tiles):
+                for dx, dy in ((1, 1), (1, -1)):
+                    if (x + dx, y + dy) in tiles:
+                        self.assertTrue((x + dx, y) in tiles or (x, y + dy) in tiles,
+                                        f"water at {(x, y)} and {(x + dx, y + dy)} meets only at a corner")
+
     def test_the_committed_files_are_what_the_generator_writes(self):
         """Also the determinism check: this run (a fresh process each time) reproduces the committed bytes."""
         for name in ("bronx-v1.json", "bronx-v1-height.png", "bronx-v1.todo.md"):

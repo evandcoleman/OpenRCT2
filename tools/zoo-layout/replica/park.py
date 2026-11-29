@@ -24,6 +24,7 @@ FIXED_RECT = {"otter-pool", "sea-lion-pool"}
 # The hand-placed crossing OSM does not have (REFERENCE section 6: the Wild Asia road runs on the east side of the river
 # bend): name, body, a tile on the water to cross near. The far bank gets a short loop so the deck lands on a path.
 HAND_BRIDGES = (("Wild Asia approach", "Bronx River below the dams", (80, 62)),)
+WATER_ROOM = 2  # added water stays out of this many tiles round every pen and reserved footprint (the water margin)
 LOOP_SIDE = 4  # the far-bank loop is a ring this many tiles on a side
 
 
@@ -147,7 +148,13 @@ def fixture_tiles(first, habitat):
 
 class Park:
     def __init__(self):
-        self.bodies = water.bodies()
+        fixed = {t for p in PENS for r in p[2] for t in rect_tiles(r)} | {t for _, _, rect, _ in reserved_footprints()
+                                                                           for t in rect_tiles(rect)}
+        footways = {t for line in netpaths.footway_polylines(osm.load_features("footways"))
+                    for a, b in zip(line, line[1:]) for t in osm.line_tiles(osm.tile_of(a), osm.tile_of(b))}
+        # widening a river keeps off pens and footprints, and off the OSM footways (a bank path needs its ground; a crossing
+        # stays as short as the river was)
+        self.bodies = water.bodies(ring(fixed, WATER_ROOM), load_elevation(), ring(footways, 1))
         self.wet = water.all_wet(self.bodies)
         self.near_wet = bridges.near_water(self.wet, 2)
         self.shore = water.shore_bounds(self.bodies)

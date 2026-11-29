@@ -18,6 +18,7 @@ M_PER_STEP = 1.5
 M_AT_HEIGHT_4 = 2.3
 RIVER_FEATURES = ("relation/14767349", "relation/14768793")
 DAM_BOX = (66, 31)  # river tiles north-west of this corner are above the dams (x <= 66 and y <= 31)
+MIN_PIECE = 2  # a river piece smaller than this (a lone wet tile) is dropped
 DAM_GAP = 4  # lower-river tiles this close to the upper river stay dry: the dam wall (keeps the two shore bounds consistent)
 SPECS = (  # name, level in metres, OSM feature ids (None: the river)
     ("Bronx River above the twin dams", 10.1, None),
@@ -64,8 +65,62 @@ def fill_holes(tiles):
     return frozenset((x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if (x, y) not in outside)
 
 
-def bodies():
-    """The kept water bodies, in a fixed order."""
+def widen_diagonals(tiles, keep_dry=frozenset()):
+    """The tile set with every diagonal step of the raster two tiles wide. A river that runs along the tile diagonal is a
+    one-tile staircase after rasterising: its tiles meet only at corners, or edge to edge in a zig-zag, and either way it
+    reads as a chain of puddles. Wherever two wet tiles of the input touch diagonally, both tiles they share go wet, so the
+    step is a 2x2 block. One pass over the input (the new tiles do not widen again, or the river would grow into a lake).
+    Tiles in `keep_dry` and off the interior never go wet."""
+    wet = set(tiles)
+    for t in sorted(tiles, key=lambda t: (t[1], t[0])):
+        for dx, dy in ((1, 1), (1, -1)):
+            if (t[0] + dx, t[1] + dy) in tiles:
+                wet.update(c for c in ((t[0] + dx, t[1]), (t[0], t[1] + dy)) if is_interior(c) and c not in keep_dry)
+    return frozenset(wet)
+
+
+def join_corners(tiles, ground, keep_dry=frozenset()):
+    """The tile set with every remaining corner-only join closed: where two wet tiles meet only diagonally, one of the two
+    tiles they share goes wet, the one on lower ground (`ground(tile)`, ties to the lower coordinate). Repeats until none is
+    left (each added tile closes its join, and a join with no allowed tile is left)."""
+    wet = set(tiles)
+    todo = sorted(wet, key=lambda t: (t[1], t[0]))
+    while todo:
+        t = todo.pop(0)
+        for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            if (t[0] + dx, t[1] + dy) not in wet or (t[0] + dx, t[1]) in wet or (t[0], t[1] + dy) in wet:
+                continue
+            options = [c for c in ((t[0] + dx, t[1]), (t[0], t[1] + dy)) if is_interior(c) and c not in keep_dry]
+            if options:
+                pick = min(options, key=lambda c: (ground(c), c[1], c[0]))
+                wet.add(pick)
+                todo.append(pick)
+    return frozenset(wet)
+
+
+def drop_specks(tiles, smallest=MIN_PIECE):
+    """The tile set without its 4-connected pieces under `smallest` tiles: a lone wet tile is a puddle, not river."""
+    left, keep = set(tiles), set()
+    while left:
+        piece, stack = set(), [left.pop()]
+        piece.update(stack)
+        while stack:
+            x, y = stack.pop()
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in left:
+                    left.discard(n)
+                    piece.add(n)
+                    stack.append(n)
+        if len(piece) >= smallest:
+            keep |= piece
+    return frozenset(keep)
+
+
+def bodies(keep_dry=frozenset(), ground=None, no_widen=frozenset()):
+    """The kept water bodies, in a fixed order. `keep_dry` are tiles no added water may flood (the room the pens and reserved
+    footprints need), `no_widen` tiles widening may not flood but the corner joins may (round the OSM footways, so a bank
+    path keeps its ground); `ground(x, y)` is the terrain in metres, the tie-break of join_corners. The OSM river is 1 to 2 tiles wide, so its raster is a staircase where it runs
+    along the tile diagonal: those steps are widened to 2x2 and lone river tiles dropped."""
     river = set()
     for fid in RIVER_FEATURES:
         river |= feature_tiles(fid)
@@ -73,12 +128,25 @@ def bodies():
     near_upper = {n for t in upper for dy in range(-DAM_GAP, DAM_GAP + 1) for dx in range(-DAM_GAP, DAM_GAP + 1)
                   for n in [(t[0] + dx, t[1] + dy)]}
     lower = river - upper - near_upper
-    out = []
+    height = (lambda t: ground(t[0] + 0.5, t[1] + 0.5)) if ground else (lambda t: 0)
+    raw = []
     for name, metres, ids in SPECS:
         if ids is None:
-            tiles = upper if "above" in name else lower
+            raw.append(upper if "above" in name else lower)
         else:
-            tiles = set().union(*(feature_tiles(i) for i in ids))
+            raw.append(set().union(*(feature_tiles(i) for i in ids)))
+    out = []
+    for k, (name, metres, ids) in enumerate(SPECS):
+        tiles = raw[k]
+        if ids is None:  # added water keeps clear of every other body, so the shore rings of the two never meet
+            clear = set()
+            for n, other in enumerate(raw):
+                if n == k:
+                    continue
+                room = abs(height_of(SPECS[n][1]) - height_of(metres)) // 2 + 1  # a ring-1 bank 2*room up needs the room
+                clear |= {(x + dx, y + dy) for x, y in other for dy in range(-room, room + 1) for dx in range(-room, room + 1)}
+            dry = clear | set(keep_dry)
+            tiles = drop_specks(join_corners(widen_diagonals(tiles, dry | set(no_widen)), height, dry))
         out.append(Body(name, height_of(metres), fill_holes(tiles)))
     return tuple(out)
 
