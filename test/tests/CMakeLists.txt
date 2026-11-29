@@ -78,6 +78,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutScatterTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutFootprintTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutRideTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutStartingCrowdTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ExhibitKindTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooMoatEdgeTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooMoatContainmentTests.cpp"

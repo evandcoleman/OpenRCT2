@@ -336,6 +336,32 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::startingGuests(std::span<const CoordsXYZ> positions)
+    {
+        if (!canContinue())
+            return *this;
+        if (positions.empty())
+        {
+            fail("no footpath for the starting guests to stand on");
+            return *this;
+        }
+        for (const auto& position : positions)
+        {
+            auto* guest = Guest::generate(position);
+            if (guest == nullptr)
+            {
+                fail("no room for a starting guest");
+                return *this;
+            }
+            // Guest::generate counts the guest as heading for the park; it is already in it.
+            guest->outsideOfPark = false;
+            guest->parkEntryTime = _gameState.currentTicks;
+            DecrementGuestsHeadingForPark();
+            IncrementGuestsInPark();
+        }
+        return *this;
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::boardRiders(const TileCoordsXY& from, uint32_t count)
     {
         if (!canContinue())

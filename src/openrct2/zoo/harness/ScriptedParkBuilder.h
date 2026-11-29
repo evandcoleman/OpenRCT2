@@ -235,6 +235,11 @@ namespace OpenRCT2::Zoo
         ScriptedParkBuilder& objective(const Scenario::Objective& objective);
         // Starting cash, bank loan and loan limit (ScenarioSetSettingAction).
         ScriptedParkBuilder& finances(money64 cash, money64 loan, money64 maxLoan);
+        // D-3793: starts a marketing campaign through ParkMarketingAction, paid from the park's cash. `item` is the ride
+        // (RideId::ToUnderlying) of a ride campaign or the ShopItem of a food or drink one; otherwise it is ignored.
+        ScriptedParkBuilder& marketing(int32_t type, int32_t item, int32_t weeks);
+        // D-3793: the id of the `index`th ride built so far (in the order the builder made them), if there is one.
+        std::optional<RideId> builtRide(size_t index) const;
         // A dung pile in the middle of `tile`, as a species leaves one: an inherited zoo's neglect.
         ScriptedParkBuilder& dung(const TileCoordsXY& tile, std::string_view species);
         // The condition an inherited zoo's animals are in: every animal's needs (space included; the sim
@@ -277,6 +282,10 @@ namespace OpenRCT2::Zoo
         // `count` guests on the path tile `from`, each heading for the current ride through the guests' own pathfinding
         // and boarding code, with cash and no intensity or nausea limit (no ambient spawns).
         ScriptedParkBuilder& boardRiders(const TileCoordsXY& from, uint32_t count);
+        // D-3792: a guest standing in the park at each of `positions` (on footpaths; each settles onto its path), counted as
+        // in the park and not heading for it. Their looks and needs come from Guest::generate, so they draw on ScenarioRand.
+        // The build fails when there are no positions: a layout that asks for guests with nowhere to stand is wrong.
+        ScriptedParkBuilder& startingGuests(std::span<const CoordsXYZ> positions);
         // M24: makes a ride already in the park the current one, so an attached builder can send riders to it. It is
         // listed in the result's rides.
         ScriptedParkBuilder& currentRide(RideId rideId);

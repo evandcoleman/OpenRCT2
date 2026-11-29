@@ -122,6 +122,16 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // Scatter, pen scatter and pen foliage keep off them. Empty for a layout without rides.
     std::vector<TileCoordsXY> RideTiles(const ParkLayout& layout);
 
+    // D-3792: the path elements a starting guest may stand on, read from the built map: everything a guest can walk to
+    // from the path in front of each entrance (the staff footpath graph: owned land, ramps only at their ends), leaving
+    // out ramps and queue lines. Empty when no entrance has a path in front of it.
+    std::vector<TileCoordsXYZ> CrowdCandidates(const ParkLayout& layout);
+
+    // D-3793: one `marketing[]` entry, and the whole list (which also refuses a type twice). `rideCount` is the number of
+    // `rides[]`, which a ride campaign indexes.
+    std::optional<LayoutMarketing> ParseMarketing(const json_t& json, const std::string& path, size_t rideCount, ErrorSink& errors);
+    std::vector<LayoutMarketing> ParseMarketingList(const json_t* value, const std::string& path, size_t rideCount, ErrorSink& errors);
+
     // M29 (D-3778): a park entrance is three tiles wide; the tile the file names and one either side of it.
     constexpr int32_t kEntranceReach = 1;
     std::vector<TileCoordsXY> EntranceTiles(const LayoutEntrance& entrance);

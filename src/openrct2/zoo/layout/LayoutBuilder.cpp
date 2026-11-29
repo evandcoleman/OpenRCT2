@@ -18,6 +18,7 @@
 #include "../../ride/TrackData.h"
 #include "../../ride/TrackPaint.h"
 #include "../../ride/ted/TrackElementDescriptor.h"
+#include "../../management/Marketing.h"
 #include "../../scenario/Scenario.h"
 #include "../../world/Location.hpp"
 #include "../../world/Map.h"
@@ -30,6 +31,7 @@
 #include "../rides/Footings.h"
 #include "../scenario/StarterScenarios.h"
 #include "LayoutInternal.h"
+#include "StartingCrowd.h"
 
 #include <algorithm>
 #include <exception>
@@ -426,6 +428,45 @@ namespace OpenRCT2::Zoo::Layout
                 steps.run("$.open", [&] { builder.openPark(); });
         }
 
+        // ---- D-3793: opening marketing ----
+        // After the finances, so a campaign is paid from the layout's cash; a campaign the cash cannot pay for fails the build
+        // at its entry.
+        void BuildMarketing(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
+        {
+            for (size_t i = 0; i < layout.marketing.size(); i++)
+            {
+                const auto& campaign = layout.marketing[i];
+                steps.run(IndexPath("$.marketing", i), [&] {
+                    int32_t item = 0;
+                    if (campaign.ride.has_value())
+                    {
+                        const auto ride = builder.builtRide(*campaign.ride);
+                        if (!ride.has_value())
+                            return;
+                        item = ride->ToUnderlying();
+                    }
+                    else if (campaign.item.has_value())
+                        item = *campaign.item;
+                    builder.marketing(campaign.type, item, campaign.weeks);
+                });
+            }
+        }
+
+        // ---- D-3792: the starting crowd ----
+        // Last of all, so a layout without one builds exactly as before: each guest draws its looks from ScenarioRand.
+        void BuildStartingCrowd(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
+        {
+            if (layout.startingGuests == 0)
+                return;
+            steps.run("$.startingGuests", [&] {
+                std::vector<CoordsXYZ> positions;
+                for (const auto& spot : PlanStartingCrowd(CrowdCandidates(layout), layout.startingGuests, layout.seed))
+                    positions.push_back({ spot.node.x * kCoordsXYStep + spot.offsetX, spot.node.y * kCoordsXYStep + spot.offsetY,
+                                          spot.node.z * kCoordsZStep });
+                builder.startingGuests(positions);
+            });
+        }
+
         // D-3706: a pen has to come out as one enclosure of exactly its own tiles. A fence that strays, a gate on the
         // wrong edge or a pen of 1025 tiles would otherwise only show up as animals that are not housed.
         std::optional<LayoutError> CheckPensEnclosed(const ParkLayout& layout)
@@ -562,6 +603,8 @@ namespace OpenRCT2::Zoo::Layout
         for (size_t i = 0; i < layout.footprints.size(); i++)
             steps.run(IndexPath("$.footprints", i), [&] { BuildFootprint(builder, layout, layout.footprints[i]); });
         BuildFinish(builder, steps, layout);
+        BuildMarketing(builder, steps, layout);
+        BuildStartingCrowd(builder, steps, layout);
 
         LayoutBuildResult result;
         result.park = builder.finish();

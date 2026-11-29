@@ -19,6 +19,7 @@
 #include "../../actions/general/ScenarioSetSettingAction.h"
 #include "../../actions/park/LandSetRightsAction.h"
 #include "../../actions/park/ParkEntrancePlaceAction.h"
+#include "../../actions/park/ParkMarketingAction.h"
 #include "../../actions/park/ParkSetEntranceFeeAction.h"
 #include "../../actions/park/ParkSetParameterAction.h"
 #include "../../actions/park/ParkSetResearchFundingAction.h"
@@ -932,6 +933,26 @@ namespace OpenRCT2::Zoo
         if (canContinue())
             execute(ScenarioSetSettingAction(ScenarioSetSetting::initialCash, static_cast<uint32_t>(cash)), "cash");
         return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::marketing(int32_t type, int32_t item, int32_t weeks)
+    {
+        if (!canContinue())
+            return *this;
+        // Building runs in the scenario editor, where every action is free; a campaign is paid for as in play, so a park
+        // that cannot afford it refuses it.
+        const auto scene = gLegacyScene;
+        gLegacyScene = LegacyScene::playing;
+        execute(GameActions::ParkMarketingAction(type, item, weeks), "marketing campaign " + std::to_string(type));
+        gLegacyScene = scene;
+        return *this;
+    }
+
+    std::optional<RideId> ScriptedParkBuilder::builtRide(size_t index) const
+    {
+        if (index >= _rides.size())
+            return std::nullopt;
+        return _rides[index];
     }
 
     ScriptedParkBuilder& ScriptedParkBuilder::dung(const TileCoordsXY& tile, std::string_view species)
