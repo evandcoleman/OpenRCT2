@@ -518,11 +518,22 @@ namespace OpenRCT2::Zoo
                 && CanAffordPen(gameState, kFlamingo, kA1FlockHens + kA1FlockMales);
         }
 
-        // M24 (D-3437): the aquarium on the kept slot, its doors on the spine, a reef of clownfish.
+        // M24 (D-3437): the aquarium on the kept slot, a reef of clownfish. D-3794: its doors face east, onto a queue line
+        // and an exit path that both reach the spine's end, as an RCT2 ride has; doors on the spine itself would leave it
+        // no queue, and a ride without one turns most walk-ups away (it holds a single waiting guest).
         constexpr std::string_view kClownfish = "zoo.animal.clownfish";
         constexpr TileCoordsXY kA1AquariumCentre{ kPenSlots[kA1AquariumSlot].x + 1, kPenSlots[kA1AquariumSlot].y + 2 };
-        constexpr TileCoordsXY kA1AquariumEntrance{ kPenSlots[kA1AquariumSlot].x, kSpineY + 1 };
-        constexpr TileCoordsXY kA1AquariumExit{ kPenSlots[kA1AquariumSlot].x + 2, kSpineY + 1 };
+        constexpr int32_t kA1AquariumDoorX = kPenSlots[kA1AquariumSlot].x + 3;
+        constexpr int32_t kA1AquariumFrontX = kA1AquariumDoorX + 1;
+        constexpr TileCoordsXY kA1AquariumEntrance{ kA1AquariumDoorX, kPenSlots[kA1AquariumSlot].y + 3 };
+        constexpr TileCoordsXY kA1AquariumExit{ kA1AquariumDoorX, kPenSlots[kA1AquariumSlot].y + 1 };
+        // The queue runs from the entrance's front tile east to the spine's last column and up it to the spine's last tile (five
+        // tiles). The exit path runs straight up the column beside the doors to the spine, with one empty tile between them.
+        constexpr TileCoordsXY kA1QueueStart{ kA1AquariumFrontX, kA1AquariumEntrance.y };
+        constexpr TileCoordsXY kA1QueueBend{ kSpineEnd.x, kA1AquariumEntrance.y };
+        constexpr TileCoordsXY kA1QueueEnd{ kSpineEnd.x, kSpineY + 1 };
+        constexpr TileCoordsXY kA1ExitPathStart{ kA1AquariumFrontX, kA1AquariumExit.y };
+        constexpr TileCoordsXY kA1ExitPathEnd{ kA1AquariumFrontX, kSpineY + 1 };
         constexpr int16_t kA1Clownfish = 4;
         // The building and its doors (£2,000 measured), a £2,000 reef and four clownfish, with something in hand.
         constexpr money64 kA1AquariumBudget = 4500.00_GBP;
@@ -545,6 +556,9 @@ namespace OpenRCT2::Zoo
                 .track(TrackElemType::flatTrack3x3, kA1AquariumCentre, 0, kLandHeight * kCoordsZStep)
                 .rideEntrance(kA1AquariumEntrance)
                 .rideExit(kA1AquariumExit)
+                .queueLine(kA1QueueStart, kA1QueueBend)
+                .queueLine({ kA1QueueBend.x, kA1QueueBend.y - 1 }, kA1QueueEnd)
+                .pathLine(kA1ExitPathStart, kA1ExitPathEnd)
                 .openRide()
                 .aquariumTank(DisplayKind::reef)
                 .stockTank(0, kClownfish, kA1Clownfish);

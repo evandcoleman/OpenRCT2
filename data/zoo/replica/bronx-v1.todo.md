@@ -63,6 +63,20 @@ Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=9
 - Z21 `world-of-darkness` at (42, 97) facing east, house_nocturnal, named "World of Darkness": nocturnal_case: 1 aye_aye; nocturnal_case: 1 slow_loris; nocturnal_case: 6 common_vampire_bat; nocturnal_case: 6 egyptian_fruit_bat; nocturnal_case: 1 sand_cat; nocturnal_case: 1 two_toed_sloth
 - Z15 `world-of-reptiles` at (36, 78) facing east, house_reptile, named "World of Reptiles": terrarium: 1 green_anaconda; terrarium: 1 king_cobra; terrarium: 6 poison_dart_frog; terrarium: 2 fly_river_turtle; habitat_case: 2 eastern_hellbender; habitat_case: 2 blue_iguana
 - Z9 `zoo-center` at (28, 56) facing north, house_reptile, named "Amazing Amphibians": terrarium: 2 komodo_dragon
+
+## Queue lines (D-3794)
+
+An RCT2 ride without a queue holds one waiting guest, and a guest turned away hides the ride, so a house on a bare path got under one visitor a day. Every house opens onto a queue line, as every RCT2 park builds one: a 3 to 8 tile queue from the entrance front to the walking network. It is a dead end (it touches walking path only at its join and beside the exit front), so wandering guests keep to the walking paths. The exit joins the network by its own path.
+
+- `aquatic-bird-house`: 8 queue tiles from (28, 25) to (28, 18), joining at (28, 17)
+- `gorilla-hall`: 4 queue tiles from (6, 101) to (4, 100), joining at (4, 99)
+- `jungleworld`: 4 queue tiles from (50, 131) to (47, 131), joining at (46, 131)
+- `madagascar`: 4 queue tiles from (33, 48) to (35, 49), joining at (36, 49)
+- `mouse-house`: 4 queue tiles from (24, 84) to (23, 86), joining at (23, 87)
+- `world-of-birds`: 4 queue tiles from (55, 45) to (52, 45), joining at (51, 45)
+- `world-of-darkness`: 4 queue tiles from (46, 97) to (47, 99), joining at (46, 99)
+- `world-of-reptiles`: 7 queue tiles from (40, 78) to (43, 81), joining at (43, 82)
+- `zoo-center`: 4 queue tiles from (28, 54) to (30, 53), joining at (30, 54)
 - Z3 `sea-bird-aviary`: walk-through net pen, 3 kookaburra, a path through its centre
 
 ## Footprints (M29: large scenery on the reserved flat pads, limestone and brick pieces)
