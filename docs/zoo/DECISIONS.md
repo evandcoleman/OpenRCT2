@@ -5340,3 +5340,52 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   panther chameleon and Indian gharial are jungle and reptile, the Nicobar pigeon bird and jungle, the naked mole-rat small
   mammal and nocturnal. The six art templates that carry a display block (`art/zoo/`) carry the same lists (M26 lesson).
   Closes the M28 blemish (D-3767): the Mouse House habitat case opens on the chinchilla and the elephant shrew.
+
+## M29 replica fidelity (D-3770..D-3783) (plan docs/plans/2026-11-28-m29-replica-fidelity.md, 2026-11-28)
+
+- **D-3770: sources.** Outlines, paths and water come from OSM (ODbL; attribution in REFERENCE.md and the layout's `credits`),
+  plus the official map's labelled points and published acreages. Esri imagery is a local visual check only and is untracked.
+- **D-3771: paths follow OSM footways.** The generator snaps the footways to the tile grid, joins them, prunes dead ends and
+  simplifies by line of sight (no staircase jitter). A* stays only as a fallback to join pieces.
+- **D-3772: exhibit outlines.** Each outdoor zone's pens are multi-rect approximations of the zone polygon (OSM where it exists,
+  else the REFERENCE box scaled to the published acreage). Every enclosed region stays ≤ 1,024 tiles; a bigger zone splits
+  along real internal barriers. Guessed outlines stay marked L.
+- **D-3773: schema stays v1.** Every new key is optional, so a pre-M29 file builds chunk-identical (pinned in S1). New
+  top-level `credits` is parsed and kept, and is not written into the park.
+- **D-3774: polygon raster.** `water[].polygons` are integer rings (≥ 3 vertices, on the map). A tile is wet when its centre is
+  inside by even-odd crossing, in doubled coordinates so the arithmetic is exact; the y-interval is half-open.
+- **D-3775: shore.** Opt-in `water[].shore`. Before settling, wet tiles go to L−2 and land at Chebyshev ring k to
+  `min(h, L+2k)`; after settling, wet tiles are pinned at L−2 through `CutTrenches`. `CheckWater` errors when a body tile's
+  base is ≥ its level (was a silent skip).
+- **D-3776: bridges.** `paths[].bridge: {"height": h}` (absolute, even): a flat deck from `from` to `to`, none of it on the
+  ground, clear of water and slopes by 2. Both ends need a landing on another path (flat at h or a ramp). Built in phase 4b.
+- **D-3777: scatter.** `scatter[]` (rect or polygon regions) and `pens[].scatter` place objects from a local splitmix64 seeded
+  by the layout, never the game RNG. Flat-only objects skip slopes; the avoid set comes from the layout structs plus a
+  Chebyshev margin. Built last in phase 6.
+- **D-3778: footprints.** `footprints[]` fill a flat rect with large scenery, largest piece first from each loaded object's
+  tile list; leftover edge tiles take a wall. Built in phase 5b. S8b added optional RCT2 colour names for them.
+- **D-3779: palette.** All stock RCT2 objects: small-scenery trees and shrubs, flat-only plaza beds, large-scenery footprint
+  pieces, three walls and the scenery groups. Names are in the plan.
+- **D-3780: bronx-v1 is new.** `data/zoo/replica/bronx-v1.{json,-height.png,.todo.md}`; bronx-v0 is frozen as a pre-M29
+  fixture in `test/tests/testdata/zoo/layouts/`. The generator writes v1 only.
+- **D-3781: OSM.** A one-off fetch script writes committed GeoJSON with the ODbL notice (UA `zoo-layout/1.0`, `bots@blackpaw.studio`);
+  the generator then runs offline.
+- **D-3782: deviations and gate results** (zoo/foundation at dd9a64299f, macOS arm64, RelWithDebInfo).
+  - Deviations from the plan: the Wild Asia bridge is hand-placed, not derived from OSM; the river is widened to 2×2 diagonal
+    steps so it is not a chain of puddles; the scatter seed is ported to Python (`laid_out_foliage`) so the generator plans
+    against the tiles the loader leaves free; the output is bronx-v1 and bronx-v0 stays frozen.
+  - Build, install and `scan-objects` clean. Python `tools/zoo-layout/tests` 32 OK; `tools/zoo-art` 403 OK. Full suite
+    2162 passed, 0 failed, 15 skipped (493 s). `*Long.*` 9/9, including `ZooReplicaLong.BronxV1ThirtyDaysNoDeaths` (3.9 s).
+  - RCT2 audit: 15 tours exit 0; strict audit 0 widget, 0 viewport, 0 load, 0 world misses. Pins (ZooLayoutPin, ZooTitle,
+    ZooUpstreamParity, ZooFormatPin, CommittedParksMatchTheBuilder) 18/18.
+  - bronx-v1 `buildpark` 0.9 s; `zoo-sim --days 30 --seed 4 --check` 5.2 s wall, exit 0, 37 animals, 0 unhoused, 0 deaths.
+  - Replay tests print "Entity index corrupted!" (38 lines per full run). It predates M29: it comes from old upstream `.parkrep`
+    files ("Replay network version mismatch '0.4.17-4'") and is in the M8 full-suite log from 2026-11-17. The tests pass.
+  - Not in the plan's gates: `tools/zoo/test_check_msbuild_sync.py` fails on missing vcxproj entries for files added in M26 and
+    later (ZooAwardFacts, FamilyCrowd, AnimalList, ViewportHitTest, NewRideViewOrder). Left for a follow-up.
+- **D-3783: vets and keepers route by footpath distance.** The Manhattan-nearest patient plus the 8-junction horizon (which left
+  ill animals on the replica untreated) is replaced by footpath BFS distance. Vets and patients are paired greedily nearest
+  first, with an urgent tier for ill animals at half health or below. The assignment is worked out once per tick and never
+  saved, so the save format is unchanged. Keepers walk the shortest footpath route too. The title sequence was re-recorded.
+  - At 8× illness: 100 deaths against a base of 133 over 8 seeds, with seed 2 worse (22 vs 15). Accepted risk.
+  - Follow-up: generator gate placement, since pens whose gate sits far from the paths still cost the vets long walks.
