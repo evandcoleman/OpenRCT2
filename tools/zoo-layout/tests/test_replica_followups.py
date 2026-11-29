@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 import make_replica  # noqa: E402
 from replica import outlines  # noqa: E402
-from replica.tables import A, AVIARY, HOUSES, ZONE_ROSTER, display_species  # noqa: E402
+from replica.tables import A, AVIARY, DIR_STEP, HOUSES, ZONE_ROSTER, display_species  # noqa: E402
 
 _BUILT = {}
 
@@ -52,6 +52,36 @@ class SpeciesBelongToTheirZone(unittest.TestCase):
             inside = sum(1 for x, y in tiles if box[0] <= x <= box[2] and box[1] <= y <= box[3])
             with self.subTest(pen=pen["id"]):
                 self.assertGreaterEqual(inside / len(tiles), 0.5, f"{pen['id']}'s first rect {pen['seed']} is outside zone box {box}")
+
+
+# A gate may be at most this many steps of footpath farther from the entrance than the pen's best possible gate. The generator
+# moves a gate only for a saving of GATE_MARGIN (2) steps, because a move costs a spur tile and a stub: so a gate can be one step
+# worse than the best, and 2 leaves no room for a real detour such as the old strip behind a neighbouring pen (67 steps).
+GATE_SLACK = 2
+
+
+class GatesAreNearTheEntranceByFoot(unittest.TestCase):
+    def test_every_gate_is_reachable_on_foot_from_the_entrance(self):
+        park = built()
+        walk = park.walk_from_entrance()
+        for pen in park.pens:
+            inside, edge = park.gates[pen["id"]]
+            dx, dy = DIR_STEP[edge]
+            self.assertIn((inside[0] + dx, inside[1] + dy), walk, f"{pen['id']}'s gate front is not on the walkable network")
+
+    def test_no_gate_is_much_farther_by_path_than_the_pens_best_possible_gate(self):
+        park = built()
+        walk = park.walk_from_entrance()
+        for pen in park.pens:
+            pen_tiles = set(pen["tiles"])
+            x0, y0, x1, y1 = pen["rects"][0]  # the loader wants the gate on the first rect
+            best = min(walk[(x + dx, y + dy)] for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) for dx, dy in DIR_STEP.values()
+                       if (x + dx, y + dy) not in pen_tiles and (x + dx, y + dy) in park.paths and (x + dx, y + dy) in walk)
+            inside, edge = park.gates[pen["id"]]
+            front = (inside[0] + DIR_STEP[edge][0], inside[1] + DIR_STEP[edge][1])
+            with self.subTest(pen=pen["id"]):
+                self.assertLessEqual(walk[front], best + GATE_SLACK,
+                                     f"{pen['id']}: gate is {walk[front]} steps from the entrance, a gate {best} steps away was possible")
 
 
 if __name__ == "__main__":
