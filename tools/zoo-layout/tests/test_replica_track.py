@@ -37,10 +37,16 @@ def rectangle_route(x0, y0, x1, y1, start):
     return ring[i:] + ring[:i]
 
 
-def ground_of(surface=GROUND_UNITS, pen=(), barrier=2, wet=(), path=(), path_z=None, level=True):
+WET_DEPTH = 2  # shore beds are dug this far under the water (terrain.BED_DEPTH)
+
+
+def ground_of(surface=GROUND_UNITS, pen=(), barrier=2, wet=(), path=(), path_z=None, level=True, beds=None):
+    """Flat ground at `surface`; wet tiles have their bed WET_DEPTH down, `beds` overrides any tile's bed."""
+    beds = beds or {}
+
     def ground(tile):
         return GroundTile(
-            surface=surface, wet=tile in wet, path=(surface if path_z is None else path_z) if tile in path else None,
+            surface=surface, bed=beds.get(tile, surface - WET_DEPTH if tile in wet else surface), wet=tile in wet, path=(surface if path_z is None else path_z) if tile in path else None,
             pen=tile in pen, barrier=barrier if tile in pen else 0, level=level)
     return ground
 
@@ -115,19 +121,63 @@ class HeightPlanTests(unittest.TestCase):
         self.assertTrue(all(base[(13, y)] >= GROUND_UNITS + 7 for y in range(19, 25)))
 
     def test_ceiling_forces_failure_not_clamp(self):
-        pen = {(13, y) for y in range(19, 25)}
+        # A pit: the highest corner is the ground, but the lowest is 14 units down, so no base fits under the ceiling
+        # (bed + 13) while staying on the ground. Not a pen or a path: only the ceiling rules it out.
+        pit = ground_of(beds={(13, 22): 0})
         with self.assertRaises(track.NoSolution) as caught:
-            track.solve_z(self.PIECES, self.START, ground_of(pen=pen, barrier=11))
+            track.solve_z(self.PIECES, self.START, pit)
         self.assertIn("pieces[", str(caught.exception))
-        # The same track, forced there by hand, is reported by check().
-        forced = list(self.PIECES)
-        problems = track.check(forced, self.START, ground_of(pen=pen, barrier=11))
-        self.assertTrue(any("headroom" in p for p in problems), problems)
+        self.assertIn("over the ceiling", str(caught.exception))
+        self.assertNotIn("headroom", str(caught.exception))
+        problems = track.check(self.PIECES, self.START, pit)
+        self.assertTrue(any("over the ceiling" in p for p in problems), problems)
+        self.assertFalse(any("headroom" in p for p in problems), problems)
+
+    def test_pen_headroom_beyond_the_ceiling_fails_too(self):
+        pen = {(13, y) for y in range(19, 25)}
+        with self.assertRaises(track.NoSolution):
+            track.solve_z(self.PIECES, self.START, ground_of(pen=pen, barrier=12))
 
     def test_track_over_a_path_clears_it_by_four_units(self):
         solved, base = self.solved_bases(ground_of(path={(13, 22)}))
         self.assertGreaterEqual(base[(13, 22)], GROUND_UNITS + 4)
         self.assertEqual(track.check(solved, self.START, ground_of(path={(13, 22)})), [])
+
+
+class CeilingTests(unittest.TestCase):
+    """TrackPlaceAction.cpp:288-300, 438-459: (base + sequence clearance + 32 - bed base) / 16 must stay <= 8, in z with
+    integer division, i.e. base <= bed + 13 - c units where c is 0 for flats and turns, 1 for the transition pieces and 2
+    for up25 and down25."""
+    START = Cursor((0, 0), 2, 40)
+
+    def ceiling_problems(self, piece, base_over_bed, ground):
+        start = Cursor((0, 0), 2, GROUND_UNITS + base_over_bed + track.PIECES[piece].begin_z)
+        return [p for p in track.check([piece], start, ground) if "ceiling" in p]
+
+    def test_down25_at_twelve_units_is_over_the_ceiling(self):
+        self.assertTrue(self.ceiling_problems("down25", 12, ground_of()))
+        self.assertEqual(self.ceiling_problems("down25", 11, ground_of()), [])
+
+    def test_each_piece_has_its_own_limit(self):
+        for piece, limit in (("flat", 13), ("flatToUp25", 12), ("up25ToFlat", 12), ("flatToDown25", 12), ("up25", 11),
+                             ("down25", 11), ("down25ToFlat", 12), ("leftQuarterTurn3Tiles", 13), ("rightQuarterTurn5Tiles", 13)):
+            self.assertEqual(self.ceiling_problems(piece, limit, ground_of()), [], piece)
+            self.assertTrue(self.ceiling_problems(piece, limit + 1, ground_of()), piece)
+
+    def test_deep_water_is_measured_from_the_riverbed(self):
+        # (0, 1): x and y differ in parity, so this flat paints no support in the water.
+        river = ground_of(wet={(0, 1)})
+        start = lambda over_bed: Cursor((0, 1), 2, GROUND_UNITS - WET_DEPTH + over_bed)
+        self.assertEqual([p for p in track.check(["flat"], start(13), river) if "ceiling" in p], [])
+        self.assertTrue([p for p in track.check(["flat"], start(14), river) if "ceiling" in p])
+        # Twelve over the water level (the old limit) is 14 over the bed.
+        self.assertTrue([p for p in track.check(["flat"], Cursor((0, 1), 2, GROUND_UNITS + 12), river) if "ceiling" in p])
+
+    def test_a_sloped_tile_is_measured_from_its_lowest_corner(self):
+        slope = ground_of(beds={(0, 0): GROUND_UNITS - 2})  # highest corner 14, lowest 12
+        start = lambda over_surface: Cursor((0, 0), 2, GROUND_UNITS + over_surface)
+        self.assertEqual([p for p in track.check(["flat"], start(11), slope) if "ceiling" in p], [])
+        self.assertTrue([p for p in track.check(["flat"], start(12), slope) if "ceiling" in p])  # the old limit
 
 
 class SupportTests(unittest.TestCase):

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "units": "engine: x/y in world units (32 per tile), zBegin/zEnd in z (8 per land-height unit); rotation in quarter turns",
+ "units": "engine: x/y in world units (32 per tile), zBegin/zEnd in z (8 per land-height unit); rotation in quarter turns; sequences[].clearanceZ in z (SequenceClearance.clearanceZ, TrackData.cpp :59-172 for the flat and slope sequences, 0 for stations and turns)",
  "pieces": {
   "beginStation": {
    "rotationBegin": 0,
@@ -13,7 +13,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     }
    ]
   },
@@ -28,7 +29,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     }
    ]
   },
@@ -43,7 +45,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     }
    ]
   },
@@ -58,7 +61,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "parity"
+     "support": "parity",
+     "clearanceZ": 0
     }
    ]
   },
@@ -73,7 +77,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "parity"
+     "support": "parity",
+     "clearanceZ": 8
     }
    ]
   },
@@ -88,7 +93,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "parity"
+     "support": "parity",
+     "clearanceZ": 16
     }
    ]
   },
@@ -103,7 +109,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "parity"
+     "support": "parity",
+     "clearanceZ": 8
     }
    ]
   },
@@ -118,7 +125,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "parity"
+     "support": "parity",
+     "clearanceZ": 8
     }
    ]
   },
@@ -133,7 +141,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "parity"
+     "support": "parity",
+     "clearanceZ": 16
     }
    ]
   },
@@ -148,7 +157,8 @@
     {
      "x": 0,
      "y": 0,
-     "support": "parity"
+     "support": "parity",
+     "clearanceZ": 8
     }
    ]
   },
@@ -163,22 +173,26 @@
     {
      "x": 0,
      "y": 0,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     },
     {
      "x": 0,
      "y": -32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": 0,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": -32,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     }
    ]
   },
@@ -193,22 +207,26 @@
     {
      "x": 0,
      "y": 0,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     },
     {
      "x": 0,
      "y": 32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": 0,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": 32,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     }
    ]
   },
@@ -223,37 +241,44 @@
     {
      "x": 0,
      "y": 0,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     },
     {
      "x": 0,
      "y": -32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": 0,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": -32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": -64,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -64,
      "y": -32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -64,
      "y": -64,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     }
    ]
   },
@@ -268,37 +293,44 @@
     {
      "x": 0,
      "y": 0,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     },
     {
      "x": 0,
      "y": 32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": 0,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": 32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -32,
      "y": 64,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -64,
      "y": 32,
-     "support": "none"
+     "support": "none",
+     "clearanceZ": 0
     },
     {
      "x": -64,
      "y": 64,
-     "support": "always"
+     "support": "always",
+     "clearanceZ": 0
     }
    ]
   }

@@ -19,7 +19,12 @@ Where the piece data comes from (src/openrct2, read at S3; `monorail_pieces.json
     The 3-tile turn paints a support on sequences 0 and 3 only (:849-852) and the 5-tile turn on 0 and 6 only (:639-642);
     the left turns map their sequences onto the right ones (TrackPaint.cpp:1233, :1397), which keeps both ends.
   - Limits (the plan's settled questions): TrackClearance.cpp:19-23 + TrackClearance.h:25 (pen headroom 16 z), Footpath.h:37
-    (path clearance 4 units), the 8-high ceiling of TrackPlaceAction.cpp:438-459 (about 12 units over the surface).
+    (path clearance 4 units).
+  - The ceiling, TrackPlaceAction.cpp:288-300 and 438-459: per sequence, clearanceZ = floor8(sequence clearanceZ + the ride's
+    clearance 32) + base, and (clearanceZ - the surface element's base z) / 16 (integer) must be <= MaxHeight 8
+    (ride/rtd/transport/Monorail.h `Heights`). The surface base is the tile's LOWEST corner, or the riverbed under water.
+    The sequence clearanceZ is 0 for flats, stations and turns, 8 for the transition pieces and 16 for up25/down25
+    (TrackData.cpp:59-172), so base <= bed + 13 - c units, c = 0, 1, 2.
 """
 import json
 import os
@@ -33,7 +38,9 @@ DELTA = ((-1, 0), (0, 1), (1, 0), (0, -1))  # CoordsDirectionDelta: direction 2 
 STANDING_UNITS = 4  # the tallest species (giraffe, zebra) stands 32 z
 PEN_HEADROOM_UNITS = 2  # kRideHeadroom 16 z
 PATH_CLEARANCE_UNITS = 4  # kPathClearance
-MAX_ABOVE_SURFACE_UNITS = 12  # the 8-high clearance ceiling
+RIDE_CLEARANCE_Z = 32  # Monorail.h Heights.ClearanceHeight (mono1 sets no override)
+MAX_HEIGHT_TINY_Z = 8  # Monorail.h Heights.MaxHeight, in 16 z
+Z_PER_TINY_Z = 16  # kCoordsZPerTinyZ
 MIN_STATION_LEN = 3
 MAX_REASONS = 6  # distinct reasons a NoSolution message lists
 
@@ -52,7 +59,7 @@ class Piece(NamedTuple):
     end_z: int  # units the piece ends above its base
     rotation: int  # quarter turns added to the heading
     exit: Tile  # the last sequence's tile, relative to the piece's, before rotation
-    sequences: Tuple[Tuple[int, int, str], ...]  # (dx, dy, support: none | parity | always)
+    sequences: Tuple[Tuple[int, int, str, int], ...]  # (dx, dy, support: none | parity | always, clearance z)
 
 
 class Cursor(NamedTuple):
@@ -71,6 +78,7 @@ class Placement(NamedTuple):
     z_out: int
     footprint: Tuple[Tile, ...]
     supports: Tuple[Tile, ...]
+    clearance_z: Tuple[int, ...]  # per footprint tile: the sequence's clearanceZ, in z
 
 
 class Layout(NamedTuple):
@@ -81,6 +89,7 @@ class Layout(NamedTuple):
 
 class GroundTile(NamedTuple):
     surface: int  # the highest corner, or the water surface on a wet tile
+    bed: int  # the lowest corner, or the riverbed on a wet tile: what the engine measures the ceiling from (S4: supply it)
     wet: bool = False
     path: Optional[int] = None  # the path's height, when a guest path crosses the tile
     pen: bool = False
@@ -107,7 +116,8 @@ def load_table(path: str = _TABLE_PATH) -> Dict[str, Piece]:
     table = {}
     for name, raw in document["pieces"].items():
         sequences = tuple(
-            (_units(s["x"], TILE_WORLD, name), _units(s["y"], TILE_WORLD, name), s["support"]) for s in raw["sequences"])
+            (_units(s["x"], TILE_WORLD, name), _units(s["y"], TILE_WORLD, name), s["support"], s["clearanceZ"])
+            for s in raw["sequences"])
         table[name] = Piece(
             begin_z=_units(raw["zBegin"], Z_PER_UNIT, name), end_z=_units(raw["zEnd"], Z_PER_UNIT, name),
             rotation=(raw["rotationEnd"] - raw["rotationBegin"]) & 3,
@@ -137,15 +147,16 @@ def _lay(index: int, name: str, cursor: Cursor, table: Dict[str, Piece]) -> Tupl
         raise ValueError(f"pieces[{index}]: unknown piece {name!r}, expected one of {sorted(table)}")
     piece = table[name]
     base = cursor.z - piece.begin_z
-    footprint = tuple(_add(cursor.tile, rotate((dx, dy), cursor.direction)) for dx, dy, _ in piece.sequences)
+    footprint = tuple(_add(cursor.tile, rotate((dx, dy), cursor.direction)) for dx, dy, _, _ in piece.sequences)
     supports = tuple(
-        tile for tile, (_, _, kind) in zip(footprint, piece.sequences)
+        tile for tile, (_, _, kind, _) in zip(footprint, piece.sequences)
         if kind == "always" or (kind == "parity" and has_support(tile)))
     z_out = base + piece.end_z
     exit_tile = _add(cursor.tile, rotate(piece.exit, cursor.direction))
     heading = (cursor.direction + piece.rotation) & 3
     following = Cursor(_add(exit_tile, DELTA[heading]), heading, z_out)
-    return Placement(index, name, cursor.tile, cursor.direction, base, cursor.z, z_out, footprint, supports), following
+    return Placement(index, name, cursor.tile, cursor.direction, base, cursor.z, z_out, footprint, supports,
+                     tuple(sequence[3] for sequence in piece.sequences)), following
 
 
 def trace(pieces: Sequence[str], start: Cursor, table: Optional[Dict[str, Piece]] = None) -> Layout:
@@ -200,6 +211,12 @@ def _kind(name: str) -> str:
     return "station" if name in STATIONS else "slope" if name in SLOPES else "curve" if name != "flat" else "flat"
 
 
+def max_base_over_bed(clearance_z: int) -> int:
+    """The highest base, in units over the bed, the engine accepts for a sequence with this clearanceZ (in z)."""
+    most_z = MAX_HEIGHT_TINY_Z * Z_PER_TINY_Z + Z_PER_TINY_Z - 1  # ride_height / 16 <= 8, integer division
+    return (most_z - RIDE_CLEARANCE_Z - clearance_z) // Z_PER_UNIT
+
+
 def _lower_bound(tile: GroundTile) -> Tuple[int, str]:
     bound, why = tile.surface, "ground"
     if tile.path is not None and tile.path + PATH_CLEARANCE_UNITS > bound:
@@ -214,14 +231,14 @@ def _lower_bound(tile: GroundTile) -> Tuple[int, str]:
 def placement_problems(placement: Placement, ground: Ground) -> List[str]:
     """Why `placement` can't stand on `ground`: water, paths, headroom, ceiling, supports."""
     kind, problems = _kind(placement.name), []
-    for tile in placement.footprint:
+    for tile, clearance_z in zip(placement.footprint, placement.clearance_z):
         g = ground(tile)
         if kind != "flat" and (g.wet or g.path is not None):
             problems.append(f"{kind} over {'wet ground' if g.wet else 'a path'} at {tile}")
         if kind == "station" and not g.level:
             problems.append(f"station on ground that is not level at {tile}")
         low, why = _lower_bound(g)
-        high = g.surface + MAX_ABOVE_SURFACE_UNITS
+        high = g.bed + max_base_over_bed(clearance_z)
         if placement.base < low:
             problems.append(f"base {placement.base} under the {why} minimum {low} at {tile}")
         if placement.base > high:
