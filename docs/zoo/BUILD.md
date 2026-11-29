@@ -410,6 +410,36 @@ load, build and pin exactly as before.
   `facing` points away from the park: new guests walk the other way. Each new guest takes a spawn at random and walks
   in through the gate in front of it. The engine already handles several entrances: guests leaving head for the
   nearest one, and each charges the entrance fee.
+
+#### A starting crowd and opening marketing (D-3792, D-3793)
+
+Both keys are optional. Absent (or `startingGuests` 0) the build is byte-for-byte what it was: no guest is made, nothing
+draws on the scenario RNG, no campaign starts. An older build names them as unknown keys.
+
+```json
+{ "startingGuests": 300,
+  "marketing": [ { "type": "parkEntryHalfPrice", "weeks": 4 },
+                 { "type": "ride", "weeks": 2, "ride": 0 },
+                 { "type": "foodOrDrinkFree", "weeks": 1, "item": "burger" } ] }
+```
+
+- **`startingGuests`** is an integer from 0 to 2000 (`$.startingGuests` names a bad value). The game lets guests in at about
+  5.7 a day whatever the rating (the per-tick ceiling in `Park.cpp`), so a large zoo would stay empty for weeks; this is the
+  opening crowd, and it does not change how guests arrive afterwards. After the park is built, each guest is put on a level,
+  open (not a queue) footpath that a guest can walk to from the path in front of any entrance, owned land only, along
+  ramps and decks as staff walk them. The tiles are put in row-major order and shuffled with the layout's own splitmix64
+  (seeded from `seed`, never the game RNG), and the guests take them in turn, so no two share a tile until there are more
+  guests than tiles; each stands at its own spot inside the tile. Their looks and needs are the engine's own
+  (`Guest::generate`), which draws on the scenario RNG: that is why only a layout that sets the key sees any change. They
+  count as in the park (`numGuestsInPark`), not as heading for it. A layout with no path in front of an entrance fails
+  at `$.startingGuests`.
+- **`marketing[]`** entries run after the finances (so they are paid from `finances.cash`, as a player's would be: a
+  campaign the cash cannot cover fails the build at `$.marketing[i]`), before the park opens to guests. `type` is one of
+  `parkEntryFree`, `rideFree`, `parkEntryHalfPrice`, `foodOrDrinkFree`, `park`, `ride` (anything else is an error that
+  lists them, at `$.marketing[i].type`); `weeks` is 1 to 255. `ride` and `rideFree` also need `ride`, an index into the
+  layout's `rides[]`. `foodOrDrinkFree` also needs `item`, a food or drink name (`burger`, `drink`, `chips`, `iceCream`,
+  and so on; the error lists them). The game keeps one campaign of each type, so a type may appear once. Other keys on
+  an entry are errors. bronx-v1 asks for 300 starting guests and starts no campaign.
 - Keep other paths off a gate's approach. Two path tiles side by side join, so a park path beside the approach would
   let guests walk round the gate.
 

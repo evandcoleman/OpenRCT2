@@ -5423,3 +5423,26 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   - Pre-M29 pins 43/43.
   - bronx-v1 `buildpark` 0.3 s. `zoo-sim --days 30 --check` exit 0 with 0 deaths: seed 4 3.9 s wall, seed 1 4.3 s wall.
   - Replay tests still print "Entity index corrupted!" (38 lines); it predates M29 (D-3782).
+
+## Starting crowd and opening marketing (D-3792, D-3793) (approved by Evan 2026-11-29, option A)
+
+- **D-3792: optional `startingGuests`.** A plain integer, 0 to 2000; no option needed, so no object form. The guests are made
+  at build time, after everything else, on the plain footpaths reachable from an entrance (the staff footpath graph),
+  placed from the layout seed's own splitmix64 (the scatter's generator, now `SplitMix64.h`) over the shuffled tiles, never
+  the game RNG. Looks and needs come from `Guest::generate`, so only layouts that set the key draw extra from ScenarioRand.
+  Absent or 0 changes nothing: the pre-M29 pins stay as they were. bronx-v1 sets 300; before, it held about 60 guests on
+  day 10, now 359 (seed 4) and 353 (seed 1).
+  - Why not touch the generator: the vanilla per-tick ceiling (`Park.cpp`) caps arrivals at about 5.7 a day with the rating
+    already saturated; the core guest-generation rules stay as they are.
+- **D-3793: optional `marketing[]`.** `type` (the six game campaign types, by name), `weeks` (1..255), plus `ride` (an index
+  into `rides[]`) or `item` (a food or drink name) where the type needs one. Each starts through `ParkMarketingAction` after
+  the finances. The builder runs in the scenario editor, where every action is free, so `marketing()` switches to the playing
+  scene for that one action: the cost is taken from the layout's cash and an unaffordable campaign fails the build. bronx-v1
+  starts none.
+- **Gate results** (zoo/starting-crowd, macOS arm64). `tools/zoo-layout/tests` 76 OK. `*ZooLayout*:*ZooReplica*` 191 passed,
+  4 skipped (the Long ones). Gate 6 43/43 (pre-M29 pins unchanged), also in RCT2 mode. `ZOO_LONG_TESTS=1 *ZooReplicaLong*`
+  2/2, including the 10-day monorail rider and the 30-day no-deaths. `zoo-sim --days 30 --check`, 0 deaths, exit 0:
+  seed 4 308 / 359 / 438 guests on days 1 / 10 / 30, rating 935 / 971 / 999, 4.1 s wall; seed 1 304 / 353 / 436, rating
+  927 / 971 / 999, 4.0 s wall (before: 3.9 s and 4.3 s).
+- **Not tested here.** A `ride` campaign has no fixture of its own (it needs the RCT2 ride objects the monorail fixture
+  uses); its parse path is covered by the missing-ride error, and the action takes the ride id as the rides' own code does.
