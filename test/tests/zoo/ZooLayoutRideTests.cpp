@@ -11,6 +11,7 @@
 // failure names the piece's JSON path. The fixture is the ride-through monorail loop (MonorailLoopPieces(2, 6) from (6, 30)
 // heading east) over a zebra pen on a 36x36 map.
 
+#include "SupportPaintCapture.h"
 #include "ZooRideFixture.h"
 #include "ZooTestFixture.h"
 
@@ -299,4 +300,88 @@ TEST_F(ZooLayoutRides, OneWideRiverCrossedOnOffParityBuilds)
     const auto* surface = MapGetSurfaceElementAt(TileCoordsXY{ 12, 21 });
     ASSERT_NE(surface, nullptr);
     EXPECT_GT(surface->getWaterHeight(), surface->getBaseZ()) << "the river is under the track";
+}
+
+// ---- review P1s: the support check follows the monorail's painter ----
+namespace
+{
+    constexpr int32_t kRaisedZ = 20; // land-height units: ground (14) + 48 world z
+
+    // One ride from `start` heading east at kRaisedZ: a three-piece station, then `more` pieces; left closed, so the run
+    // need not close. Entrance and exit beside the begin and end stations, on the -y side.
+    json_t RaisedRun(const TileCoordsXY& start, const std::vector<std::string>& more)
+    {
+        json_t pieces = json_t::array({ "beginStation", "middleStation", "endStation" });
+        for (const auto& piece : more)
+            pieces.push_back(piece);
+        auto document = json_t::parse(R"({ "schemaVersion": 1, "map": { "width": 36, "height": 36 }, "terrain": { "baseHeight": 14 } })");
+        document["rides"] = json_t::array({ { { "object", "rct2.ride.mono1" },
+                                              { "track",
+                                                { { "start", json_t::array({ start.x, start.y }) },
+                                                  { "z", kRaisedZ },
+                                                  { "direction", "east" },
+                                                  { "pieces", pieces } } },
+                                              { "entrance", json_t::array({ start.x, start.y - 1 }) },
+                                              { "exit", json_t::array({ start.x + 2, start.y - 1 }) },
+                                              { "open", false } } });
+        return document;
+    }
+
+    json_t WithPathTile(json_t document, const TileCoordsXY& tile)
+    {
+        document["paths"] = json_t::array({ { { "from", json_t::array({ tile.x, tile.y }) }, { "to", json_t::array({ tile.x, tile.y }) } } });
+        return document;
+    }
+
+    bool PainterPutsASupportOn(const TileCoordsXY& tile)
+    {
+        return CaptureSupportBases(tile, tile).contains({ tile.x, tile.y });
+    }
+} // namespace
+
+// Monorail.cpp paints side-by-side supports under every tile of a station with a platform, whatever the tile's parity, so a
+// raised station's off-parity tile over a path is refused (the middle station on (7, 20): x odd, y even).
+TEST_F(ZooLayoutRides, RaisedStationOffParityTileOverAPathIsRefused)
+{
+    constexpr TileCoordsXY kMiddle{ 7, 20 };
+    const auto built = build(WithPathTile(RaisedRun({ 6, 20 }, {}), kMiddle));
+    ASSERT_FALSE(built.success()) << "the station's support stands on the path";
+    EXPECT_EQ(built.errorPath, "$.rides[0].track.pieces[1]") << built.park.error;
+    EXPECT_NE(built.park.error.find("path"), std::string::npos) << built.park.error;
+    EXPECT_TRUE(PainterPutsASupportOn(kMiddle)) << "the painter puts a support on the station tile";
+}
+
+// The 5-tile turn's painter puts supports under sequences 0 and 6 only (Monorail.cpp); sequence 3 carries a wooden support
+// in the track data, which a monorail never paints. A path under sequence 3 is no obstacle.
+TEST_F(ZooLayoutRides, FiveTileTurnSequenceThreeOverAPathBuilds)
+{
+    TrackCursor cursor{ { TileCoordsXY{ 6, 20 }.toCoordsXY(), kRaisedZ * kCoordsZStep }, 2 };
+    for (const auto piece : { TrackElemType::beginStation, TrackElemType::middleStation, TrackElemType::endStation })
+        cursor = *NextTrackCursor(piece, cursor);
+    const auto blocks = TrackPieceBlocks(TrackElemType::rightQuarterTurn5Tiles, cursor);
+    ASSERT_EQ(blocks.size(), 7u);
+    const auto sequenceThree = blocks[3].tile;
+    for (const auto& block : blocks)
+        ASSERT_TRUE(block.sequence == 3 || block.tile != sequenceThree) << "sequence 3 has its tile to itself";
+
+    const auto built = build(WithPathTile(RaisedRun({ 6, 20 }, { "rightQuarterTurn5Tiles" }), sequenceThree));
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    EXPECT_FALSE(PainterPutsASupportOn(sequenceThree)) << "no support under sequence 3";
+    EXPECT_TRUE(PainterPutsASupportOn(blocks[0].tile)) << "the capture sees the turn's own supports";
+}
+
+// A piece over a pen that clears the fence but not the zebras' headroom is refused by the headroom rule (D-2810), with its
+// JSON path. The climb is cut to three pieces, so side B runs at ground + 32 into the pen at piece 10 (y 24): over the
+// steel fence (24) but under a zebra and its headroom (32 + 16).
+TEST_F(ZooLayoutRides, PieceUnderThePenHeadroomIsRefused)
+{
+    auto document = fixture();
+    auto& pieces = document["rides"][0]["track"]["pieces"];
+    pieces[8] = "up25ToFlat";
+    pieces[9] = "flat";
+    const auto built = build(document);
+    ASSERT_FALSE(built.success());
+    EXPECT_EQ(built.errorPath, "$.rides[0].track.pieces[10]") << built.park.error;
+    EXPECT_NE(built.park.error.find("must pass overhead"), std::string::npos) << built.park.error;
+    EXPECT_EQ(built.park.error.find("open a pen"), std::string::npos) << built.park.error;
 }
