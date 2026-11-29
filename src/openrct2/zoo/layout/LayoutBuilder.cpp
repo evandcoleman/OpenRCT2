@@ -319,6 +319,31 @@ namespace OpenRCT2::Zoo::Layout
             }
         }
 
+        // ---- phase 5c: rides (D-3784) ----
+        // After the pens, so a piece low over a pen is refused as a player's would be; each piece is its own step, so a
+        // piece that will not place names its JSON path.
+        void BuildRide(ScriptedParkBuilder& builder, StepTracker& steps, const LayoutRide& ride, size_t index)
+        {
+            const auto path = IndexPath("$.rides", index);
+            steps.run(path + ".object", [&] { builder.ride(ride.object); });
+            const auto laid = LayTrack(ride.track);
+            for (size_t k = 0; k < laid.size(); k++)
+            {
+                const auto& piece = laid[k];
+                steps.run(IndexPath(path + ".track.pieces", k), [&] {
+                    builder.track(
+                        piece.type, TileCoordsXY(piece.cursor.position), piece.cursor.direction, TrackPieceBaseZ(piece.type, piece.cursor));
+                });
+            }
+            steps.run(path + ".entrance", [&] { builder.rideEntrance(ride.entrance); });
+            steps.run(path + ".exit", [&] { builder.rideExit(ride.exit); });
+            if (ride.name.has_value())
+                steps.run(path + ".name", [&] { builder.rideName(*ride.name); });
+            steps.run(path + ".price", [&] { builder.ridePrice(ride.price); });
+            if (ride.isOpen)
+                steps.run(path + ".open", [&] { builder.openRide(ride.price); });
+        }
+
         // ---- phases 6 to 9 ----
         void BuildFurnishings(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
         {
@@ -349,6 +374,12 @@ namespace OpenRCT2::Zoo::Layout
                 for (uint32_t i = 0; i < staff.vets; i++)
                     builder.vet();
             });
+            // D-3789: only a layout that asks for mechanics hires any (each hire draws on ScenarioRand).
+            if (staff.mechanics > 0)
+                steps.run("$.staff.mechanics", [&] {
+                    for (uint32_t i = 0; i < staff.mechanics; i++)
+                        builder.mechanic();
+                });
         }
 
         void BuildResearch(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout)
@@ -416,6 +447,8 @@ namespace OpenRCT2::Zoo::Layout
         BuildBridges(builder, steps, layout);
         for (size_t i = 0; i < layout.pens.size(); i++)
             BuildPen(builder, steps, layout, layout.pens[i], i);
+        for (size_t i = 0; i < layout.rides.size(); i++)
+            BuildRide(builder, steps, layout.rides[i], i);
         BuildFurnishings(builder, steps, layout);
         BuildScatter(builder, steps, layout);
         BuildStaff(builder, steps, layout.staff);

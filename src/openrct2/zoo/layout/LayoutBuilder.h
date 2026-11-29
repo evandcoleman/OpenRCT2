@@ -40,7 +40,8 @@ namespace OpenRCT2::Zoo::Layout
      * Builds the park a validated layout describes (D-3709), through ScriptedParkBuilder, so every change is a GameAction.
      * The phases run in a fixed order that mirrors BuildStarterScenario: seed, map and terrain; ownership, entrance,
      * paths and spawns; scenario info, objective, objects and scenery groups; water; each pen in file order (pool, fence or
-     * glass, habitat, animals, gate); scenery, path additions and shops; staff; entrance fee, research and funding;
+     * glass, habitat, animals, gate); each ride in file order (M30: its track piece by piece, entrance, exit, name, price,
+     * open); scenery, path additions and shops; staff; entrance fee, research and funding;
      * finances, open and finish. When it is done, every pen must read back as one enclosure of exactly its own tiles
      * (D-3706), or the build fails with the pen's path.
      */

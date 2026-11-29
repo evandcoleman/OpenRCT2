@@ -201,6 +201,8 @@ namespace OpenRCT2::Zoo::Layout
                 "a footpath addition");
         for (size_t i = 0; i < layout.shops.size(); i++)
             checker.check(IndexPath("$.shops", i) + ".object", layout.shops[i].object, ObjectType::ride, "a ride or stall");
+        for (size_t i = 0; i < layout.rides.size(); i++)
+            checker.check(IndexPath("$.rides", i) + ".object", layout.rides[i].object, ObjectType::ride, "a ride");
         CheckResearch(layout, checker);
         return checker.take();
     }

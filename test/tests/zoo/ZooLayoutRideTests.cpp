@@ -1,0 +1,219 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+// M30 (D-3784, D-3785, D-3789): a layout's `rides[]` parse, validate and build piece by piece through the builder, and a
+// failure names the piece's JSON path. The fixture is the ride-through monorail loop (MonorailLoopPieces(2, 6) from (6, 30)
+// heading east) over a zebra pen on a 36x36 map.
+
+#include "ZooRideFixture.h"
+#include "ZooTestFixture.h"
+
+#include <algorithm>
+#include <gtest/gtest.h>
+#include <openrct2/Context.h>
+#include <openrct2/GameState.h>
+#include <openrct2/core/Json.hpp>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/Staff.h>
+#include <openrct2/object/ObjectRepository.h>
+#include <openrct2/ride/Ride.h>
+#include <openrct2/sim/RideGate.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/TrackElement.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
+#include <openrct2/zoo/harness/TrackCursor.h>
+#include <openrct2/zoo/layout/LayoutBuilder.h>
+#include <openrct2/zoo/layout/LayoutParse.h>
+#include <set>
+#include <string>
+#include <tuple>
+
+using namespace OpenRCT2;
+using namespace OpenRCT2::Zoo;
+using namespace OpenRCT2::Zoo::Layout;
+using namespace OpenRCT2::ZooTest;
+
+namespace
+{
+    constexpr std::string_view kMonorail = "rct2.ride.mono1";
+    constexpr uint32_t kRiders = 6;
+    constexpr uint32_t kRideTicks = 4800;
+    constexpr TileCoordsXY kRidersFrom{ 6, 34 };
+
+    std::string Describe(const std::vector<LayoutError>& errors)
+    {
+        std::string text;
+        for (const auto& error : errors)
+            text += "\n  " + FormatLayoutError("m30-monorail.json", error);
+        return text;
+    }
+
+    bool HasError(const std::vector<LayoutError>& errors, const std::string& path, const std::string& fragment)
+    {
+        return std::any_of(errors.begin(), errors.end(), [&](const LayoutError& error) {
+            return error.path == path && error.message.find(fragment) != std::string::npos;
+        });
+    }
+
+    using TileKey = std::tuple<int32_t, int32_t>;
+
+    std::set<TileKey> TrackTilesOnTheMap(RideId ride, int32_t mapSize)
+    {
+        std::set<TileKey> tiles;
+        for (int32_t y = 0; y < mapSize; y++)
+            for (int32_t x = 0; x < mapSize; x++)
+                for (const auto* el : TileElementsView<TrackElement>(TileCoordsXY{ x, y }))
+                    if (el->getRideIndex() == ride)
+                        tiles.insert({ x, y });
+        return tiles;
+    }
+} // namespace
+
+class ZooLayoutRides : public ZooTestFixture
+{
+protected:
+    void SetUp() override
+    {
+        ZooTestFixture::SetUp();
+        if (context->GetObjectRepository().FindObject(kMonorail) == nullptr)
+            GTEST_SKIP() << "OpenRCT2's objects package (rct2.ride.*) is not installed in build/data/object";
+        seed();
+    }
+
+    json_t fixture()
+    {
+        return Json::ReadFromFile(std::string(ZOO_TEST_DATA_DIR) + "/layouts/m30-monorail.json");
+    }
+
+    ParsedLayout parse(const json_t& document)
+    {
+        return ParseLayout(document, "/layouts", [](const std::string&) -> World::MapGenerator::HeightMap {
+            throw std::runtime_error("no PNG");
+        });
+    }
+
+    LayoutBuildResult build(const json_t& document)
+    {
+        auto parsed = parse(document);
+        EXPECT_TRUE(parsed.errors.empty()) << Describe(parsed.errors);
+        const auto objectErrors = CheckLayoutObjects(parsed.layout, context->GetObjectRepository());
+        EXPECT_TRUE(objectErrors.empty()) << Describe(objectErrors);
+        if (!parsed.errors.empty() || !objectErrors.empty())
+            return {};
+        return BuildLayoutPark(gameState(), *context, parsed.layout);
+    }
+};
+
+TEST_F(ZooLayoutRides, FixtureLoopBuildsAndOpens)
+{
+    const auto built = build(fixture());
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    ASSERT_EQ(built.park.rides.size(), 1u);
+    const auto* ride = GetRide(built.park.rides.front());
+    ASSERT_NE(ride, nullptr);
+    EXPECT_EQ(ride->status, RideStatus::open);
+    EXPECT_EQ(ride->getName(), "Test Monorail");
+    EXPECT_EQ(ride->price[0], 0);
+    // D-3785: the layout never turns the player's ride menu on; the ride runs anyway.
+    EXPECT_TRUE(Sim::RidesHidden(gameState()));
+}
+
+TEST_F(ZooLayoutRides, GuestsRideWithRidesOff)
+{
+    const auto built = build(fixture());
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    ASSERT_EQ(built.park.rides.size(), 1u);
+    const auto rideId = built.park.rides.front();
+    const auto riders = ScriptedParkBuilder(gameState(), *context, ScriptedParkBuilder::Mode::attach)
+                            .currentRide(rideId)
+                            .boardRiders(kRidersFrom, kRiders)
+                            .finish();
+    ASSERT_TRUE(riders.success) << riders.error;
+
+    tick(kRideTicks);
+
+    const auto* ride = GetRide(rideId);
+    ASSERT_NE(ride, nullptr);
+    EXPECT_GT(ride->totalCustomers, 0u) << "no guest rode the layout's monorail in " << kRideTicks << " ticks";
+    EXPECT_TRUE(Sim::RidesHidden(gameState()));
+}
+
+// With the climb and the descent flattened, side B runs at ground level into the pen. Pieces 0..2 are the station, 3..4
+// the flats, 5 the turn and 6..9 the flattened climb (y 28..25), so piece 10 is the first on y 24, inside the pen.
+TEST_F(ZooLayoutRides, BlockedPieceNamesItsJsonPath)
+{
+    auto document = fixture();
+    auto& pieces = document["rides"][0]["track"]["pieces"];
+    for (auto& piece : pieces)
+    {
+        const auto name = piece.get<std::string>();
+        if (name.find("25") != std::string::npos)
+            piece = "flat";
+    }
+    const auto built = build(document);
+    ASSERT_FALSE(built.success());
+    EXPECT_EQ(built.errorPath, "$.rides[0].track.pieces[10]") << built.park.error;
+}
+
+TEST_F(ZooLayoutRides, UnknownPieceIsAParseError)
+{
+    auto document = fixture();
+    document["rides"][0]["track"]["pieces"][3] = "verticalLoop";
+    const auto parsed = parse(document);
+    EXPECT_TRUE(HasError(parsed.errors, "$.rides[0].track.pieces[3]", "expected one of")) << Describe(parsed.errors);
+}
+
+TEST_F(ZooLayoutRides, EntranceNotBesideStationIsRejected)
+{
+    auto document = fixture();
+    // (10, 31) is beside the second flat after the station, not beside a station piece.
+    document["rides"][0]["entrance"] = json_t::array({ 10, 31 });
+    const auto parsed = parse(document);
+    EXPECT_TRUE(HasError(parsed.errors, "$.rides[0].entrance", "station")) << Describe(parsed.errors);
+}
+
+// D-3789: `staff.mechanics` hires that many mechanics once the rides are in.
+TEST_F(ZooLayoutRides, StaffMechanicsAreHired)
+{
+    auto document = fixture();
+    document["staff"] = json_t::object({ { "mechanics", 1 } });
+    const auto built = build(document);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    size_t mechanics = 0;
+    for (const auto* staff : EntityList<Staff>())
+        mechanics += staff->isMechanic() ? 1 : 0;
+    EXPECT_EQ(mechanics, 1u);
+}
+
+// trackRun and the layout builder step through a run with the same cursor: the ride-through loop covers exactly the tiles
+// NextTrackCursor and TrackPieceTiles give it, and ends where it began.
+TEST_F(ZooLayoutRides, TrackRunMatchesNextTrackCursor)
+{
+    ScriptedParkBuilder builder(gameState(), *context);
+    BuildRideThrough(builder, RideThroughPen::grassUnderTrack, 0);
+    const auto result = builder.finish();
+    ASSERT_TRUE(result.success) << result.error;
+    ASSERT_EQ(result.rides.size(), 1u);
+
+    const TrackCursor start{ { kRideThroughStation.toCoordsXY(), 14 * kCoordsZStep }, kLoopDirection };
+    TrackCursor cursor = start;
+    std::set<TileKey> expected;
+    for (const auto piece : MonorailLoopPieces(kRideThroughFlatsA, kRideThroughOverFlats))
+    {
+        for (const auto& tile : TrackPieceTiles(piece, cursor))
+            expected.insert({ tile.x, tile.y });
+        const auto next = NextTrackCursor(piece, cursor);
+        ASSERT_TRUE(next.has_value());
+        cursor = *next;
+    }
+    EXPECT_EQ(cursor, start) << "the loop closes where it began";
+    EXPECT_EQ(expected.size(), 42u + 3u * 4u) << "42 pieces, four of them 3-tile turns over four tiles";
+    EXPECT_EQ(TrackTilesOnTheMap(result.rides.front(), kRideThroughMapSize), expected);
+}

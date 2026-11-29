@@ -35,6 +35,7 @@
 #include "../../world/tile_element/TrackElement.h"
 #include "../actions/AquariumStockAction.h"
 #include "../actions/AquariumTankAddAction.h"
+#include "TrackCursor.h"
 
 #include <algorithm>
 
@@ -145,23 +146,19 @@ namespace OpenRCT2::Zoo
         std::span<const TrackElemType> pieces, const TileCoordsXY& tile, Direction direction, int32_t z)
     {
         // As TrackDesignPlaceRide lays a design out: each piece starts where the last one ended.
-        CoordsXYZ cursor{ tile.toCoordsXY(), z };
-        Direction rotation = direction;
+        TrackCursor cursor{ { tile.toCoordsXY(), z }, direction };
         for (const auto piece : pieces)
         {
             if (!canContinue())
                 return *this;
-            const auto& coordinates = TrackMetadata::GetTrackElementDescriptor(piece).coordinates;
-            track(piece, TileCoordsXY(cursor), rotation, cursor.z - coordinates.zBegin);
-            const auto offset = CoordsXY{ coordinates.x, coordinates.y }.rotate(rotation);
-            cursor = { CoordsXY{ cursor } + offset, cursor.z - coordinates.zBegin + coordinates.zEnd };
-            rotation = (rotation + coordinates.rotationEnd - coordinates.rotationBegin) & 3;
-            if (coordinates.rotationEnd & (1 << 2))
+            track(piece, TileCoordsXY(cursor.position), cursor.direction, TrackPieceBaseZ(piece, cursor));
+            const auto next = NextTrackCursor(piece, cursor);
+            if (!next.has_value())
             {
                 fail("trackRun() does not lay diagonal pieces");
                 return *this;
             }
-            cursor += CoordsDirectionDelta[rotation];
+            cursor = *next;
         }
         return *this;
     }
@@ -212,11 +209,25 @@ namespace OpenRCT2::Zoo
             fail("openRide() needs a ride()");
             return *this;
         }
+        ridePrice(price);
+        if (canContinue())
+            execute(GameActions::RideSetStatusAction(_rides.back(), RideStatus::open), "open ride");
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::ridePrice(money64 price)
+    {
+        if (!canContinue())
+            return *this;
+        if (_rides.empty())
+        {
+            fail("ridePrice() needs a ride()");
+            return *this;
+        }
         const auto rideId = _rides.back();
         const auto* current = GetRide(rideId);
         if (current != nullptr && current->price[0] != price)
             execute(GameActions::RideSetPriceAction(rideId, price, true), "set ride price");
-        execute(GameActions::RideSetStatusAction(rideId, RideStatus::open), "open ride");
         return *this;
     }
 
