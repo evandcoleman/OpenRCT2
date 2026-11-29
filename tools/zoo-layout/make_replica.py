@@ -32,7 +32,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from replica import debug, emit, park as parklib, validate, vegetation  # noqa: E402
+from replica import debug, emit, monorail, park as parklib, track, validate, vegetation  # noqa: E402
 from replica.tables import SIZE  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -90,6 +90,13 @@ def build():
             debug.write_overlays(park, heights, os.environ["REPLICA_DEBUG"])
         sys.exit("replica design problems:\n  " + "\n  ".join(problems))
     park.grid = grid  # the settled terrain the check accepted, for tests and overlays
+    try:
+        park.ride = monorail.plan(park, grid, slopes)
+    except track.NoSolution as e:
+        sys.exit(f"replica monorail: no valid route on the settled terrain: {e}")
+    ride_problems = monorail.problems(park, grid, slopes)
+    if ride_problems:
+        sys.exit("replica monorail problems:\n  " + "\n  ".join(ride_problems))
     park.fit_foliage(slopes)
     park.footprints = vegetation.footprint_entries(park)
     return park, heights, slopes

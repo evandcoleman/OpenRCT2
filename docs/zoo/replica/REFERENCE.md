@@ -24,7 +24,7 @@ Compiled 2026-11-27. Every block states its **confidence** (H = measured from a 
 
 Calibration check: the official-map fit puts World of Reptiles at tile (33.7, 78.6), and OSM's footprint is x33–39 y78–81. Fountain Circle fits at (42, 33) against OSM x42–47 y28–33. Gates agree within about 3 tiles, except the Bronx River Gate (official ≈ 8 tiles south of OSM; I use OSM).
 
-Not verified: the monorail route, the Wild Asia paddock boundaries, the Dinosaur Safari and Pheasant Aviary sites. The official pages say the monorail "is arranged geographically" but publish no route, and the zoo's own map page did not render the exhibit list to a plain fetch.
+Not verified: the Wild Asia paddock boundaries, the Dinosaur Safari and Pheasant Aviary sites. The official pages say the monorail "is arranged geographically" but publish no route, and the zoo's own map page did not render the exhibit list to a plain fetch. OSM maps the monorail line itself (M30, [osm-railway.geojson](sources/osm-railway.geojson); section 6).
 
 ### Committed OSM extract (M29, D-3781)
 
@@ -36,6 +36,7 @@ Fetched 2026-11-28 from Overpass (`out geom`, bbox S 40.8422 W -73.8830 N 40.856
 | [osm-water.geojson](sources/osm-water.geojson) | 31 |
 | [osm-landuse.geojson](sources/osm-landuse.geojson) | 158 |
 | [osm-exhibits.geojson](sources/osm-exhibits.geojson) | 18 (0 `zoo=enclosure`; 18 `barrier=fence\|wall` lines, all unnamed) |
+| [osm-railway.geojson](sources/osm-railway.geojson) | 7, all `railway=monorail` (fetched 2026-11-29 for M30, same bbox and UA): main line ways 129147026 and 129147029 (named "Wild Asia Monorail"), bridges 129147027 and 129147028, sidings 232723897–99. No station node or platform is tagged. |
 
 Data © OpenStreetMap contributors, licensed under the [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright). Derived layouts must credit OpenStreetMap and keep this notice.
 
@@ -87,7 +88,7 @@ Tile boxes are `x0–x1, y0–y1`. "OSM bld" = a building footprint in OSM (H). 
 | 25 | African Plains (1941) incl. Carter Giraffe Building | x15–52, y100–125 (guess); giraffe house x21–27 y105–110; lions (45, 109); nyala (46, 113); wild dogs (20, 103) | out + house | **moat/ditch plains** (cage-free) | lion, giraffe, Grevy's zebra, nyala, ostrich, painted dog, spotted hyena, slender-horned gazelle, grey crowned crane; aardvark and dwarf mongoose indoors | open lawn, slopes ~15–22 m | M · OSM points; extent guess |
 | 26 | Nature Trek (SW corner of old Plains) | ≈ x43–45, y118–127 | out | kids' play trail | none | ~15 m | H · OSM bld and node, which disagree by ~9 tiles |
 | 27 | JungleWorld (1985) | x51–60, y128–140 | in | indoor house (jungle, water, bats) | white-cheeked gibbon, ebony and silvered langurs, Malayan tapir, Indian gharial, Matschie's tree kangaroo, Rodrigues bats, otters | valley floor ~9–12 m | H · OSM bld |
-| 28 | Wild Asia (38 acres, 1977) + Monorail (seasonal May–Oct) | ≈ x55–84, y49–140 (guess) | out | **big paddocks viewed from a ride** | one-horned rhino, Przewalski's horse, gaur, babirusa, markhor, tufted deer, red panda; the zoo's last Asian elephant (see note) | wooded valley west and north of the river bend, ~7–16 m | **L** · size from official pages; layout from satellite plus Jungleworld Road (x48–71, y49–140) |
+| 28 | Wild Asia (38 acres, 1977) + Monorail (seasonal May–Oct) | ≈ x55–84, y49–140 (guess); monorail line x56–95, y72–156 (OSM) | out | **big paddocks viewed from a ride** | one-horned rhino, Przewalski's horse, gaur, babirusa, markhor, tufted deer, red panda; the zoo's last Asian elephant (see note) | wooded valley west and north of the river bend, ~7–16 m | **L** · size from official pages; layout from satellite plus Jungleworld Road (x48–71, y49–140). Monorail line **H** · OSM; replica route **L** (section 6, Monorail route) |
 | 29 | Bison Range (1899) | ≈ x56–86, y22–50 (guess) | out | large paddock | American bison | NE corner, river terraces ~7–14 m | **L** · Wikipedia "northeast corner"; satellite |
 | 30 | Treetop Adventure | (73, 56) | out | ropes course | none | ~13 m | H · OSM node |
 | 31 | Mitsubishi Riverwalk | x71–82, y24–34 | out | trail on opposite bank | none | river terrace | H · OSM way |
@@ -151,6 +152,20 @@ Main visitor paths as tile polylines, taken from the longest OSM footways (Dougl
 
 Elsewhere: ~350 short footways in OSM (see section 9 raster); `Bryant Avenue` x26–38 y139–149 is a city street outside the zoo.
 
+### Monorail route (M30, D-3786)
+
+OSM draws the Wild Asia Monorail as one loop (osm-railway.geojson). Way 129147026 runs from (71, 96) west to (64, 97), then south along the Bronx River's west bank at x 61–64 to y 131. Two bridges carry it over the river (129147027 at (61, 130)–(64, 133), 129147028 at (71, 96)–(77, 97)), and way 129147029 closes the loop round the east bank (x 56–95, y 72–156). Sidings 232723897–99 sit at x 69–81, y 146–153. OSM tags no station.
+
+The replica keeps the west-bank part only. Its river is 3 to 6 tiles wide through Wild Asia, with no one-tile span, and a straight over two or more wet tiles needs a support in the water (D-3787). So the loop never crosses the river. The track planner lays straight runs and three-tile quarter turns only, so curves are squared off.
+
+| Part | Replica tiles | Confidence |
+|---|---|---|
+| East leg | x 62, y 77–126, following way 129147026 snapped to one column | H · OSM |
+| Station | six tiles (55, 118)–(55, 123), entrance (54, 119) and exit (54, 122) onto the Asia Gate spine at x 53 | M · the zoo's map lists the monorail at Asia Plaza; OSM tags no station |
+| Northern turn over the elephants, return leg at x 59 (y 77–110), connector at y 110, x 55 into the station, the turn at (55–62, 126) | as listed | **L** · a guess that closes the loop on the west bank |
+
+The loop is 112 route tiles (`tools/zoo-layout/replica/tables.py` `MONORAIL`). Seasonality (May–October) is not modelled (D-3788); see `data/zoo/replica/bronx-v1.todo.md`.
+
 ## 7. Elevation sketch
 
 Source: USGS 3DEP 1 m bare-earth DEM, point queries at cell centres (H for each sample, M for the interpolation). The grid is **8 columns × 8 rows**; each cell is 12 tiles wide × 20 tiles tall; the cell centre is at x = 6 + 12 i, y = 10 + 20 j. Raw data: [sources/elevation-8x8.json](sources/elevation-8x8.json). Values are metres above sea level.
@@ -186,8 +201,8 @@ Reading it:
 | Lake Agassiz, Cope Lake | **Low** (named in Wikipedia, not mapped; extents estimated from one satellite image) |
 | Main path network | **High** geometry, **Medium** on which paths are "main" |
 | Elevation and water levels | **High** per sample, **Medium** as an 8×8 interpolation |
-| Monorail route | **Not found** |
+| Monorail route | **High** for the OSM line; **Low** for the replica's west-bank loop (section 6) |
 
 ## 9. Raster of the OSM data (for orientation)
 
-One character is 1 tile wide by 2 tiles tall. Columns count tiles (x); the left number is the row's first y. Legend: `░` outside the zoo outline, `#` building, `~` river, stream or pond, `.` footway, `,` service road, `^` bare rock, `"` grassland polygon, `G` named gate. It is for orientation, not for tracing; pieces OSM does not map (pens, the monorail) are blank. The raster is in [sources/ascii-map.txt](sources/ascii-map.txt) (10 KB, kept out of this page so the tables stay readable).
+One character is 1 tile wide by 2 tiles tall. Columns count tiles (x); the left number is the row's first y. Legend: `░` outside the zoo outline, `#` building, `~` river, stream or pond, `.` footway, `,` service road, `^` bare rock, `"` grassland polygon, `G` named gate. It is for orientation, not for tracing; pens and the monorail (osm-railway.geojson, drawn after the raster was made) are blank. The raster is in [sources/ascii-map.txt](sources/ascii-map.txt) (10 KB, kept out of this page so the tables stay readable).

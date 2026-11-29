@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import make_replica  # noqa: E402
-from replica import bridges, emit, outlines, pens, terrain, validate, vegetation, water  # noqa: E402
+from replica import bridges, emit, outlines, pens, terrain, track, validate, vegetation, water  # noqa: E402
 from replica import paths as netpaths  # noqa: E402
 from replica import park as parklib  # noqa: E402
 from replica.tables import DIR_NAME, DIR_STEP, MOVED_FROM_V0, SIZE  # noqa: E402
@@ -183,6 +183,12 @@ class Emitted(unittest.TestCase):
             for i in range(max(abs(x1 - x0), abs(y1 - y0)) + 1):
                 path_tiles.add((x0 + i * ((x1 > x0) - (x1 < x0)), y0 + i * ((y1 > y0) - (y1 < y0))))
         self.assertFalse(self.layout.get("scenery"), "explicit scenery would block scatter too: model it in free_tiles")
+        ride_tiles = set()  # HabitatAvoidTiles: every ride's track, entrance and exit (M30)
+        for ride in self.layout.get("rides", []):
+            spec = ride["track"]
+            start = track.Cursor(tuple(spec["start"]), {n: d for d, n in DIR_NAME.items()}[spec["direction"]], spec["z"])
+            ride_tiles |= {t for p in track.trace(spec["pieces"], start).placements for t in p.footprint}
+            ride_tiles |= {tuple(ride["entrance"]), tuple(ride["exit"])}
         checked = 0
         for entry, pen in zip(self.layout["pens"], self.park.pens):
             if "scatter" not in entry:
@@ -191,7 +197,7 @@ class Emitted(unittest.TestCase):
             free = set(self.park.free_tiles(pen))
             blocked = {tuple(entry["gate"]["tile"])} | water_tiles | (path_tiles & tiles) | set(self.park.laid_out_foliage(pen, self.park.slopes))
             blocked |= set(parklib.fixture_tiles(entry["rects"][0], pen["habitat"]))
-            blocked |= set(rect_tiles(entry.get("pool", {}).get("rects", [])))
+            blocked |= set(rect_tiles(entry.get("pool", {}).get("rects", []))) | (ride_tiles & tiles)
             where = f"the pen at {entry['rects'][0]}"
             self.assertEqual(free, tiles - blocked, f"{where}: free tiles differ from what the loader leaves")
             planted = set(vegetation.scatter_chosen(sorted(tiles, key=lambda t: (t[1], t[0])), entry["scatter"]["density"],

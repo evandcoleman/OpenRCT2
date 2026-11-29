@@ -1,5 +1,5 @@
 """The layout JSON and the todo file for bronx-v1 (M29 S8b, schema v1 with the M29 additions)."""
-from . import palette, vegetation, water
+from . import monorail, palette, vegetation, water
 from .tables import AVIARY, DIR_NAME, EAST, GATE, HOUSES, MOAT_DEPTH, NET, NET_DOOR, NORTH, SOUTH, STAFF, STAND_INS, STUB, WEST, \
     display_species, ENTRANCE, SIZE
 
@@ -93,6 +93,7 @@ def layout_json(park, heights, low, high, scatter):
         "scatter": scatter,
         "footprints": park.footprints,
         "shops": [{"object": s["object"], "tile": list(s["tile"]), "facing": DIR_NAME[s["facing"]]} for s in park.shops],
+        "rides": [monorail.ride_entry(park, park.ride)] if park.ride else [],
         "staff": STAFF,
         "finances": {"cash": 600000.00, "loan": 0.00, "maxLoan": 0.00},
         "entranceFee": 6.00,
@@ -169,6 +170,7 @@ def todo_text(park, stats):
               "reads as a chain of puddles. Each diagonal step is widened to a 2x2 block (water.widen_diagonals), any corner-only "
               "join left is closed on the lower ground, and lone wet tiles are dropped. Added water keeps clear of the pens, "
               "reserved footprints, other water bodies (the shore rings need the room) and, for the widening, the OSM footways.", ""]
+    lines += monorail.todo_lines(park)
     cut = getattr(park, "foliage_cut", [])
     if cut:
         lines += ["## Pens on slopes: habitat foliage cut to the flat ground free for it (the pen's own scatter covers the slopes)", ""]
@@ -185,6 +187,6 @@ def todo_text(park, stats):
               "- Z6 Monkey House, Z25 Carter Giraffe Building: houses kept as footprints (closed or indoor winter quarters only).",
               "- Z11 Tiger Valley Pavilion (50, 59): no room between the Northern Ponds and the Tiger Mountain pen.",
               "- Z31 Mitsubishi Riverwalk: it runs on the far bank of the Bronx River, outside the fence.",
-              "- The monorail route and rides (M30). Moats are on four pens only. Small OSM ponds (flamingos, sea lions, Fountain Circle) "
+              "- Rides other than the Wild Asia Monorail (the Bug Carousel, REFERENCE row 13). Moats are on four pens only. Small OSM ponds (flamingos, sea lions, Fountain Circle) "
               "are not water bodies: their pens keep their own pools.", ""]
     return "\n".join(lines)

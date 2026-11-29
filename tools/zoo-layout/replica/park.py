@@ -11,7 +11,7 @@ import os
 import sys
 from collections import deque
 
-from . import bridges, outlines, osm, pens as penlib, regions, vegetation, water
+from . import bridges, monorail, outlines, osm, pens as penlib, regions, vegetation, water
 from . import paths as netpaths
 from .tables import (AVIARY, DIR_STEP, ENTRANCE, GAP, HOUSES, MIN_FLAT, MOATS, N4, N8, PENS, RESERVED, RESERVED_BOXES,
                      SHOPS, SIZE, STEP, STUB, WALL_FLOOR, EAST, NORTH, SOUTH, WEST, STEEL)
@@ -213,6 +213,9 @@ class Park:
         self.slopes = None  # the settled slopes, set by fit_foliage
         self.footprints = []
         self.notes = []  # what the generator changed from the raw sources, for the todo file
+        self.ride_tiles = frozenset()  # the monorail's track, entrance and exit (monorail.reserve)
+        self.ride_clear = frozenset()  # route tiles pens do not grow onto: the station and the low track by it
+        self.ride = None  # the planned monorail (monorail.plan), once the terrain is settled
         self.zone_regions = outlines.zone_regions()
 
     # -- routing --
@@ -395,6 +398,7 @@ class Park:
     def lay_paths(self):
         self.paths.update(STUB)
         self.paths.add((ENTRANCE[0], ENTRANCE[1] + 1))  # the tile in front of the entrance
+        monorail.reserve(self)  # before the houses, moats and spurs, which keep off its anchors
         self.place_aviary()
         self.place_houses()
         self.place_moats()
@@ -790,6 +794,7 @@ class Park:
             unavailable |= set(p["tiles"]) | ring(p["tiles"], 1)
         for h in self.houses:
             unavailable |= ring(h["piece"]["tiles"], 1)
+        unavailable |= self.ride_clear
         seed_of = {p["id"]: frozenset(rect_tiles(p["seed"])) for p in self.pens}
         all_seed = set().union(*(seed_of[p["id"]] for p in self.pens if p["zone"] in by_id))
         free = {(x, y) for y in range(SIZE) for x in range(SIZE) if in_bounds((x, y), 2) and in_zoo((x, y))} - unavailable - all_seed
@@ -867,10 +872,10 @@ class Park:
 
     # -- heights --
     def habitat_avoid(self, pen):
-        """What the loader's HabitatAvoidTiles keeps clear of a pen's habitat (sloped ground aside): the pool and any path
-        tile inside the pen (a walk-through pen's path is not habitat)."""
+        """What the loader's HabitatAvoidTiles keeps clear of a pen's habitat (sloped ground aside): the pool, any path
+        tile inside the pen (a walk-through pen's path is not habitat) and the ride tiles over it (M30)."""
         pool = set(rect_tiles(pen["pool"])) if pen["pool"] else set()
-        return pool | (self.paths & set(pen["tiles"]))
+        return pool | ((self.paths | self.ride_tiles) & set(pen["tiles"]))
 
     def laid_out_foliage(self, pen, slopes=None):
         """The tiles the loader's LayOutPen / LayOutShapedPen gives the pen's foliage (Scenarios.cpp): every n-th of the pen's
