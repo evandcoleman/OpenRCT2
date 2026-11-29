@@ -5439,10 +5439,8 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   the finances. The builder runs in the scenario editor, where every action is free, so `marketing()` switches to the playing
   scene for that one action: the cost is taken from the layout's cash and an unaffordable campaign fails the build. bronx-v1
   starts none.
-- **Gate results** (zoo/starting-crowd, macOS arm64). `tools/zoo-layout/tests` 76 OK. `*ZooLayout*:*ZooReplica*` 191 passed,
+- **Gate results** (zoo/starting-crowd, macOS arm64). `tools/zoo-layout/tests` 76 OK. `*ZooLayout*:*ZooReplica*` 192 passed,
   4 skipped (the Long ones). Gate 6 43/43 (pre-M29 pins unchanged), also in RCT2 mode. `ZOO_LONG_TESTS=1 *ZooReplicaLong*`
   2/2, including the 10-day monorail rider and the 30-day no-deaths. `zoo-sim --days 30 --check`, 0 deaths, exit 0:
   seed 4 308 / 359 / 438 guests on days 1 / 10 / 30, rating 935 / 971 / 999, 4.1 s wall; seed 1 304 / 353 / 436, rating
   927 / 971 / 999, 4.0 s wall (before: 3.9 s and 4.3 s).
-- **Not tested here.** A `ride` campaign has no fixture of its own (it needs the RCT2 ride objects the monorail fixture
-  uses); its parse path is covered by the missing-ride error, and the action takes the ride id as the rides' own code does.

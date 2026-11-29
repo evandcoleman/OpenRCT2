@@ -22,6 +22,7 @@
 #include <openrct2/core/Json.hpp>
 #include <openrct2/entity/EntityList.h>
 #include <openrct2/entity/Staff.h>
+#include <openrct2/management/Marketing.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/paint/support/MetalSupports.h>
 #include <openrct2/ride/Ride.h>
@@ -447,4 +448,19 @@ TEST_F(ZooLayoutRides, PythonPieceTableMatchesTrackData)
             EXPECT_EQ(sequences[i]["support"].get<std::string>(), support);
         }
     }
+}
+
+// D-3793: a ride campaign names the layout's ride by its index in `rides[]`.
+TEST_F(ZooLayoutRides, ARideCampaignAdvertisesTheLayoutsRide)
+{
+    auto document = fixture();
+    document["finances"] = { { "cash", 5000.0 }, { "loan", 0.0 }, { "maxLoan", 0.0 } };
+    document["marketing"] = json_t::array({ { { "type", "ride" }, { "weeks", 2 }, { "ride", 0 } } });
+    const auto built = build(document);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    ASSERT_EQ(built.park.rides.size(), 1u);
+
+    const auto* campaign = MarketingGetCampaign(ADVERTISING_CAMPAIGN_RIDE);
+    ASSERT_NE(campaign, nullptr);
+    EXPECT_EQ(campaign->rideId, built.park.rides.front());
 }

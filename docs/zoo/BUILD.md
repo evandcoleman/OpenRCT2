@@ -434,7 +434,7 @@ draws on the scenario RNG, no campaign starts. An older build names them as unkn
   count as in the park (`numGuestsInPark`), not as heading for it. A layout with no path in front of an entrance fails
   at `$.startingGuests`.
 - **`marketing[]`** entries run after the finances (so they are paid from `finances.cash`, as a player's would be: a
-  campaign the cash cannot cover fails the build at `$.marketing[i]`), before the park opens to guests. `type` is one of
+  campaign the cash cannot cover fails the build at `$.marketing[i]`), after the park is opened. `type` is one of
   `parkEntryFree`, `rideFree`, `parkEntryHalfPrice`, `foodOrDrinkFree`, `park`, `ride` (anything else is an error that
   lists them, at `$.marketing[i].type`); `weeks` is 1 to 255. `ride` and `rideFree` also need `ride`, an index into the
   layout's `rides[]`. `foodOrDrinkFree` also needs `item`, a food or drink name (`burger`, `drink`, `chips`, `iceCream`,
