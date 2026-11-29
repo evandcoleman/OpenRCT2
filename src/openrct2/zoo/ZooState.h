@@ -19,9 +19,11 @@
 #include "guest/AttractionGoals.h"
 #include "guest/GuestViewHistory.h"
 #include "guest/ViewCooldowns.h"
+#include "staff/PatientAssignment.h"
 #include "welfare/Habitat.h"
 #include "welfare/HabitatScore.h"
 
+#include <optional>
 #include <vector>
 
 namespace OpenRCT2::Zoo
@@ -107,6 +109,9 @@ namespace OpenRCT2::Zoo
 
         // Who holds which animal (animal moves, D-3486). Never saved and out of the desync snapshot.
         std::vector<AnimalHold> animalHolds;
+        // The vets' patients as worked out this tick, shared by every vet choosing on it (M29c). Never saved and out of
+        // the desync snapshot: the memo only skips a search whose answer it already holds.
+        std::optional<PatientAssignmentMemo> patientAssignments;
 
         // Set when an executed action may have changed fences or land; the next zoo tick
         // recomputes enclosures and clears it.

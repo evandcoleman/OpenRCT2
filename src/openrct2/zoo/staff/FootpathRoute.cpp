@@ -17,7 +17,7 @@
 #include "../../world/tile_element/PathElement.h"
 
 #include <deque>
-#include <unordered_map>
+#include <unordered_set>
 
 namespace OpenRCT2::Zoo::FootpathRoute
 {
@@ -80,26 +80,30 @@ namespace OpenRCT2::Zoo::FootpathRoute
         const std::vector<Node>& starts, const std::function<bool(const Reached&)>& stopAt, const StepsFrom& stepsFrom,
         size_t maxNodes)
     {
-        std::unordered_map<uint64_t, Reached> seen;
-        std::deque<Node> frontier;
+        // Each start's wave keeps its own visited set, so a node one start reached is still reached from the others: a
+        // stopAt that accepts a node only for some starts (a vet's patrol holds one gate of a pen) sees every start.
+        std::vector<std::unordered_set<uint64_t>> seen(starts.size());
+        std::deque<Reached> frontier;
+        size_t visited = 0;
+        const auto visit = [&](const Reached& reached) {
+            if (visited < maxNodes && seen[reached.source].insert(KeyOf(reached.node)).second)
+            {
+                visited++;
+                frontier.push_back(reached);
+            }
+        };
         for (size_t i = 0; i < starts.size(); i++)
-            if (seen.size() < maxNodes && seen.emplace(KeyOf(starts[i]), Reached{ starts[i], 0, i, kInvalidDirection }).second)
-                frontier.push_back(starts[i]);
+            visit(Reached{ starts[i], 0, i, kInvalidDirection });
         while (!frontier.empty())
         {
-            const auto reached = seen.at(KeyOf(frontier.front()));
+            const auto reached = frontier.front();
             frontier.pop_front();
             if (stopAt(reached))
                 return reached;
             const auto steps = stepsFrom(reached.node);
             for (Direction direction = 0; direction < kNumOrthogonalDirections; direction++)
-            {
-                const auto& next = steps[direction];
-                if (!next.has_value() || seen.size() >= maxNodes)
-                    continue;
-                if (seen.emplace(KeyOf(*next), Reached{ *next, reached.steps + 1, reached.source, direction }).second)
-                    frontier.push_back(*next);
-            }
+                if (steps[direction].has_value())
+                    visit(Reached{ *steps[direction], reached.steps + 1, reached.source, direction });
         }
         return std::nullopt;
     }

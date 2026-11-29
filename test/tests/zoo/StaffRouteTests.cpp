@@ -35,6 +35,8 @@
 #include <openrct2/zoo/enclosure/EnclosureRegistry.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
+#include <openrct2/zoo/harness/Scenarios.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
@@ -341,6 +343,106 @@ TEST_F(ZooVetRoute, BronxV0ThirtyDaysLeaveNoIllnessDeathsOrLongIllness)
         EXPECT_EQ(result.final.care.illnessDeaths, 0u);
         EXPECT_LE(maxIllDays, kMaxIllDays) << "animal " << longestId << " stayed ill " << maxIllDays << " days";
     }
+}
+
+namespace
+{
+    // Gives the vet a patrol of the tile rectangle [from, to] (rounded out to the game's patrol cells).
+    void PatrolOnly(Staff& vet, const TileCoordsXY& from, const TileCoordsXY& to)
+    {
+        vet.clearPatrolArea();
+        vet.setPatrolArea(MapRange(from.toCoordsXY(), to.toCoordsXY()), true);
+    }
+} // namespace
+
+// Review fix (M29c): a pen with two gates, the near one (8,24) outside the vet's patrol and the far one (8,10) inside it.
+// The search from both gates at once marked each tile with the gate whose wave got there first, so the vet, nearer the
+// near gate, was only ever offered that one, refused it for its patrol, and never took the patient by the far gate.
+TEST_F(ZooVetRoute, TakesAPatientByTheGateItsPatrolCoversWhenAnotherGateIsNearer)
+{
+    // As TreatsAPatientWhoseGateIsBehindARowOfPens: the far gate is the same 98-step walk round from the grid.
+    constexpr uint32_t kDaysToTreat = 10;
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("vet-detour.json", layout));
+    {
+        ScriptedParkBuilder builder(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+        builder.removeFence({ 8, 23 }, 1).fence({ 8, 23 }, 1, kGateObject);
+        ASSERT_TRUE(builder.finish().success);
+    }
+    tick(1);
+    ClearConditions();
+    auto* vet = FirstVet();
+    ASSERT_NE(vet, nullptr);
+    std::vector<Animal*> patients;
+    for (auto* animal : EntityList<Animal>())
+        patients.push_back(animal);
+    ASSERT_EQ(patients.size(), 1u);
+    const auto* pen = GetZooState(gameState()).enclosures.get(patients.front()->enclosure);
+    ASSERT_NE(pen, nullptr);
+    ASSERT_EQ(pen->gates.size(), 2u) << "the pen needs its second gate for this test";
+    PatrolOnly(*vet, { 4, 8 }, { 40, 12 });
+    ASSERT_FALSE(vet->isLocationInPatrol(TileCoordsXY{ 8, 24 }.toCoordsXY()));
+    ASSERT_TRUE(vet->isLocationInPatrol(TileCoordsXY{ 8, 10 }.toCoordsXY()));
+    ASSERT_NO_FATAL_FAILURE(dropOn(*vet, { 10, 26 }));
+    const auto patientId = patients.front()->id;
+    patients.front()->condition = AnimalCondition::ill;
+
+    tickDays(kDaysToTreat);
+    const auto* patient = gameState().entities.getEntity<Animal>(patientId);
+    ASSERT_NE(patient, nullptr);
+    EXPECT_EQ(patient->condition, AnimalCondition::none)
+        << "the zebra was still ill after " << kDaysToTreat << " days; the vet is at " << vet->nextLoc.x / kCoordsXYStep
+        << "," << vet->nextLoc.y / kCoordsXYStep;
+}
+
+// Review fix (M29c): a patient behind gates no vet's patrol holds is nobody's. The vet keeps patrolling (it is never sent
+// in, nothing claims the animal) rather than chasing it; before, each such patient also cost every free vet a search of
+// the whole path network on every tile it stepped to.
+TEST_F(ZooVetRoute, LeavesAPatientNoVetsPatrolCovers)
+{
+    constexpr uint32_t kDays = 3;
+    // A day is 528 ticks (the date advances a month every 16,384 ticks, 31 days to a month).
+    constexpr uint32_t kTicksADay = 528;
+    ASSERT_NO_FATAL_FAILURE(disableCareRolls());
+    ParkLayout layout;
+    ASSERT_NO_FATAL_FAILURE(buildLayout("vet-detour.json", layout));
+    ClearConditions();
+    auto* vet = FirstVet();
+    ASSERT_NE(vet, nullptr);
+    PatrolOnly(*vet, { 24, 32 }, { 40, 36 });
+    ASSERT_NO_FATAL_FAILURE(dropOn(*vet, { 30, 34 }));
+    std::vector<Animal*> patients;
+    for (auto* animal : EntityList<Animal>())
+        patients.push_back(animal);
+    ASSERT_EQ(patients.size(), 1u);
+    const auto patientId = patients.front()->id;
+    patients.front()->condition = AnimalCondition::ill;
+
+    std::vector<TileCoordsXY> visited;
+    bool wentIn = false;
+    bool claimed = false;
+    for (uint32_t day = 0; day < kDays; day++)
+    {
+        for (uint32_t t = 0; t < kTicksADay; t++)
+        {
+            tick(1);
+            wentIn = wentIn || vet->state == PeepState::tendingEnclosure;
+            const auto* patient = gameState().entities.getEntity<Animal>(patientId);
+            ASSERT_NE(patient, nullptr);
+            claimed = claimed || !patient->carerId.IsNull();
+            const TileCoordsXY here{ CoordsXY{ vet->nextLoc } };
+            if (std::find(visited.begin(), visited.end(), here) == visited.end())
+                visited.push_back(here);
+        }
+    }
+    const auto* patient = gameState().entities.getEntity<Animal>(patientId);
+    ASSERT_NE(patient, nullptr);
+    EXPECT_FALSE(wentIn) << "the vet went into a pen its patrol does not reach";
+    EXPECT_FALSE(claimed);
+    EXPECT_EQ(patient->condition, AnimalCondition::ill);
+    EXPECT_EQ(vet->state, PeepState::patrolling);
+    EXPECT_GT(visited.size(), 3u) << "the vet stood still instead of patrolling";
 }
 
 // Keepers walked with the same pathfinder (PenVisit::HeadToward) and fell into the same trap: in the vet-detour fixture a

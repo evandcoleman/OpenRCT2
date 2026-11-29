@@ -861,6 +861,7 @@
     <ClInclude Include="zoo\scenario\ZooObjectives.h" />
     <ClInclude Include="zoo\scripting\ScAnimal.hpp" />
     <ClInclude Include="zoo\staff\FootpathRoute.h" />
+    <ClInclude Include="zoo\staff\PatientAssignment.h" />
     <ClInclude Include="zoo\staff\PenVisit.h" />
     <ClInclude Include="zoo\staff\StaffTaskText.h" />
     <ClInclude Include="zoo\staff\VetBehaviour.h" />

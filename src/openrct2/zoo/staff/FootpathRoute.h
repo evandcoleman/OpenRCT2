@@ -27,7 +27,7 @@ namespace OpenRCT2::Zoo::FootpathRoute
     using Steps = std::array<std::optional<Node>, kNumOrthogonalDirections>;
     using StepsFrom = std::function<Steps(const Node& node)>;
 
-    // A node a search reached: how many steps from the nearest start, which start (an index into the starts), and
+    // A node a search reached: which start's wave reached it (an index into the starts), how many steps from it, and
     // the direction of the search's last step onto it (kInvalidDirection on a start).
     struct Reached
     {
@@ -42,9 +42,11 @@ namespace OpenRCT2::Zoo::FootpathRoute
     inline constexpr size_t kMaxNodes = 65536;
 
     /**
-     * Breadth-first search from every node in `starts` at once over `stepsFrom`: the first node `stopAt` accepts, in
-     * order of steps from the nearest start. Starts are taken in order and directions in order 0-3, so the result is
-     * the same on every run. nullopt when no node is accepted within `maxNodes` visited nodes (M29c).
+     * Breadth-first search from every node in `starts` at once over `stepsFrom`: the first (node, start) `stopAt`
+     * accepts, in order of steps from that start. Each start's wave visits a node once, so a node is offered to
+     * `stopAt` once per start that reaches it, nearest start first. Starts are taken in order and directions in order
+     * 0-3, so the result is the same on every run. nullopt when nothing is accepted within `maxNodes` visits, counted
+     * over all starts (M29c).
      */
     [[nodiscard]] std::optional<Reached> Search(
         const std::vector<Node>& starts, const std::function<bool(const Reached&)>& stopAt, const StepsFrom& stepsFrom,
