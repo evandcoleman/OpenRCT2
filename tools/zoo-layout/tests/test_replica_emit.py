@@ -90,6 +90,11 @@ class Emitted(unittest.TestCase):
         _, _, problems = validate.check(park, read_back)
         self.assertEqual(problems, [])
 
+    def test_the_park_opens_with_a_starting_crowd_and_no_marketing(self):
+        """D-3792, D-3793: bronx-v1 asks for 300 starting guests and starts no campaign."""
+        self.assertEqual(self.layout["startingGuests"], 300)
+        self.assertNotIn("marketing", self.layout)
+
     def test_no_water_body_has_a_diagonal_only_join(self):
         """Two wet tiles that meet only at a corner read as separate puddles, not a river: every diagonal pair of wet tiles of
         a body has at least one of the two tiles they share wet too."""
