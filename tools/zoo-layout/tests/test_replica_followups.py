@@ -145,5 +145,24 @@ class OutsideTheZoo(unittest.TestCase):
             self.assertTrue(all(s["avoid"][k] for k in ("paths", "pens", "houses", "footprints", "water", "shops")))
 
 
+class StaircasePaths(unittest.TestCase):
+    def test_the_final_network_has_no_staircase_run(self):
+        """Three or more corner tiles in a row read as a staircase. The gate spurs and links laid after the OSM network used to
+        add some (the geometry test only checks the network before them)."""
+        tiles = built().paths
+        corners = {t for t in tiles if netpaths._is_corner(t, tiles)}
+        runs = [sorted(c) for c in netpaths.components(corners) if len(c) >= 3]
+        self.assertEqual(runs, [])
+
+    def test_straightening_keeps_every_gate_front_and_deck_landing_on_the_network(self):
+        park = built()
+        for pen in park.pens:
+            self.assertIn(park.spur_tile[pen["id"]], park.paths, pen["id"])
+        for deck in park.decks:
+            for landing in deck.landings:
+                self.assertIn(landing, park.paths)
+        self.assertTrue(park.connected())
+
+
 if __name__ == "__main__":
     unittest.main()

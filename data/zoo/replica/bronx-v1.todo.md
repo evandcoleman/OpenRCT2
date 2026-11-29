@@ -6,13 +6,13 @@ Written by `tools/zoo-layout/make_replica.py`. Zone numbers are REFERENCE.md sec
 
 OSM maps no exhibit outlines at the Bronx Zoo (0 `zoo=enclosure` ways). Each outlined zone is its REFERENCE guess box scaled to the published acreage (40.5 tiles an acre; Bison Range ~800 tiles). Tiles are what the pens hold now.
 
-- Z8 Children's Zoo: 206 pen tiles for a target of 308 (67%), 4 pens (otter-pool, farmyard, anteater-yard, sloth-monkey-yard)
+- Z8 Children's Zoo: 214 pen tiles for a target of 308 (69%), 4 pens (otter-pool, farmyard, anteater-yard, sloth-monkey-yard)
 - Z11 Tiger Mountain: 161 pen tiles for a target of 238 (68%), 2 pens (tiger-mountain, pere-davids-deer)
 - Z19 Gelada Reserve: 76 pen tiles for a target of 96 (79%), 1 pens (gelada-reserve)
 - Z22 Big Bears: 48 pen tiles for a target of 35 (137%), 2 pens (big-bears, dholes)
 - Z23 Himalayan Highlands: 85 pen tiles for a target of 80 (106%), 2 pens (snow-leopard, red-panda)
 - Z24 Congo Gorilla Forest: 241 pen tiles for a target of 263 (92%), 4 pens (gorilla-yard, mandrill-yard, okapi-yard, river-hog-yard)
-- Z25 African Plains: 892 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
+- Z25 African Plains: 890 pen tiles for a target of 925 (96%), 6 pens (wild-dogs, hyena, lions, nyala, giraffe-yard, zebra-yard); gave up 35 tiles to a smaller zone
 - Z28 Wild Asia: 1436 pen tiles for a target of 1539 (93%), 5 pens (wild-asia-elephants, wild-asia-rhino, wild-asia-horse-gaur, wild-asia-1, wild-asia-2)
 - Z29 Bison Range: 730 pen tiles for a target of 800 (91%), 3 pens (bison-range, bison-range-1, bison-range-2)
 
@@ -107,8 +107,8 @@ The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it 
 
 ## Pens on slopes: habitat foliage cut to the flat ground free for it (the pen's own scatter covers the slopes)
 
-- `pere-davids-deer`: 8 planned, 7 placed
 - `lions`: 10 planned, 3 placed
+- `bison-range`: 8 planned, 7 placed
 
 ## Species still missing from the houses
 

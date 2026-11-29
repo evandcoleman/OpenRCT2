@@ -27,6 +27,7 @@ HAND_BRIDGES = (("Wild Asia approach", "Bronx River below the dams", (80, 62)),)
 WATER_ROOM = 2  # added water stays out of this many tiles round every pen and reserved footprint (the water margin)
 GATE_MARGIN = 2  # a gate only moves for a saving of at least this many steps
 GATE_ROUNDS = 4
+STAIR_RUN = 2  # corner tiles in a row that count as a staircase (a one-tile jog is two)
 SPUR_REACH = 24  # the longest spur the gate choice looks for, in tiles
 SPUR_TRIES = 4  # candidate gate edges routed per pen, best entrance walk first
 JOIN_SLACK = 3  # a spur may join this many steps (of entrance walk) beyond the best join, to keep its route straight
@@ -403,6 +404,7 @@ class Park:
                 continue
             self.add_spur(piece, blocked)
         self.improve_gates(self.pens)
+        self.straighten_stairs()
 
     def aviary_id(self):
         return self.aviary["piece"]["id"] if self.aviary else None
@@ -655,9 +657,55 @@ class Park:
             return walk[s]
         return min((walk[n] + 1 for n in (add(s, o) for o in N4) if n in walk), default=BIG)
 
+    def protected_path_tiles(self):
+        """Path tiles that other pieces lean on: gate fronts, house door fronts, deck landings, the entrance stub and its front."""
+        keep = set(self.spur_tile.values()) | set(STUB) | {(ENTRANCE[0], ENTRANCE[1] + 1)}
+        keep |= {t for h in self.houses for t in h["fronts"]}
+        keep |= {t for d in self.decks for t in d.landings}
+        return keep
+
+    def straighten_stairs(self):
+        """Replaces each staircase run (3 or more corner tiles in a row, which the gate spurs and links laid after the OSM
+        network can leave) by one L between the path tiles at its ends, the way netpaths.destair does for the OSM network. A run
+        is left alone when neither L is free ground (clear of pens, water and the pen buffer) or when the swap would drop a protected
+        tile, break the network or lengthen any gate's walk. Returns the runs straightened."""
+        done, tried = 0, set()
+        keep = self.protected_path_tiles()
+        base_blocked = self.buffer()
+        while True:
+            corners = {t for t in self.paths if netpaths._is_corner(t, self.paths)}
+            run = next((c for c in netpaths.components(corners) if len(c) >= STAIR_RUN and min(c) not in tried), None)
+            if run is None:
+                return done
+            tried.add(min(run))
+            ends = sorted({n for t in run for n in netpaths.neighbours(t, self.paths)} - run)
+            if len(ends) != 2:
+                continue
+            a, b = ends
+            before = self.gate_walks()
+            # the pens whose gate front is in the run may be touched by the straightened run (their gate is there already)
+            gated = [p for p in self.pens if self.spur_tile.get(p["id"]) in run]
+            blocked = base_blocked - ring([t for p in gated for t in p["tiles"]], GAP)
+            for corner in ([] if a[0] == b[0] or a[1] == b[1] else [(a[0], b[1]), (b[0], a[1])]) or [None]:
+                legs = netpaths.corners_to_tiles([a, b] if corner is None else [a, corner, b])
+                if not all(t in self.paths or self.is_free(t, blocked) for t in legs):
+                    continue
+                old = set(self.paths)
+                self.paths = (self.paths - run) | legs
+                if keep <= self.paths and self.connected() and not any(w > before[k] for k, w in self.gate_walks().items()):
+                    done += 1
+                    break
+                self.paths = old
+
+    def gate_walks(self):
+        """{pen id: entrance walk to its gate front} for every pen with a gate (BIG when the front is off the network)."""
+        walk = self.walk_from_entrance()
+        return {pid: walk.get(add(inside, DIR_STEP[direction]), BIG) for pid, (inside, direction) in self.gates.items()}
+
     def connected(self):
-        """Whether every path tile can be walked to from the entrance (bridge decks count as walkable)."""
-        return set(self.walk_from_entrance()) >= self.paths
+        """Whether every path tile can be walked to from the tile in front of the entrance (bridge decks count as walkable; the
+        stub behind the entrance, where guests and staff spawn, is the one part that is not)."""
+        return set(self.walk_from_entrance()) >= self.paths - set(STUB)
 
     def improve_gates(self, pens, margin=GATE_MARGIN):
         """Moves a pen's gate to an edge of its first rect that is nearer the entrance by footpath, now that every spur is laid
@@ -682,13 +730,13 @@ class Park:
                     continue
                 gone = set(self.spur_path.get(pen["id"], ())) - {s}
                 self.paths.add(s)
-                self.paths -= gone
-                if not self.connected():
-                    self.paths |= gone
-                    gone = set()
-                self.spur_path[pen["id"]] = frozenset({s} - walk.keys()) if s not in walk else frozenset()
                 self.spur_tile[pen["id"]] = s
                 self.gates[pen["id"]] = (i, d)
+                self.spur_path[pen["id"]] = frozenset() if s in walk else frozenset({s})
+                before = self.gate_walks()
+                self.paths -= gone
+                if not self.connected() or any(w > before[k] for k, w in self.gate_walks().items()):
+                    self.paths |= gone  # another gate leans on that spur: it stays
                 moved.append(pen["id"])
                 changed = True
             if not changed:
@@ -815,6 +863,7 @@ class Park:
                     self.anchor_of.pop(t, None)
                 self.notes.append(f"{piece['id']}: dropped, no path could reach a gate")
         self.improve_gates(self.pens)
+        self.straighten_stairs()
 
     # -- heights --
     def habitat_avoid(self, pen):
