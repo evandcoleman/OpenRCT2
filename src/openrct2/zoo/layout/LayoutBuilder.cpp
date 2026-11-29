@@ -214,10 +214,10 @@ namespace OpenRCT2::Zoo::Layout
                 return;
             const auto plan = PlanLayoutFootprint(layout, footprint, shapes);
             for (const auto& placement : plan.pieces)
-                builder.largeScenery(placement.tile, footprint.pieces[placement.piece], footprint.facing);
+                builder.largeScenery(placement.tile, footprint.pieces[placement.piece], footprint.facing, footprint.colours);
             if (!footprint.wall.empty())
                 for (const auto& wall : plan.walls)
-                    builder.fence(wall.tile, wall.edge, footprint.wall);
+                    builder.fence(wall.tile, wall.edge, footprint.wall, footprint.wallColours.has_value() ? footprint.wallColours : footprint.colours);
         }
 
         // ---- phase 5: pens ----

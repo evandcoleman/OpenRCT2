@@ -510,7 +510,8 @@ namespace OpenRCT2::Zoo
         return surfaceZ(tile);
     }
 
-    ScriptedParkBuilder& ScriptedParkBuilder::fence(const TileCoordsXY& tile, Direction edge, std::string_view wallObject)
+    ScriptedParkBuilder& ScriptedParkBuilder::fence(
+        const TileCoordsXY& tile, Direction edge, std::string_view wallObject, std::optional<std::array<uint8_t, 3>> colours)
     {
         if (!canContinue())
             return *this;
@@ -523,12 +524,13 @@ namespace OpenRCT2::Zoo
         const auto wallIndex = objectManager.GetLoadedObjectEntryIndex(wallObject);
         // The wall's default colour (M10, D-2009), so a recolourable fence keeps its look; black for any other wall.
         const auto* wallEntry = OpenRCT2::ObjectEntryManager::GetObjectEntry<WallSceneryEntry>(wallIndex);
-        const auto primary = wallEntry != nullptr ? wallEntry->defaultPrimaryColour.value_or(Drawing::Colour::black)
-                                                  : Drawing::Colour::black;
+        const auto primary = colours.has_value()
+            ? static_cast<Drawing::Colour>((*colours)[0])
+            : (wallEntry != nullptr ? wallEntry->defaultPrimaryColour.value_or(Drawing::Colour::black) : Drawing::Colour::black);
+        const auto secondary = colours.has_value() ? static_cast<Drawing::Colour>((*colours)[1]) : Drawing::Colour::black;
+        const auto tertiary = colours.has_value() ? static_cast<Drawing::Colour>((*colours)[2]) : Drawing::Colour::black;
         execute(
-            GameActions::WallPlaceAction(
-                wallIndex, { tile.toCoordsXY(), kAutoWallHeight }, edge, primary, Drawing::Colour::black,
-                Drawing::Colour::black),
+            GameActions::WallPlaceAction(wallIndex, { tile.toCoordsXY(), kAutoWallHeight }, edge, primary, secondary, tertiary),
             "fence at " + TileName(tile) + " edge " + std::to_string(edge));
         return *this;
     }
@@ -616,7 +618,8 @@ namespace OpenRCT2::Zoo
     }
 
     ScriptedParkBuilder& ScriptedParkBuilder::largeScenery(
-        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction)
+        const TileCoordsXY& tile, std::string_view sceneryObject, Direction direction,
+        std::optional<std::array<uint8_t, 3>> colours)
     {
         if (!canContinue())
             return *this;
@@ -629,11 +632,14 @@ namespace OpenRCT2::Zoo
         const auto z = surfaceZ(tile);
         if (!canContinue())
             return *this;
-        // Neutral stone colours, for the pieces that take a remap colour.
+        // Neutral stone colours, for the pieces that take a remap colour, unless the layout names its own.
+        const auto primary = colours.has_value() ? static_cast<Drawing::Colour>((*colours)[0]) : Drawing::Colour::white;
+        const auto secondary = colours.has_value() ? static_cast<Drawing::Colour>((*colours)[1]) : Drawing::Colour::grey;
+        const auto tertiary = colours.has_value() ? static_cast<Drawing::Colour>((*colours)[2]) : Drawing::Colour::white;
         execute(
             GameActions::LargeSceneryPlaceAction(
-                { tile.toCoordsXY(), z, direction }, objectManager.GetLoadedObjectEntryIndex(sceneryObject),
-                Drawing::Colour::white, Drawing::Colour::grey, Drawing::Colour::white),
+                { tile.toCoordsXY(), z, direction }, objectManager.GetLoadedObjectEntryIndex(sceneryObject), primary, secondary,
+                tertiary),
             std::string(sceneryObject) + " at " + TileName(tile));
         return *this;
     }
