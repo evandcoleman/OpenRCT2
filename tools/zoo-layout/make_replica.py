@@ -80,7 +80,9 @@ def build():
     if park.failures:
         sys.exit("\n".join(park.failures))
     park.claim_pen_flats()
-    park.runs = validate.runs_of(park.paths)
+    queue = park.queue_tiles  # laid apart from the walking paths, but they are footpath to the terrain and the checks
+    park.paths = park.paths | queue
+    park.runs = validate.runs_of(park.paths - queue) + validate.runs_of(queue)
     heights = park.terrain()
     if park.failures:
         sys.exit("\n".join(park.failures))

@@ -70,7 +70,8 @@ def layout_json(park, heights, low, high, scatter):
     # Animals in a house display are not animals for the goal (D-3416, D-3750): only the pens' count towards "animalsBy".
     animals = sum(c for _, c in stock)
     species = len({sid for sid, _ in stock + shown})
-    paths = [{"from": list(a), "to": list(b)} for a, b in park.runs]
+    queue = park.queue_tiles
+    paths = [{"from": list(a), "to": list(b), **({"queue": True} if a in queue else {})} for a, b in park.runs]
     paths += [{"from": list(d.start), "to": list(d.end), "bridge": {"height": d.height}} for d in park.decks]
     return {
         "schemaVersion": 1,

@@ -11,7 +11,7 @@ import os
 import sys
 from collections import deque
 
-from . import bridges, monorail, outlines, osm, pens as penlib, regions, vegetation, water
+from . import bridges, monorail, outlines, osm, pens as penlib, queues, regions, vegetation, water
 from . import paths as netpaths
 from .tables import (AVIARY, DIR_STEP, GAP, GATES, HOUSES, MIN_FLAT, MOATS, N4, N8, PENS, RESERVED, RESERVED_BOXES,
                      MAIN_GATE, SHOPS, SIZE, STEP, WALL_FLOOR, EAST, NORTH, SOUTH, WEST, STEEL)
@@ -31,6 +31,8 @@ STAIR_RUN = 2  # corner tiles in a row that count as a staircase (a one-tile jog
 SPUR_REACH = 24  # the longest spur the gate choice looks for, in tiles
 SPUR_TRIES = 4  # candidate gate edges routed per pen, best entrance walk first
 JOIN_SLACK = 3  # a spur may join this many steps (of entrance walk) beyond the best join, to keep its route straight
+QUEUE_CONNECTOR_TRIES = 12  # house placements tried with a plain path after the queue, when no queue joins by itself
+EXIT_ALTERNATIVES = 4  # exit routes tried per house placement, each joining the network at a different tile
 LOOP_SIDE = 4  # the far-bank loop is a ring this many tiles on a side
 
 
@@ -447,31 +449,95 @@ class Park:
                         doors, fronts = door_geometry((nx, ny), facing)
                         if any(not self.free_tile(t, ident) or t in self.paths for t in doors):
                             continue
-                        if any(not (self.free_tile(t) or t in self.paths) for t in fronts):
+                        # the entrance front is a queue tile, so it is new ground; the exit front may be on the network
+                        if not self.free_tile(fronts[0]) or fronts[0] in self.paths or not (
+                                self.free_tile(fronts[1]) or fronts[1] in self.paths):
                             continue
                         candidates.append((min(field.get(t, 99) for t in fronts), (nx, ny), facing, doors, fronts))
             candidates.sort(key=lambda c: (c[0], c[1], c[2]))
             best = None
-            for _, nw, facing, doors, fronts in candidates[:8]:
-                trial = blocked | ring(doors, 1)
-                paths = [self.route_out([f], trial) for f in fronts]
-                if any(p is None for p in paths):
-                    continue
-                cost = sum(len(p) for p in paths)
-                if best is None or cost < best[0]:
-                    best = (cost, nw, facing, doors, fronts, paths)
+            # plans in order of preference: a queue that joins by itself, then one that ends in a plain path (a connector); a
+            # staircase of corner tiles is the last resort of either
+            passes = ((False, False, candidates), (True, False, candidates[:QUEUE_CONNECTOR_TRIES]),
+                      (False, True, candidates), (True, True, candidates[:QUEUE_CONNECTOR_TRIES]))
+            for connect, stairs, tries in passes:
+                for _, nw, facing, doors, fronts in tries:
+                    plan = self.plan_house_access(blocked, doors, fronts, connect, stairs)
+                    if plan is not None and (best is None or plan[0] < best[0]):
+                        best = (plan[0], nw, facing, doors, fronts, plan[1], plan[2], plan[3])
+                if best is not None:
+                    break  # a connector (a plain path after the queue) is the second resort
             if best is None:
-                self.unplaced[ident] = "no door side could be joined to the path network"
+                self.unplaced[ident] = "no door side could be given a queue line joined to the path network"
                 continue
-            _, nw, facing, doors, fronts, paths = best
-            for p in paths:
-                self.paths.update(p)
-            self.paths.update(fronts)
+            _, nw, facing, doors, fronts, exit_route, queue, connector = best
+            self.paths.update(exit_route)
+            self.paths.update(connector)
+            self.paths.add(fronts[1])
             for t in doors:
                 self.anchor_of[t] = ident
                 self.flat_of[t] = ident
                 piece["tiles"].append(t)
-            self.houses.append({"piece": piece, "nw": nw, "facing": facing, "doors": doors, "fronts": fronts})
+            for t in queue:
+                self.anchor_of[t] = f"queue:{ident}"
+            self.houses.append({"piece": piece, "nw": nw, "facing": facing, "doors": doors, "fronts": fronts,
+                                "queue": queue, "join": self.queue_join(queue)})
+
+    def exit_routes(self, exit_front, trial, count=EXIT_ALTERNATIVES):
+        """Routes from the exit front to the network: the shortest, then the best ones joining elsewhere (a join on a bend
+        or at the end of a run can make a staircase with the route's own corners)."""
+        if exit_front in self.paths:
+            return [[exit_front]]
+        field, banned, routes = self.distance_to_network(), set(), []
+        for _ in range(count):
+            route = self.astar([exit_front], lambda t: t in self.paths and t not in banned, lambda t: field.get(t, 0),
+                               trial - {exit_front})
+            if route is None:
+                break
+            routes.append(route)
+            banned.add(route[-1])
+        return routes
+
+    def plan_house_access(self, blocked, doors, fronts, with_connector=False, allow_stairs=False):
+        """(cost, exit route, queue, connector) for a house with these doors, or None. The exit front joins the network by the
+        shortest route; the entrance front starts a queue line (queues.plan) that ends beside the network and keeps clear of
+        the exit. A staircase of corner tiles (see straighten_stairs) is refused unless allow_stairs."""
+        trial = blocked | ring(doors, 1)
+        entrance, exit_front = fronts
+        plans = [self.plan_queue_beside(trial, entrance, exit_front, route, with_connector, allow_stairs)
+                 for route in self.exit_routes(exit_front, trial)]
+        return min((plan for plan in plans if plan is not None), default=None, key=lambda plan: plan[0])
+
+    def plan_queue_beside(self, trial, entrance, exit_front, exit_route, with_connector, allow_stairs):
+        new_exit = [t for t in exit_route if t not in self.paths]
+        past_exit = [t for t in new_exit if t != exit_front][:1]
+        foreign = self.paths | set(exit_route) | {exit_front}
+
+        def connect(route):
+            kept = trial | set(route) | ring(route[:-1], 1) | set(exit_route)
+            ends = [n for n in (add(route[-1], d) for d in N4) if self.is_free(n, kept)]
+            return self.astar(ends, lambda t: t in self.paths, lambda t: 0, kept - set(ends)) if ends else None
+
+        planned = queues.plan(entrance, lambda t: self.is_free(t, trial) and t not in foreign, self.paths, foreign,
+                              {exit_front, *past_exit}, connect if with_connector else None)
+        if planned is None:
+            return None
+        queue, connector = planned
+        added = set(exit_route) | set(queue) | set(connector)
+        everything = self.paths | added
+        corners = {t for t in everything if netpaths._is_corner(t, everything)}
+        if not allow_stairs and any(len(c) >= 3 and c & added for c in netpaths.components(corners)):
+            return None
+        short = queues.SHORT_PENALTY if len(queue) < queues.MIN_LEN + 1 else 0
+        return len(new_exit) + len(queue) + len(connector) + short, exit_route, queue, connector
+
+    def queue_join(self, queue):
+        """The walking path tile a queue ends beside."""
+        return next(m for m in (add(queue[-1], d) for d in N4) if m in self.paths and m not in queue)
+
+    @property
+    def queue_tiles(self):
+        return {t for h in self.houses for t in h["queue"]}
 
     # -- the walk-through aviary (M26) --
     def place_aviary(self):
@@ -664,7 +730,7 @@ class Park:
     def protected_path_tiles(self):
         """Path tiles that other pieces lean on: gate fronts, house door fronts, deck landings, each entrance's stub and front."""
         keep = set(self.spur_tile.values()) | set(self.approaches) | {g.front for g in GATES}
-        keep |= {t for h in self.houses for t in h["fronts"]}
+        keep |= {h["fronts"][1] for h in self.houses} | {h["join"] for h in self.houses}
         keep |= {t for d in self.decks for t in d.landings}
         return keep
 
@@ -788,7 +854,7 @@ class Park:
         pieces = ([p for p in self.pens if p["zone"] not in by_id] + self.reserved)
         keep_clear = set(self.paths) | {t for d in self.decks for t in d.tiles} | set(self.entrance_tiles)
         keep_clear |= {t for t, k in self.anchor_of.items() if k.startswith(("shop@", "moat:", "entrance"))}
-        keep_clear |= {t for h in self.houses for t in h["doors"] + h["fronts"]}
+        keep_clear |= {t for h in self.houses for t in h["doors"] + h["fronts"] + h["queue"]}
         unavailable = ring(keep_clear, 1) | keep_clear | self.near_wet
         for p in pieces:
             unavailable |= set(p["tiles"]) | ring(p["tiles"], 1)
