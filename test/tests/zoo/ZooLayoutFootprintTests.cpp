@@ -244,6 +244,27 @@ TEST(ZooLayoutParse, AFootprintMayNameItsColoursAsThreeRct2Indices)
     ExpectRefusedAt(WithFootprints({ wrongCount }), "$.footprints[0].colours");
 }
 
+TEST(ZooLayoutParse, AFootprintWallMayHaveItsOwnColoursCheckedLikeTheOthers)
+{
+    auto walled = Footprint();
+    walled["colours"] = json_t::array({ 23, 2, 2 });
+    walled["wallColours"] = json_t::array({ 22, 2, 2 });
+    const auto parsed = Parse(WithFootprints({ walled }));
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(parsed);
+    const auto& footprint = parsed.layout.footprints.front();
+    ASSERT_TRUE(footprint.wallColours.has_value());
+    EXPECT_EQ(*footprint.wallColours, (std::array<uint8_t, 3>{ 22, 2, 2 }));
+    EXPECT_EQ(*footprint.colours, (std::array<uint8_t, 3>{ 23, 2, 2 })) << "the pieces keep their own";
+
+    auto outOfRange = Footprint();
+    outOfRange["wallColours"] = json_t::array({ 22, 2, 32 });
+    ExpectRefusedAt(WithFootprints({ outOfRange }), "$.footprints[0].wallColours[2]");
+
+    auto wrongCount = Footprint();
+    wrongCount["wallColours"] = json_t::array({ 22 });
+    ExpectRefusedAt(WithFootprints({ wrongCount }), "$.footprints[0].wallColours");
+}
+
 TEST(ZooLayoutParse, AFootprintNeedsPiecesAndHasAnOptionalWall)
 {
     auto noPieces = Footprint();

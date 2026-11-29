@@ -98,9 +98,9 @@ def pen_scatter(pen):
             "seed": seed_for("pen:" + pen["id"])}
 
 
-# One triple serves a footprint's pieces and its wall. The pieces are the red-brick buildings, so the footprint takes brick;
-# the wall follows (palette.COLOURS names the limestone triple for layouts that colour a wall on its own).
+# The pieces are red-brick buildings; the boundary wall is buff limestone (wallColours), each from palette.COLOURS.
 FOOTPRINT_COLOURS = palette.COLOURS[palette.FOOTPRINT_PIECES[0]]
+WALL_COLOURS = palette.COLOURS[palette.WALL_LIMESTONE]
 
 
 def footprint_entries(park):
@@ -124,5 +124,6 @@ def footprint_entries(park):
         if min(x1 - x0, y1 - y0) + 1 < MIN_FOOTPRINT_SIDE:
             continue
         out.append({"rect": list(rect), "pieces": list(palette.FOOTPRINT_PIECES), "wall": palette.WALL_LIMESTONE,
-                    "facing": ["west", "south", "east", "north"][facing], "colours": list(FOOTPRINT_COLOURS)})
+                    "facing": ["west", "south", "east", "north"][facing], "colours": list(FOOTPRINT_COLOURS),
+                    "wallColours": list(WALL_COLOURS)})
     return out

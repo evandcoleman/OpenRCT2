@@ -6,6 +6,7 @@ at 40.5 tiles per acre where there is one, otherwise the box's own area. The 18 
 only as split lines for zones over 1,024 tiles. Guessed outlines stay marked L in REFERENCE. Boxes of different zones
 overlap each other in places (they are guesses); resolving that is the emitter's job.
 """
+import math
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Optional
@@ -54,6 +55,16 @@ def _scaled_box(box, fx, fy):
     return [(cx - hw, cy - hh), (cx + hw, cy - hh), (cx + hw, cy + hh), (cx - hw, cy + hh)]
 
 
+def _box_tile_count(box, fx, fy):
+    """Tiles osm.fill_polygon would find in the scaled box, without building them (a box is axis-aligned: columns whose
+    centre lies in [left, right], rows in [top, bottom) as the polygon fill takes its edges)."""
+    corners = _scaled_box(box, fx, fy)
+    (left, top), (right, bottom) = corners[0], corners[2]
+    rows = range(max(0, math.ceil(top)), min(osm.GRID - 1, math.ceil(bottom) - 1) + 1)
+    cols = range(max(0, math.ceil(left)), min(osm.GRID - 1, math.floor(right)) + 1)
+    return len(rows) * len(cols)
+
+
 def zone_tiles(zone):
     """Raster of the guess box scaled about its centre to the tile count nearest the target. The count is a staircase in
     the scale, so the search is a fine scan of the uniform factor around the area ratio, then of each axis on its own
@@ -65,10 +76,9 @@ def zone_tiles(zone):
 
     def consider(fx, fy):
         nonlocal best
-        tiles = frozenset(osm.fill_polygon([_scaled_box(zone.box, fx, fy)]))
-        score = (abs(len(tiles) - want), abs(fx - centre) + abs(fy - centre))
+        score = (abs(_box_tile_count(zone.box, fx, fy) - want), abs(fx - centre) + abs(fy - centre))
         if best[2] is None or score < best[0]:
-            best = (score, (fx, fy), tiles)
+            best = (score, (fx, fy), (fx, fy))
 
     sweep = [centre * (0.75 + 0.5 * i / SCAN_STEPS) for i in range(SCAN_STEPS + 1)]
     for f in sweep:
@@ -77,7 +87,7 @@ def zone_tiles(zone):
         base = best[1]
         for f in sweep:
             consider(*((f, base[1]) if axis == 0 else (base[0], f)))
-    return best[2]
+    return frozenset(osm.fill_polygon([_scaled_box(zone.box, *best[2])]))
 
 
 @lru_cache(maxsize=None)
@@ -98,6 +108,7 @@ class Region:
     rects: tuple
 
 
+@lru_cache(maxsize=None)
 def zone_regions():
     """{zone id: tuple of Region}, each region at most 1,024 tiles and covered by rects of at most 32 per side."""
     out = {}

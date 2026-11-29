@@ -148,13 +148,13 @@ namespace OpenRCT2::Zoo::Layout::Detail
         constexpr int64_t kMaxColourIndex = 31; // RCT2 colour indices run 0..31
         constexpr size_t kColourCount = 3;
 
-        // `colours` is [primary, secondary, tertiary], each an RCT2 colour index.
-        std::optional<std::array<uint8_t, 3>> ReadColours(ObjectReader& reader)
+        // The key `key` is [primary, secondary, tertiary], each an RCT2 colour index.
+        std::optional<std::array<uint8_t, 3>> ReadColours(ObjectReader& reader, std::string_view key)
         {
-            const auto* value = reader.get("colours");
+            const auto* value = reader.get(key);
             if (value == nullptr)
                 return std::nullopt;
-            const auto path = reader.pathOf("colours");
+            const auto path = reader.pathOf(key);
             if (!value->is_array() || value->size() != kColourCount)
             {
                 reader.errors().add(path, "expected three colour indices: [primary, secondary, tertiary]");
@@ -185,12 +185,14 @@ namespace OpenRCT2::Zoo::Layout::Detail
             errors.add(reader.pathOf("pieces"), "a footprint needs at least one piece");
         const auto wall = reader.string("wall");
         const auto facing = reader.choice("facing", DirectionNames());
-        const auto colours = ReadColours(reader);
+        const auto colours = ReadColours(reader, "colours");
+        const auto wallColours = ReadColours(reader, "wallColours");
         reader.finish();
-        if (!reader.isValid() || !rect || pieces.empty() || (reader.has("wall") && !wall) || (reader.has("colours") && !colours))
+        if (!reader.isValid() || !rect || pieces.empty() || (reader.has("wall") && !wall)
+            || (reader.has("colours") && !colours) || (reader.has("wallColours") && !wallColours))
             return std::nullopt;
         return LayoutFootprint{ *rect, std::move(pieces), wall.value_or(""), static_cast<Direction>(facing.value_or(0)),
-                                colours };
+                                colours, wallColours };
     }
 
     void ValidateFootprints(const ParkLayout& layout, ErrorSink& errors)

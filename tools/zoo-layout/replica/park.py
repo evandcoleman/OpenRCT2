@@ -35,10 +35,6 @@ def in_bounds(t, margin=1):
     return margin <= t[0] <= SIZE - 1 - margin and margin <= t[1] <= SIZE - 1 - margin
 
 
-def cheb(a, b):
-    return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
-
-
 def add(t, d):
     return (t[0] + d[0], t[1] + d[1])
 
@@ -205,7 +201,6 @@ class Park:
         self.zone_regions = outlines.zone_regions()
 
     # -- routing --
-    # -- routing --
     def buffer(self):
         return ring(list(self.anchor_of), GAP)
 
@@ -250,23 +245,28 @@ class Park:
         return None
 
     def distance_to_network(self):
-        """Steps from every tile to the nearest path tile (4-neighbour flood), cached until the paths change."""
-        key = frozenset(self.paths)
-        if getattr(self, "_field_key", None) == key:
-            return self._field
-        field = {t: 0 for t in key}
-        todo = list(key)
+        """Steps from every tile to the nearest path tile (4-neighbour flood). Kept between calls: tiles added to the network
+        only lower distances, so a call relaxes outward from the new tiles and a call with the same paths is free."""
+        known = getattr(self, "_field_paths", None)
+        if known is not None and self.paths >= known:
+            fresh = self.paths - known
+            if not fresh:
+                return self._field
+            field, todo = self._field, list(fresh)
+            field.update({t: 0 for t in fresh})
+        else:
+            field, todo = {t: 0 for t in self.paths}, list(self.paths)
         last = SIZE - 2
         while todo:
             nxt = []
             for x, y in todo:
                 d = field[(x, y)] + 1
                 for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                    if n not in field and 1 <= n[0] <= last and 1 <= n[1] <= last:
+                    if 1 <= n[0] <= last and 1 <= n[1] <= last and field.get(n, d + 1) > d:
                         field[n] = d
                         nxt.append(n)
             todo = nxt
-        self._field_key, self._field = key, field
+        self._field, self._field_paths = field, frozenset(self.paths)
         return field
 
     # -- the OSM network and the decks over water --
@@ -543,7 +543,7 @@ class Park:
                 s = add(inside, step)
                 if s in own or not in_bounds(s, 2) or s in self.near_wet or s in others:
                     continue
-                if any(cheb(s, o) <= GAP for o in ring([s], GAP) & others) or (ring([s], GAP) & others):
+                if ring([s], GAP) & others:
                     continue
                 candidates.append((s, inside, direction))
         field = self.distance_to_network()
@@ -687,14 +687,6 @@ class Park:
                     self.anchor_of.pop(t, None)
                 self.notes.append(f"{piece['id']}: dropped, no path could reach a gate")
 
-    def aviary_id(self):
-        return self.aviary["piece"]["id"] if self.aviary else None
-
-    @property
-    def house_ids(self):
-        return {h["piece"]["id"] for h in self.houses}
-
-    # -- heights --
     # -- heights --
     def fit_foliage(self, slopes):
         """Cuts each pen's foliage to what the loader can place: small scenery needs flat ground (D-3713), and keeps off
@@ -887,16 +879,15 @@ class Park:
             if adj:
                 heights[t] = min(heights[t], min(adj))
         # lowering a capped tile may leave its neighbours more than a step above it: cut them down too
-        changed = True
-        while changed:
-            changed = False
-            for t in sorted(heights):
-                if t in fixed:
-                    continue
-                low = min(heights[add(t, o)] for o in N8 if add(t, o) in heights) + STEP
-                if heights[t] > low:
-                    heights[t] = low
-                    changed = True
+        # (a greatest fixed point, so the order of the work does not change the result)
+        around = {t: [n for n in (add(t, o) for o in N8) if n in heights] for t in heights if t not in fixed}
+        todo = sorted(around)
+        while todo:
+            t = todo.pop()
+            low = min(heights[n] for n in around[t]) + STEP
+            if heights[t] > low:
+                heights[t] = low
+                todo.extend(n for n in around[t] if n in around)
         return heights
 
     def cone(self, fixed, sign):

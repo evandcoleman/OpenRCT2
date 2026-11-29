@@ -217,7 +217,7 @@ namespace OpenRCT2::Zoo::Layout
                 builder.largeScenery(placement.tile, footprint.pieces[placement.piece], footprint.facing, footprint.colours);
             if (!footprint.wall.empty())
                 for (const auto& wall : plan.walls)
-                    builder.fence(wall.tile, wall.edge, footprint.wall, footprint.colours);
+                    builder.fence(wall.tile, wall.edge, footprint.wall, footprint.wallColours.has_value() ? footprint.wallColours : footprint.colours);
         }
 
         // ---- phase 5: pens ----

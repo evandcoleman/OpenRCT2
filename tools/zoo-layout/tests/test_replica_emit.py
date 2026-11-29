@@ -6,6 +6,7 @@ import random
 import struct
 import sys
 import tempfile
+import types
 import unittest
 import zlib
 
@@ -15,7 +16,21 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import make_replica  # noqa: E402
 from replica import bridges, emit, outlines, pens, terrain, validate, water  # noqa: E402
 from replica import paths as netpaths  # noqa: E402
-from replica.tables import PENS, SIZE  # noqa: E402
+from replica import park as parklib  # noqa: E402
+from replica.tables import DIR_NAME, DIR_STEP, SIZE  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+COMMITTED = os.path.join(ROOT, "data", "zoo", "replica")
+V0 = os.path.join(ROOT, "test", "tests", "testdata", "zoo", "layouts", "bronx-v0.json")
+EDGE_OF_NAME = {name: edge for edge, name in DIR_NAME.items()}
+
+
+def rect_tiles(rects):
+    return {(x, y) for x0, y0, x1, y1 in rects for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)}
+
+
+def animals_of(pen):
+    return sorted((a["species"], a["count"]) for a in pen.get("animals", []))
 
 
 def read_png_gray(path):
@@ -37,28 +52,22 @@ def read_png_gray(path):
 
 
 class Emitted(unittest.TestCase):
-    """Builds bronx-v1 twice (once is shared by the other tests) into scratch directories."""
+    """Builds bronx-v1 once, writes it to a scratch directory and checks it against the committed files and the rules."""
 
     @classmethod
     def setUpClass(cls):
-        cls.dirs = []
-        for _ in range(2):
-            d = tempfile.TemporaryDirectory()
-            cls.dirs.append(d)
-            argv, sys.argv = sys.argv, ["make_replica.py", d.name]
-            try:
-                make_replica.main()
-            finally:
-                sys.argv = argv
-        cls.out = cls.dirs[0].name
+        cls.dir = tempfile.TemporaryDirectory()
+        cls.out = cls.dir.name
         cls.park, cls.heights, _ = make_replica.build()
+        make_replica.write(cls.out, cls.park, cls.heights)
         with open(os.path.join(cls.out, "bronx-v1.json")) as fh:
             cls.layout = json.load(fh)
+        with open(V0) as fh:
+            cls.v0 = json.load(fh)
 
     @classmethod
     def tearDownClass(cls):
-        for d in cls.dirs:
-            d.cleanup()
+        cls.dir.cleanup()
 
     def test_emitted_layout_round_trips_check(self):
         """Heights read back from the PNG, with the water rings read back from the JSON, settle to the terrain the generator's
@@ -78,34 +87,62 @@ class Emitted(unittest.TestCase):
                 tiles |= water.rasterise([tuple(v) for v in ring])
             tiles_back.append((frozenset(tiles), body["level"]))
         self.assertEqual(sorted((sorted(b.tiles), b.level) for b in park.bodies), sorted((sorted(t), lv) for t, lv in tiles_back))
-        _, _, grid, slopes = terrain.resolve_terrain(read_back, tiles_back)
         _, _, problems = validate.check(park, read_back)
         self.assertEqual(problems, [])
 
-    def test_two_runs_write_identical_files(self):
+    def test_the_committed_files_are_what_the_generator_writes(self):
+        """Also the determinism check: this run (a fresh process each time) reproduces the committed bytes."""
         for name in ("bronx-v1.json", "bronx-v1-height.png", "bronx-v1.todo.md"):
-            with open(os.path.join(self.dirs[0].name, name), "rb") as a, open(os.path.join(self.dirs[1].name, name), "rb") as b:
-                self.assertEqual(a.read(), b.read(), name)
+            with open(os.path.join(self.out, name), "rb") as a, open(os.path.join(COMMITTED, name), "rb") as b:
+                self.assertEqual(a.read(), b.read(), f"{name} is stale: rerun tools/zoo-layout/make_replica.py")
 
-    def test_every_v0_pen_keeps_its_species_and_a_gate_facing_a_path(self):
-        by_species = {tuple(sorted((a["species"], a["count"]) for a in p["animals"])): p for p in self.layout["pens"]}
+    def test_every_v0_pen_sits_inside_one_v1_pen_with_the_same_animals(self):
+        v1 = [(rect_tiles(p["rects"]), animals_of(p)) for p in self.layout["pens"]]
+        self.assertEqual(len(self.v0["pens"]), 32)
+        for old in self.v0["pens"]:
+            tiles = rect_tiles(old["rects"])
+            touching = [(t, a) for t, a in v1 if t & tiles]
+            self.assertEqual(len(touching), 1, f"the v0 pen at {old['rects'][0]} touches {len(touching)} v1 pens")
+            grown, animals = touching[0]
+            self.assertTrue(tiles <= grown, f"the v0 pen at {old['rects'][0]} is not inside its v1 pen")
+            self.assertEqual(animals, animals_of(old), f"the v0 pen at {old['rects'][0]} changed its animals")
+
+    def test_every_v1_pen_is_one_closed_enclosure_with_a_gate_facing_a_path(self):
         path_tiles = {t for run in self.layout["paths"] if "bridge" not in run
                       for t in bridges.line(tuple(run["from"]), tuple(run["to"]))}
-        steps = {"west": (-1, 0), "south": (0, 1), "east": (1, 0), "north": (0, -1)}
-        for spec in PENS:
-            species = spec[3]
-            want = ((species, spec[4]),) if species else ()
-            pen = next((p for p in self.layout["pens"] if p["animals"] and (p["animals"][0]["species"], p["animals"][0]["count"]) == (species, spec[4])), None) if species else None
-            if species:
-                self.assertIsNotNone(pen, spec[0])
-                self.assertEqual(len(pen["animals"]), 1)
-        self.assertEqual(len(by_species) >= 1, True)
         for pen in self.layout["pens"]:
-            if "gate" not in pen:
-                continue  # the walk-through net pen has a path through it, not a gate
-            gx, gy = pen["gate"]["tile"]
-            dx, dy = steps[pen["gate"]["edge"]]
-            self.assertIn((gx + dx, gy + dy), path_tiles, f"gate of the pen at {pen['rects'][0]} faces no path")
+            gate = pen.get("gate")  # the walk-through net pen has a path through it, not a gate
+            edge = (tuple(gate["tile"]), EDGE_OF_NAME[gate["edge"]]) if gate else None
+            self.assertEqual(validate.enclosure_problems(str(pen["rects"][0]), rect_tiles(pen["rects"]), edge), [])
+            if gate:
+                dx, dy = DIR_STEP[edge[1]]
+                self.assertIn((edge[0][0] + dx, edge[0][1] + dy), path_tiles, f"gate of the pen at {pen['rects'][0]} faces no path")
+
+    def test_a_pen_with_a_hole_or_a_detached_part_is_not_one_enclosure(self):
+        ring = {(x, y) for x in range(3) for y in range(3)} - {(1, 1)}
+        self.assertTrue(any("short of one enclosure" in m for m in validate.enclosure_problems("ring", ring, None)))
+        apart = {(0, 0), (1, 0), (5, 5)}
+        self.assertTrue(any("not 4-connected" in m for m in validate.enclosure_problems("apart", apart, None)))
+        block = {(x, y) for x in range(3) for y in range(2)}
+        self.assertEqual(validate.enclosure_problems("block", block, ((0, 0), EDGE_OF_NAME["west"])), [])
+        self.assertTrue(any("not on the fence" in m for m in validate.enclosure_problems("gate", block, ((1, 0), EDGE_OF_NAME["west"]))))
+
+    def test_water_that_floods_a_path_shop_entrance_or_pen_is_a_problem(self):
+        park = self.park
+        body = park.bodies[0]
+        wet = sorted(body.tiles - {t for d in park.decks for t in d.tiles})[0]
+        grid = park.grid
+        for what, change in (("a path", {"paths": set(park.paths) | {wet}}),
+                             ("kiosk", {"shops": park.shops + [{"object": "x", "tile": wet}]}),
+                             ("pen", {"pens": park.pens + [{"id": "wet-pen", "tiles": [wet]}]})):
+            with self.subTest(what):
+                problems = []
+                validate.check_flooding(types.SimpleNamespace(**{**vars(park), **change}), grid, problems)
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn("floods", problems[0])
+        clean = []
+        validate.check_flooding(park, grid, clean)
+        self.assertEqual(clean, [])
 
     def test_pens_are_disjoint_and_within_the_engine_limits(self):
         seen = {}
@@ -128,7 +165,7 @@ class Emitted(unittest.TestCase):
         self.assertGreaterEqual(len(decks), 2)
         park = self.park
         for d in park.decks:
-            self.assertIn(d.start[0] == d.end[0] or d.start[1] == d.end[1], (True,))
+            self.assertTrue(d.start[0] == d.end[0] or d.start[1] == d.end[1])
             self.assertTrue(set(d.wet) & set(water.all_wet(park.bodies)))
             self.assertEqual(d.height, d.level + bridges.HEADROOM)
             self.assertTrue(set(d.tiles).isdisjoint(park.paths), "a deck tile must not also be a ground path")
@@ -140,9 +177,22 @@ class Emitted(unittest.TestCase):
         hand = [d for d in park.decks if d.is_hand]
         self.assertEqual([d.name for d in hand], ["Wild Asia approach"])
         deck = hand[0]
-        far = deck.landings[1]
-        loop = {t for t in park.paths if 0 < max(abs(t[0] - far[0]), abs(t[1] - far[1])) <= 1 + 5}
-        self.assertTrue(len(loop) >= 16, "the far bank carries a loop of path")
+        near, far = deck.landings
+        along_x = deck.start[1] == deck.end[1]
+        out = ((1 if far[0] > near[0] else -1), 0) if along_x else (0, (1 if far[1] > near[1] else -1))
+        side = (0, 1) if along_x else (1, 0)
+        side_of = parklib.LOOP_SIDE
+        rings = []
+        for sign in (1, -1):  # the loop is a square ring that starts one tile past the far landing, on either side of the line
+            corner = (far[0] + out[0], far[1] + out[1])
+            rings.append({(corner[0] + out[0] * i + side[0] * sign * j, corner[1] + out[1] * i + side[1] * sign * j)
+                          for i in range(side_of + 1) for j in range(side_of + 1) if i in (0, side_of) or j in (0, side_of)})
+        built = [ring for ring in rings if ring <= park.paths]
+        self.assertEqual(len(built), 1, "exactly one far-bank loop is built")
+        for t in built[0]:
+            self.assertGreater((t[0] - far[0]) * out[0] + (t[1] - far[1]) * out[1], 0, f"{t} is not beyond the landing")
+            self.assertNotIn(t, park.wet)
+        self.assertEqual(len(built[0]), 4 * side_of, "a ring")
         entry = next(p for p in self.layout["paths"] if p.get("bridge") and tuple(p["from"]) == deck.start)
         self.assertEqual(entry["bridge"]["height"], deck.height)
 

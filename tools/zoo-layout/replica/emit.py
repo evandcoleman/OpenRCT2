@@ -116,6 +116,9 @@ def todo_text(park, stats):
               "smaller zone keeps a contested tile (zones are taken by ascending target tiles, ties by zone number); the larger "
               "zone gives it up and grows outward over free ground nearest its centre until it is back at its target. Pens never "
               "touch (one tile apart), stay clear of paths by a tile, and stay two tiles off the water.", "",
+              "Wild Asia and Bison Range land east of about x=84 (up to the zoo box edge at x=96) because of this regrowth to their "
+              "acreage, not because the guess boxes reach there: their boxes end near the Bronx River, and the rest of each zone's "
+              "target was grown over free ground. That east part is a guess with no source.", "",
               "### Pens that were split or added", ""]
     for p in park.pens:
         if p["id"] in {q["id"] for q in park.leftover}:

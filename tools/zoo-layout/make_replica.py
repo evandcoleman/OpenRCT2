@@ -89,14 +89,14 @@ def build():
         if os.environ.get("REPLICA_DEBUG"):
             debug.write_overlays(park, heights, os.environ["REPLICA_DEBUG"])
         sys.exit("replica design problems:\n  " + "\n  ".join(problems))
+    park.grid = grid  # the settled terrain the check accepted, for tests and overlays
     park.fit_foliage(slopes)
     park.footprints = vegetation.footprint_entries(park)
     return park, heights, slopes
 
 
-def main():
-    out_dir = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "data", "zoo", "replica"))
-    park, heights, slopes = build()
+def write(out_dir, park, heights):
+    """Writes the three files of a built park into out_dir. Returns the number of scatter regions."""
     high = max(heights.values()) + (max(heights.values()) % 2)
     rows = [[greyscale_for(heights[(py + 1, px + 1)], LOW, high) for px in range(SIZE - 2)] for py in range(SIZE - 2)]
     scatter = vegetation.scatter_entries()
@@ -108,12 +108,19 @@ def main():
         f.write("\n")
     with open(os.path.join(out_dir, f"{emit.NAME}.todo.md"), "w") as f:
         f.write(emit.todo_text(park, {"zones": zone_stats(park)}))
+    return len(scatter)
+
+
+def main():
+    out_dir = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "data", "zoo", "replica"))
+    park, heights, slopes = build()
+    scatter_count = write(out_dir, park, heights)
     populated = sum(1 for p in park.pens if p["species"])
     hilly = [p["id"] for p in park.pens if any(slopes[t] for t in p["tiles"])]
     print(f"{len(hilly)} pens stand on sloped ground: {', '.join(hilly)}")
     print(f"wrote {out_dir}: {len(park.pens)} pens ({populated} populated, {len(park.pens) - populated} empty), "
           f"{len(park.reserved)} reserved, {len(park.footprints)} footprints, {len(park.shops)} kiosks, {len(park.paths)} path tiles, "
-          f"{len(park.decks)} bridges, {len(scatter)} scatter regions")
+          f"{len(park.decks)} bridges, {scatter_count} scatter regions")
     if os.environ.get("REPLICA_DEBUG"):
         for path in debug.write_overlays(park, heights, os.environ["REPLICA_DEBUG"]):
             print("overlay", path)

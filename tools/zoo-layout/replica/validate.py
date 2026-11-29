@@ -56,6 +56,51 @@ def check_paths(park, grid, slopes, problems):
             problems.append(f"{key} is not flat at {t}")
 
 
+def fence_edges(tiles):
+    """The fence of a pen in the generator's model: one (tile, edge) for every side of a pen tile that faces outside."""
+    inside = set(tiles)
+    return [(t, e) for t in sorted(inside) for e, s in DIR_STEP.items() if add(t, s) not in inside]
+
+
+def _edge_ends(tile, edge):
+    x, y = tile
+    return {WEST: ((x, y), (x, y + 1)), EAST: ((x + 1, y), (x + 1, y + 1)),
+            NORTH: ((x, y), (x + 1, y)), SOUTH: ((x, y + 1), (x + 1, y + 1))}[edge]
+
+
+def enclosure_problems(name, tiles, gate):
+    """Why a pen is not one closed enclosure, as a list: its tiles are one 4-connected block, its fence is one closed loop
+    set (every corner post meets an even number of fence edges, all linked), and the gate (when it has one) is a fence edge."""
+    problems = []
+    tiles = set(tiles)
+    seen, stack = set(), [min(tiles)]
+    while stack:
+        t = stack.pop()
+        if t not in seen:
+            seen.add(t)
+            stack.extend(n for n in (add(t, s) for s in DIR_STEP.values()) if n in tiles and n not in seen)
+    if seen != tiles:
+        problems.append(f"{name}: {len(tiles - seen)} tiles are not 4-connected to the rest")
+    fence = fence_edges(tiles)
+    posts = {}
+    for t, e in fence:
+        for end in _edge_ends(t, e):
+            posts.setdefault(end, []).append((t, e))
+    if any(len(edges) % 2 for edges in posts.values()):
+        problems.append(f"{name}: the fence does not close")
+    linked, stack = set(), [fence[0]]
+    while stack:
+        edge = stack.pop()
+        if edge not in linked:
+            linked.add(edge)
+            stack.extend(e for end in _edge_ends(*edge) for e in posts[end] if e not in linked)
+    if len(linked) != len(fence):
+        problems.append(f"{name}: the fence is {len(fence) - len(linked)} edges short of one enclosure (a hole or a gap)")
+    if gate is not None and tuple(gate) not in set(fence):
+        problems.append(f"{name}: the gate {gate} is not on the fence")
+    return problems
+
+
 def check_pens(park, grid, slopes, problems):
     """A fence may cross a slope (M25b) but only the one-step slope the sprites cover, and a gate stands on a flat edge."""
     for pen in park.pens:
@@ -66,6 +111,7 @@ def check_pens(park, grid, slopes, problems):
             if r[2] - r[0] + 1 > MAX_PEN_SIDE or r[3] - r[1] + 1 > MAX_PEN_SIDE:
                 problems.append(f"{pen['id']} rect {r} is over {MAX_PEN_SIDE} a side")
         gate_tile, gate_edge = park.gates[pen["id"]]
+        problems.extend(enclosure_problems(pen["id"], inside, (gate_tile, gate_edge)))
         for (x, y) in pen["tiles"]:
             for edge, (dx, dy) in DIR_STEP.items():
                 if (x + dx, y + dy) in inside:
@@ -76,8 +122,32 @@ def check_pens(park, grid, slopes, problems):
                     problems.append(f"{pen['id']}: the gate edge at {(x, y)} is sloped")
 
 
+def occupants(park):
+    """What stands on each tile that water would damage (the loader's CheckWater): ground paths (a deck stands over its water),
+    the entrance, kiosks and pen tiles."""
+    out = {t: "a path" for t in park.paths}
+    out[ENTRANCE] = "the entrance"
+    out.update({s["tile"]: f"the {s['object']} kiosk" for s in park.shops})
+    out.update({t: f"pen {p['id']}" for p in park.pens for t in p["tiles"]})
+    return out
+
+
+def check_flooding(park, grid, problems):
+    """No body floods a tile of a path, shop, entrance or pen: one problem per body and kind of occupant."""
+    stands = occupants(park)
+    for b in park.bodies:
+        reported = set()
+        for t in sorted(b.tiles):
+            what = stands.get(t)
+            if what is None or grid[t[1]][t[0]] >= b.level or what in reported:
+                continue
+            reported.add(what)
+            problems.append(f"{b.name}: water at level {b.level} floods {t}, which holds {what}")
+
+
 def check_water(park, base, shored, grid, slopes, problems):
     wet_all = park.wet
+    check_flooding(park, grid, problems)
     for y in range(1, SIZE - 1):  # the shore rings are meant to be a no-op on land: the heights were built to their limits
         for x in range(1, SIZE - 1):
             if (x, y) not in wet_all and shored[y][x] != base[y][x]:
