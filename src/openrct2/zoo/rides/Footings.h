@@ -40,6 +40,10 @@ namespace OpenRCT2::Zoo
     // The same, for block `sequence` of a `type` piece that is not built yet (a Query's view of it, M19 review).
     [[nodiscard]] bool IsFootingTile(TrackElemType type, uint8_t sequence, const TileCoordsXY& tile);
 
+    // Whether block `sequence` of a `type` piece paints a support on `tile` outside a pen (M30, D-3787): its sequence carries
+    // one, and one that alternates paints only where x and y share a parity. A footing is such a tile, thinned further.
+    [[nodiscard]] bool SupportPaints(TrackElemType type, uint8_t sequence, const TileCoordsXY& tile);
+
     // Whether a support of `track` stands on `tile`: on a footing tile, and on every tile outside the pens in `pens`
     // (null: no pens), where upstream's supports all paint. The paint gate and the animals' map both read this.
     [[nodiscard]] bool TrackSupportStands(const TrackElement& track, const TileCoordsXY& tile, const EnclosureRegistry* pens);

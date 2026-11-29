@@ -26,6 +26,8 @@
 #include <openrct2/sim/RideGate.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/SmallSceneryElement.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/world/tile_element/TrackElement.h>
 #include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/TrackCursor.h>
@@ -216,4 +218,85 @@ TEST_F(ZooLayoutRides, TrackRunMatchesNextTrackCursor)
     EXPECT_EQ(cursor, start) << "the loop closes where it began";
     EXPECT_EQ(expected.size(), 42u + 3u * 4u) << "42 pieces, four of them 3-tile turns over four tiles";
     EXPECT_EQ(TrackTilesOnTheMap(result.rides.front(), kRideThroughMapSize), expected);
+}
+
+// ---- S2 (D-3787): what stands under a ride ----
+namespace
+{
+    // The ride-through loop's side B runs along x = 12 at ground + 48 over y 19..24: piece 10 is on y 24 and piece 15 on
+    // y 19, so piece 12 is on (12, 22), where both coordinates are even and the flat's alternating support paints, and
+    // piece 13 is on (12, 21), where they differ and it does not.
+    constexpr size_t kPieceOnEvenTile = 12;
+
+    // The fixture without its pen, with a 1-wide strip of `what` crossing side B on row `y`.
+    json_t WithStripUnderSideB(json_t document, const std::string& what, int32_t y)
+    {
+        document["pens"] = json_t::array();
+        if (what == "water")
+            document["water"] = json_t::array({ { { "level", 16 }, { "rects", json_t::array({ json_t::array({ 9, y, 14, y }) }) } } });
+        else
+            document["paths"].push_back({ { "from", json_t::array({ 9, y }) }, { "to", json_t::array({ 14, y }) } });
+        return document;
+    }
+
+    bool HasSmallScenery(const TileCoordsXY& tile)
+    {
+        auto view = TileElementsView<SmallSceneryElement>(tile);
+        return view.begin() != view.end();
+    }
+} // namespace
+
+// Foliage and scatter, in the pen and out of it, keep off every tile the ride stands on (D-3787). Pen foliage and a pen
+// scatter go in before the ride: a tree under the track would block it.
+TEST_F(ZooLayoutRides, PenFoliageAndScatterAvoidTrackTiles)
+{
+    auto document = fixture();
+    auto& pen = document["pens"][0];
+    pen["habitat"] = { { "foliage", 12 } };
+    pen["scatter"] = { { "objects", { { { "id", "rct2.scenery_small.tcf" } } } }, { "density", 1.0 }, { "seed", 1 } };
+    document["scatter"] = json_t::array({ { { "region", { { "rects", json_t::array({ json_t::array({ 2, 11, 14, 33 }) }) } } },
+                                            { "objects", { { { "id", "rct2.scenery_small.tcf" } } } },
+                                            { "density", 1.0 },
+                                            { "seed", 7 } } });
+    const auto built = build(document);
+    ASSERT_TRUE(built.success()) << built.errorPath << ": " << built.park.error;
+    ASSERT_EQ(built.park.rides.size(), 1u);
+
+    auto rideTiles = TrackTilesOnTheMap(built.park.rides.front(), kRideThroughMapSize);
+    rideTiles.insert({ 6, 31 });
+    rideTiles.insert({ 8, 31 });
+    for (const auto& [x, y] : rideTiles)
+        EXPECT_FALSE(HasSmallScenery({ x, y })) << "scenery under the ride at " << x << "," << y;
+    EXPECT_TRUE(HasSmallScenery({ 11, 22 })) << "the pen next to the track is planted";
+    EXPECT_TRUE(HasSmallScenery({ 13, 31 })) << "the region outside the loop is planted";
+}
+
+TEST_F(ZooLayoutRides, SupportOnARiverTileIsRejected)
+{
+    const auto built = build(WithStripUnderSideB(fixture(), "water", 22));
+    ASSERT_FALSE(built.success());
+    EXPECT_EQ(built.errorPath, "$.rides[0].track.pieces[" + std::to_string(kPieceOnEvenTile) + "]") << built.park.error;
+    EXPECT_NE(built.park.error.find("water"), std::string::npos) << built.park.error;
+}
+
+TEST_F(ZooLayoutRides, SupportOnAPathTileIsRejected)
+{
+    const auto built = build(WithStripUnderSideB(fixture(), "path", 22));
+    ASSERT_FALSE(built.success());
+    EXPECT_EQ(built.errorPath, "$.rides[0].track.pieces[" + std::to_string(kPieceOnEvenTile) + "]") << built.park.error;
+    EXPECT_NE(built.park.error.find("path"), std::string::npos) << built.park.error;
+}
+
+// A 1-wide river crosses under a straight where the straight's alternating support skips its tile, and is refused one
+// row over, where the support would stand in it: parity decides (D-3787).
+TEST_F(ZooLayoutRides, OneWideRiverCrossedOnOffParityBuilds)
+{
+    const auto onParity = build(WithStripUnderSideB(fixture(), "water", 22));
+    EXPECT_FALSE(onParity.success()) << "the support on (12, 22) stands in the river";
+
+    const auto offParity = build(WithStripUnderSideB(fixture(), "water", 21));
+    ASSERT_TRUE(offParity.success()) << offParity.errorPath << ": " << offParity.park.error;
+    const auto* surface = MapGetSurfaceElementAt(TileCoordsXY{ 12, 21 });
+    ASSERT_NE(surface, nullptr);
+    EXPECT_GT(surface->getWaterHeight(), surface->getBaseZ()) << "the river is under the track";
 }

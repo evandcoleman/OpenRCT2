@@ -172,6 +172,22 @@ namespace OpenRCT2::Zoo::Layout::Detail
         return laid;
     }
 
+    std::vector<TileCoordsXY> RideTiles(const ParkLayout& layout)
+    {
+        std::vector<TileCoordsXY> tiles;
+        for (const auto& ride : layout.rides)
+        {
+            for (const auto& piece : LayTrack(ride.track))
+            {
+                const auto pieceTiles = TrackPieceTiles(piece.type, piece.cursor);
+                tiles.insert(tiles.end(), pieceTiles.begin(), pieceTiles.end());
+            }
+            tiles.push_back(ride.entrance);
+            tiles.push_back(ride.exit);
+        }
+        return tiles;
+    }
+
     void ValidateRides(const ParkLayout& layout, ErrorSink& errors)
     {
         if (layout.rides.empty())

@@ -118,6 +118,9 @@ namespace OpenRCT2::Zoo::Layout::Detail
     // the track and beside a station; nothing of the ride on a house, shop, footprint, scenery item or the park entrance.
     // Errors name `$.rides[i].track.pieces[k]`, `$.rides[i].entrance` or `$.rides[i].exit`.
     void ValidateRides(const ParkLayout& layout, ErrorSink& errors);
+    // M30 (D-3787): every tile a ride of the layout stands on, its track's and its entrance's and exit's, in ride order.
+    // Scatter, pen scatter and pen foliage keep off them. Empty for a layout without rides.
+    std::vector<TileCoordsXY> RideTiles(const ParkLayout& layout);
 
     // M29 (D-3778): a park entrance is three tiles wide; the tile the file names and one either side of it.
     constexpr int32_t kEntranceReach = 1;

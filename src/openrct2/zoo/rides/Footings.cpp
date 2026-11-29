@@ -44,6 +44,16 @@ namespace OpenRCT2::Zoo
 
     bool IsFootingTile(TrackElemType type, uint8_t sequence, const TileCoordsXY& tile)
     {
+        if (!SupportPaints(type, sequence, tile))
+            return false;
+        if (!IsStraightLevelPiece(type))
+            return true;
+        const int32_t phase = (tile.x - tile.y) % kPylonSpacing;
+        return phase == 0;
+    }
+
+    bool SupportPaints(TrackElemType type, uint8_t sequence, const TileCoordsXY& tile)
+    {
         const auto& ted = TrackMetadata::GetTrackElementDescriptor(type);
         if (sequence >= ted.sequenceData.numSequences)
             return false;
@@ -52,12 +62,7 @@ namespace OpenRCT2::Zoo
             || descriptor.woodenSupports.subType != WoodenSupportSubType::null;
         if (!hasSupport)
             return false;
-        if (descriptor.metalSupports.alternates && !TrackPaintUtilShouldPaintSupports(tile.toCoordsXY()))
-            return false;
-        if (!IsStraightLevelPiece(type))
-            return true;
-        const int32_t phase = (tile.x - tile.y) % kPylonSpacing;
-        return phase == 0;
+        return !descriptor.metalSupports.alternates || TrackPaintUtilShouldPaintSupports(tile.toCoordsXY());
     }
 
     bool TrackSupportStands(const TrackElement& track, const TileCoordsXY& tile, const EnclosureRegistry* pens)

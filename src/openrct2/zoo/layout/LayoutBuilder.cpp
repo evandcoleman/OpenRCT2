@@ -15,9 +15,14 @@
 #include "../../ride/Track.h"
 #include "../../scenario/Scenario.h"
 #include "../../world/Location.hpp"
+#include "../../world/Map.h"
+#include "../../world/TileElementsView.h"
+#include "../../world/tile_element/PathElement.h"
+#include "../../world/tile_element/SurfaceElement.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
 #include "../harness/Scenarios.h"
+#include "../rides/Footings.h"
 #include "../scenario/StarterScenarios.h"
 #include "LayoutInternal.h"
 
@@ -25,6 +30,7 @@
 #include <exception>
 #include <filesystem>
 #include <functional>
+#include <set>
 #include <string_view>
 
 namespace OpenRCT2::Zoo::Layout
@@ -431,6 +437,61 @@ namespace OpenRCT2::Zoo::Layout
             }
             return std::nullopt;
         }
+
+        // ---- M30 (D-3787): what stands under a ride ----
+        bool IsWet(const TileCoordsXY& tile)
+        {
+            const auto* surface = MapGetSurfaceElementAt(tile);
+            return surface != nullptr && surface->getWaterHeight() > surface->getBaseZ();
+        }
+
+        bool HoldsPath(const TileCoordsXY& tile)
+        {
+            auto paths = TileElementsView<PathElement>(tile);
+            return paths.begin() != paths.end();
+        }
+
+        // The tiles of the pens with animals in them: the ones the game makes enclosures, where only footings stand.
+        std::set<std::pair<int32_t, int32_t>> AnimalPenTiles(const ParkLayout& layout)
+        {
+            std::set<std::pair<int32_t, int32_t>> tiles;
+            for (const auto& pen : layout.pens)
+            {
+                const bool hasAnimals = std::any_of(pen.animals.begin(), pen.animals.end(), [](const LayoutAnimals& a) { return a.count > 0; });
+                if (hasAnimals)
+                    for (const auto& tile : PenTiles(pen.rects))
+                        tiles.insert({ tile.x, tile.y });
+            }
+            return tiles;
+        }
+
+        // No ride support may stand in water or on a path (D-3787). A support stands where its piece paints one: on every
+        // such tile outside an animal pen (TrackSupportStands), on the footings inside one. Read from the built map.
+        std::optional<LayoutError> CheckRideSupports(const ParkLayout& layout)
+        {
+            const auto penTiles = AnimalPenTiles(layout);
+            for (size_t i = 0; i < layout.rides.size(); i++)
+            {
+                const auto laid = LayTrack(layout.rides[i].track);
+                for (size_t k = 0; k < laid.size(); k++)
+                {
+                    for (const auto& block : TrackPieceBlocks(laid[k].type, laid[k].cursor))
+                    {
+                        const bool isInPen = penTiles.contains({ block.tile.x, block.tile.y });
+                        const bool stands = isInPen ? IsFootingTile(laid[k].type, block.sequence, block.tile)
+                                                    : SupportPaints(laid[k].type, block.sequence, block.tile);
+                        if (!stands)
+                            continue;
+                        const auto path = IndexPath(IndexPath("$.rides", i) + ".track.pieces", k);
+                        if (IsWet(block.tile))
+                            return LayoutError{ path, "a support of this piece would stand in the water at tile " + TileName(block.tile) };
+                        if (HoldsPath(block.tile))
+                            return LayoutError{ path, "a support of this piece would stand on the path at tile " + TileName(block.tile) };
+                    }
+                }
+            }
+            return std::nullopt;
+        }
     } // namespace
 
     LayoutBuildResult BuildLayoutPark(GameState_t& gameState, IContext& context, const ParkLayout& layout)
@@ -467,7 +528,10 @@ namespace OpenRCT2::Zoo::Layout
             result.errorPath = steps.failedPath().empty() ? "$" : steps.failedPath();
             return result;
         }
-        if (const auto problem = CheckPensEnclosed(layout))
+        auto problem = CheckPensEnclosed(layout);
+        if (!problem.has_value() && !layout.rides.empty())
+            problem = CheckRideSupports(layout);
+        if (problem.has_value())
         {
             result.park.success = false;
             result.park.error = problem->message;

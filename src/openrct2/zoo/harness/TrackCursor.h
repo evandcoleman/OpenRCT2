@@ -53,18 +53,33 @@ namespace OpenRCT2::Zoo
         return TrackCursor{ { end, TrackPieceBaseZ(piece, cursor) + coordinates.zEnd }, direction };
     }
 
-    // The tiles `piece` covers when laid at `cursor`, in its sequence order, each once.
-    inline std::vector<TileCoordsXY> TrackPieceTiles(TrackElemType piece, const TrackCursor& cursor)
+    // One block of a piece: its sequence index and the tile it stands on.
+    struct TrackPieceBlock
+    {
+        uint8_t sequence{};
+        TileCoordsXY tile;
+    };
+
+    // The blocks of `piece` laid at `cursor`, in sequence order.
+    inline std::vector<TrackPieceBlock> TrackPieceBlocks(TrackElemType piece, const TrackCursor& cursor)
     {
         const auto& sequences = TrackMetadata::GetTrackElementDescriptor(piece).sequenceData;
-        std::vector<TileCoordsXY> tiles;
+        std::vector<TrackPieceBlock> blocks;
         for (uint8_t i = 0; i < sequences.numSequences; i++)
         {
             const auto& block = sequences.sequences[i].clearance;
-            const TileCoordsXY tile{ CoordsXY{ cursor.position } + CoordsXY{ block.x, block.y }.rotate(cursor.direction) };
-            if (std::find(tiles.begin(), tiles.end(), tile) == tiles.end())
-                tiles.push_back(tile);
+            blocks.push_back({ i, TileCoordsXY{ CoordsXY{ cursor.position } + CoordsXY{ block.x, block.y }.rotate(cursor.direction) } });
         }
+        return blocks;
+    }
+
+    // The tiles `piece` covers when laid at `cursor`, in its sequence order, each once.
+    inline std::vector<TileCoordsXY> TrackPieceTiles(TrackElemType piece, const TrackCursor& cursor)
+    {
+        std::vector<TileCoordsXY> tiles;
+        for (const auto& block : TrackPieceBlocks(piece, cursor))
+            if (std::find(tiles.begin(), tiles.end(), block.tile) == tiles.end())
+                tiles.push_back(block.tile);
         return tiles;
     }
 } // namespace OpenRCT2::Zoo
