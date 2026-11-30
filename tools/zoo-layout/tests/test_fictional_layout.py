@@ -615,6 +615,15 @@ class Pieces(unittest.TestCase):
                     shown = {d["species"][0]["id"] for d in house["displays"] if d.get("species")}
                     self.assertTrue(shown and shown <= set(displays))
 
+    def test_every_animal_not_in_the_recipe_or_its_research_is_unloaded(self):
+        """D-3796: the recipe's species are all a player can buy and its research list all research can bring, so every
+        other animal is unloaded (a starter's `absent` species, D-3637): never bought, never researched."""
+        catalog = {i for i in recipe.object_ids() if i.startswith("zoo.animal.")}
+        for r, layout, _ in each():
+            with self.subTest(fixture=r.id):
+                kept = set(r.species) | {i for s in r.research if s.kind == "animals" for i in s.ids}
+                self.assertEqual(layout["unloadSpecies"], sorted(catalog - kept))
+
     def test_the_scenario_money_and_research_come_from_the_recipe(self):
         for r, layout, _ in each():
             with self.subTest(fixture=r.id):

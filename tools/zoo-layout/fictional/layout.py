@@ -15,6 +15,7 @@ from replica.tables import DIR_STEP
 from replica.validate import runs_of
 
 from . import placement
+from . import recipe as reciplib
 from . import site as sitelib
 from . import terrain as ft
 
@@ -85,6 +86,7 @@ def make(recipe):
                                 for k, a in enumerate(entry["animals"])]
             entry["dung"] = RUNDOWN_DUNG
     layout["research"] = research(recipe, plan)
+    layout["unloadSpecies"] = unloaded_species(recipe)
     del layout["credits"]  # a fictional map credits no data source (the key is optional; empty is an error)
     return order(layout), site, plan
 
@@ -140,6 +142,13 @@ def meta(recipe, plan):
         "staff": placement.staff_for(recipe, plan),
         "credits": None, "seed": [recipe.seed, recipe.seed ^ SEED_SALT],
     }
+
+
+def unloaded_species(recipe):
+    """D-3796: every animal neither in the recipe's species nor on its research list, unloaded as a starter's `absent`
+    species are (D-3637), so a player can neither buy it nor research it."""
+    kept = set(recipe.species) | {i for step in recipe.research if step.kind == "animals" for i in step.ids}
+    return sorted(i for i in reciplib.object_ids() if i.startswith("zoo.animal.") and i not in kept)
 
 
 def research(recipe, plan):

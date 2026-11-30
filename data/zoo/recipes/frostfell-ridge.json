@@ -33,7 +33,7 @@
   "objective": {
     "kind": "birthsBy",
     "year": 3,
-    "target": 80,
+    "target": 65,
     "housed": 20
   }
 }

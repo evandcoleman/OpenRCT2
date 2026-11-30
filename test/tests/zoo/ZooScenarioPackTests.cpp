@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <set>
 #include <gtest/gtest.h>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
@@ -115,6 +116,17 @@ namespace
     money64 MoneyOf(const json_t& pounds)
     {
         return static_cast<money64>(std::llround(pounds.get<double>() * 10));
+    }
+
+    // Every animal object in data/zoo/objects.
+    std::vector<std::string> SpeciesCatalog()
+    {
+        std::vector<std::string> ids;
+        for (const auto& entry : fs::directory_iterator(kSourceData + "/objects"))
+            if (const auto name = entry.path().filename().string(); name.starts_with("zoo.animal."))
+                ids.push_back(name);
+        std::sort(ids.begin(), ids.end());
+        return ids;
     }
 
     TileCoordsXY Across(const TileCoordsXY& tile, Direction edge)
@@ -214,6 +226,36 @@ TEST_P(ZooScenarioPack, LoadsWithItsFinancesAndObjective)
         if (step.contains("animals"))
             for (const auto& species : step["animals"])
                 EXPECT_FALSE(IsSpeciesResearched(gs, SpeciesIndex(species.get<std::string>()))) << species;
+}
+
+// D-3796: a recipe sets the species on offer and the research list. At load the species a player can buy are exactly the
+// recipe's, the species research can bring are exactly its research list's, and no other animal is loaded at all (as a
+// starter's `absent` species, D-3637: neither bought nor researched).
+TEST_P(ZooScenarioPack, OnlyTheRecipeSpeciesAreOnOfferAndOnlyItsResearchCanBeResearched)
+{
+    const auto data = recipe();
+    std::set<std::string> species;
+    for (const auto& id : data["species"])
+        species.insert(id.get<std::string>());
+    std::set<std::string> research;
+    for (const auto& step : data["research"])
+        if (step.contains("animals"))
+            for (const auto& id : step["animals"])
+                research.insert(id.get<std::string>());
+
+    ASSERT_TRUE(context->LoadParkFromFile(committedPark(), false, true));
+    const auto& gs = gameState();
+    std::set<std::string> buyable;
+    std::set<std::string> researchable;
+    for (const auto& id : SpeciesCatalog())
+    {
+        const auto index = SpeciesIndex(id);
+        if (index == kObjectEntryIndexNull)
+            continue;
+        (IsSpeciesResearched(gs, index) ? buyable : researchable).insert(id);
+    }
+    EXPECT_EQ(buyable, species);
+    EXPECT_EQ(researchable, research);
 }
 
 // D-3800: every path is connected. From inside the entrance (z-aware: a ramp or a deck counts only where its heights meet)
