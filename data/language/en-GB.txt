@@ -4027,6 +4027,7 @@ STR_7987    :>
 STR_7988    :Show the previous animals
 STR_7989    :Show the next animals
 STR_7990    :Page {COMMA16} of {COMMA16}
+STR_7991    :Real Zoos
 STR_7605    :I’m hungry
 STR_7606    :I’m thirsty
 STR_7607    :I feel unwell

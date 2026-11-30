@@ -4010,7 +4010,7 @@
  "scenario": {
   "name": "Bronx Zoo",
   "details": "The Bronx Zoo on its real ground: 36 pens and 9 exhibit houses along the zoo's own footways, the river crossed by bridges, 51 species housed and the empty pens waiting for their animals. House 57 animals by the end of year 3.",
-  "category": "challenging",
+  "category": "real",
   "objective": {
    "kind": "animalsBy",
    "year": 3,

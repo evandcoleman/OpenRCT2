@@ -714,7 +714,8 @@ namespace OpenRCT2::Ui::Windows
                 if (selectedTab != EnumValue(ScenarioSource::real) && currentHeading.category != scenario->Category)
                 {
                     currentHeading.category = scenario->Category;
-                    headingStringId = Scenario::kScenarioCategoryStringIds[currentHeading.raw];
+                    headingStringId = Scenario::ScenarioCategoryHeading(
+                        scenario->Category, Scenario::IsZooScenarioPath(scenario->Path));
                 }
 
                 if (headingStringId != kStringIdNone)

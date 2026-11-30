@@ -242,7 +242,7 @@ BRONX_META = MappingProxyType({
     "details": ("The Bronx Zoo on its real ground: {pens} pens and {houses} exhibit houses along the zoo's own footways, the "
                 "river crossed by bridges, {species} species housed and the empty pens waiting for their animals. House "
                 "{target} animals by the end of year {year}."),
-    "category": "challenging",
+    "category": "real",
     "objective": bronx_objective,
     "finances": MappingProxyType({"cash": 600000.00, "loan": 0.00, "maxLoan": 0.00}),
     "entranceFee": 6.00,
