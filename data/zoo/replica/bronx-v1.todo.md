@@ -141,8 +141,8 @@ The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it 
 
 ## Pens on slopes: habitat foliage cut to the flat ground free for it (the pen's own scatter covers the slopes)
 
-- `pere-davids-deer`: 8 planned, 7 placed
-- `lions`: 10 planned, 3 placed
+- `river-hog-yard`: 4 planned, 2 placed
+- `bison-range`: 8 planned, 3 placed
 
 ## Species still missing from the houses
 

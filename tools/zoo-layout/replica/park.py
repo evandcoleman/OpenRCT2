@@ -838,6 +838,57 @@ class Park:
             self.anchor_of[t] = f"shop@{t[0]},{t[1]}"
             self.flat_of[t] = f"shop@{t[0]},{t[1]}"
 
+    # -- stubs (bronx-polish) --
+    def stub_ends(self):
+        """The path tiles where a walkway may end: something stands at its end (a gate's approach or inside tile, a pen's spur,
+        a kiosk or a house door, a queue's join, a bridge landing)."""
+        ends = self.protected_path_tiles() | {add(s["tile"], DIR_STEP[s["facing"]]) for s in self.shops}
+        return ends | {t for h in self.houses for t in h["fronts"]}
+
+    def connect_landings(self):
+        """A deck whose landing has no path beside it (the pen that grew over the far bank took the walk with it) is a bridge to
+        nowhere: the landing gets the shortest free route to the rest of the network. Fails the build when there is none."""
+        for deck in self.decks:
+            for landing in deck.landings:
+                if any(add(landing, d) in self.paths for d in N4):
+                    continue
+                route = self.astar([landing], lambda t: t in self.paths and t != landing, lambda t: 0, frozenset())
+                if route is None:
+                    self.failures.append(f"{deck.name}: the landing {landing} has no route to the path network")
+                    continue
+                self.paths = self.paths | set(route)
+
+    def prune_stubs(self):
+        """Remove every walking path tile with at most one neighbour that is not a stub_end, until none is left: a tail of
+        footway that runs along a pen or off to a map edge and leads nowhere (OSM ways the zone outlines and houses cut short)
+        goes whole, back to the junction it hangs from. Where that leaves a 2x2 block of path at the cut (a staircase of
+        corners), the block is thinned the way the OSM network is, and what that strands goes too. Returns the tiles removed."""
+        self.connect_landings()
+        keep = self.stub_ends()
+        before, cut = set(self.paths), set()
+        while True:
+            tails = {t for t in self.paths if t not in keep and sum(add(t, d) in self.paths for d in N4) <= 1}
+            if tails:
+                self.paths = self.paths - tails
+                cut |= ring(list(tails), 1)
+                continue
+            thinned = self.thin_at(cut & self.paths, keep)
+            if thinned == self.paths:
+                return before - self.paths
+            self.paths = thinned
+
+    def thin_at(self, cut, keep):
+        """The network with one tile gone from each full 2x2 block that touches a `cut` tile (see netpaths.thin), or as it was."""
+        near = {(x + dx, y + dy) for x, y in cut for dx in (-1, 0) for dy in (-1, 0)}  # the blocks' north-west corners
+        for x, y in sorted(near):
+            block = [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]
+            if not all(t in self.paths for t in block):
+                continue
+            for t in sorted((t for t in block if t not in keep), key=lambda t: (sum(add(t, d) in self.paths for d in N4), t)):
+                if netpaths._stays_connected(t, self.paths):
+                    return self.paths - {t}
+        return self.paths
+
     # -- pens grown over the zone outlines (M29 D-3772) --
     def grow_pens(self):
         """Grow the v0 pens over their zone outlines (see replica/pens.py) and add the leftover pens."""
@@ -1028,6 +1079,13 @@ class Park:
             nb = [d for d, s in DIR_STEP.items() if add(t, s) in self.paths]
             if len(nb) == 2 and nb[0] in (WEST, SOUTH) and (nb == [WEST, EAST] or nb == [SOUTH, NORTH]):
                 axis[t] = "x" if nb == [WEST, EAST] else "y"
+        # A deck landing at the end of a straight run (the walk reaches it from one side only, once the stubs are pruned) is an
+        # end of that run: it ramps to its neighbour like the mid-run landing it was when a tail ran on past it.
+        for d in self.decks:
+            for t in d.landings:
+                nb = [s for s in N4 if add(t, s) in self.paths]
+                if len(nb) == 1 and add(t, nb[0]) in axis and axis[add(t, nb[0])] == ("x" if nb[0][1] == 0 else "y"):
+                    axis[t] = axis[add(t, nb[0])]
         ramps = []
         for t in sorted(self.paths):
             for o in N8:

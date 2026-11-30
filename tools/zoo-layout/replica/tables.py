@@ -182,25 +182,26 @@ MOAT_DEPTH = 2  # land steps below the surrounding ground (dry) or below the wat
 AVIARY = ("sea-bird-aviary", A("kookaburra"), 3, 4)
 NET, NET_DOOR = "zoo.wall.net", "zoo.wall.net_door"
 STAND_INS = {A("scarlet_macaw"), A("humboldt_penguin"), A("giant_tortoise")}  # HAVE† in the reserved notes
-# Kiosks: (object, zone, wanted tile). Each goes to the nearest free tile beside the path network.
+# Kiosks: (object, zone, wanted tile). Each goes to the nearest free tile beside the path network. Every stall is RCT2's own
+# (D-3459: the open-art zoo.ride.* stalls show OpenRCT2's graphics in RCT2 mode; the starters already use these ids).
 SHOPS = [
-    ("zoo.ride.info_kiosk", 1, (49, 21)),
-    ("zoo.ride.food_stall", 1, (41, 31)),
-    ("zoo.ride.toilets", 1, (49, 31)),
-    ("zoo.ride.gift_shop", 13, (24, 71)),
-    ("zoo.ride.food_stall", 13, (20, 76)),
-    ("zoo.ride.drink_stall", 13, (22, 77)),
-    ("zoo.ride.toilets", 9, (30, 68)),
-    ("zoo.ride.first_aid", 8, (24, 65)),
-    ("zoo.ride.food_stall", 11, (46, 62)),
-    ("zoo.ride.gift_shop", 1, (42, 64)),
-    ("zoo.ride.drink_stall", 12, (46, 77)),
-    ("zoo.ride.food_stall", 20, (37, 100)),
-    ("zoo.ride.drink_stall", 20, (39, 100)),
-    ("zoo.ride.toilets", 19, (41, 93)),
-    ("zoo.ride.drink_stall", 25, (48, 121)),
-    ("zoo.ride.gift_shop", 27, (50, 133)),
-    ("zoo.ride.food_stall", 27, (47, 134)),
+    ("rct2.ride.infok", 1, (49, 21)),
+    ("rct2.ride.burgb", 1, (41, 31)),
+    ("rct2.ride.tlt1", 1, (49, 31)),
+    ("rct2.ride.souvs", 13, (24, 71)),
+    ("rct2.ride.burgb", 13, (20, 76)),
+    ("rct2.ride.drnks", 13, (22, 77)),
+    ("rct2.ride.tlt1", 9, (30, 68)),
+    ("rct2.ride.faid1", 8, (24, 65)),
+    ("rct2.ride.burgb", 11, (46, 62)),
+    ("rct2.ride.souvs", 1, (42, 64)),
+    ("rct2.ride.drnks", 12, (46, 77)),
+    ("rct2.ride.burgb", 20, (37, 100)),
+    ("rct2.ride.drnks", 20, (39, 100)),
+    ("rct2.ride.tlt1", 19, (41, 93)),
+    ("rct2.ride.drnks", 25, (48, 121)),
+    ("rct2.ride.souvs", 27, (50, 133)),
+    ("rct2.ride.burgb", 27, (47, 134)),
 ]
 # The species each zone shows (REFERENCE section 4 "Key species"), by species id without the "zoo.animal." prefix. A pen or a
 # house display may only hold what its zone's row names (M29b); a stand-in is still its real zone's species.
