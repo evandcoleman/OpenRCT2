@@ -12,6 +12,7 @@
 #include "ZooTestFixture.h"
 
 #include <algorithm>
+#include <array>
 #include <gtest/gtest.h>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
@@ -20,6 +21,7 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/ObjectRepository.h>
 #include <openrct2/world/map_generator/HeightMap.hpp>
+#include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/care/Care.h>
 #include <openrct2/zoo/entity/Animal.h>
 #include <openrct2/zoo/entity/Dung.h>
@@ -179,4 +181,95 @@ TEST_F(ZooLayoutPrebuilt, AbsentKeysBuildUnchanged)
     EXPECT_TRUE(DungPiles().empty());
     for (const auto* animal : Animals())
         EXPECT_EQ(animal->condition, AnimalCondition::none);
+}
+
+namespace
+{
+    // Two pens off the spine, each mixing herbivores behind steel: north, two capybaras and a zebra; south, three meerkats
+    // and a zebra. Each animal entry takes its `state` from the given strings (empty: no state key).
+    json_t TwoPenPark(const std::array<std::string, 4>& states)
+    {
+        const auto entry = [&states](size_t i, const char* species, int count) {
+            return std::string(R"({ "species": ")") + species + R"(", "count": )" + std::to_string(count)
+                + (states[i].empty() ? "" : State(states[i])) + " }";
+        };
+        return json_t::parse(R"({
+          "schemaVersion": 1, "map": { "width": 32, "height": 32 },
+          "ownership": { "ownAll": true, "unown": [[1, 16, 2, 16]] },
+          "entrance": { "tile": [3, 16], "facing": "east" },
+          "paths": [ { "from": [1, 16], "to": [2, 16] }, { "from": [4, 16], "to": [25, 16] } ],
+          "peepSpawns": [ { "tile": [1, 16], "facing": "west" } ],
+          "scenario": { "name": "Prebuilt Test", "details": "d", "category": "beginner",
+                        "objective": { "kind": "animalsBy", "year": 2, "target": 4 } },
+          "pens": [ { "rects": [[8, 10, 11, 15]], "barrier": "zoo.wall.fence_steel",
+                      "gate": { "tile": [8, 15], "edge": "south" },
+                      "habitat": { "troughs": 1, "enrichment": 1, "foliage": 3 },
+                      "animals": [ )" + entry(0, "zoo.animal.capybara", 2) + ", " + entry(1, "zoo.animal.zebra", 1) + R"( ] },
+                    { "rects": [[8, 17, 11, 22]], "barrier": "zoo.wall.fence_steel",
+                      "gate": { "tile": [8, 17], "edge": "north" },
+                      "habitat": { "troughs": 1, "enrichment": 1, "foliage": 3 },
+                      "animals": [ )" + entry(2, "zoo.animal.meerkat", 3) + ", " + entry(3, "zoo.animal.zebra", 1) + R"( ] } ],
+          "staff": { "zookeepers": 1 },
+          "finances": { "cash": 5000.00, "loan": 0.00, "maxLoan": 5000.00 }, "entranceFee": 3.00 })");
+    }
+
+    // The animals of `species` in the pen that holds `tile`.
+    std::vector<Animal*> AnimalsOf(GameState_t& gameState, std::string_view species, const TileCoordsXY& tile)
+    {
+        const auto index = GetContext()->GetObjectManager().GetLoadedObjectEntryIndex(species);
+        const auto pen = GetZooState(gameState).enclosures.findByTile(tile);
+        std::vector<Animal*> out;
+        for (auto* animal : Animals())
+            if (animal->speciesIndex == index && pen && animal->enclosure == *pen)
+                out.push_back(animal);
+        return out;
+    }
+} // namespace
+
+// Each entry's state lands on that entry's animals only: two entries with different states in one pen, a third in another
+// pen, and an entry with no state beside it keeps what a park without any state gives it.
+TEST_F(ZooLayoutPrebuilt, StateLandsOnlyOnItsOwnEntry)
+{
+    constexpr TileCoordsXY kNorth{ 8, 10 };
+    constexpr TileCoordsXY kSouth{ 8, 17 };
+    const auto plain = build(TwoPenPark({}));
+    ASSERT_TRUE(plain.success()) << plain.errorPath << ": " << plain.park.error;
+    const auto plainZebras = AnimalsOf(gameState(), "zoo.animal.zebra", kSouth);
+    ASSERT_EQ(plainZebras.size(), 1u);
+    const auto plainHealth = plainZebras[0]->health;
+    const auto plainFullness = plainZebras[0]->fullness;
+
+    const auto result = build(TwoPenPark({ R"("ill": 1, "health": 90)", R"("health": 200, "needs": { "food": 40 })",
+                                           R"("health": 120)", "" }));
+    ASSERT_TRUE(result.success()) << result.errorPath << ": " << result.park.error;
+
+    const auto capybaras = AnimalsOf(gameState(), "zoo.animal.capybara", kNorth);
+    ASSERT_EQ(capybaras.size(), 2u);
+    EXPECT_EQ(std::count_if(capybaras.begin(), capybaras.end(), [](const Animal* a) { return a->condition == AnimalCondition::ill; }), 1);
+    for (const auto* animal : capybaras)
+    {
+        EXPECT_EQ(animal->health, 90);
+        EXPECT_NE(animal->fullness, 40);
+    }
+
+    const auto northZebras = AnimalsOf(gameState(), "zoo.animal.zebra", kNorth);
+    ASSERT_EQ(northZebras.size(), 1u);
+    EXPECT_EQ(northZebras[0]->health, 200);
+    EXPECT_EQ(northZebras[0]->fullness, 40);
+    EXPECT_EQ(northZebras[0]->condition, AnimalCondition::none);
+
+    const auto meerkats = AnimalsOf(gameState(), "zoo.animal.meerkat", kSouth);
+    ASSERT_EQ(meerkats.size(), 3u);
+    for (const auto* animal : meerkats)
+    {
+        EXPECT_EQ(animal->health, 120);
+        EXPECT_EQ(animal->condition, AnimalCondition::none);
+        EXPECT_NE(animal->fullness, 40);
+    }
+
+    const auto southZebras = AnimalsOf(gameState(), "zoo.animal.zebra", kSouth);
+    ASSERT_EQ(southZebras.size(), 1u);
+    EXPECT_EQ(southZebras[0]->health, plainHealth);
+    EXPECT_EQ(southZebras[0]->fullness, plainFullness);
+    EXPECT_EQ(southZebras[0]->condition, AnimalCondition::none);
 }
