@@ -1,6 +1,7 @@
 """M31 S5: fictional zoo layouts (fictional/layout.py) for the 8 fixture recipes in tests/fixtures/recipes, one per terrain
 style, the levels rotated. Every check reads the emitted layout and its heightmap, as the loader would.
 Run: python3 -m unittest discover -s tools/zoo-layout/tests"""
+import dataclasses
 import glob
 import math
 import json
@@ -25,6 +26,9 @@ from replica.access import door_geometry  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 COMMITTED = os.path.join(ROOT, "test", "tests", "testdata", "zoo", "layouts", "pack")
 FIXTURES = sorted(glob.glob(os.path.join(HERE, "fixtures", "recipes", "*.json")))
+# M31 S8: the shipped recipes and their committed layouts keep every invariant the fixtures do
+SHIPPED = sorted(glob.glob(os.path.join(ROOT, "data", "zoo", "recipes", "*.json")))
+SHIPPED_OUT = os.path.join(ROOT, "data", "zoo", "fictional")
 FACING = {"west": 0, "south": 1, "east": 2, "north": 3}
 STEP = {"west": (-1, 0), "south": (0, 1), "east": (1, 0), "north": (0, -1)}
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -33,6 +37,7 @@ FREE_PLOT = 6
 # prebuilt pens per level and map size (the fix round's brief: a real small zoo when working, a run-down one when rundown)
 PEN_COUNTS = {("working", 64): (5, 8), ("working", 96): (8, 14), ("working", 128): (11, 18),
               ("rundown", 64): (3, 6), ("rundown", 96): (5, 9), ("rundown", 128): (6, 12)}
+RUNDOWN_HEALTH = 200  # D-3800: an untreated ill animal lives some 11 days from here, time for a vet near the gate
 COVERAGE = 0.6  # the brief's 50-70%: of the buildable land within size // 8 tiles of a walking path
 
 
@@ -77,8 +82,13 @@ def built(path):
 
 
 def each():
-    for path in FIXTURES:
+    """The fixtures, then the shipped recipes (every piece and network test reads both)."""
+    for path in FIXTURES + SHIPPED:
         yield built(path)
+
+
+def committed_dir(path):
+    return SHIPPED_OUT if path in SHIPPED else COMMITTED
 
 
 def read_file(path):
@@ -158,6 +168,20 @@ def reach(start, tiles):
     return seen
 
 
+def walk_distances(layout):
+    """Steps on foot from inside the first gate to every walking tile it reaches."""
+    e = layout["entrances"][0]
+    start, tiles = ahead(tuple(e["tile"]), e["facing"]), walking(layout)
+    steps, todo = {start: 0}, [start]
+    for t in todo:
+        for dx, dy in N4:
+            n = (t[0] + dx, t[1] + dy)
+            if n in tiles and n not in steps:
+                steps[n] = steps[t] + 1
+                todo.append(n)
+    return steps
+
+
 def read_heights(png, low, high, size):
     """{tile: height} of a heightmap PNG from origin [1, 1] (8-bit greyscale, filter 0 on every row). The loader reads
     pixel (x, y) as tile (y + 1, x + 1) (LayoutTerrain.cpp HeightsFromImage), so row r holds the tiles x = r + 1."""
@@ -228,11 +252,21 @@ class Fixtures(unittest.TestCase):
             self.assertEqual(sum(r.level == level for r in recipes if r.size == 96), 1, level)
 
     def test_the_committed_layouts_match_a_fresh_build(self):
-        for r, _, files in each():
+        for path in FIXTURES + SHIPPED:
+            _, _, files = built(path)
+            rerun = "build_pack.sh --all" if path in SHIPPED else "make_fictional.py --fixtures"
             for name, data in files.items():
                 with self.subTest(file=name):
-                    with open(os.path.join(COMMITTED, name), "rb") as f:
-                        self.assertEqual(f.read(), data, f"{name} is stale: rerun tools/zoo-layout/make_fictional.py --fixtures")
+                    with open(os.path.join(committed_dir(path), name), "rb") as f:
+                        self.assertEqual(f.read(), data, f"{name} is stale: rerun tools/zoo-layout/{rerun}")
+
+    def test_the_pack_ships_the_three_m31_recipes(self):
+        shipped = {r.id: (r.tier, r.style, r.level, r.size, r.objective.kind) for r in map(recipe.load, SHIPPED)}
+        self.assertEqual(shipped, {
+            "cobble-green": ("beginner", "meadow", "empty", 64, "animalsBy"),
+            "ironworks-wildlife-park": ("challenging", "quarry", "rundown", 96, "birthsBy"),
+            "frostfell-ridge": ("expert", "highland", "empty", 96, "birthsBy"),
+        })
 
     def test_the_output_is_the_same_under_any_hash_seed(self):
         picks = [p for p in FIXTURES if any(s in p for s in ("forest", "delta"))]
@@ -252,10 +286,14 @@ SWEEP_JOBS = min(8, os.cpu_count() or 1)
 
 
 def layout_problems(case):
-    """The invariants a swept layout breaks (an empty list when it keeps them all): it lays out, no walking dead end, no
-    orphan landing, every pen, stall and house reachable from the gate, prebuilt pens at least the level's floor, and the
-    expansion plots at least the land's target."""
-    r = sweep.case(*case)
+    """The invariants a swept layout (sweep.case) breaks."""
+    return recipe_problems(sweep.case(*case), case)
+
+
+def recipe_problems(r, case):
+    """The invariants a recipe's layout breaks (an empty list when it keeps them all): it lays out, no walking dead end, no
+    orphan landing, every pen, stall and house reachable from the gate, prebuilt pens at least the level's floor, every
+    pen's habitat within the loader's limits, and the expansion plots at least the land's target."""
     try:
         files = fl.files(r)
     except ValueError as e:
@@ -272,6 +310,8 @@ def layout_problems(case):
     out += [f"shop unreachable {s['tile']}" for s in layout["shops"] if ahead(tuple(s["tile"]), s["facing"]) not in network]
     out += ["house unreachable" for h in layout["houses"]
             if not set(door_fronts(h)) & (network | run_tiles(layout["paths"], queue=True))]
+    out += [f"pen {p['rects'][0]} {p['habitat']['ponds']} ponds" for p in layout["pens"]
+            if p["habitat"]["ponds"] > max(p["rects"][0][2] - p["rects"][0][0] - 1, 0)]
     if r.level != "empty" and len(layout["pens"]) < PEN_COUNTS[(r.level, r.size)][0]:
         out.append(f"pens {len(layout['pens'])} under the floor {PEN_COUNTS[(r.level, r.size)][0]}")
     need = math.ceil(PLOT_SHARE * plots_needed(plot_land(layout, files, r.id)))
@@ -289,6 +329,13 @@ class Seeds(unittest.TestCase):
         else:
             found = [p for c in cases for p in layout_problems(c)]
         self.assertEqual(found, [], "a valid recipe seed must always lay out a sound zoo (laid_out re-draws first)")
+
+
+class Shipped(unittest.TestCase):
+    def test_the_shipped_recipes_keep_the_sweep_invariants(self):
+        found = [p for path in SHIPPED for p in recipe_problems(recipe.load(path), os.path.basename(path))]
+        self.assertTrue(SHIPPED)
+        self.assertEqual(found, [])
 
 
 class Prune(unittest.TestCase):
@@ -323,10 +370,34 @@ class PenShapes(unittest.TestCase):
                         continue  # not prebuilt at this level (a cramped pen big enough for its pool would be a crowd)
                     self.assertIsNotNone(shape)
                     _, w, h = shape
-                    hab = pads.habitat(sid, w * h)
                     for rect in ((0, 0, w - 1, h - 1), (0, 0, h - 1, w - 1)):
-                        edges = [d for d in range(4) if pads.pool_for(rect, d, sid, hab) is not None]
+                        edges = [d for d in range(4) if pads.pool_for(rect, d, sid, pads.habitat(sid, rect)) is not None]
                         self.assertGreaterEqual(len(edges), 3, (rect, edges))
+
+
+class PenSpecies(unittest.TestCase):
+    """A rundown or working zoo prebuilds pens, so its recipe must list a species some pen at that level holds: penguins
+    only (no rundown pen holds them) or display-only species are rejected at $.species, not laid out with no pens."""
+
+    def fixture(self, level, species):
+        base = recipe.load(os.path.join(HERE, "fixtures", "recipes", "fixture-96-rundown.json"))
+        return dataclasses.replace(base, level=level, species=tuple(species))
+
+    def test_a_rundown_recipe_with_only_penguins_is_rejected_at_its_species(self):
+        with self.assertRaises(recipe.RecipeError) as caught:
+            fl.files(self.fixture("rundown", ["zoo.animal.humboldt_penguin"]))
+        self.assertIn("$.species", str(caught.exception))
+
+    def test_a_working_recipe_with_only_display_species_is_rejected_at_its_species(self):
+        with self.assertRaises(recipe.RecipeError) as caught:
+            fl.files(self.fixture("working", ["zoo.animal.aye_aye", "zoo.animal.chinchilla"]))
+        self.assertIn("$.species", str(caught.exception))
+
+    def test_penguins_alone_still_make_a_working_or_an_empty_zoo(self):
+        for level in ("working", "empty"):
+            with self.subTest(level=level):
+                pens = json.loads(fl.files(self.fixture(level, ["zoo.animal.humboldt_penguin"]))["fixture-96-rundown.json"])["pens"]
+                self.assertEqual(bool(pens), level == "working")
 
 
 class Network(unittest.TestCase):
@@ -501,11 +572,32 @@ class Pieces(unittest.TestCase):
                 continue
             with self.subTest(fixture=r.id):
                 states = [a["state"] for p in layout["pens"] for a in p["animals"]]
-                self.assertTrue(states and all(s["ill"] >= 1 and s["health"] >= 150 for s in states))
+                self.assertTrue(states and any(s["ill"] >= 1 for s in states))
                 self.assertTrue(all(p["dung"] > 0 for p in layout["pens"]))
                 self.assertGreaterEqual(layout["staff"]["vets"], 1)
                 self.assertTrue(1 <= len(layout["shops"]) <= 2)
                 self.assertGreater(layout["finances"]["loan"], 0)
+
+    def test_rundown_illness_is_survivable_for_thirty_days_without_a_player(self):
+        """D-3800: a rundown zoo's sick animals stay sick but live. Untreated illness takes 3 health a needs update and
+        never heals (Care.cpp), and the staff only reach the pens near the gate in time (the vet targeting trap), so: a
+        third of the pens at most (at least one) hold an ill animal, they are the pens nearest the gate on foot, every
+        animal starts at RUNDOWN_HEALTH or more, and there is a keeper for every two pens and a vet for every four."""
+        for r, layout, _ in each():
+            if r.level != "rundown":
+                continue
+            with self.subTest(fixture=r.id):
+                pens = layout["pens"]
+                ill = [i for i, p in enumerate(pens) if any(a["state"]["ill"] for a in p["animals"])]
+                self.assertTrue(1 <= len(ill) <= math.ceil(len(pens) / 3), ill)
+                self.assertTrue(all(a["state"]["ill"] <= 1 for p in pens for a in p["animals"]))
+                self.assertTrue(all(RUNDOWN_HEALTH <= a["state"]["health"] < 255 for p in pens for a in p["animals"]))
+                steps = walk_distances(layout)
+                far = [steps.get(ahead(tuple(p["gate"]["tile"]), p["gate"]["edge"]), math.inf) for p in pens]
+                self.assertLessEqual(max(far[i] for i in ill), min(d for i, d in enumerate(far) if i not in ill),
+                                     "the sick pens are the ones nearest the gate")
+                self.assertGreaterEqual(layout["staff"]["zookeepers"], math.ceil(len(pens) / 2))
+                self.assertGreaterEqual(layout["staff"]["vets"], math.ceil(len(pens) / 4))
 
     def test_working_has_guests_pens_stalls_and_a_house_where_the_species_allow(self):
         for r, layout, _ in each():
@@ -522,6 +614,15 @@ class Pieces(unittest.TestCase):
                     self.assertIn(door_fronts(house)[0], queue)
                     shown = {d["species"][0]["id"] for d in house["displays"] if d.get("species")}
                     self.assertTrue(shown and shown <= set(displays))
+
+    def test_every_animal_not_in_the_recipe_or_its_research_is_unloaded(self):
+        """D-3796: the recipe's species are all a player can buy and its research list all research can bring, so every
+        other animal is unloaded (a starter's `absent` species, D-3637): never bought, never researched."""
+        catalog = {i for i in recipe.object_ids() if i.startswith("zoo.animal.")}
+        for r, layout, _ in each():
+            with self.subTest(fixture=r.id):
+                kept = set(r.species) | {i for s in r.research if s.kind == "animals" for i in s.ids}
+                self.assertEqual(layout["unloadSpecies"], sorted(catalog - kept))
 
     def test_the_scenario_money_and_research_come_from_the_recipe(self):
         for r, layout, _ in each():

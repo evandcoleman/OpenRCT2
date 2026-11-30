@@ -74,9 +74,16 @@ def rect_beside(p, d, width, depth, k):
 
 
 # -- pen habitat --
-def habitat(sid, area):
-    """(troughs, enrichment, foliage, ponds): a water exhibit's pool stands in for the ponds."""
-    return (1, 1, max(1, area // 8), 2 if fs.needs_pond(sid) and not fs.water_exhibit(sid) else 0)
+POND_COUNT = 2
+
+
+def habitat(sid, rect):
+    """(troughs, enrichment, foliage, ponds) for a pen on `rect`: a water exhibit's pool stands in for the ponds, and the
+    ponds stay within the loader's limit (one per tile of the rect's width less its two fence columns: LayoutValidate.cpp
+    CheckPenHabitat)."""
+    width, depth = rect[2] - rect[0] + 1, rect[3] - rect[1] + 1
+    ponds = min(POND_COUNT, max(width - 2, 0)) if fs.needs_pond(sid) and not fs.water_exhibit(sid) else 0
+    return (1, 1, max(1, width * depth // 8), ponds)
 
 
 def pool_for(rect, direction, sid, hab):
@@ -146,7 +153,7 @@ class Planner:
         if item.kind != "pen":
             return Pad(item, rect, h, p)
         direction = DIR_OF[(-d[0], -d[1])]
-        hab = habitat(item.sid, (rect[2] - rect[0] + 1) * (rect[3] - rect[1] + 1))
+        hab = habitat(item.sid, rect)
         if n in fixture_tiles(rect, hab):
             return None
         pool = pool_for(rect, direction, item.sid, hab) if fs.water_exhibit(item.sid) else None

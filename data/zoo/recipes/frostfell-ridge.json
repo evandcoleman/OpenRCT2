@@ -1,0 +1,39 @@
+{
+  "recipeVersion": 1,
+  "id": "frostfell-ridge",
+  "name": "Frostfell Ridge",
+  "blurb": "A bare upland ridge under the snow line, with steep slopes and little flat ground. Breed hardy animals where nothing has bred before.",
+  "tier": "expert",
+  "size": 96,
+  "style": "highland",
+  "seed": 3103,
+  "level": "empty",
+  "money": {
+    "cash": 12000.0,
+    "loan": 0.0,
+    "maxLoan": 15000.0
+  },
+  "species": [
+    "zoo.animal.red_panda",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.capybara"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "birthsBy",
+    "year": 3,
+    "target": 65,
+    "housed": 20
+  }
+}

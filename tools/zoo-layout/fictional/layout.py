@@ -6,20 +6,27 @@ loader's JSON through the replica's emitter (replica/emit.py) and adds what a fi
 the research tree, the rundown level's animal state and dung (D-3804), and per-level staff, guests and fee (D-3808).
 """
 import json
+import math
 from types import SimpleNamespace
 
 import make_replica
 from replica import emit, water
+from replica.tables import DIR_STEP
 from replica.validate import runs_of
 
 from . import placement
+from . import recipe as reciplib
 from . import site as sitelib
 from . import terrain as ft
 
 FEES = {"beginner": 4.0, "challenging": 5.0, "expert": 6.0}
 GUESTS = {"empty": {64: 0, 96: 0, 128: 0}, "rundown": {64: 0, 96: 0, 128: 0}, "working": {64: 60, 96: 120, 128: 200}}
-# D-3804: a rundown zoo's animals are ill, hungry, thirsty and bored, but not yet dying (health >= 150), in a dirty pen
-RUNDOWN_STATE = {"health": 160, "needs": {"food": 70, "water": 60, "enrichment": 40}}
+# D-3804: a rundown zoo's animals are hungry, thirsty and bored in dirty pens, and some are ill. D-3800: they must live 30
+# days with no player. Illness never heals untreated and takes 3 health a needs update (about 11 days from 200), and the
+# staff reach the pens near the gate first (the vet targeting trap), so one animal is ill in each of the third of the pens
+# nearest the gate on foot (at least one pen), and the rest are only neglected.
+RUNDOWN_STATE = {"health": 200, "needs": {"food": 70, "water": 60, "enrichment": 40}}
+RUNDOWN_ILL_SHARE = 1 / 3
 RUNDOWN_DUNG = 6
 BASIC_RIDES = ("rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1", "rct2.ride.infok")
 WOODS_DENSITY = 0.35
@@ -49,7 +56,9 @@ def laid_out(recipe):
     """(levelled site, Plan, draw) for a recipe. Every valid recipe seed must build, so when a draw's terrain breaks its style's
     invariant or cannot be laid out (no waypoint ring, no gate route), the terrain is re-drawn from a sub-seed derived
     deterministically from the recipe's seed (draw_seed); the same recipe always lands on the same draw. Cut-and-fill
-    routing makes this rare: the sweep (tests and tools) records how often it fires."""
+    routing makes this rare: the sweep (tests and tools) records how often it fires. A recipe whose level prebuilds pens
+    but lists no species a pen holds is a RecipeError (placement.check_recipe), not a zoo with no pens."""
+    placement.check_recipe(recipe)
     problems = []
     for attempt in range(REDRAWS):
         try:
@@ -67,15 +76,42 @@ def make(recipe):
     layout = emit.layout_json(park_view(site, plan), site.heights, low, high, scatter(recipe, site, plan),
                               meta(recipe, plan))
     layout["water"] = water_bodies(site)
-    for entry, pen in zip(layout["pens"], plan.pens):
+    sick = sick_pens(plan) if recipe.level == "rundown" else set()
+    for index, (entry, pen) in enumerate(zip(layout["pens"], plan.pens)):
         if "pool" in entry:  # the glass faces the gate's path, as the generic player builds a water exhibit
             entry["pool"]["glass"] = entry["gate"]["edge"]
         if recipe.level == "rundown":
-            entry["animals"] = [dict(a, state={"ill": 1, **json.loads(json.dumps(RUNDOWN_STATE))}) for a in entry["animals"]]
+            ill = int(index in sick)
+            entry["animals"] = [dict(a, state={"ill": ill if k == 0 else 0, **json.loads(json.dumps(RUNDOWN_STATE))})
+                                for k, a in enumerate(entry["animals"])]
             entry["dung"] = RUNDOWN_DUNG
     layout["research"] = research(recipe, plan)
+    layout["unloadSpecies"] = unloaded_species(recipe)
     del layout["credits"]  # a fictional map credits no data source (the key is optional; empty is an error)
     return order(layout), site, plan
+
+
+def sick_pens(plan):
+    """The indices of the rundown pens that start with an ill animal: the RUNDOWN_ILL_SHARE of them (at least one) whose
+    gate is nearest the entrance on foot, ties to the earlier pen."""
+    steps = walk_steps(plan)
+    fronts = [(pen["gate"][0][0] + DIR_STEP[pen["gate"][1]][0], pen["gate"][0][1] + DIR_STEP[pen["gate"][1]][1])
+              for pen in plan.pens]
+    nearest = sorted(range(len(plan.pens)), key=lambda i: (steps.get(fronts[i], math.inf), i))
+    return set(nearest[:max(1, math.ceil(len(plan.pens) * RUNDOWN_ILL_SHARE))]) if plan.pens else set()
+
+
+def walk_steps(plan):
+    """Steps on foot from inside the entrance to every walking tile (bridge decks included)."""
+    tiles = plan.paths | {t for d in plan.decks for t in d.tiles}
+    steps, todo = {plan.entrance.front: 0}, [plan.entrance.front]
+    for t in todo:
+        for dx, dy in sitelib.N4:
+            n = (t[0] + dx, t[1] + dy)
+            if n in tiles and n not in steps:
+                steps[n] = steps[t] + 1
+                todo.append(n)
+    return steps
 
 
 def order(layout):
@@ -106,6 +142,13 @@ def meta(recipe, plan):
         "staff": placement.staff_for(recipe, plan),
         "credits": None, "seed": [recipe.seed, recipe.seed ^ SEED_SALT],
     }
+
+
+def unloaded_species(recipe):
+    """D-3796: every animal neither in the recipe's species nor on its research list, unloaded as a starter's `absent`
+    species are (D-3637), so a player can neither buy it nor research it."""
+    kept = set(recipe.species) | {i for step in recipe.research if step.kind == "animals" for i in step.ids}
+    return sorted(i for i in reciplib.object_ids() if i.startswith("zoo.animal.") and i not in kept)
 
 
 def research(recipe, plan):
