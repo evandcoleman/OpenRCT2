@@ -411,6 +411,27 @@ load, build and pin exactly as before.
   in through the gate in front of it. The engine already handles several entrances: guests leaving head for the
   nearest one, and each charges the entrance fee.
 
+#### A rundown zoo: animal state and dung (D-3803)
+
+Optional keys, `schemaVersion` stays 1. Absent, the build is what it was (no entity is touched, nothing draws on the RNG);
+`ZooLayoutPin` and `ZooReplicaScenario` hold the existing parks byte-identical.
+
+```json
+{ "pens": [ { "dung": 6,
+    "animals": [ { "species": "zoo.animal.zebra", "count": 4,
+                   "state": { "ill": 1, "health": 120,
+                              "needs": { "food": 80, "water": 60, "enrichment": 40 } } } ] } ] }
+```
+
+- **`animals[].state`** applies to the animals of that entry after they spawn. `ill` is 0 to the entry's `count`
+  (higher is an error at `...state.ill`): that many animals, lowest entity id first, are ill from day 0 (a vet is
+  needed; illness never heals alone). `health` is 1 to 255 (all the entry's animals). `needs` holds any of `food`,
+  `water`, `space`, `enrichment`, `habitat`, `social`, each 0 to 255; a missing field keeps the spawn value, and the
+  sim recomputes `space`. Welfare follows. Any other key is an error.
+- **`pens[].dung`** is 0 to 64 dung piles of the pen's first animal entry's species (a pen with no animal entry and
+  `dung` above 0 is an error). Tiles come from a pen-seeded splitmix64 shuffle of the pen's tiles, each used once before
+  any repeats.
+
 #### A starting crowd and opening marketing (D-3792, D-3793)
 
 Both keys are optional. Absent (or `startingGuests` 0) the build is byte-for-byte what it was: no guest is made, nothing

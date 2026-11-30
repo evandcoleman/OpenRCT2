@@ -63,6 +63,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutTerrainTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutParseTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutBuildTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutPrebuiltTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutExhibitParseTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutParityTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooLayoutScaleTests.cpp"

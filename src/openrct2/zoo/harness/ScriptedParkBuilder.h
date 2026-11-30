@@ -48,6 +48,17 @@ namespace OpenRCT2::Zoo
     struct AnimalNeeds;
     enum class AnimalCondition : uint8_t;
 
+    // M31 (D-3803): the needs an inherited animal is set to; an empty field keeps the animal's own value.
+    struct AnimalNeedsPatch
+    {
+        std::optional<uint8_t> food;
+        std::optional<uint8_t> water;
+        std::optional<uint8_t> space;
+        std::optional<uint8_t> enrichment;
+        std::optional<uint8_t> habitat;
+        std::optional<uint8_t> social;
+    };
+
     struct ScriptedParkResult
     {
         bool success{};
@@ -245,6 +256,15 @@ namespace OpenRCT2::Zoo
         // The condition an inherited zoo's animals are in: every animal's needs (space included; the sim
         // recomputes it) set to `needs`, and its welfare to match.
         ScriptedParkBuilder& animalCondition(const AnimalNeeds& needs);
+
+        // M31 (D-3803): a rundown zoo, set per animal. The ids of every animal now in the park, in id order.
+        std::vector<EntityId> animalIds() const;
+        // Each listed animal's health is `health`, and its welfare follows.
+        ScriptedParkBuilder& animalHealth(std::span<const EntityId> animals, uint8_t health);
+        // The first `ill` of the listed animals (in id order) are ill from today.
+        ScriptedParkBuilder& animalIllness(std::span<const EntityId> animals, uint32_t ill);
+        // Each listed animal's needs take the patch's fields, and its welfare follows.
+        ScriptedParkBuilder& animalNeeds(std::span<const EntityId> animals, const AnimalNeedsPatch& needs);
 
         // M12 (D-2209): more of an inherited zoo's troubles (M11 care), written as a save would carry them.
         // The first `count` animals of `species` without a condition (in id order) have `condition` from today.

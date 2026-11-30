@@ -339,12 +339,16 @@ namespace OpenRCT2::Zoo::Layout
             const auto species = reader.string("species", true);
             const auto count = reader.integer("count", 1, kMaxAnimalsPerEntry, true);
             const auto sex = reader.choice("sex", kSexNames);
+            std::optional<LayoutAnimalState> state;
+            if (const auto* stateJson = reader.get("state"); stateJson != nullptr && count.has_value())
+                state = ParseAnimalState(*stateJson, reader.pathOf("state"), static_cast<uint32_t>(*count), errors);
             reader.finish();
-            if (!reader.isValid() || !species || !count)
+            if (!reader.isValid() || !species || !count || (reader.has("state") && !state))
                 return std::nullopt;
             LayoutAnimals animals;
             animals.species = *species;
             animals.count = static_cast<uint32_t>(*count);
+            animals.state = state;
             if (sex.has_value())
                 animals.sex = static_cast<AnimalSex>(*sex);
             return animals;
@@ -372,8 +376,11 @@ namespace OpenRCT2::Zoo::Layout
                 [&](const json_t& item, const std::string& itemPath) { return ParseAnimals(item, itemPath, errors); });
             if (const auto* scatter = reader.get("scatter"))
                 pen.scatter = ParsePenScatter(*scatter, reader.pathOf("scatter"), errors);
+            const auto dung = reader.integer("dung", 0, kMaxPenDung);
+            pen.dung = static_cast<uint32_t>(dung.value_or(0));
             reader.finish();
-            if (!reader.isValid() || pen.rects.empty() || !barrier || (reader.has("gate") && !pen.gate)
+            CheckPenDung(pen, path, errors);
+            if (!reader.isValid() || pen.rects.empty() || !barrier || (reader.has("gate") && !pen.gate) || (reader.has("dung") && !dung)
                 || (reader.has("door") && !pen.door) || (reader.has("pool") && !pen.pool)
                 || (reader.has("scatter") && !pen.scatter))
                 return std::nullopt;

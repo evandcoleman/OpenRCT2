@@ -1579,6 +1579,7 @@
     <ClCompile Include="zoo\layout\LayoutScatter.cpp" />
     <ClCompile Include="zoo\layout\LayoutFootprint.cpp" />
     <ClCompile Include="zoo\layout\LayoutScatterParse.cpp" />
+    <ClCompile Include="zoo\layout\LayoutPrebuiltParse.cpp" />
     <ClCompile Include="zoo\layout\LayoutRideParse.cpp" />
     <ClCompile Include="zoo\layout\LayoutRideValidate.cpp" />
     <ClCompile Include="zoo\lifecycle\AnimalLifecycle.cpp" />
