@@ -21,9 +21,13 @@
  * Each day it does the first of these it can:
  *  1. hire a vet while it has none, or one more for every kIllPerVet animals ill or hurt;
  *  2. hire a keeper for every kAnimalsPerKeeper animals;
- *  3. (speciesCount) build a pen for a species the park does not keep yet;
- *  4. (not birthsBy) buy an animal for the first pen below capacity (RestockStep's choice);
- *  5. build a pen beside a path (FindPenSite) for the species the objective favours, sized from its space.
+ *  3. when the objective needs a species in an exhibit kind it has none in (requiredKind), house one there: build an
+ *     aviary or a water exhibit, or stock an aquarium tank the park already has;
+ *  4. (speciesCount) build an exhibit for a species the park does not keep yet, else stock a tank with one;
+ *  5. (animalsBy, avgWelfareBy) buy an animal for the first pen below capacity (RestockStep's choice);
+ *  6. build an exhibit beside a path (FindPenSite) for the species the objective favours.
+ * S7b: a species gets a fenced pen (sized from its space) when it lives in one and needs no pool, else an aviary, else a
+ * water exhibit (both the starters' 4x6, through Aviary and WaterExhibit). It never builds an aquarium or adds a tank.
  * Under birthsBy it builds another breeding-pair pen each day it can afford one, down to the reserve (accepted, S7 review).
  * Every purchase leaves kGenericReserve in hand, and it never borrows, so cash stays above zero.
  */

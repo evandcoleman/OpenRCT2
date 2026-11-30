@@ -88,9 +88,10 @@ namespace OpenRCT2::Zoo
     // An aviary (M21, D-3112): the pen netted on every side, a net door at the gate, the macaws' foliage (D-3611) and two
     // perches for the birds, a tall post and a low branch.
     void Aviary(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec);
-    // A water exhibit (M21, D-3112): the pen with a glass pane on the gate side and a pool, two steps deep, inside its
-    // rim (flooding strips a tile's walls).
-    void WaterExhibit(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec);
+    // A water exhibit (M21, D-3112): the pen with a glass pane on the gate side, `fence` on the others, and a pool, two
+    // steps deep, inside its rim (flooding strips a tile's walls).
+    void WaterExhibit(
+        ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec, std::string_view fence = kWoodFenceObject);
     // A pen fenced with `fence`: fence, habitat on `spec.surface`, `spec.animals` animals, then the gate.
     void FencedPen(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec, std::string_view fence);
     // A full pen for `spec`: a water exhibit for the otter, an aviary for the macaw, a fenced pen for the rest.
