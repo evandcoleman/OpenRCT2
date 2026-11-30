@@ -3,11 +3,13 @@ and water needs, which animals live in pens and which only in house displays, an
 import functools
 import json
 import os
+import re
 
-from .recipe import OBJECTS
+from .recipe import OBJECTS, ROOT
 
 WOOD, STEEL = "zoo.wall.fence_wood", "zoo.wall.fence_steel"
 DISPLAYS_PER_HOUSE = 6
+HOUSE_RESEARCH = os.path.join(ROOT, "src", "openrct2", "zoo", "aquarium", "HouseResearch.h")
 
 
 @functools.lru_cache(maxsize=None)
@@ -77,6 +79,17 @@ def houses():
             if house:
                 out.append((name, house["theme"], tuple(house["displays"])))
     return out
+
+
+def house_research():
+    """[(house object id, [display species ids])] in the order a park researches them: the engine's own map from a house to
+    the species it is researched with (src/openrct2/zoo/aquarium/HouseResearch.h, read from there so the two cannot drift)."""
+    with open(HOUSE_RESEARCH, encoding="utf-8") as f:
+        source = f.read()
+    lists = {name: re.findall(r'"([^"]+)"', body)
+             for name, body in re.findall(r"std::array<std::string_view, \d+> k(\w+)HouseSpecies\{(.*?)\};", source, re.S)}
+    order = re.search(r"kHouseResearchOrder\{ \{(.*?)\} \}", source, re.S).group(1)
+    return [(house, lists[name]) for house, name in re.findall(r'\{ "([^"]+)", k(\w+)HouseSpecies \}', order)]
 
 
 def house_options(species):
