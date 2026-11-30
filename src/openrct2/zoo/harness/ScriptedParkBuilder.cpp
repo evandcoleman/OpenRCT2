@@ -34,6 +34,7 @@
 #include "../../actions/terraform/WaterSetHeightAction.h"
 #include "../../core/EnumUtils.hpp"
 #include "../../entity/EntityList.h"
+#include "../../interface/Viewport.h"
 #include "../../management/Research.h"
 #include "../../object/Object.h"
 #include "../../object/ObjectEntryManager.h"
@@ -1243,6 +1244,19 @@ namespace OpenRCT2::Zoo
     ScriptedParkBuilder& ScriptedParkBuilder::uninventedSceneryGroup(std::string_view groupId)
     {
         _uninventedGroups.emplace_back(groupId);
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::openOn(const TileCoordsXY& tile)
+    {
+        if (!canContinue())
+            return *this;
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        _gameState.savedViewRotation = 0;
+        _gameState.savedViewZoom = {};
+        _gameState.savedView = Translate3DTo2DWithZ(_gameState.savedViewRotation, { tile.toCoordsXY().toTileCentre(), z });
         return *this;
     }
 

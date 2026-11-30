@@ -330,6 +330,10 @@ namespace OpenRCT2::Zoo
         // Leaves the scenery group `groupId` uninvented when the park is finished (M23, D-3315): on the uninvented
         // research list, its members not invented. Every other loaded group is invented, as before.
         ScriptedParkBuilder& uninventedSceneryGroup(std::string_view groupId);
+        // M31 S10: the view the park opens on, centred on `tile` at its ground height, at the default zoom and rotation.
+        // map() resets it to the map's north corner; only a park that wants another opening view calls this, so the
+        // scripted starters keep theirs.
+        ScriptedParkBuilder& openOn(const TileCoordsXY& tile);
         ScriptedParkResult finish();
 
     private:

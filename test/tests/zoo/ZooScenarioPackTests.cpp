@@ -30,10 +30,13 @@
 #include <openrct2/GameState.h>
 #include <openrct2/core/FileStream.h>
 #include <openrct2/core/Json.hpp>
+#include <openrct2/interface/Viewport.h>
 #include <openrct2/localisation/Language.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/scenario/ScenarioCategory.h>
 #include <openrct2/scenario/ScenarioRepository.h>
+#include <openrct2/world/Map.h>
+#include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
@@ -73,6 +76,22 @@ namespace
                 paths.push_back(entry.path());
         std::sort(paths.begin(), paths.end());
         return paths;
+    }
+
+
+    // M31 S10: where a layout park opens. The saved view is the screen position at the middle of the main view, so it is
+    // compared in screen space with the entrance tile as the view would project it (rotation 0, the tile's ground height).
+    constexpr int32_t kOpeningViewToleranceTiles = 3;
+
+    void ExpectOpensOnTheEntrance(const GameState_t& gs, const TileCoordsXY& entrance)
+    {
+        const auto* surface = MapGetSurfaceElementAt(entrance);
+        ASSERT_NE(surface, nullptr);
+        const auto centre = entrance.toCoordsXY().toTileCentre();
+        const auto expected = Translate3DTo2DWithZ(gs.savedViewRotation, { centre, surface->getBaseZ() });
+        const auto tolerance = kOpeningViewToleranceTiles * kCoordsXYStep;
+        EXPECT_LE(std::abs(gs.savedView.x - expected.x), tolerance) << "the saved view is off the entrance sideways";
+        EXPECT_LE(std::abs(gs.savedView.y - expected.y), tolerance) << "the saved view is off the entrance vertically";
     }
 
     std::string Describe(const std::string& file, const std::vector<LayoutError>& errors)
@@ -310,6 +329,16 @@ TEST_P(ZooScenarioPack, EveryPathAndPenGateConnectsToTheEntrance)
     ExpectEveryPathConnected(parsed.layout);
 }
 
+// M31 S10: a park opens on its zoo, not on the map's north corner (the saved view the builder resets).
+TEST_P(ZooScenarioPack, OpensOnTheEntrance)
+{
+    const auto parsed = ParseLayoutFile(layoutPath());
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(id() + ".json", parsed.errors);
+    ASSERT_FALSE(parsed.layout.entrances.empty());
+    ASSERT_TRUE(context->LoadParkFromFile(committedPark(), false, true));
+    ExpectOpensOnTheEntrance(gameState(), parsed.layout.entrances.front().tile);
+}
+
 INSTANTIATE_TEST_SUITE_P(
     Recipes, ZooScenarioPack, testing::ValuesIn(RecipeIds()), [](const testing::TestParamInfo<std::string>& info) {
         auto name = info.param;
@@ -336,6 +365,16 @@ TEST_F(ZooScenarioPackFixtures, EveryFixtureLayoutBuilds)
         EXPECT_TRUE(fs::exists(parkPath));
         fs::remove(parkPath);
     }
+}
+
+// The shipped replica park (the Bronx) opens on its entrance too.
+TEST_F(ZooScenarioPackFixtures, ReplicaParkOpensOnTheEntrance)
+{
+    const auto parsed = ParseLayoutFile(kSourceData + "/replica/bronx-v1.json");
+    ASSERT_TRUE(parsed.errors.empty()) << Describe("bronx-v1.json", parsed.errors);
+    ASSERT_FALSE(parsed.layout.entrances.empty());
+    ASSERT_TRUE(context->LoadParkFromFile(kSourceData + "/scenarios/bronx-zoo.park", false, true));
+    ExpectOpensOnTheEntrance(gameState(), parsed.layout.entrances.front().tile);
 }
 
 // ---- M31 S9 (D-3800): winnability, behind ZOO_LONG_TESTS ----
