@@ -50,25 +50,51 @@ class DeadEndRule(unittest.TestCase):
         self.assertEqual(deadends.dead_ends(layout, door_fronts), [(2, 8), (16, 8)])
 
 
+class OrphanLandingRule(unittest.TestCase):
+    deck = {"from": [5, 5], "to": [8, 5], "bridge": {"height": 14}}  # landings at (4, 5) and (9, 5)
+
+    def layout(self, *runs):
+        return {**tiny_layout([]), "paths": [self.deck, *({"from": a, "to": b} for a, b in runs)]}
+
+    def test_a_landing_with_no_walk_beside_it_is_an_orphan(self):
+        layout = self.layout(([4, 5], [4, 5]), ([9, 5], [9, 9]))
+        self.assertEqual(deadends.orphan_landings(layout), [(4, 5)])
+
+    def test_a_landing_missing_from_the_network_is_an_orphan(self):
+        self.assertEqual(deadends.orphan_landings(self.layout(([4, 5], [4, 9]))), [(9, 5)])
+
+    def test_landings_that_join_a_walk_are_not(self):
+        self.assertEqual(deadends.orphan_landings(self.layout(([4, 5], [4, 9]), ([9, 5], [9, 9]))), [])
+
+
 class BronxV1Network(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         park, heights, _ = make_replica.build()
         high = max(heights.values()) + (max(heights.values()) % 2)
+        cls.park = park
         cls.layout = emit.layout_json(park, heights, make_replica.LOW, high, [])
+        cls.queue = set().union(*(deadends._line(p) for p in cls.layout["paths"] if p.get("queue")))
 
     def test_the_emitted_network_has_no_dead_ends(self):
         self.assertEqual(deadends.dead_ends(self.layout, door_fronts), [])
 
     def test_every_bridge_landing_has_a_walk_beside_it(self):
-        tiles = deadends.path_tiles(self.layout)
-        for entry in self.layout["paths"]:
-            if "bridge" not in entry:
-                continue
-            ends = (tuple(entry["from"]), tuple(entry["to"]))
-            for end, away in zip(ends, (ends[0], ends[1])):
-                outside = [m for m in deadends.neighbours(end, tiles) if m not in deadends._line(entry)]
-                self.assertTrue(outside, f"the deck {entry['from']}->{entry['to']} opens onto nothing at {away}")
+        self.assertEqual(deadends.orphan_landings(self.layout), [])
+
+    def test_every_pen_keeps_most_of_the_path_tiles_it_is_watched_from(self):
+        """Guests watch a pen from the path tiles beside it. Pruning stubs must not cost a pen more than 30% of them: a stub
+        that runs along a pen is joined to the network, not deleted. The one loss it may not recover is a tail that no join can
+        save (a one or two tile stub with nowhere to go), so the baseline is the pre-prune count less those tiles; a pen that was
+        watched from 5 or more tiles must also keep 70% of its raw count."""
+        walk = deadends.path_tiles(self.layout) - self.queue
+        for pen in self.park.pens:
+            before = self.park.viewing_tiles(pen["id"], self.park.pre_prune_paths)
+            after = len(self.park.viewing_tiles(pen["id"], walk))
+            stub_free = len(before - self.park.unjoinable_view)
+            self.assertGreaterEqual(after, 0.7 * stub_free, f"{pen['id']} is watched from {after} tiles, was {len(before)}")
+            if len(before) >= 5:
+                self.assertGreaterEqual(after, 0.7 * len(before), f"{pen['id']} is watched from {after} tiles, was {len(before)}")
 
     def test_every_kiosk_is_an_rct2_stall(self):
         objects = {s["object"] for s in self.layout["shops"]}

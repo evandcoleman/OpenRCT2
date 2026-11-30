@@ -127,8 +127,8 @@ The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it 
 
 ## Wild Asia Monorail (M30)
 
-- One rct2.ride.mono1 loop, open all year at no charge: 112 route tiles, 100 pieces (21 slope pieces), 118 tiles under the track, highest base z 34. It passes over `wild-asia-elephants`, `wild-asia-horse-gaur`, `wild-asia-rhino`.
-- Station: six tiles (55, 118) to (55, 123) at z 18, by Asia Plaza on the Asia Gate path; entrance (54, 119), exit (54, 122), both opening west onto that path.
+- One rct2.ride.mono1 loop, open all year at no charge: 112 route tiles, 100 pieces (18 slope pieces), 118 tiles under the track, highest base z 34. It passes over `wild-asia-elephants`, `wild-asia-horse-gaur`, `wild-asia-rhino`.
+- Station: six tiles (55, 118) to (55, 123) at z 20, by Asia Plaza on the Asia Gate path; entrance (54, 119), exit (54, 122), both opening west onto that path.
 - Route (L, REFERENCE section 6): OSM maps the line (ways 129147026 and 129147029, osm-railway.geojson). The east leg along x 62 follows it (H); the station is placed from the zoo map (M); the turns, the x 59 return leg and the connector at y 110 are a guess (L). The track planner lays straight runs and three-tile quarter turns only, so the real line's curves are squared off.
 - The Bronx River: the real line crosses it twice on bridges (OSM 129147027, 129147028). The replica river is three to six tiles wide through Wild Asia, with no one-tile span to bridge, so the loop keeps to the west bank.
 - Seasonality (D-3788): the real monorail runs May to October only; the replica's runs all year.
@@ -141,8 +141,7 @@ The OSM river is 1 to 2 tiles wide, so where it runs along the tile diagonal it 
 
 ## Pens on slopes: habitat foliage cut to the flat ground free for it (the pen's own scatter covers the slopes)
 
-- `river-hog-yard`: 4 planned, 2 placed
-- `bison-range`: 8 planned, 3 placed
+- `lions`: 10 planned, 3 placed
 
 ## Species still missing from the houses
 

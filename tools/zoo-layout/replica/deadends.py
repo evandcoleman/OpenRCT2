@@ -52,3 +52,20 @@ def dead_ends(layout, door_fronts):
     tiles = path_tiles(layout)
     ok = allowed_ends(layout, door_fronts)
     return sorted(t for t in tiles if len(neighbours(t, tiles)) <= 1 and t not in ok)
+
+
+def orphan_landings(layout):
+    """The landings of bridge decks that have no walk beside them: a deck's two end tiles along its axis must be path tiles that
+    touch a path tile other than the deck itself (a bridge to nowhere otherwise)."""
+    tiles = path_tiles(layout)
+    orphans = []
+    for entry in layout["paths"]:
+        if "bridge" not in entry:
+            continue
+        deck = _line(entry)
+        (x0, y0), (x1, y1) = entry["from"], entry["to"]
+        step = (1, 0) if y0 == y1 else (0, 1)
+        for landing in ((min(x0, x1) - step[0], min(y0, y1) - step[1]), (max(x0, x1) + step[0], max(y0, y1) + step[1])):
+            if landing not in tiles or not [m for m in neighbours(landing, tiles) if m not in deck]:
+                orphans.append(landing)
+    return sorted(orphans)
