@@ -9,9 +9,10 @@
 
 /**
  * The M12 walk (M12 step 11): start the game with ZOO_UI_SHOWCASE=<dir> and ZOO_UI_SHOWCASE_TOUR=m12. On the title
- * scene it opens the scenario list and points at each zoo scenario in turn, saving m12-scenario-select-<n>.png with
- * that scenario's name and description in the details pane, and logs the window's rectangle for cropping. It exits 2
- * unless the list's tab holds exactly the five M12 scenarios.
+ * scene it opens the scenario list, saves it as m12-scenario-list.png (every tier heading in view), then points at each
+ * M12 scenario in turn, saving m12-scenario-select-<n>.png with that scenario's name and description in the details
+ * pane, and logs the window's rectangle for cropping. It exits 2 unless the list's tab holds the five M12 scenarios (it
+ * may hold more: M31 adds the pack).
  */
 
 #include "ZooUiShowcaseTour.h"
@@ -145,24 +146,30 @@ namespace OpenRCT2::Ui::Windows::Showcase
             {
                 ScenarioselectOpen([](std::string_view) {});
                 const auto rows = ZooScenarioRows();
-                std::vector<std::string> names;
+                std::vector<ScenarioRow> m12Rows;
                 for (const auto& row : rows)
-                    names.push_back(row.name);
-                std::vector<std::string> expected(kM12Scenarios.begin(), kM12Scenarios.end());
-                std::sort(names.begin(), names.end());
-                std::sort(expected.begin(), expected.end());
-                if (names != expected)
+                    if (std::find(kM12Scenarios.begin(), kM12Scenarios.end(), row.name) != kM12Scenarios.end())
+                        m12Rows.push_back(row);
+                if (m12Rows.size() != kM12Scenarios.size())
                 {
-                    Log("VIOLATION the zoo tab does not list the five M12 scenarios (" + std::to_string(rows.size()) + ")");
+                    Log("VIOLATION the zoo tab does not list the five M12 scenarios (" + std::to_string(m12Rows.size()) + " of "
+                        + std::to_string(rows.size()) + " rows)");
                     std::fflush(nullptr);
                     std::_Exit(2);
                 }
-                for (size_t i = 0; i < rows.size(); i++)
+                _steps.push_back([this] { captureList(); });
+                for (size_t i = 0; i < m12Rows.size(); i++)
                 {
-                    _steps.push_back([this, row = rows[i]] { pointAt(row); });
-                    _steps.push_back([this, i, row = rows[i]] { capture(i, row); });
+                    _steps.push_back([this, row = m12Rows[i]] { pointAt(row); });
+                    _steps.push_back([this, i, row = m12Rows[i]] { capture(i, row); });
                 }
                 _steps.push_back([] { QuitShowcase(); });
+                settle();
+            }
+
+            void captureList()
+            {
+                SaveScreenshot(_outDir, "m12-scenario-list.png");
                 settle();
             }
 

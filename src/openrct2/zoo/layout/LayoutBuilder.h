@@ -44,12 +44,16 @@ namespace OpenRCT2::Zoo::Layout
      * open); scenery, path additions and shops; staff; entrance fee, research and funding;
      * finances, open and finish. When it is done, every pen must read back as one enclosure of exactly its own tiles
      * (D-3706), or the build fails with the pen's path.
+     *
+     * M31 S10: with `openOnEntrance`, the park's saved view is centred on its first entrance instead of the map's north
+     * corner. Only the parks saved for play ask for it (WriteLayoutPark); the pins that digest a built park do not.
      */
-    [[nodiscard]] LayoutBuildResult BuildLayoutPark(GameState_t& gameState, IContext& context, const ParkLayout& layout);
+    [[nodiscard]] LayoutBuildResult BuildLayoutPark(
+        GameState_t& gameState, IContext& context, const ParkLayout& layout, bool openOnEntrance = false);
 
     /**
      * Parses, validates and builds the layout at `layoutPath` and saves the park to `outPath`, as the starter scenarios are
-     * saved. Returns every error found (empty on success). Nothing is left behind on failure: the park is written to
+     * saved, opening on the first entrance (M31 S10). Returns every error found (empty on success). Nothing is left behind on failure: the park is written to
      * `<outPath>.tmp` and moved into place only once it is whole (D-3710).
      */
     [[nodiscard]] std::vector<LayoutError> WriteLayoutPark(

@@ -615,7 +615,8 @@ namespace OpenRCT2::Zoo::Layout
         }
     } // namespace
 
-    LayoutBuildResult BuildLayoutPark(GameState_t& gameState, IContext& context, const ParkLayout& layout)
+    LayoutBuildResult BuildLayoutPark(
+        GameState_t& gameState, IContext& context, const ParkLayout& layout, bool openOnEntrance)
     {
         // Hiring places keepers with ScenarioRand.
         ScenarioRandSeed(layout.seed[0], layout.seed[1]);
@@ -641,6 +642,8 @@ namespace OpenRCT2::Zoo::Layout
         for (size_t i = 0; i < layout.footprints.size(); i++)
             steps.run(IndexPath("$.footprints", i), [&] { BuildFootprint(builder, layout, layout.footprints[i]); });
         BuildFinish(builder, steps, layout);
+        if (openOnEntrance && !layout.entrances.empty())
+            steps.run(layout.entrances.front().path, [&] { builder.openOn(layout.entrances.front().tile); });
         BuildMarketing(builder, steps, layout);
         BuildStartingCrowd(builder, steps, layout);
 
@@ -671,7 +674,7 @@ namespace OpenRCT2::Zoo::Layout
         if (auto errors = CheckLayoutObjects(parsed.layout, context.GetObjectRepository()); !errors.empty())
             return errors;
 
-        const auto built = BuildLayoutPark(getGameState(), context, parsed.layout);
+        const auto built = BuildLayoutPark(getGameState(), context, parsed.layout, true);
         if (!built.success())
             return { { built.errorPath.empty() ? "$" : built.errorPath, built.park.error } };
 
