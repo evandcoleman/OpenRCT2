@@ -34,7 +34,9 @@
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <cstdlib>
 #include <set>
+#include <tuple>
 #include <string>
 #include <utility>
 
@@ -335,11 +337,64 @@ namespace OpenRCT2::Zoo
             std::vector<int32_t> _z;
         };
 
-        bool IsLevelPathAt(const TileCoordsXY& tile, int32_t z)
+        // A path element on the park's own land, as (x, y, base z).
+        using PathKey = std::tuple<int32_t, int32_t, int32_t>;
+
+        bool IsOwned(const TileCoordsXY& tile)
+        {
+            const auto* surface = MapGetSurfaceElementAt(tile);
+            return surface != nullptr && surface->hasOwnership(OwnershipFlag::landOwned);
+        }
+
+        // The path elements guests and keepers can walk to from a park entrance: on the park's own land, joined edge to
+        // edge (each side's edge bit set, within kMaxPathStep of each other) from a path beside an entrance. The spawn
+        // path outside the entrance, and any road beyond the boundary, are left out.
+        std::set<PathKey> EntrancePathNetwork(const GameState_t& gameState)
+        {
+            constexpr int32_t kMaxPathStep = 2 * kCoordsZStep; // a sloped path climbs one land step
+            std::set<PathKey> seen;
+            std::vector<PathKey> frontier;
+            const auto visitAt = [&frontier](const TileCoordsXY& tile, int32_t z, std::optional<Direction> from) {
+                if (!IsOwned(tile))
+                    return;
+                for (const auto* path : TileElementsView<PathElement>(tile))
+                {
+                    const bool joined = !from || (path->getEdges() & (1u << ((*from + 2) % 4))) != 0;
+                    if (joined && std::abs(path->getBaseZ() - z) <= kMaxPathStep)
+                        frontier.emplace_back(tile.x, tile.y, path->getBaseZ());
+                }
+            };
+            for (const auto& entrance : gameState.park.entrances)
+            {
+                const TileCoordsXY at{ CoordsXY{ entrance.x, entrance.y } };
+                for (const auto& offset : kEdgeOffsets)
+                    visitAt({ at.x + offset.x, at.y + offset.y }, entrance.z, std::nullopt);
+            }
+            while (!frontier.empty())
+            {
+                const auto key = frontier.back();
+                frontier.pop_back();
+                if (!seen.insert(key).second)
+                    continue;
+                const auto [x, y, z] = key;
+                for (const auto* path : TileElementsView<PathElement>(TileCoordsXY{ x, y }))
+                {
+                    if (path->getBaseZ() != z)
+                        continue;
+                    for (Direction edge = 0; edge < kEdgeOffsets.size(); edge++)
+                        if ((path->getEdges() & (1u << edge)) != 0)
+                            visitAt({ x + kEdgeOffsets[edge].x, y + kEdgeOffsets[edge].y }, z, edge);
+                }
+            }
+            return seen;
+        }
+
+        bool IsLevelPathAt(const TileCoordsXY& tile, int32_t z, const std::set<PathKey>& network)
         {
             for (const auto* path : TileElementsView<PathElement>(tile))
             {
-                if (!path->isQueue() && !path->isSloped() && path->getBaseZ() == z)
+                if (!path->isQueue() && !path->isSloped() && path->getBaseZ() == z
+                    && network.contains({ tile.x, tile.y, z }))
                     return true;
             }
             return false;
@@ -354,9 +409,10 @@ namespace OpenRCT2::Zoo
             return true;
         }
 
-        // The first rim tile, row by row, with a level path across an outer edge (edges in 0..3 order).
+        // The first rim tile, row by row, with a level path of the entrance's network across an outer edge (edges in
+        // 0..3 order).
         std::optional<std::pair<TileCoordsXY, Direction>> GateOntoPath(
-            const TileCoordsXY& min, int32_t width, int32_t depth, int32_t z)
+            const TileCoordsXY& min, int32_t width, int32_t depth, int32_t z, const std::set<PathKey>& network)
         {
             const TileCoordsXY max{ min.x + width - 1, min.y + depth - 1 };
             for (int32_t y = min.y; y <= max.y; y++)
@@ -367,7 +423,7 @@ namespace OpenRCT2::Zoo
                     {
                         const TileCoordsXY out{ x + kEdgeOffsets[edge].x, y + kEdgeOffsets[edge].y };
                         const bool outside = out.x < min.x || out.x > max.x || out.y < min.y || out.y > max.y;
-                        if (outside && IsLevelPathAt(out, z))
+                        if (outside && IsLevelPathAt(out, z, network))
                             return std::make_pair(TileCoordsXY{ x, y }, edge);
                     }
                 }
@@ -381,6 +437,7 @@ namespace OpenRCT2::Zoo
         if (width <= 0 || depth <= 0)
             return std::nullopt;
         const BareTiles bare(gameState);
+        const auto network = EntrancePathNetwork(gameState);
         for (int32_t y = 1; y + depth <= bare.size().y - 1; y++)
         {
             for (int32_t x = 1; x + width <= bare.size().x - 1; x++)
@@ -388,7 +445,7 @@ namespace OpenRCT2::Zoo
                 const auto z = bare.at(x, y);
                 if (z < 0 || !IsBareRect(bare, { x, y }, width, depth, z))
                     continue;
-                if (const auto gate = GateOntoPath({ x, y }, width, depth, z))
+                if (const auto gate = GateOntoPath({ x, y }, width, depth, z, network))
                     return PenSite{ { x, y }, width, depth, gate->first, gate->second };
             }
         }

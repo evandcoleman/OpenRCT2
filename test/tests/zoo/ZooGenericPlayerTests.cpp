@@ -8,7 +8,8 @@
  *****************************************************************************/
 
 // M31 (D-3800, D-3805): the generic auto-player, `--set player=generic`, on a small park with a flat owned plot beside
-// its path (generic-plot.json). ZooGenericPlayerLong plays Duckweed Common to its deadline, only with ZOO_LONG_TESTS=1.
+// its path (generic-plot.json). The fixture also has a road outside the park, (13,1)-(13,9), beside an owned strip: the
+// first site row by row, which the player must not gate onto. ZooGenericPlayerLong plays Duckweed Common to its deadline, only with ZOO_LONG_TESTS=1.
 
 #include "ZooTestData.h"
 #include "ZooTestFixture.h"
@@ -20,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <set>
 #include <gtest/gtest.h>
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
@@ -28,6 +30,8 @@
 #include <openrct2/entity/Staff.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/world/Map.h>
+#include <openrct2/world/TileElementsView.h>
+#include <openrct2/world/tile_element/PathElement.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/entity/Animal.h>
@@ -148,6 +152,48 @@ namespace
         }
     }
 
+    // The path tiles on the park's own land joined to its entrance, found tile by tile from the entrance's neighbours.
+    std::set<std::pair<int32_t, int32_t>> InParkPaths(const GameState_t& gameState)
+    {
+        const auto isOwnedPath = [](const TileCoordsXY& tile) {
+            const auto* surface = MapGetSurfaceElementAt(tile);
+            return surface != nullptr && surface->hasOwnership(OwnershipFlag::landOwned)
+                && TileElementsView<PathElement>(tile).begin() != TileElementsView<PathElement>(tile).end();
+        };
+        constexpr std::array<TileCoordsXY, 4> kSteps{ { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } } };
+        std::set<std::pair<int32_t, int32_t>> seen;
+        std::vector<TileCoordsXY> frontier;
+        for (const auto& entrance : gameState.park.entrances)
+        {
+            const TileCoordsXY at{ CoordsXY{ entrance.x, entrance.y } };
+            for (const auto& step : kSteps)
+                frontier.push_back({ at.x + step.x, at.y + step.y });
+        }
+        while (!frontier.empty())
+        {
+            const auto tile = frontier.back();
+            frontier.pop_back();
+            if (!isOwnedPath(tile) || !seen.insert({ tile.x, tile.y }).second)
+                continue;
+            for (const auto& step : kSteps)
+                frontier.push_back({ tile.x + step.x, tile.y + step.y });
+        }
+        return seen;
+    }
+
+    // Every pen the player built opens only onto the entrance's own path network: guests and keepers can reach it.
+    void ExpectGatesInPark(const GameState_t& gameState)
+    {
+        const auto inPark = InParkPaths(gameState);
+        for (const auto* pen : NewEnclosures(gameState))
+        {
+            EXPECT_FALSE(pen->gates.empty()) << "a pen with no gate onto a path";
+            for (const auto& gate : pen->gates)
+                EXPECT_TRUE(inPark.contains({ gate.pathTile.x, gate.pathTile.y }))
+                    << "a gate faces " << gate.pathTile.x << "," << gate.pathTile.y << ", off the entrance's path network";
+        }
+    }
+
     bool LongTestsEnabled()
     {
         const char* value = std::getenv("ZOO_LONG_TESTS");
@@ -218,6 +264,7 @@ TEST_F(ZooGenericPlayer, BuildsAPenBesidePathWhenAffordable)
     ASSERT_EQ(built.size(), 1u);
     const auto& pen = *built.front();
     EXPECT_FALSE(pen.gates.empty()) << "no gate onto a path";
+    ExpectGatesInPark(gameState());
     for (const auto& tile : pen.tiles)
     {
         const auto* surface = MapGetSurfaceElementAt(tile);
@@ -239,6 +286,7 @@ TEST_F(ZooGenericPlayer, NeverGoesBelowZeroCash)
     EXPECT_EQ(gameState().park.bankLoan, 0);
     EXPECT_LT(result.final.cash, 2500.00_GBP) << "the player bought nothing";
     EXPECT_GT(result.final.animals.size(), 2u) << "the player bought no animal";
+    ExpectGatesInPark(gameState());
 }
 
 // A park with one vet and six ill animals gets a second vet on the first day.
@@ -255,6 +303,7 @@ TEST_F(ZooGenericPlayer, BuysABreedingPairForBirthsBy)
         kFewDays);
     const auto built = NewEnclosures(gameState());
     ASSERT_FALSE(built.empty());
+    ExpectGatesInPark(gameState());
     for (const auto* pen : built)
     {
         const auto animals = AnimalsIn(*pen);
@@ -275,6 +324,7 @@ TEST_F(ZooGenericPlayer, RunIsDeterministicAndSurvivesReload)
     const auto again = run(park, kReloadDay);
     EXPECT_EQ(ZooSimStatsToString(first), ZooSimStatsToString(again));
     ASSERT_FALSE(NewEnclosures(gameState()).empty()) << "the player built nothing to reload";
+    ExpectGatesInPark(gameState());
 
     const auto savePath = (scratch() / "day20.park").string();
     run(park, kReloadDay, 1, savePath);
