@@ -16,6 +16,7 @@
 
 #include "LayoutReachability.h"
 #include "LayoutSlopeChecks.h"
+#include "ZooParkChunks.h"
 #include "ZooTestFixture.h"
 
 #include <algorithm>
@@ -28,6 +29,13 @@
 #include <openrct2/Context.h>
 #include <openrct2/GameState.h>
 #include <openrct2/OpenRCT2.h>
+#include <openrct2/core/FileStream.h>
+#include <openrct2/core/MemoryStream.h>
+#include <openrct2/entity/EntityList.h>
+#include <openrct2/entity/Guest.h>
+#include <openrct2/entity/Staff.h>
+#include <openrct2/localisation/Language.h>
+#include <openrct2/scenario/ScenarioRepository.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/ride/Ride.h>
 #include <openrct2/ride/RideManager.hpp>
@@ -59,7 +67,6 @@ using namespace OpenRCT2::ZooTest;
 
 namespace
 {
-    namespace fs = std::filesystem;
     using Clock = std::chrono::steady_clock;
 
     // Fewer pens than this means the generator lost zones; v1 holds about forty.
@@ -762,4 +769,66 @@ TEST_F(ZooReplicaLong, BronxV1GuestsRideMonorailWithinTenDays)
             << "no guest rode the Wild Asia Monorail in " << kFirstRiderDays << " days: " << monorail.describe();
         EXPECT_LE(*monorail.firstRidingDay, kFirstRiderDays) << monorail.describe();
     }
+}
+
+// The shipped scenario (data/zoo/scenarios/bronx-zoo.park, what the Mac package installs into the scenario list) is what the
+// layout builds, chunk by chunk, and loads as a scenario with the replica's monorail open, its starting crowd and its staff.
+class ZooReplicaScenario : public ZooTestFixture
+{
+protected:
+    static std::string CommittedPark()
+    {
+        return std::string(ZOO_SOURCE_DATA_DIR) + "/scenarios/bronx-zoo.park";
+    }
+};
+
+TEST_F(ZooReplicaScenario, ShippedParkMatchesTheBuilder)
+{
+    const auto freshPath = (fs::temp_directory_path() / ("zoo-bronx-scenario-" + std::to_string(::getpid()) + ".park")).string();
+    const auto errors = WriteLayoutPark(*context, ReplicaPath(), freshPath);
+    ASSERT_TRUE(errors.empty()) << Describe("bronx-v1.json", errors);
+    FileStream fresh(freshPath, FileMode::open);
+    FileStream committed(CommittedPark(), FileMode::open);
+    ExpectSameParkChunks(
+        ParkChunks(fresh), ParkChunks(committed), "bronx-zoo",
+        "regenerate with `openrct2-cli zoo buildpark " + ReplicaPath() + " " + CommittedPark() + "`");
+    fs::remove(freshPath);
+}
+
+TEST_F(ZooReplicaScenario, ShippedParkLoadsAsTheBronxZooScenario)
+{
+    ASSERT_TRUE(context->LoadParkFromFile(CommittedPark(), false, true));
+    const auto& state = gameState();
+    EXPECT_EQ(state.scenarioOptions.name, "Bronx Zoo");
+
+    size_t monorails = 0;
+    for (const auto& ride : RideManager(state))
+        if (ride.type == RIDE_TYPE_MONORAIL)
+        {
+            monorails++;
+            EXPECT_EQ(ride.status, RideStatus::open);
+        }
+    EXPECT_EQ(monorails, 1u);
+
+    constexpr uint32_t kStartingCrowd = 300;
+    EXPECT_GE(state.park.numGuestsInPark, kStartingCrowd);
+    size_t staff = 0;
+    for ([[maybe_unused]] const auto* member : EntityList<Staff>())
+        staff++;
+    EXPECT_GT(staff, 0u);
+}
+
+// The scenario list (zoo category, the installed scenario/zoo folder) shows it as "Bronx Zoo" with the zoo's own objective.
+TEST_F(ZooReplicaScenario, ScenarioListShowsBronxZoo)
+{
+    auto* repository = GetScenarioRepository();
+    ASSERT_NE(repository, nullptr);
+    repository->Scan(LANGUAGE_ENGLISH_UK);
+    const ScenarioIndexEntry* found = nullptr;
+    for (size_t i = 0; i < repository->GetCount(); i++)
+        if (const auto* entry = repository->GetByIndex(i); entry->Path.ends_with("/scenario/zoo/bronx-zoo.park"))
+            found = entry;
+    ASSERT_NE(found, nullptr) << "bronx-zoo.park not listed (is `ninja install` up to date?)";
+    EXPECT_EQ(found->Name, "Bronx Zoo");
+    EXPECT_EQ(found->ObjectiveType, Scenario::ObjectiveType::module);
 }
