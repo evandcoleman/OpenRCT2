@@ -11,13 +11,18 @@
 // tools/zoo-layout/make_fictional.py) and a park (data/zoo/scenarios, from `openrct2-cli zoo buildpark`); build_pack.sh
 // chains the two. These pins hold the shipped park to its layout, and the loaded scenario to its recipe: name, tier,
 // finances, objective and research. The Python side (tools/zoo-layout/tests) holds the layout to its recipe.
+// M31 S9 (D-3800): ZooScenarioPackLong, behind ZOO_LONG_TESTS, plays each shipped scenario with the generic player.
 
 #include "LayoutReachability.h"
 #include "ZooParkChunks.h"
 #include "ZooTestFixture.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <set>
 #include <gtest/gtest.h>
@@ -29,9 +34,11 @@
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/scenario/ScenarioCategory.h>
 #include <openrct2/scenario/ScenarioRepository.h>
+#include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
+#include <openrct2/zoo/scenario/GenericPlayer.h>
 #include <openrct2/zoo/scenario/ZooObjectives.h>
 #include <string>
 #include <unistd.h>
@@ -138,6 +145,42 @@ namespace
     ObjectEntryIndex SpeciesIndex(const std::string& id)
     {
         return GetContext()->GetObjectManager().GetLoadedObjectEntryIndex(id);
+    }
+
+    // D-3800: every path is connected, on the map now loaded. From inside the entrance (z-aware: a ramp or a deck counts
+    // only where its heights meet) a guest reaches every pen gate, and every path element is reached from the entrance,
+    // inside it or on the approach outside it where guests spawn.
+    void ExpectEveryPathConnected(const ParkLayout& layout)
+    {
+        ASSERT_EQ(layout.entrances.size(), 1u);
+        const auto& entrance = layout.entrances.front();
+        const auto inside = PathNodesAt(Across(entrance.tile, entrance.facing));
+        const auto outside = PathNodesAt(Across(entrance.tile, static_cast<Direction>((entrance.facing + 2) % 4)));
+        ASSERT_FALSE(inside.empty());
+
+        const auto inPark = ReachableTiles(Across(entrance.tile, entrance.facing));
+        for (const auto& pen : layout.pens)
+        {
+            ASSERT_TRUE(pen.gate.has_value());
+            const auto front = Across(pen.gate->tile, pen.gate->edge);
+            EXPECT_TRUE(inPark.contains({ front.x, front.y }))
+                << "no walk from the entrance reaches the pen gate at " << pen.gate->tile.x << "," << pen.gate->tile.y;
+        }
+
+        auto reached = ReachableFrom(inside.front());
+        if (!outside.empty())
+            reached.merge(ReachableFrom(outside.front()));
+        const auto& size = getGameState().mapSize;
+        size_t paths = 0;
+        for (int32_t y = 0; y < size.y; y++)
+            for (int32_t x = 0; x < size.x; x++)
+                for (const auto& node : PathNodesAt({ x, y }))
+                {
+                    paths++;
+                    EXPECT_TRUE(reached.contains(node)) << "the path at " << x << "," << y << " (height "
+                                                        << node.baseHeight << ") is cut off from the entrance";
+                }
+        EXPECT_GT(paths, 0u);
     }
 } // namespace
 
@@ -258,44 +301,13 @@ TEST_P(ZooScenarioPack, OnlyTheRecipeSpeciesAreOnOfferAndOnlyItsResearchCanBeRes
     EXPECT_EQ(researchable, research);
 }
 
-// D-3800: every path is connected. From inside the entrance (z-aware: a ramp or a deck counts only where its heights meet)
-// a guest reaches every pen gate, and every path element on the map is reached from the entrance, inside it or on the
-// approach outside it where guests spawn.
+// D-3800: every path is connected (ExpectEveryPathConnected).
 TEST_P(ZooScenarioPack, EveryPathAndPenGateConnectsToTheEntrance)
 {
     const auto parsed = ParseLayoutFile(layoutPath());
     ASSERT_TRUE(parsed.errors.empty()) << Describe(id() + ".json", parsed.errors);
     ASSERT_TRUE(context->LoadParkFromFile(committedPark(), false, true));
-    const auto& layout = parsed.layout;
-    ASSERT_EQ(layout.entrances.size(), 1u);
-    const auto& entrance = layout.entrances.front();
-    const auto inside = PathNodesAt(Across(entrance.tile, entrance.facing));
-    const auto outside = PathNodesAt(Across(entrance.tile, static_cast<Direction>((entrance.facing + 2) % 4)));
-    ASSERT_FALSE(inside.empty());
-
-    const auto inPark = ReachableTiles(Across(entrance.tile, entrance.facing));
-    for (const auto& pen : layout.pens)
-    {
-        ASSERT_TRUE(pen.gate.has_value());
-        const auto front = Across(pen.gate->tile, pen.gate->edge);
-        EXPECT_TRUE(inPark.contains({ front.x, front.y })) << "no walk from the entrance reaches the pen gate at "
-                                                             << pen.gate->tile.x << "," << pen.gate->tile.y;
-    }
-
-    auto reached = ReachableFrom(inside.front());
-    if (!outside.empty())
-        reached.merge(ReachableFrom(outside.front()));
-    const auto& size = gameState().mapSize;
-    size_t paths = 0;
-    for (int32_t y = 0; y < size.y; y++)
-        for (int32_t x = 0; x < size.x; x++)
-            for (const auto& node : PathNodesAt({ x, y }))
-            {
-                paths++;
-                EXPECT_TRUE(reached.contains(node)) << "the path at " << x << "," << y << " (height " << node.baseHeight
-                                                    << ") is cut off from the entrance";
-            }
-    EXPECT_GT(paths, 0u);
+    ExpectEveryPathConnected(parsed.layout);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -325,3 +337,165 @@ TEST_F(ZooScenarioPackFixtures, EveryFixtureLayoutBuilds)
         fs::remove(parkPath);
     }
 }
+
+// ---- M31 S9 (D-3800): winnability, behind ZOO_LONG_TESTS ----
+// One case per (scenario, seed). Beginner and challenging scenarios must win under the generic player by the deadline,
+// and not on an opening buy-out (no earlier than kEarliestWinShare of it, Evan's S8 review bar); expert ones must reach
+// 600 per mille of the objective by the deadline (their full win is Evan's playtest). A scenario that starts with animals
+// must also run 30 days with no player: no deaths, every animal housed (--check) and every path connected. Each case
+// prints its build ms (baking the layout) and its sim ms per day. ZooSimConfig has no early stop (adding one is a harness
+// change), so a winning run plays to its deadline; the pack stays inside the plan's CPU budget that way.
+namespace
+{
+    constexpr uint32_t kDaysPerGameYear = 245; // March to October
+    constexpr uint32_t kSettleDays = 30;
+    constexpr uint32_t kExpertBar = 600; // per mille
+    constexpr double kEarliestWinShare = 0.4;
+    constexpr std::array<uint64_t, 2> kPackSeeds{ 4, 7 };
+
+    bool LongTestsEnabled()
+    {
+        const char* value = std::getenv("ZOO_LONG_TESTS");
+        return value != nullptr && std::string_view(value) == "1";
+    }
+
+    struct PackCase
+    {
+        std::string id;
+        uint64_t seed{};
+    };
+
+    std::vector<PackCase> PackCases()
+    {
+        std::vector<PackCase> cases;
+        for (const auto& id : RecipeIds())
+            for (const auto seed : kPackSeeds)
+                cases.push_back({ id, seed });
+        return cases;
+    }
+
+    double CpuMs(std::clock_t since)
+    {
+        return 1000.0 * static_cast<double>(std::clock() - since) / CLOCKS_PER_SEC;
+    }
+} // namespace
+
+class ZooScenarioPackLong : public ZooTestFixture, public testing::WithParamInterface<PackCase>
+{
+protected:
+    void SetUp() override
+    {
+        if (!LongTestsEnabled())
+            GTEST_SKIP() << "the scenario pack's winnability runs need ZOO_LONG_TESTS=1";
+        ZooTestFixture::SetUp();
+        _recipe = Json::ReadFromFile(kSourceData + "/recipes/" + GetParam().id + ".json");
+    }
+
+    void TearDown() override
+    {
+        if (context)
+            ZooTestFixture::TearDown();
+    }
+
+    std::string tier() const
+    {
+        return _recipe["tier"].get<std::string>();
+    }
+
+    bool startsWithAnimals() const
+    {
+        return _recipe["level"].get<std::string>() != "empty";
+    }
+
+    uint32_t deadline() const
+    {
+        return _recipe["objective"]["year"].get<uint32_t>() * kDaysPerGameYear;
+    }
+
+    // Bakes the layout (timed, as the build ms) and plays the shipped park as a scenario for `days`.
+    ZooSimResult play(uint32_t days, bool withPlayer)
+    {
+        const auto& [id, seed] = GetParam();
+        const auto scratch = ScratchPark(id + "-long");
+        const auto buildStart = std::clock();
+        const auto errors = WriteLayoutPark(*context, kSourceData + "/fictional/" + id + ".json", scratch);
+        const auto buildMs = CpuMs(buildStart);
+        fs::remove(scratch);
+        EXPECT_TRUE(errors.empty()) << Describe(id + ".json", errors);
+
+        ZooSimConfig config;
+        config.source = kSourceData + "/scenarios/" + id + ".park";
+        config.asScenario = true;
+        config.days = days;
+        config.seed = seed;
+        config.check = true;
+        if (withPlayer)
+        {
+            config.playerLookup = FindScenarioPlayer;
+            config.overrides = { { "player", "generic" }, { "earlyCompletion", "1" } };
+        }
+        const auto simStart = std::clock();
+        auto result = RunZooSim(*context, config);
+        const auto simMs = CpuMs(simStart);
+        std::printf(
+            "[ pack ] %s seed %llu: build %.0f ms, sim %.1f ms/day over %u days\n", id.c_str(),
+            static_cast<unsigned long long>(seed), buildMs, simMs / days, days);
+        return result;
+    }
+
+private:
+    json_t _recipe;
+};
+
+TEST_P(ZooScenarioPackLong, WinsUnderGenericPlayer)
+{
+    if (tier() == "expert")
+        GTEST_SKIP() << "an expert scenario is held to ReachesSixtyPercentByDeadline";
+    const auto result = play(deadline(), true);
+    ASSERT_TRUE(result.success) << result.error;
+    const auto& objective = result.final.objective;
+    const auto won = objective.completedDay.value_or(0);
+    std::printf(
+        "[ pack ] %s seed %llu: %s on day %u of %u\n", GetParam().id.c_str(),
+        static_cast<unsigned long long>(GetParam().seed), objective.status.c_str(), won, deadline());
+    EXPECT_EQ(objective.status, "success");
+    EXPECT_LE(won, deadline());
+    EXPECT_GE(won, static_cast<uint32_t>(kEarliestWinShare * deadline())) << "won on an opening buy-out";
+    EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
+}
+
+TEST_P(ZooScenarioPackLong, ReachesSixtyPercentByDeadline)
+{
+    if (tier() != "expert")
+        GTEST_SKIP() << "a beginner or challenging scenario is held to WinsUnderGenericPlayer";
+    const auto result = play(deadline(), true);
+    ASSERT_TRUE(result.success) << result.error;
+    ASSERT_FALSE(result.daily.empty());
+    const auto progress = result.daily.back().objectiveProgress.value_or(0);
+    std::printf(
+        "[ pack ] %s seed %llu: %u per mille at the deadline (day %u)\n", GetParam().id.c_str(),
+        static_cast<unsigned long long>(GetParam().seed), progress, deadline());
+    EXPECT_GE(progress, kExpertBar);
+    EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
+}
+
+TEST_P(ZooScenarioPackLong, ThirtyDaysNoDeathsAndConnected)
+{
+    if (!startsWithAnimals())
+        GTEST_SKIP() << "an empty-level scenario starts with no animals";
+    const auto result = play(kSettleDays, false);
+    ASSERT_TRUE(result.success) << result.error;
+    ASSERT_FALSE(result.daily.empty());
+    EXPECT_EQ(result.daily.back().deaths, 0u);
+    EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
+    const auto parsed = ParseLayoutFile(kSourceData + "/fictional/" + GetParam().id + ".json");
+    ASSERT_TRUE(parsed.errors.empty());
+    ExpectEveryPathConnected(parsed.layout);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Recipes, ZooScenarioPackLong, testing::ValuesIn(PackCases()), [](const testing::TestParamInfo<PackCase>& info) {
+        auto name = info.param.id + "_seed" + std::to_string(info.param.seed);
+        std::replace(name.begin(), name.end(), '-', '_');
+        return name;
+    });
