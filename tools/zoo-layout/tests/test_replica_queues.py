@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import make_replica  # noqa: E402
 from replica import emit  # noqa: E402
 from replica.park import door_geometry  # noqa: E402
-from replica.tables import DIR_STEP, GATES  # noqa: E402
+from replica.tables import BRONX_META, DIR_STEP, GATES  # noqa: E402
 
 FACING = {name: d for d, name in emit.DIR_NAME.items()}
 MIN_QUEUE, MAX_QUEUE = 3, 8
@@ -39,7 +39,7 @@ class EveryHouseHasAQueueLine(unittest.TestCase):
     def setUpClass(cls):
         cls.park, heights, _ = make_replica.build()
         high = max(heights.values()) + (max(heights.values()) % 2)
-        cls.layout = emit.layout_json(cls.park, heights, make_replica.LOW, high, [])
+        cls.layout = emit.layout_json(cls.park, heights, make_replica.LOW, high, [], BRONX_META)
         entries = cls.layout["paths"]  # bridge decks are walking path too
         cls.queue = set().union(*(line_tiles(p) for p in entries if p.get("queue")))
         cls.walk = set().union(*(line_tiles(p) for p in entries if not p.get("queue")))

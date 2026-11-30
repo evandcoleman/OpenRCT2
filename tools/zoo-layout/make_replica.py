@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from replica import debug, emit, monorail, park as parklib, track, validate, vegetation  # noqa: E402
-from replica.tables import SIZE  # noqa: E402
+from replica.tables import BRONX_META, SIZE  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LOW = 2
@@ -110,15 +110,15 @@ def write(out_dir, park, heights):
     high = max(heights.values()) + (max(heights.values()) % 2)
     rows = [[greyscale_for(heights[(py + 1, px + 1)], LOW, high) for px in range(SIZE - 2)] for py in range(SIZE - 2)]
     scatter = vegetation.scatter_entries()
-    layout = emit.layout_json(park, heights, LOW, high, scatter)  # before any file opens: a problem leaves the old files whole
+    layout = emit.layout_json(park, heights, LOW, high, scatter, BRONX_META)  # before any file opens: a problem leaves the old files whole
     todo = emit.todo_text(park, {"zones": zone_stats(park)})
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, f"{emit.NAME}-height.png"), "wb") as f:
+    with open(os.path.join(out_dir, f"{BRONX_META['stem']}-height.png"), "wb") as f:
         f.write(png_bytes(rows))
-    with open(os.path.join(out_dir, f"{emit.NAME}.json"), "w") as f:
+    with open(os.path.join(out_dir, f"{BRONX_META['stem']}.json"), "w") as f:
         json.dump(layout, f, indent=1)
         f.write("\n")
-    with open(os.path.join(out_dir, f"{emit.NAME}.todo.md"), "w") as f:
+    with open(os.path.join(out_dir, f"{BRONX_META['stem']}.todo.md"), "w") as f:
         f.write(todo)
     return len(scatter)
 

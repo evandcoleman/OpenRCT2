@@ -11,8 +11,9 @@ import os
 import sys
 from collections import deque
 
-from . import bridges, monorail, outlines, osm, pens as penlib, queues, regions, vegetation, water
+from . import access, bridges, monorail, outlines, osm, pens as penlib, regions, stubs, vegetation, water
 from . import paths as netpaths
+from .access import add, door_geometry, ring  # noqa: F401  (door_geometry: re-exported for the tests)
 from .tables import (AVIARY, DIR_STEP, GAP, GATES, HOUSES, MIN_FLAT, MOATS, N4, N8, PENS, RESERVED, RESERVED_BOXES,
                      MAIN_GATE, SHOPS, SIZE, STEP, WALL_FLOOR, EAST, NORTH, SOUTH, WEST, STEEL)
 
@@ -31,10 +32,6 @@ STAIR_RUN = 2  # corner tiles in a row that count as a staircase (a one-tile jog
 SPUR_REACH = 24  # the longest spur the gate choice looks for, in tiles
 SPUR_TRIES = 4  # candidate gate edges routed per pen, best entrance walk first
 JOIN_SLACK = 3  # a spur may join this many steps (of entrance walk) beyond the best join, to keep its route straight
-STUB_LOOP_TRIES = 8  # routes sought for one join before it is given up
-STUB_LOOP_MAX = 12  # a dead-end walk beside a pen is looped back with at most this many new tiles
-QUEUE_CONNECTOR_TRIES = 12  # house placements tried with a plain path after the queue, when no queue joins by itself
-EXIT_ALTERNATIVES = 4  # exit routes tried per house placement, each joining the network at a different tile
 LOOP_SIDE = 4  # the far-bank loop is a ring this many tiles on a side
 
 
@@ -44,21 +41,6 @@ def rect_tiles(r):
 
 def in_bounds(t, margin=1):
     return margin <= t[0] <= SIZE - 1 - margin and margin <= t[1] <= SIZE - 1 - margin
-
-
-def add(t, d):
-    return (t[0] + d[0], t[1] + d[1])
-
-
-def ring(tiles, radius=1):
-    """Tiles within Chebyshev `radius` of `tiles`, the tiles themselves excluded."""
-    tiles = set(tiles)
-    out = set()
-    for t in tiles:
-        for dy in range(-radius, radius + 1):
-            for dx in range(-radius, radius + 1):
-                out.add((t[0] + dx, t[1] + dy))
-    return out - tiles
 
 
 def height_of_metres(metres):
@@ -130,16 +112,6 @@ def clip_rect(rect, avoid):
     if best is None:
         sys.exit(f"nothing of {rect} is clear of the water margin")
     return best[1]
-
-
-def door_geometry(nw, facing):
-    """The two door tiles of a house (3x3 from `nw`, front towards `facing`) and the path tile in front of each. The same
-    arithmetic as the loader's LayoutExhibits DoorsOf."""
-    out, along = DIR_STEP[facing], DIR_STEP[(facing + 1) % 4]
-    front_centre = (nw[0] + 1 + 2 * out[0], nw[1] + 1 + 2 * out[1])
-    entrance = add(front_centre, along)
-    exit_ = (front_centre[0] - along[0], front_centre[1] - along[1])
-    return [entrance, exit_], [add(entrance, out), add(exit_, out)]
 
 
 def fixture_tiles(first, habitat):
@@ -223,6 +195,8 @@ class Park:
         self.ride_clear = frozenset()  # route tiles pens do not grow onto: the station and the low track by it
         self.ride = None  # the planned monorail (monorail.plan), once the terrain is settled
         self.zone_regions = outlines.zone_regions()
+        self.size = SIZE  # the map side, for the emitter
+        self.entrances = GATES  # the park entrances, for the emitter
 
     # -- routing --
     def buffer(self):
@@ -232,41 +206,17 @@ class Park:
         return in_bounds(t, 2) and t not in blocked and t not in self.near_wet and t not in self.anchor_of
 
 
+    def ground(self):
+        """The routing view of the park (access.Ground): its network, free ground and distance field."""
+        return access.Ground(paths=self.paths, is_free=self.is_free, walkable=self.walkable, field=self.distance_to_network)
+
+    def walkable(self, t):
+        """A path tile a route may run along: inside the map margin and dry (a deck's span is not)."""
+        return in_bounds(t, 2) and t not in self.wet
+
     def astar(self, starts, goal_test, heuristic, blocked):
-        """Straight-ish route over free tiles from any of `starts` to a tile passing goal_test."""
-        TURN, REUSE, HUG = 2.5, 0.35, 0.9
-        frontier = []
-        best = {}
-        for s in starts:
-            heapq.heappush(frontier, (heuristic(s), 0.0, s, -1, None))
-            best[(s, -1)] = 0.0
-        parents = {}
-        while frontier:
-            _, g, t, d, parent = heapq.heappop(frontier)
-            if g > best.get((t, d), 1e18):
-                continue
-            parents[(t, d)] = parent
-            if goal_test(t):
-                path = [t]
-                state = parent
-                while state is not None:
-                    path.append(state[0])
-                    state = parents[state]
-                return path[::-1]
-            for nd, step in enumerate(N4):
-                n = add(t, step)
-                if not self.is_free(n, blocked) and not (n in self.paths and in_bounds(n, 2) and n not in self.wet):
-                    continue
-                cost = REUSE if n in self.paths else 1.0
-                if n not in self.paths and any(add(n, o) in self.paths for o in N8):
-                    cost += HUG
-                if d != -1 and nd != d:
-                    cost += TURN
-                ng = g + cost
-                if ng < best.get((n, nd), 1e18):
-                    best[(n, nd)] = ng
-                    heapq.heappush(frontier, (ng + heuristic(n), ng, n, nd, (t, d)))
-        return None
+        """Straight-ish route over free tiles from any of `starts` to a tile passing goal_test (access.Ground.astar)."""
+        return self.ground().astar(starts, goal_test, heuristic, blocked)
 
     def distance_to_network(self):
         """Steps from every tile to the nearest path tile (4-neighbour flood). Kept between calls: tiles added to the network
@@ -441,101 +391,22 @@ class Park:
     def place_houses(self):
         for ident in sorted(HOUSES):
             piece = self.piece(ident)
-            blocked = self.buffer()
-            field = self.distance_to_network()
-            candidates = []
-            x0, y0, x1, y1 = piece["rect"]
-            for ny in range(y0, y1 - 1):
-                for nx in range(x0, x1 - 1):
-                    for facing in sorted(DIR_STEP):
-                        doors, fronts = door_geometry((nx, ny), facing)
-                        if any(not self.free_tile(t, ident) or t in self.paths for t in doors):
-                            continue
-                        # the entrance front is a queue tile, so it is new ground; the exit front may be on the network
-                        if not self.free_tile(fronts[0]) or fronts[0] in self.paths or not (
-                                self.free_tile(fronts[1]) or fronts[1] in self.paths):
-                            continue
-                        candidates.append((min(field.get(t, 99) for t in fronts), (nx, ny), facing, doors, fronts))
-            candidates.sort(key=lambda c: (c[0], c[1], c[2]))
-            best = None
-            # plans in order of preference: a queue that joins by itself, then one that ends in a plain path (a connector); a
-            # staircase of corner tiles is the last resort of either
-            passes = ((False, False, candidates), (True, False, candidates[:QUEUE_CONNECTOR_TRIES]),
-                      (False, True, candidates), (True, True, candidates[:QUEUE_CONNECTOR_TRIES]))
-            for connect, stairs, tries in passes:
-                for _, nw, facing, doors, fronts in tries:
-                    plan = self.plan_house_access(blocked, doors, fronts, connect, stairs)
-                    if plan is not None and (best is None or plan[0] < best[0]):
-                        best = (plan[0], nw, facing, doors, fronts, plan[1], plan[2], plan[3])
-                if best is not None:
-                    break  # a connector (a plain path after the queue) is the second resort
-            if best is None:
+            plan = access.place_house(self.ground(), ident, piece["rect"], self.free_tile, self.buffer())
+            if plan is None:
                 self.unplaced[ident] = "no door side could be given a queue line joined to the path network"
                 continue
-            _, nw, facing, doors, fronts, exit_route, queue, connector = best
-            self.paths.update(exit_route)
-            self.paths.update(connector)
-            self.paths.add(fronts[1])
-            for t in doors:
+            self.paths.update(plan.exit_route)
+            self.paths.update(plan.connector)
+            self.paths.add(plan.fronts[1])
+            for t in plan.doors:
                 self.anchor_of[t] = ident
                 self.flat_of[t] = ident
                 piece["tiles"].append(t)
-            for t in queue:
+            for t in plan.queue:
                 self.anchor_of[t] = f"queue:{ident}"
-            self.houses.append({"piece": piece, "nw": nw, "facing": facing, "doors": doors, "fronts": fronts,
-                                "queue": queue, "join": self.queue_join(queue)})
-
-    def exit_routes(self, exit_front, trial, count=EXIT_ALTERNATIVES):
-        """Routes from the exit front to the network: the shortest, then the best ones joining elsewhere (a join on a bend
-        or at the end of a run can make a staircase with the route's own corners)."""
-        if exit_front in self.paths:
-            return [[exit_front]]
-        field, banned, routes = self.distance_to_network(), set(), []
-        for _ in range(count):
-            route = self.astar([exit_front], lambda t: t in self.paths and t not in banned, lambda t: field.get(t, 0),
-                               trial - {exit_front})
-            if route is None:
-                break
-            routes.append(route)
-            banned.add(route[-1])
-        return routes
-
-    def plan_house_access(self, blocked, doors, fronts, with_connector=False, allow_stairs=False):
-        """(cost, exit route, queue, connector) for a house with these doors, or None. The exit front joins the network by the
-        shortest route; the entrance front starts a queue line (queues.plan) that ends beside the network and keeps clear of
-        the exit. A staircase of corner tiles (see straighten_stairs) is refused unless allow_stairs."""
-        trial = blocked | ring(doors, 1)
-        entrance, exit_front = fronts
-        plans = [self.plan_queue_beside(trial, entrance, exit_front, route, with_connector, allow_stairs)
-                 for route in self.exit_routes(exit_front, trial)]
-        return min((plan for plan in plans if plan is not None), default=None, key=lambda plan: plan[0])
-
-    def plan_queue_beside(self, trial, entrance, exit_front, exit_route, with_connector, allow_stairs):
-        new_exit = [t for t in exit_route if t not in self.paths]
-        past_exit = [t for t in new_exit if t != exit_front][:1]
-        foreign = self.paths | set(exit_route) | {exit_front}
-
-        def connect(route):
-            kept = trial | set(route) | ring(route[:-1], 1) | set(exit_route)
-            ends = [n for n in (add(route[-1], d) for d in N4) if self.is_free(n, kept)]
-            return self.astar(ends, lambda t: t in self.paths, lambda t: 0, kept - set(ends)) if ends else None
-
-        planned = queues.plan(entrance, lambda t: self.is_free(t, trial) and t not in foreign, self.paths, foreign,
-                              {exit_front, *past_exit}, connect if with_connector else None)
-        if planned is None:
-            return None
-        queue, connector = planned
-        added = set(exit_route) | set(queue) | set(connector)
-        everything = self.paths | added
-        corners = {t for t in everything if netpaths._is_corner(t, everything)}
-        if not allow_stairs and any(len(c) >= 3 and c & added for c in netpaths.components(corners)):
-            return None
-        short = queues.SHORT_PENALTY if len(queue) < queues.MIN_LEN + 1 else 0
-        return len(new_exit) + len(queue) + len(connector) + short, exit_route, queue, connector
-
-    def queue_join(self, queue):
-        """The walking path tile a queue ends beside."""
-        return next(m for m in (add(queue[-1], d) for d in N4) if m in self.paths and m not in queue)
+            self.houses.append({"piece": piece, "spec": HOUSES[ident], "nw": plan.nw, "facing": plan.facing,
+                                "doors": plan.doors, "fronts": plan.fronts, "queue": plan.queue,
+                                "join": access.queue_join(plan.queue, self.paths)})
 
     @property
     def queue_tiles(self):
@@ -559,7 +430,7 @@ class Park:
                 self.paths.update(route)
                 self.paths.add(end)
             self.paths.update(line)
-            self.aviary = {"piece": piece, "rect": piece["rect"], "line": line}
+            self.aviary = {"piece": piece, "rect": piece["rect"], "line": line, "species": AVIARY[1], "count": AVIARY[2]}
             return
         self.unplaced[AVIARY[0]] = "; ".join(reasons)
 
@@ -819,22 +690,10 @@ class Park:
         blocked = self.buffer()
         taken = set()
         for obj, zone, want in SHOPS:
-            best = None
-            for dy in range(-9, 10):
-                for dx in range(-9, 10):
-                    t = (want[0] + dx, want[1] + dy)
-                    if not self.is_free(t, blocked) or t in self.paths or t in taken or ring([t], 1) & taken:
-                        continue
-                    for direction, step in DIR_STEP.items():
-                        p = add(t, step)
-                        if p in self.paths:
-                            d = (dx * dx + dy * dy, t, direction)
-                            if best is None or d < best:
-                                best = d
-                            break
-            if best is None:
+            site = access.place_shop(self.ground(), want, blocked, taken)
+            if site is None:
                 sys.exit(f"no place for {obj} near {want}")
-            _, t, direction = best
+            t, direction = site
             taken.add(t)
             self.shops.append({"object": obj, "zone": zone, "tile": t, "facing": direction})
             self.anchor_of[t] = f"shop@{t[0]},{t[1]}"
@@ -863,73 +722,11 @@ class Park:
     def viewing_tiles(self, pen=None, paths=None):
         """The walking path tiles beside a pen (or beside any pen): where a guest stands to watch it."""
         paths = self.paths if paths is None else paths
-        pens = [p for p in self.pens if pen is None or p["id"] == pen]
-        beside = {add(t, d) for p in pens for t in p["tiles"] for d in N4}
-        return paths & beside
-
-    def stub_chain(self, tip, keep):
-        """The tiles from a dead-end `tip` back to (not including) the junction or kept tile its walk hangs from."""
-        chain, prev, cur = [tip], None, tip
-        while True:
-            onward = [n for n in (add(cur, d) for d in N4) if n in self.paths and n != prev]
-            if len(onward) != 1:
-                return chain
-            nxt = onward[0]
-            if nxt in keep or sum(add(nxt, d) in self.paths for d in N4) != 2:
-                return chain
-            chain.append(nxt)
-            prev, cur = cur, nxt
-
-    def clear_route(self, start, blocked, chain):
-        """The shortest route from `start` to a path tile in self.paths (at most STUB_LOOP_MAX new tiles) whose new tiles touch no
-        other path: a walk laid alongside another one would merge the two into one flat class of the terrain solve (and the
-        slope of the run it hugs would be lost). Tiles that do touch are blocked and the route is sought again."""
-        extra = set()
-        for _ in range(STUB_LOOP_TRIES):
-            route = self.astar([start], lambda t: t in self.paths, lambda t: 0, frozenset(blocked | extra))
-            if route is None or len(route) - 2 > STUB_LOOP_MAX:
-                return None
-            others = self.paths | set(chain)
-
-            def hugs(i, t):  # the first tile may touch the walk it leaves, the last the walk it joins
-                ends = ([route[0]] if i == 1 else []) + ([route[-1]] if i == len(route) - 2 else [])
-                return any(add(t, o) in others and add(t, o) not in (route[i - 1], route[i + 1])
-                           and all(max(abs(add(t, o)[0] - e[0]), abs(add(t, o)[1] - e[1])) > 1 for e in ends) for o in N8)
-
-            touching = {t for i, t in enumerate(route[1:-1], 1) if hugs(i, t)}
-            if not touching:
-                return route
-            extra |= touching
-        return None
-
-    def loop_stub(self, chain, keep):
-        """The best way to keep a viewing walk without a dead end: (index, new tiles). The walk is joined from chain[index]
-        to the nearest other path (at most STUB_LOOP_MAX new tiles over free ground, clear of every queue line and gate
-        approach) and the tiles tip-ward of it, chain[:index], go; index 0 loops the whole walk. The join that keeps the most
-        pen-adjacent tiles wins (then the longest walk, then the shortest join). None when no tile of the walk can be joined."""
-        beside = self.viewing_tiles(paths=self.paths | {add(t, d) for t in chain for d in N4})  # pen-adjacent tiles near the walk
-        avoid = ring(list(self.queue_tiles) + list(self.approaches), 1)
-        whole, best = self.paths, None
-        near = set(chain) | (ring(chain, 1) & whole)  # this walk and the junction it hangs from: not a way back to the network
-        self.paths = whole - near
-        try:
-            for index, tile in enumerate(chain):
-                if tile in keep:
-                    continue
-                route = self.clear_route(tile, avoid | near, chain)
-                if route is None:
-                    continue
-                new = set(route[1:-1])
-                score = (len(beside & (set(chain[index:]) | new)), -index, -len(new))
-                if best is None or score > best[0]:
-                    best = (score, index, new)
-        finally:
-            self.paths = whole
-        return None if best is None else (best[1], best[2])
+        return stubs.viewing_tiles([p["tiles"] for p in self.pens if pen is None or p["id"] == pen], paths)
 
     def prune_stubs(self):
         """Dead-end tails of footway (OSM ways the zone outlines and houses cut short) go, except where they are a viewing
-        walk: a tail with a pen-adjacent tile is joined to the network (loop_stub), from the tile that keeps the most viewing
+        walk: a tail with a pen-adjacent tile is joined to the network (stubs.loop_stub), from the tile that keeps the most viewing
         tiles, and only what lies tip-ward of the join goes, so it is no dead end. A tail that views nothing, or cannot be
         joined, is pruned whole back to its junction (trimming it to its viewing part would only move the dead end to the new
         tip). A 2x2 block of path a cut leaves is
@@ -944,41 +741,10 @@ class Park:
         return self.pre_prune_paths - self.paths
 
     def prune_pass(self):
-        keep = self.stub_ends()
-        cut, joined = set(), set()
-        while True:
-            tips = sorted(t for t in self.paths if t not in keep and sum(add(t, d) in self.paths for d in N4) <= 1)
-            if tips:
-                chain = self.stub_chain(tips[0], keep)
-                viewed = self.viewing_tiles()
-                if any(t in viewed for t in chain):
-                    loop = self.loop_stub(chain, keep)
-                    if loop is not None:
-                        index, route = loop
-                        cut |= ring(chain[:index], 1)
-                        self.paths = (self.paths - set(chain[:index])) | route
-                        joined |= route
-                        continue
-                    self.unjoinable_view |= set(chain) & viewed
-                cut |= ring(chain, 1)
-                self.paths = self.paths - set(chain)
-                continue
-            thinned = self.thin_at(cut & self.paths, keep | joined)
-            if thinned == self.paths:
-                return
-            self.paths = thinned
-
-    def thin_at(self, cut, keep):
-        """The network with one tile gone from each full 2x2 block that touches a `cut` tile (see netpaths.thin), or as it was."""
-        near = {(x + dx, y + dy) for x, y in cut for dx in (-1, 0) for dy in (-1, 0)}  # the blocks' north-west corners
-        for x, y in sorted(near):
-            block = [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]
-            if not all(t in self.paths for t in block):
-                continue
-            for t in sorted((t for t in block if t not in keep), key=lambda t: (sum(add(t, d) in self.paths for d in N4), t)):
-                if netpaths._stays_connected(t, self.paths):
-                    return self.paths - {t}
-        return self.paths
+        """One pass of stubs.prune_pass over the network: joins clear every queue line and gate approach."""
+        avoid = ring(list(self.queue_tiles) + list(self.approaches), 1)
+        self.paths, unjoinable = stubs.prune_pass(self.ground(), self.stub_ends(), [p["tiles"] for p in self.pens], avoid)
+        self.unjoinable_view |= unjoinable
 
     # -- pens grown over the zone outlines (M29 D-3772) --
     def grow_pens(self):

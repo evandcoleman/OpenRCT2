@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import make_replica  # noqa: E402
 from replica import deadends, emit  # noqa: E402
 from replica.park import door_geometry  # noqa: E402
-from replica.tables import SHOPS  # noqa: E402
+from replica.tables import BRONX_META, SHOPS  # noqa: E402
 
 FACING = {name: d for d, name in emit.DIR_NAME.items()}
 RCT2_STALLS = {"rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1", "rct2.ride.infok", "rct2.ride.faid1", "rct2.ride.souvs"}
@@ -73,7 +73,7 @@ class BronxV1Network(unittest.TestCase):
         park, heights, _ = make_replica.build()
         high = max(heights.values()) + (max(heights.values()) % 2)
         cls.park = park
-        cls.layout = emit.layout_json(park, heights, make_replica.LOW, high, [])
+        cls.layout = emit.layout_json(park, heights, make_replica.LOW, high, [], BRONX_META)
         cls.queue = set().union(*(deadends._line(p) for p in cls.layout["paths"] if p.get("queue")))
 
     def test_the_emitted_network_has_no_dead_ends(self):

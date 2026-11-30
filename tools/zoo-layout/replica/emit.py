@@ -1,13 +1,7 @@
 """The layout JSON and the todo file for bronx-v1 (M29 S8b, schema v1 with the M29 additions)."""
 from . import monorail, palette, vegetation, water
-from .tables import AVIARY, DIR_NAME, EAST, GATE, HOUSES, MOAT_DEPTH, NET, NET_DOOR, NORTH, SOUTH, STAFF, STAND_INS, \
-    STARTING_GUESTS, WEST, display_species, GATES, REVERSE, SIZE
-
-NAME = "bronx-v1"
-CREDITS = ("Outlines, water, footways, landuse and the monorail line: map data (c) OpenStreetMap contributors, ODbL "
-           "(https://www.openstreetmap.org/copyright), fetched 2026-11-28 (the railway layer 2026-11-29); see "
-           "docs/zoo/replica/REFERENCE.md section Sources. "
-           "Elevation, gates and acreages: the Bronx Zoo's published map and pages, as transcribed in REFERENCE.md.")
+from .tables import AVIARY, DIR_NAME, EAST, GATE, HOUSES, MOAT_DEPTH, NET, NET_DOOR, NORTH, SOUTH, STAND_INS, WEST, \
+    display_species, GATES, REVERSE
 
 
 def unown_rect(tiles):
@@ -16,7 +10,11 @@ def unown_rect(tiles):
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
-def layout_json(park, heights, low, high, scatter):
+def layout_json(park, heights, low, high, scatter, meta):
+    """The layout dict of a laid-out park. The park gives the ground and the pieces (with its `size` and `entrances`); `meta`
+    (tables.BRONX_META for the replica) gives the file stem, the scenario text and objective, money, staff, guests, credits
+    and seed. meta["details"] is formatted with the counts (pens, houses, species, animals) and the objective's fields;
+    meta["objective"](counts) returns the objective."""
     bodies = []
     for b in park.bodies:
         if b.tiles:
@@ -46,11 +44,11 @@ def layout_json(park, heights, low, high, scatter):
             "barrier": NET,
             "door": {"object": NET_DOOR},
             "habitat": {"foliage": park.aviary["foliage"]},
-            "animals": [{"species": AVIARY[1], "count": AVIARY[2]}],
+            "animals": [{"species": park.aviary["species"], "count": park.aviary["count"]}],
         })
     houses, moats = [], []
     for h in park.houses:
-        spec = HOUSES[h["piece"]["id"]]
+        spec = h["spec"]
         displays = []
         for entry in spec[2]:
             display = {"kind": entry[0]}
@@ -64,33 +62,35 @@ def layout_json(park, heights, low, high, scatter):
         if m["kind"] == "water":
             entry["level"] = heights[m["tile"]]
         moats.append(entry)
-    stock = [(AVIARY[1], AVIARY[2])] if park.aviary else []
+    stock = [(park.aviary["species"], park.aviary["count"])] if park.aviary else []
     stock += [(p["species"], p["count"]) for p in park.pens if p["species"]]
-    shown = [pair for h in park.houses for entry in HOUSES[h["piece"]["id"]][2] for pair in display_species(entry)]
+    shown = [pair for h in park.houses for entry in h["spec"][2] for pair in display_species(entry)]
     # Animals in a house display are not animals for the goal (D-3416, D-3750): only the pens' count towards "animalsBy".
     animals = sum(c for _, c in stock)
     species = len({sid for sid, _ in stock + shown})
     queue = park.queue_tiles
     paths = [{"from": list(a), "to": list(b), **({"queue": True} if a in queue else {})} for a, b in park.runs]
     paths += [{"from": list(d.start), "to": list(d.end), "bridge": {"height": d.height}} for d in park.decks]
+    counts = {"pens": len(pens), "houses": len(houses), "species": species, "animals": animals}
+    objective = dict(meta["objective"](counts))
+    gates = park.entrances
     return {
         "schemaVersion": 1,
-        "seed": [1592590337, 1592590338],
-        "map": {"width": SIZE, "height": SIZE},
-        "terrain": {"baseHeight": 14, "heightmap": {"png": f"{NAME}-height.png", "origin": [1, 1], "low": low, "high": high}},
+        "seed": list(meta["seed"]),
+        "map": {"width": park.size, "height": park.size},
+        "terrain": {"baseHeight": 14, "heightmap": {"png": f"{meta['stem']}-height.png", "origin": [1, 1], "low": low,
+                                                    "high": high}},
         "water": bodies,
-        "ownership": {"ownAll": True, "unown": [unown_rect(g.approach) for g in GATES]},
-        "entrances": [{"tile": list(g.tile), "facing": DIR_NAME[g.facing]} for g in GATES],
+        "ownership": {"ownAll": True, "unown": [unown_rect(g.approach) for g in gates]},
+        "entrances": [{"tile": list(g.tile), "facing": DIR_NAME[g.facing]} for g in gates],
         "paths": paths,
         # a guest walks in the opposite way to its spawn's facing: in along the approach and through the gate
-        "peepSpawns": [{"tile": list(g.approach[0]), "facing": DIR_NAME[REVERSE[g.facing]]} for g in GATES],
+        "peepSpawns": [{"tile": list(g.approach[0]), "facing": DIR_NAME[REVERSE[g.facing]]} for g in gates],
         "scenario": {
-            "name": "Bronx Zoo",
-            "details": (f"The Bronx Zoo on its real ground: {len(pens)} pens and {len(houses)} exhibit houses along the zoo's own "
-                        f"footways, the river crossed by bridges, {species} species housed and the empty pens waiting for their "
-                        f"animals. House {animals + 20} animals by the end of year 3."),
-            "category": "challenging",
-            "objective": {"kind": "animalsBy", "year": 3, "target": animals + 20},
+            "name": meta["name"],
+            "details": meta["details"].format(**counts, **objective),
+            "category": meta["category"],
+            "objective": objective,
         },
         "unloadSpecies": [],
         "objects": [],
@@ -103,12 +103,12 @@ def layout_json(park, heights, low, high, scatter):
         "footprints": park.footprints,
         "shops": [{"object": s["object"], "tile": list(s["tile"]), "facing": DIR_NAME[s["facing"]]} for s in park.shops],
         "rides": [monorail.ride_entry(park, park.ride)] if park.ride else [],
-        "staff": STAFF,
-        "finances": {"cash": 600000.00, "loan": 0.00, "maxLoan": 0.00},
-        "entranceFee": 6.00,
-        "startingGuests": STARTING_GUESTS,
+        "staff": dict(meta["staff"]),
+        "finances": dict(meta["finances"]),
+        "entranceFee": meta["entranceFee"],
+        "startingGuests": meta["startingGuests"],
         "open": True,
-        "credits": CREDITS,
+        "credits": meta["credits"],
     }
 
 

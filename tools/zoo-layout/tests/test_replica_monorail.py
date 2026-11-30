@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 import make_replica  # noqa: E402
 from replica import emit, monorail, terrain, track  # noqa: E402
-from replica.tables import DIR_NAME, SIZE  # noqa: E402
+from replica.tables import BRONX_META, DIR_NAME, SIZE  # noqa: E402
 
 WILD_ASIA_BOX = (55, 49, 84, 140)  # REFERENCE section 4, row 28 (x0, y0, x1, y1)
 STATION_PIECES = ["beginStation"] + ["middleStation"] * 4 + ["endStation"]
@@ -20,7 +20,7 @@ class WildAsiaMonorail(unittest.TestCase):
     def setUpClass(cls):
         cls.park, cls.heights, cls.slopes = make_replica.build()
         high = max(cls.heights.values()) + (max(cls.heights.values()) % 2)
-        cls.layout = emit.layout_json(cls.park, cls.heights, make_replica.LOW, high, [])
+        cls.layout = emit.layout_json(cls.park, cls.heights, make_replica.LOW, high, [], BRONX_META)
 
     def laid(self, ride):
         spec = ride["track"]
