@@ -714,7 +714,8 @@ namespace OpenRCT2::Ui::Windows
                 if (selectedTab != EnumValue(ScenarioSource::real) && currentHeading.category != scenario->Category)
                 {
                     currentHeading.category = scenario->Category;
-                    headingStringId = Scenario::kScenarioCategoryStringIds[currentHeading.raw];
+                    headingStringId = Scenario::ScenarioCategoryHeading(
+                        scenario->Category, scenario->Path.find("/scenario/zoo/") != u8string::npos);
                 }
 
                 if (headingStringId != kStringIdNone)

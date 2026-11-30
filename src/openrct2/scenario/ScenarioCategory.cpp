@@ -17,4 +17,11 @@ namespace OpenRCT2::Scenario
         STR_BEGINNER_PARKS, STR_CHALLENGING_PARKS,    STR_EXPERT_PARKS, STR_REAL_PARKS, STR_OTHER_PARKS,
         STR_DLC_PARKS,      STR_BUILD_YOUR_OWN_PARKS, STR_COMPETITIONS, STR_UCES_TM,    STR_UCES_KD,
     };
+
+    StringId ScenarioCategoryHeading(Category category, bool isZooPark)
+    {
+        if (isZooPark && category == Category::real)
+            return STR_ZOO_REAL_ZOOS;
+        return kScenarioCategoryStringIds[EnumValue(category)];
+    }
 }

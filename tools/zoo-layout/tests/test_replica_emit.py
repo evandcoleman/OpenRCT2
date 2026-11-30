@@ -108,6 +108,11 @@ class Emitted(unittest.TestCase):
                         self.assertTrue((x + dx, y) in tiles or (x, y + dy) in tiles,
                                         f"water at {(x, y)} and {(x + dx, y + dy)} meets only at a corner")
 
+    def test_the_bronx_zoo_is_a_real_park(self):
+        """D-3802: category real, so the scenario list heads it "Real Zoos"."""
+        with open(os.path.join(self.out, "bronx-v1.json")) as f:
+            self.assertEqual(json.load(f)["scenario"]["category"], "real")
+
     def test_the_committed_files_are_what_the_generator_writes(self):
         """Also the determinism check: this run (a fresh process each time) reproduces the committed bytes."""
         for name in ("bronx-v1.json", "bronx-v1-height.png", "bronx-v1.todo.md"):

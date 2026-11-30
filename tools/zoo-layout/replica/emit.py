@@ -89,7 +89,7 @@ def layout_json(park, heights, low, high, scatter):
             "details": (f"The Bronx Zoo on its real ground: {len(pens)} pens and {len(houses)} exhibit houses along the zoo's own "
                         f"footways, the river crossed by bridges, {species} species housed and the empty pens waiting for their "
                         f"animals. House {animals + 20} animals by the end of year 3."),
-            "category": "challenging",
+            "category": "real",
             "objective": {"kind": "animalsBy", "year": 3, "target": animals + 20},
         },
         "unloadSpecies": [],

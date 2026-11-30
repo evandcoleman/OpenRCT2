@@ -34,4 +34,7 @@ namespace OpenRCT2::Scenario
     };
 
     extern const StringId kScenarioCategoryStringIds[EnumValue(Category::count)];
+
+    // The scenario list heading for a category. Zoo parks (D-3802) filed under "real" read "Real Zoos", not "Real Parks".
+    StringId ScenarioCategoryHeading(Category category, bool isZooPark);
 } // namespace OpenRCT2::Scenario
