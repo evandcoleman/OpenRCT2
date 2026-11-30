@@ -1,0 +1,899 @@
+{
+ "schemaVersion": 1,
+ "seed": [
+  14,
+  23054
+ ],
+ "map": {
+  "width": 64,
+  "height": 64
+ },
+ "terrain": {
+  "baseHeight": 14,
+  "heightmap": {
+   "png": "fixture-coast-height.png",
+   "origin": [
+    1,
+    1
+   ],
+   "low": 8,
+   "high": 24
+  }
+ },
+ "water": [
+  {
+   "level": 10,
+   "polygons": [
+    [
+     [
+      0,
+      53
+     ],
+     [
+      2,
+      53
+     ],
+     [
+      2,
+      52
+     ],
+     [
+      4,
+      52
+     ],
+     [
+      4,
+      51
+     ],
+     [
+      5,
+      51
+     ],
+     [
+      5,
+      50
+     ],
+     [
+      6,
+      50
+     ],
+     [
+      6,
+      49
+     ],
+     [
+      7,
+      49
+     ],
+     [
+      7,
+      48
+     ],
+     [
+      8,
+      48
+     ],
+     [
+      8,
+      47
+     ],
+     [
+      10,
+      47
+     ],
+     [
+      10,
+      46
+     ],
+     [
+      11,
+      46
+     ],
+     [
+      11,
+      47
+     ],
+     [
+      16,
+      47
+     ],
+     [
+      16,
+      48
+     ],
+     [
+      22,
+      48
+     ],
+     [
+      22,
+      49
+     ],
+     [
+      24,
+      49
+     ],
+     [
+      24,
+      50
+     ],
+     [
+      25,
+      50
+     ],
+     [
+      25,
+      51
+     ],
+     [
+      26,
+      51
+     ],
+     [
+      26,
+      52
+     ],
+     [
+      27,
+      52
+     ],
+     [
+      27,
+      53
+     ],
+     [
+      28,
+      53
+     ],
+     [
+      28,
+      54
+     ],
+     [
+      33,
+      54
+     ],
+     [
+      33,
+      53
+     ],
+     [
+      34,
+      53
+     ],
+     [
+      34,
+      52
+     ],
+     [
+      35,
+      52
+     ],
+     [
+      35,
+      51
+     ],
+     [
+      36,
+      51
+     ],
+     [
+      36,
+      50
+     ],
+     [
+      37,
+      50
+     ],
+     [
+      37,
+      49
+     ],
+     [
+      38,
+      49
+     ],
+     [
+      38,
+      48
+     ],
+     [
+      39,
+      48
+     ],
+     [
+      39,
+      47
+     ],
+     [
+      42,
+      47
+     ],
+     [
+      42,
+      48
+     ],
+     [
+      44,
+      48
+     ],
+     [
+      44,
+      49
+     ],
+     [
+      45,
+      49
+     ],
+     [
+      45,
+      50
+     ],
+     [
+      46,
+      50
+     ],
+     [
+      46,
+      51
+     ],
+     [
+      47,
+      51
+     ],
+     [
+      47,
+      52
+     ],
+     [
+      48,
+      52
+     ],
+     [
+      48,
+      53
+     ],
+     [
+      55,
+      53
+     ],
+     [
+      55,
+      52
+     ],
+     [
+      60,
+      52
+     ],
+     [
+      60,
+      51
+     ],
+     [
+      61,
+      51
+     ],
+     [
+      61,
+      52
+     ],
+     [
+      63,
+      52
+     ],
+     [
+      63,
+      53
+     ],
+     [
+      64,
+      53
+     ],
+     [
+      64,
+      64
+     ],
+     [
+      0,
+      64
+     ]
+    ]
+   ],
+   "shore": true
+  }
+ ],
+ "ownership": {
+  "ownAll": true,
+  "unown": [
+   [
+    27,
+    1,
+    27,
+    2
+   ]
+  ]
+ },
+ "entrances": [
+  {
+   "tile": [
+    27,
+    3
+   ],
+   "facing": "south"
+  }
+ ],
+ "paths": [
+  {
+   "from": [
+    14,
+    11
+   ],
+   "to": [
+    25,
+    11
+   ]
+  },
+  {
+   "from": [
+    27,
+    11
+   ],
+   "to": [
+    50,
+    11
+   ]
+  },
+  {
+   "from": [
+    25,
+    12
+   ],
+   "to": [
+    32,
+    12
+   ]
+  },
+  {
+   "from": [
+    48,
+    26
+   ],
+   "to": [
+    50,
+    26
+   ]
+  },
+  {
+   "from": [
+    14,
+    38
+   ],
+   "to": [
+    19,
+    38
+   ]
+  },
+  {
+   "from": [
+    48,
+    41
+   ],
+   "to": [
+    50,
+    41
+   ]
+  },
+  {
+   "from": [
+    32,
+    42
+   ],
+   "to": [
+    48,
+    42
+   ]
+  },
+  {
+   "from": [
+    19,
+    43
+   ],
+   "to": [
+    32,
+    43
+   ]
+  },
+  {
+   "from": [
+    14,
+    12
+   ],
+   "to": [
+    14,
+    37
+   ]
+  },
+  {
+   "from": [
+    19,
+    39
+   ],
+   "to": [
+    19,
+    42
+   ]
+  },
+  {
+   "from": [
+    27,
+    1
+   ],
+   "to": [
+    27,
+    2
+   ]
+  },
+  {
+   "from": [
+    27,
+    4
+   ],
+   "to": [
+    27,
+    10
+   ]
+  },
+  {
+   "from": [
+    32,
+    13
+   ],
+   "to": [
+    32,
+    41
+   ]
+  },
+  {
+   "from": [
+    48,
+    27
+   ],
+   "to": [
+    48,
+    40
+   ]
+  },
+  {
+   "from": [
+    50,
+    12
+   ],
+   "to": [
+    50,
+    25
+   ]
+  },
+  {
+   "from": [
+    49,
+    43
+   ],
+   "to": [
+    50,
+    43
+   ],
+   "queue": true
+  },
+  {
+   "from": [
+    49,
+    42
+   ],
+   "to": [
+    49,
+    42
+   ],
+   "queue": true
+  }
+ ],
+ "peepSpawns": [
+  {
+   "tile": [
+    27,
+    1
+   ],
+   "facing": "north"
+  }
+ ],
+ "scenario": {
+  "name": "Fixture Coast",
+  "details": "A 64x64 coast test map at the working level.",
+  "category": "challenging",
+  "objective": {
+   "kind": "animalsBy",
+   "year": 4,
+   "target": 30
+  }
+ },
+ "unloadSpecies": [],
+ "objects": [],
+ "sceneryGroups": [
+  "rct2.scenery_group.scgpathx",
+  "zoo.scenery_group.plants",
+  "zoo.scenery_group.fences",
+  "rct2.scenery_group.scgwater",
+  "rct2.scenery_group.scgtrees",
+  "rct2.scenery_group.scgshrub",
+  "rct2.scenery_group.scggardn",
+  "rct2.scenery_group.scgurban",
+  "rct2.scenery_group.scgwalls"
+ ],
+ "research": {
+  "funding": "normal",
+  "uninventedSceneryGroups": [],
+  "steps": [
+   {
+    "animals": {
+     "invented": [
+      "zoo.animal.humboldt_penguin",
+      "zoo.animal.otter",
+      "zoo.animal.flamingo",
+      "zoo.animal.capybara",
+      "zoo.animal.meerkat",
+      "zoo.animal.tufted_puffin",
+      "zoo.animal.inca_tern",
+      "zoo.animal.roseate_spoonbill"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "rides": {
+     "invented": [
+      "rct2.ride.burgb",
+      "rct2.ride.drnks",
+      "rct2.ride.tlt1",
+      "rct2.ride.infok",
+      "zoo.ride.house_bird"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.polar_bear"
+     ]
+    }
+   }
+  ]
+ },
+ "pens": [
+  {
+   "rects": [
+    [
+     40,
+     12,
+     44,
+     18
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     42,
+     12
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 4,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.humboldt_penguin",
+     "count": 12
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand",
+   "pool": {
+    "rects": [
+     [
+      41,
+      13,
+      43,
+      14
+     ]
+    ],
+    "depth": 2,
+    "glass": "north"
+   }
+  },
+  {
+   "rects": [
+    [
+     51,
+     13,
+     55,
+     17
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     51,
+     14
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.otter",
+     "count": 6
+    }
+   ],
+   "pool": {
+    "rects": [
+     [
+      52,
+      14,
+      53,
+      16
+     ]
+    ],
+    "depth": 2,
+    "glass": "west"
+   }
+  },
+  {
+   "rects": [
+    [
+     46,
+     13,
+     49,
+     18
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     49,
+     14
+    ],
+    "edge": "east",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.flamingo",
+     "count": 6
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  },
+  {
+   "rects": [
+    [
+     28,
+     44,
+     33,
+     47
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     31,
+     44
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.capybara",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     12,
+     39,
+     17,
+     42
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     16,
+     39
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.meerkat",
+     "count": 8
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  },
+  {
+   "rects": [
+    [
+     15,
+     18,
+     21,
+     22
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     15,
+     20
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 4,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.humboldt_penguin",
+     "count": 12
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand",
+   "pool": {
+    "rects": [
+     [
+      16,
+      19,
+      19,
+      21
+     ]
+    ],
+    "depth": 2,
+    "glass": "west"
+   }
+  }
+ ],
+ "houses": [
+  {
+   "object": "zoo.ride.house_bird",
+   "name": "Bird House",
+   "tile": [
+    52,
+    41
+   ],
+   "facing": "west",
+   "displays": [
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.tufted_puffin",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "kind": "habitat_case",
+     "species": [
+      {
+       "id": "zoo.animal.inca_tern",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "kind": "aviary_room",
+     "species": [
+      {
+       "id": "zoo.animal.roseate_spoonbill",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "moats": [],
+ "scatter": [],
+ "footprints": [],
+ "shops": [
+  {
+   "object": "rct2.ride.burgb",
+   "tile": [
+    26,
+    6
+   ],
+   "facing": "east"
+  },
+  {
+   "object": "rct2.ride.drnks",
+   "tile": [
+    50,
+    42
+   ],
+   "facing": "north"
+  },
+  {
+   "object": "rct2.ride.tlt1",
+   "tile": [
+    13,
+    37
+   ],
+   "facing": "east"
+  },
+  {
+   "object": "rct2.ride.infok",
+   "tile": [
+    51,
+    11
+   ],
+   "facing": "west"
+  },
+  {
+   "object": "rct2.ride.burgb",
+   "tile": [
+    33,
+    28
+   ],
+   "facing": "west"
+  }
+ ],
+ "rides": [],
+ "staff": {
+  "zookeepers": 2,
+  "vets": 1,
+  "mechanics": 0
+ },
+ "finances": {
+  "cash": 12000.0,
+  "loan": 10000.0,
+  "maxLoan": 25000.0
+ },
+ "entranceFee": 5.0,
+ "startingGuests": 60,
+ "open": true
+}

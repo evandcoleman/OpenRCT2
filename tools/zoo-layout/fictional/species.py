@@ -1,0 +1,110 @@
+"""What the generator needs to know about the zoo objects (M31 S5), read from data/zoo/objects: each animal's space, fence
+and water needs, which animals live in pens and which only in house displays, and the exhibit houses' themes."""
+import functools
+import json
+import os
+
+from .recipe import OBJECTS
+
+WOOD, STEEL = "zoo.wall.fence_wood", "zoo.wall.fence_steel"
+DISPLAYS_PER_HOUSE = 6
+
+
+@functools.lru_cache(maxsize=None)
+def properties(object_id):
+    with open(os.path.join(OBJECTS, object_id, "object.json")) as f:
+        return json.load(f)["properties"]
+
+
+def space(sid):
+    """Tiles of pen each animal needs (spacePerAnimal)."""
+    return properties(sid)["spacePerAnimal"]
+
+
+def barrier_needed(sid):
+    return properties(sid)["habitat"]["barrierStrength"]
+
+
+def barrier_strength(wall):
+    return properties(wall)["barrierStrength"]
+
+
+def fence_for(sid):
+    """The cheapest fence the animal cannot break: wood (strength 1) or steel (3)."""
+    return WOOD if barrier_needed(sid) <= barrier_strength(WOOD) else STEEL
+
+
+def needs_pond(sid):
+    return properties(sid)["habitat"].get("waterDepth", 0) > 0
+
+
+def surface(sid):
+    """The preferred terrain surface, or None for grass (the map's own)."""
+    preferred = properties(sid)["habitat"].get("preferredSurface")
+    return None if preferred in (None, "rct2.terrain_surface.grass") else preferred
+
+
+def water_exhibit(sid):
+    """Whether the animal lives in a water exhibit (a pen with a pool and a glass wall): its first exhibit kind is water."""
+    return properties(sid)["habitat"].get("exhibitKinds", ["pen"])[0] == "water"
+
+
+def water_needs(sid):
+    """(deep tiles at least, (land share low, high) in percent) of a water exhibit animal."""
+    water = properties(sid)["habitat"].get("water", {})
+    return water.get("minDeepTiles", 0), tuple(water.get("landShare", (0, 100)))
+
+
+def is_display_only(sid):
+    return bool(properties(sid).get("displayOnly"))
+
+
+def lives_in_pen(sid):
+    """A pen animal: not a house display or an aquarium animal, and no flyer that needs a net (a bird with no water depth)."""
+    p = properties(sid)
+    if p.get("displayOnly") or p.get("aquarium") or p.get("spacePerAnimal") is None:
+        return False
+    habitat = p["habitat"]
+    return not ("bird" in habitat.get("compatibilityGroups", ()) and not habitat.get("waterDepth", 0))
+
+
+def houses():
+    """(house object id, theme, display kinds) of every exhibit house, sorted."""
+    out = []
+    for name in sorted(os.listdir(OBJECTS)):
+        if name.startswith("zoo.ride.house_"):
+            house = properties(name).get("zooHouse")
+            if house:
+                out.append((name, house["theme"], tuple(house["displays"])))
+    return out
+
+
+def house_options(species):
+    """[(house object id, theme, [(kind, species id, count)])] of every house that can show some of the display-only
+    `species`, the house showing most first (then by id)."""
+    out = []
+    for house, theme, kinds in houses():
+        displays = _displays(species, theme, kinds)
+        if displays:
+            out.append((house, theme, displays))
+    out.sort(key=lambda o: (-len(o[2]), o[0]))
+    return out
+
+
+def _displays(species, theme, kinds):
+    displays = []
+    for sid in species:
+        d = properties(sid).get("display", {})
+        kind = next((k for k in d.get("kinds", ()) if k in kinds), None)
+        if is_display_only(sid) and theme in d.get("themes", ()) and kind is not None:
+            count = max(d.get("groupMin", 1), 1)
+            if d.get("maxPerDisplay"):
+                count = min(count, d["maxPerDisplay"])
+            displays.append((kind, sid, count))
+    return displays[:DISPLAYS_PER_HOUSE]
+
+
+def house_displays(species):
+    """The house that shows the most of the display-only `species` (ties to the first by id), or None."""
+    options = house_options(species)
+    return options[0] if options else None

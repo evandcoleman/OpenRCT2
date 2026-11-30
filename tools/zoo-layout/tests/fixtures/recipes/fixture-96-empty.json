@@ -1,0 +1,33 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-96-empty",
+  "name": "Fixture 96 Empty",
+  "blurb": "A 96x96 highland test map at the empty level.",
+  "tier": "beginner",
+  "size": 96,
+  "style": "highland",
+  "seed": 21,
+  "level": "empty",
+  "money": {
+    "cash": 30000.0,
+    "loan": 0.0,
+    "maxLoan": 25000.0
+  },
+  "species": [
+    "zoo.animal.red_panda",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.capybara"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 4,
+    "target": 30
+  }
+}
