@@ -12,6 +12,7 @@
 // chains the two. These pins hold the shipped park to its layout, and the loaded scenario to its recipe: name, tier,
 // finances, objective and research. The Python side (tools/zoo-layout/tests) holds the layout to its recipe.
 
+#include "LayoutReachability.h"
 #include "ZooParkChunks.h"
 #include "ZooTestFixture.h"
 
@@ -116,6 +117,12 @@ namespace
         return static_cast<money64>(std::llround(pounds.get<double>() * 10));
     }
 
+    TileCoordsXY Across(const TileCoordsXY& tile, Direction edge)
+    {
+        constexpr TileCoordsXY kStep[4] = { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
+        return { tile.x + kStep[edge].x, tile.y + kStep[edge].y };
+    }
+
     ObjectEntryIndex SpeciesIndex(const std::string& id)
     {
         return GetContext()->GetObjectManager().GetLoadedObjectEntryIndex(id);
@@ -207,6 +214,46 @@ TEST_P(ZooScenarioPack, LoadsWithItsFinancesAndObjective)
         if (step.contains("animals"))
             for (const auto& species : step["animals"])
                 EXPECT_FALSE(IsSpeciesResearched(gs, SpeciesIndex(species.get<std::string>()))) << species;
+}
+
+// D-3800: every path is connected. From inside the entrance (z-aware: a ramp or a deck counts only where its heights meet)
+// a guest reaches every pen gate, and every path element on the map is reached from the entrance, inside it or on the
+// approach outside it where guests spawn.
+TEST_P(ZooScenarioPack, EveryPathAndPenGateConnectsToTheEntrance)
+{
+    const auto parsed = ParseLayoutFile(layoutPath());
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(id() + ".json", parsed.errors);
+    ASSERT_TRUE(context->LoadParkFromFile(committedPark(), false, true));
+    const auto& layout = parsed.layout;
+    ASSERT_EQ(layout.entrances.size(), 1u);
+    const auto& entrance = layout.entrances.front();
+    const auto inside = PathNodesAt(Across(entrance.tile, entrance.facing));
+    const auto outside = PathNodesAt(Across(entrance.tile, static_cast<Direction>((entrance.facing + 2) % 4)));
+    ASSERT_FALSE(inside.empty());
+
+    const auto inPark = ReachableTiles(Across(entrance.tile, entrance.facing));
+    for (const auto& pen : layout.pens)
+    {
+        ASSERT_TRUE(pen.gate.has_value());
+        const auto front = Across(pen.gate->tile, pen.gate->edge);
+        EXPECT_TRUE(inPark.contains({ front.x, front.y })) << "no walk from the entrance reaches the pen gate at "
+                                                             << pen.gate->tile.x << "," << pen.gate->tile.y;
+    }
+
+    auto reached = ReachableFrom(inside.front());
+    if (!outside.empty())
+        reached.merge(ReachableFrom(outside.front()));
+    const auto& size = gameState().mapSize;
+    size_t paths = 0;
+    for (int32_t y = 0; y < size.y; y++)
+        for (int32_t x = 0; x < size.x; x++)
+            for (const auto& node : PathNodesAt({ x, y }))
+            {
+                paths++;
+                EXPECT_TRUE(reached.contains(node)) << "the path at " << x << "," << y << " (height " << node.baseHeight
+                                                    << ") is cut off from the entrance";
+            }
+    EXPECT_GT(paths, 0u);
 }
 
 INSTANTIATE_TEST_SUITE_P(

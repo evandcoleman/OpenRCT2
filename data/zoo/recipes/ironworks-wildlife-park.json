@@ -2,7 +2,7 @@
   "recipeVersion": 1,
   "id": "ironworks-wildlife-park",
   "name": "Ironworks Wildlife Park",
-  "blurb": "An old ironworks quarry, turned wildlife park and then left to rust. The pens are cramped, the animals are sick and the bank wants its loan back: nurse the park back to health and grow it.",
+  "blurb": "An old ironworks quarry, turned wildlife park and then left to rust. The pens are cramped, some of the animals are sick and the bank wants its loan back: nurse the park back to health and get its animals breeding again.",
   "tier": "challenging",
   "size": 96,
   "style": "quarry",
@@ -38,8 +38,9 @@
     }
   ],
   "objective": {
-    "kind": "animalsBy",
+    "kind": "birthsBy",
     "year": 3,
-    "target": 40
+    "target": 40,
+    "housed": 30
   }
 }

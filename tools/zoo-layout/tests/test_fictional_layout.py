@@ -37,6 +37,7 @@ FREE_PLOT = 6
 # prebuilt pens per level and map size (the fix round's brief: a real small zoo when working, a run-down one when rundown)
 PEN_COUNTS = {("working", 64): (5, 8), ("working", 96): (8, 14), ("working", 128): (11, 18),
               ("rundown", 64): (3, 6), ("rundown", 96): (5, 9), ("rundown", 128): (6, 12)}
+RUNDOWN_HEALTH = 200  # D-3800: an untreated ill animal lives some 11 days from here, time for a vet near the gate
 COVERAGE = 0.6  # the brief's 50-70%: of the buildable land within size // 8 tiles of a walking path
 
 
@@ -167,6 +168,20 @@ def reach(start, tiles):
     return seen
 
 
+def walk_distances(layout):
+    """Steps on foot from inside the first gate to every walking tile it reaches."""
+    e = layout["entrances"][0]
+    start, tiles = ahead(tuple(e["tile"]), e["facing"]), walking(layout)
+    steps, todo = {start: 0}, [start]
+    for t in todo:
+        for dx, dy in N4:
+            n = (t[0] + dx, t[1] + dy)
+            if n in tiles and n not in steps:
+                steps[n] = steps[t] + 1
+                todo.append(n)
+    return steps
+
+
 def read_heights(png, low, high, size):
     """{tile: height} of a heightmap PNG from origin [1, 1] (8-bit greyscale, filter 0 on every row). The loader reads
     pixel (x, y) as tile (y + 1, x + 1) (LayoutTerrain.cpp HeightsFromImage), so row r holds the tiles x = r + 1."""
@@ -249,7 +264,7 @@ class Fixtures(unittest.TestCase):
         shipped = {r.id: (r.tier, r.style, r.level, r.size, r.objective.kind) for r in map(recipe.load, SHIPPED)}
         self.assertEqual(shipped, {
             "cobble-green": ("beginner", "meadow", "empty", 64, "animalsBy"),
-            "ironworks-wildlife-park": ("challenging", "quarry", "rundown", 96, "animalsBy"),
+            "ironworks-wildlife-park": ("challenging", "quarry", "rundown", 96, "birthsBy"),
             "frostfell-ridge": ("expert", "highland", "empty", 96, "birthsBy"),
         })
 
@@ -557,11 +572,32 @@ class Pieces(unittest.TestCase):
                 continue
             with self.subTest(fixture=r.id):
                 states = [a["state"] for p in layout["pens"] for a in p["animals"]]
-                self.assertTrue(states and all(s["ill"] >= 1 and s["health"] >= 150 for s in states))
+                self.assertTrue(states and any(s["ill"] >= 1 for s in states))
                 self.assertTrue(all(p["dung"] > 0 for p in layout["pens"]))
                 self.assertGreaterEqual(layout["staff"]["vets"], 1)
                 self.assertTrue(1 <= len(layout["shops"]) <= 2)
                 self.assertGreater(layout["finances"]["loan"], 0)
+
+    def test_rundown_illness_is_survivable_for_thirty_days_without_a_player(self):
+        """D-3800: a rundown zoo's sick animals stay sick but live. Untreated illness takes 3 health a needs update and
+        never heals (Care.cpp), and the staff only reach the pens near the gate in time (the vet targeting trap), so: a
+        third of the pens at most (at least one) hold an ill animal, they are the pens nearest the gate on foot, every
+        animal starts at RUNDOWN_HEALTH or more, and there is a keeper for every two pens and a vet for every four."""
+        for r, layout, _ in each():
+            if r.level != "rundown":
+                continue
+            with self.subTest(fixture=r.id):
+                pens = layout["pens"]
+                ill = [i for i, p in enumerate(pens) if any(a["state"]["ill"] for a in p["animals"])]
+                self.assertTrue(1 <= len(ill) <= math.ceil(len(pens) / 3), ill)
+                self.assertTrue(all(a["state"]["ill"] <= 1 for p in pens for a in p["animals"]))
+                self.assertTrue(all(RUNDOWN_HEALTH <= a["state"]["health"] < 255 for p in pens for a in p["animals"]))
+                steps = walk_distances(layout)
+                far = [steps.get(ahead(tuple(p["gate"]["tile"]), p["gate"]["edge"]), math.inf) for p in pens]
+                self.assertLessEqual(max(far[i] for i in ill), min(d for i, d in enumerate(far) if i not in ill),
+                                     "the sick pens are the ones nearest the gate")
+                self.assertGreaterEqual(layout["staff"]["zookeepers"], math.ceil(len(pens) / 2))
+                self.assertGreaterEqual(layout["staff"]["vets"], math.ceil(len(pens) / 4))
 
     def test_working_has_guests_pens_stalls_and_a_house_where_the_species_allow(self):
         for r, layout, _ in each():

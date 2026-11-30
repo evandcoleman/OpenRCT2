@@ -368,6 +368,6 @@ def check_paths(site, plan):
 def staff_for(recipe, plan):
     if recipe.level == "empty":
         return {"zookeepers": 0, "vets": 0, "mechanics": 0}
-    if recipe.level == "rundown":
-        return {"zookeepers": 1, "vets": 1, "mechanics": 0}
+    if recipe.level == "rundown":  # D-3800: enough hands that the neglected pens are fed before illness spreads
+        return {"zookeepers": math.ceil(len(plan.pens) / 2), "vets": math.ceil(len(plan.pens) / 4), "mechanics": 0}
     return {"zookeepers": max(2, math.ceil(len(plan.pens) / 3)), "vets": 1, "mechanics": 0}

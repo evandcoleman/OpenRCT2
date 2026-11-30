@@ -1171,7 +1171,7 @@
      "count": 2,
      "state": {
       "ill": 1,
-      "health": 160,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -1212,7 +1212,7 @@
      "count": 4,
      "state": {
       "ill": 1,
-      "health": 160,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -1252,8 +1252,8 @@
      "species": "zoo.animal.giant_tortoise",
      "count": 3,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -1293,8 +1293,8 @@
      "species": "zoo.animal.capybara",
      "count": 4,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -1334,8 +1334,8 @@
      "species": "zoo.animal.meerkat",
      "count": 8,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -1376,8 +1376,8 @@
      "species": "zoo.animal.lion",
      "count": 2,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -1413,8 +1413,8 @@
  ],
  "rides": [],
  "staff": {
-  "zookeepers": 1,
-  "vets": 1,
+  "zookeepers": 3,
+  "vets": 2,
   "mechanics": 0
  },
  "finances": {

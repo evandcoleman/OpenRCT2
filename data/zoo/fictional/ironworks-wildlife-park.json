@@ -274,12 +274,13 @@
  ],
  "scenario": {
   "name": "Ironworks Wildlife Park",
-  "details": "An old ironworks quarry, turned wildlife park and then left to rust. The pens are cramped, the animals are sick and the bank wants its loan back: nurse the park back to health and grow it.",
+  "details": "An old ironworks quarry, turned wildlife park and then left to rust. The pens are cramped, some of the animals are sick and the bank wants its loan back: nurse the park back to health and get its animals breeding again.",
   "category": "challenging",
   "objective": {
-   "kind": "animalsBy",
+   "kind": "birthsBy",
    "year": 3,
-   "target": 40
+   "target": 40,
+   "housed": 30
   }
  },
  "unloadSpecies": [],
@@ -379,7 +380,7 @@
      "count": 2,
      "state": {
       "ill": 1,
-      "health": 160,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -420,7 +421,7 @@
      "count": 8,
      "state": {
       "ill": 1,
-      "health": 160,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -461,8 +462,8 @@
      "species": "zoo.animal.red_kangaroo",
      "count": 4,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -502,8 +503,8 @@
      "species": "zoo.animal.giant_tortoise",
      "count": 3,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -543,8 +544,8 @@
      "species": "zoo.animal.capybara",
      "count": 4,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -584,8 +585,8 @@
      "species": "zoo.animal.zebra",
      "count": 2,
      "state": {
-      "ill": 1,
-      "health": 160,
+      "ill": 0,
+      "health": 200,
       "needs": {
        "food": 70,
        "water": 60,
@@ -621,8 +622,8 @@
  ],
  "rides": [],
  "staff": {
-  "zookeepers": 1,
-  "vets": 1,
+  "zookeepers": 3,
+  "vets": 2,
   "mechanics": 0
  },
  "finances": {
