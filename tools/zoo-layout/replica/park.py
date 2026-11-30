@@ -31,6 +31,8 @@ STAIR_RUN = 2  # corner tiles in a row that count as a staircase (a one-tile jog
 SPUR_REACH = 24  # the longest spur the gate choice looks for, in tiles
 SPUR_TRIES = 4  # candidate gate edges routed per pen, best entrance walk first
 JOIN_SLACK = 3  # a spur may join this many steps (of entrance walk) beyond the best join, to keep its route straight
+STUB_LOOP_TRIES = 8  # routes sought for one join before it is given up
+STUB_LOOP_MAX = 12  # a dead-end walk beside a pen is looped back with at most this many new tiles
 QUEUE_CONNECTOR_TRIES = 12  # house placements tried with a plain path after the queue, when no queue joins by itself
 EXIT_ALTERNATIVES = 4  # exit routes tried per house placement, each joining the network at a different tile
 LOOP_SIDE = 4  # the far-bank loop is a ring this many tiles on a side
@@ -838,6 +840,146 @@ class Park:
             self.anchor_of[t] = f"shop@{t[0]},{t[1]}"
             self.flat_of[t] = f"shop@{t[0]},{t[1]}"
 
+    # -- stubs (bronx-polish) --
+    def stub_ends(self):
+        """The path tiles where a walkway may end: something stands at its end (a gate's approach or inside tile, a pen's spur,
+        a kiosk or a house door, a queue's join, a bridge landing)."""
+        ends = self.protected_path_tiles() | {add(s["tile"], DIR_STEP[s["facing"]]) for s in self.shops}
+        return ends | {t for h in self.houses for t in h["fronts"]} | monorail.door_fronts()
+
+    def connect_landings(self):
+        """A deck whose landing has no path beside it (the pen that grew over the far bank took the walk with it) is a bridge to
+        nowhere: the landing gets the shortest free route to the rest of the network. Fails the build when there is none."""
+        for deck in self.decks:
+            for landing in deck.landings:
+                if any(add(landing, d) in self.paths for d in N4):
+                    continue
+                route = self.astar([landing], lambda t: t in self.paths and t != landing, lambda t: 0, frozenset())
+                if route is None:
+                    self.failures.append(f"{deck.name}: the landing {landing} has no route to the path network")
+                    continue
+                self.paths = self.paths | set(route)
+
+    def viewing_tiles(self, pen=None, paths=None):
+        """The walking path tiles beside a pen (or beside any pen): where a guest stands to watch it."""
+        paths = self.paths if paths is None else paths
+        pens = [p for p in self.pens if pen is None or p["id"] == pen]
+        beside = {add(t, d) for p in pens for t in p["tiles"] for d in N4}
+        return paths & beside
+
+    def stub_chain(self, tip, keep):
+        """The tiles from a dead-end `tip` back to (not including) the junction or kept tile its walk hangs from."""
+        chain, prev, cur = [tip], None, tip
+        while True:
+            onward = [n for n in (add(cur, d) for d in N4) if n in self.paths and n != prev]
+            if len(onward) != 1:
+                return chain
+            nxt = onward[0]
+            if nxt in keep or sum(add(nxt, d) in self.paths for d in N4) != 2:
+                return chain
+            chain.append(nxt)
+            prev, cur = cur, nxt
+
+    def clear_route(self, start, blocked, chain):
+        """The shortest route from `start` to a path tile in self.paths (at most STUB_LOOP_MAX new tiles) whose new tiles touch no
+        other path: a walk laid alongside another one would merge the two into one flat class of the terrain solve (and the
+        slope of the run it hugs would be lost). Tiles that do touch are blocked and the route is sought again."""
+        extra = set()
+        for _ in range(STUB_LOOP_TRIES):
+            route = self.astar([start], lambda t: t in self.paths, lambda t: 0, frozenset(blocked | extra))
+            if route is None or len(route) - 2 > STUB_LOOP_MAX:
+                return None
+            others = self.paths | set(chain)
+
+            def hugs(i, t):  # the first tile may touch the walk it leaves, the last the walk it joins
+                ends = ([route[0]] if i == 1 else []) + ([route[-1]] if i == len(route) - 2 else [])
+                return any(add(t, o) in others and add(t, o) not in (route[i - 1], route[i + 1])
+                           and all(max(abs(add(t, o)[0] - e[0]), abs(add(t, o)[1] - e[1])) > 1 for e in ends) for o in N8)
+
+            touching = {t for i, t in enumerate(route[1:-1], 1) if hugs(i, t)}
+            if not touching:
+                return route
+            extra |= touching
+        return None
+
+    def loop_stub(self, chain, keep):
+        """The best way to keep a viewing walk without a dead end: (index, new tiles). The walk is joined from chain[index]
+        to the nearest other path (at most STUB_LOOP_MAX new tiles over free ground, clear of every queue line and gate
+        approach) and the tiles tip-ward of it, chain[:index], go; index 0 loops the whole walk. The join that keeps the most
+        pen-adjacent tiles wins (then the longest walk, then the shortest join). None when no tile of the walk can be joined."""
+        beside = self.viewing_tiles(paths=self.paths | {add(t, d) for t in chain for d in N4})  # pen-adjacent tiles near the walk
+        avoid = ring(list(self.queue_tiles) + list(self.approaches), 1)
+        whole, best = self.paths, None
+        near = set(chain) | (ring(chain, 1) & whole)  # this walk and the junction it hangs from: not a way back to the network
+        self.paths = whole - near
+        try:
+            for index, tile in enumerate(chain):
+                if tile in keep:
+                    continue
+                route = self.clear_route(tile, avoid | near, chain)
+                if route is None:
+                    continue
+                new = set(route[1:-1])
+                score = (len(beside & (set(chain[index:]) | new)), -index, -len(new))
+                if best is None or score > best[0]:
+                    best = (score, index, new)
+        finally:
+            self.paths = whole
+        return None if best is None else (best[1], best[2])
+
+    def prune_stubs(self):
+        """Dead-end tails of footway (OSM ways the zone outlines and houses cut short) go, except where they are a viewing
+        walk: a tail with a pen-adjacent tile is joined to the network (loop_stub), from the tile that keeps the most viewing
+        tiles, and only what lies tip-ward of the join goes, so it is no dead end. A tail that views nothing, or cannot be
+        joined, is pruned whole back to its junction (trimming it to its viewing part would only move the dead end to the new
+        tip). A 2x2 block of path a cut leaves is
+        thinned the way the OSM network is. Returns the tiles removed."""
+        self.connect_landings()
+        self.pre_prune_paths = frozenset(self.paths)
+        self.unjoinable_view = set()  # pen-watching tiles of tails that no join could save (a dead end by geometry)
+        for _ in range(GATE_ROUNDS):
+            self.prune_pass()
+            if not self.improve_gates(self.pens):  # the loops and cuts can open a nearer gate edge for a pen
+                break
+        return self.pre_prune_paths - self.paths
+
+    def prune_pass(self):
+        keep = self.stub_ends()
+        cut, joined = set(), set()
+        while True:
+            tips = sorted(t for t in self.paths if t not in keep and sum(add(t, d) in self.paths for d in N4) <= 1)
+            if tips:
+                chain = self.stub_chain(tips[0], keep)
+                viewed = self.viewing_tiles()
+                if any(t in viewed for t in chain):
+                    loop = self.loop_stub(chain, keep)
+                    if loop is not None:
+                        index, route = loop
+                        cut |= ring(chain[:index], 1)
+                        self.paths = (self.paths - set(chain[:index])) | route
+                        joined |= route
+                        continue
+                    self.unjoinable_view |= set(chain) & viewed
+                cut |= ring(chain, 1)
+                self.paths = self.paths - set(chain)
+                continue
+            thinned = self.thin_at(cut & self.paths, keep | joined)
+            if thinned == self.paths:
+                return
+            self.paths = thinned
+
+    def thin_at(self, cut, keep):
+        """The network with one tile gone from each full 2x2 block that touches a `cut` tile (see netpaths.thin), or as it was."""
+        near = {(x + dx, y + dy) for x, y in cut for dx in (-1, 0) for dy in (-1, 0)}  # the blocks' north-west corners
+        for x, y in sorted(near):
+            block = [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]
+            if not all(t in self.paths for t in block):
+                continue
+            for t in sorted((t for t in block if t not in keep), key=lambda t: (sum(add(t, d) in self.paths for d in N4), t)):
+                if netpaths._stays_connected(t, self.paths):
+                    return self.paths - {t}
+        return self.paths
+
     # -- pens grown over the zone outlines (M29 D-3772) --
     def grow_pens(self):
         """Grow the v0 pens over their zone outlines (see replica/pens.py) and add the leftover pens."""
@@ -1028,6 +1170,13 @@ class Park:
             nb = [d for d, s in DIR_STEP.items() if add(t, s) in self.paths]
             if len(nb) == 2 and nb[0] in (WEST, SOUTH) and (nb == [WEST, EAST] or nb == [SOUTH, NORTH]):
                 axis[t] = "x" if nb == [WEST, EAST] else "y"
+        # A deck landing at the end of a straight run (the walk reaches it from one side only, once the stubs are pruned) is an
+        # end of that run: it ramps to its neighbour like the mid-run landing it was when a tail ran on past it.
+        for d in self.decks:
+            for t in d.landings:
+                nb = [s for s in N4 if add(t, s) in self.paths]
+                if len(nb) == 1 and add(t, nb[0]) in axis and axis[add(t, nb[0])] == ("x" if nb[0][1] == 0 else "y"):
+                    axis[t] = axis[add(t, nb[0])]
         ramps = []
         for t in sorted(self.paths):
             for o in N8:

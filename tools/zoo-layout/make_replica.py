@@ -79,6 +79,7 @@ def build():
     park.grow_pens()
     if park.failures:
         sys.exit("\n".join(park.failures))
+    park.prune_stubs()
     park.claim_pen_flats()
     queue = park.queue_tiles  # laid apart from the walking paths, but they are footpath to the terrain and the checks
     park.paths = park.paths | queue

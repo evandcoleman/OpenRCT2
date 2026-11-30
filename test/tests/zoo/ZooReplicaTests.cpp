@@ -452,6 +452,16 @@ void ZooReplica::ExpectEverythingReachedFrom(const TileCoordsXY& front)
             << "the shop at " << shop.tile.x << "," << shop.tile.y << " faces a path the entrance cannot reach";
 }
 
+// Evan, playing the shipped park: "the stalls are using the open art instead of real art". The zoo's own zoo.ride.* stalls carry
+// OpenRCT2's open graphics in RCT2 mode; D-3459 gave the starters RCT2's stalls and the replica's kiosks follow.
+TEST_F(ZooReplica, BronxV1EveryKioskIsAnRct2Stall)
+{
+    ASSERT_FALSE(layout().shops.empty());
+    for (const auto& shop : layout().shops)
+        EXPECT_EQ(shop.object.rfind("rct2.ride.", 0), 0u)
+            << "the kiosk at " << shop.tile.x << "," << shop.tile.y << " is " << shop.object << ", not one of RCT2's stalls";
+}
+
 TEST_F(ZooReplica, BronxV1BridgesCrossTheBronxRiver)
 {
     ASSERT_GE(layout().entrances.size(), 1u);

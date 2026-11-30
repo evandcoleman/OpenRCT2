@@ -100,6 +100,13 @@ def _fixtures(park) -> Dict[Tile, str]:
     return out
 
 
+def door_fronts(spec=MONORAIL):
+    """The path tiles the station's entrance and exit open onto."""
+    _, layout, _ = flat_layout(spec)
+    station = station_tiles(layout)
+    return {front for door in (spec["entrance"], spec["exit"]) if (front := door_front(door, station)) is not None}
+
+
 def reserve(park, spec=MONORAIL) -> None:
     """Claims the route on the laid-out park (see the module docstring). Appends to park.failures what is in the way."""
     _, layout, positions = flat_layout(spec)
