@@ -28,6 +28,8 @@ from .ground import Ground
 
 GATE_X_MARGIN = 4
 PENS = {"empty": {64: 0, 96: 0, 128: 0}, "rundown": {64: 4, 96: 6, 128: 8}, "working": {64: 6, 96: 10, 128: 14}}
+# the fewest prebuilt pens a level may have: a draw that places fewer is re-drawn (layout.laid_out)
+PEN_FLOOR = {"empty": {64: 0, 96: 0, 128: 0}, "rundown": {64: 3, 96: 5, 128: 6}, "working": {64: 5, 96: 8, 128: 11}}
 HOUSES = {64: 1, 96: 2, 128: 3}
 PLOT_EXTRA = 1  # plots beyond the size^2 / 350 the generic player needs
 BANDS = {"rundown": (0.60, 0.75), "working": (1.0, 1.5)}  # pen tiles over the animals' space
@@ -35,7 +37,8 @@ MIN_PEN_SIDE = {"rundown": 3, "working": 4}
 MIN_PEN_AREA = {"rundown": 12, "working": 24}
 MAX_PEN_SIDE = 16
 MAX_COUNT = 8
-STALLS = {"empty": {64: 2, 96: 2, 128: 2}, "rundown": {64: 2, 96: 2, 128: 2}, "working": {64: 5, 96: 8, 128: 11}}
+MAX_WATER_COUNT = 16  # otters and penguins live in colonies: a pool-sized pen in the band takes a dozen of them
+STALLS = {"empty": {64: 0, 96: 0, 128: 0}, "rundown": {64: 2, 96: 2, 128: 2}, "working": {64: 5, 96: 8, 128: 11}}
 STALL_OBJECTS = {"empty": ("rct2.ride.burgb", "rct2.ride.drnks"), "rundown": ("rct2.ride.burgb", "rct2.ride.drnks"),
                  "working": ("rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1", "rct2.ride.infok")}
 N4 = sitelib.N4
@@ -63,6 +66,7 @@ def rect_tiles(r):
 
 
 PLOT_LAND = 350  # land tiles per expansion plot
+PLOT_SHARE = 0.9  # a draw may fall this far short of the target (hills squeeze the network); fewer is re-drawn
 SHORE_RING = 2  # tiles this near water cannot hold a pad at path height
 
 
@@ -106,28 +110,45 @@ def edges_of(site, tiles):
 
 # -- 3. pieces --
 def pen_shape(sid, level):
-    """(count, width, depth) of a pen for `sid` at `level`: the fewest animals (at least two) that a pen of at least
-    MIN_PEN_AREA inside the level's band can hold, and the smallest, squarest such pen (width >= depth)."""
+    """(count, width, depth) of a pen for `sid` at `level`, or None when no pen in the band holds the animal (rundown
+    penguins: a pool-sized pen cramped enough would take two dozen): the fewest animals (at least two) that a pen of at least
+    MIN_PEN_AREA inside the level's band can hold, and the smallest, squarest such pen (width >= depth). A water
+    exhibit's pen must also hold its pool whichever way it turns, on every gate edge but the fixtures' side."""
     lo, hi = BANDS[level]
     side, least = MIN_PEN_SIDE[level], MIN_PEN_AREA[level]
-    for count in range(2, MAX_COUNT + 1):
+    for count in range(2, (MAX_WATER_COUNT if fs.water_exhibit(sid) else MAX_COUNT) + 1):
         need = fs.space(sid) * count
         shapes = sorted((w * h, w - h, w, h) for w in range(side, MAX_PEN_SIDE + 1)
-                        for h in range(side, w + 1) if w * h >= least and lo <= w * h / need <= hi)
+                        for h in range(side, w + 1) if w * h >= least and lo <= w * h / need <= hi
+                        and pool_fits(sid, w, h))
         if shapes:
             _, _, w, h = shapes[0]
             return count, w, h
-    raise LayoutProblem(f"no pen shape for {sid} at the {level} level")
+    return None
+
+
+POOL_EDGES = 3  # gate edges a water exhibit's pool must fit behind: all but the side the habitat fixtures stand on
+
+
+def pool_fits(sid, w, h):
+    """Whether a w x h pen holds `sid`'s pool behind POOL_EDGES of its gate edges, either way round (always, for a land
+    animal)."""
+    if not fs.water_exhibit(sid):
+        return True
+    hab = padlib.habitat(sid, w * h)
+    return all(sum(padlib.pool_for(rect, direction, sid, hab) is not None for direction in range(4)) >= POOL_EDGES
+               for rect in ((0, 0, w - 1, h - 1), (0, 0, h - 1, w - 1)))
 
 
 def items_for(recipe, site):
     """The pens (the recipe's pen species in turn), houses (one per theme the display species fill) and plots to place."""
     size, level = recipe.size, recipe.level
-    species = [s for s in recipe.species if fs.lives_in_pen(s)]
+    shapes = {s: pen_shape(s, level) for s in recipe.species if fs.lives_in_pen(s) and level in BANDS}
+    species = [s for s in shapes if shapes[s]]  # a species no pen at this level holds is not prebuilt here
     pens = []
     for i in range(PENS[level][size] if species else 0):
         sid = species[i % len(species)]
-        count, w, h = pen_shape(sid, level)
+        count, w, h = shapes[sid]
         pens.append(padlib.Item("pen", sid, count, tuple(sorted({(w, h), (h, w)}))))
     houses = []
     if level == "working":
@@ -267,7 +288,14 @@ def place(recipe, site):
     planner = padlib.Planner(ground, site, net.paths, blocked | zone | deck_tiles | beside_decks)
     anchors = [t for t in net.order if site.kind(t) == "flat" and t not in zone]
     items = items_for(recipe, site)
-    planner.place(items, anchors, max(2, len(anchors) // (len(items) + 2)))
+    unplaced = planner.place(items, anchors, max(2, len(anchors) // (len(items) + 2)))
+    pens = sum(item.kind == "pen" for item in items) - sum(item.kind == "pen" for item in unplaced)
+    floor = PEN_FLOOR[recipe.level][recipe.size] if any(item.kind == "pen" for item in items) else 0
+    if pens < floor:
+        raise LayoutProblem(f"only {pens} of the {floor} pens a {recipe.level} zoo needs fit")
+    plots = sum(item.kind == "plot" for item in items) - sum(item.kind == "plot" for item in unplaced)
+    if plots < math.ceil(PLOT_SHARE * plots_needed(site)):
+        raise LayoutProblem(f"only {plots} of the {plots_needed(site)} expansion plots fit")
     site = ground.site()
     plan = Plan(entrance=gate, paths=set(net.paths), decks=list(net.decks))
     verify(site, plan, edges, planner.pads)

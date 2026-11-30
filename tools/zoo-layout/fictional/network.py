@@ -268,8 +268,10 @@ def close_spurs(ground, net, blocked, keep):
 
 def prune(ground, net, keep):
     """Drops dead-end spurs (a leg that walked back along the path it came by leaves its waypoint a tip), tip by tip, but
-    for `keep` (the gate's front). A landing's deck counts as a neighbour."""
+    for `keep` (the gate's front). A landing's deck counts as a neighbour: a pruned landing takes its partner's turn next,
+    and a deck that loses a landing is dropped."""
     degree = degree_of(net)
+    partner = {a: b for d in net.decks for a, b in (d.landings, d.landings[::-1])}
     tips = [t for t in net.order if t not in keep and degree(t) <= 1]
     while tips:
         t = tips.pop()
@@ -278,8 +280,11 @@ def prune(ground, net, keep):
         net.paths.discard(t)
         ground.fixed.pop(t, None)
         tips.extend(m for m in ((t[0] + dx, t[1] + dy) for dx, dy in sitelib.N4) if m in net.paths)
+        if partner.get(t) in net.paths:
+            tips.append(partner[t])
     net.order = [t for t in net.order if t in net.paths]
     net.waypoints = [t for t in net.waypoints if t in net.paths]
+    net.decks = [d for d in net.decks if all(end in net.paths for end in d.landings)]
     if not ground.rebuild():
         raise ValueError("the network's ground clashes after pruning")
 

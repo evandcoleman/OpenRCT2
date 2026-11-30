@@ -365,24 +365,7 @@
  "moats": [],
  "scatter": [],
  "footprints": [],
- "shops": [
-  {
-   "object": "rct2.ride.burgb",
-   "tile": [
-    18,
-    6
-   ],
-   "facing": "east"
-  },
-  {
-   "object": "rct2.ride.drnks",
-   "tile": [
-    20,
-    6
-   ],
-   "facing": "west"
-  }
- ],
+ "shops": [],
  "rides": [],
  "staff": {
   "zookeepers": 0,

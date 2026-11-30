@@ -1299,22 +1299,22 @@
   },
   {
    "from": [
+    76,
+    16
+   ],
+   "to": [
+    79,
+    16
+   ]
+  },
+  {
+   "from": [
     55,
     20
    ],
    "to": [
     77,
     20
-   ]
-  },
-  {
-   "from": [
-    77,
-    39
-   ],
-   "to": [
-    79,
-    39
    ]
   },
   {
@@ -1500,6 +1500,16 @@
   {
    "from": [
     76,
+    17
+   ],
+   "to": [
+    76,
+    19
+   ]
+  },
+  {
+   "from": [
+    76,
     41
    ],
    "to": [
@@ -1514,8 +1524,19 @@
    ],
    "to": [
     77,
-    38
+    39
    ]
+  },
+  {
+   "from": [
+    78,
+    18
+   ],
+   "to": [
+    79,
+    18
+   ],
+   "queue": true
   },
   {
    "from": [
@@ -1524,17 +1545,6 @@
    ],
    "to": [
     18,
-    41
-   ],
-   "queue": true
-  },
-  {
-   "from": [
-    78,
-    41
-   ],
-   "to": [
-    79,
     41
    ],
    "queue": true
@@ -1553,11 +1563,11 @@
   {
    "from": [
     78,
-    40
+    19
    ],
    "to": [
     78,
-    40
+    20
    ],
    "queue": true
   },
@@ -1697,8 +1707,8 @@
     [
      48,
      17,
-     53,
-     20
+     52,
+     23
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
@@ -1713,7 +1723,7 @@
    "habitat": {
     "troughs": 1,
     "enrichment": 1,
-    "foliage": 3,
+    "foliage": 4,
     "ponds": 0
    },
    "animals": [
@@ -1727,8 +1737,8 @@
      [
       49,
       18,
-      52,
-      18
+      51,
+      19
      ]
     ],
     "depth": 2,
@@ -1738,10 +1748,10 @@
   {
    "rects": [
     [
-     65,
+     64,
      21,
-     70,
-     24
+     68,
+     25
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
@@ -1769,9 +1779,9 @@
    "pool": {
     "rects": [
      [
-      66,
+      65,
       22,
-      69,
+      67,
       22
      ]
     ],
@@ -1782,19 +1792,19 @@
   {
    "rects": [
     [
-     78,
-     18,
-     83,
-     21
+     70,
+     21,
+     73,
+     26
     ]
    ],
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     78,
-     20
+     71,
+     21
     ],
-    "edge": "west",
+    "edge": "north",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1814,8 +1824,39 @@
   {
    "rects": [
     [
-     73,
-     34,
+     78,
+     35,
+     83,
+     38
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     78,
+     37
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.zebra",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     71,
+     36,
      76,
      39
     ]
@@ -1837,7 +1878,7 @@
    },
    "animals": [
     {
-     "species": "zoo.animal.zebra",
+     "species": "zoo.animal.giraffe",
      "count": 2
     }
    ]
@@ -1851,44 +1892,13 @@
      59
     ]
    ],
-   "barrier": "zoo.wall.fence_steel",
+   "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
      75,
      58
     ],
     "edge": "east",
-    "object": "zoo.wall.fence_gate"
-   },
-   "habitat": {
-    "troughs": 1,
-    "enrichment": 1,
-    "foliage": 3,
-    "ponds": 0
-   },
-   "animals": [
-    {
-     "species": "zoo.animal.giraffe",
-     "count": 2
-    }
-   ]
-  },
-  {
-   "rects": [
-    [
-     48,
-     60,
-     51,
-     65
-    ]
-   ],
-   "barrier": "zoo.wall.fence_wood",
-   "gate": {
-    "tile": [
-     50,
-     65
-    ],
-    "edge": "south",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1908,19 +1918,19 @@
   {
    "rects": [
     [
-     13,
-     53,
-     18,
-     56
+     48,
+     60,
+     51,
+     65
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     18,
-     55
+     50,
+     65
     ],
-    "edge": "east",
+    "edge": "south",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1939,19 +1949,19 @@
   {
    "rects": [
     [
-     20,
-     48,
-     25,
-     51
+     13,
+     53,
+     18,
+     56
     ]
    ],
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     20,
-     50
+     18,
+     55
     ],
-    "edge": "west",
+    "edge": "east",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1972,8 +1982,8 @@
     [
      20,
      33,
-     25,
-     36
+     26,
+     37
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
@@ -1988,7 +1998,7 @@
    "habitat": {
     "troughs": 1,
     "enrichment": 1,
-    "foliage": 3,
+    "foliage": 4,
     "ponds": 0
    },
    "animals": [
@@ -2002,8 +2012,8 @@
      [
       21,
       34,
-      23,
-      35
+      24,
+      36
      ]
     ],
     "depth": 2,
@@ -2014,18 +2024,18 @@
    "rects": [
     [
      20,
-     17,
      25,
-     20
+     24,
+     29
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     23,
-     17
+     20,
+     28
     ],
-    "edge": "north",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -2045,13 +2055,13 @@
     "rects": [
      [
       21,
-      18,
-      24,
-      18
+      26,
+      22,
+      28
      ]
     ],
     "depth": 2,
-    "glass": "north"
+    "glass": "west"
    }
   }
  ],
@@ -2061,7 +2071,7 @@
    "name": "Jungle House",
    "tile": [
     81,
-    39
+    16
    ],
    "facing": "west",
    "displays": [
@@ -2163,16 +2173,16 @@
   {
    "object": "rct2.ride.burgb",
    "tile": [
-    52,
-    65
+    79,
+    15
    ],
    "facing": "south"
   },
   {
    "object": "rct2.ride.drnks",
    "tile": [
-    72,
-    19
+    52,
+    65
    ],
    "facing": "south"
   },
@@ -2187,8 +2197,8 @@
   {
    "object": "rct2.ride.infok",
    "tile": [
-    33,
-    15
+    57,
+    19
    ],
    "facing": "south"
   }

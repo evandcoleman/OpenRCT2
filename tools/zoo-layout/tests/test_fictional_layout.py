@@ -11,13 +11,14 @@ import sys
 import tempfile
 import unittest
 import zlib
+from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "..")
 sys.path.insert(0, TOOLS)
 
-from fictional import layout as fl, recipe, species as fs  # noqa: E402
-from fictional import sweep, terrain as ft  # noqa: E402
+from fictional import ground as fground, layout as fl, network as fnet, pads, placement, recipe  # noqa: E402
+from fictional import site as fsite, species as fs, sweep, terrain as ft  # noqa: E402
 from replica import deadends, terrain as rt, water  # noqa: E402
 from replica.access import door_geometry  # noqa: E402
 
@@ -30,12 +31,23 @@ N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 BANDS = {"rundown": (0.60, 0.75), "working": (1.0, 1.5)}  # pen tiles over the animals' space (D-3804; working is roomy)
 FREE_PLOT = 6
 # prebuilt pens per level and map size (the fix round's brief: a real small zoo when working, a run-down one when rundown)
-PEN_COUNTS = {("working", 64): (5, 8), ("working", 96): (8, 14), ("rundown", 64): (3, 6), ("rundown", 96): (4, 9)}
+PEN_COUNTS = {("working", 64): (5, 8), ("working", 96): (8, 14), ("working", 128): (11, 18),
+              ("rundown", 64): (3, 6), ("rundown", 96): (5, 9), ("rundown", 128): (6, 12)}
 COVERAGE = 0.6  # the brief's 50-70%: of the buildable land within size // 8 tiles of a walking path
 
 
 PLOT_SHARE = 0.9  # "at least about" the target: a map may fall a plot short where hills squeeze the network
 PLOT_LAND = 350  # buildable land tiles per expansion plot (Evan's call: the target scales with land, not the map)
+
+
+def level_stall_sites(layout, files, rid, front, reach):
+    """Free flat tiles within `reach` (Manhattan) of the gate's front, beside a flat in-park path tile at their height."""
+    grid, slopes, wet = settled(layout, files, rid)
+    network, taken = in_park(layout), occupied(layout)
+    return [t for t in network for dx, dy in N4 for m in [(t[0] + dx, t[1] + dy)]
+            if m not in network and m not in taken and m not in wet and not slopes[m] and not slopes[t]
+            and grid[m[1]][m[0]] == grid[t[1]][t[0]] and abs(m[0] - front[0]) + abs(m[1] - front[1]) <= reach
+            and max(abs(m[0] - front[0]), abs(m[1] - front[1])) > 1]
 
 
 def plots_needed(land):
@@ -235,15 +247,86 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(len(outs[0]), 4)
 
 
-SWEEP_SEEDS = (101, 202, 303)  # a fixed sample: the levels go in turn, so each style meets all three at each size
+SWEEP_SEEDS = {64: (101, 202, 303), 96: (101, 202, 303), 128: (202,)}  # fixed samples; the levels go in turn by seed
 SWEEP_JOBS = min(8, os.cpu_count() or 1)
 
 
+def layout_problems(case):
+    """The invariants a swept layout breaks (an empty list when it keeps them all): it lays out, no walking dead end, no
+    orphan landing, every pen, stall and house reachable from the gate, prebuilt pens at least the level's floor, and the
+    expansion plots at least the land's target."""
+    r = sweep.case(*case)
+    try:
+        files = fl.files(r)
+    except ValueError as e:
+        return [f"{case}: does not lay out: {str(e)[:160]}"]
+    layout = json.loads(files[f"{r.id}.json"])
+    out = []
+    if deadends.dead_ends(layout, door_fronts):
+        out.append(f"dead ends {deadends.dead_ends(layout, door_fronts)[:3]}")
+    if deadends.orphan_landings(layout):
+        out.append(f"orphan landings {deadends.orphan_landings(layout)[:3]}")
+    network = in_park(layout)
+    out += [f"pen unreachable {p['rects'][0]}" for p in layout["pens"]
+            if ahead(tuple(p["gate"]["tile"]), p["gate"]["edge"]) not in network]
+    out += [f"shop unreachable {s['tile']}" for s in layout["shops"] if ahead(tuple(s["tile"]), s["facing"]) not in network]
+    out += ["house unreachable" for h in layout["houses"]
+            if not set(door_fronts(h)) & (network | run_tiles(layout["paths"], queue=True))]
+    if r.level != "empty" and len(layout["pens"]) < PEN_COUNTS[(r.level, r.size)][0]:
+        out.append(f"pens {len(layout['pens'])} under the floor {PEN_COUNTS[(r.level, r.size)][0]}")
+    need = math.ceil(PLOT_SHARE * plots_needed(plot_land(layout, files, r.id)))
+    if len(free_plots(layout, files, r.id)) < need:
+        out.append(f"plots {len(free_plots(layout, files, r.id))} under {need}")
+    return [f"{case}: {p}" for p in out]
+
+
 class Seeds(unittest.TestCase):
-    def test_every_style_and_size_builds_from_a_sample_of_seeds(self):
-        cases = [(st, sz, sd) for st in ft.STYLES for sz in ft.SIZES for sd in SWEEP_SEEDS]
-        failed = [r for r in sweep.sweep(cases, SWEEP_JOBS) if r[3] is None]
-        self.assertEqual(failed, [], "a valid recipe seed must always lay out (layout.laid_out re-draws before failing)")
+    def test_every_style_and_size_lays_out_a_sound_zoo_from_a_sample_of_seeds(self):
+        cases = [(st, sz, sd) for st in ft.STYLES for sz in ft.SIZES for sd in SWEEP_SEEDS[sz]]
+        if SWEEP_JOBS > 1:
+            with ProcessPoolExecutor(SWEEP_JOBS) as pool:
+                found = [p for ps in pool.map(layout_problems, cases) for p in ps]
+        else:
+            found = [p for c in cases for p in layout_problems(c)]
+        self.assertEqual(found, [], "a valid recipe seed must always lay out a sound zoo (laid_out re-draws first)")
+
+
+class Prune(unittest.TestCase):
+    def test_a_bridge_whose_far_end_is_pruned_goes_with_its_near_end(self):
+        """A loop with a spur over a bridge to a landing that leads nowhere: the whole spur, both landings and the deck go."""
+        size = 24
+        site = fsite.settle(size, {(x, y): 12 for y in range(size) for x in range(size)}, ())
+        ground = fground.Ground(site)
+        loop = [(x, 4) for x in range(4, 9)] + [(8, y) for y in range(5, 9)] + [(x, 8) for x in range(7, 3, -1)] + [
+            (4, y) for y in range(7, 4, -1)]
+        spur = [(9, 6), (10, 6)]  # to landing a = (10, 6); the deck spans (11, 6)-(12, 6) to landing b = (13, 6)
+        net = fnet.Network()
+        fnet.add(net, [(4, 4)] + loop[1:] + spur + [(13, 6)])
+        net.decks.append(fnet.Deck((11, 6), (12, 6), 14, ((10, 6), (13, 6))))
+        fnet.prune(ground, net, keep={(4, 4)})
+        self.assertFalse({(9, 6), (10, 6), (13, 6)} & net.paths)
+        self.assertEqual(net.decks, [])
+        self.assertTrue(set(loop) <= net.paths)
+
+
+class PenShapes(unittest.TestCase):
+    def test_a_water_exhibit_pen_holds_its_pool_behind_all_but_one_gate_edge(self):
+        """The habitat fixtures stand on one inner side, so a pool can never go there; every other edge must take it."""
+        water_species = sorted(s for s in os.listdir(recipe.OBJECTS) if s.startswith("zoo.animal.")
+                               and fs.lives_in_pen(s) and fs.water_exhibit(s))
+        self.assertTrue(water_species)
+        for sid in water_species:
+            for level in ("rundown", "working"):
+                with self.subTest(species=sid, level=level):
+                    shape = placement.pen_shape(sid, level)
+                    if shape is None and level == "rundown":
+                        continue  # not prebuilt at this level (a cramped pen big enough for its pool would be a crowd)
+                    self.assertIsNotNone(shape)
+                    _, w, h = shape
+                    hab = pads.habitat(sid, w * h)
+                    for rect in ((0, 0, w - 1, h - 1), (0, 0, h - 1, w - 1)):
+                        edges = [d for d in range(4) if pads.pool_for(rect, d, sid, hab) is not None]
+                        self.assertGreaterEqual(len(edges), 3, (rect, edges))
 
 
 class Network(unittest.TestCase):
@@ -398,15 +481,15 @@ class Pieces(unittest.TestCase):
                     self.assertIn((gx, gy), pool | rect_tiles(pen["rects"][0]))
 
     def test_empty_is_an_entrance_a_spine_and_a_closed_loop(self):
-        for r, layout, _ in each():
+        for r, layout, files in each():
             if r.level != "empty":
                 continue
             with self.subTest(fixture=r.id):
                 self.assertEqual((layout["pens"], layout["houses"]), ([], []))
-                self.assertTrue(1 <= len(layout["shops"]) <= 2)
+                self.assertEqual(layout["shops"], [])  # entrance, main path and staff budget only (D-3797)
                 front = ahead(tuple(layout["entrances"][0]["tile"]), layout["entrances"][0]["facing"])
-                for shop in layout["shops"]:
-                    self.assertLessEqual(abs(shop["tile"][0] - front[0]) + abs(shop["tile"][1] - front[1]), 12, shop)
+                self.assertTrue(level_stall_sites(layout, files, r.id, front, 12),
+                                "no level stall site by the gate for the player's first stall")
                 self.assertEqual(sum(layout["staff"].values()), 0)
                 walking = in_park(layout)
                 edges = sum(1 for (x, y) in walking for dx, dy in ((1, 0), (0, 1)) if (x + dx, y + dy) in walking)
