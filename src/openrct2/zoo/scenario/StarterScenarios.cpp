@@ -89,11 +89,6 @@ namespace OpenRCT2::Zoo
         constexpr std::string_view kNileCrocodile = "zoo.animal.nile_crocodile";
         // M23a (D-3315, D-3319): the species that give encounters, and the scenery group their hatch is researched with.
         constexpr std::array kEncounterSpecies{ kZebra, kFlamingo, kCapybara, kTortoise, kLemur, kGiraffe, kWhiteRhino, kHippo };
-        constexpr std::string_view kGlassWallObject = "zoo.wall.glass";
-        constexpr std::string_view kNetWallObject = "zoo.wall.net";
-        constexpr std::string_view kNetDoorObject = "zoo.wall.net_door";
-        constexpr std::string_view kPerchPostObject = "zoo.scenery_small.perch_post";
-        constexpr std::string_view kPerchBranchObject = "zoo.scenery_small.perch_branch";
 
         // ---- The shared spine park: the M6 layout, with six 4x6 pen slots off the spine (M12, D-2206). ----
         constexpr int32_t kMapSize = 32;
@@ -137,82 +132,10 @@ namespace OpenRCT2::Zoo
             return { species, animals, 1, 1, 10, 1, {} }; // capybara
         }
 
-        std::string_view FenceFor(std::string_view species)
+        // The starter slot as a pen site off the spine.
+        PenSite Slot(size_t slot)
         {
-            if (species == kMacaw)
-                return kNetWallObject;
-            return species == kZebra || species == kTortoise ? kSteelFenceObject : kWoodFenceObject;
-        }
-
-        // The pen's foliage kept off `keep` (D-3611): an item laid out on one of those tiles moves to the first tile of
-        // the pen (row by row) that no item, pond or the gate uses.
-        PenLayout FoliageClearOf(PenLayout pen, const std::vector<TileCoordsXY>& keep, const TileCoordsXY& gate)
-        {
-            const auto Contains = [](const std::vector<TileCoordsXY>& tiles, const TileCoordsXY& tile) {
-                return std::find(tiles.begin(), tiles.end(), tile) != tiles.end();
-            };
-            const auto used = [&pen, &keep, &gate, &Contains](const TileCoordsXY& tile) {
-                return tile == gate || Contains(keep, tile) || Contains(pen.foliage, tile) || Contains(pen.troughs, tile)
-                    || Contains(pen.enrichment, tile) || Contains(pen.ponds, tile);
-            };
-            for (auto& tile : pen.foliage)
-            {
-                if (!Contains(keep, tile))
-                    continue;
-                for (int32_t y = pen.min.y; y <= pen.max.y && Contains(keep, tile); y++)
-                    for (int32_t x = pen.min.x; x <= pen.max.x && Contains(keep, tile); x++)
-                        if (!used({ x, y }))
-                            tile = { x, y };
-            }
-            return pen;
-        }
-
-        // An aviary (M21, D-3112): the pen netted on every side, a net door on the spine, a trough, the macaws' foliage
-        // (D-3611) and two perches for the birds, a tall post and a low branch.
-        void Aviary(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
-        {
-            const auto& min = kPenSlots[slot];
-            const auto gate = SpineGate(min, kPenDepth, kSpineY);
-            const TileCoordsXY post{ min.x + 1, min.y + 2 };
-            const TileCoordsXY branch{ min.x + 2, min.y + 4 };
-            const auto pen = FoliageClearOf(LayOutPen(min, kPenSide, kPenDepth, spec, gate), { post, branch }, gate);
-            const bool isNorth = min.y < kSpineY;
-            const Direction towardsSpine = isNorth ? 1 : 3;
-            builder.fenceRect(pen.min, pen.max, kNetWallObject);
-            PlaceHabitat(builder, pen, spec.surface);
-            PlaceAnimals(builder, pen, 0, spec.animals, spec.species);
-            builder.removeFence(gate, towardsSpine).fence(gate, towardsSpine, kNetDoorObject);
-            builder.scenery(post, kPerchPostObject).scenery(branch, kPerchBranchObject);
-        }
-
-        // A water exhibit (M21, D-3112): the pen with a glass pane on the spine side and an eight-tile pool, two steps
-        // deep, in the middle (flooding strips a tile's walls, so the pool keeps off the rim).
-        void WaterExhibit(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
-        {
-            constexpr uint8_t kPoolDepthSteps = 2;
-            const auto& min = kPenSlots[slot];
-            const auto gate = SpineGate(min, kPenDepth, kSpineY);
-            const bool isNorth = min.y < kSpineY;
-            const Direction towardsSpine = isNorth ? 1 : 3;
-            const auto pen = LayOutPen(min, kPenSide, kPenDepth, spec, gate);
-            for (int32_t y = min.y + 1; y <= pen.max.y - 1; y++)
-                for (int32_t x = min.x + 1; x <= min.x + 2; x++)
-                    builder.pool({ x, y }, kPoolDepthSteps);
-            builder.exhibitRect(pen.min, pen.max, kWoodFenceObject, kGlassWallObject, towardsSpine);
-            for (const auto& tile : pen.enrichment)
-                builder.scenery(tile, kEnrichmentLogObject);
-            PlaceAnimals(builder, pen, 0, spec.animals, spec.species);
-            builder.removeFence(gate, towardsSpine).fence(gate, towardsSpine, kGateObject);
-        }
-
-        void Pen(ScriptedParkBuilder& builder, size_t slot, const PenSpec& spec)
-        {
-            if (spec.species == kOtter)
-                WaterExhibit(builder, slot, spec);
-            else if (spec.species == kMacaw)
-                Aviary(builder, slot, spec);
-            else
-                BuildSpinePen(builder, kPenSlots[slot], kPenSide, kSpineY, spec, FenceFor(spec.species), kPenDepth);
+            return SpinePenSite(kPenSlots[slot], kPenSide, kPenDepth, kSpineY);
         }
 
         PenLayout SlotLayout(size_t slot, const PenSpec& spec)
@@ -251,15 +174,6 @@ namespace OpenRCT2::Zoo
         constexpr uint32_t kPair = 2;
         constexpr uint32_t kTwoPairs = 4;
         constexpr std::string_view kGrassSurfaceObject = "rct2.terrain_surface.grass";
-        // What a player keeps in hand for a new 4x6 pen's fence and habitat before starting one (M12, D-2208).
-        constexpr money64 kPenBudget = 1000.00_GBP;
-
-        bool CanAffordPen(const GameState_t& gameState, std::string_view species, uint32_t animals)
-        {
-            const auto price = SpeciesPrice(species);
-            return price.has_value() && CanAfford(gameState, kPenBudget + *price * animals);
-        }
-
         // Builds a full pen in `slot` with `animals` of `species` once `ready` holds and the park can pay for both.
         PlayerStep BuildPenWhenAffordable(
             std::string name, size_t slot, std::string_view species, uint32_t animals,
@@ -270,7 +184,7 @@ namespace OpenRCT2::Zoo
                 [species, animals, ready](const GameState_t& gs) {
                     return (!ready || ready(gs)) && CanAffordPen(gs, species, animals);
                 },
-                [slot, species, animals](ScriptedParkBuilder& b) { Pen(b, slot, FullPen(species, animals)); });
+                [slot, species, animals](ScriptedParkBuilder& b) { Pen(b, Slot(slot), FullPen(species, animals)); });
         }
 
         // Surveys the pens once and then keeps them stocked, as the medium player does (D-2202).
@@ -298,9 +212,9 @@ namespace OpenRCT2::Zoo
 
         void BuildDuckweedCommon(ScriptedParkBuilder& builder)
         {
-            Pen(builder, 0, FullPen(kFlamingo, kPair));
-            Pen(builder, 1, FullPen(kZebra, kPair));
-            Pen(builder, 2, FullPen(kFlamingo, kPair));
+            Pen(builder, Slot(0), FullPen(kFlamingo, kPair));
+            Pen(builder, Slot(1), FullPen(kZebra, kPair));
+            Pen(builder, Slot(2), FullPen(kFlamingo, kPair));
             builder.zookeeper();
         }
 
@@ -318,8 +232,8 @@ namespace OpenRCT2::Zoo
 
         void BuildHarebellHeights(ScriptedParkBuilder& builder)
         {
-            Pen(builder, 0, FullPen(kCapybara, kPair));
-            Pen(builder, 1, FullPen(kMeerkat, kTwoPairs));
+            Pen(builder, Slot(0), FullPen(kCapybara, kPair));
+            Pen(builder, Slot(1), FullPen(kMeerkat, kTwoPairs));
             builder.zookeeper().zookeeper();
         }
 
@@ -475,8 +389,8 @@ namespace OpenRCT2::Zoo
 
         void BuildFernley(ScriptedParkBuilder& builder)
         {
-            Pen(builder, kA1ZebraSlot, FullPen(kZebra, kPair));
-            Pen(builder, kA1FlamingoSlot, FullPen(kFlamingo, kPair));
+            Pen(builder, Slot(kA1ZebraSlot), FullPen(kZebra, kPair));
+            Pen(builder, Slot(kA1FlamingoSlot), FullPen(kFlamingo, kPair));
             builder.zookeeper();
         }
 
@@ -485,7 +399,7 @@ namespace OpenRCT2::Zoo
         void FlockPen(ScriptedParkBuilder& builder, size_t slot)
         {
             const auto spec = FullPen(kFlamingo, 0);
-            Pen(builder, slot, spec);
+            Pen(builder, Slot(slot), spec);
             const auto layout = SlotLayout(slot, spec);
             PlaceAnimals(builder, layout, 0, kA1FlockHens, kFlamingo, AnimalSex::female);
             PlaceAnimals(builder, layout, kA1FlockHens, kA1FlockMales, kFlamingo, AnimalSex::male);
@@ -622,9 +536,9 @@ namespace OpenRCT2::Zoo
 
         void BuildMarshlight(ScriptedParkBuilder& builder)
         {
-            Pen(builder, kA2CapybaraSlot, A2Pen(kCapybara, kTwoPairs));
-            Pen(builder, kA2ZebraSlot, A2Pen(kZebra, kPair));
-            Pen(builder, kA2TortoiseSlot, A2Pen(kTortoise, kTwoPairs));
+            Pen(builder, Slot(kA2CapybaraSlot), A2Pen(kCapybara, kTwoPairs));
+            Pen(builder, Slot(kA2ZebraSlot), A2Pen(kZebra, kPair));
+            Pen(builder, Slot(kA2TortoiseSlot), A2Pen(kTortoise, kTwoPairs));
             const auto zebras = SlotLayout(kA2ZebraSlot, A2Pen(kZebra, 0));
             builder.animalCondition(kA2Neglect)
                 .animalCare(kZebra, 1, AnimalCondition::ill)
