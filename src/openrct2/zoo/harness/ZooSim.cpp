@@ -185,9 +185,14 @@ namespace OpenRCT2::Zoo
             }
             if (key == "player")
             {
+                if (value == "generic")
+                {
+                    out.player = PlayerStrategy::generic;
+                    return "";
+                }
                 const auto n = ParseNumber<uint8_t>(value, static_cast<uint8_t>(PlayerStrategy::medium));
                 out.player = static_cast<PlayerStrategy>(n.value_or(0));
-                return n ? "" : "player must be 0 (do nothing), 1 (competent) or 2 (medium)";
+                return n ? "" : "player must be 0 (do nothing), 1 (competent), 2 (medium) or generic";
             }
             if (key == "earlyCompletion")
             {
@@ -354,7 +359,7 @@ namespace OpenRCT2::Zoo
             bool _previous;
         };
 
-        // The steps to play: the config's own, else the park's player for the strategy `player=1|2` asks for.
+        // The steps to play: the config's own, else the park's player for the strategy `player=1|2|generic` asks for.
         std::optional<ScenarioPlayer> ResolvePlayer(
             const ZooSimConfig& config, PlayerStrategy strategy, const GameState_t& gameState, std::string& error)
         {
@@ -364,7 +369,9 @@ namespace OpenRCT2::Zoo
                 return ScenarioPlayer{};
             auto found = config.playerLookup ? config.playerLookup(gameState, strategy) : std::nullopt;
             if (!found)
-                error = "player=" + std::to_string(static_cast<int>(strategy)) + ": no scripted player for " + config.source;
+                error = "player="
+                    + (strategy == PlayerStrategy::generic ? std::string("generic") : std::to_string(static_cast<int>(strategy)))
+                    + ": no scripted player for " + config.source;
             return found;
         }
 
@@ -454,7 +461,7 @@ namespace OpenRCT2::Zoo
             { "care", "0 skips the daily care pass (no illness or injury) for the whole run (default 1)" },
             { "viewAttemptChance", "chance a guest at a view edge stops to look, out of 65536" },
             { "goals", "0: guests never choose a pen to visit and see pens only by chance (default 1)" },
-            { "player", "starter scenarios: 0 does nothing (default), 1 plays the competent player, 2 the medium one" },
+            { "player", "0 does nothing (default); starter scenarios: 1 plays the competent player, 2 the medium one; generic: the auto-player, any zoo park" },
             { "earlyCompletion", "1 decides the objective as soon as it is met (the game option)" },
         };
         return keys;

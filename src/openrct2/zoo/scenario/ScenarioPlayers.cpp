@@ -285,9 +285,14 @@ namespace OpenRCT2::Zoo
             Aviary(builder, site, spec);
             return;
         }
-        // BuildSpinePen with the site's own gate: fence, habitat, animals, then the gate.
+        FencedPen(builder, site, spec, FenceFor(spec.species));
+    }
+
+    // BuildSpinePen with the site's own gate.
+    void FencedPen(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec, std::string_view fence)
+    {
         const auto pen = LayOutPen(site.min, site.width, site.depth, spec, site.gate);
-        builder.fenceRect(pen.min, pen.max, FenceFor(spec.species));
+        builder.fenceRect(pen.min, pen.max, fence);
         PlaceHabitat(builder, pen, spec.surface);
         PlaceAnimals(builder, pen, 0, spec.animals, spec.species);
         builder.removeFence(site.gate, site.gateEdge).fence(site.gate, site.gateEdge, kGateObject);

@@ -1,0 +1,416 @@
+/*****************************************************************************
+ * Copyright (c) 2014-2026 OpenRCT2 developers
+ *
+ * For a complete list of all authors, please refer to contributors.md
+ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
+ *
+ * OpenRCT2 is licensed under the GNU General Public License version 3.
+ *****************************************************************************/
+
+#include "GenericPlayer.h"
+
+#include "../../Context.h"
+#include "../../GameState.h"
+#include "../../entity/EntityList.h"
+#include "../../entity/Staff.h"
+#include "../../object/ObjectList.h"
+#include "../../object/ObjectManager.h"
+#include "../../world/Map.h"
+#include "../../world/TileElementsView.h"
+#include "../../world/tile_element/PathElement.h"
+#include "../../world/tile_element/Slope.h"
+#include "../../world/tile_element/SurfaceElement.h"
+#include "../ZooState.h"
+#include "../care/Care.h"
+#include "../entity/Animal.h"
+#include "../harness/ScriptedParkBuilder.h"
+#include "../lifecycle/Lifecycle.h"
+#include "../object/AnimalObject.h"
+#include "../research/AnimalResearch.h"
+#include "../welfare/HabitatScore.h"
+#include "StarterScenarios.h"
+#include "ZooObjectives.h"
+
+#include <algorithm>
+#include <array>
+#include <functional>
+#include <set>
+#include <string>
+#include <utility>
+
+namespace OpenRCT2::Zoo
+{
+    namespace
+    {
+        // Staffing: a vet always, and one more for every kIllPerVet animals ill or hurt, up to kMaxVets; a keeper for
+        // every kAnimalsPerKeeper animals.
+        constexpr uint32_t kIllPerVet = 3;
+        constexpr uint32_t kMaxVets = 4;
+        constexpr uint32_t kAnimalsPerKeeper = 10;
+        // A new pen is sized for kPenHeadcount at the species' space, at least kMinPenSide and at most kMaxPenSide a
+        // side; for a welfare objective it is kRoomyPercent of that, so the same animals have room to spare.
+        constexpr uint32_t kPenHeadcount = 6;
+        constexpr uint32_t kRoomyPercent = 150;
+        constexpr int32_t kMinPenSide = 4;
+        constexpr int32_t kMaxPenSide = 8;
+        // kPenBudget pays for a 4x6 pen's 24 tiles and 20 fence panels; a pen of another size scales it by whichever
+        // of the two it has more of.
+        constexpr uint64_t kBudgetTiles = 24;
+        constexpr uint64_t kBudgetPanels = 20;
+        // A species that wades or drinks from a pool gets this many flooded tiles (the starters' flamingo pens).
+        constexpr uint32_t kFloodedPonds = 2;
+        constexpr uint32_t kPair = 2;
+        constexpr uint32_t kPercent = 100;
+        // ScriptedParkBuilder::fence's edges: 0 = -x, 1 = +y, 2 = +x, 3 = -y.
+        constexpr std::array<TileCoordsXY, 4> kEdgeOffsets{ { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } } };
+
+        uint32_t CeilDiv(uint32_t a, uint32_t b)
+        {
+            return (a + b - 1) / b;
+        }
+
+        // Read only: a zoo park always has its state, so getOrCreate creates nothing here.
+        const ZooState& ReadZooState(const GameState_t& gameState)
+        {
+            return GetZooState(const_cast<GameState_t&>(gameState));
+        }
+
+        struct Census
+        {
+            uint32_t animals{};
+            uint32_t ill{};
+            uint32_t vets{};
+            uint32_t keepers{};
+            std::set<ObjectEntryIndex> species;
+        };
+
+        Census TakeCensus()
+        {
+            Census census;
+            for (const auto* animal : EntityList<Animal>())
+            {
+                census.animals++;
+                census.ill += animal->condition != AnimalCondition::none ? 1 : 0;
+                census.species.insert(animal->speciesIndex);
+            }
+            for (const auto* staff : EntityList<Staff>())
+            {
+                census.vets += staff->assignedStaffType == StaffType::vet ? 1 : 0;
+                census.keepers += staff->assignedStaffType == StaffType::zookeeper ? 1 : 0;
+            }
+            return census;
+        }
+
+        uint32_t VetsWanted(const Census& census)
+        {
+            return std::min(kMaxVets, std::max(1u, CeilDiv(census.ill, kIllPerVet)));
+        }
+
+        uint32_t KeepersWanted(const Census& census)
+        {
+            return CeilDiv(census.animals, kAnimalsPerKeeper);
+        }
+
+        // ---- Species ----
+        struct Candidate
+        {
+            std::string_view id;
+            const AnimalSpecies* species{};
+            ObjectEntryIndex index{};
+        };
+
+        // Species the park can buy now for an ordinary fenced pen: researched, living as entities, and needing neither a
+        // pool, an aviary nor a tank.
+        std::vector<Candidate> PenSpecies(const GameState_t& gameState)
+        {
+            auto& objects = GetContext()->GetObjectManager();
+            std::vector<Candidate> out;
+            const auto count = getObjectEntryGroupCount(ObjectType::animal);
+            for (size_t i = 0; i < count; i++)
+            {
+                const auto index = static_cast<ObjectEntryIndex>(i);
+                const auto* object = objects.GetLoadedObject<AnimalObject>(index);
+                if (object == nullptr || !IsSpeciesResearched(gameState, index))
+                    continue;
+                const auto& species = object->getSpecies();
+                if (species.isDisplayOnly() || species.canFly() || species.habitat.water.has_value()
+                    || !species.habitat.acceptsKind(ExhibitKind::pen) || species.price <= 0)
+                    continue;
+                out.push_back({ object->GetIdentifier(), &species, index });
+            }
+            return out;
+        }
+
+        bool Cheaper(const Candidate& a, const Candidate& b)
+        {
+            return a.species->price != b.species->price ? a.species->price < b.species->price : a.id < b.id;
+        }
+
+        // The objective's species (D-3805): the cheapest a head, of those the park lacks for speciesCount and of the
+        // breeders for birthsBy.
+        std::optional<Candidate> ChooseSpecies(const GameState_t& gameState, ZooObjectiveKind kind, const Census& census)
+        {
+            auto pool = PenSpecies(gameState);
+            std::erase_if(pool, [kind, &census](const Candidate& c) {
+                if (kind == ZooObjectiveKind::speciesCount)
+                    return census.species.contains(c.index);
+                if (kind == ZooObjectiveKind::birthsBy)
+                    return !c.species->lifecycle.has_value();
+                return false;
+            });
+            const auto it = std::min_element(pool.begin(), pool.end(), Cheaper);
+            return it == pool.end() ? std::nullopt : std::optional<Candidate>(*it);
+        }
+
+        // ---- Pens ----
+        struct PenPlan
+        {
+            Candidate species;
+            PenSite site;
+            uint32_t animals{};
+            bool pair{};
+        };
+
+        std::pair<int32_t, int32_t> PenShape(const AnimalSpecies& species, ZooObjectiveKind kind)
+        {
+            uint32_t tiles = std::max<uint32_t>(species.spacePerAnimal, 1) * kPenHeadcount;
+            if (kind == ZooObjectiveKind::avgWelfareBy)
+                tiles = tiles * kRoomyPercent / kPercent;
+            int32_t width = kMinPenSide;
+            while (width < kMaxPenSide && static_cast<uint32_t>(width * width) < tiles)
+                width++;
+            const auto depth = std::clamp(
+                static_cast<int32_t>(CeilDiv(tiles, static_cast<uint32_t>(width))), kMinPenSide, kMaxPenSide);
+            return { width, depth };
+        }
+
+        money64 PenBudget(int32_t width, int32_t depth)
+        {
+            const auto tiles = static_cast<uint64_t>(width) * depth;
+            const auto panels = 2 * static_cast<uint64_t>(width + depth);
+            const auto scale = std::max(tiles * kBudgetPanels, panels * kBudgetTiles);
+            const auto unit = kBudgetTiles * kBudgetPanels;
+            return static_cast<money64>((static_cast<uint64_t>(kPenBudget) * scale + unit - 1) / unit);
+        }
+
+        // The species' habitat over `tiles`: its water, enrichment, cover and ground.
+        PenSpec HabitatFor(const Candidate& candidate, uint32_t tiles)
+        {
+            const auto& habitat = candidate.species->habitat;
+            PenSpec spec{};
+            spec.species = candidate.id;
+            spec.troughs = habitat.needsWater && !habitat.needsFloodedWater ? 1 : 0;
+            spec.ponds = habitat.needsFloodedWater || habitat.wades ? kFloodedPonds : 0;
+            spec.enrichmentItems = std::min<uint32_t>(candidate.species->enrichmentWanted, kMaxPenItems);
+            spec.foliageItems = CeilDiv(WantedShadeShare(habitat) * tiles, kPercent);
+            spec.surface = habitat.preferredSurface;
+            return spec;
+        }
+
+        std::string_view FenceForStrength(uint8_t strength)
+        {
+            return strength <= kMinBarrierStrength ? kWoodFenceObject : kSteelFenceObject;
+        }
+
+        std::optional<PenPlan> PlanPen(const GameState_t& gameState, ZooObjectiveKind kind, const Census& census)
+        {
+            const auto species = ChooseSpecies(gameState, kind, census);
+            if (!species)
+                return std::nullopt;
+            auto [width, depth] = PenShape(*species->species, kind);
+            const bool pair = kind == ZooObjectiveKind::birthsBy;
+            const auto capacity = PenCapacity(static_cast<uint32_t>(width * depth), species->species->spacePerAnimal);
+            const auto animals = pair ? kPair : std::min(std::max<uint32_t>(kPair, species->species->habitat.groupMin), capacity);
+            const auto cost = PenBudget(width, depth) + species->species->price * animals;
+            if (animals == 0 || !CanAfford(gameState, cost, kGenericReserve))
+                return std::nullopt;
+            auto site = FindPenSite(gameState, width, depth);
+            if (!site && width != depth)
+                site = FindPenSite(gameState, depth, width);
+            if (!site)
+                return std::nullopt;
+            return PenPlan{ *species, *site, animals, pair };
+        }
+
+        void BuildPen(ScriptedParkBuilder& builder, const PenPlan& plan)
+        {
+            const auto& site = plan.site;
+            auto spec = HabitatFor(plan.species, static_cast<uint32_t>(site.width * site.depth));
+            spec.animals = plan.pair ? 0 : plan.animals;
+            FencedPen(builder, site, spec, FenceForStrength(plan.species.species->habitat.barrierStrength));
+            if (!plan.pair)
+                return;
+            const auto layout = LayOutPen(site.min, site.width, site.depth, spec, site.gate);
+            PlaceAnimals(builder, layout, 0, 1, spec.species, AnimalSex::female);
+            PlaceAnimals(builder, layout, 1, 1, spec.species, AnimalSex::male);
+        }
+
+        // The pens worth restocking: those whose species the park has researched (a prebuilt pen may hold one it has not).
+        std::vector<StockedPen> ResearchedPens(const GameState_t& gameState)
+        {
+            auto pens = SurveyPens(gameState);
+            auto& objects = GetContext()->GetObjectManager();
+            std::erase_if(pens, [&](const StockedPen& pen) {
+                const auto index = objects.GetLoadedObjectEntryIndex(pen.species);
+                return index == kObjectEntryIndexNull || !IsSpeciesResearched(gameState, index);
+            });
+            return pens;
+        }
+
+        using Move = std::function<void(ScriptedParkBuilder&)>;
+
+        Move BuildMove(PenPlan plan)
+        {
+            return [plan = std::move(plan)](ScriptedParkBuilder& b) { BuildPen(b, plan); };
+        }
+
+        // The day's move, the first of GenericPlayer.h's list that applies; nullopt when there is nothing to do.
+        std::optional<Move> NextMove(const GameState_t& gameState)
+        {
+            const auto goal = ZooObjectiveFromObjective(gameState.scenarioOptions.objective);
+            const auto kind = goal ? goal->kind : ZooObjectiveKind::animalsBy;
+            const auto census = TakeCensus();
+            if (census.vets < VetsWanted(census))
+                return [](ScriptedParkBuilder& b) { b.vet(); };
+            if (census.keepers < KeepersWanted(census) && CanAfford(gameState, 0, kGenericReserve))
+                return [](ScriptedParkBuilder& b) { b.zookeeper(); };
+            if (kind == ZooObjectiveKind::speciesCount)
+            {
+                if (auto plan = PlanPen(gameState, kind, census))
+                    return BuildMove(std::move(*plan));
+            }
+            if (kind != ZooObjectiveKind::birthsBy)
+            {
+                if (const auto pen = PenToRestock(gameState, ResearchedPens(gameState), kGenericReserve))
+                    return [pen = *pen](ScriptedParkBuilder& b) { b.animal(pen.tile, pen.species); };
+            }
+            if (auto plan = PlanPen(gameState, kind, census))
+                return BuildMove(std::move(*plan));
+            return std::nullopt;
+        }
+
+        // ---- Sites ----
+        // Each tile's surface height when it is bare, owned, flat and dry and in no enclosure; -1 otherwise.
+        class BareTiles
+        {
+        public:
+            explicit BareTiles(const GameState_t& gameState)
+                : _size(gameState.mapSize)
+                , _z(static_cast<size_t>(_size.x) * _size.y, -1)
+            {
+                const auto& enclosures = ReadZooState(gameState).enclosures;
+                for (int32_t y = 1; y < _size.y - 1; y++)
+                    for (int32_t x = 1; x < _size.x - 1; x++)
+                        _z[index(x, y)] = BareHeight({ x, y }, enclosures);
+            }
+
+            int32_t at(int32_t x, int32_t y) const
+            {
+                return x < 0 || y < 0 || x >= _size.x || y >= _size.y ? -1 : _z[index(x, y)];
+            }
+
+            const TileCoordsXY& size() const
+            {
+                return _size;
+            }
+
+        private:
+            size_t index(int32_t x, int32_t y) const
+            {
+                return static_cast<size_t>(y) * _size.x + x;
+            }
+
+            static int32_t BareHeight(const TileCoordsXY& tile, const EnclosureRegistry& enclosures)
+            {
+                const auto* first = MapGetFirstElementAt(tile);
+                const auto* surface = first == nullptr ? nullptr : first->as<SurfaceElement>();
+                if (surface == nullptr || !first->isLastForTile() || !surface->hasOwnership(OwnershipFlag::landOwned)
+                    || surface->getSlope() != kTileSlopeFlat || surface->getWaterHeight() != 0
+                    || enclosures.findByTile(tile).has_value())
+                    return -1;
+                return surface->getBaseZ();
+            }
+
+            TileCoordsXY _size;
+            std::vector<int32_t> _z;
+        };
+
+        bool IsLevelPathAt(const TileCoordsXY& tile, int32_t z)
+        {
+            for (const auto* path : TileElementsView<PathElement>(tile))
+            {
+                if (!path->isQueue() && !path->isSloped() && path->getBaseZ() == z)
+                    return true;
+            }
+            return false;
+        }
+
+        bool IsBareRect(const BareTiles& bare, const TileCoordsXY& min, int32_t width, int32_t depth, int32_t z)
+        {
+            for (int32_t y = min.y; y < min.y + depth; y++)
+                for (int32_t x = min.x; x < min.x + width; x++)
+                    if (bare.at(x, y) != z)
+                        return false;
+            return true;
+        }
+
+        // The first rim tile, row by row, with a level path across an outer edge (edges in 0..3 order).
+        std::optional<std::pair<TileCoordsXY, Direction>> GateOntoPath(
+            const TileCoordsXY& min, int32_t width, int32_t depth, int32_t z)
+        {
+            const TileCoordsXY max{ min.x + width - 1, min.y + depth - 1 };
+            for (int32_t y = min.y; y <= max.y; y++)
+            {
+                for (int32_t x = min.x; x <= max.x; x++)
+                {
+                    for (Direction edge = 0; edge < kEdgeOffsets.size(); edge++)
+                    {
+                        const TileCoordsXY out{ x + kEdgeOffsets[edge].x, y + kEdgeOffsets[edge].y };
+                        const bool outside = out.x < min.x || out.x > max.x || out.y < min.y || out.y > max.y;
+                        if (outside && IsLevelPathAt(out, z))
+                            return std::make_pair(TileCoordsXY{ x, y }, edge);
+                    }
+                }
+            }
+            return std::nullopt;
+        }
+    } // namespace
+
+    std::optional<PenSite> FindPenSite(const GameState_t& gameState, int32_t width, int32_t depth)
+    {
+        if (width <= 0 || depth <= 0)
+            return std::nullopt;
+        const BareTiles bare(gameState);
+        for (int32_t y = 1; y + depth <= bare.size().y - 1; y++)
+        {
+            for (int32_t x = 1; x + width <= bare.size().x - 1; x++)
+            {
+                const auto z = bare.at(x, y);
+                if (z < 0 || !IsBareRect(bare, { x, y }, width, depth, z))
+                    continue;
+                if (const auto gate = GateOntoPath({ x, y }, width, depth, z))
+                    return PenSite{ { x, y }, width, depth, gate->first, gate->second };
+            }
+        }
+        return std::nullopt;
+    }
+
+    ScenarioPlayer GenericPlayer()
+    {
+        return {
+            Repeat(
+                "manage the zoo", [](const GameState_t& gs) { return NextMove(gs).has_value(); },
+                [](ScriptedParkBuilder& b) {
+                    if (const auto move = NextMove(getGameState()))
+                        (*move)(b);
+                }),
+        };
+    }
+
+    std::optional<ScenarioPlayer> FindScenarioPlayer(const GameState_t& gameState, PlayerStrategy strategy)
+    {
+        if (strategy == PlayerStrategy::generic)
+            return GenericPlayer();
+        return FindStarterScenarioPlayer(gameState, strategy);
+    }
+} // namespace OpenRCT2::Zoo
