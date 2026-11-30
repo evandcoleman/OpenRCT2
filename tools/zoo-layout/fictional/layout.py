@@ -1,0 +1,177 @@
+"""A fictional zoo's layout from its recipe (M31 S5). `build(recipe)` returns the layout dict (schema v1), `files(recipe)`
+the two files make_fictional.py writes (D-3809: `<id>.json` and `<id>-height.png`).
+
+The terrain comes from fictional/terrain.py, the pieces from fictional/placement.py; this module turns the plan into the
+loader's JSON through the replica's emitter (replica/emit.py) and adds what a fictional zoo has that the replica does not:
+the research tree, the rundown level's animal state and dung (D-3804), and per-level staff, guests and fee (D-3808).
+"""
+import json
+from types import SimpleNamespace
+
+import make_replica
+from replica import emit, water
+from replica.validate import runs_of
+
+from . import placement
+from . import site as sitelib
+from . import terrain as ft
+
+FEES = {"beginner": 4.0, "challenging": 5.0, "expert": 6.0}
+STAFF = {"empty": {"zookeepers": 0, "vets": 0, "mechanics": 0},
+         "rundown": {"zookeepers": 1, "vets": 1, "mechanics": 0},
+         "working": {"zookeepers": 2, "vets": 1, "mechanics": 0}}
+GUESTS = {"empty": 0, "rundown": 0, "working": 60}
+# D-3804: a rundown zoo's animals are ill, hungry, thirsty and bored, but not yet dying (health >= 150), in a dirty pen
+RUNDOWN_STATE = {"health": 160, "needs": {"food": 70, "water": 60, "enrichment": 40}}
+RUNDOWN_DUNG = 6
+BASIC_RIDES = ("rct2.ride.burgb", "rct2.ride.drnks", "rct2.ride.tlt1", "rct2.ride.infok")
+WOODS_DENSITY = 0.35
+SEED_SALT = 0x5A00  # the layout's second seed word, so a pack's maps do not share a scatter or dung stream with their terrain
+
+
+def build(recipe):
+    return make(recipe)[0]
+
+
+def files(recipe):
+    layout, site, _ = make(recipe)
+    hm = layout["terrain"]["heightmap"]
+    return {f"{recipe.id}.json": (json.dumps(layout, indent=1) + "\n").encode(),
+            f"{recipe.id}-height.png": heightmap(site, hm["low"], hm["high"])}
+
+
+def make(recipe):
+    """(layout, levelled site, plan): the layout and what it was laid out on (for the heightmap and the previews)."""
+    terrain = ft.generate(recipe.style, recipe.size, recipe.seed)
+    site, plan = placement.place(recipe, sitelib.site_of(terrain, recipe.size))
+    problems = placement.check_paths(site, plan)
+    if problems:
+        raise placement.LayoutProblem(f"{recipe.id}: paths off the slope rules: {problems[:4]}")
+    low, high = height_range(site)
+    layout = emit.layout_json(park_view(site, plan), site.heights, low, high, scatter(recipe, site, plan),
+                              meta(recipe, plan))
+    layout["water"] = water_bodies(site)
+    for entry, pen in zip(layout["pens"], plan.pens):
+        if "pool" in entry:  # the glass faces the gate's path, as the generic player builds a water exhibit
+            entry["pool"]["glass"] = entry["gate"]["edge"]
+        if recipe.level == "rundown":
+            entry["animals"] = [dict(a, state={"ill": 1, **json.loads(json.dumps(RUNDOWN_STATE))}) for a in entry["animals"]]
+            entry["dung"] = RUNDOWN_DUNG
+    layout["research"] = research(recipe, plan)
+    del layout["credits"]  # a fictional map credits no data source (the key is optional; empty is an error)
+    return order(layout), site, plan
+
+
+def order(layout):
+    """The layout with research after the scenario (as the loader builds it) and every other key where the emitter put it."""
+    keys = list(layout)
+    keys.remove("research")
+    keys.insert(keys.index("pens"), "research")
+    return {k: layout[k] for k in keys}
+
+
+# -- the park view the emitter reads --
+def park_view(site, plan):
+    pens = [{k: pen[k] for k in ("id", "rects", "barrier", "habitat", "species", "count", "surface", "pool", "tiles")}
+            for pen in plan.pens]
+    return SimpleNamespace(
+        bodies=[], pens=pens, gates={pen["id"]: pen["gate"] for pen in plan.pens}, no_scatter={p["id"] for p in pens},
+        aviary=None, houses=[{"spec": h["spec"], "nw": h["nw"], "facing": h["facing"]} for h in plan.houses], moats=[],
+        queue_tiles=set(plan.queue), runs=runs_of(set(plan.paths)) + runs_of(set(plan.queue)), decks=[], footprints=[],
+        shops=plan.shops, ride=None, size=site.size, entrances=[plan.entrance])
+
+
+def meta(recipe, plan):
+    data = recipe.to_json()
+    return {
+        "stem": recipe.id, "name": recipe.name, "details": recipe.blurb.replace("{", "{{").replace("}", "}}"),
+        "category": recipe.tier, "objective": lambda counts: data["objective"], "finances": data["money"],
+        "entranceFee": FEES[recipe.tier], "startingGuests": GUESTS[recipe.level], "staff": STAFF[recipe.level],
+        "credits": None, "seed": [recipe.seed, recipe.seed ^ SEED_SALT],
+    }
+
+
+def research(recipe, plan):
+    """Animals step: the recipe's species, invented. Rides step: the basic stalls and the zoo's own houses, invented. Then the
+    recipe's research steps, uninvented, in order."""
+    rides = list(BASIC_RIDES) + [h["spec"][0] for h in plan.houses if h["spec"][0] not in BASIC_RIDES]
+    steps = [{"animals": {"invented": list(recipe.species), "uninvented": []}},
+             {"rides": {"invented": rides, "uninvented": []}}]
+    steps += [{s.kind: {"invented": [], "uninvented": list(s.ids)}} for s in recipe.research]
+    return {"funding": "normal", "uninventedSceneryGroups": [], "steps": steps}
+
+
+# -- forest trees --
+def scatter(recipe, site, plan):
+    """The forest's woods: trees round the park, never on the player's plot (its rect and a tile round it) or the entrance."""
+    if recipe.style != "forest":
+        return []
+    from replica import palette
+    n = site.size
+    lx0, ly0, lx1, ly1 = plan.loop
+    ex = plan.entrance.tile[0]
+    rects = [(1, 1, ex - 3, ly0 - 2), (ex + 3, 1, n - 2, ly0 - 2), (1, ly1 + 2, n - 2, n - 2),
+             (1, ly0 - 1, lx0 - 2, ly1 + 1), (lx1 + 2, ly0 - 1, n - 2, ly1 + 1)]
+    rects = [r for r in rects if r[0] <= r[2] and r[1] <= r[3]]
+    return [{"region": {"rects": [list(r) for r in rects]},
+             "objects": [{"id": oid, "weight": w} for oid, w in palette.WOODS],
+             "density": WOODS_DENSITY, "seed": recipe.seed,
+             "avoid": {"paths": True, "pens": True, "houses": True, "footprints": True, "water": True, "shops": True,
+                       "margin": 1}}]
+
+
+# -- water and heights --
+def water_bodies(site):
+    """The terrain's water as one shore body of hole-free polygons (the border's wet ring is clipped by the loader)."""
+    if not site.wet:
+        return []
+    out = []
+    for tiles, level in site.water:
+        rings = [ring for piece in hole_free(frozenset(tiles)) for ring in water.polygon_rings(piece)]
+        out.append({"level": level, "polygons": [[list(v) for v in ring] for ring in rings], "shore": True})
+    return out
+
+
+def components(tiles):
+    left, out = set(tiles), []
+    for start in sorted(tiles):
+        if start not in left:
+            continue
+        part, todo = {start}, [start]
+        left.discard(start)
+        while todo:
+            x, y = todo.pop()
+            for dx, dy in sitelib.N4:
+                n = (x + dx, y + dy)
+                if n in left:
+                    left.discard(n)
+                    part.add(n)
+                    todo.append(n)
+        out.append(frozenset(part))
+    return out
+
+
+def hole_free(tiles):
+    """`tiles` cut into 4-connected pieces with no holes: a piece round an island splits at the island's first column."""
+    out = []
+    for part in components(tiles):
+        holes = water.fill_holes(part) - part
+        if not holes:
+            out.append(part)
+            continue
+        cut = min(holes)[0]
+        out += hole_free(frozenset(t for t in part if t[0] < cut)) + hole_free(frozenset(t for t in part if t[0] >= cut))
+    return out
+
+
+def height_range(site):
+    hs = [site.heights[(x, y)] for y in range(1, site.size - 1) for x in range(1, site.size - 1)]
+    low, high = min(hs), max(hs)
+    return low, max(high, low + 1)
+
+
+def heightmap(site, low, high):
+    n = site.size
+    # the loader reads pixel (x, y) as tile (y + 1, x + 1) (LayoutTerrain HeightsFromImage): row r holds the tiles x = r + 1
+    rows = [[make_replica.greyscale_for(site.heights[(r + 1, c + 1)], low, high) for c in range(n - 2)] for r in range(n - 2)]
+    return make_replica.png_bytes(rows)

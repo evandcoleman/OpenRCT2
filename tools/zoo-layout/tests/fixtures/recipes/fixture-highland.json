@@ -1,0 +1,33 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-highland",
+  "name": "Fixture Highland",
+  "blurb": "A 64x64 highland test map at the empty level.",
+  "tier": "expert",
+  "size": 64,
+  "style": "highland",
+  "seed": 17,
+  "level": "empty",
+  "money": {
+    "cash": 20000.0,
+    "loan": 0.0,
+    "maxLoan": 20000.0
+  },
+  "species": [
+    "zoo.animal.red_panda",
+    "zoo.animal.red_kangaroo"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "birthsBy",
+    "year": 5,
+    "target": 6,
+    "housed": 10
+  }
+}

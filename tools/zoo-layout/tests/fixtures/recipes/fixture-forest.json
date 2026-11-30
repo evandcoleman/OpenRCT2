@@ -1,0 +1,36 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-forest",
+  "name": "Fixture Forest",
+  "blurb": "A 64x64 forest test map at the working level.",
+  "tier": "beginner",
+  "size": 64,
+  "style": "forest",
+  "seed": 13,
+  "level": "working",
+  "money": {
+    "cash": 15000.0,
+    "loan": 5000.0,
+    "maxLoan": 20000.0
+  },
+  "species": [
+    "zoo.animal.red_panda",
+    "zoo.animal.ring_tailed_lemur",
+    "zoo.animal.giant_tortoise",
+    "zoo.animal.chinchilla",
+    "zoo.animal.naked_mole_rat",
+    "zoo.animal.giant_cloud_rat"
+  ],
+  "research": [
+    {
+      "rides": [
+        "rct2.ride.souvs"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 4,
+    "target": 8
+  }
+}

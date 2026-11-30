@@ -1,0 +1,36 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-delta",
+  "name": "Fixture Delta",
+  "blurb": "A 64x64 delta test map at the working level.",
+  "tier": "expert",
+  "size": 64,
+  "style": "delta",
+  "seed": 18,
+  "level": "working",
+  "money": {
+    "cash": 10000.0,
+    "loan": 15000.0,
+    "maxLoan": 30000.0
+  },
+  "species": [
+    "zoo.animal.hippo",
+    "zoo.animal.nile_crocodile",
+    "zoo.animal.flamingo",
+    "zoo.animal.fosa",
+    "zoo.animal.panther_chameleon"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.white_rhino"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "avgWelfareBy",
+    "year": 4,
+    "target": 20,
+    "welfare": 170
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-meadow",
+  "name": "Fixture Meadow",
+  "blurb": "A 64x64 meadow test map at the empty level.",
+  "tier": "beginner",
+  "size": 64,
+  "style": "meadow",
+  "seed": 11,
+  "level": "empty",
+  "money": {
+    "cash": 30000.0,
+    "loan": 0.0,
+    "maxLoan": 20000.0
+  },
+  "species": [
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.zebra"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 3,
+    "target": 20
+  }
+}

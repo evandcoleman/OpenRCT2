@@ -1,0 +1,618 @@
+{
+ "schemaVersion": 1,
+ "seed": [
+  15,
+  23055
+ ],
+ "map": {
+  "width": 64,
+  "height": 64
+ },
+ "terrain": {
+  "baseHeight": 14,
+  "heightmap": {
+   "png": "fixture-island-height.png",
+   "origin": [
+    1,
+    1
+   ],
+   "low": 8,
+   "high": 18
+  }
+ },
+ "water": [
+  {
+   "level": 10,
+   "polygons": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      31,
+      0
+     ],
+     [
+      31,
+      10
+     ],
+     [
+      28,
+      10
+     ],
+     [
+      28,
+      11
+     ],
+     [
+      26,
+      11
+     ],
+     [
+      26,
+      12
+     ],
+     [
+      24,
+      12
+     ],
+     [
+      24,
+      13
+     ],
+     [
+      21,
+      13
+     ],
+     [
+      21,
+      14
+     ],
+     [
+      19,
+      14
+     ],
+     [
+      19,
+      15
+     ],
+     [
+      17,
+      15
+     ],
+     [
+      17,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      17
+     ],
+     [
+      15,
+      17
+     ],
+     [
+      15,
+      24
+     ],
+     [
+      14,
+      24
+     ],
+     [
+      14,
+      27
+     ],
+     [
+      13,
+      27
+     ],
+     [
+      13,
+      32
+     ],
+     [
+      12,
+      32
+     ],
+     [
+      12,
+      35
+     ],
+     [
+      11,
+      35
+     ],
+     [
+      11,
+      42
+     ],
+     [
+      12,
+      42
+     ],
+     [
+      12,
+      43
+     ],
+     [
+      14,
+      43
+     ],
+     [
+      14,
+      44
+     ],
+     [
+      16,
+      44
+     ],
+     [
+      16,
+      45
+     ],
+     [
+      18,
+      45
+     ],
+     [
+      18,
+      46
+     ],
+     [
+      19,
+      46
+     ],
+     [
+      19,
+      47
+     ],
+     [
+      20,
+      47
+     ],
+     [
+      20,
+      49
+     ],
+     [
+      21,
+      49
+     ],
+     [
+      21,
+      50
+     ],
+     [
+      22,
+      50
+     ],
+     [
+      22,
+      51
+     ],
+     [
+      23,
+      51
+     ],
+     [
+      23,
+      52
+     ],
+     [
+      25,
+      52
+     ],
+     [
+      25,
+      53
+     ],
+     [
+      28,
+      53
+     ],
+     [
+      28,
+      52
+     ],
+     [
+      35,
+      52
+     ],
+     [
+      35,
+      51
+     ],
+     [
+      38,
+      51
+     ],
+     [
+      38,
+      50
+     ],
+     [
+      40,
+      50
+     ],
+     [
+      40,
+      49
+     ],
+     [
+      44,
+      49
+     ],
+     [
+      44,
+      48
+     ],
+     [
+      46,
+      48
+     ],
+     [
+      46,
+      47
+     ],
+     [
+      47,
+      47
+     ],
+     [
+      47,
+      46
+     ],
+     [
+      48,
+      46
+     ],
+     [
+      48,
+      45
+     ],
+     [
+      49,
+      45
+     ],
+     [
+      49,
+      44
+     ],
+     [
+      50,
+      44
+     ],
+     [
+      50,
+      42
+     ],
+     [
+      51,
+      42
+     ],
+     [
+      51,
+      39
+     ],
+     [
+      52,
+      39
+     ],
+     [
+      52,
+      36
+     ],
+     [
+      53,
+      36
+     ],
+     [
+      53,
+      28
+     ],
+     [
+      52,
+      28
+     ],
+     [
+      52,
+      26
+     ],
+     [
+      51,
+      26
+     ],
+     [
+      51,
+      23
+     ],
+     [
+      50,
+      23
+     ],
+     [
+      50,
+      21
+     ],
+     [
+      49,
+      21
+     ],
+     [
+      49,
+      19
+     ],
+     [
+      48,
+      19
+     ],
+     [
+      48,
+      18
+     ],
+     [
+      47,
+      18
+     ],
+     [
+      47,
+      17
+     ],
+     [
+      46,
+      17
+     ],
+     [
+      46,
+      16
+     ],
+     [
+      45,
+      16
+     ],
+     [
+      45,
+      15
+     ],
+     [
+      42,
+      15
+     ],
+     [
+      42,
+      14
+     ],
+     [
+      39,
+      14
+     ],
+     [
+      39,
+      13
+     ],
+     [
+      38,
+      13
+     ],
+     [
+      38,
+      12
+     ],
+     [
+      37,
+      12
+     ],
+     [
+      37,
+      11
+     ],
+     [
+      35,
+      11
+     ],
+     [
+      35,
+      10
+     ],
+     [
+      34,
+      10
+     ],
+     [
+      34,
+      0
+     ],
+     [
+      64,
+      0
+     ],
+     [
+      64,
+      64
+     ],
+     [
+      0,
+      64
+     ]
+    ]
+   ],
+   "shore": true
+  }
+ ],
+ "ownership": {
+  "ownAll": true,
+  "unown": [
+   [
+    32,
+    1,
+    32,
+    2
+   ]
+  ]
+ },
+ "entrances": [
+  {
+   "tile": [
+    32,
+    3
+   ],
+   "facing": "south"
+  }
+ ],
+ "paths": [
+  {
+   "from": [
+    25,
+    26
+   ],
+   "to": [
+    38,
+    26
+   ]
+  },
+  {
+   "from": [
+    25,
+    39
+   ],
+   "to": [
+    38,
+    39
+   ]
+  },
+  {
+   "from": [
+    25,
+    27
+   ],
+   "to": [
+    25,
+    38
+   ]
+  },
+  {
+   "from": [
+    32,
+    1
+   ],
+   "to": [
+    32,
+    2
+   ]
+  },
+  {
+   "from": [
+    32,
+    4
+   ],
+   "to": [
+    32,
+    25
+   ]
+  },
+  {
+   "from": [
+    38,
+    27
+   ],
+   "to": [
+    38,
+    38
+   ]
+  }
+ ],
+ "peepSpawns": [
+  {
+   "tile": [
+    32,
+    1
+   ],
+   "facing": "north"
+  }
+ ],
+ "scenario": {
+  "name": "Fixture Island",
+  "details": "A 64x64 island test map at the empty level.",
+  "category": "challenging",
+  "objective": {
+   "kind": "speciesCount",
+   "year": 4,
+   "target": 5
+  }
+ },
+ "unloadSpecies": [],
+ "objects": [],
+ "sceneryGroups": [
+  "rct2.scenery_group.scgpathx",
+  "zoo.scenery_group.plants",
+  "zoo.scenery_group.fences",
+  "rct2.scenery_group.scgwater",
+  "rct2.scenery_group.scgtrees",
+  "rct2.scenery_group.scgshrub",
+  "rct2.scenery_group.scggardn",
+  "rct2.scenery_group.scgurban",
+  "rct2.scenery_group.scgwalls"
+ ],
+ "research": {
+  "funding": "normal",
+  "uninventedSceneryGroups": [],
+  "steps": [
+   {
+    "animals": {
+     "invented": [
+      "zoo.animal.meerkat",
+      "zoo.animal.giant_tortoise",
+      "zoo.animal.ring_tailed_lemur"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "rides": {
+     "invented": [
+      "rct2.ride.burgb",
+      "rct2.ride.drnks",
+      "rct2.ride.tlt1",
+      "rct2.ride.infok"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.red_panda"
+     ]
+    }
+   }
+  ]
+ },
+ "pens": [],
+ "houses": [],
+ "moats": [],
+ "scatter": [],
+ "footprints": [],
+ "shops": [],
+ "rides": [],
+ "staff": {
+  "zookeepers": 0,
+  "vets": 0,
+  "mechanics": 0
+ },
+ "finances": {
+  "cash": 25000.0,
+  "loan": 0.0,
+  "maxLoan": 15000.0
+ },
+ "entranceFee": 5.0,
+ "startingGuests": 0,
+ "open": true
+}

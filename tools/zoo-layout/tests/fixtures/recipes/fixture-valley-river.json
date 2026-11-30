@@ -1,0 +1,33 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-valley-river",
+  "name": "Fixture Valley River",
+  "blurb": "A 64x64 valley-river test map at the rundown level.",
+  "tier": "beginner",
+  "size": 64,
+  "style": "valley-river",
+  "seed": 12,
+  "level": "rundown",
+  "money": {
+    "cash": 3000.0,
+    "loan": 15000.0,
+    "maxLoan": 20000.0
+  },
+  "species": [
+    "zoo.animal.zebra",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.giant_tortoise"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 3,
+    "target": 24
+  }
+}
