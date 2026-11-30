@@ -11,12 +11,22 @@
 
 #include "../localisation/StringIds.h"
 
+#include <algorithm>
+#include <string>
+
 namespace OpenRCT2::Scenario
 {
     const StringId kScenarioCategoryStringIds[EnumValue(Category::count)] = {
         STR_BEGINNER_PARKS, STR_CHALLENGING_PARKS,    STR_EXPERT_PARKS, STR_REAL_PARKS, STR_OTHER_PARKS,
         STR_DLC_PARKS,      STR_BUILD_YOUR_OWN_PARKS, STR_COMPETITIONS, STR_UCES_TM,    STR_UCES_KD,
     };
+
+    bool IsZooScenarioPath(std::string_view path)
+    {
+        std::string normalised(path);
+        std::replace(normalised.begin(), normalised.end(), '\\', '/');
+        return normalised.find("/scenario/zoo/") != std::string::npos;
+    }
 
     StringId ScenarioCategoryHeading(Category category, bool isZooPark)
     {

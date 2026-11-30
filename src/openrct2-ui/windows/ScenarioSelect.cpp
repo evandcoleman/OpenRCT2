@@ -715,7 +715,7 @@ namespace OpenRCT2::Ui::Windows
                 {
                     currentHeading.category = scenario->Category;
                     headingStringId = Scenario::ScenarioCategoryHeading(
-                        scenario->Category, scenario->Path.find("/scenario/zoo/") != u8string::npos);
+                        scenario->Category, Scenario::IsZooScenarioPath(scenario->Path));
                 }
 
                 if (headingStringId != kStringIdNone)

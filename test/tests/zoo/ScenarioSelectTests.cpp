@@ -32,3 +32,11 @@ TEST(ZooScenarioSelect, OtherCategoriesKeepTheirHeadingForZooParks)
         EXPECT_EQ(ScenarioCategoryHeading(category, false), kScenarioCategoryStringIds[i]);
     }
 }
+
+TEST(ZooScenarioSelect, ZooScenarioPathAcceptsBothSeparators)
+{
+    EXPECT_TRUE(IsZooScenarioPath("/data/openrct2/scenario/zoo/bronx-zoo.park"));
+    EXPECT_TRUE(IsZooScenarioPath("C:\\Games\\openrct2\\scenario\\zoo\\bronx-zoo.park"));
+    EXPECT_FALSE(IsZooScenarioPath("/data/openrct2/scenario/rct2/forest-frontiers.sc6"));
+    EXPECT_FALSE(IsZooScenarioPath("C:\\Games\\scenario\\zoology.park"));
+}

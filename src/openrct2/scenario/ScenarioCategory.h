@@ -12,6 +12,8 @@
 #include "../core/EnumUtils.hpp"
 #include "../localisation/StringIdType.h"
 
+#include <string_view>
+
 namespace OpenRCT2::Scenario
 {
     enum class Category : uint8_t
@@ -34,6 +36,9 @@ namespace OpenRCT2::Scenario
     };
 
     extern const StringId kScenarioCategoryStringIds[EnumValue(Category::count)];
+
+    // True when the scenario lives in the bundled scenario/zoo folder; accepts "/" and "\\" separators (Windows paths).
+    bool IsZooScenarioPath(std::string_view path);
 
     // The scenario list heading for a category. Zoo parks (D-3802) filed under "real" read "Real Zoos", not "Real Parks".
     StringId ScenarioCategoryHeading(Category category, bool isZooPark);
