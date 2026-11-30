@@ -85,7 +85,7 @@ def layout_json(park, heights, low, high, scatter):
         # a guest walks in the opposite way to its spawn's facing: in along the approach and through the gate
         "peepSpawns": [{"tile": list(g.approach[0]), "facing": DIR_NAME[REVERSE[g.facing]]} for g in GATES],
         "scenario": {
-            "name": "Bronx Zoo, replica v1",
+            "name": "Bronx Zoo",
             "details": (f"The Bronx Zoo on its real ground: {len(pens)} pens and {len(houses)} exhibit houses along the zoo's own "
                         f"footways, the river crossed by bridges, {species} species housed and the empty pens waiting for their "
                         f"animals. House {animals + 20} animals by the end of year 3."),
