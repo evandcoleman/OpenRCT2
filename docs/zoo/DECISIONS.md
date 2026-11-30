@@ -5553,3 +5553,15 @@ Decisions made during the build:
 
   Baking a layout takes 70-100 ms. The starters under the generic player (seed 1): Duckweed Common won day 391, Harebell
   Heights day 411.
+
+- **Final gate on `zoo/m31-pack` at c4d6b177f0 (2026-11-30), all green, no code changes:**
+
+  | Gate | Result | Wall time |
+  |---|---|---|
+  | 1. `ninja openrct2-cli openrct2 OpenRCT2Tests`, `ninja install`, `openrct2 scan-objects` | all exit 0 (2636 objects indexed) | 107 s, 2 s, 1 s |
+  | 2. `python3 -m unittest discover -s tools/zoo-layout/tests` | 175 tests OK | 118 s |
+  | 3. full suite, `--gtest_brief=1` | 2234 passed, 0 failed (36 skipped: the long tests without `ZOO_LONG_TESTS`, and 3 disabled) | 381 s |
+  | 4. `ZOO_LONG_TESTS=1 --gtest_filter='*Long.*'` | 20 passed, 0 failed, 10 skipped by tier (an expert scenario runs only `ReachesSixtyPercentByDeadline`, a beginner or challenging one only `WinsUnderGenericPlayer`) | 383 s |
+
+  Gate 4 pack results at this HEAD: Cobble Green won day 275 of 490 (seed 7); Ironworks Wildlife Park won day 602 of 735
+  (seed 7, 16.5 ms a day); Frostfell Ridge reached 800 per mille at the deadline (seed 7).
