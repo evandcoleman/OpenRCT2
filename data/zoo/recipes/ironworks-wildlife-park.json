@@ -1,0 +1,45 @@
+{
+  "recipeVersion": 1,
+  "id": "ironworks-wildlife-park",
+  "name": "Ironworks Wildlife Park",
+  "blurb": "An old ironworks quarry, turned wildlife park and then left to rust. The pens are cramped, the animals are sick and the bank wants its loan back: nurse the park back to health and grow it.",
+  "tier": "challenging",
+  "size": 96,
+  "style": "quarry",
+  "seed": 3102,
+  "level": "rundown",
+  "money": {
+    "cash": 9000.0,
+    "loan": 10000.0,
+    "maxLoan": 20000.0
+  },
+  "species": [
+    "zoo.animal.zebra",
+    "zoo.animal.meerkat",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.giant_tortoise",
+    "zoo.animal.capybara"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.lion"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.white_rhino"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 3,
+    "target": 40
+  }
+}

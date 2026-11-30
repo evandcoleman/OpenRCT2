@@ -22,6 +22,7 @@ from replica.validate import runs_of
 
 from . import network
 from . import pads as padlib
+from . import recipe as reciplib
 from . import site as sitelib
 from . import species as fs
 from .ground import Ground
@@ -135,16 +136,31 @@ def pool_fits(sid, w, h):
     animal)."""
     if not fs.water_exhibit(sid):
         return True
-    hab = padlib.habitat(sid, w * h)
-    return all(sum(padlib.pool_for(rect, direction, sid, hab) is not None for direction in range(4)) >= POOL_EDGES
-               for rect in ((0, 0, w - 1, h - 1), (0, 0, h - 1, w - 1)))
+    return all(sum(padlib.pool_for(rect, direction, sid, padlib.habitat(sid, rect)) is not None for direction in range(4))
+               >= POOL_EDGES for rect in ((0, 0, w - 1, h - 1), (0, 0, h - 1, w - 1)))
+
+
+def pen_species(recipe):
+    """{species: (count, width, depth)} for the recipe's species some pen at its level holds (none at the empty level)."""
+    if recipe.level not in BANDS:
+        return {}
+    shapes = {s: pen_shape(s, recipe.level) for s in recipe.species if fs.lives_in_pen(s)}
+    return {s: shape for s, shape in shapes.items() if shape}
+
+
+def check_recipe(recipe):
+    """RecipeError at $.species when the recipe's level prebuilds pens and none of its species can fill one (penguins alone
+    at rundown: no rundown pen holds them; display-only species: they live in houses)."""
+    if recipe.level in BANDS and not pen_species(recipe):
+        raise reciplib.RecipeError([f"$.species: a {recipe.level} zoo prebuilds pens, but no pen at that level holds any of "
+                                    f"{', '.join(recipe.species)}"])
 
 
 def items_for(recipe, site):
     """The pens (the recipe's pen species in turn), houses (one per theme the display species fill) and plots to place."""
     size, level = recipe.size, recipe.level
-    shapes = {s: pen_shape(s, level) for s in recipe.species if fs.lives_in_pen(s) and level in BANDS}
-    species = [s for s in shapes if shapes[s]]  # a species no pen at this level holds is not prebuilt here
+    shapes = pen_species(recipe)  # a species no pen at this level holds is not prebuilt here
+    species = list(shapes)
     pens = []
     for i in range(PENS[level][size] if species else 0):
         sid = species[i % len(species)]

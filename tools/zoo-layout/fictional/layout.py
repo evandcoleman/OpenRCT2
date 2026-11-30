@@ -49,7 +49,9 @@ def laid_out(recipe):
     """(levelled site, Plan, draw) for a recipe. Every valid recipe seed must build, so when a draw's terrain breaks its style's
     invariant or cannot be laid out (no waypoint ring, no gate route), the terrain is re-drawn from a sub-seed derived
     deterministically from the recipe's seed (draw_seed); the same recipe always lands on the same draw. Cut-and-fill
-    routing makes this rare: the sweep (tests and tools) records how often it fires."""
+    routing makes this rare: the sweep (tests and tools) records how often it fires. A recipe whose level prebuilds pens
+    but lists no species a pen holds is a RecipeError (placement.check_recipe), not a zoo with no pens."""
+    placement.check_recipe(recipe)
     problems = []
     for attempt in range(REDRAWS):
         try:
