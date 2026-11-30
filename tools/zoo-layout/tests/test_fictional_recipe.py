@@ -118,6 +118,17 @@ class Rejections(RecipeTest):
         self.rejects(lambda d: d["money"].update(loan=40000.0), "$.money.loan", "maxLoan")
         self.rejects(lambda d: d["money"].update(cash=-5), "$.money.cash")
 
+    def test_money_follows_the_loader_rules(self):
+        self.rejects(lambda d: d["money"].update(cash=1e9 + 0.1), "$.money.cash", "1000000000")
+        self.rejects(lambda d: d["money"].update(maxLoan=2e9), "$.money.maxLoan")
+        self.rejects(lambda d: d["money"].update(cash=100.05), "$.money.cash", "steps of 0.10")
+        self.rejects(lambda d: d["money"].update(loan=0.01), "$.money.loan", "steps of 0.10")
+
+    def test_money_in_steps_of_ten_pence_up_to_the_cap_loads(self):
+        data = copy.deepcopy(VALID)
+        data["money"] = {"cash": 1e9, "loan": 0.3, "maxLoan": 1234.5}
+        self.assertEqual(recipe.load(self.write(data)).money, recipe.Money(1e9, 0.3, 1234.5))
+
     def test_species_must_exist_in_data_zoo_objects(self):
         self.rejects(lambda d: d["species"].append("zoo.animal.dodo"), "$.species[2]", "zoo.animal.dodo")
         self.rejects(lambda d: d.update(species=[]), "$.species")

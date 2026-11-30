@@ -35,6 +35,10 @@ MAX_TARGET = 500
 MAX_SPECIES_TARGET = 32
 MAX_SEED = 2 ** 31 - 1
 MAX_NAME, MAX_BLURB = 64, 1024
+# money as the loader reads it (LayoutJson.cpp ReadMoney): 0 to kMaxPounds, in steps of kMoneyResolution
+MAX_POUNDS = 1e9
+MONEY_RESOLUTION = 0.1
+ROUNDING_SLACK = 1e-6
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 KEYS = ("recipeVersion", "id", "name", "blurb", "tier", "size", "style", "seed", "level", "money", "species", "research",
         "objective")
@@ -180,8 +184,13 @@ class _Reader:
         value = self.get(key)
         if value is None:
             return None
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
-            self.fail(self.at(key), f"expected a non-negative amount; got {json.dumps(value)}")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+                or not 0 <= value <= MAX_POUNDS:
+            self.fail(self.at(key), f"expected an amount from 0 to {MAX_POUNDS:.0f}; got {json.dumps(value)}")
+            return None
+        tenths = value / MONEY_RESOLUTION
+        if abs(tenths - round(tenths)) > ROUNDING_SLACK:
+            self.fail(self.at(key), f"money is counted in steps of 0.10; got {json.dumps(value)}")
             return None
         return float(value)
 

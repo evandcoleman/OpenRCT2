@@ -69,9 +69,24 @@ def border(size):
         [(0, y) for y in range(size)], [(size - 1, y) for y in range(size)]
 
 
-def runs(flags):
-    """The number of runs of True in a row of flags."""
-    return sum(1 for i, f in enumerate(flags) if f and (i == 0 or not flags[i - 1]))
+def enclosed_land(wet, size):
+    """The dry 4-connected pieces that touch no map edge and hold at least a 3x3: in a delta, the land between two channels
+    and the sea (two channels from one trunk enclose one piece, three enclose two)."""
+    dry = {(x, y) for y in range(size) for x in range(size)} - wet
+    pieces, seen = [], set()
+    for t in sorted(dry):
+        if t in seen:
+            continue
+        piece = component(t, dry)
+        seen |= piece
+        if len(piece) >= 9 and not any(x in (0, size - 1) or y in (0, size - 1) for x, y in piece):
+            pieces.append(piece)
+    return pieces
+
+
+# the sweep: every style at every size over seeds sampled across the seed range (generate raises TerrainProblem on a broken
+# invariant or floor); sized to the suite's budget, about 5 s
+SWEEP = {64: tuple(1 + 997 * k for k in range(10)), 96: (5, 2003, 40009), 128: (7, 30011)}
 
 
 class EveryStyle(unittest.TestCase):
@@ -153,6 +168,16 @@ class EveryStyle(unittest.TestCase):
         t = ft.generate("meadow", SIZE, 1)
         flooded = t._replace(water=((frozenset({(10, 10)}), 10),))
         self.assertTrue(ft.problems("meadow", flooded, SIZE))
+
+    def test_every_style_holds_over_the_seed_sweep_at_every_size(self):
+        for size, seeds in SWEEP.items():
+            for style in ft.STYLES:
+                for seed in seeds:
+                    with self.subTest(style=style, size=size, seed=seed):
+                        try:
+                            ft.generate(style, size, seed)
+                        except ft.TerrainProblem as problem:
+                            self.fail(str(problem))
 
     def test_the_large_maps_keep_their_floors(self):
         for style, size in (("delta", 128), ("highland", 96)):
@@ -254,9 +279,13 @@ class Invariants(unittest.TestCase):
             self.assertTrue(all(tile in wet for tile in south), seed)
             self.assertTrue(any(tile in wet for tile in north), f"seed {seed}: no river comes in from the north")
             self.assertEqual(component(south[0], wet), wet, f"seed {seed}: a channel is cut off")
-            shore = max(y for y in range(SIZE) if any((x, y) not in wet for x in range(SIZE)))
-            mouths = runs([(x, shore - 2) in wet for x in range(SIZE)])
-            self.assertGreaterEqual(mouths, 2, f"seed {seed}: {mouths} channel(s) reach the sea")
+            self.assertGreaterEqual(len(enclosed_land(wet, SIZE)), 1, f"seed {seed}: no land between two channels")
+
+    def test_delta_branches_on_the_seeds_that_once_failed(self):
+        for size, seed in ((64, 89), (96, 57), (128, 13)):  # S4 review: the sea's wobble once hid the channel split
+            with self.subTest(size=size, seed=seed):
+                t = ft.generate("delta", size, seed)
+                self.assertGreaterEqual(len(enclosed_land(ft.wet_tiles(t), size)), 1)
 
 
 if __name__ == "__main__":

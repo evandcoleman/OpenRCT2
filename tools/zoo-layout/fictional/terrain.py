@@ -33,8 +33,10 @@ FOREST_RELIEF = (4, 16)
 HIGHLAND_RELIEF = 20
 PLATEAUS, PLATEAU_RISE = 5, 3 * STEP  # highland: plateau levels above the lowest, and the rise between two of them
 FLOOR_TILES = 36  # the quarry floor holds at least a 6x6 pen
-# the least share of flat, dry, buildable land (two tiles in from the edge) each style keeps: just under the lowest of seeds
-# 1-60 at 64x64 (the larger maps measure higher)
+ENCLOSED_MIN = 9  # a delta's wedge of land between two channels holds at least a 3x3
+# the least share of flat, dry, buildable land (two tiles in from the edge) each style keeps. Set under the lowest share
+# measured over seeds 1-400 at 64x64 (meadow 0.83, valley-river 0.36, forest 0.67, coast 0.59, island 0.23, quarry 0.76,
+# highland 0.19, delta 0.52); the lowest at 96x96 (seeds 1-100) and 128x128 (seeds 1-40) are higher for every style.
 FLOORS = {"meadow": 0.80, "valley-river": 0.35, "forest": 0.65, "coast": 0.55, "island": 0.20, "quarry": 0.70,
           "highland": 0.18, "delta": 0.50}
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -296,13 +298,15 @@ def _delta(rng, n):
     mouths = [int(n * (0.2 + 0.6 * i / (count - 1)) + (rng.random() - 0.5) * n * 0.06) for i in range(count)]
     wet |= stroke([(x0, y) for y in range(split + 1)], 3)
     shore = min(first)
+    # every channel leaves the trunk's foot and runs to the south edge; they share one meander, so two channels never cross
+    # (their gap, (mouth - mouth') * smooth(t), only grows) and each pair encloses a wedge of land with the sea
+    wiggle = line_noise(rng, n, max(n // 8, 1))
     for mouth in mouths:
-        wiggle = line_noise(rng, n, max(n // 8, 1))
         points = []
-        for y in range(split, first[mouth] + 1):
-            t = (y - split) / max(shore - split, 1)
-            sway = (wiggle[y] - 0.5) * n / 12 * math.sin(math.pi * min(t, 1.0))
-            points.append((int(x0 + (mouth - x0) * _smooth(min(t, 1.0)) + sway), y))
+        for y in range(split, n):
+            t = min((y - split) / max(shore - split, 1), 1.0)
+            sway = (wiggle[y] - 0.5) * n / 12 * math.sin(math.pi * t)
+            points.append((int(x0 + (mouth - x0) * _smooth(t) + sway), y))
         wet |= stroke(points, 2)
     noise = fbm(rng, n, n // 4)
     return [[BASE + steps(c, 2) for c in row] for row in noise], wet
@@ -346,8 +350,18 @@ def _relief(grid, size):
     return min(heights), max(heights)
 
 
-def _runs(flags):
-    return sum(1 for i, f in enumerate(flags) if f and (i == 0 or not flags[i - 1]))
+def enclosed_land(wet, size):
+    """The dry pieces of at least ENCLOSED_MIN tiles that touch no map edge: in a delta, the wedges between channels."""
+    dry = {(x, y) for y in range(size) for x in range(size)} - wet
+    pieces, seen = [], set()
+    for t in sorted(dry):
+        if t in seen:
+            continue
+        piece = _component(t, dry)
+        seen |= piece
+        if len(piece) >= ENCLOSED_MIN and not any(x in (0, size - 1) or y in (0, size - 1) for x, y in piece):
+            pieces.append(piece)
+    return pieces
 
 
 def _style_problems(style, t, grid, wet, size):
@@ -380,11 +394,9 @@ def _style_problems(style, t, grid, wet, size):
         shore = {(x + dx, y + dy) for x, y in wet for dx, dy in N8} - wet
         if any(grid[y][x] != WATER_LEVEL for x, y in shore if rt.is_interior((x, y), size)):
             return ["the coast has no beach at the sea's level"]
-    if style == "delta":
-        shore_row = max(y for y in range(size) if any((x, y) not in wet for x in range(size)))
-        if not any(tile in wet for tile in north) or _component(south[0], wet) != wet \
-                or _runs([(x, shore_row - 2) in wet for x in range(size)]) < 2:
-            return ["the delta does not branch into two channels from the north edge to the sea"]
+    if style == "delta" and (not any(tile in wet for tile in north) or _component(south[0], wet) != wet
+                             or not enclosed_land(wet, size)):
+        return ["the delta does not branch into two channels from the north edge to the sea"]
     if style == "island":
         edge = sorted({(x, y) for x in range(size) for y in (0, size - 1)} | {(x, y) for y in range(size) for x in (0, size - 1)})
         dry_edge = [tile for tile in edge if tile not in wet]
