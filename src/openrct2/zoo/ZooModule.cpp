@@ -387,6 +387,21 @@ namespace OpenRCT2::Zoo
         return ZooResearchCategory(item.baseRideType);
     }
 
+    StringId ZooModule::researchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item) const
+    {
+        if (item.type != Research::EntryType::ride || !listsAsAnimalHouse(gameState, item.entryIndex))
+            return kStringIdNone;
+        return STR_ZOO_RESEARCH_ANIMAL_HOUSES;
+    }
+
+    bool ZooModule::listsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry) const
+    {
+        if (!RidesHidden(gameState, _speciesLookup))
+            return false;
+        const auto* entry = GetRideEntryByIndex(rideEntry);
+        return entry != nullptr && entry->zooHouseTheme != 0;
+    }
+
     bool ZooModule::paintsTrackSupports(const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const
     {
         // An upstream park has no enclosures, so nothing changes there.

@@ -139,6 +139,18 @@ namespace OpenRCT2::Sim
         return EnumValue(effective) <= EnumValue(ResearchCategory::shop) ? effective : own;
     }
 
+    StringId ModuleResearchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item)
+    {
+        auto* context = GetContext();
+        return context != nullptr ? context->GetSimModules().researchItemCategoryLabel(gameState, item) : kStringIdNone;
+    }
+
+    bool ListsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry)
+    {
+        auto* context = GetContext();
+        return context != nullptr && context->GetSimModules().listsAsAnimalHouse(gameState, rideEntry);
+    }
+
     StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category)
     {
         auto* context = GetContext();

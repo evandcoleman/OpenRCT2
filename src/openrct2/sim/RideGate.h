@@ -82,8 +82,14 @@ namespace OpenRCT2::Sim
     // D-2802); a category with no tab of its own (the zoo's Animals, D-3436) falls back to the ride type's own category,
     // so a ride researched there is still offered to build (D-3570).
     [[nodiscard]] std::optional<ResearchCategory> NewRideTab(const GameState_t& gameState, ride_type_t rideType);
+    // Whether the New Ride window lists this ride object under its Animal Houses tab instead of the tab NewRideTab
+    // names for its ride type (the zoo's exhibit houses, D-3821). Presentation only: research and the saved category
+    // are untouched, and a park no module owns never has the tab.
+    [[nodiscard]] bool ListsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry);
     // The owning module's label for a research category (the zoo's labels, D-2802); kStringIdNone keeps upstream's.
     [[nodiscard]] StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category);
+    // The owning module's label for one research item, over its category's (D-3821); kStringIdNone keeps the category's.
+    [[nodiscard]] StringId ModuleResearchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item);
     // The research priority checkbox label for a category: the module's, else upstream's.
     [[nodiscard]] StringId ResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category);
     // The research window's priority checkboxes, in order (D-2803): the shown categories, then the module's Animals

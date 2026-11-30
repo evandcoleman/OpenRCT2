@@ -1178,6 +1178,8 @@ static constexpr StringId _researchCategoryNames[] = {
 StringId ResearchItem::getCategoryName() const
 {
     const auto& gameState = getGameState();
+    if (const auto label = Sim::ModuleResearchItemCategoryLabel(gameState, *this); label != kStringIdNone)
+        return label;
     const auto effective = Sim::EffectiveResearchCategory(gameState, *this);
     if (const auto label = Sim::ModuleResearchCategoryLabel(gameState, effective); label != kStringIdNone)
         return label;

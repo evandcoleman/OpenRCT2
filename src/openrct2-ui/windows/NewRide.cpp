@@ -80,10 +80,22 @@ namespace OpenRCT2::Ui::Windows
         ROLLER_COASTER_TAB,
         THRILL_TAB,
         WATER_TAB,
+        HOUSE_TAB, // Animal Houses (D-3821): a zoo park's exhibit houses, split off the shop tab by the UI alone
         SHOP_TAB,
         RESEARCH_TAB,
         TAB_COUNT,
     };
+
+    // The tabs up to water share their ride category's number; the house tab has no category of its own, so every
+    // tab from the shop tab on sits one place after its category.
+    static_assert(static_cast<int32_t>(WATER_TAB) == static_cast<int32_t>(ResearchCategory::water));
+    static_assert(static_cast<int32_t>(SHOP_TAB) == static_cast<int32_t>(ResearchCategory::shop) + 1);
+
+    // The tab a ride category (research or ride) is listed under.
+    static constexpr NewRideTabId TabOfCategory(int32_t category)
+    {
+        return category >= static_cast<int32_t>(ResearchCategory::shop) ? SHOP_TAB : static_cast<NewRideTabId>(category);
+    }
 
 #pragma region Widgets
 
@@ -100,6 +112,7 @@ namespace OpenRCT2::Ui::Windows
         WIDX_TAB_5,
         WIDX_TAB_6,
         WIDX_TAB_7,
+        WIDX_TAB_8,
         WIDX_RIDE_LIST,
 
         WIDX_CURRENTLY_IN_DEVELOPMENT_GROUP,
@@ -124,8 +137,9 @@ namespace OpenRCT2::Ui::Windows
         makeTab   ({ 65,  17},                                                                                STR_ROLLER_COASTERS_TIP                                        ),
         makeTab   ({ 96,  17},                                                                                STR_THRILL_RIDES_TIP                                           ),
         makeTab   ({127,  17},                                                                                STR_WATER_RIDES_TIP                                            ),
-        makeTab   ({158,  17},                                                                                STR_SHOPS_STALLS_TIP                                           ),
-        makeTab   ({189,  17},                                                                                STR_RESEARCH_AND_DEVELOPMENT_TIP                               ),
+        makeTab   ({158,  17},                                                                                STR_ZOO_ANIMAL_HOUSES_TIP                                      ),
+        makeTab   ({189,  17},                                                                                STR_SHOPS_STALLS_TIP                                           ),
+        makeTab   ({220,  17},                                                                                STR_RESEARCH_AND_DEVELOPMENT_TIP                               ),
         makeWidget({  3,  62},             {595, 256},         WidgetType::scroll,   WindowColour::secondary, SCROLL_VERTICAL                                                ),
         makeWidget({  3,  47},             {290,  70},         WidgetType::groupbox, WindowColour::tertiary,  STR_CURRENTLY_IN_DEVELOPMENT                                   ),
         makeWidget({  3, 124},             {290,  65},         WidgetType::groupbox, WindowColour::tertiary,  STR_LAST_DEVELOPMENT                                           ),
@@ -145,6 +159,7 @@ namespace OpenRCT2::Ui::Windows
         STR_NEW_ROLLER_COASTERS,      // ROLLER_COASTER_TAB
         STR_NEW_THRILL_RIDES,         // THRILL_TAB
         STR_NEW_WATER_RIDES,          // WATER_TAB
+        STR_ZOO_RESEARCH_ANIMAL_HOUSES, // HOUSE_TAB
         STR_NEW_SHOPS_STALLS,         // SHOP_TAB
         STR_RESEARCH_AND_DEVELOPMENT, // RESEARCH_TAB
     };
@@ -156,6 +171,7 @@ namespace OpenRCT2::Ui::Windows
         10, // ROLLER_COASTER_TAB
         72, // THRILL_TAB
         24, // WATER_TAB
+        1,  // HOUSE_TAB: a still icon
         28, // SHOP_TAB
         16, // RESEARCH_TAB
     };
@@ -167,6 +183,7 @@ namespace OpenRCT2::Ui::Windows
         2, // ROLLER_COASTER_TAB
         4, // THRILL_TAB
         4, // WATER_TAB
+        1, // HOUSE_TAB
         4, // SHOP_TAB
         2, // RESEARCH_TAB
     };
@@ -200,11 +217,27 @@ namespace OpenRCT2::Ui::Windows
         }
 
         // The tab a ride type is listed under: its own category, or the one a module files it as (the zoo lists its
-        // junior coaster and boat hire under Family rides, D-2802).
+        // junior coaster and boat hire under Family rides, D-2802). A ride object may still move to the house tab,
+        // see TabOfEntry.
         static int32_t TabOf(ride_type_t rideType)
         {
-            const auto tab = Sim::NewRideTab(getGameState(), rideType);
-            return tab.has_value() ? EnumValue(*tab) : -1;
+            const auto category = Sim::NewRideTab(getGameState(), rideType);
+            return category.has_value() ? TabOfCategory(EnumValue(*category)) : -1;
+        }
+
+        // The tab a ride object is listed under: its type's tab, except a module's exhibit house, which lists under
+        // Animal Houses instead of Shops (D-3821).
+        static int32_t TabOfEntry(ride_type_t rideType, ObjectEntryIndex rideEntryIndex)
+        {
+            const auto tab = TabOf(rideType);
+            return tab == SHOP_TAB && Sim::ListsAsAnimalHouse(getGameState(), rideEntryIndex) ? HOUSE_TAB : tab;
+        }
+
+        // Whether ride objects of this type can be listed under `tab`: the house tab borrows the shop tab's types.
+        static bool TypeListsUnder(ride_type_t rideType, int32_t tab)
+        {
+            const auto typeTab = TabOf(rideType);
+            return typeTab == tab || (tab == HOUSE_TAB && typeTab == SHOP_TAB);
         }
 
         // Whether the build menu offers this ride object: invented (or research ignored), allowed in this park and, in
@@ -229,11 +262,11 @@ namespace OpenRCT2::Ui::Windows
         {
             auto& objManager = GetContext()->GetObjectManager();
             return std::any_of(std::begin(RideTypeViewOrder), std::end(RideTypeViewOrder), [&](ride_type_t rideType) {
-                if (rideType == kRideTypeNull || TabOf(rideType) != tab)
+                if (rideType == kRideTypeNull || !TypeListsUnder(rideType, tab))
                     return false;
                 const auto& entries = objManager.GetAllRideEntries(rideType);
-                return std::any_of(entries.begin(), entries.end(), [rideType](ObjectEntryIndex entry) {
-                    return IsRideEntryOffered(rideType, entry);
+                return std::any_of(entries.begin(), entries.end(), [rideType, tab](ObjectEntryIndex entry) {
+                    return TabOfEntry(rideType, entry) == tab && IsRideEntryOffered(rideType, entry);
                 });
             });
         }
@@ -242,13 +275,21 @@ namespace OpenRCT2::Ui::Windows
         // build (D-1803, D-2801); the research tab always shows.
         static bool IsTabShown(NewRideTabId tab)
         {
-            static_assert(static_cast<int32_t>(SHOP_TAB) == static_cast<int32_t>(ResearchCategory::shop));
             if (tab >= RESEARCH_TAB)
                 return true;
+            // The house tab is the zoo's alone: no ride object lists under it in any other park (D-3821).
+            if (tab == HOUSE_TAB)
+                return TabHasRides(tab);
             const bool ridesHidden = Sim::RidesHidden(getGameState());
             if (!ridesHidden)
                 return true;
-            return Sim::IsResearchCategoryShown(static_cast<ResearchCategory>(tab), ridesHidden) && TabHasRides(tab);
+            return Sim::IsResearchCategoryShown(CategoryOfTab(tab), ridesHidden) && TabHasRides(tab);
+        }
+
+        // The research category a tab (other than the house tab) stands for.
+        static ResearchCategory CategoryOfTab(NewRideTabId tab)
+        {
+            return static_cast<ResearchCategory>(tab > HOUSE_TAB ? tab - 1 : tab);
         }
 
         static NewRideTabId FirstShownTab()
@@ -264,9 +305,9 @@ namespace OpenRCT2::Ui::Windows
         // The window title: the zoo's label for its tabs (D-2802), else upstream's.
         static StringId TabTitle(NewRideTabId tab)
         {
-            if (tab < RESEARCH_TAB)
+            if (tab < RESEARCH_TAB && tab != HOUSE_TAB)
             {
-                const auto label = Sim::ModuleResearchCategoryLabel(getGameState(), static_cast<ResearchCategory>(tab));
+                const auto label = Sim::ModuleResearchCategoryLabel(getGameState(), CategoryOfTab(tab));
                 if (label != kStringIdNone)
                     return label;
             }
@@ -369,7 +410,7 @@ namespace OpenRCT2::Ui::Windows
 
         void onMouseDown(WidgetIndex widgetIndex) override
         {
-            if (widgetIndex >= WIDX_TAB_1 && widgetIndex <= WIDX_TAB_7)
+            if (widgetIndex >= WIDX_TAB_1 && widgetIndex <= WIDX_TAB_8)
             {
                 setPage(widgetIndex - WIDX_TAB_1);
             }
@@ -384,7 +425,7 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_TITLE].text = TabTitle(_currentTab);
             widgets[WIDX_FILTER_TEXT_BOX].string = _filter.data();
 
-            widgets[WIDX_TAB_7].setHidden(gLegacyScene == LegacyScene::trackDesigner);
+            widgets[WIDX_TAB_8].setHidden(gLegacyScene == LegacyScene::trackDesigner);
 
             bool anyTabHidden = false;
             for (auto tab = TRANSPORT_TAB; tab < RESEARCH_TAB; tab = static_cast<NewRideTabId>(tab + 1))
@@ -400,12 +441,12 @@ namespace OpenRCT2::Ui::Windows
                 // Zoo (M17, D-2714): WindowAlignTabs packs from the first tab's left and parks a disabled tab at
                 // x 0, so from the second frame on a hidden first tab packed the rest into one 1px spot. Lay the tabs
                 // out from the template every frame.
-                for (WidgetIndex i = WIDX_TAB_1; i <= WIDX_TAB_7; i++)
+                for (WidgetIndex i = WIDX_TAB_1; i <= WIDX_TAB_8; i++)
                 {
                     widgets[i].left = window_new_ride_widgets[i].left;
                     widgets[i].right = window_new_ride_widgets[i].right;
                 }
-                WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_7);
+                WindowAlignTabs(this, WIDX_TAB_1, WIDX_TAB_8);
             }
 
             if (_currentTab == RESEARCH_TAB)
@@ -670,7 +711,7 @@ namespace OpenRCT2::Ui::Windows
                 if (rideType == kRideTypeNull)
                     continue;
 
-                if (TabOf(rideType) != currentCategory)
+                if (!TypeListsUnder(rideType, currentCategory))
                     continue;
 
                 nextListItem = IterateOverRideType(rideType, nextListItem, listEnd);
@@ -694,6 +735,10 @@ namespace OpenRCT2::Ui::Windows
             {
                 // Skip if vehicle type is not invented yet, or the park may not build it (D-2801)
                 if (!IsRideEntryOffered(rideType, rideEntryIndex))
+                    continue;
+
+                // Skip if the ride object is listed under another tab (D-3821)
+                if (TabOfEntry(rideType, rideEntryIndex) != _currentTab)
                     continue;
 
                 // Ride entries
@@ -810,7 +855,7 @@ namespace OpenRCT2::Ui::Windows
 
         void RefreshWidgetSizing()
         {
-            setWidgetDisabled(WIDX_GROUP_BY_TRACK_TYPE, _currentTab >= SHOP_TAB);
+            setWidgetDisabled(WIDX_GROUP_BY_TRACK_TYPE, _currentTab >= HOUSE_TAB);
 
             const bool isResearchTab = _currentTab == RESEARCH_TAB;
             const bool moneyEnabled = !getGameState().park.flags.has(ParkFlag::noMoney);
@@ -934,7 +979,7 @@ namespace OpenRCT2::Ui::Windows
                 }
             }
 
-            if (_currentTab != SHOP_TAB)
+            if (_currentTab != SHOP_TAB && _currentTab != HOUSE_TAB)
             {
                 auto count = GetNumTrackDesigns(item);
                 auto designCountStringId = GetDesignsAvailableStringId(count);
@@ -1012,6 +1057,7 @@ namespace OpenRCT2::Ui::Windows
             DrawTabImage(rt, ROLLER_COASTER_TAB, SPR_TAB_RIDES_ROLLER_COASTERS_0);
             DrawTabImage(rt, THRILL_TAB, SPR_TAB_RIDES_THRILL_0);
             DrawTabImage(rt, WATER_TAB, SPR_TAB_RIDES_WATER_0);
+            DrawTabImage(rt, HOUSE_TAB, SPR_TAB_PARK_ENTRANCE);
             DrawTabImage(rt, SHOP_TAB, SPR_TAB_RIDES_SHOP_0);
             DrawTabImage(rt, RESEARCH_TAB, SPR_TAB_FINANCES_RESEARCH_0);
         }
@@ -1098,6 +1144,9 @@ namespace OpenRCT2::Ui::Windows
             return;
 
         auto rideTypeIndex = rideEntry->GetFirstNonNullRideType();
-        w->setPage(EnumValue(GetRideTypeDescriptor(rideTypeIndex).Category));
+        w->setPage(
+            Sim::ListsAsAnimalHouse(getGameState(), rideItem.EntryIndex)
+                ? HOUSE_TAB
+                : TabOfCategory(EnumValue(GetRideTypeDescriptor(rideTypeIndex).Category)));
     }
 } // namespace OpenRCT2::Ui::Windows

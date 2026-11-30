@@ -38,10 +38,10 @@ namespace OpenRCT2::Ui::Windows::Showcase
     {
         constexpr uint32_t kLoadTicks = 60;
         constexpr uint32_t kSettleTicks = 20;
-        // NewRide.cpp's WIDX_TAB_1 and its tab count before the research tab (transport .. shop); the window's widget
-        // enum is private to it.
+        // NewRide.cpp's WIDX_TAB_1 and its tab count before the research tab (transport .. water, animal houses, shops); the
+        // window's widget enum is private to it.
         constexpr WidgetIndex kFirstTabWidget = 4;
-        constexpr int32_t kRideTabCount = 6;
+        constexpr int32_t kRideTabCount = 7;
 
         class NewRideTabsTour final : public ITour
         {

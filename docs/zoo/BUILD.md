@@ -964,7 +964,7 @@ magick compare -metric AE before.png after.png null:    # 0 = no pixel moved
 
 `ZOO_UI_SHOWCASE_TOUR=newride` loads any park, logs for every loaded ride object whether it is invented, its tab and whether the
 park allows it, every loaded wall's invented flag and the pending research list, then saves each shown build-window tab as
-`newride-tab<n>.png` (0 Transport, 1 Family rides, 5 Guest services) and quits. Use it to answer "I researched X and cannot find it".
+`newride-tab<n>.png` (0 Transport, 1 Family rides, 5 Animal houses, 6 Guest services) and quits. Use it to answer "I researched X and cannot find it".
 
 ```sh
 unset ZOO_NO_RCT2 ZOO_G1_OPEN_PATH

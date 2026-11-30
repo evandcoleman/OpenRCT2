@@ -270,6 +270,20 @@ namespace OpenRCT2::Sim
             return kStringIdNone;
         }
 
+        // In a park this module owns, its label for one research item that its category label does not fit (D-3821);
+        // kStringIdNone defers to the category's. Presentation only: the item's category and priority are unchanged.
+        [[nodiscard]] virtual StringId researchItemCategoryLabel(const GameState_t&, const ResearchItem&) const
+        {
+            return kStringIdNone;
+        }
+
+        // In a park this module owns, whether the New Ride window lists this ride object under its own Animal Houses
+        // tab rather than the tab its ride category names (D-3821). Presentation only.
+        [[nodiscard]] virtual bool listsAsAnimalHouse(const GameState_t&, ObjectEntryIndex) const
+        {
+            return false;
+        }
+
         // Whether the supports of this track element paint on `tile` (M18, D-2804). Called from support painting, on
         // the paint threads, so it only reads. True keeps upstream's supports.
         [[nodiscard]] virtual bool paintsTrackSupports(const GameState_t&, const TrackElement&, const TileCoordsXY&) const
@@ -364,6 +378,10 @@ namespace OpenRCT2::Sim
             const GameState_t& gameState, const ResearchItem& item) const;
         // The first module's label, in registration order; kStringIdNone when none has one.
         [[nodiscard]] StringId researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const;
+        // The first module's label for this item, in registration order; kStringIdNone when none has one (D-3821).
+        [[nodiscard]] StringId researchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item) const;
+        // True when any module lists this ride object under the Animal Houses tab (D-3821).
+        [[nodiscard]] bool listsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry) const;
         // Upstream's answer (true) unless rides are hidden; then true when a module hiding them still allows the type.
         [[nodiscard]] bool rideTypeAllowed(
             const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const;
