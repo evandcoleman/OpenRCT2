@@ -21,6 +21,9 @@
 #include "../../world/tile_element/Slope.h"
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../ZooState.h"
+#include "../aquarium/AquariumRide.h"
+#include "../aquarium/AquariumRules.h"
+#include "../aquarium/AquariumState.h"
 #include "../care/Care.h"
 #include "../entity/Animal.h"
 #include "../harness/ScriptedParkBuilder.h"
@@ -55,6 +58,13 @@ namespace OpenRCT2::Zoo
         constexpr uint32_t kRoomyPercent = 150;
         constexpr int32_t kMinPenSide = 4;
         constexpr int32_t kMaxPenSide = 8;
+        // S7b: an aviary or a water exhibit is the starters' 4x6 slot. Measured on generic-plot without its animals, the
+        // aviary (net, perches, habitat) costs about £550 and the water exhibit (glass, the pool dug and flooded) about
+        // £1,290; the budgets leave room for steel sides and dearer ground.
+        constexpr int32_t kExhibitWidth = 4;
+        constexpr int32_t kExhibitDepth = 6;
+        constexpr money64 kAviaryBudget = 1000.00_GBP;
+        constexpr money64 kWaterExhibitBudget = 2000.00_GBP;
         // kPenBudget pays for a 4x6 pen's 24 tiles and 20 fence panels; a pen of another size scales it by whichever
         // of the two it has more of.
         constexpr uint64_t kBudgetTiles = 24;
@@ -114,16 +124,44 @@ namespace OpenRCT2::Zoo
         }
 
         // ---- Species ----
+        // A species and the exhibit the player houses it in.
         struct Candidate
         {
             std::string_view id;
             const AnimalSpecies* species{};
             ObjectEntryIndex index{};
+            ExhibitKind kind{ ExhibitKind::pen };
         };
 
-        // Species the park can buy now for an ordinary fenced pen: researched, living as entities, and needing neither a
-        // pool, an aviary nor a tank.
-        std::vector<Candidate> PenSpecies(const GameState_t& gameState)
+        // The exhibit a species gets (S7b): a fenced pen when it lives in one and needs no pool, else an aviary, else a
+        // water exhibit. A tank species is not housed on the map (PlanTank stocks it). `wanted` asks for that kind.
+        std::optional<ExhibitKind> HomeKind(const AnimalSpecies& species, std::optional<ExhibitKind> wanted)
+        {
+            const auto& habitat = species.habitat;
+            const bool needsPool = habitat.water.has_value();
+            const auto fits = [&](ExhibitKind kind) {
+                switch (kind)
+                {
+                    case ExhibitKind::pen:
+                        return habitat.acceptsKind(kind) && !needsPool && !species.canFly();
+                    case ExhibitKind::aviary:
+                        return habitat.acceptsKind(kind) && !needsPool;
+                    case ExhibitKind::water:
+                        return habitat.acceptsKind(kind);
+                    default:
+                        return false;
+                }
+            };
+            if (wanted)
+                return fits(*wanted) ? wanted : std::nullopt;
+            for (const auto kind : { ExhibitKind::pen, ExhibitKind::aviary, ExhibitKind::water })
+                if (fits(kind))
+                    return kind;
+            return std::nullopt;
+        }
+
+        // Species the park can buy now and house on the map: researched and living as entities.
+        std::vector<Candidate> HousableSpecies(const GameState_t& gameState, std::optional<ExhibitKind> wanted)
         {
             auto& objects = GetContext()->GetObjectManager();
             std::vector<Candidate> out;
@@ -135,10 +173,10 @@ namespace OpenRCT2::Zoo
                 if (object == nullptr || !IsSpeciesResearched(gameState, index))
                     continue;
                 const auto& species = object->getSpecies();
-                if (species.isDisplayOnly() || species.canFly() || species.habitat.water.has_value()
-                    || !species.habitat.acceptsKind(ExhibitKind::pen) || species.price <= 0)
+                if (species.isDisplayOnly() || species.price <= 0)
                     continue;
-                out.push_back({ object->GetIdentifier(), &species, index });
+                if (const auto kind = HomeKind(species, wanted))
+                    out.push_back({ object->GetIdentifier(), &species, index, *kind });
             }
             return out;
         }
@@ -149,10 +187,11 @@ namespace OpenRCT2::Zoo
         }
 
         // The objective's species (D-3805): the cheapest a head, of those the park lacks for speciesCount and of the
-        // breeders for birthsBy.
-        std::optional<Candidate> ChooseSpecies(const GameState_t& gameState, ZooObjectiveKind kind, const Census& census)
+        // breeders for birthsBy; only those that live in `wanted` when it is set.
+        std::optional<Candidate> ChooseSpecies(
+            const GameState_t& gameState, ZooObjectiveKind kind, const Census& census, std::optional<ExhibitKind> wanted)
         {
-            auto pool = PenSpecies(gameState);
+            auto pool = HousableSpecies(gameState, wanted);
             std::erase_if(pool, [kind, &census](const Candidate& c) {
                 if (kind == ZooObjectiveKind::speciesCount)
                     return census.species.contains(c.index);
@@ -173,9 +212,12 @@ namespace OpenRCT2::Zoo
             bool pair{};
         };
 
-        std::pair<int32_t, int32_t> PenShape(const AnimalSpecies& species, ZooObjectiveKind kind)
+        std::pair<int32_t, int32_t> PenShape(const Candidate& candidate, ZooObjectiveKind kind)
         {
-            uint32_t tiles = std::max<uint32_t>(species.spacePerAnimal, 1) * kPenHeadcount;
+            // The aviary's perches and the water exhibit's pool are laid out for the starters' 4x6 slot (M21).
+            if (candidate.kind != ExhibitKind::pen)
+                return { kExhibitWidth, kExhibitDepth };
+            uint32_t tiles = std::max<uint32_t>(candidate.species->spacePerAnimal, 1) * kPenHeadcount;
             if (kind == ZooObjectiveKind::avgWelfareBy)
                 tiles = tiles * kRoomyPercent / kPercent;
             int32_t width = kMinPenSide;
@@ -186,8 +228,12 @@ namespace OpenRCT2::Zoo
             return { width, depth };
         }
 
-        money64 PenBudget(int32_t width, int32_t depth)
+        money64 PenBudget(int32_t width, int32_t depth, ExhibitKind kind)
         {
+            if (kind == ExhibitKind::aviary)
+                return kAviaryBudget;
+            if (kind == ExhibitKind::water)
+                return kWaterExhibitBudget;
             const auto tiles = static_cast<uint64_t>(width) * depth;
             const auto panels = 2 * static_cast<uint64_t>(width + depth);
             const auto scale = std::max(tiles * kBudgetPanels, panels * kBudgetTiles);
@@ -195,14 +241,15 @@ namespace OpenRCT2::Zoo
             return static_cast<money64>((static_cast<uint64_t>(kPenBudget) * scale + unit - 1) / unit);
         }
 
-        // The species' habitat over `tiles`: its water, enrichment, cover and ground.
+        // The species' habitat over `tiles`: its water, enrichment, cover and ground. A water exhibit's pool is its water.
         PenSpec HabitatFor(const Candidate& candidate, uint32_t tiles)
         {
             const auto& habitat = candidate.species->habitat;
+            const bool hasPool = candidate.kind == ExhibitKind::water;
             PenSpec spec{};
             spec.species = candidate.id;
-            spec.troughs = habitat.needsWater && !habitat.needsFloodedWater ? 1 : 0;
-            spec.ponds = habitat.needsFloodedWater || habitat.wades ? kFloodedPonds : 0;
+            spec.troughs = !hasPool && habitat.needsWater && !habitat.needsFloodedWater ? 1 : 0;
+            spec.ponds = !hasPool && (habitat.needsFloodedWater || habitat.wades) ? kFloodedPonds : 0;
             spec.enrichmentItems = std::min<uint32_t>(candidate.species->enrichmentWanted, kMaxPenItems);
             spec.foliageItems = CeilDiv(WantedShadeShare(habitat) * tiles, kPercent);
             spec.surface = habitat.preferredSurface;
@@ -214,20 +261,22 @@ namespace OpenRCT2::Zoo
             return strength <= kMinBarrierStrength ? kWoodFenceObject : kSteelFenceObject;
         }
 
-        std::optional<PenPlan> PlanPen(const GameState_t& gameState, ZooObjectiveKind kind, const Census& census)
+        std::optional<PenPlan> PlanPen(
+            const GameState_t& gameState, ZooObjectiveKind kind, const Census& census,
+            std::optional<ExhibitKind> wanted = std::nullopt)
         {
-            const auto species = ChooseSpecies(gameState, kind, census);
+            const auto species = ChooseSpecies(gameState, kind, census, wanted);
             if (!species)
                 return std::nullopt;
-            auto [width, depth] = PenShape(*species->species, kind);
+            auto [width, depth] = PenShape(*species, kind);
             const bool pair = kind == ZooObjectiveKind::birthsBy;
             const auto capacity = PenCapacity(static_cast<uint32_t>(width * depth), species->species->spacePerAnimal);
             const auto animals = pair ? kPair : std::min(std::max<uint32_t>(kPair, species->species->habitat.groupMin), capacity);
-            const auto cost = PenBudget(width, depth) + species->species->price * animals;
+            const auto cost = PenBudget(width, depth, species->kind) + species->species->price * animals;
             if (animals == 0 || !CanAfford(gameState, cost, kGenericReserve))
                 return std::nullopt;
             auto site = FindPenSite(gameState, width, depth);
-            if (!site && width != depth)
+            if (!site && width != depth && species->kind == ExhibitKind::pen)
                 site = FindPenSite(gameState, depth, width);
             if (!site)
                 return std::nullopt;
@@ -239,12 +288,84 @@ namespace OpenRCT2::Zoo
             const auto& site = plan.site;
             auto spec = HabitatFor(plan.species, static_cast<uint32_t>(site.width * site.depth));
             spec.animals = plan.pair ? 0 : plan.animals;
-            FencedPen(builder, site, spec, FenceForStrength(plan.species.species->habitat.barrierStrength));
+            const auto fence = FenceForStrength(plan.species.species->habitat.barrierStrength);
+            switch (plan.species.kind)
+            {
+                case ExhibitKind::aviary:
+                    Aviary(builder, site, spec);
+                    break;
+                case ExhibitKind::water:
+                    WaterExhibit(builder, site, spec, fence);
+                    break;
+                default:
+                    FencedPen(builder, site, spec, fence);
+                    break;
+            }
             if (!plan.pair)
                 return;
             const auto layout = LayOutPen(site.min, site.width, site.depth, spec, site.gate);
             PlaceAnimals(builder, layout, 0, 1, spec.species, AnimalSex::female);
             PlaceAnimals(builder, layout, 1, 1, spec.species, AnimalSex::male);
+        }
+
+        // ---- Tanks (S7b) ----
+        // A species for a tank an aquarium already has: one the park houses nowhere yet, the cheapest that fits.
+        struct TankPlan
+        {
+            RideId ride;
+            uint8_t tank{};
+            std::string_view species;
+            int16_t count{};
+        };
+
+        // Species housed anywhere: as animals, or stocked in a tank.
+        std::set<ObjectEntryIndex> HousedSpecies(const GameState_t& gameState, const Census& census)
+        {
+            auto housed = census.species;
+            for (const auto& record : ReadZooState(gameState).aquariums.aquariums)
+                for (const auto& tank : record.tanks)
+                    for (const auto& row : tank.stock)
+                        housed.insert(row.species);
+            return housed;
+        }
+
+        std::optional<TankPlan> PlanTank(const GameState_t& gameState, const Census& census)
+        {
+            auto& objects = GetContext()->GetObjectManager();
+            const auto housed = HousedSpecies(gameState, census);
+            std::vector<Candidate> pool;
+            const auto count = getObjectEntryGroupCount(ObjectType::animal);
+            for (size_t i = 0; i < count; i++)
+            {
+                const auto index = static_cast<ObjectEntryIndex>(i);
+                const auto* object = objects.GetLoadedObject<AnimalObject>(index);
+                if (object != nullptr && object->getSpecies().display.has_value() && object->getSpecies().price > 0
+                    && !housed.contains(index) && IsSpeciesAvailable(gameState, index))
+                    pool.push_back({ object->GetIdentifier(), &object->getSpecies(), index, ExhibitKind::tank });
+            }
+            std::sort(pool.begin(), pool.end(), Cheaper);
+            const auto lookup = TankSpeciesFrom(
+                [&objects](ObjectEntryIndex index) { return objects.GetLoadedObject<AnimalObject>(index); });
+            for (const auto& record : ReadZooState(gameState).aquariums.aquariums)
+            {
+                if (GetAquarium(record.ride) == nullptr)
+                    continue;
+                for (size_t tank = 0; tank < record.tanks.size(); tank++)
+                {
+                    const auto& here = record.tanks[tank];
+                    for (const auto& candidate : pool)
+                    {
+                        const auto& traits = *candidate.species->display;
+                        const auto stock = std::max<uint32_t>(traits.groupMin, 1);
+                        if (CanStock(here.kind, TankLoad(here, lookup), CountOf(here, candidate.index), traits, stock)
+                                != StockRefusal::none
+                            || !CanAfford(gameState, candidate.species->price * stock, kGenericReserve))
+                            continue;
+                        return TankPlan{ record.ride, static_cast<uint8_t>(tank), candidate.id, static_cast<int16_t>(stock) };
+                    }
+                }
+            }
+            return std::nullopt;
         }
 
         // The pens worth restocking: those whose species the park has researched (a prebuilt pen may hold one it has not).
@@ -266,6 +387,20 @@ namespace OpenRCT2::Zoo
             return [plan = std::move(plan)](ScriptedParkBuilder& b) { BuildPen(b, plan); };
         }
 
+        Move StockMove(const TankPlan& plan)
+        {
+            return [plan](ScriptedParkBuilder& b) { b.currentRide(plan.ride).stockTank(plan.tank, plan.species, plan.count); };
+        }
+
+        // The exhibit kind the objective still needs a species in (M21, D-3111), if any.
+        std::optional<ExhibitKind> MissingKind(const GameState_t& gameState, const std::optional<ZooObjectiveSpec>& goal)
+        {
+            if (!goal || !goal->requiredKind)
+                return std::nullopt;
+            const auto facts = CollectZooObjectiveFacts(gameState);
+            return facts.speciesInKind[static_cast<size_t>(*goal->requiredKind)] == 0 ? goal->requiredKind : std::nullopt;
+        }
+
         // The day's move, the first of GenericPlayer.h's list that applies; nullopt when there is nothing to do.
         std::optional<Move> NextMove(const GameState_t& gameState)
         {
@@ -276,12 +411,25 @@ namespace OpenRCT2::Zoo
                 return [](ScriptedParkBuilder& b) { b.vet(); };
             if (census.keepers < KeepersWanted(census) && CanAfford(gameState, 0, kGenericReserve))
                 return [](ScriptedParkBuilder& b) { b.zookeeper(); };
+            if (const auto missing = MissingKind(gameState, goal))
+            {
+                if (*missing == ExhibitKind::tank)
+                {
+                    if (const auto plan = PlanTank(gameState, census))
+                        return StockMove(*plan);
+                }
+                else if (auto plan = PlanPen(gameState, kind, census, missing))
+                    return BuildMove(std::move(*plan));
+            }
             if (kind == ZooObjectiveKind::speciesCount)
             {
                 if (auto plan = PlanPen(gameState, kind, census))
                     return BuildMove(std::move(*plan));
+                if (const auto plan = PlanTank(gameState, census))
+                    return StockMove(*plan);
             }
-            if (kind != ZooObjectiveKind::birthsBy)
+            // Restocking serves a headcount or welfare goal; for species or births it would spend what a new exhibit needs.
+            if (kind == ZooObjectiveKind::animalsBy || kind == ZooObjectiveKind::avgWelfareBy)
             {
                 if (const auto pen = PenToRestock(gameState, ResearchedPens(gameState), kGenericReserve))
                     return [pen = *pen](ScriptedParkBuilder& b) { b.animal(pen.tile, pen.species); };

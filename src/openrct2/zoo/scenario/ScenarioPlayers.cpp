@@ -258,7 +258,7 @@ namespace OpenRCT2::Zoo
         builder.scenery(post, kPerchPostObject).scenery(branch, kPerchBranchObject);
     }
 
-    void WaterExhibit(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec)
+    void WaterExhibit(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec, std::string_view fence)
     {
         constexpr uint8_t kPoolDepthSteps = 2;
         const auto& min = site.min;
@@ -266,7 +266,7 @@ namespace OpenRCT2::Zoo
         for (int32_t y = min.y + 1; y <= pen.max.y - 1; y++)
             for (int32_t x = min.x + 1; x <= min.x + 2; x++)
                 builder.pool({ x, y }, kPoolDepthSteps);
-        builder.exhibitRect(pen.min, pen.max, kWoodFenceObject, kGlassWallObject, site.gateEdge);
+        builder.exhibitRect(pen.min, pen.max, fence, kGlassWallObject, site.gateEdge);
         for (const auto& tile : pen.enrichment)
             builder.scenery(tile, kEnrichmentLogObject);
         PlaceAnimals(builder, pen, 0, spec.animals, spec.species);

@@ -35,11 +35,13 @@
 #include <openrct2/world/tile_element/SurfaceElement.h>
 #include <openrct2/zoo/ZooState.h>
 #include <openrct2/zoo/entity/Animal.h>
+#include <openrct2/zoo/harness/ScriptedParkBuilder.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutJson.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/scenario/GenericPlayer.h>
+#include <openrct2/zoo/scenario/ZooObjectives.h>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -79,6 +81,44 @@ namespace
     Patch Objective(const json_t& objective)
     {
         return [objective](json_t& doc) { doc["scenario"]["objective"] = objective; };
+    }
+
+    // The species researched from the start; every other species waits for research.
+    Patch Invented(const std::vector<std::string>& species)
+    {
+        return [species](json_t& doc) {
+            std::vector<std::string> uninvented;
+            for (const auto id : ScriptedParkBuilder::kEverySpeciesObject)
+                if (std::find(species.begin(), species.end(), id) == species.end())
+                    uninvented.emplace_back(id);
+            auto& animals = doc["research"]["steps"][0]["animals"];
+            animals["invented"] = species;
+            animals["uninvented"] = uninvented;
+        };
+    }
+
+    // An aquarium north of the spine with one empty reef display, its doors on the path; the land under it is the park's.
+    Patch EmptyAquarium()
+    {
+        return [](json_t& doc) {
+            doc["ownership"]["unown"] = json_t::parse("[[1, 16, 2, 16], [1, 1, 7, 15], [19, 1, 30, 15]]");
+            doc["houses"] = json_t::parse(
+                R"([{ "object": "zoo.ride.aquarium", "tile": [14, 12], "facing": "south", "displays": [{ "kind": "reef" }] }])");
+        };
+    }
+
+    json_t SpeciesCount(int target, std::string_view requiredKind = {})
+    {
+        json_t objective{ { "kind", "speciesCount" }, { "year", 2 }, { "target", target } };
+        if (!requiredKind.empty())
+            objective["requiredKind"] = std::string(requiredKind);
+        return objective;
+    }
+
+    bool ObjectiveMet(const GameState_t& gameState)
+    {
+        const auto spec = ZooObjectiveFromObjective(gameState.scenarioOptions.objective);
+        return spec.has_value() && IsZooObjectiveMet(*spec, CollectZooObjectiveFacts(gameState));
     }
 
     Patch Vets(uint32_t vets)
@@ -335,6 +375,58 @@ TEST_F(ZooGenericPlayer, RunIsDeterministicAndSurvivesReload)
     EXPECT_EQ(StateDump(gameState()), continued);
 }
 
+// S7b: a bird that lives only in an aviary gets one: netted all round, a net door onto the entrance's paths, birds inside.
+TEST_F(ZooGenericPlayer, BuildsAnAviaryForABird)
+{
+    run(writePark({ OwnPen(kFullOwnPen), Invented({ "zoo.animal.scarlet_macaw" }), Objective(SpeciesCount(2)), Cash(6000.00) }),
+        kFewDays);
+    const auto built = NewEnclosures(gameState());
+    ASSERT_EQ(built.size(), 1u);
+    EXPECT_EQ(built.front()->kind, ExhibitKind::aviary);
+    const auto birds = AnimalsIn(*built.front());
+    ASSERT_GE(birds.size(), 2u);
+    for (const auto* bird : birds)
+        EXPECT_EQ(SpeciesOf(*bird)->GetIdentifier(), "zoo.animal.scarlet_macaw");
+    ExpectGatesInPark(gameState());
+}
+
+// S7b: a swimmer that lives only in a water exhibit gets one: a pool behind glass, the animals in it.
+TEST_F(ZooGenericPlayer, BuildsAPoolForASwimmer)
+{
+    run(writePark({ OwnPen(kFullOwnPen), Invented({ "zoo.animal.otter" }), Objective(SpeciesCount(2)), Cash(6000.00) }),
+        kFewDays);
+    const auto built = NewEnclosures(gameState());
+    ASSERT_EQ(built.size(), 1u);
+    EXPECT_EQ(built.front()->kind, ExhibitKind::water);
+    const auto otters = AnimalsIn(*built.front());
+    ASSERT_GE(otters.size(), 2u);
+    for (const auto* otter : otters)
+        EXPECT_EQ(SpeciesOf(*otter)->GetIdentifier(), "zoo.animal.otter");
+    ExpectGatesInPark(gameState());
+}
+
+// S7b: a species objective that needs one species in an aviary is met by the first exhibit the player builds, the
+// aviary, though a meerkat pen is cheaper. Day 1 hires the vet, day 2 builds.
+TEST_F(ZooGenericPlayer, MeetsSpeciesCountWithRequiredKind)
+{
+    run(writePark({ OwnPen(kFullOwnPen),
+                    Invented({ "zoo.animal.capybara", "zoo.animal.meerkat", "zoo.animal.scarlet_macaw" }),
+                    Objective(SpeciesCount(2, "aviary")), Cash(6000.00) }),
+        2);
+    ASSERT_EQ(NewEnclosures(gameState()).size(), 1u);
+    EXPECT_TRUE(ObjectiveMet(gameState()));
+}
+
+// S7b: an aquarium the park already has gets its empty tank stocked when the objective wants a species in a tank.
+TEST_F(ZooGenericPlayer, StocksAnAquariumTankForTheTankKind)
+{
+    run(writePark({ OwnPen(kFullOwnPen), EmptyAquarium(), Invented({ "zoo.animal.capybara", "zoo.animal.clownfish" }),
+                    Objective(SpeciesCount(2, "tank")), Cash(6000.00) }),
+        2);
+    EXPECT_TRUE(NewEnclosures(gameState()).empty());
+    EXPECT_TRUE(ObjectiveMet(gameState()));
+}
+
 // D-3800: the generic player wins the beginner starter as its own competent player does, by the deadline. Prints the
 // day it won and the run's CPU seconds.
 class ZooGenericPlayerLong : public ZooTestFixture
@@ -373,6 +465,34 @@ TEST_F(ZooGenericPlayerLong, WinsDuckweedCommon)
         "[ duckweed-common generic ] won on day %d, %.1f s CPU for %u days\n",
         result.final.objective.completedDay ? static_cast<int>(*result.final.objective.completedDay) : -1, cpuSeconds,
         config.days);
+    EXPECT_EQ(result.final.objective.status, "success");
+    EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
+    for (const auto& sample : result.daily)
+        ASSERT_GE(sample.cash, 0) << "day " << sample.day;
+}
+
+// S7b (D-3800): the challenging starter, five species with one in an aviary, played by the generic player to its deadline.
+// It does not touch research, so it waits on the scenario's own funding for the zebra and the macaw. Prints the day it won
+// and the run's CPU seconds.
+TEST_F(ZooGenericPlayerLong, WinsHarebellHeights)
+{
+    constexpr uint32_t kYears = 2;
+    ZooSimConfig config;
+    config.source = std::string(ZOO_SOURCE_DATA_DIR) + "/scenarios/harebell-heights.park";
+    config.asScenario = true;
+    config.days = kDaysPerGameYear * kYears;
+    config.seed = 1;
+    config.check = true;
+    config.playerLookup = FindScenarioPlayer;
+    config.overrides = { { "player", "generic" }, { "earlyCompletion", "1" } };
+    const auto start = std::clock();
+    const auto result = RunZooSim(*context, config);
+    const auto cpuSeconds = static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC;
+    ASSERT_TRUE(result.success) << result.error;
+    std::printf(
+        "[ harebell-heights generic ] won on day %d, progress %u, %.1f s CPU for %u days\n",
+        result.final.objective.completedDay ? static_cast<int>(*result.final.objective.completedDay) : -1,
+        result.daily.empty() ? 0u : result.daily.back().objectiveProgress.value_or(0), cpuSeconds, config.days);
     EXPECT_EQ(result.final.objective.status, "success");
     EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
     for (const auto& sample : result.daily)
