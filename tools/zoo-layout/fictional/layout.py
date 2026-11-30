@@ -37,10 +37,32 @@ def files(recipe):
             f"{recipe.id}-height.png": heightmap(site, hm["low"], hm["high"])}
 
 
+REDRAWS = 8
+
+
+def draw_seed(seed, attempt):
+    """The terrain seed for one draw: the recipe's own first, then sub-seeds derived from it."""
+    return seed if attempt == 0 else f"{seed}/{attempt}"
+
+
+def laid_out(recipe):
+    """(levelled site, Plan, draw) for a recipe. Every valid recipe seed must build, so when a draw's terrain breaks its style's
+    invariant or cannot be laid out (no waypoint ring, no gate route), the terrain is re-drawn from a sub-seed derived
+    deterministically from the recipe's seed (draw_seed); the same recipe always lands on the same draw. Cut-and-fill
+    routing makes this rare: the sweep (tests and tools) records how often it fires."""
+    problems = []
+    for attempt in range(REDRAWS):
+        try:
+            terrain = ft.generate(recipe.style, recipe.size, draw_seed(recipe.seed, attempt))
+            return (*placement.place(recipe, sitelib.site_of(terrain, recipe.size)), attempt)
+        except (ft.TerrainProblem, placement.LayoutProblem) as e:
+            problems.append(str(e))
+    raise placement.LayoutProblem(f"{recipe.id}: no draw of {REDRAWS} lays out: {'; '.join(problems)}")
+
+
 def make(recipe):
     """(layout, levelled site, plan): the layout and what it was laid out on (for the heightmap and the previews)."""
-    terrain = ft.generate(recipe.style, recipe.size, recipe.seed)
-    site, plan = placement.place(recipe, sitelib.site_of(terrain, recipe.size))
+    site, plan, _ = laid_out(recipe)
     low, high = height_range(site)
     layout = emit.layout_json(park_view(site, plan), site.heights, low, high, scatter(recipe, site, plan),
                               meta(recipe, plan))

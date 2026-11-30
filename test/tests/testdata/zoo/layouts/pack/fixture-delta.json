@@ -751,26 +751,6 @@
  "paths": [
   {
    "from": [
-    32,
-    4
-   ],
-   "to": [
-    33,
-    4
-   ]
-  },
-  {
-   "from": [
-    43,
-    10
-   ],
-   "to": [
-    48,
-    10
-   ]
-  },
-  {
-   "from": [
     13,
     11
    ],
@@ -781,27 +761,37 @@
   },
   {
    "from": [
-    32,
-    12
-   ],
-   "to": [
-    43,
-    12
-   ]
-  },
-  {
-   "from": [
     28,
-    13
+    11
    ],
    "to": [
     32,
-    13
+    11
    ]
   },
   {
    "from": [
-    8,
+    48,
+    11
+   ],
+   "to": [
+    50,
+    11
+   ]
+  },
+  {
+   "from": [
+    31,
+    12
+   ],
+   "to": [
+    48,
+    12
+   ]
+  },
+  {
+   "from": [
+    9,
     27
    ],
    "to": [
@@ -811,31 +801,21 @@
   },
   {
    "from": [
-    48,
-    27
+    45,
+    35
    ],
    "to": [
     50,
-    27
+    35
    ]
   },
   {
    "from": [
-    21,
+    19,
     43
    ],
    "to": [
     32,
-    43
-   ]
-  },
-  {
-   "from": [
-    50,
-    43
-   ],
-   "to": [
-    54,
     43
    ]
   },
@@ -855,7 +835,7 @@
     44
    ],
    "to": [
-    54,
+    50,
     44
    ]
   },
@@ -865,18 +845,8 @@
     46
    ],
    "to": [
-    21,
+    19,
     46
-   ]
-  },
-  {
-   "from": [
-    8,
-    49
-   ],
-   "to": [
-    9,
-    49
    ]
   },
   {
@@ -891,22 +861,12 @@
   },
   {
    "from": [
-    54,
-    50
-   ],
-   "to": [
-    56,
-    50
-   ]
-  },
-  {
-   "from": [
-    8,
+    9,
     28
    ],
    "to": [
-    8,
-    48
+    9,
+    49
    ]
   },
   {
@@ -931,22 +891,12 @@
   },
   {
    "from": [
-    21,
+    19,
     44
    ],
    "to": [
-    21,
+    19,
     45
-   ]
-  },
-  {
-   "from": [
-    28,
-    11
-   ],
-   "to": [
-    28,
-    12
    ]
   },
   {
@@ -961,72 +911,63 @@
   },
   {
    "from": [
-    33,
-    5
+    32,
+    4
    ],
    "to": [
-    33,
-    11
+    32,
+    10
    ]
   },
   {
    "from": [
-    43,
-    11
+    45,
+    32
    ],
    "to": [
-    43,
-    11
-   ]
-  },
-  {
-   "from": [
-    48,
-    11
-   ],
-   "to": [
-    48,
-    26
+    45,
+    34
    ]
   },
   {
    "from": [
     50,
-    28
+    12
    ],
    "to": [
     50,
-    42
+    34
    ]
   },
   {
    "from": [
-    54,
-    42
+    50,
+    36
    ],
    "to": [
-    54,
-    42
+    50,
+    43
    ]
   },
   {
    "from": [
-    54,
-    45
+    47,
+    33
    ],
    "to": [
-    54,
-    49
-   ]
+    49,
+    33
+   ],
+   "queue": true
   },
   {
    "from": [
-    56,
-    42
+    47,
+    32
    ],
    "to": [
-    56,
-    49
+    47,
+    32
    ],
    "queue": true
   },
@@ -1147,49 +1088,17 @@
   {
    "rects": [
     [
-     37,
-     8,
-     42,
-     11
-    ]
-   ],
-   "barrier": "zoo.wall.fence_wood",
-   "gate": {
-    "tile": [
-     38,
-     11
-    ],
-    "edge": "south",
-    "object": "zoo.wall.fence_gate"
-   },
-   "habitat": {
-    "troughs": 1,
-    "enrichment": 1,
-    "foliage": 3,
-    "ponds": 2
-   },
-   "animals": [
-    {
-     "species": "zoo.animal.flamingo",
-     "count": 6
-    }
-   ],
-   "surface": "rct2.terrain_surface.sand"
-  },
-  {
-   "rects": [
-    [
-     49,
-     9,
-     54,
-     12
+     51,
+     11,
+     56,
+     14
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     49,
-     11
+     51,
+     13
     ],
     "edge": "west",
     "object": "zoo.wall.fence_gate"
@@ -1209,10 +1118,10 @@
    "pool": {
     "rects": [
      [
-      50,
-      10,
       52,
-      11
+      12,
+      54,
+      13
      ]
     ],
     "depth": 2,
@@ -1222,17 +1131,17 @@
   {
    "rects": [
     [
-     49,
-     22,
-     54,
-     25
+     51,
+     19,
+     56,
+     22
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     49,
-     23
+     51,
+     21
     ],
     "edge": "west",
     "object": "zoo.wall.fence_gate"
@@ -1253,10 +1162,10 @@
    "pool": {
     "rects": [
      [
-      50,
-      23,
       52,
-      24
+      20,
+      54,
+      21
      ]
     ],
     "depth": 2,
@@ -1266,19 +1175,51 @@
   {
    "rects": [
     [
-     4,
-     43,
-     7,
-     48
+     46,
+     18,
+     49,
+     23
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     49,
+     21
+    ],
+    "edge": "east",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.flamingo",
+     "count": 6
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  },
+  {
+   "rects": [
+    [
+     30,
+     45,
+     33,
+     50
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     7,
-     46
+     32,
+     45
     ],
-    "edge": "east",
+    "edge": "north",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1297,19 +1238,19 @@
   {
    "rects": [
     [
-     4,
-     36,
-     7,
-     41
+     21,
+     44,
+     26,
+     47
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     7,
-     40
+     25,
+     44
     ],
-    "edge": "east",
+    "edge": "north",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1328,17 +1269,17 @@
   {
    "rects": [
     [
-     14,
+     10,
+     34,
      13,
-     19,
-     16
+     39
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     14,
-     15
+     10,
+     37
     ],
     "edge": "west",
     "object": "zoo.wall.fence_gate"
@@ -1358,10 +1299,10 @@
    "pool": {
     "rects": [
      [
-      15,
-      14,
-      17,
-      15
+      11,
+      35,
+      11,
+      38
      ]
     ],
     "depth": 2,
@@ -1374,8 +1315,8 @@
    "object": "zoo.ride.house_jungle",
    "name": "Jungle House",
    "tile": [
-    54,
-    38
+    45,
+    28
    ],
    "facing": "south",
    "displays": [
@@ -1407,7 +1348,7 @@
   {
    "object": "rct2.ride.burgb",
    "tile": [
-    32,
+    31,
     6
    ],
    "facing": "east"
@@ -1415,34 +1356,34 @@
   {
    "object": "rct2.ride.drnks",
    "tile": [
-    57,
-    50
+    8,
+    49
    ],
-   "facing": "west"
+   "facing": "east"
   },
   {
    "object": "rct2.ride.tlt1",
    "tile": [
-    7,
-    42
+    49,
+    39
    ],
    "facing": "east"
   },
   {
    "object": "rct2.ride.infok",
    "tile": [
-    49,
-    21
+    12,
+    20
    ],
-   "facing": "west"
+   "facing": "east"
   },
   {
    "object": "rct2.ride.burgb",
    "tile": [
-    12,
-    16
+    51,
+    15
    ],
-   "facing": "east"
+   "facing": "west"
   }
  ],
  "rides": [],

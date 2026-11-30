@@ -306,9 +306,9 @@
   "ownAll": true,
   "unown": [
    [
-    32,
+    27,
     1,
-    32,
+    27,
     2
    ]
   ]
@@ -316,7 +316,7 @@
  "entrances": [
   {
    "tile": [
-    32,
+    27,
     3
    ],
    "facing": "south"
@@ -325,47 +325,17 @@
  "paths": [
   {
    "from": [
-    6,
-    5
-   ],
-   "to": [
-    8,
-    5
-   ]
-  },
-  {
-   "from": [
-    12,
-    9
-   ],
-   "to": [
     14,
-    9
-   ]
-  },
-  {
-   "from": [
-    40,
-    9
-   ],
-   "to": [
-    52,
-    9
-   ]
-  },
-  {
-   "from": [
-    6,
     11
    ],
    "to": [
-    40,
+    25,
     11
    ]
   },
   {
    "from": [
-    47,
+    27,
     11
    ],
    "to": [
@@ -375,132 +345,62 @@
   },
   {
    "from": [
+    25,
+    12
+   ],
+   "to": [
     32,
-    13
-   ],
-   "to": [
-    47,
-    13
-   ]
-  },
-  {
-   "from": [
-    14,
-    26
-   ],
-   "to": [
-    19,
-    26
-   ]
-  },
-  {
-   "from": [
-    19,
-    38
-   ],
-   "to": [
-    22,
-    38
-   ]
-  },
-  {
-   "from": [
-    32,
-    40
-   ],
-   "to": [
-    48,
-    40
-   ]
-  },
-  {
-   "from": [
-    34,
-    42
-   ],
-   "to": [
-    37,
-    42
+    12
    ]
   },
   {
    "from": [
     48,
-    42
+    26
    ],
    "to": [
     50,
+    26
+   ]
+  },
+  {
+   "from": [
+    14,
+    38
+   ],
+   "to": [
+    19,
+    38
+   ]
+  },
+  {
+   "from": [
+    48,
+    41
+   ],
+   "to": [
+    50,
+    41
+   ]
+  },
+  {
+   "from": [
+    32,
+    42
+   ],
+   "to": [
+    48,
     42
    ]
   },
   {
    "from": [
-    22,
+    19,
     43
    ],
    "to": [
-    34,
+    32,
     43
-   ]
-  },
-  {
-   "from": [
-    37,
-    46
-   ],
-   "to": [
-    44,
-    46
-   ]
-  },
-  {
-   "from": [
-    52,
-    46
-   ],
-   "to": [
-    53,
-    46
-   ]
-  },
-  {
-   "from": [
-    44,
-    48
-   ],
-   "to": [
-    47,
-    48
-   ]
-  },
-  {
-   "from": [
-    47,
-    51
-   ],
-   "to": [
-    53,
-    51
-   ]
-  },
-  {
-   "from": [
-    6,
-    6
-   ],
-   "to": [
-    6,
-    10
-   ]
-  },
-  {
-   "from": [
-    14,
-    10
-   ],
-   "to": [
-    14,
-    10
    ]
   },
   {
@@ -510,189 +410,88 @@
    ],
    "to": [
     14,
-    25
-   ]
-  },
-  {
-   "from": [
-    19,
-    27
-   ],
-   "to": [
-    19,
     37
    ]
   },
   {
    "from": [
-    22,
+    19,
     39
    ],
    "to": [
-    22,
+    19,
     42
    ]
   },
   {
    "from": [
-    32,
+    27,
     1
    ],
    "to": [
-    32,
+    27,
     2
    ]
   },
   {
    "from": [
-    32,
+    27,
     4
    ],
    "to": [
-    32,
+    27,
     10
    ]
   },
   {
    "from": [
     32,
-    12
+    13
    ],
    "to": [
-    32,
-    12
-   ]
-  },
-  {
-   "from": [
     32,
     41
-   ],
-   "to": [
-    32,
-    42
    ]
   },
   {
    "from": [
-    37,
+    48,
+    27
+   ],
+   "to": [
+    48,
+    40
+   ]
+  },
+  {
+   "from": [
+    50,
+    12
+   ],
+   "to": [
+    50,
+    25
+   ]
+  },
+  {
+   "from": [
+    49,
     43
    ],
    "to": [
-    37,
-    45
-   ]
-  },
-  {
-   "from": [
-    40,
-    10
-   ],
-   "to": [
-    40,
-    10
-   ]
-  },
-  {
-   "from": [
-    44,
-    47
-   ],
-   "to": [
-    44,
-    47
-   ]
-  },
-  {
-   "from": [
-    47,
-    12
-   ],
-   "to": [
-    47,
-    12
-   ]
-  },
-  {
-   "from": [
-    47,
-    49
-   ],
-   "to": [
-    47,
-    50
-   ]
-  },
-  {
-   "from": [
-    48,
-    41
-   ],
-   "to": [
-    48,
-    41
-   ]
-  },
-  {
-   "from": [
     50,
-    12
-   ],
-   "to": [
-    50,
-    41
-   ]
-  },
-  {
-   "from": [
-    52,
-    10
-   ],
-   "to": [
-    52,
-    45
-   ]
-  },
-  {
-   "from": [
-    53,
-    47
-   ],
-   "to": [
-    53,
-    50
-   ]
-  },
-  {
-   "from": [
-    9,
-    5
-   ],
-   "to": [
-    13,
-    5
+    43
    ],
    "queue": true
   },
   {
    "from": [
-    12,
-    7
+    49,
+    42
    ],
    "to": [
-    13,
-    7
-   ],
-   "queue": true
-  },
-  {
-   "from": [
-    13,
-    6
-   ],
-   "to": [
-    13,
-    6
+    49,
+    42
    ],
    "queue": true
   }
@@ -700,7 +499,7 @@
  "peepSpawns": [
   {
    "tile": [
-    32,
+    27,
     1
    ],
    "facing": "north"
@@ -774,48 +573,16 @@
   {
    "rects": [
     [
-     8,
-     18,
-     13,
-     21
-    ]
-   ],
-   "barrier": "zoo.wall.fence_wood",
-   "gate": {
-    "tile": [
-     13,
-     20
-    ],
-    "edge": "east",
-    "object": "zoo.wall.fence_gate"
-   },
-   "habitat": {
-    "troughs": 1,
-    "enrichment": 1,
-    "foliage": 3,
-    "ponds": 2
-   },
-   "animals": [
-    {
-     "species": "zoo.animal.flamingo",
-     "count": 6
-    }
-   ],
-   "surface": "rct2.terrain_surface.sand"
-  },
-  {
-   "rects": [
-    [
-     23,
+     40,
      12,
-     28,
-     15
+     43,
+     17
     ]
    ],
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     26,
+     42,
      12
     ],
     "edge": "north",
@@ -837,10 +604,10 @@
    "pool": {
     "rects": [
      [
-      24,
+      41,
       13,
-      27,
-      13
+      42,
+      14
      ]
     ],
     "depth": 2,
@@ -850,48 +617,17 @@
   {
    "rects": [
     [
-     42,
-     5,
-     47,
-     8
+     51,
+     13,
+     56,
+     16
     ]
    ],
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     46,
-     8
-    ],
-    "edge": "south",
-    "object": "zoo.wall.fence_gate"
-   },
-   "habitat": {
-    "troughs": 1,
-    "enrichment": 1,
-    "foliage": 3,
-    "ponds": 2
-   },
-   "animals": [
-    {
-     "species": "zoo.animal.capybara",
-     "count": 4
-    }
-   ]
-  },
-  {
-   "rects": [
-    [
-     53,
-     24,
-     58,
-     27
-    ]
-   ],
-   "barrier": "zoo.wall.fence_wood",
-   "gate": {
-    "tile": [
-     53,
-     25
+     51,
+     14
     ],
     "edge": "west",
     "object": "zoo.wall.fence_gate"
@@ -911,15 +647,47 @@
    "pool": {
     "rects": [
      [
+      52,
+      14,
       54,
-      25,
-      56,
-      26
+      15
      ]
     ],
     "depth": 2,
     "glass": "west"
    }
+  },
+  {
+   "rects": [
+    [
+     44,
+     27,
+     47,
+     32
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     47,
+     31
+    ],
+    "edge": "east",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.flamingo",
+     "count": 6
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
   },
   {
    "rects": [
@@ -933,8 +701,39 @@
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     32,
+     31,
      44
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.capybara",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     12,
+     39,
+     17,
+     42
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     16,
+     39
     ],
     "edge": "north",
     "object": "zoo.wall.fence_gate"
@@ -956,17 +755,17 @@
   {
    "rects": [
     [
+     15,
+     18,
      20,
-     31,
-     25,
-     34
+     21
     ]
    ],
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     20,
-     33
+     15,
+     20
     ],
     "edge": "west",
     "object": "zoo.wall.fence_gate"
@@ -987,10 +786,10 @@
    "pool": {
     "rects": [
      [
-      21,
-      32,
-      23,
-      33
+      16,
+      19,
+      18,
+      20
      ]
     ],
     "depth": 2,
@@ -1003,10 +802,10 @@
    "object": "zoo.ride.house_bird",
    "name": "Bird House",
    "tile": [
-    8,
-    7
+    52,
+    41
    ],
-   "facing": "east",
+   "facing": "west",
    "displays": [
     {
      "kind": "habitat_case",
@@ -1045,24 +844,24 @@
   {
    "object": "rct2.ride.burgb",
    "tile": [
-    31,
-    7
+    26,
+    6
    ],
    "facing": "east"
   },
   {
    "object": "rct2.ride.drnks",
    "tile": [
-    54,
-    51
+    50,
+    42
    ],
-   "facing": "west"
+   "facing": "north"
   },
   {
    "object": "rct2.ride.tlt1",
    "tile": [
-    18,
-    38
+    13,
+    37
    ],
    "facing": "east"
   },
@@ -1070,17 +869,17 @@
    "object": "rct2.ride.infok",
    "tile": [
     51,
-    20
+    11
    ],
    "facing": "west"
   },
   {
    "object": "rct2.ride.burgb",
    "tile": [
-    5,
-    11
+    33,
+    28
    ],
-   "facing": "east"
+   "facing": "west"
   }
  ],
  "rides": [],

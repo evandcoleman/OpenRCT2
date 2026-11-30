@@ -1,10 +1,13 @@
 """Where a fictional zoo's pieces go (M31 S5, D-3804, D-3808). `place(recipe, site)` returns (levelled site, Plan).
 
-1. The entrance on the north edge (every style keeps dry ground there), facing south: a level 3x5 block, rows 1-5.
+1. The entrance on the north edge (every style keeps dry ground there), facing south: a level 3x6 block, rows 1-6; its
+   last row keeps level ground beside the spine for the stalls an empty or rundown zoo puts by the gate.
 2. The main network (fictional/network.py): a circuit through the land, bridges where water parts it, cross paths and
-   the spine from the gate. The ground under every path tile is then fixed, so nothing after can tilt it.
-3. Pads along the network (fictional/pads.py): pens, exhibit-house slots and expansion plots, in numbers that scale with
-   the map and the level (D-3804, D-3808), each levelled flush against a flat path tile at its height.
+   the spine from the gate, graded as it is routed (fictional/grade.py); each path tile's ground is fixed as it is laid,
+   so nothing after can tilt it.
+3. Pads along the network (fictional/pads.py): pens, exhibit-house slots and expansion plots, each levelled flush against
+   a flat path tile at its height. Pens scale with the map and the level (D-3804); plots with the buildable land
+   (D-3808: one per PLOT_LAND tiles, so tight land like an island gets fewer).
 4. Each house gets its queue line and exit (access.place_house); a house that cannot is left as a plot.
 5. Stalls (rct2.ride.* only) beside the network: by the entrance in empty and rundown zoos, spread out in working ones.
 """
@@ -13,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import List, Tuple
 
 from replica import access
+from replica.bridges import near_water
 from replica.tables import DIR_STEP, SOUTH, Gate
 from replica.validate import runs_of
 
@@ -58,11 +62,22 @@ def rect_tiles(r):
     return [(x, y) for y in range(r[1], r[3] + 1) for x in range(r[0], r[2] + 1)]
 
 
-def plots_needed(size):
-    return -(-size * size // 350)
+PLOT_LAND = 350  # land tiles per expansion plot
+SHORE_RING = 2  # tiles this near water cannot hold a pad at path height
+
+
+def plot_land(site):
+    """Land a plot could take: dry, two in from the edge, under the build ceiling and clear of the shore rings."""
+    return network.land_of(site) - near_water(site.wet, SHORE_RING)
+
+
+def plots_needed(site):
+    """Expansion plots scale with the buildable land, not the map: tight land (an island) gets fewer."""
+    return -(-len(plot_land(site)) // PLOT_LAND)
 
 
 # -- 1. the entrance --
+ENTRANCE_DEPTH = 6  # the block's last row
 def place_entrance(ground):
     """The Gate for the cheapest levellable entrance block on the north edge (least earth moved, then nearest the middle).
     A block beside water (an island's causeway) may stand at the water level, the lowest a shore tile can be."""
@@ -70,7 +85,7 @@ def place_entrance(ground):
     n = site.size
     options = []
     for ex in range(GATE_X_MARGIN, n - GATE_X_MARGIN):
-        rect = (ex - 1, 1, ex + 1, 5)
+        rect = (ex - 1, 1, ex + 1, ENTRANCE_DEPTH)
         block = rect_tiles(rect)
         if any(t in site.wet for t in block):
             continue
@@ -83,27 +98,6 @@ def place_entrance(ground):
     _, _, ex, height, rect = min(options)
     ground.add_rect(rect, height)
     return Gate("Main Gate", (ex, 3), SOUTH)
-
-
-# -- 2. fixing the network's ground --
-def fix_network(ground, site, net):
-    """Holds every path tile as it is: a flat tile at its height (nothing beside it may rise above it), a ramp and the
-    tiles round it at their heights."""
-    raw = ground.heights()
-    entries = {}
-    for t in sorted(net.paths):
-        if t not in ground.fixed and site.kind(t) == "flat":
-            entries[t] = (site.height(t), True)
-    for t in sorted(net.paths):
-        if t in ground.fixed or site.kind(t) == "flat":
-            continue
-        entries[t] = (raw[t], False)
-        for dx, dy in sitelib.N8:
-            m = (t[0] + dx, t[1] + dy)
-            if m not in entries and m not in ground.fixed:
-                entries[m] = (raw[m], False)
-    if not ground.fix(entries):
-        raise LayoutProblem(f"the network's ground cannot be held at {ground.last_clashes[:6]}")
 
 
 def edges_of(site, tiles):
@@ -126,7 +120,7 @@ def pen_shape(sid, level):
     raise LayoutProblem(f"no pen shape for {sid} at the {level} level")
 
 
-def items_for(recipe):
+def items_for(recipe, site):
     """The pens (the recipe's pen species in turn), houses (one per theme the display species fill) and plots to place."""
     size, level = recipe.size, recipe.level
     species = [s for s in recipe.species if fs.lives_in_pen(s)]
@@ -140,7 +134,7 @@ def items_for(recipe):
         options = fs.house_options([s for s in recipe.species if fs.is_display_only(s)])
         houses = [padlib.Item("house", dims=((padlib.HOUSE_PAD, padlib.HOUSE_PAD),), spec=o)
                   for o in options[:HOUSES[size]]]
-    plots = [padlib.Item("plot", dims=padlib.PLOT_SIDES) for _ in range(plots_needed(size) + PLOT_EXTRA)]
+    plots = [padlib.Item("plot", dims=padlib.PLOT_SIDES) for _ in range(plots_needed(site) + PLOT_EXTRA)]
     return padlib.interleave(pens, houses, plots)
 
 
@@ -267,13 +261,12 @@ def place(recipe, site):
         net, site = network.plan(ground, gate, blocked, zone - {gate.front})
     except ValueError as e:
         raise LayoutProblem(str(e)) from e
-    fix_network(ground, site, net)
     edges = edges_of(site, net.paths)
     deck_tiles = {t for d in net.decks for t in d.tiles}
     beside_decks = {(x + dx, y + dy) for x, y in deck_tiles for dx, dy in sitelib.N8}
     planner = padlib.Planner(ground, site, net.paths, blocked | zone | deck_tiles | beside_decks)
     anchors = [t for t in net.order if site.kind(t) == "flat" and t not in zone]
-    items = items_for(recipe)
+    items = items_for(recipe, site)
     planner.place(items, anchors, max(2, len(anchors) // (len(items) + 2)))
     site = ground.site()
     plan = Plan(entrance=gate, paths=set(net.paths), decks=list(net.decks))

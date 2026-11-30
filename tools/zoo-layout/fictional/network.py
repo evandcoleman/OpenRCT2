@@ -1,11 +1,15 @@
 """The main path network of a fictional zoo (M31 S5 fix round): a circuit through the land, cross paths and the spine.
 
 The circuit visits WAYPOINTS round the land's centre, each at CIRCUIT_REACH of the way from the centre to the land's edge
-along its ray, and joins them by least-cost routes (site.route: slope-legal ramps, few turns), so terrain sets its shape.
+along its ray, and joins them by least-cost routes that grade the ground they cross (grade.Router: level runs and
+standard one-step ramps, cut and filled within a budget, few turns), so terrain sets its shape and broken slope does not
+stop it. Each route's tiles are fixed in the ground as it is laid, so later routes and pads keep them as they are.
 Where two waypoints stand on land that water parts (a delta's channels, a river), a straight bridge deck joins them, built
 as Bronx's are (replica/bridges.py): the deck at the water level + HEADROOM, two bank tiles under each end dug to the
 water level, and each landing flat at the deck's height on the third shore ring, so the deck clears the ground by a step.
-Cross paths join opposite waypoints through the middle; the spine joins the gate to the circuit.
+The spine is laid first, from the gate to the nearest waypoint it reaches (so the circuit cannot box the entrance in), and
+the circuit starts there. Cross paths join opposite waypoints through the middle. Where the way back is cut (water no deck
+spans), loose ends are closed into loops where a route exists and pruned otherwise, so no walk is a dead end.
 """
 import math
 from dataclasses import dataclass, field
@@ -13,6 +17,7 @@ from typing import List
 
 from replica.bridges import near_water
 
+from . import grade
 from . import site as sitelib
 from . import terrain as ft
 
@@ -155,7 +160,8 @@ def plan_deck(ground, site, part_of, near2, wp_a, wp_b, blocked):
             continue
         shaped = ground.site()
         keep_off = blocked | set(deck) | set(sides)
-        if all(sitelib.route(shaped, [end], {resnap(shaped, w, part_of, keep_off)}, keep_off - {end}, set())
+        router = grade.Router(ground, set())
+        if all(router.route([end], {resnap(shaped, w, part_of, keep_off)}, keep_off - {end})
                for end, w in ((a, wp_a), (b, wp_b))):
             return Deck(deck[0], deck[-1], DECK_HEIGHT, (a, b))
         ground.restore(saved)
@@ -191,15 +197,43 @@ def plan(ground, gate, blocked, entrance_zone):
     moved = {w: resnap(site, w, part_of, blocked) for w in wps}
     wps = [moved[w] for w in wps]
     legs = [(deck, moved[nxt]) for deck, nxt in legs]
-    lay_circuit(site, net, wps, legs, blocked)
-    lay_cross_paths(site, net, CROSS_PATHS[size], blocked)
-    spine = sitelib.route(site, [gate.front], net.paths, blocked - {gate.front}, net.paths)
-    if spine is None:
+    # the spine goes first, so the circuit cannot box the entrance in: to the nearest waypoint it reaches
+    first = next((i for i in sorted(range(len(wps)), key=lambda i: (min(i, len(wps) - i), i))
+                  if lay(ground, net, [gate.front], {wps[i]}, (blocked | set(wps)) - {gate.front, wps[i]})),
+                 None)
+    if first is None:
         raise ValueError("no route from the gate to the circuit")
-    add(net, spine)
-    close_spurs(site, net, blocked, keep={gate.front})
-    prune(net, keep={gate.front})
-    return net, site
+    if first:  # the circuit starts where the spine landed
+        wps, legs = rotate(wps, legs, first)
+    lay_circuit(ground, net, wps, legs, blocked)
+    lay_cross_paths(ground, net, CROSS_PATHS[size], blocked)
+    close_spurs(ground, net, blocked, keep={gate.front})
+    prune(ground, net, keep={gate.front})
+    if len(net.paths) <= 1:  # pruning a tree leaves only the gate's front: no loop survived
+        raise ValueError("the network has no loop")
+    return net, ground.site()
+
+
+def rotate(wps, legs, k):
+    """The circuit's waypoints from the k-th, the legs turned with them (leg i runs from waypoint i to waypoint i + 1,
+    over its deck if it has one)."""
+    return wps[k:] + wps[:k], legs[k:] + legs[:k]
+
+
+def lay(ground, net, starts, goals, blocked, reuse=False, budget=grade.MAX_EXPANSIONS):
+    """Routes from `starts` to `goals`, fixes the route's ground and adds it to the network; the route's tiles, or None.
+    With `reuse`, a graded route over new ground is tried first, then one on the ground as it lies that may run along the
+    network."""
+    steps = grade.Router(ground, net.paths).route(starts, goals, blocked, budget)
+    if steps is None and reuse:
+        site = ground.site()
+        tiles = sitelib.route(site, starts, set(goals), blocked, net.paths, reuse=True)
+        steps = [(t, site.height(t)) for t in tiles] if tiles else None
+    if steps is None or not ground.fix(grade.profile(steps, ground.fixed)):
+        return None
+    tiles = [t for t, _ in steps]
+    add(net, tiles)
+    return tiles
 
 
 def degree_of(net):
@@ -221,7 +255,7 @@ def spur_of(net, tip, degree):
         spur.append(t)
 
 
-def close_spurs(site, net, blocked, keep):
+def close_spurs(ground, net, blocked, keep):
     """Turns each dead-end spur into part of a loop by a new route from its tip to the network beyond it, where one exists."""
     degree = degree_of(net)
     for tip in [t for t in net.order if t not in keep and degree(t) <= 1]:
@@ -229,12 +263,10 @@ def close_spurs(site, net, blocked, keep):
             continue
         spur = spur_of(net, tip, degree)
         goals = net.paths - set(spur) - keep
-        link = sitelib.route(site, [tip], goals, blocked, net.paths)
-        if link is not None and len(link) > 2:
-            add(net, link)
+        lay(ground, net, [tip], goals, blocked, budget=grade.OPTIONAL_EXPANSIONS)
 
 
-def prune(net, keep):
+def prune(ground, net, keep):
     """Drops dead-end spurs (a leg that walked back along the path it came by leaves its waypoint a tip), tip by tip, but
     for `keep` (the gate's front). A landing's deck counts as a neighbour."""
     degree = degree_of(net)
@@ -244,9 +276,12 @@ def prune(net, keep):
         if t not in net.paths or t in keep or degree(t) > 1:
             continue
         net.paths.discard(t)
+        ground.fixed.pop(t, None)
         tips.extend(m for m in ((t[0] + dx, t[1] + dy) for dx, dy in sitelib.N4) if m in net.paths)
     net.order = [t for t in net.order if t in net.paths]
     net.waypoints = [t for t in net.waypoints if t in net.paths]
+    if not ground.rebuild():
+        raise ValueError("the network's ground clashes after pruning")
 
 
 def resnap(site, w, part_of, blocked):
@@ -265,9 +300,11 @@ def add(net, tiles):
             net.order.append(t)
 
 
-def lay_circuit(site, net, wps, legs, blocked):
+def lay_circuit(ground, net, wps, legs, blocked):
     """Routes wp0 -> wp1 -> ... -> wp0, over each leg's deck where it has one; a waypoint no route reaches is skipped."""
     current = wps[0]
+    if current not in ground.fixed and not ground.fix({current: (ground.site().height(current), True)}):
+        raise ValueError("the circuit's first waypoint cannot be held flat")
     add(net, [current])
     net.waypoints.append(current)
     others = set(wps)
@@ -275,33 +312,30 @@ def lay_circuit(site, net, wps, legs, blocked):
         avoid = blocked | (others - {target, current})
         if deck is not None:
             a, b = deck.landings
-            to_a = leg_route(site, current, a, avoid, net.paths)
-            if to_a is None:
+            if lay(ground, net, [current], {a}, avoid, reuse=True) is None:
                 continue
-            add(net, to_a)
             net.decks.append(deck)
             add(net, [b])
             current = b
-        leg = leg_route(site, current, target, avoid, net.paths)
-        if leg is None:
+        if lay(ground, net, [current], {target}, avoid, reuse=True) is None:
             continue
-        add(net, leg)
         current = target
         if target not in net.waypoints:
             net.waypoints.append(target)
-    if current != wps[0]:
-        raise ValueError("the circuit does not close")
+    if current != wps[0]:  # the way back is cut (water no deck spans): the loose end is closed or pruned later
+        lay(ground, net, [current], net.paths - {current}, blocked, reuse=True)
     if len(net.waypoints) < 3:
         raise ValueError("the circuit reaches fewer than three waypoints")
 
 
-def leg_route(site, start, goal, avoid, paths):
-    """A leg over new ground where one exists (so the circuit stays a loop), else one that may run along the network."""
-    return (sitelib.route(site, [start], {goal}, avoid, paths)
-            or sitelib.route(site, [start], {goal}, avoid, paths, reuse=True))
+CROSS_REACH = 3  # a cross path may leave or join the circuit this near its waypoint (a corner waypoint faces outward)
 
 
-def lay_cross_paths(site, net, count, blocked):
+def near(net, w):
+    return sorted(t for t in net.paths if max(abs(t[0] - w[0]), abs(t[1] - w[1])) <= CROSS_REACH)
+
+
+def lay_cross_paths(ground, net, count, blocked):
     """Up to `count` routes between waypoints across the circuit, the most opposite pairs first."""
     wps = net.waypoints
     k = len(wps)
@@ -312,8 +346,7 @@ def lay_cross_paths(site, net, count, blocked):
             break
         if i in used or j in used:
             continue
-        cross = sitelib.route(site, [wps[i]], {wps[j]}, blocked, net.paths)
-        if cross is not None and len(cross) > 2:
-            add(net, cross)
+        if lay(ground, net, near(net, wps[i]), set(near(net, wps[j])), blocked,
+               budget=grade.OPTIONAL_EXPANSIONS) is not None:
             used |= {i, j}
             laid += 1

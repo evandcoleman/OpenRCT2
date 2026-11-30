@@ -17,7 +17,7 @@ TOOLS = os.path.join(HERE, "..")
 sys.path.insert(0, TOOLS)
 
 from fictional import layout as fl, recipe, species as fs  # noqa: E402
-from fictional import terrain as ft  # noqa: E402
+from fictional import sweep, terrain as ft  # noqa: E402
 from replica import deadends, terrain as rt, water  # noqa: E402
 from replica.access import door_geometry  # noqa: E402
 
@@ -34,17 +34,20 @@ PEN_COUNTS = {("working", 64): (5, 8), ("working", 96): (8, 14), ("rundown", 64)
 COVERAGE = 0.6  # the brief's 50-70%: of the buildable land within size // 8 tiles of a walking path
 
 
-PLOT_SHARE = 0.9  # "at least about" size^2 / 350: a map may fall a plot or two short where hills squeeze the network
-# maps whose dry land cannot hold the target at path height: open decisions, skipped by name rather than loosened
-LAND_LIMITED = {
-    "fixture-island": "a third of the map is land and only ~880 tiles can hold a pad at path height; the 12-plot target "
-                      "(432 tiles plus the network) does not fit. Awaiting a call: scale the target by land, or more land",
-}
+PLOT_SHARE = 0.9  # "at least about" the target: a map may fall a plot short where hills squeeze the network
+PLOT_LAND = 350  # buildable land tiles per expansion plot (Evan's call: the target scales with land, not the map)
 
 
-def plots_needed(size):
-    """Expansion plots of at least 6x6 for the generic player: about size^2 / 350 (12 at 64, 27 at 96, 47 at 128)."""
-    return -(-size * size // 350)
+def plots_needed(land):
+    """Expansion plots of at least 6x6 for the generic player: about one per 350 tiles of land a pad could take."""
+    return -(-len(land) // PLOT_LAND)
+
+
+def plot_land(layout, files, rid):
+    """Buildable land clear of the two shore rings (a pad at path height needs room to step down to the water)."""
+    _, _, wet = settled(layout, files, rid)
+    ring = {(x + dx, y + dy) for x, y in wet for dy in range(-2, 3) for dx in range(-2, 3)}
+    return buildable(layout, files, rid) - ring
 
 _cache = {}
 
@@ -232,6 +235,17 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(len(outs[0]), 4)
 
 
+SWEEP_SEEDS = (101, 202, 303)  # a fixed sample: the levels go in turn, so each style meets all three at each size
+SWEEP_JOBS = min(8, os.cpu_count() or 1)
+
+
+class Seeds(unittest.TestCase):
+    def test_every_style_and_size_builds_from_a_sample_of_seeds(self):
+        cases = [(st, sz, sd) for st in ft.STYLES for sz in ft.SIZES for sd in SWEEP_SEEDS]
+        failed = [r for r in sweep.sweep(cases, SWEEP_JOBS) if r[3] is None]
+        self.assertEqual(failed, [], "a valid recipe seed must always lay out (layout.laid_out re-draws before failing)")
+
+
 class Network(unittest.TestCase):
     def test_no_walking_path_is_a_dead_end(self):
         for r, layout, _ in each():
@@ -283,10 +297,8 @@ class Network(unittest.TestCase):
     def test_the_generic_player_gets_expansion_plots_that_scale_with_the_map(self):
         for r, layout, files in each():
             with self.subTest(fixture=r.id):
-                if r.id in LAND_LIMITED:
-                    self.skipTest(LAND_LIMITED[r.id])
                 boxes = free_plots(layout, files, r.id)
-                need = math.ceil(PLOT_SHARE * plots_needed(r.size))
+                need = math.ceil(PLOT_SHARE * plots_needed(plot_land(layout, files, r.id)))
                 self.assertGreaterEqual(len(boxes), need)
                 self.assertGreaterEqual(sum(len(b) for b in boxes), need * FREE_PLOT * FREE_PLOT)
 
