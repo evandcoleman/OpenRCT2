@@ -751,42 +751,202 @@
  "paths": [
   {
    "from": [
-    45,
-    3
+    32,
+    4
    ],
    "to": [
-    58,
-    3
+    33,
+    4
+   ]
+  },
+  {
+   "from": [
+    43,
+    10
+   ],
+   "to": [
+    48,
+    10
+   ]
+  },
+  {
+   "from": [
+    13,
+    11
+   ],
+   "to": [
+    20,
+    11
    ]
   },
   {
    "from": [
     32,
-    7
+    12
    ],
    "to": [
-    45,
-    7
+    43,
+    12
    ]
   },
   {
    "from": [
-    45,
-    16
+    28,
+    13
    ],
    "to": [
-    58,
-    16
+    32,
+    13
+   ]
+  },
+  {
+   "from": [
+    8,
+    27
+   ],
+   "to": [
+    13,
+    27
+   ]
+  },
+  {
+   "from": [
+    48,
+    27
+   ],
+   "to": [
+    50,
+    27
+   ]
+  },
+  {
+   "from": [
+    21,
+    43
+   ],
+   "to": [
+    32,
+    43
+   ]
+  },
+  {
+   "from": [
+    50,
+    43
+   ],
+   "to": [
+    54,
+    43
+   ]
+  },
+  {
+   "from": [
+    32,
+    44
+   ],
+   "to": [
+    39,
+    44
+   ]
+  },
+  {
+   "from": [
+    49,
+    44
+   ],
+   "to": [
+    54,
+    44
+   ]
+  },
+  {
+   "from": [
+    18,
+    46
+   ],
+   "to": [
+    21,
+    46
+   ]
+  },
+  {
+   "from": [
+    8,
+    49
+   ],
+   "to": [
+    9,
+    49
+   ]
+  },
+  {
+   "from": [
+    16,
+    49
+   ],
+   "to": [
+    18,
+    49
    ]
   },
   {
    "from": [
     54,
+    50
+   ],
+   "to": [
+    56,
+    50
+   ]
+  },
+  {
+   "from": [
+    8,
     28
    ],
    "to": [
-    57,
-    28
+    8,
+    48
+   ]
+  },
+  {
+   "from": [
+    13,
+    12
+   ],
+   "to": [
+    13,
+    26
+   ]
+  },
+  {
+   "from": [
+    18,
+    47
+   ],
+   "to": [
+    18,
+    48
+   ]
+  },
+  {
+   "from": [
+    21,
+    44
+   ],
+   "to": [
+    21,
+    45
+   ]
+  },
+  {
+   "from": [
+    28,
+    11
+   ],
+   "to": [
+    28,
+    12
    ]
   },
   {
@@ -801,105 +961,113 @@
   },
   {
    "from": [
-    32,
-    4
+    33,
+    5
    ],
    "to": [
-    32,
-    6
+    33,
+    11
    ]
   },
   {
    "from": [
-    38,
-    8
+    43,
+    11
    ],
    "to": [
-    38,
-    9
+    43,
+    11
    ]
   },
   {
    "from": [
-    45,
-    4
+    48,
+    11
    ],
    "to": [
-    45,
-    6
+    48,
+    26
    ]
   },
   {
    "from": [
-    45,
-    8
+    50,
+    28
    ],
    "to": [
-    45,
-    15
-   ]
-  },
-  {
-   "from": [
-    51,
-    17
-   ],
-   "to": [
-    51,
-    18
-   ]
-  },
-  {
-   "from": [
-    55,
-    17
-   ],
-   "to": [
-    55,
-    19
-   ]
-  },
-  {
-   "from": [
-    57,
-    17
-   ],
-   "to": [
-    57,
-    27
-   ]
-  },
-  {
-   "from": [
-    58,
-    4
-   ],
-   "to": [
-    58,
-    15
+    50,
+    42
    ]
   },
   {
    "from": [
     54,
-    26
+    42
    ],
    "to": [
-    55,
-    26
+    54,
+    42
+   ]
+  },
+  {
+   "from": [
+    54,
+    45
+   ],
+   "to": [
+    54,
+    49
+   ]
+  },
+  {
+   "from": [
+    56,
+    42
+   ],
+   "to": [
+    56,
+    49
    ],
    "queue": true
   },
   {
    "from": [
-    55,
-    20
+    48,
+    44
    ],
    "to": [
-    55,
-    25
+    40,
+    44
    ],
-   "queue": true
+   "bridge": {
+    "height": 14
+   }
+  },
+  {
+   "from": [
+    15,
+    49
+   ],
+   "to": [
+    10,
+    49
+   ],
+   "bridge": {
+    "height": 14
+   }
+  },
+  {
+   "from": [
+    21,
+    11
+   ],
+   "to": [
+    27,
+    11
+   ],
+   "bridge": {
+    "height": 14
+   }
   }
  ],
  "peepSpawns": [
@@ -945,6 +1113,8 @@
       "zoo.animal.hippo",
       "zoo.animal.nile_crocodile",
       "zoo.animal.flamingo",
+      "zoo.animal.zebra",
+      "zoo.animal.giraffe",
       "zoo.animal.fosa",
       "zoo.animal.panther_chameleon"
      ],
@@ -977,19 +1147,51 @@
   {
    "rects": [
     [
+     37,
+     8,
+     42,
+     11
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     38,
+     11
+    ],
+    "edge": "south",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.flamingo",
+     "count": 6
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  },
+  {
+   "rects": [
+    [
      49,
-     19,
+     9,
      54,
-     22
+     12
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     51,
-     19
+     49,
+     11
     ],
-    "edge": "north",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1008,31 +1210,31 @@
     "rects": [
      [
       50,
-      20,
-      53,
-      20
+      10,
+      52,
+      11
      ]
     ],
     "depth": 2,
-    "glass": "north"
+    "glass": "west"
    }
   },
   {
    "rects": [
     [
-     36,
-     10,
-     41,
-     13
+     49,
+     22,
+     54,
+     25
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     38,
-     10
+     49,
+     23
     ],
-    "edge": "north",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -1051,47 +1253,120 @@
    "pool": {
     "rects": [
      [
-      37,
-      11,
-      40,
-      11
+      50,
+      23,
+      52,
+      24
      ]
     ],
     "depth": 2,
-    "glass": "north"
+    "glass": "west"
    }
   },
   {
    "rects": [
     [
-     37,
-     3,
-     42,
-     6
+     4,
+     43,
+     7,
+     48
     ]
    ],
-   "barrier": "zoo.wall.fence_wood",
+   "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     39,
-     6
+     7,
+     46
     ],
-    "edge": "south",
+    "edge": "east",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
     "troughs": 1,
     "enrichment": 1,
     "foliage": 3,
-    "ponds": 2
+    "ponds": 0
    },
    "animals": [
     {
-     "species": "zoo.animal.flamingo",
-     "count": 6
+     "species": "zoo.animal.zebra",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     4,
+     36,
+     7,
+     41
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     7,
+     40
+    ],
+    "edge": "east",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.giraffe",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     14,
+     13,
+     19,
+     16
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     14,
+     15
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.hippo",
+     "count": 2
     }
    ],
-   "surface": "rct2.terrain_surface.sand"
+   "pool": {
+    "rects": [
+     [
+      15,
+      14,
+      17,
+      15
+     ]
+    ],
+    "depth": 2,
+    "glass": "west"
+   }
   }
  ],
  "houses": [
@@ -1099,10 +1374,10 @@
    "object": "zoo.ride.house_jungle",
    "name": "Jungle House",
    "tile": [
-    50,
-    26
+    54,
+    38
    ],
-   "facing": "east",
+   "facing": "south",
    "displays": [
     {
      "kind": "terrarium",
@@ -1132,7 +1407,7 @@
   {
    "object": "rct2.ride.burgb",
    "tile": [
-    31,
+    32,
     6
    ],
    "facing": "east"
@@ -1140,18 +1415,34 @@
   {
    "object": "rct2.ride.drnks",
    "tile": [
-    33,
-    6
+    57,
+    50
    ],
    "facing": "west"
   },
   {
    "object": "rct2.ride.tlt1",
    "tile": [
-    32,
-    8
+    7,
+    42
    ],
-   "facing": "north"
+   "facing": "east"
+  },
+  {
+   "object": "rct2.ride.infok",
+   "tile": [
+    49,
+    21
+   ],
+   "facing": "west"
+  },
+  {
+   "object": "rct2.ride.burgb",
+   "tile": [
+    12,
+    16
+   ],
+   "facing": "east"
   }
  ],
  "rides": [],

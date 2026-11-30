@@ -16,7 +16,8 @@
   "species": [
     "zoo.animal.zebra",
     "zoo.animal.red_kangaroo",
-    "zoo.animal.giant_tortoise"
+    "zoo.animal.giant_tortoise",
+    "zoo.animal.capybara"
   ],
   "research": [
     {

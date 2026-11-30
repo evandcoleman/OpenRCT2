@@ -1,0 +1,36 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-96-rundown",
+  "name": "Fixture 96 Rundown",
+  "blurb": "A 96x96 valley-river test map at the rundown level.",
+  "tier": "challenging",
+  "size": 96,
+  "style": "valley-river",
+  "seed": 22,
+  "level": "rundown",
+  "money": {
+    "cash": 3000.0,
+    "loan": 25000.0,
+    "maxLoan": 30000.0
+  },
+  "species": [
+    "zoo.animal.zebra",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.giant_tortoise",
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.lion"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 4,
+    "target": 40
+  }
+}

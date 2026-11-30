@@ -16,7 +16,8 @@
   "species": [
     "zoo.animal.lion",
     "zoo.animal.white_rhino",
-    "zoo.animal.meerkat"
+    "zoo.animal.meerkat",
+    "zoo.animal.zebra"
   ],
   "research": [
     {

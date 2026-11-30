@@ -16,7 +16,12 @@
   "species": [
     "zoo.animal.humboldt_penguin",
     "zoo.animal.otter",
-    "zoo.animal.flamingo"
+    "zoo.animal.flamingo",
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.tufted_puffin",
+    "zoo.animal.inca_tern",
+    "zoo.animal.roseate_spoonbill"
   ],
   "research": [
     {

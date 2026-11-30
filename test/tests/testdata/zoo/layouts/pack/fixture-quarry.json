@@ -44,62 +44,232 @@
  "paths": [
   {
    "from": [
+    31,
+    4
+   ],
+   "to": [
     32,
     4
-   ],
-   "to": [
-    36,
-    4
    ]
   },
   {
    "from": [
-    34,
-    19
+    10,
+    7
    ],
    "to": [
-    36,
-    19
+    31,
+    7
    ]
   },
   {
    "from": [
-    25,
-    25
+    13,
+    10
    ],
    "to": [
-    38,
-    25
+    26,
+    10
    ]
   },
   {
    "from": [
-    25,
-    38
+    26,
+    12
    ],
    "to": [
-    38,
-    38
+    31,
+    12
    ]
   },
   {
    "from": [
-    25,
-    26
+    13,
+    13
    ],
    "to": [
-    25,
-    37
+    14,
+    13
    ]
   },
   {
    "from": [
     31,
-    39
+    14
+   ],
+   "to": [
+    49,
+    14
+   ]
+  },
+  {
+   "from": [
+    49,
+    31
+   ],
+   "to": [
+    51,
+    31
+   ]
+  },
+  {
+   "from": [
+    50,
+    40
+   ],
+   "to": [
+    51,
+    40
+   ]
+  },
+  {
+   "from": [
+    31,
+    48
+   ],
+   "to": [
+    50,
+    48
+   ]
+  },
+  {
+   "from": [
+    13,
+    50
+   ],
+   "to": [
+    14,
+    50
+   ]
+  },
+  {
+   "from": [
+    31,
+    50
+   ],
+   "to": [
+    33,
+    50
+   ]
+  },
+  {
+   "from": [
+    13,
+    52
    ],
    "to": [
     31,
-    42
+    52
+   ]
+  },
+  {
+   "from": [
+    10,
+    54
+   ],
+   "to": [
+    33,
+    54
+   ]
+  },
+  {
+   "from": [
+    10,
+    8
+   ],
+   "to": [
+    10,
+    53
+   ]
+  },
+  {
+   "from": [
+    13,
+    11
+   ],
+   "to": [
+    13,
+    12
+   ]
+  },
+  {
+   "from": [
+    13,
+    51
+   ],
+   "to": [
+    13,
+    51
+   ]
+  },
+  {
+   "from": [
+    14,
+    14
+   ],
+   "to": [
+    14,
+    49
+   ]
+  },
+  {
+   "from": [
+    26,
+    11
+   ],
+   "to": [
+    26,
+    11
+   ]
+  },
+  {
+   "from": [
+    31,
+    5
+   ],
+   "to": [
+    31,
+    6
+   ]
+  },
+  {
+   "from": [
+    31,
+    8
+   ],
+   "to": [
+    31,
+    11
+   ]
+  },
+  {
+   "from": [
+    31,
+    13
+   ],
+   "to": [
+    31,
+    13
+   ]
+  },
+  {
+   "from": [
+    31,
+    49
+   ],
+   "to": [
+    31,
+    49
+   ]
+  },
+  {
+   "from": [
+    31,
+    51
+   ],
+   "to": [
+    31,
+    51
    ]
   },
   {
@@ -114,32 +284,42 @@
   },
   {
    "from": [
-    36,
-    5
+    33,
+    51
    ],
    "to": [
-    36,
-    18
+    33,
+    53
    ]
   },
   {
    "from": [
-    36,
-    20
+    49,
+    15
    ],
    "to": [
-    36,
-    24
+    49,
+    30
    ]
   },
   {
    "from": [
-    38,
-    26
+    50,
+    41
    ],
    "to": [
-    38,
-    37
+    50,
+    47
+   ]
+  },
+  {
+   "from": [
+    51,
+    32
+   ],
+   "to": [
+    51,
+    39
    ]
   }
  ],
@@ -184,7 +364,8 @@
      "invented": [
       "zoo.animal.lion",
       "zoo.animal.white_rhino",
-      "zoo.animal.meerkat"
+      "zoo.animal.meerkat",
+      "zoo.animal.zebra"
      ],
      "uninvented": []
     }
@@ -214,19 +395,19 @@
   {
    "rects": [
     [
-     30,
-     18,
-     33,
-     20
+     50,
+     20,
+     52,
+     23
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     33,
-     19
+     50,
+     21
     ],
-    "edge": "east",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -255,19 +436,19 @@
   {
    "rects": [
     [
-     29,
-     43,
-     34,
-     45
+     51,
+     44,
+     53,
+     49
     ]
    ],
    "barrier": "zoo.wall.fence_steel",
    "gate": {
     "tile": [
-     31,
-     43
+     51,
+     45
     ],
-    "edge": "north",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -292,6 +473,89 @@
     }
    ],
    "dung": 6
+  },
+  {
+   "rects": [
+    [
+     15,
+     40,
+     17,
+     43
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     15,
+     42
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.meerkat",
+     "count": 8,
+     "state": {
+      "ill": 1,
+      "health": 160,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand",
+   "dung": 6
+  },
+  {
+   "rects": [
+    [
+     15,
+     14,
+     17,
+     17
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     15,
+     16
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.zebra",
+     "count": 2,
+     "state": {
+      "ill": 1,
+      "health": 160,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "dung": 6
   }
  ],
  "houses": [],
@@ -302,18 +566,18 @@
   {
    "object": "rct2.ride.burgb",
    "tile": [
-    34,
-    5
+    30,
+    4
    ],
-   "facing": "north"
+   "facing": "east"
   },
   {
    "object": "rct2.ride.drnks",
    "tile": [
-    35,
-    3
+    32,
+    6
    ],
-   "facing": "south"
+   "facing": "west"
   }
  ],
  "rides": [],

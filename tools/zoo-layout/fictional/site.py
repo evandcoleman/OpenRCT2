@@ -7,11 +7,9 @@ part of an x run). A step between two tiles needs their shared edge level and at
 """
 import heapq
 from dataclasses import dataclass
-from typing import Optional
 
 from replica import terrain as rt
 
-from . import terrain as ft
 
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 N8 = tuple((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy)
@@ -61,45 +59,6 @@ def site_of(terrain, size):
     return settle(size, dict(terrain.heights), terrain.water)
 
 
-def levelled(site, fixed) -> Optional[Site]:
-    """The site with each tile of `fixed` ({tile: height}) raised or cut to its height and the ground round them eased to
-    one-step slopes, or None when the heights cannot all hold or a wet tile would move (water stays at its bed). A fixed
-    tile stays flat: no tile beside it (8 ways) may stand above it, since a higher neighbour tilts a tile's corners up.
-    Land between keeps its height wherever the slopes allow."""
-    size = site.size
-    bed = ft.WATER_LEVEL - ft.STEP
-    if any(t in site.wet for t in fixed):
-        return None
-    wet = {t: bed for t in site.wet}
-    upper = _bound({**fixed, **wet}, size, 1, flat=fixed)
-    lower = _bound({**fixed, **wet}, size, -1)
-    if any(upper[t] != h or lower[t] != h for t, h in {**fixed, **wet}.items()):
-        return None
-    heights = {t: fixed.get(t, wet.get(t, min(max(h, lower[t]), upper[t]))) for t, h in site.heights.items()}
-    return settle(size, heights, site.water)
-
-
-def _bound(fixed, size, sign, flat=()):
-    """The tightest heights a one-step slope allows from the fixed tiles: lowest upper bounds (sign 1) or highest lower bounds
-    (sign -1), each fixed height plus or minus a step per tile of Chebyshev distance. Round a `flat` tile the first ring
-    gets no step (its neighbours may not stand above it)."""
-    best = {}
-    heap = [(sign * h, t) for t, h in sorted(fixed.items())]
-    for t in sorted(flat):
-        heap += [(sign * fixed[t], (t[0] + dx, t[1] + dy)) for dx, dy in N8]
-    heapq.heapify(heap)
-    while heap:
-        key, t = heapq.heappop(heap)
-        if t in best or not (0 <= t[0] < size and 0 <= t[1] < size):
-            continue
-        best[t] = sign * key
-        for dx, dy in N8:
-            n = (t[0] + dx, t[1] + dy)
-            if 0 <= n[0] < size and 0 <= n[1] < size and n not in best:
-                heapq.heappush(heap, (key + ft.STEP, n))
-    return best
-
-
 def along(kind, d):
     return kind == "flat" or (kind == "alongX" and d[1] == 0) or (kind == "alongY" and d[0] == 0)
 
@@ -128,10 +87,11 @@ def joins_cleanly(site, t, paths, prev=None):
     return True
 
 
-def route(site, starts, goals, blocked, paths, margin=2):
+def route(site, starts, goals, blocked, paths, margin=2, reuse=False):
     """The cheapest path from any of `starts` to a tile in `goals` (a list of tiles, start first, goal last), or None. New tiles
     stay `margin` in from the edge, off `blocked` and off the network (`paths`) but for the goal; turns cost extra and so does
-    a new tile beside the network (two walks side by side read as one)."""
+    a new tile beside the network (two walks side by side read as one). With `reuse`, the route may also run along the
+    network (those tiles come back in the list too)."""
     size = site.size
 
     def inside(t):
@@ -157,12 +117,14 @@ def route(site, starts, goals, blocked, paths, margin=2):
         for nd, step in enumerate(N4):
             n = (t[0] + step[0], t[1] + step[1])
             is_goal = n in goals
-            if not is_goal and (not inside(n) or n in blocked or n in paths or not joins_cleanly(site, n, paths, t)):
+            is_old = reuse and n in paths and n not in blocked
+            if not is_goal and not is_old and (not inside(n) or n in blocked or n in paths
+                                               or not joins_cleanly(site, n, paths, t)):
                 continue
             if not edge_ok(site, t, n):
                 continue
             cost = 1.0 + (TURN if d not in (-1, nd) else 0.0)
-            if not is_goal and any((n[0] + dx, n[1] + dy) in paths for dx, dy in N8):
+            if not is_goal and not is_old and any((n[0] + dx, n[1] + dy) in paths for dx, dy in N8):
                 cost += HUG
             ng = g + cost
             if ng < best.get((n, nd), BIG):

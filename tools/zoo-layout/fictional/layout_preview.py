@@ -4,7 +4,7 @@ entrance and the player's free plot drawn on it.
 
     python3 -I tools/zoo-layout/fictional/layout_preview.py <recipe.json ...> [--out DIR] [--scale 8]
 
-Writes layout-<style>.png into DIR (default ~/.leo/agents/zoo-screenshots/m31; previews are never committed). Stdlib only.
+Writes layout-<style>.png (layout-<size>-<level>.png off the 64 map) into DIR (default ~/.leo/agents/zoo-screenshots/m31; previews are never committed). Stdlib only.
 """
 import argparse
 import os
@@ -95,7 +95,8 @@ def main(argv=None):
     for path in args.recipes:
         r = recipe.load(path)
         layout, site, plan = fl.make(r)
-        out = os.path.join(args.out, f"layout-{r.style}.png")
+        name = f"layout-{r.style}.png" if r.size == 64 else f"layout-{r.size}-{r.level}.png"
+        out = os.path.join(args.out, name)
         with open(out, "wb") as f:
             f.write(render(layout, site, plan.free_plots, args.scale))
         print(out)

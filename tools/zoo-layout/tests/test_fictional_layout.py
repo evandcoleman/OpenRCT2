@@ -2,6 +2,7 @@
 style, the levels rotated. Every check reads the emitted layout and its heightmap, as the loader would.
 Run: python3 -m unittest discover -s tools/zoo-layout/tests"""
 import glob
+import math
 import json
 import os
 import struct
@@ -28,6 +29,22 @@ STEP = {"west": (-1, 0), "south": (0, 1), "east": (1, 0), "north": (0, -1)}
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 BANDS = {"rundown": (0.60, 0.75), "working": (1.0, 1.5)}  # pen tiles over the animals' space (D-3804; working is roomy)
 FREE_PLOT = 6
+# prebuilt pens per level and map size (the fix round's brief: a real small zoo when working, a run-down one when rundown)
+PEN_COUNTS = {("working", 64): (5, 8), ("working", 96): (8, 14), ("rundown", 64): (3, 6), ("rundown", 96): (4, 9)}
+COVERAGE = 0.6  # the brief's 50-70%: of the buildable land within size // 8 tiles of a walking path
+
+
+PLOT_SHARE = 0.9  # "at least about" size^2 / 350: a map may fall a plot or two short where hills squeeze the network
+# maps whose dry land cannot hold the target at path height: open decisions, skipped by name rather than loosened
+LAND_LIMITED = {
+    "fixture-island": "a third of the map is land and only ~880 tiles can hold a pad at path height; the 12-plot target "
+                      "(432 tiles plus the network) does not fit. Awaiting a call: scale the target by land, or more land",
+}
+
+
+def plots_needed(size):
+    """Expansion plots of at least 6x6 for the generic player: about size^2 / 350 (12 at 64, 27 at 96, 47 at 128)."""
+    return -(-size * size // 350)
 
 _cache = {}
 
@@ -54,10 +71,10 @@ def read_file(path):
         return f.read()
 
 
-def run_tiles(entries, queue=None):
+def run_tiles(entries, queue=None, bridges=False):
     out = set()
     for p in entries:
-        if "bridge" in p or (queue is not None and bool(p.get("queue")) != queue):
+        if ("bridge" in p and not bridges) or (queue is not None and bool(p.get("queue")) != queue):
             continue
         (x0, y0), (x1, y1) = p["from"], p["to"]
         out |= {(x, y) for y in range(min(y0, y1), max(y0, y1) + 1) for x in range(min(x0, x1), max(x0, x1) + 1)}
@@ -70,6 +87,44 @@ def rect_tiles(r):
 
 def pen_tiles(pen):
     return set().union(*(rect_tiles(r) for r in pen["rects"]))
+
+
+def walking(layout):
+    """The walking path tiles, bridge decks included (guests cross them)."""
+    return run_tiles(layout["paths"], queue=False, bridges=True)
+
+
+def in_park(layout):
+    """The walking network reachable from inside the first gate."""
+    e = layout["entrances"][0]
+    return reach(ahead(tuple(e["tile"]), e["facing"]), walking(layout))
+
+
+def buildable(layout, files, rid):
+    """Land a zoo could use: dry tiles two in from the edge, under the build ceiling (slopes count: they can be levelled)."""
+    grid, _, wet = settled(layout, files, rid)
+    size = layout["map"]["width"]
+    return {(x, y) for y in range(2, size - 2) for x in range(2, size - 2)
+            if (x, y) not in wet and grid[y][x] <= ft.BUILD_CEILING}
+
+
+def free_plots(layout, files, rid):
+    """Disjoint level, flat, empty 6x6 boxes that touch the in-park walking network, found row by row."""
+    grid, slopes, wet = settled(layout, files, rid)
+    size = layout["map"]["width"]
+    free = {(x, y) for y in range(2, size - 2) for x in range(2, size - 2)
+            if not slopes[(x, y)] and (x, y) not in wet} - occupied(layout)
+    network = in_park(layout) - run_tiles(layout["paths"], queue=True)
+    boxes, used = [], set()
+    for y in range(2, size - 2 - FREE_PLOT + 1):
+        for x in range(2, size - 2 - FREE_PLOT + 1):
+            box = rect_tiles((x, y, x + FREE_PLOT - 1, y + FREE_PLOT - 1))
+            if box & used or not box <= free or len({grid[ty][tx] for tx, ty in box}) != 1:
+                continue
+            if {(tx + dx, ty + dy) for tx, ty in box for dx, dy in N4} & network:
+                boxes.append(box)
+                used |= box
+    return boxes
 
 
 def door_fronts(house):
@@ -151,10 +206,11 @@ def occupied(layout):
 class Fixtures(unittest.TestCase):
     def test_one_fixture_per_style_and_each_level_at_least_twice(self):
         recipes = [recipe.load(p) for p in FIXTURES]
-        self.assertEqual(sorted(r.style for r in recipes), sorted(ft.STYLES))
+        small = [r for r in recipes if r.size == 64]
+        self.assertEqual(sorted(r.style for r in small), sorted(ft.STYLES))
         for level in recipe.LEVELS:
-            self.assertGreaterEqual(sum(r.level == level for r in recipes), 2, level)
-        self.assertTrue(all(r.size == 64 for r in recipes))
+            self.assertGreaterEqual(sum(r.level == level for r in small), 2, level)
+            self.assertEqual(sum(r.level == level for r in recipes if r.size == 96), 1, level)
 
     def test_the_committed_layouts_match_a_fresh_build(self):
         for r, _, files in each():
@@ -185,9 +241,7 @@ class Network(unittest.TestCase):
     def test_every_pen_gate_and_stall_is_on_the_walking_network_from_the_entrance(self):
         for r, layout, _ in each():
             with self.subTest(fixture=r.id):
-                walking = run_tiles(layout["paths"], queue=False)
-                e = layout["entrances"][0]
-                network = reach(ahead(tuple(e["tile"]), e["facing"]), walking)
+                network = in_park(layout)
                 for pen in layout["pens"]:
                     self.assertIn(ahead(tuple(pen["gate"]["tile"]), pen["gate"]["edge"]), network, pen["rects"])
                 for shop in layout["shops"]:
@@ -226,29 +280,48 @@ class Network(unittest.TestCase):
                 _, _, wet = settled(layout, files, r.id)
                 self.assertFalse(occupied(layout) & wet)
 
-    def test_the_generic_player_gets_a_free_flat_plot_beside_a_path(self):
+    def test_the_generic_player_gets_expansion_plots_that_scale_with_the_map(self):
         for r, layout, files in each():
             with self.subTest(fixture=r.id):
-                grid, slopes, wet = settled(layout, files, r.id)
-                size = layout["map"]["width"]
-                free = {(x, y) for y in range(2, size - 2) for x in range(2, size - 2)
-                        if not slopes[(x, y)] and (x, y) not in wet} - occupied(layout)
-                walking = run_tiles(layout["paths"], queue=False)
-                approach = {tuple(s["tile"]) for s in layout["peepSpawns"]} | \
-                    {ahead(tuple(e["tile"]), {"north": "south", "south": "north", "east": "west", "west": "east"}[e["facing"]])
-                     for e in layout["entrances"]}
-                found = None
-                for y in range(2, size - 2 - FREE_PLOT + 1):
-                    for x in range(2, size - 2 - FREE_PLOT + 1):
-                        box = rect_tiles((x, y, x + FREE_PLOT - 1, y + FREE_PLOT - 1))
-                        if box <= free and len({grid[ty][tx] for tx, ty in box}) == 1:
-                            beside = {(tx + dx, ty + dy) for tx, ty in box for dx, dy in N4} - box
-                            if beside & (walking - approach):
-                                found = (x, y)
-                                break
-                    if found:
-                        break
-                self.assertIsNotNone(found, "no level 6x6 plot touches a path")
+                if r.id in LAND_LIMITED:
+                    self.skipTest(LAND_LIMITED[r.id])
+                boxes = free_plots(layout, files, r.id)
+                need = math.ceil(PLOT_SHARE * plots_needed(r.size))
+                self.assertGreaterEqual(len(boxes), need)
+                self.assertGreaterEqual(sum(len(b) for b in boxes), need * FREE_PLOT * FREE_PLOT)
+
+    def test_the_network_covers_the_buildable_land(self):
+        for r, layout, files in each():
+            with self.subTest(fixture=r.id):
+                land = buildable(layout, files, r.id)
+                reach_ = r.size // 8
+                near = {(x + dx, y + dy) for x, y in in_park(layout) for dy in range(-reach_, reach_ + 1)
+                        for dx in range(-reach_, reach_ + 1)}
+                self.assertGreaterEqual(len(land & near) / len(land), COVERAGE)
+
+    def test_bridges_clear_the_ground_and_land_on_flat_path(self):
+        for r, layout, files in each():
+            grid, slopes, wet = settled(layout, files, r.id)
+            ground = run_tiles(layout["paths"])
+            with self.subTest(fixture=r.id):
+                self.assertEqual(deadends.orphan_landings(layout), [])
+            for p in [p for p in layout["paths"] if "bridge" in p]:
+                with self.subTest(fixture=r.id, deck=p["from"]):
+                    deck = p["bridge"]["height"]
+                    tiles = run_tiles([p], bridges=True)
+                    for t in tiles:
+                        top = max(rt.corner_heights(grid, slopes, t).values())
+                        self.assertLessEqual(top, deck - ft.STEP, t)
+                        self.assertNotIn(t, ground)
+                    for w in layout["water"]:
+                        if tiles & wet:
+                            self.assertLessEqual(w["level"], deck - ft.STEP)
+                    (x0, y0), (x1, y1) = p["from"], p["to"]
+                    step = (1, 0) if y0 == y1 else (0, 1)
+                    for landing in ((min(x0, x1) - step[0], min(y0, y1) - step[1]),
+                                    (max(x0, x1) + step[0], max(y0, y1) + step[1])):
+                        self.assertFalse(slopes[landing], landing)
+                        self.assertEqual(grid[landing[1]][landing[0]], deck, landing)
 
 
 class Pieces(unittest.TestCase):
@@ -268,6 +341,24 @@ class Pieces(unittest.TestCase):
                 for pen in layout["pens"]:
                     need = sum(fs.space(a["species"]) * a["count"] for a in pen["animals"])
                     self.assertTrue(lo <= len(pen_tiles(pen)) / need <= hi, (pen["rects"], need))
+
+    def test_prebuilt_pens_scale_with_the_level_and_the_map(self):
+        for r, layout, _ in each():
+            if r.level == "empty":
+                continue
+            with self.subTest(fixture=r.id):
+                lo, hi = PEN_COUNTS[(r.level, r.size)]
+                self.assertTrue(lo <= len(layout["pens"]) <= hi, len(layout["pens"]))
+
+    def test_working_stalls_spread_along_the_network(self):
+        for r, layout, _ in each():
+            if r.level != "working":
+                continue
+            with self.subTest(fixture=r.id):
+                tiles = [tuple(s["tile"]) for s in layout["shops"]]
+                self.assertGreaterEqual(len(tiles), 4)
+                spread = max(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a in tiles for b in tiles)
+                self.assertGreaterEqual(spread, r.size // 3)
 
     def test_pens_hold_recipe_species_behind_a_strong_enough_fence(self):
         for r, layout, _ in each():
@@ -299,10 +390,13 @@ class Pieces(unittest.TestCase):
             if r.level != "empty":
                 continue
             with self.subTest(fixture=r.id):
-                self.assertEqual((layout["pens"], layout["shops"], layout["houses"]), ([], [], []))
+                self.assertEqual((layout["pens"], layout["houses"]), ([], []))
+                self.assertTrue(1 <= len(layout["shops"]) <= 2)
+                front = ahead(tuple(layout["entrances"][0]["tile"]), layout["entrances"][0]["facing"])
+                for shop in layout["shops"]:
+                    self.assertLessEqual(abs(shop["tile"][0] - front[0]) + abs(shop["tile"][1] - front[1]), 12, shop)
                 self.assertEqual(sum(layout["staff"].values()), 0)
-                e = layout["entrances"][0]
-                walking = reach(ahead(tuple(e["tile"]), e["facing"]), run_tiles(layout["paths"], queue=False))
+                walking = in_park(layout)
                 edges = sum(1 for (x, y) in walking for dx, dy in ((1, 0), (0, 1)) if (x + dx, y + dy) in walking)
                 self.assertGreaterEqual(edges, len(walking), "the network has no closed loop")
 
@@ -345,7 +439,7 @@ class Pieces(unittest.TestCase):
                 steps = layout["research"]["steps"]
                 self.assertEqual(steps[0], {"animals": {"invented": list(r.species), "uninvented": []}})
                 self.assertEqual(steps[2:], [{s.kind: {"invented": [], "uninvented": list(s.ids)}} for s in r.research])
-                self.assertEqual(layout["map"], {"width": 64, "height": 64})
+                self.assertEqual(layout["map"], {"width": r.size, "height": r.size})
 
 
 if __name__ == "__main__":

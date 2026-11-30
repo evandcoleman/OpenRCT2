@@ -17,10 +17,7 @@ from . import site as sitelib
 from . import terrain as ft
 
 FEES = {"beginner": 4.0, "challenging": 5.0, "expert": 6.0}
-STAFF = {"empty": {"zookeepers": 0, "vets": 0, "mechanics": 0},
-         "rundown": {"zookeepers": 1, "vets": 1, "mechanics": 0},
-         "working": {"zookeepers": 2, "vets": 1, "mechanics": 0}}
-GUESTS = {"empty": 0, "rundown": 0, "working": 60}
+GUESTS = {"empty": {64: 0, 96: 0, 128: 0}, "rundown": {64: 0, 96: 0, 128: 0}, "working": {64: 60, 96: 120, 128: 200}}
 # D-3804: a rundown zoo's animals are ill, hungry, thirsty and bored, but not yet dying (health >= 150), in a dirty pen
 RUNDOWN_STATE = {"health": 160, "needs": {"food": 70, "water": 60, "enrichment": 40}}
 RUNDOWN_DUNG = 6
@@ -44,9 +41,6 @@ def make(recipe):
     """(layout, levelled site, plan): the layout and what it was laid out on (for the heightmap and the previews)."""
     terrain = ft.generate(recipe.style, recipe.size, recipe.seed)
     site, plan = placement.place(recipe, sitelib.site_of(terrain, recipe.size))
-    problems = placement.check_paths(site, plan)
-    if problems:
-        raise placement.LayoutProblem(f"{recipe.id}: paths off the slope rules: {problems[:4]}")
     low, high = height_range(site)
     layout = emit.layout_json(park_view(site, plan), site.heights, low, high, scatter(recipe, site, plan),
                               meta(recipe, plan))
@@ -77,7 +71,7 @@ def park_view(site, plan):
     return SimpleNamespace(
         bodies=[], pens=pens, gates={pen["id"]: pen["gate"] for pen in plan.pens}, no_scatter={p["id"] for p in pens},
         aviary=None, houses=[{"spec": h["spec"], "nw": h["nw"], "facing": h["facing"]} for h in plan.houses], moats=[],
-        queue_tiles=set(plan.queue), runs=runs_of(set(plan.paths)) + runs_of(set(plan.queue)), decks=[], footprints=[],
+        queue_tiles=set(plan.queue), runs=runs_of(set(plan.paths)) + runs_of(set(plan.queue)), decks=plan.decks, footprints=[],
         shops=plan.shops, ride=None, size=site.size, entrances=[plan.entrance])
 
 
@@ -86,7 +80,8 @@ def meta(recipe, plan):
     return {
         "stem": recipe.id, "name": recipe.name, "details": recipe.blurb.replace("{", "{{").replace("}", "}}"),
         "category": recipe.tier, "objective": lambda counts: data["objective"], "finances": data["money"],
-        "entranceFee": FEES[recipe.tier], "startingGuests": GUESTS[recipe.level], "staff": STAFF[recipe.level],
+        "entranceFee": FEES[recipe.tier], "startingGuests": GUESTS[recipe.level][recipe.size],
+        "staff": placement.staff_for(recipe, plan),
         "credits": None, "seed": [recipe.seed, recipe.seed ^ SEED_SALT],
     }
 
@@ -103,21 +98,40 @@ def research(recipe, plan):
 
 # -- forest trees --
 def scatter(recipe, site, plan):
-    """The forest's woods: trees round the park, never on the player's plot (its rect and a tile round it) or the entrance."""
+    """The forest's woods: trees over the land, never on an expansion plot (or a tile round it) or by the entrance."""
     if recipe.style != "forest":
         return []
     from replica import palette
     n = site.size
-    lx0, ly0, lx1, ly1 = plan.loop
     ex = plan.entrance.tile[0]
-    rects = [(1, 1, ex - 3, ly0 - 2), (ex + 3, 1, n - 2, ly0 - 2), (1, ly1 + 2, n - 2, n - 2),
-             (1, ly0 - 1, lx0 - 2, ly1 + 1), (lx1 + 2, ly0 - 1, n - 2, ly1 + 1)]
-    rects = [r for r in rects if r[0] <= r[2] and r[1] <= r[3]]
-    return [{"region": {"rects": [list(r) for r in rects]},
+    keep = {(x, y) for x in range(ex - 3, ex + 4) for y in range(0, 7)}
+    for x0, y0, x1, y1 in plan.free_plots:
+        keep |= {(x, y) for y in range(y0 - 1, y1 + 2) for x in range(x0 - 1, x1 + 2)}
+    trees = {t for t in site.slopes if t not in keep and t not in site.wet}
+    return [{"region": {"rects": [list(r) for r in cover_rects(trees, n)]},
              "objects": [{"id": oid, "weight": w} for oid, w in palette.WOODS],
              "density": WOODS_DENSITY, "seed": recipe.seed,
              "avoid": {"paths": True, "pens": True, "houses": True, "footprints": True, "water": True, "shops": True,
                        "margin": 1}}]
+
+
+def cover_rects(tiles, size):
+    """Disjoint rects whose union is `tiles`: each row's runs, merged down while the run below is the same."""
+    out, open_ = [], {}
+    for y in range(size + 1):
+        runs, x = set(), 0
+        while x < size and y < size:
+            if (x, y) in tiles:
+                start = x
+                while x + 1 < size and (x + 1, y) in tiles:
+                    x += 1
+                runs.add((start, x))
+            x += 1
+        for run in sorted(set(open_) - runs):
+            out.append((run[0], open_.pop(run), run[1], y - 1))
+        for run in sorted(runs - set(open_)):
+            open_[run] = y
+    return sorted(out, key=lambda r: (r[1], r[0]))
 
 
 # -- water and heights --

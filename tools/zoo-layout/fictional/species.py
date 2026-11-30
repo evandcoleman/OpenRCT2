@@ -79,21 +79,32 @@ def houses():
     return out
 
 
-def house_displays(species):
-    """(house object id, theme, [(kind, species id, count)]) for the house that shows the most of the display-only `species`
-    (ties to the first house), or None when none of them has a house."""
-    best = None
+def house_options(species):
+    """[(house object id, theme, [(kind, species id, count)])] of every house that can show some of the display-only
+    `species`, the house showing most first (then by id)."""
+    out = []
     for house, theme, kinds in houses():
-        displays = []
-        for sid in species:
-            d = properties(sid).get("display", {})
-            kind = next((k for k in d.get("kinds", ()) if k in kinds), None)
-            if is_display_only(sid) and theme in d.get("themes", ()) and kind is not None:
-                count = max(d.get("groupMin", 1), 1)
-                if d.get("maxPerDisplay"):
-                    count = min(count, d["maxPerDisplay"])
-                displays.append((kind, sid, count))
-        displays = displays[:DISPLAYS_PER_HOUSE]
-        if displays and (best is None or len(displays) > len(best[2])):
-            best = (house, theme, displays)
-    return best
+        displays = _displays(species, theme, kinds)
+        if displays:
+            out.append((house, theme, displays))
+    out.sort(key=lambda o: (-len(o[2]), o[0]))
+    return out
+
+
+def _displays(species, theme, kinds):
+    displays = []
+    for sid in species:
+        d = properties(sid).get("display", {})
+        kind = next((k for k in d.get("kinds", ()) if k in kinds), None)
+        if is_display_only(sid) and theme in d.get("themes", ()) and kind is not None:
+            count = max(d.get("groupMin", 1), 1)
+            if d.get("maxPerDisplay"):
+                count = min(count, d["maxPerDisplay"])
+            displays.append((kind, sid, count))
+    return displays[:DISPLAYS_PER_HOUSE]
+
+
+def house_displays(species):
+    """The house that shows the most of the display-only `species` (ties to the first by id), or None."""
+    options = house_options(species)
+    return options[0] if options else None
