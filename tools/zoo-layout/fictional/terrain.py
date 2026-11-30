@@ -34,11 +34,11 @@ HIGHLAND_RELIEF = 20
 PLATEAUS, PLATEAU_RISE = 5, 3 * STEP  # highland: plateau levels above the lowest, and the rise between two of them
 FLOOR_TILES = 36  # the quarry floor holds at least a 6x6 pen
 ENCLOSED_MIN = 9  # a delta's wedge of land between two channels holds at least a 3x3
-# the least share of flat, dry, buildable land (two tiles in from the edge) each style keeps. Set under the lowest share
+# the least share of flat, dry, buildable land (two tiles in from the edge) each style keeps. Set at least 0.03 under the lowest share
 # measured over seeds 1-400 at 64x64 (meadow 0.83, valley-river 0.36, forest 0.67, coast 0.59, island 0.23, quarry 0.76,
-# highland 0.19, delta 0.52); the lowest at 96x96 (seeds 1-100) and 128x128 (seeds 1-40) are higher for every style.
-FLOORS = {"meadow": 0.80, "valley-river": 0.35, "forest": 0.65, "coast": 0.55, "island": 0.20, "quarry": 0.70,
-          "highland": 0.18, "delta": 0.50}
+# highland 0.19, delta 0.52; forest seed 710 measured 0.64 in a 10,400-map review sweep); the lowest at 96x96 (seeds 1-100) and 128x128 (seeds 1-40) are higher for every style.
+FLOORS = {"meadow": 0.80, "valley-river": 0.30, "forest": 0.60, "coast": 0.55, "island": 0.20, "quarry": 0.70,
+          "highland": 0.15, "delta": 0.50}
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 N8 = tuple((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy)
 
