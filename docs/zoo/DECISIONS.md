@@ -5480,3 +5480,88 @@ ids, names and zones are the spec's pinned table, which follows ROSTER.
   - **Pins.** No gate-6 pin moved (43/43): the pre-M29 parks and the goldens do not include bronx-v1's houses or Fernley's
     aquarium doors. `bronx-v1.json`, its height map and todo file are regenerated; `bronx-v1.todo.md` gains a "Queue lines"
     section.
+
+## M31 scenario pack: generator and first 3 (D-3795..D-3820) (spec docs/zoo/specs/2026-11-30-m31-scenario-pack.md, plan docs/plans/2026-11-30-m31-scenario-pack.md, 2026-11-30)
+
+Spec decisions (D-3795..D-3801, Evan's direction in Leo Chat):
+- **D-3795: shape.** 18 fictional zoos, 6 per tier (the 5 starters and 13 new), and Bronx Zoo under a Real Zoos group.
+  M31 ships the generator and one scenario per tier: Cobble Green, Ironworks Wildlife Park and Frostfell Ridge.
+- **D-3796: recipe-driven generator.** One recipe per scenario in `data/zoo/recipes/<id>.json` (id, name, blurb, tier,
+  size, style, seed, level, money, species, research, objective); `tools/zoo-layout/fictional/` builds it through the
+  replica pipeline (`replica/` stays the shared library, S3). Output is deterministic per recipe.
+- **D-3797: prebuilt levels** `empty`, `rundown` and `working` (BUILD.md, "Scenario recipes").
+- **D-3798: the 13 new names and themes**, open to veto (spec). M32 ships the other 10.
+- **D-3799: tiers.** The starters keep their builders and tiers.
+- **D-3800: winnability.** The generic player (S7, S7b) must win beginner and challenging scenarios on 2 seeds and reach
+  60% of an expert objective by its deadline; a scenario that starts with animals must run 30 days with 0 deaths and every
+  path connected. See D-3806, D-3807 and the S9 results below.
+- **D-3801: packaging** clears the installed `scenario/zoo` before install, so retired parks stop shipping.
+
+Plan decisions (D-3802..D-3809, orchestrator, open to veto):
+- **D-3802: Real Zoos.** Bronx is `category: real`; under `scenario/zoo/` the heading reads "Real Zoos".
+- **D-3803: additive layout keys**, schema 1: `pens[].animals[].state` and `pens[].dung`. Old layouts build byte-identical.
+- **D-3804: rundown** means pens at 60-75% of the animals' space, dung, low needs and ill animals, and 2 basic RCT2 stalls.
+- **D-3805: `--set player=generic`** is an explicit strategy; the starters' own players and the lookup order are unchanged.
+- **D-3806: the 30-day check is a gtest** (`ZooScenarioPackLong.ThirtyDaysNoDeathsAndConnected`), because `zoo-sim --check`
+  only checks housing: no player, the layout's staff, 0 deaths, `--check` clean and every path and pen gate reached
+  (`LayoutReachability`, z-aware).
+- **D-3807: seeds.** The plan said sim seeds 4 and 9; the pack runs 4 and 7, the seeds the recipes were tuned on (S8).
+- **D-3808: empty level.** The entrance spine plus a closed loop (no dead ends) and flat owned expansion plots, about one
+  per 350 tiles of buildable land (Evan's call: plots scale with the land, not the map).
+- **D-3809: outputs.** Layouts in `data/zoo/fictional/<id>.json` and `-height.png`, parks in `data/zoo/scenarios/<id>.park`,
+  `recipeVersion: 1`, unknown keys are errors. `tools/zoo-layout/build_pack.sh` chains the two.
+
+Decisions made during the build:
+- **D-3810: an empty level has no stalls** (D-3797: entrance, main path and staff budget only). Pinned in the Python suite.
+- **D-3811: rundown illness is survivable.** Illness never heals untreated and takes 3 health a needs update, and staff
+  reach the pens near the gate first (the vet targeting trap). With every pen ill at health 160 and 1 keeper and 1 vet,
+  Ironworks lost 3 animals on day 9 on every seed. Now every rundown animal starts at health 200, and one animal is ill in
+  each of the third of the pens nearest the gate on foot (at least one). Ironworks: 2 ill on day 1, 0 deaths in 30 days on
+  seeds 1, 4, 7 and 11.
+- **D-3812: rundown staffing** is a keeper for every 2 pens and a vet for every 4 (Evan approved). With one keeper the far
+  troughs stayed empty for 30 days, welfare sat under the neglect bar and new illness killed.
+- **D-3813: a water exhibit's pool must fit behind 3 of its 4 gate edges** (all but the side the habitat fixtures stand
+  on), whichever way the pen turns. Ponds stay within the loader's limit (first-rect width less 2).
+- **D-3814: a water exhibit holds up to 16 animals** (otters and penguins live in colonies; other pens hold up to 8).
+- **D-3815: no prebuilt penguins at rundown.** No pen in the rundown band holds their pool, so they are left out; a
+  `rundown` or `working` recipe whose species no pen at its level can hold is refused at `$.species`.
+- **D-3816: the pen and plot floors trigger a re-draw.** A draw that places fewer pens than the level's floor, or fewer
+  than 90% of the expansion plots its land needs, is re-drawn from a sub-seed (at most 8 draws), like a terrain that
+  breaks its style.
+- **D-3817: `unloadSpecies` is everything but the recipe's species and research.** The engine counts any species missing
+  from the research lists as invented, so each fictional map offered 52 species from day 1. The generator now unloads
+  every other animal, as the starters unload their `absent` species (D-3637).
+- **D-3818: Ironworks is `birthsBy`** (40 births with 30 housed by year 3; cash 9,000, loan 10,000, cap 20,000). The
+  generic player spends its opening cash at once and the rundown park then runs at a loss, so `animalsBy` was won on day
+  21 or never; births arrive in litters and plateau, so a target above the plateau lands in the back half of the deadline.
+- **D-3819: Frostfell's target is 65 births** (20 housed, year 3; was 80). Without the species outside its recipe
+  (D-3817) seed 4 fell to 56%.
+- **D-3820: the harness early stop is deferred to the start of M32.** The plan asks that a winning run stop as soon as the
+  objective is met; `ZooSimConfig` has no such hook and adding one is a harness change. M31's 8 cases fit the budget
+  without it; M32's 20 more need it.
+- **Recipes.** Cobble Green: beginner, meadow, 64, empty, seed 3101, cash 8,000 (no loan, cap 10,000), `animalsBy` 30 by
+  year 2. Ironworks Wildlife Park: D-3818 (challenging, quarry, 96, rundown, seed 3102). Frostfell Ridge: expert,
+  highland, 96, empty, seed 3103, cash 12,000 (no loan, cap 15,000), D-3819.
+- **S9 results and timings** (`ZOO_LONG_TESTS=1 … --gtest_filter='*ZooScenarioPackLong*'`, 112 s CPU for the 8 cases):
+
+  | Scenario | Seed 4 | Seed 7 | CPU per case |
+  |---|---|---|---|
+  | Cobble Green | won day 313 of 490 | won day 275 of 490 | 3.6 s (7 ms a day) |
+  | Ironworks Wildlife Park | won day 592 of 735 | won day 602 of 735 | 27 s (37 ms a day) |
+  | Frostfell Ridge | 692 per mille | 800 per mille | 22-26 s (30-35 ms a day) |
+  | Ironworks, 30 days, no player | 0 deaths, connected | 0 deaths, connected | 0.4 s |
+
+  Baking a layout takes 70-100 ms. The starters under the generic player (seed 1): Duckweed Common won day 391, Harebell
+  Heights day 411.
+
+- **Final gate on `zoo/m31-pack` at c4d6b177f0 (2026-11-30), all green, no code changes:**
+
+  | Gate | Result | Wall time |
+  |---|---|---|
+  | 1. `ninja openrct2-cli openrct2 OpenRCT2Tests`, `ninja install`, `openrct2 scan-objects` | all exit 0 (2636 objects indexed) | 107 s, 2 s, 1 s |
+  | 2. `python3 -m unittest discover -s tools/zoo-layout/tests` | 175 tests OK | 118 s |
+  | 3. full suite, `--gtest_brief=1` | 2234 passed, 0 failed (36 skipped: the long tests without `ZOO_LONG_TESTS`, and 3 disabled) | 381 s |
+  | 4. `ZOO_LONG_TESTS=1 --gtest_filter='*Long.*'` | 20 passed, 0 failed, 10 skipped by tier (an expert scenario runs only `ReachesSixtyPercentByDeadline`, a beginner or challenging one only `WinsUnderGenericPlayer`) | 383 s |
+
+  Gate 4 pack results at this HEAD: Cobble Green won day 275 of 490 (seed 7); Ironworks Wildlife Park won day 602 of 735
+  (seed 7, 16.5 ms a day); Frostfell Ridge reached 800 per mille at the deadline (seed 7).

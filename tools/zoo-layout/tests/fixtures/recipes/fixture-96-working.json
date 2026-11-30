@@ -1,0 +1,41 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-96-working",
+  "name": "Fixture 96 Working",
+  "blurb": "A 96x96 delta test map at the working level.",
+  "tier": "expert",
+  "size": 96,
+  "style": "delta",
+  "seed": 23,
+  "level": "working",
+  "money": {
+    "cash": 15000.0,
+    "loan": 20000.0,
+    "maxLoan": 40000.0
+  },
+  "species": [
+    "zoo.animal.hippo",
+    "zoo.animal.nile_crocodile",
+    "zoo.animal.flamingo",
+    "zoo.animal.zebra",
+    "zoo.animal.giraffe",
+    "zoo.animal.meerkat",
+    "zoo.animal.lion",
+    "zoo.animal.capybara",
+    "zoo.animal.fosa",
+    "zoo.animal.panther_chameleon",
+    "zoo.animal.indian_gharial"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.white_rhino"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 5,
+    "target": 14
+  }
+}

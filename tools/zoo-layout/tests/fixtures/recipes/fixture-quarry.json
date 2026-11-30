@@ -1,0 +1,34 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-quarry",
+  "name": "Fixture Quarry",
+  "blurb": "A 64x64 quarry test map at the rundown level.",
+  "tier": "challenging",
+  "size": 64,
+  "style": "quarry",
+  "seed": 16,
+  "level": "rundown",
+  "money": {
+    "cash": 2000.0,
+    "loan": 20000.0,
+    "maxLoan": 25000.0
+  },
+  "species": [
+    "zoo.animal.lion",
+    "zoo.animal.white_rhino",
+    "zoo.animal.meerkat",
+    "zoo.animal.zebra"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.gorilla"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 4,
+    "target": 22
+  }
+}

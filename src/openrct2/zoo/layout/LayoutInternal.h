@@ -77,6 +77,12 @@ namespace OpenRCT2::Zoo::Layout::Detail
     std::optional<LayoutScatter> ParseScatter(const json_t& json, const std::string& path, const MapBounds& map, ErrorSink& errors);
     std::optional<LayoutScatterSpec> ParsePenScatter(const json_t& json, const std::string& path, ErrorSink& errors);
 
+    // M31 (D-3803), LayoutPrebuiltParse.cpp: an animal entry's `state` (`ill` may not exceed the entry's `count`), and a
+    // pen's `dung` (0..kMaxPenDung piles, which need an animal entry to name the species).
+    constexpr int64_t kMaxPenDung = 64;
+    std::optional<LayoutAnimalState> ParseAnimalState(const json_t& json, const std::string& path, uint32_t count, ErrorSink& errors);
+    void CheckPenDung(const LayoutPen& pen, const std::string& path, ErrorSink& errors);
+
     // The items a top-level scatter plants, from the layout's own structs (never the live map): `objects` are its objects'
     // flat-only flags, in order. It keeps off paths, pens, houses, shops and water and the always-avoided tiles.
     std::vector<ScatterItem> PlanRegionScatter(

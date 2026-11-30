@@ -77,6 +77,8 @@ namespace
                 return "competent";
             case PlayerStrategy::medium:
                 return "medium";
+            case PlayerStrategy::generic:
+                return "generic";
         }
         return "?";
     }

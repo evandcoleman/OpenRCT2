@@ -56,6 +56,8 @@ namespace OpenRCT2::Zoo
         doNothing = 0,
         competent = 1,
         medium = 2,
+        // M31 (D-3805): the generic auto-player (`player=generic`), for any zoo park.
+        generic = 3,
     };
     // The player for the park just loaded or built; nullopt when it has none for that strategy.
     using PlayerLookup = std::function<std::optional<ScenarioPlayer>(const GameState_t&, PlayerStrategy)>;

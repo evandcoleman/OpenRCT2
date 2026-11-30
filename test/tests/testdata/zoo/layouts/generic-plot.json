@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "seed": [1592590337, 1592590338],
+  "map": { "width": 32, "height": 32 },
+  "terrain": { "baseHeight": 14 },
+  "ownership": { "ownAll": true, "unown": [[1, 16, 2, 16], [1, 1, 7, 15], [13, 1, 30, 15]] },
+  "entrance": { "tile": [3, 16], "facing": "east" },
+  "paths": [ { "from": [1, 16], "to": [2, 16] }, { "from": [4, 16], "to": [25, 16] }, { "from": [13, 1], "to": [13, 9] } ],
+  "peepSpawns": [ { "tile": [1, 16], "facing": "west" } ],
+  "scenario": { "name": "Generic Plot", "details": "A capybara pen north of the path, a flat owned plot south of it, and a road outside the park beside an owned strip.",
+                "category": "beginner", "objective": { "kind": "animalsBy", "year": 2, "target": 20 } },
+  "pens": [ { "rects": [[8, 10, 11, 15]], "barrier": "zoo.wall.fence_wood",
+              "gate": { "tile": [8, 15], "edge": "south" },
+              "habitat": { "troughs": 0, "enrichment": 1, "foliage": 10, "ponds": 1 },
+              "animals": [ { "species": "zoo.animal.capybara", "count": 2 } ] } ],
+  "staff": { "zookeepers": 1 },
+  "entranceFee": 3.00,
+  "research": { "funding": "none", "steps": [ { "animals": {
+      "invented": ["zoo.animal.capybara", "zoo.animal.meerkat", "zoo.animal.flamingo", "zoo.animal.zebra"],
+      "uninvented": [] } } ] },
+  "finances": { "cash": 3000.00, "loan": 0.00, "maxLoan": 2000.00 },
+  "open": true
+}

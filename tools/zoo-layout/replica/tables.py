@@ -1,6 +1,7 @@
 """Replica tables: constants and the v0 pen, footprint, house and kiosk tables transcribed from REFERENCE.md sections 3 to 6.
 (Moved out of make_replica.py in M29 S8b; the content is the v0 tables.) Zone numbers are REFERENCE section 4.
 """
+from types import MappingProxyType
 from typing import List, NamedTuple, Tuple
 
 SIZE = 160
@@ -226,6 +227,33 @@ STAFF = {"zookeepers": 10, "vets": 2, "mechanics": 1}  # D-3789: a mechanic fixe
 # D-3792: the park opens with this many guests on its paths. The game lets in only about 5.7 guests a day (the per-tick
 # ceiling in Park.cpp, whatever the rating), so a 160x160 zoo would be empty for weeks. No opening marketing (D-3793).
 STARTING_GUESTS = 300
+
+
+def bronx_objective(counts):
+    """House 20 more animals than the pens hold at the start by the end of year 3 (house displays do not count: D-3416,
+    D-3750)."""
+    return {"kind": "animalsBy", "year": 3, "target": counts["animals"] + 20}
+
+
+# M31 S3: what emit.layout_json writes that is the replica's own and not its ground (see emit.layout_json for the keys).
+BRONX_META = MappingProxyType({
+    "stem": "bronx-v1",
+    "name": "Bronx Zoo",
+    "details": ("The Bronx Zoo on its real ground: {pens} pens and {houses} exhibit houses along the zoo's own footways, the "
+                "river crossed by bridges, {species} species housed and the empty pens waiting for their animals. House "
+                "{target} animals by the end of year {year}."),
+    "category": "real",
+    "objective": bronx_objective,
+    "finances": MappingProxyType({"cash": 600000.00, "loan": 0.00, "maxLoan": 0.00}),
+    "entranceFee": 6.00,
+    "startingGuests": STARTING_GUESTS,
+    "staff": STAFF,
+    "credits": ("Outlines, water, footways, landuse and the monorail line: map data (c) OpenStreetMap contributors, ODbL "
+                "(https://www.openstreetmap.org/copyright), fetched 2026-11-28 (the railway layer 2026-11-29); see "
+                "docs/zoo/replica/REFERENCE.md section Sources. "
+                "Elevation, gates and acreages: the Bronx Zoo's published map and pages, as transcribed in REFERENCE.md."),
+    "seed": (1592590337, 1592590338),
+})
 
 # M30 (D-3786): the Wild Asia Monorail. OSM maps it (docs/zoo/replica/sources/osm-railway.geojson, fetched 2026-11-29): one
 # loop from Asia Plaza by JungleWorld, along the Bronx River's west bank (way 129147026: (71, 96) west to (64, 97), then south

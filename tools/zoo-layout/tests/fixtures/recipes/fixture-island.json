@@ -1,0 +1,33 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-island",
+  "name": "Fixture Island",
+  "blurb": "A 64x64 island test map at the empty level.",
+  "tier": "challenging",
+  "size": 64,
+  "style": "island",
+  "seed": 15,
+  "level": "empty",
+  "money": {
+    "cash": 25000.0,
+    "loan": 0.0,
+    "maxLoan": 15000.0
+  },
+  "species": [
+    "zoo.animal.meerkat",
+    "zoo.animal.giant_tortoise",
+    "zoo.animal.ring_tailed_lemur"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.red_panda"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 4,
+    "target": 5
+  }
+}

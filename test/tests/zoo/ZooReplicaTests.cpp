@@ -35,6 +35,7 @@
 #include <openrct2/entity/Guest.h>
 #include <openrct2/entity/Staff.h>
 #include <openrct2/localisation/Language.h>
+#include <openrct2/scenario/ScenarioCategory.h>
 #include <openrct2/scenario/ScenarioRepository.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/ride/Ride.h>
@@ -836,9 +837,23 @@ TEST_F(ZooReplicaScenario, ScenarioListShowsBronxZoo)
     repository->Scan(LANGUAGE_ENGLISH_UK);
     const ScenarioIndexEntry* found = nullptr;
     for (size_t i = 0; i < repository->GetCount(); i++)
-        if (const auto* entry = repository->GetByIndex(i); entry->Path.ends_with("/scenario/zoo/bronx-zoo.park"))
+        if (const auto* entry = repository->GetByIndex(i); Scenario::IsZooScenarioPath(entry->Path) && entry->Path.ends_with("bronx-zoo.park"))
             found = entry;
     ASSERT_NE(found, nullptr) << "bronx-zoo.park not listed (is `ninja install` up to date?)";
     EXPECT_EQ(found->Name, "Bronx Zoo");
     EXPECT_EQ(found->ObjectiveType, Scenario::ObjectiveType::module);
+}
+
+// D-3802: the Bronx replica is a real zoo, so it lists under the "real" category (headed "Real Zoos").
+TEST_F(ZooReplicaScenario, ScenarioListShowsBronxZooAsReal)
+{
+    auto* repository = GetScenarioRepository();
+    ASSERT_NE(repository, nullptr);
+    repository->Scan(LANGUAGE_ENGLISH_UK);
+    const ScenarioIndexEntry* found = nullptr;
+    for (size_t i = 0; i < repository->GetCount(); i++)
+        if (const auto* entry = repository->GetByIndex(i); Scenario::IsZooScenarioPath(entry->Path) && entry->Path.ends_with("bronx-zoo.park"))
+            found = entry;
+    ASSERT_NE(found, nullptr) << "bronx-zoo.park not listed (is `ninja install` up to date?)";
+    EXPECT_EQ(found->Category, Scenario::Category::real);
 }

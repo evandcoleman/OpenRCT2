@@ -141,11 +141,32 @@ namespace OpenRCT2::Zoo::Layout
         std::optional<Direction> glass;
     };
 
+    // M31 (D-3803): needs a layout sets on an entry's animals; a missing field keeps the spawn value (space is recomputed
+    // by the sim anyway).
+    struct LayoutAnimalNeeds
+    {
+        std::optional<uint8_t> food;
+        std::optional<uint8_t> water;
+        std::optional<uint8_t> space;
+        std::optional<uint8_t> enrichment;
+        std::optional<uint8_t> habitat;
+        std::optional<uint8_t> social;
+    };
+
+    // M31 (D-3803): the condition an entry's animals start in: `ill` of them ill (never above the entry's count).
+    struct LayoutAnimalState
+    {
+        uint32_t ill{};
+        std::optional<uint8_t> health;
+        std::optional<LayoutAnimalNeeds> needs;
+    };
+
     struct LayoutAnimals
     {
         std::string species;
         uint32_t count{};
         std::optional<AnimalSex> sex;
+        std::optional<LayoutAnimalState> state;
     };
 
     // M26 (D-3744): the door a net pen holds where a layout path crosses its barrier.
@@ -180,6 +201,8 @@ namespace OpenRCT2::Zoo::Layout
         std::vector<LayoutAnimals> animals;
         // M29 (D-3777): small scenery over the pen's free tiles, slope-safe objects included.
         std::optional<LayoutScatterSpec> scatter;
+        // M31 (D-3803): dung piles left on seeded pen tiles, the first animal entry's species'. 0 = none.
+        uint32_t dung{};
     };
 
     // M26 (D-3742): an exhibit house. Its 3x3 footprint's north-west tile is `tile`; `facing` is the side its doors are

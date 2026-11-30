@@ -12,6 +12,7 @@
 #include "../../Identifiers.h"
 #include "../../core/Money.hpp"
 #include "../../world/Location.hpp"
+#include "../harness/Scenarios.h"
 #include "../harness/ZooSim.h"
 
 #include <cstdint>
@@ -68,6 +69,38 @@ namespace OpenRCT2::Zoo
 
     // Buys one animal a day for the first of `pens()` below capacity, while the park can pay and keep `reserve`.
     PlayerStep RestockStep(std::function<std::vector<StockedPen>()> pens, money64 reserve = 0);
+
+    // A rectangular pen site (M31 S7, moved from the starter scenarios): `width` tiles east-west and `depth` north-south
+    // from `min`, whose `gate` tile (on its rim) opens across `gateEdge` onto a path.
+    struct PenSite
+    {
+        TileCoordsXY min;
+        int32_t width{};
+        int32_t depth{};
+        TileCoordsXY gate;
+        Direction gateEdge{};
+    };
+    // A site off an east-west spine path at row `spineY`, as the starters' slots are: its gate is the west column's row
+    // next to the spine (SpineGate).
+    [[nodiscard]] PenSite SpinePenSite(const TileCoordsXY& min, int32_t width, int32_t depth, int32_t spineY);
+    // The fence a species' pen has: net for the macaw, steel for the zebra and the tortoise, wood for the rest.
+    [[nodiscard]] std::string_view FenceFor(std::string_view species);
+    // An aviary (M21, D-3112): the pen netted on every side, a net door at the gate, the macaws' foliage (D-3611) and two
+    // perches for the birds, a tall post and a low branch.
+    void Aviary(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec);
+    // A water exhibit (M21, D-3112): the pen with a glass pane on the gate side, `fence` on the others, and a pool, two
+    // steps deep, inside its rim (flooding strips a tile's walls).
+    void WaterExhibit(
+        ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec, std::string_view fence = kWoodFenceObject);
+    // A pen fenced with `fence`: fence, habitat on `spec.surface`, `spec.animals` animals, then the gate.
+    void FencedPen(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec, std::string_view fence);
+    // A full pen for `spec`: a water exhibit for the otter, an aviary for the macaw, a fenced pen for the rest.
+    void Pen(ScriptedParkBuilder& builder, const PenSite& site, const PenSpec& spec);
+
+    // What a player keeps in hand for a new 4x6 pen's fence and habitat before starting one (M12, D-2208).
+    constexpr money64 kPenBudget = 1000.00_GBP;
+    // Whether the park can pay for a new pen and `animals` of `species` to stock it.
+    [[nodiscard]] bool CanAffordPen(const GameState_t& gameState, std::string_view species, uint32_t animals);
 
     // M12 (D-2202): the medium strategy, the same for every scenario. It hires a vet on the first day and keeps the
     // pens it started with stocked to capacity whenever it has the cash; it never builds a pen, never changes

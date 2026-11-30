@@ -14,8 +14,8 @@ def clamp_even(value):
     return min(max(value, MIN_LAND), MAX_LAND) & ~1
 
 
-def is_interior(t):
-    return 1 <= t[0] <= SIZE - 2 and 1 <= t[1] <= SIZE - 2
+def is_interior(t, size=SIZE):
+    return 1 <= t[0] <= size - 2 and 1 <= t[1] <= size - 2
 
 
 def raised_corners(grid, x, y):
@@ -31,11 +31,12 @@ def raised_corners(grid, x, y):
 
 def shore_rings(grid, wet, level):
     """ShoreRings: dig every wet tile to level-2, then cap ring k of land round it at level+2(k-1) until a ring is not cut."""
+    size = len(grid)
     out = [row[:] for row in grid]
     seen = set()
     ring = []
     for t in sorted(wet, key=lambda t: (t[1], t[0])):
-        if is_interior(t) and t not in seen:
+        if is_interior(t, size) and t not in seen:
             seen.add(t)
             out[t[1]][t[0]] = clamp_even(level - BED_DEPTH)
             ring.append(t)
@@ -45,7 +46,7 @@ def shore_rings(grid, wet, level):
         for t in ring:
             for dx, dy in N8:
                 n = (t[0] + dx, t[1] + dy)
-                if is_interior(n) and n not in seen:
+                if is_interior(n, size) and n not in seen:
                     seen.add(n)
                     nxt.append(n)
         ring = nxt
@@ -62,18 +63,19 @@ def shore_rings(grid, wet, level):
 
 def settle(grid):
     """MatchBorderToInterior then SettleSlopes. Returns (settled grid, {tile: raised corners})."""
+    size = len(grid)
     grid = [row[:] for row in grid]
-    for y in range(SIZE):
-        grid[y][0], grid[y][SIZE - 1] = grid[y][1], grid[y][SIZE - 2]
-    for x in range(SIZE):
-        grid[0][x], grid[SIZE - 1][x] = grid[1][x], grid[SIZE - 2][x]
+    for y in range(size):
+        grid[y][0], grid[y][size - 1] = grid[y][1], grid[y][size - 2]
+    for x in range(size):
+        grid[0][x], grid[size - 1][x] = grid[1][x], grid[size - 2][x]
     slopes = {}
     changed = True
     while changed:
         changed = False
         nxt = [row[:] for row in grid]
-        for y in range(1, SIZE - 1):
-            for x in range(1, SIZE - 1):
+        for y in range(1, size - 1):
+            for x in range(1, size - 1):
                 raised = raised_corners(grid, x, y)
                 if len(raised) == 4:
                     nxt[y][x] = grid[y][x] + STEP
@@ -85,26 +87,27 @@ def settle(grid):
 
 def pin_wet(grid, slopes, wet, level):
     """PinWetTiles: wet tiles settling lifted go back to the bed; slopes are re-derived from the final heights (no lifting)."""
+    size = len(grid)
     bed = clamp_even(level - BED_DEPTH)
     grid = [row[:] for row in grid]
-    pinned = [t for t in sorted(wet, key=lambda t: (t[1], t[0])) if is_interior(t) and grid[t[1]][t[0]] > bed]
+    pinned = [t for t in sorted(wet, key=lambda t: (t[1], t[0])) if is_interior(t, size) and grid[t[1]][t[0]] > bed]
     if not pinned:
         return grid, slopes
     for x, y in pinned:
         grid[y][x] = bed
     slopes = dict(slopes)
-    for y in range(1, SIZE - 1):
-        for x in range(1, SIZE - 1):
+    for y in range(1, size - 1):
+        for x in range(1, size - 1):
             slopes[(x, y)] = raised_corners(grid, x, y)
     for t in pinned:
         slopes[t] = frozenset()
     return grid, slopes
 
 
-def resolve_terrain(heights, bodies):
-    """The settled terrain of a heightmap `heights` {tile: height} with shore bodies [(wet tiles, level)].
-    Returns (pre-shore grid, shored grid, settled grid, slopes)."""
-    base = [[heights.get((x, y), 0) for x in range(SIZE)] for y in range(SIZE)]
+def resolve_terrain(heights, bodies, size=SIZE):
+    """The settled terrain of a `size` square heightmap `heights` {tile: height} with shore bodies [(wet tiles, level)].
+    Returns (pre-shore grid, shored grid, settled grid, slopes). The other functions take the size from the grid."""
+    base = [[heights.get((x, y), 0) for x in range(size)] for y in range(size)]
     shored = base
     for wet, level in bodies:
         shored = shore_rings(shored, wet, level)

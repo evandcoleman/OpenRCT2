@@ -252,6 +252,9 @@ Schema v1, in short (unknown keys are errors; only `schemaVersion` and `map` are
 ```
 
 - **Entrances.** `entrance` is one park entrance; `entrances` lists several (D-3790, below).
+- **Optional keys** (schema 1 still; absent, the build is what it was): `pens[].animals[].state` and `pens[].dung` for a
+  rundown zoo (D-3803, below), `startingGuests` and `marketing` (D-3792, D-3793, below), and `unloadSpecies`, a list of
+  `zoo.animal.*` ids unloaded before the build (neither bought nor researched; a starter's `absent` species, D-3637).
 - **Units.** Tiles are `[x, y]`, rects `[x0, y0, x1, y1]` inclusive. Heights and water levels are land-height units (2 per
   one-step slope), even, 2..254. Money is in pounds, in steps of 0.10. Directions are `west|south|east|north` (0..3).
 - **Map border.** Cells with x or y = 0 or size-1 may not be edited or used; tiles are 1..size-2. Before slopes are settled
@@ -411,6 +414,27 @@ load, build and pin exactly as before.
   in through the gate in front of it. The engine already handles several entrances: guests leaving head for the
   nearest one, and each charges the entrance fee.
 
+#### A rundown zoo: animal state and dung (D-3803)
+
+Optional keys, `schemaVersion` stays 1. Absent, the build is what it was (no entity is touched, nothing draws on the RNG);
+`ZooLayoutPin` and `ZooReplicaScenario` hold the existing parks byte-identical.
+
+```json
+{ "pens": [ { "dung": 6,
+    "animals": [ { "species": "zoo.animal.zebra", "count": 4,
+                   "state": { "ill": 1, "health": 120,
+                              "needs": { "food": 80, "water": 60, "enrichment": 40 } } } ] } ] }
+```
+
+- **`animals[].state`** applies to the animals of that entry after they spawn. `ill` is 0 to the entry's `count`
+  (higher is an error at `...state.ill`): that many animals, lowest entity id first, are ill from day 0 (a vet is
+  needed; illness never heals alone). `health` is 1 to 255 (all the entry's animals). `needs` holds any of `food`,
+  `water`, `space`, `enrichment`, `habitat`, `social`, each 0 to 255; a missing field keeps the spawn value, and the
+  sim recomputes `space`. Welfare follows. Any other key is an error.
+- **`pens[].dung`** is 0 to 64 dung piles of the pen's first animal entry's species (a pen with no animal entry and
+  `dung` above 0 is an error). Tiles come from a pen-seeded splitmix64 shuffle of the pen's tiles, each used once before
+  any repeats.
+
 #### A starting crowd and opening marketing (D-3792, D-3793)
 
 Both keys are optional. Absent (or `startingGuests` 0) the build is byte-for-byte what it was: no guest is made, nothing
@@ -442,6 +466,62 @@ draws on the scenario RNG, no campaign starts. An older build names them as unkn
   an entry are errors. bronx-v1 asks for 300 starting guests and starts no campaign.
 - Keep other paths off a gate's approach. Two path tiles side by side join, so a park path beside the approach would
   let guests walk round the gate.
+
+### Scenario recipes: the fictional zoos (M31, D-3795..D-3809)
+
+A fictional scenario is one recipe, `data/zoo/recipes/<id>.json`. `tools/zoo-layout/make_fictional.py` turns it into a
+layout (`data/zoo/fictional/<id>.json` and `<id>-height.png`), and `zoo buildpark` turns that into the shipped park
+(`data/zoo/scenarios/<id>.park`, installed into the scenario list). The output depends only on the recipe.
+
+```sh
+tools/zoo-layout/build_pack.sh --all                          # every recipe: layout, then park
+tools/zoo-layout/build_pack.sh data/zoo/recipes/cobble-green.json
+python3 -I tools/zoo-layout/make_fictional.py <recipe.json ...> [out_dir]   # layouts only
+python3 -I tools/zoo-layout/make_fictional.py --fixtures      # the 11 test fixtures into test/tests/testdata/zoo/layouts/pack
+python3 -I tools/zoo-layout/fictional/sweep.py --sizes 64 96 --seeds 40     # seeds that do not lay out, and re-draws
+build/openrct2-cli zoo-sim data/zoo/scenarios/cobble-green.park --scenario --set player=generic,earlyCompletion=1 \
+  --days 490 --seed 4 --out "$SCRATCH/cg.json"                # tuning: the generic player (D-3805)
+```
+
+```json
+{ "recipeVersion": 1, "id": "cobble-green", "name": "Cobble Green", "blurb": "A village green …",
+  "tier": "beginner", "size": 64, "style": "meadow", "seed": 3101, "level": "empty",
+  "money": { "cash": 8000.0, "loan": 0.0, "maxLoan": 10000.0 },
+  "species": ["zoo.animal.capybara", "zoo.animal.meerkat", "zoo.animal.flamingo", "zoo.animal.ring_tailed_lemur"],
+  "research": [ { "animals": ["zoo.animal.zebra"] }, { "rides": ["rct2.ride.burgb"] } ],
+  "objective": { "kind": "animalsBy", "year": 2, "target": 30 } }
+```
+
+- **Fields.** Every key is required and unknown keys are errors at every level; `make_fictional.py` reports every problem
+  at once, each with its JSON path (`$.money.loan: …`). `id` is a lower-case slug and must be the file's name. `tier` is
+  `beginner|challenging|expert` (the scenario list's heading). `size` is 64, 96 or 128. `style` is `meadow`,
+  `valley-river`, `forest`, `coast`, `island`, `quarry`, `highland` or `delta`. `seed` is a non-negative integer; a draw
+  that cannot be laid out is re-drawn from sub-seeds of it, deterministically. `money` is in pounds in steps of 0.10, and
+  `loan` may not pass `maxLoan`. `objective` follows the layout loader's rules (`animalsBy`, `speciesCount`,
+  `avgWelfareBy` with `welfare`, `birthsBy` with `housed`, optional `requiredKind`; `year` is the deadline,
+  245 days a year).
+- **Species and research** (D-3796). `species` are the only animals on offer at the start, and `research` (steps of
+  `animals` or `rides`, researched in order) is the only thing research can bring. Every other `zoo.animal.*` object goes
+  in the layout's `unloadSpecies`, so it can be neither bought nor researched. Species and `zoo.*` research ids must be
+  objects in `data/zoo/objects`; `rct2.*` rides are checked by prefix only. A `rundown` or `working` recipe must list a
+  species some pen at its level can hold (penguins alone at `rundown` are refused at `$.species`).
+- **`level`** (D-3797, D-3804, D-3808):
+  - `empty`: the entrance, a spine and a closed loop of path, flat owned expansion plots (about one per 350 tiles of
+    land), no pens, no stalls, no staff.
+  - `rundown`: 3 to 8 cramped pens (60-75% of the animals' space) with dung and hungry, thirsty, bored animals at health
+    200; one animal is ill in each of the third of the pens nearest the gate (at least one). Two dated stalls, a keeper
+    for every two pens and a vet for every four, and whatever loan the recipe sets.
+  - `working`: 5 to 14 roomy pens (100-150%), stalls along the network, a house where the species allow and a starting
+    crowd (60, 120 or 200 guests by size).
+  - The gate fee is the tier's: 4, 5 or 6 pounds.
+- **Tests.** `python3 -m unittest discover -s tools/zoo-layout/tests` holds every fixture and shipped recipe to the
+  layout invariants (no dead ends, everything reachable, the pen and plot floors, the loader's habitat limits) and to the
+  committed layouts. The C++ pins are `ZooScenarioPack.*` (the park matches the builder, the scenario list shows it under
+  its tier, it loads with its money, objective and species, every path connects; the list test needs
+  `cmake --install build`). The winnability runs (D-3800) are `ZOO_LONG_TESTS=1 … --gtest_filter='*ZooScenarioPackLong*'`
+  (the `Recipes/` prefix needs the leading `*`): beginner and challenging recipes must win under the generic player on
+  seeds 4 and 7, no earlier than 40% of the deadline; expert ones must reach 600 per mille by it; one that starts with
+  animals must run 30 days with no player, no deaths and every path connected. The 8 cases take about 112 s CPU.
 
 ## 8. Open base graphics and screenshots
 

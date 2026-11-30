@@ -48,6 +48,17 @@ namespace OpenRCT2::Zoo
     struct AnimalNeeds;
     enum class AnimalCondition : uint8_t;
 
+    // M31 (D-3803): the needs an inherited animal is set to; an empty field keeps the animal's own value.
+    struct AnimalNeedsPatch
+    {
+        std::optional<uint8_t> food;
+        std::optional<uint8_t> water;
+        std::optional<uint8_t> space;
+        std::optional<uint8_t> enrichment;
+        std::optional<uint8_t> habitat;
+        std::optional<uint8_t> social;
+    };
+
     struct ScriptedParkResult
     {
         bool success{};
@@ -246,6 +257,15 @@ namespace OpenRCT2::Zoo
         // recomputes it) set to `needs`, and its welfare to match.
         ScriptedParkBuilder& animalCondition(const AnimalNeeds& needs);
 
+        // M31 (D-3803): a rundown zoo, set per animal. The ids of every animal now in the park, in id order.
+        std::vector<EntityId> animalIds() const;
+        // Each listed animal's health is `health`, and its welfare follows.
+        ScriptedParkBuilder& animalHealth(std::span<const EntityId> animals, uint8_t health);
+        // The first `ill` of the listed animals (in id order) are ill from today.
+        ScriptedParkBuilder& animalIllness(std::span<const EntityId> animals, uint32_t ill);
+        // Each listed animal's needs take the patch's fields, and its welfare follows.
+        ScriptedParkBuilder& animalNeeds(std::span<const EntityId> animals, const AnimalNeedsPatch& needs);
+
         // M12 (D-2209): more of an inherited zoo's troubles (M11 care), written as a save would carry them.
         // The first `count` animals of `species` without a condition (in id order) have `condition` from today.
         ScriptedParkBuilder& animalCare(std::string_view species, uint32_t count, AnimalCondition condition);
@@ -310,6 +330,10 @@ namespace OpenRCT2::Zoo
         // Leaves the scenery group `groupId` uninvented when the park is finished (M23, D-3315): on the uninvented
         // research list, its members not invented. Every other loaded group is invented, as before.
         ScriptedParkBuilder& uninventedSceneryGroup(std::string_view groupId);
+        // M31 S10: the view the park opens on, centred on `tile` at its ground height, at the default zoom and rotation.
+        // map() resets it to the map's north corner; only a park that wants another opening view calls this, so the
+        // scripted starters keep theirs.
+        ScriptedParkBuilder& openOn(const TileCoordsXY& tile);
         ScriptedParkResult finish();
 
     private:

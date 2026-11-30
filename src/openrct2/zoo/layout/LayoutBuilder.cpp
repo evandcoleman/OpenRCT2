@@ -31,6 +31,7 @@
 #include "../rides/Footings.h"
 #include "../scenario/StarterScenarios.h"
 #include "LayoutInternal.h"
+#include "SplitMix64.h"
 #include "StartingCrowd.h"
 
 #include <algorithm>
@@ -260,6 +261,38 @@ namespace OpenRCT2::Zoo::Layout
                         builder.fence(edge.tile, edge.edge, pen.barrier);
         }
 
+        // ---- M31 (D-3803): a rundown zoo ----
+        // The animals an entry just placed are the ids that were not there before it; their state goes on afterwards.
+        void ApplyAnimalState(ScriptedParkBuilder& builder, const std::vector<EntityId>& before, const LayoutAnimalState& state)
+        {
+            std::vector<EntityId> placed;
+            for (const auto id : builder.animalIds())
+                if (std::find(before.begin(), before.end(), id) == before.end())
+                    placed.push_back(id);
+            if (state.health.has_value())
+                builder.animalHealth(placed, *state.health);
+            if (state.needs.has_value())
+                builder.animalNeeds(
+                    placed, { state.needs->food, state.needs->water, state.needs->space, state.needs->enrichment,
+                              state.needs->habitat, state.needs->social });
+            builder.animalIllness(placed, state.ill);
+        }
+
+        // `pen.dung` piles on seeded pen tiles (every tile once before any repeats), the first entry's species'.
+        void PlaceDung(ScriptedParkBuilder& builder, const LayoutPen& pen, const PenLayout& laidOut, size_t penIndex)
+        {
+            auto tiles = laidOut.tiles;
+            if (tiles.empty())
+                for (int32_t y = laidOut.min.y; y <= laidOut.max.y; y++)
+                    for (int32_t x = laidOut.min.x; x <= laidOut.max.x; x++)
+                        tiles.emplace_back(x, y);
+            SplitMix64 random(0xD06D06ULL + penIndex);
+            for (size_t i = tiles.size(); i > 1; i--)
+                std::swap(tiles[i - 1], tiles[random.next() % i]);
+            for (uint32_t i = 0; i < pen.dung && !tiles.empty(); i++)
+                builder.dung(tiles[i % tiles.size()], pen.animals.front().species);
+        }
+
         void BuildPen(ScriptedParkBuilder& builder, StepTracker& steps, const ParkLayout& layout, const LayoutPen& pen, size_t index)
         {
             const auto path = IndexPath("$.pens", index);
@@ -290,10 +323,15 @@ namespace OpenRCT2::Zoo::Layout
             {
                 const auto& animals = pen.animals[i];
                 steps.run(IndexPath(path + ".animals", i), [&] {
+                    const auto before = animals.state.has_value() ? builder.animalIds() : std::vector<EntityId>{};
                     PlaceAnimals(builder, laidOut, placed, animals.count, animals.species, animals.sex);
+                    if (animals.state.has_value())
+                        ApplyAnimalState(builder, before, *animals.state);
                 });
                 placed += animals.count;
             }
+            if (pen.dung > 0)
+                steps.run(path + ".dung", [&] { PlaceDung(builder, pen, laidOut, index); });
             if (pen.gate.has_value())
                 steps.run(path + ".gate", [&] {
                     builder.removeFence(pen.gate->tile, pen.gate->edge).fence(pen.gate->tile, pen.gate->edge, pen.gate->object);
@@ -577,7 +615,8 @@ namespace OpenRCT2::Zoo::Layout
         }
     } // namespace
 
-    LayoutBuildResult BuildLayoutPark(GameState_t& gameState, IContext& context, const ParkLayout& layout)
+    LayoutBuildResult BuildLayoutPark(
+        GameState_t& gameState, IContext& context, const ParkLayout& layout, bool openOnEntrance)
     {
         // Hiring places keepers with ScenarioRand.
         ScenarioRandSeed(layout.seed[0], layout.seed[1]);
@@ -603,6 +642,8 @@ namespace OpenRCT2::Zoo::Layout
         for (size_t i = 0; i < layout.footprints.size(); i++)
             steps.run(IndexPath("$.footprints", i), [&] { BuildFootprint(builder, layout, layout.footprints[i]); });
         BuildFinish(builder, steps, layout);
+        if (openOnEntrance && !layout.entrances.empty())
+            steps.run(layout.entrances.front().path, [&] { builder.openOn(layout.entrances.front().tile); });
         BuildMarketing(builder, steps, layout);
         BuildStartingCrowd(builder, steps, layout);
 
@@ -633,7 +674,7 @@ namespace OpenRCT2::Zoo::Layout
         if (auto errors = CheckLayoutObjects(parsed.layout, context.GetObjectRepository()); !errors.empty())
             return errors;
 
-        const auto built = BuildLayoutPark(getGameState(), context, parsed.layout);
+        const auto built = BuildLayoutPark(getGameState(), context, parsed.layout, true);
         if (!built.success())
             return { { built.errorPath.empty() ? "$" : built.errorPath, built.park.error } };
 

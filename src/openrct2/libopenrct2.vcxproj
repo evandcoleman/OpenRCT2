@@ -868,6 +868,7 @@
     <ClInclude Include="zoo\rides\RideViewBonus.h" />
     <ClInclude Include="zoo\rides\OpenTrackSet.h" />
     <ClInclude Include="zoo\rides\ZooRideSet.h" />
+    <ClInclude Include="zoo\scenario\GenericPlayer.h" />
     <ClInclude Include="zoo\scenario\ScenarioPlayers.h" />
     <ClInclude Include="zoo\scenario\StarterScenarios.h" />
     <ClInclude Include="zoo\scenario\ZooObjectives.h" />
@@ -1579,6 +1580,7 @@
     <ClCompile Include="zoo\layout\LayoutScatter.cpp" />
     <ClCompile Include="zoo\layout\LayoutFootprint.cpp" />
     <ClCompile Include="zoo\layout\LayoutScatterParse.cpp" />
+    <ClCompile Include="zoo\layout\LayoutPrebuiltParse.cpp" />
     <ClCompile Include="zoo\layout\LayoutRideParse.cpp" />
     <ClCompile Include="zoo\layout\LayoutRideValidate.cpp" />
     <ClCompile Include="zoo\lifecycle\AnimalLifecycle.cpp" />
@@ -1600,6 +1602,7 @@
     <ClCompile Include="zoo\rides\RideViewBonus.cpp" />
     <ClCompile Include="zoo\rides\OpenTrackSet.cpp" />
     <ClCompile Include="zoo\rides\ZooRideSet.cpp" />
+    <ClCompile Include="zoo\scenario\GenericPlayer.cpp" />
     <ClCompile Include="zoo\scenario\ScenarioPlayers.cpp" />
     <ClCompile Include="zoo\scenario\StarterScenarios.cpp" />
     <ClCompile Include="zoo\scenario\ZooObjectives.cpp" />

@@ -1,0 +1,44 @@
+{
+  "recipeVersion": 1,
+  "id": "cobble-green",
+  "name": "Cobble Green",
+  "blurb": "A village green of soft meadow behind a cobbled lane. The parish has fenced off the land, laid a path and hired nobody yet: build your first pens and fill them.",
+  "tier": "beginner",
+  "size": 64,
+  "style": "meadow",
+  "seed": 3101,
+  "level": "empty",
+  "money": {
+    "cash": 8000.0,
+    "loan": 0.0,
+    "maxLoan": 10000.0
+  },
+  "species": [
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.flamingo",
+    "zoo.animal.ring_tailed_lemur"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.red_panda"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 2,
+    "target": 30
+  }
+}

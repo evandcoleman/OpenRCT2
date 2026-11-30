@@ -34,6 +34,7 @@
 #include "../../actions/terraform/WaterSetHeightAction.h"
 #include "../../core/EnumUtils.hpp"
 #include "../../entity/EntityList.h"
+#include "../../interface/Viewport.h"
 #include "../../management/Research.h"
 #include "../../object/Object.h"
 #include "../../object/ObjectEntryManager.h"
@@ -992,6 +993,61 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    std::vector<EntityId> ScriptedParkBuilder::animalIds() const
+    {
+        std::vector<EntityId> ids;
+        for (auto* animal : EntityList<Animal>())
+            ids.push_back(animal->id);
+        std::sort(ids.begin(), ids.end(), [](EntityId a, EntityId b) { return a.ToUnderlying() < b.ToUnderlying(); });
+        return ids;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::animalHealth(std::span<const EntityId> animals, uint8_t health)
+    {
+        if (!canContinue())
+            return *this;
+        for (const auto id : animals)
+            if (auto* animal = _gameState.entities.tryGetEntity<Animal>(id))
+            {
+                animal->health = health;
+                animal->welfare = ComputeWelfare(animal->needs()).welfare;
+            }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::animalIllness(std::span<const EntityId> animals, uint32_t ill)
+    {
+        if (!canContinue())
+            return *this;
+        std::vector<EntityId> ordered(animals.begin(), animals.end());
+        std::sort(ordered.begin(), ordered.end(), [](EntityId a, EntityId b) { return a.ToUnderlying() < b.ToUnderlying(); });
+        for (size_t i = 0; i < ordered.size() && i < ill; i++)
+            if (auto* animal = _gameState.entities.tryGetEntity<Animal>(ordered[i]))
+            {
+                animal->condition = AnimalCondition::ill;
+                animal->conditionDays = 0;
+            }
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::animalNeeds(std::span<const EntityId> animals, const AnimalNeedsPatch& needs)
+    {
+        if (!canContinue())
+            return *this;
+        for (const auto id : animals)
+            if (auto* animal = _gameState.entities.tryGetEntity<Animal>(id))
+            {
+                animal->fullness = needs.food.value_or(animal->fullness);
+                animal->thirst = needs.water.value_or(animal->thirst);
+                animal->space = needs.space.value_or(animal->space);
+                animal->enrichment = needs.enrichment.value_or(animal->enrichment);
+                animal->habitat = needs.habitat.value_or(animal->habitat);
+                animal->social = needs.social.value_or(animal->social);
+                animal->welfare = ComputeWelfare(animal->needs()).welfare;
+            }
+        return *this;
+    }
+
     ScriptedParkBuilder& ScriptedParkBuilder::sellAnimal(EntityId animal)
     {
         if (canContinue())
@@ -1188,6 +1244,19 @@ namespace OpenRCT2::Zoo
     ScriptedParkBuilder& ScriptedParkBuilder::uninventedSceneryGroup(std::string_view groupId)
     {
         _uninventedGroups.emplace_back(groupId);
+        return *this;
+    }
+
+    ScriptedParkBuilder& ScriptedParkBuilder::openOn(const TileCoordsXY& tile)
+    {
+        if (!canContinue())
+            return *this;
+        const auto z = surfaceZ(tile);
+        if (!canContinue())
+            return *this;
+        _gameState.savedViewRotation = 0;
+        _gameState.savedViewZoom = {};
+        _gameState.savedView = Translate3DTo2DWithZ(_gameState.savedViewRotation, { tile.toCoordsXY().toTileCentre(), z });
         return *this;
     }
 

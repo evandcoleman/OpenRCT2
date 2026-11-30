@@ -49,7 +49,15 @@ for ARCH in $PRIMARY ${ARCHS/$PRIMARY/}; do
     -DARCH="$ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" "${CROSS[@]}" >"$DIR.configure.log" 2>&1 || { tail -20 "$DIR.configure.log"; exit 1; }
   $RUN ninja -C "$DIR" openrct2
 done
+# D-3801: the bundle's scenario/zoo is filled by a configure-time file(COPY), which only ever adds files, so parks
+# retired from data/zoo/scenarios would linger. Clear the folder and copy the shipped parks in again.
+ZOO_SCN="$BUILD/OpenRCT2.app/Contents/Resources/scenario/zoo"
 cmake --install "$BUILD" >"$BUILD.install.log" 2>&1 || { tail -20 "$BUILD.install.log"; exit 1; }
+rm -rf "$ZOO_SCN"; mkdir -p "$ZOO_SCN"; cp "$ROOT"/data/zoo/scenarios/*.park "$ZOO_SCN/"
+# The bundle must hold exactly the parks in data/zoo/scenarios.
+if ! diff <(cd "$ROOT/data/zoo/scenarios" && ls -1 *.park) <(cd "$ZOO_SCN" && ls -1 *.park); then
+  echo "bundled scenario/zoo differs from data/zoo/scenarios" >&2; exit 1
+fi
 
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 

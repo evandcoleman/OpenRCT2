@@ -14,6 +14,7 @@
 #include "../../core/String.hpp"
 #include "../harness/Scenarios.h"
 #include "../harness/ZooSim.h"
+#include "../scenario/GenericPlayer.h"
 #include "../scenario/StarterScenarios.h"
 #include "../../command_line/CommandLine.hpp"
 
@@ -122,7 +123,7 @@ namespace OpenRCT2
             config.sampleEveryDays = static_cast<uint32_t>(_options.sampleEvery);
             config.check = _options.check;
             config.asScenario = _options.scenario;
-            config.playerLookup = Zoo::FindStarterScenarioPlayer;
+            config.playerLookup = Zoo::FindScenarioPlayer;
             if (!_options.savePark.empty())
                 config.savePark = _options.savePark;
             if (!ParseOverrides(_options.set, config.overrides))

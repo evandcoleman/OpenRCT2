@@ -1,0 +1,38 @@
+{
+  "recipeVersion": 1,
+  "id": "fixture-coast",
+  "name": "Fixture Coast",
+  "blurb": "A 64x64 coast test map at the working level.",
+  "tier": "challenging",
+  "size": 64,
+  "style": "coast",
+  "seed": 14,
+  "level": "working",
+  "money": {
+    "cash": 12000.0,
+    "loan": 10000.0,
+    "maxLoan": 25000.0
+  },
+  "species": [
+    "zoo.animal.humboldt_penguin",
+    "zoo.animal.otter",
+    "zoo.animal.flamingo",
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.tufted_puffin",
+    "zoo.animal.inca_tern",
+    "zoo.animal.roseate_spoonbill"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.polar_bear"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 4,
+    "target": 30
+  }
+}
