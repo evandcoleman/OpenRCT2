@@ -29,9 +29,21 @@ FIXTURES = sorted(glob.glob(os.path.join(HERE, "fixtures", "recipes", "*.json"))
 # M31 S8: the shipped recipes and their committed layouts keep every invariant the fixtures do
 SHIPPED = sorted(glob.glob(os.path.join(ROOT, "data", "zoo", "recipes", "*.json")))
 M31_RECIPE_IDS = frozenset({"cobble-green", "ironworks-wildlife-park", "frostfell-ridge"})
-SPEC_RECIPE_IDS = M31_RECIPE_IDS | {  # the 10 new scenarios of D-3798
-    "pinecrest-woods", "lantern-bay", "heathermoor-plains", "riverbend-gardens", "sandpiper-isle", "redcliff-canyon",
-    "kelp-point", "mistral-fells", "thornfield-estate", "grand-delta"}
+SPEC_RECIPES = {  # the 13 scenarios of spec D-3798: id -> (tier, style, level)
+    "cobble-green": ("beginner", "meadow", "empty"),
+    "pinecrest-woods": ("beginner", "forest", "working"),
+    "lantern-bay": ("beginner", "coast", "working"),
+    "heathermoor-plains": ("beginner", "meadow", "empty"),
+    "riverbend-gardens": ("beginner", "valley-river", "rundown"),
+    "sandpiper-isle": ("challenging", "island", "empty"),
+    "ironworks-wildlife-park": ("challenging", "quarry", "rundown"),
+    "redcliff-canyon": ("challenging", "highland", "empty"),
+    "kelp-point": ("challenging", "coast", "working"),
+    "mistral-fells": ("challenging", "highland", "working"),
+    "thornfield-estate": ("expert", "forest", "rundown"),
+    "frostfell-ridge": ("expert", "highland", "empty"),
+    "grand-delta": ("expert", "delta", "empty"),
+}
 SHIPPED_OUT = os.path.join(ROOT, "data", "zoo", "fictional")
 FACING = {"west": 0, "south": 1, "east": 2, "north": 3}
 STEP = {"west": (-1, 0), "south": (0, 1), "east": (1, 0), "north": (0, -1)}
@@ -264,11 +276,12 @@ class Fixtures(unittest.TestCase):
                     with open(os.path.join(committed_dir(path), name), "rb") as f:
                         self.assertEqual(f.read(), data, f"{name} is stale: rerun tools/zoo-layout/{rerun}")
 
-    def test_the_pack_ships_only_spec_recipes_and_the_m31_three(self):
-        """Every shipped recipe is one of the 13 spec ids (D-3798 and the 3 M31 ones); the 3 M31 ones are all there."""
-        shipped = {r.id for r in map(recipe.load, SHIPPED)}
-        self.assertLessEqual(shipped, SPEC_RECIPE_IDS)
-        self.assertGreaterEqual(shipped, M31_RECIPE_IDS)
+    def test_every_shipped_recipe_matches_its_spec_row(self):
+        """Each shipped recipe is one of the 13 spec scenarios (D-3798) with its tier, style and level; the 3 M31 ones are
+        all there. An M32 id that is not shipped yet is allowed until the pack completes."""
+        shipped = {r.id: (r.tier, r.style, r.level) for r in map(recipe.load, SHIPPED)}
+        self.assertEqual(shipped, {i: SPEC_RECIPES.get(i) for i in shipped})
+        self.assertGreaterEqual(set(shipped), M31_RECIPE_IDS)
 
     def test_the_output_is_the_same_under_any_hash_seed(self):
         picks = [p for p in FIXTURES if any(s in p for s in ("forest", "delta"))]

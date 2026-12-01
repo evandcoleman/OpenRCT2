@@ -466,6 +466,7 @@ namespace
     constexpr uint32_t kDaysPerGameYear = 245; // March to October
     constexpr uint32_t kSettleDays = 30;
     constexpr uint32_t kExpertBar = 600; // per mille
+    // Orchestrator pacing rule (M31 S8, revised M32): beginner >= 25%, challenging >= 40% of the deadline.
     constexpr double kEarliestChallengingWinShare = 0.4;
     constexpr double kEarliestBeginnerWinShare = 0.25;
     constexpr std::array<uint64_t, 2> kPackSeeds{ 4, 7 };
@@ -578,6 +579,7 @@ TEST_P(ZooScenarioPackLong, WinsUnderGenericPlayer)
         static_cast<unsigned long long>(GetParam().seed), objective.status.c_str(), won, deadline());
     EXPECT_EQ(objective.status, "success");
     EXPECT_LE(won, deadline());
+    // Orchestrator pacing rule (M31 S8, revised M32): beginner >= 25%, challenging >= 40% of the deadline.
     const auto earliestShare = tier() == "challenging" ? kEarliestChallengingWinShare : kEarliestBeginnerWinShare;
     EXPECT_GE(won, static_cast<uint32_t>(earliestShare * deadline())) << "won on an opening buy-out";
     EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
