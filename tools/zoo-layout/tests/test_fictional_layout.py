@@ -437,6 +437,22 @@ class HouseResearch(unittest.TestCase):
         self.assertIn("zoo.animal.komodo_dragon", self.HOUSES["zoo.ride.house_reptile"])
         self.assertEqual([len(v) for v in self.HOUSES.values()], [7, 9, 11, 4, 6])
 
+    def test_a_header_entry_that_does_not_parse_is_an_error_not_a_dropped_house(self):
+        header = ('constexpr std::array<std::string_view, 1> kBirdHouseSpecies{ "zoo.animal.inca_tern" };\n'
+                  'constexpr std::array<HouseResearchStep, %d> kHouseResearchOrder{ {\n%s} };\n')
+        good = '    { "zoo.ride.house_bird", kBirdHouseSpecies },\n'
+        odd = '    {"zoo.ride.house_bird",kBirdHouseSpecies},\n'  # no spaces: still parsed
+        bad = '    { "zoo.ride.house_new", kNewHouseSpecies() },\n'  # a shape the parser does not know
+        with tempfile.TemporaryDirectory() as tmp:
+            def read(entries):
+                path = os.path.join(tmp, "HouseResearch.h")
+                with open(path, "w") as f:
+                    f.write(header % (len(entries), "".join(entries)))
+                return fs.house_research(path)
+            self.assertEqual(read([odd]), [("zoo.ride.house_bird", ["zoo.animal.inca_tern"])])
+            with self.assertRaises(ValueError):
+                read([good, bad])
+
     def test_every_fixture_and_shipped_layout_follows_the_rule(self):
         for r, layout, _ in each():
             with self.subTest(fixture=r.id):

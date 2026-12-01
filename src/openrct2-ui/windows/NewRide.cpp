@@ -52,7 +52,6 @@ namespace OpenRCT2::Ui::Windows
     static constexpr StringId WindowTitle = kStringIdNone;
     static constexpr int32_t kWindowHeightResearch = 194;
     static constexpr int32_t RideListItemsMax = kMaxRideObjects;
-    static constexpr int32_t RideTabCount = 6;
     static constexpr int32_t GroupByTrackTypeWidth = 172;
     static constexpr int32_t kScrollItemSize = 116;
     static constexpr int32_t kMinColCount = 5;
@@ -85,6 +84,10 @@ namespace OpenRCT2::Ui::Windows
         RESEARCH_TAB,
         TAB_COUNT,
     };
+
+    // The tabs that list rides, one scroll position each: every tab before the research tab.
+    static constexpr int32_t RideTabCount = RESEARCH_TAB;
+    static_assert(RideTabCount == TAB_COUNT - 1 && SHOP_TAB < RideTabCount, "the last ride tab needs a scroll slot");
 
     // The tabs up to water share their ride category's number; the house tab has no category of its own, so every
     // tab from the shop tab on sits one place after its category.
