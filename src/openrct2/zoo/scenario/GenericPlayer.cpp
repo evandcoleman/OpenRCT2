@@ -38,6 +38,8 @@
 #include <array>
 #include <functional>
 #include <cstdlib>
+#include <map>
+#include <memory>
 #include <set>
 #include <tuple>
 #include <string>
@@ -52,6 +54,12 @@ namespace OpenRCT2::Zoo
         constexpr uint32_t kIllPerVet = 3;
         constexpr uint32_t kMaxVets = 4;
         constexpr uint32_t kAnimalsPerKeeper = 10;
+        // D-3827: under avgWelfareBy a keeper for every kWelfareAnimalsPerKeeper animals, so pens are fed and cleaned
+        // more often, and no animal bought once the park houses kWelfareHeadroomPercent of the target.
+        constexpr uint32_t kWelfareAnimalsPerKeeper = 5;
+        constexpr uint32_t kWelfareHeadroomPercent = 110;
+        // D-3829: each staff member is paid a quarter of the month's wage every week (FinancePayWages).
+        constexpr money64 kPayPacketsPerMonth = 4;
         // A new pen is sized for kPenHeadcount at the species' space, at least kMinPenSide and at most kMaxPenSide a
         // side; for a welfare objective it is kRoomyPercent of that, so the same animals have room to spare.
         constexpr uint32_t kPenHeadcount = 6;
@@ -118,9 +126,35 @@ namespace OpenRCT2::Zoo
             return std::min(kMaxVets, std::max(1u, CeilDiv(census.ill, kIllPerVet)));
         }
 
-        uint32_t KeepersWanted(const Census& census)
+        uint32_t KeepersWanted(const Census& census, ZooObjectiveKind kind)
         {
-            return CeilDiv(census.animals, kAnimalsPerKeeper);
+            const auto perKeeper = kind == ZooObjectiveKind::avgWelfareBy ? kWelfareAnimalsPerKeeper : kAnimalsPerKeeper;
+            return CeilDiv(census.animals, perKeeper);
+        }
+
+        // The next weekly payroll, as FinancePayWages charges it: every staff member's pay packet.
+        money64 WeeklyPayroll()
+        {
+            money64 payroll = 0;
+            for (const auto* staff : EntityList<Staff>())
+                payroll += GetStaffWage(staff->assignedStaffType) / kPayPacketsPerMonth;
+            return payroll;
+        }
+
+        // D-3829 (D-3800): a hire needs the cash for the next payroll with the new hand on it, so the payday after it
+        // cannot take cash below zero; no reserve applies, so a vet comes whenever that payroll is covered.
+        bool CanAffordHire(const GameState_t& gameState, StaffType type)
+        {
+            return CanAfford(gameState, WeeklyPayroll() + GetStaffWage(type) / kPayPacketsPerMonth);
+        }
+
+        // D-3827: a welfare objective's headcount, with room to spare, is housed: buying more would only dilute the mean.
+        bool WelfareHeadcountMet(const GameState_t& gameState, const std::optional<ZooObjectiveSpec>& goal)
+        {
+            if (!goal || goal->kind != ZooObjectiveKind::avgWelfareBy)
+                return false;
+            const auto wanted = CeilDiv(goal->target * kWelfareHeadroomPercent, kPercent);
+            return CollectZooObjectiveFacts(gameState).housedAnimals >= wanted;
         }
 
         // ---- Species ----
@@ -204,6 +238,9 @@ namespace OpenRCT2::Zoo
         }
 
         // ---- Pens ----
+        // Finds a `width` x `depth` pen site (FindPenSite's rules) on the map as the day's plan sees it.
+        using SiteFinder = std::function<std::optional<PenSite>(int32_t width, int32_t depth)>;
+
         struct PenPlan
         {
             Candidate species;
@@ -262,7 +299,7 @@ namespace OpenRCT2::Zoo
         }
 
         std::optional<PenPlan> PlanPen(
-            const GameState_t& gameState, ZooObjectiveKind kind, const Census& census,
+            const GameState_t& gameState, ZooObjectiveKind kind, const Census& census, const SiteFinder& findSite,
             std::optional<ExhibitKind> wanted = std::nullopt)
         {
             const auto species = ChooseSpecies(gameState, kind, census, wanted);
@@ -275,9 +312,9 @@ namespace OpenRCT2::Zoo
             const auto cost = PenBudget(width, depth, species->kind) + species->species->price * animals;
             if (animals == 0 || !CanAfford(gameState, cost, kGenericReserve))
                 return std::nullopt;
-            auto site = FindPenSite(gameState, width, depth);
+            auto site = findSite(width, depth);
             if (!site && width != depth && species->kind == ExhibitKind::pen)
-                site = FindPenSite(gameState, depth, width);
+                site = findSite(depth, width);
             if (!site)
                 return std::nullopt;
             return PenPlan{ *species, *site, animals, pair };
@@ -402,15 +439,17 @@ namespace OpenRCT2::Zoo
         }
 
         // The day's move, the first of GenericPlayer.h's list that applies; nullopt when there is nothing to do.
-        std::optional<Move> NextMove(const GameState_t& gameState)
+        std::optional<Move> NextMove(const GameState_t& gameState, const SiteFinder& findSite)
         {
             const auto goal = ZooObjectiveFromObjective(gameState.scenarioOptions.objective);
             const auto kind = goal ? goal->kind : ZooObjectiveKind::animalsBy;
             const auto census = TakeCensus();
-            if (census.vets < VetsWanted(census))
+            if (census.vets < VetsWanted(census) && CanAffordHire(gameState, StaffType::vet))
                 return [](ScriptedParkBuilder& b) { b.vet(); };
-            if (census.keepers < KeepersWanted(census) && CanAfford(gameState, 0, kGenericReserve))
+            if (census.keepers < KeepersWanted(census, kind) && CanAfford(gameState, 0, kGenericReserve))
                 return [](ScriptedParkBuilder& b) { b.zookeeper(); };
+            if (WelfareHeadcountMet(gameState, goal))
+                return std::nullopt;
             if (const auto missing = MissingKind(gameState, goal))
             {
                 if (*missing == ExhibitKind::tank)
@@ -418,12 +457,12 @@ namespace OpenRCT2::Zoo
                     if (const auto plan = PlanTank(gameState, census))
                         return StockMove(*plan);
                 }
-                else if (auto plan = PlanPen(gameState, kind, census, missing))
+                else if (auto plan = PlanPen(gameState, kind, census, findSite, missing))
                     return BuildMove(std::move(*plan));
             }
             if (kind == ZooObjectiveKind::speciesCount)
             {
-                if (auto plan = PlanPen(gameState, kind, census))
+                if (auto plan = PlanPen(gameState, kind, census, findSite))
                     return BuildMove(std::move(*plan));
                 if (const auto plan = PlanTank(gameState, census))
                     return StockMove(*plan);
@@ -434,7 +473,7 @@ namespace OpenRCT2::Zoo
                 if (const auto pen = PenToRestock(gameState, ResearchedPens(gameState), kGenericReserve))
                     return [pen = *pen](ScriptedParkBuilder& b) { b.animal(pen.tile, pen.species); };
             }
-            if (auto plan = PlanPen(gameState, kind, census))
+            if (auto plan = PlanPen(gameState, kind, census, findSite))
                 return BuildMove(std::move(*plan));
             return std::nullopt;
         }
@@ -578,35 +617,104 @@ namespace OpenRCT2::Zoo
             }
             return std::nullopt;
         }
+
+        // One pass over the map (its bare tiles and the entrance's path network) that answers FindPenSite for any shape.
+        class SiteScan
+        {
+        public:
+            explicit SiteScan(const GameState_t& gameState)
+                : _bare(gameState)
+                , _network(EntrancePathNetwork(gameState))
+            {
+            }
+
+            std::optional<PenSite> find(int32_t width, int32_t depth) const
+            {
+                if (width <= 0 || depth <= 0)
+                    return std::nullopt;
+                for (int32_t y = 1; y + depth <= _bare.size().y - 1; y++)
+                {
+                    for (int32_t x = 1; x + width <= _bare.size().x - 1; x++)
+                    {
+                        const auto z = _bare.at(x, y);
+                        if (z < 0 || !IsBareRect(_bare, { x, y }, width, depth, z))
+                            continue;
+                        if (const auto gate = GateOntoPath({ x, y }, width, depth, z, _network))
+                            return PenSite{ { x, y }, width, depth, gate->first, gate->second };
+                    }
+                }
+                return std::nullopt;
+            }
+
+        private:
+            BareTiles _bare;
+            std::set<PathKey> _network;
+        };
+
+        /**
+         * D-3828: the player's site scans, one a day. A scan is kept, with every shape asked of it, for the moment it was
+         * taken at (the tick and the cash in hand): the day's check and the day's move both see that moment, and nothing
+         * the player does to the map leaves the cash as it was. A later moment scans afresh, so moves stay as they were.
+         */
+        class SiteCache
+        {
+        public:
+            explicit SiteCache(GenericPlayerHooks hooks)
+                : _hooks(std::move(hooks))
+            {
+            }
+
+            SiteFinder finderFor(const GameState_t& gameState)
+            {
+                return [this, &gameState](int32_t width, int32_t depth) { return find(gameState, width, depth); };
+            }
+
+        private:
+            using Moment = std::pair<uint32_t, money64>;
+            using Shape = std::pair<int32_t, int32_t>;
+
+            std::optional<PenSite> find(const GameState_t& gameState, int32_t width, int32_t depth)
+            {
+                const Moment now{ gameState.currentTicks, gameState.park.cash };
+                if (!_scan || _moment != now)
+                {
+                    if (_hooks.onSiteScan)
+                        _hooks.onSiteScan(gameState);
+                    _scan.emplace(gameState);
+                    _moment = now;
+                    _found.clear();
+                }
+                const Shape shape{ width, depth };
+                if (const auto it = _found.find(shape); it != _found.end())
+                    return it->second;
+                return _found.emplace(shape, _scan->find(width, depth)).first->second;
+            }
+
+            GenericPlayerHooks _hooks;
+            std::optional<SiteScan> _scan;
+            Moment _moment{};
+            std::map<Shape, std::optional<PenSite>> _found;
+        };
     } // namespace
 
     std::optional<PenSite> FindPenSite(const GameState_t& gameState, int32_t width, int32_t depth)
     {
         if (width <= 0 || depth <= 0)
             return std::nullopt;
-        const BareTiles bare(gameState);
-        const auto network = EntrancePathNetwork(gameState);
-        for (int32_t y = 1; y + depth <= bare.size().y - 1; y++)
-        {
-            for (int32_t x = 1; x + width <= bare.size().x - 1; x++)
-            {
-                const auto z = bare.at(x, y);
-                if (z < 0 || !IsBareRect(bare, { x, y }, width, depth, z))
-                    continue;
-                if (const auto gate = GateOntoPath({ x, y }, width, depth, z, network))
-                    return PenSite{ { x, y }, width, depth, gate->first, gate->second };
-            }
-        }
-        return std::nullopt;
+        return SiteScan(gameState).find(width, depth);
     }
 
-    ScenarioPlayer GenericPlayer()
+    ScenarioPlayer GenericPlayer(GenericPlayerHooks hooks)
     {
+        // Shared by the step's check and its move, and by every copy of the player.
+        const auto sites = std::make_shared<SiteCache>(std::move(hooks));
         return {
             Repeat(
-                "manage the zoo", [](const GameState_t& gs) { return NextMove(gs).has_value(); },
-                [](ScriptedParkBuilder& b) {
-                    if (const auto move = NextMove(getGameState()))
+                "manage the zoo",
+                [sites](const GameState_t& gs) { return NextMove(gs, sites->finderFor(gs)).has_value(); },
+                [sites](ScriptedParkBuilder& b) {
+                    const auto& gs = getGameState();
+                    if (const auto move = NextMove(gs, sites->finderFor(gs)))
                         (*move)(b);
                 }),
         };
