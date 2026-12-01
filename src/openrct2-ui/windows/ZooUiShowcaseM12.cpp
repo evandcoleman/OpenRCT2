@@ -62,6 +62,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
             return FontGetLineHeight(FontStyle::medium) + FontGetLineHeight(FontStyle::small);
         }
 
+        constexpr int32_t kListChrome = 24; // window height minus the list's visible height (title bar and frame)
+
         // A scenario row as the window lays it out: its name and the middle of its row in the list's scroll.
         struct ScenarioRow
         {
@@ -163,6 +165,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     _steps.push_back([this, row = m12Rows[i]] { pointAt(row); });
                     _steps.push_back([this, i, row = m12Rows[i]] { capture(i, row); });
                 }
+                _steps.push_back([this] { scrollListToEnd(); });
+                _steps.push_back([this] { captureListEnd(); });
                 _steps.push_back([] { QuitShowcase(); });
                 settle();
             }
@@ -170,6 +174,24 @@ namespace OpenRCT2::Ui::Windows::Showcase
             void captureList()
             {
                 SaveScreenshot(_outDir, "m12-scenario-list.png");
+                settle();
+            }
+
+            // The list outgrew its window (M32): scroll to the bottom so the last tier and Real Zoos are in view too.
+            void scrollListToEnd()
+            {
+                auto* w = GetWindowManager()->FindByClass(WindowClass::scenarioSelect);
+                if (w != nullptr)
+                {
+                    w->scrolls[0].contentOffsetY = std::max(0, w->scrolls[0].contentHeight - (w->height - kListChrome));
+                    w->invalidate();
+                }
+                settle();
+            }
+
+            void captureListEnd()
+            {
+                SaveScreenshot(_outDir, "m12-scenario-list-end.png");
                 settle();
             }
 

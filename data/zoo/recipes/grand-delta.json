@@ -1,0 +1,88 @@
+{
+  "recipeVersion": 1,
+  "id": "grand-delta",
+  "name": "Grand Delta",
+  "blurb": "A vast river delta of channels, islands and reed beds, with nothing built on it yet. Gather the widest collection of species the world can offer.",
+  "tier": "expert",
+  "size": 128,
+  "style": "delta",
+  "seed": 3113,
+  "level": "empty",
+  "money": {
+    "cash": 40000.0,
+    "loan": 0.0,
+    "maxLoan": 40000.0
+  },
+  "species": [
+    "zoo.animal.meerkat",
+    "zoo.animal.capybara",
+    "zoo.animal.flamingo",
+    "zoo.animal.otter",
+    "zoo.animal.ring_tailed_lemur",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.red_panda",
+    "zoo.animal.humboldt_penguin"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.nile_crocodile"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.hippo"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.lion"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.tiger"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.white_rhino"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.gorilla"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.polar_bear"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.elephant"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 3,
+    "target": 18
+  }
+}

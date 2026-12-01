@@ -1,0 +1,40 @@
+{
+  "recipeVersion": 1,
+  "id": "lantern-bay",
+  "name": "Lantern Bay",
+  "blurb": "A seaside zoo around a sheltered bay, lit by lanterns on the quay. A few pens are already open to the holiday crowds: build out along the shore.",
+  "tier": "beginner",
+  "size": 96,
+  "style": "coast",
+  "seed": 3105,
+  "level": "working",
+  "money": {
+    "cash": 10000.0,
+    "loan": 0.0,
+    "maxLoan": 15000.0
+  },
+  "species": [
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.flamingo",
+    "zoo.animal.otter",
+    "zoo.animal.humboldt_penguin"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.red_panda"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 2,
+    "target": 102
+  }
+}

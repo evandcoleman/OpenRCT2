@@ -1,0 +1,41 @@
+{
+  "recipeVersion": 1,
+  "id": "redcliff-canyon",
+  "name": "Redcliff Canyon",
+  "blurb": "A red-walled canyon on a high plateau, with terraces too steep to farm and ground too hard to dig. Build on the benches and breed a herd.",
+  "tier": "challenging",
+  "size": 96,
+  "style": "highland",
+  "seed": 3109,
+  "level": "empty",
+  "money": {
+    "cash": 12000.0,
+    "loan": 0.0,
+    "maxLoan": 15000.0
+  },
+  "species": [
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.capybara",
+    "zoo.animal.red_panda",
+    "zoo.animal.meerkat",
+    "zoo.animal.zebra"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.ring_tailed_lemur"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "birthsBy",
+    "year": 3,
+    "target": 60,
+    "housed": 20
+  }
+}

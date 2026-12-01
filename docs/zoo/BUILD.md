@@ -505,6 +505,15 @@ build/openrct2-cli zoo-sim data/zoo/scenarios/cobble-green.park --scenario --set
   in the layout's `unloadSpecies`, so it can be neither bought nor researched. Species and `zoo.*` research ids must be
   objects in `data/zoo/objects`; `rct2.*` rides are checked by prefix only. A `rundown` or `working` recipe must list a
   species some pen at its level can hold (penguins alone at `rundown` are refused at `$.species`).
+- **Aquarium rule** (D-3824). A `working` recipe with an aquarium species gets a prebuilt `zoo.ride.aquarium`, one tank per
+  species, counted first against the houses cap. Research never makes an aquarium available, so a tank species is refused
+  at its `$.species` or `$.research` path unless a prebuilt tank holds it or can be stocked with it (capacity mirrors
+  `CanStock` in `TankKind.cpp`). It is a refusal, not the old silent drop.
+- **`speciesCount` cap** (D-3825). `recipe.parse`/`load` take `winnable=True` (`make_fictional` sets it for the pack,
+  fixtures don't). A `speciesCount` target above the species the generic player can house (pen, water and aviary species
+  from `species` plus `research`, plus prebuilt display species) is refused, and a `requiredKind` is checked separately
+  (the engine needs housed >= target and one animal of that kind). The cap protects winnability only; a human can still
+  build houses. A network covering under 0.6 of the land is a layout problem and the draw is redone.
 - **`level`** (D-3797, D-3804, D-3808):
   - `empty`: the entrance, a spine and a closed loop of path, flat owned expansion plots (about one per 350 tiles of
     land), no pens, no stalls, no staff.
@@ -520,8 +529,8 @@ build/openrct2-cli zoo-sim data/zoo/scenarios/cobble-green.park --scenario --set
   its tier, it loads with its money, objective and species, every path connects; the list test needs
   `cmake --install build`). The winnability runs (D-3800) are `ZOO_LONG_TESTS=1 … --gtest_filter='*ZooScenarioPackLong*'`
   (the `Recipes/` prefix needs the leading `*`): beginner and challenging recipes must win under the generic player on
-  seeds 4 and 7, no earlier than 40% of the deadline; expert ones must reach 600 per mille by it; one that starts with
-  animals must run 30 days with no player, no deaths and every path connected. The 8 cases take about 112 s CPU.
+  seeds 4 and 7, no earlier than 25% (beginner) or 40% (challenging) of the deadline; expert ones must reach 600 per mille by it; one that starts with
+  animals must run 30 days with no player, no deaths and every path connected. The pack takes about 8 min CPU, run as 2 gate shards.
 
 ## 8. Open base graphics and screenshots
 
@@ -711,6 +720,8 @@ rect=$(grep -m1 -o 'window [0-9x+]*' "$SCRATCH/m12.log" | cut -d' ' -f2)
 magick "$SCRATCH"/m12/m12-scenario-select-{1,2,3,4,5}.png -crop "$rect" +repage -append \
   docs/zoo/screenshots/m12-scenario-select.png
 ```
+
+Since M32 the tour also saves `m12-scenario-list-end.png`, the list scrolled to its bottom (the full list no longer fits one view).
 
 ### M11 care walk (the vet, a treatment, a recapture, a dry trough)
 

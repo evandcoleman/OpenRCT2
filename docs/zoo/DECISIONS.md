@@ -5589,3 +5589,70 @@ Decisions made during the build:
 - **The three shipped recipes hold no house species** (checked against `HouseResearch.h` and `species.is_display_only`): their
   layouts did not change, so the re-baked parks differ only in builder noise (two consecutive builds of the same layout differ
   byte-wise) and the committed parks stay. The rule bites from the first recipe with a display-only species (M32).
+
+## M32 scenario pack: the other 10 (D-3823..D-3830) (plan docs/plans/2026-12-01-m32-scenario-pack.md, 2026-12-01)
+
+- **D-3823: sizes and objectives.** Seeds 3104-3113; sim seeds stay 4 and 7 (D-3807). Shipped:
+
+  | Scenario | Tier | Level | Map | Objective (deadline) |
+  |---|---|---|---|---|
+  | Pinecrest Woods | beginner | working | 96 | `birthsBy` 25 births, 96 housed (year 2) |
+  | Lantern Bay | beginner | working | 96 | `animalsBy` 102 (year 2) |
+  | Heathermoor Plains | beginner | empty | 64 | `speciesCount` 8 (year 3) |
+  | Riverbend Gardens | beginner | rundown | 96 | `birthsBy` 28 births, 60 housed (year 2) |
+  | Sandpiper Isle | challenging | empty | 64 | `animalsBy` 36 (year 3) |
+  | Redcliff Canyon | challenging | empty | 96 | `birthsBy` 60 births, 20 housed (year 3) |
+  | Kelp Point | challenging | working | 96 | `speciesCount` 12, one tank species (year 3) |
+  | Mistral Fells | challenging | working | 96 | `birthsBy` 33 births, 40 housed (year 3) |
+  | Thornfield Estate | expert | rundown | 96 | `avgWelfareBy` 125 with 28 housed (year 3) |
+  | Grand Delta | expert | empty | 128 | `speciesCount` 19 (year 3) |
+
+  Pinecrest Woods and Riverbend Gardens are `birthsBy`, not the plan's `animalsBy`: `animalsBy` in a working or rundown park
+  fills the prebuilt pens at once and then plateaus, so no target lands between "won at once" and "never". Mistral Fells is
+  also `birthsBy`, by Evan's decision on 2026-12-01; this amends spec D-3798 (which said `avgWelfareBy`). Thornfield Estate
+  keeps `avgWelfareBy`.
+- **Pacing floor** (orchestrator rule from M31 S8, revised in M32; not part of spec D-3800): a win may come no earlier than
+  25% of the deadline for a beginner scenario and 40% for a challenging one. Expert scenarios have no win to pace.
+- **D-3824: aquarium generation.** A `working` recipe with an aquarium species gets a prebuilt `zoo.ride.aquarium` (one tank
+  per species, counted first against the houses cap). A species that no exhibit at its level can hold and that isn't on the
+  research list is refused at `$.species`, replacing the silent drop. Tank capacity mirrors `CanStock` (`TankKind.cpp`); a tank
+  species is allowed only if a prebuilt tank can stock it; research never makes an aquarium available.
+- **D-3825: attainable `speciesCount`.** `recipe.py` refuses a target above the distinct species the generic player can house
+  (pen, water and aviary species from species plus research, plus prebuilt display species), and checks `requiredKind`
+  separately. The cap is opt-in (`winnable=True`, set by `make_fictional` for the pack, not for fixtures) and protects only
+  winnability; a human can still build houses. Coverage below 0.6 of the land is a layout problem and forces a redraw.
+- **D-3826: the player builds no houses or aquariums in M32.** Expert full wins are left to Evan's playtest (D-3800).
+- **D-3827: welfare mode.** Under `avgWelfareBy` the generic player stops buying animals once housed >= ceil(target * 110%)
+  and hires a keeper per 5 animals (per 10 otherwise).
+- **D-3828: one site scan per day.** `FindPenSite` misses are cached per day and cash level; moves are byte-identical (Ironworks
+  seed 4 stats unchanged).
+- **D-3829: vet hire only when cash covers the next weekly payroll** with the vet on it (every staff member's packet as
+  `FinancePayWages` charges it), so a hire cannot take cash below zero on payday. `VetHireKeepsCashThroughTheNextPayday` pins it.
+- **D-3830: gate 4 runs as 2 gtest shards** (`GTEST_TOTAL_SHARDS=2`), using both `heavy` slots. Gate 2 also runs
+  `ZOO_FULL_SWEEP=1` (every 128 seed; the default sweep takes one per style). `ZooSimConfig::stopWhenObjectiveMet` (S1) ends a
+  winning run on the decided day (D-3820's deferral).
+- **Known limits.**
+  - The generic player's cash can dip below zero from feed and payroll, which it doesn't control.
+  - Thornfield Estate seed 7 clears the 60% expert bar by only 114 per mille (714). If it drifts, lower the target to 26.
+  - Kelp Point's research swaps giraffe and lion for cheaper species.
+- **Results** (`ZOO_LONG_TESTS=1 … --gtest_filter='*ZooScenarioPackLong*'`, HEAD of `zoo/m32-s6`). Win days are of the deadline
+  in days; expert rows are the objective's per mille at the deadline. CPU per case is the slower seed's (ms a day in
+  brackets):
+
+  | Scenario | Seed 4 | Seed 7 | CPU per case |
+  |---|---|---|---|
+  | Pinecrest Woods | won day 274 of 490 | won day 298 of 490 | 48 s (97 ms/day) |
+  | Lantern Bay | won day 284 of 490 | won day 330 of 490 | 19 s (39 ms/day) |
+  | Heathermoor Plains | won day 517 of 735 | won day 489 of 735 | 7.5 s (10 ms/day) |
+  | Riverbend Gardens | won day 147 of 490 | won day 240 of 490 | 8 s (16 ms/day) |
+  | Sandpiper Isle | won day 449 of 735 | won day 395 of 735 | 3.7 s (5 ms/day) |
+  | Redcliff Canyon | won day 695 of 735 | won day 366 of 735 | 23 s (32 ms/day) |
+  | Kelp Point | won day 332 of 735 | won day 332 of 735 | 22 s (30 ms/day) |
+  | Mistral Fells | won day 450 of 735 | won day 351 of 735 | 64 s (87 ms/day) |
+  | Thornfield Estate | 1000 per mille | 714 per mille | 18 s (24 ms/day) |
+  | Grand Delta | 888 per mille | 888 per mille | 36 s (49 ms/day) |
+
+  Every case stays well under the 120 s stop line. Pacing check against the floors: Pinecrest 274/490 = 56%, Riverbend 147/490
+  = 30% (beginner floor 25%); Kelp 332/735 = 45%, Mistral 351/735 = 48%, Sandpiper 395/735 = 54%, Redcliff 366/735 = 50%
+  (challenging floor 40%). The 30-day no-player runs (the 6 new working or rundown recipes) show no deaths and every path
+  connected. Captures: `~/.leo/agents/zoo-screenshots/m32/` (never committed).

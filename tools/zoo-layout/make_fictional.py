@@ -42,7 +42,7 @@ def main(args):
     failed = 0
     for path in paths:
         try:
-            r = recipe.load(path)
+            r = recipe.load(path, winnable=not os.path.abspath(path).startswith(FIXTURES))  # fixtures probe the generator
             for name, data in layout.files(r).items():
                 with open(os.path.join(out, name), "wb") as f:
                     f.write(data)

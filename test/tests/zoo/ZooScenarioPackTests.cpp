@@ -39,6 +39,8 @@
 #include <openrct2/management/Research.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/aquarium/AquariumState.h>
 #include <openrct2/zoo/aquarium/HouseResearch.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
@@ -123,7 +125,7 @@ namespace
     }
 
     // The recipe's objective as the loader would set it (LayoutParse.cpp ParseObjective: birthsBy's `housed` rides in
-    // `welfare`).
+    // `welfare`; requiredKind rides as the exhibit kind).
     ZooObjectiveSpec ObjectiveOf(const json_t& objective)
     {
         const auto kind = objective["kind"].get<std::string>();
@@ -139,6 +141,14 @@ namespace
             spec.welfare = objective["welfare"].get<uint8_t>();
         if (objective.contains("housed"))
             spec.welfare = objective["housed"].get<uint8_t>();
+        if (objective.contains("requiredKind"))
+        {
+            const auto required = objective["requiredKind"].get<std::string>();
+            spec.requiredKind = required == "pen" ? ExhibitKind::pen
+                : required == "water"             ? ExhibitKind::water
+                : required == "aviary"            ? ExhibitKind::aviary
+                                                  : ExhibitKind::tank;
+        }
         return spec;
     }
 
@@ -396,6 +406,42 @@ TEST_P(ZooScenarioPack, HousesAreInventedWhenPrebuiltAndResearchedBeforeTheirFir
     }
 }
 
+// D-3824: Kelp Point is a working park whose recipe species include tank animals, so it prebuilds one aquarium, and the
+// aquarium opens stocked: each tank the layout shows is there with exactly the layout's species and counts.
+TEST_P(ZooScenarioPack, KelpPointPrebuildsAStockedAquarium)
+{
+    if (id() != "kelp-point")
+        GTEST_SKIP() << "only Kelp Point is the aquarium scenario";
+    const auto parsed = ParseLayoutFile(layoutPath());
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(id() + ".json", parsed.errors);
+    std::vector<const LayoutHouse*> aquariums;
+    for (const auto& house : parsed.layout.houses)
+        if (house.object == "zoo.ride.aquarium")
+            aquariums.push_back(&house);
+    ASSERT_EQ(aquariums.size(), 1u) << "one prebuilt aquarium";
+    const auto& displays = aquariums.front()->displays;
+    ASSERT_FALSE(displays.empty()) << "the aquarium has tanks";
+
+    ASSERT_TRUE(context->LoadParkFromFile(committedPark(), false, true));
+    const auto& records = GetZooState(gameState()).aquariums.aquariums;
+    ASSERT_EQ(records.size(), 1u) << "the loaded park has one aquarium record";
+    const auto& tanks = records.front().tanks;
+    ASSERT_EQ(tanks.size(), displays.size());
+    for (size_t i = 0; i < displays.size(); i++)
+    {
+        EXPECT_EQ(tanks[i].kind, displays[i].kind) << "tank " << i;
+        ASSERT_FALSE(displays[i].species.empty()) << "tank " << i << " is stocked";
+        for (const auto& stocked : displays[i].species)
+        {
+            const auto index = SpeciesIndex(stocked.species);
+            ASSERT_NE(index, kObjectEntryIndexNull) << stocked.species;
+            EXPECT_EQ(CountOf(tanks[i], index), stocked.count) << stocked.species << " in tank " << i;
+        }
+    }
+    // The recipe's objective counts a tank species, so some tank species must be on show.
+    EXPECT_GE(DistinctSpecies(records.front()), 1u);
+}
+
 // D-3800: every path is connected (ExpectEveryPathConnected).
 TEST_P(ZooScenarioPack, EveryPathAndPenGateConnectsToTheEntrance)
 {
@@ -455,17 +501,20 @@ TEST_F(ZooScenarioPackFixtures, ReplicaParkOpensOnTheEntrance)
 
 // ---- M31 S9 (D-3800): winnability, behind ZOO_LONG_TESTS ----
 // One case per (scenario, seed). Beginner and challenging scenarios must win under the generic player by the deadline,
-// and not on an opening buy-out (no earlier than kEarliestWinShare of it, Evan's S8 review bar); expert ones must reach
+// and not on an opening buy-out (no earlier than kEarliestChallengingWinShare of it for a challenging scenario, or
+// kEarliestBeginnerWinShare for a beginner one); expert ones must reach
 // 600 per mille of the objective by the deadline (their full win is Evan's playtest). A scenario that starts with animals
 // must also run 30 days with no player: no deaths, every animal housed (--check) and every path connected. Each case
-// prints its build ms (baking the layout) and its sim ms per day. ZooSimConfig has no early stop (adding one is a harness
-// change), so a winning run plays to its deadline; the pack stays inside the plan's CPU budget that way.
+// prints its build ms (baking the layout) and its sim ms per day. A winning run stops on the day the objective is decided
+// (ZooSimConfig::stopWhenObjectiveMet, M32 S1).
 namespace
 {
     constexpr uint32_t kDaysPerGameYear = 245; // March to October
     constexpr uint32_t kSettleDays = 30;
     constexpr uint32_t kExpertBar = 600; // per mille
-    constexpr double kEarliestWinShare = 0.4;
+    // Orchestrator pacing rule (M31 S8, revised M32): beginner >= 25%, challenging >= 40% of the deadline.
+    constexpr double kEarliestChallengingWinShare = 0.4;
+    constexpr double kEarliestBeginnerWinShare = 0.25;
     constexpr std::array<uint64_t, 2> kPackSeeds{ 4, 7 };
 
     bool LongTestsEnabled()
@@ -528,7 +577,7 @@ protected:
     }
 
     // Bakes the layout (timed, as the build ms) and plays the shipped park as a scenario for `days`.
-    ZooSimResult play(uint32_t days, bool withPlayer)
+    ZooSimResult play(uint32_t days, bool withPlayer, bool stopWhenMet = false)
     {
         const auto& [id, seed] = GetParam();
         const auto scratch = ScratchPark(id + "-long");
@@ -548,6 +597,7 @@ protected:
         {
             config.playerLookup = FindScenarioPlayer;
             config.overrides = { { "player", "generic" }, { "earlyCompletion", "1" } };
+            config.stopWhenObjectiveMet = stopWhenMet;
         }
         const auto simStart = std::clock();
         auto result = RunZooSim(*context, config);
@@ -566,7 +616,7 @@ TEST_P(ZooScenarioPackLong, WinsUnderGenericPlayer)
 {
     if (tier() == "expert")
         GTEST_SKIP() << "an expert scenario is held to ReachesSixtyPercentByDeadline";
-    const auto result = play(deadline(), true);
+    const auto result = play(deadline(), true, true);
     ASSERT_TRUE(result.success) << result.error;
     const auto& objective = result.final.objective;
     const auto won = objective.completedDay.value_or(0);
@@ -575,7 +625,9 @@ TEST_P(ZooScenarioPackLong, WinsUnderGenericPlayer)
         static_cast<unsigned long long>(GetParam().seed), objective.status.c_str(), won, deadline());
     EXPECT_EQ(objective.status, "success");
     EXPECT_LE(won, deadline());
-    EXPECT_GE(won, static_cast<uint32_t>(kEarliestWinShare * deadline())) << "won on an opening buy-out";
+    // Orchestrator pacing rule (M31 S8, revised M32): beginner >= 25%, challenging >= 40% of the deadline.
+    const auto earliestShare = tier() == "challenging" ? kEarliestChallengingWinShare : kEarliestBeginnerWinShare;
+    EXPECT_GE(won, static_cast<uint32_t>(earliestShare * deadline())) << "won on an opening buy-out";
     EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
 }
 

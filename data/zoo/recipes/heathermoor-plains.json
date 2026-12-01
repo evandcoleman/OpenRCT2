@@ -1,0 +1,49 @@
+{
+  "recipeVersion": 1,
+  "id": "heathermoor-plains",
+  "name": "Heathermoor Plains",
+  "blurb": "Open heath and gorse under a wide sky, and a new charter to run a menagerie on it. The trust wants variety over numbers: fence your first pens and house as many different species as you can.",
+  "tier": "beginner",
+  "size": 64,
+  "style": "meadow",
+  "seed": 3106,
+  "level": "empty",
+  "money": {
+    "cash": 12000.0,
+    "loan": 0.0,
+    "maxLoan": 20000.0
+  },
+  "species": [
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.ring_tailed_lemur",
+    "zoo.animal.red_kangaroo"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.red_panda"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 3,
+    "target": 8
+  }
+}
