@@ -91,6 +91,9 @@ namespace OpenRCT2::Zoo
         std::vector<std::pair<std::string, std::string>> overrides;
         // Records an invariant violation per tick it fails (CLI --check; exit code 2).
         bool check{};
+        // Ends the run on the day the objective is decided (completedDay), after that day's sample. Test-harness only;
+        // the simulation is untouched. Off by default, so a run plays all `days`.
+        bool stopWhenObjectiveMet{};
         // Called after every game tick (tests trace per-tick invariants through it).
         std::function<void(GameState_t&)> traceSink;
     };

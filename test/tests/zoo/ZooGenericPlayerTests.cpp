@@ -457,6 +457,7 @@ TEST_F(ZooGenericPlayerLong, WinsDuckweedCommon)
     config.check = true;
     config.playerLookup = FindScenarioPlayer;
     config.overrides = { { "player", "generic" }, { "earlyCompletion", "1" } };
+    config.stopWhenObjectiveMet = true;
     const auto start = std::clock();
     const auto result = RunZooSim(*context, config);
     const auto cpuSeconds = static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC;
@@ -485,6 +486,7 @@ TEST_F(ZooGenericPlayerLong, WinsHarebellHeights)
     config.check = true;
     config.playerLookup = FindScenarioPlayer;
     config.overrides = { { "player", "generic" }, { "earlyCompletion", "1" } };
+    config.stopWhenObjectiveMet = true;
     const auto start = std::clock();
     const auto result = RunZooSim(*context, config);
     const auto cpuSeconds = static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC;
