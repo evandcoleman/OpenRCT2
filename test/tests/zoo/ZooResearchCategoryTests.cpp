@@ -31,6 +31,7 @@
 #include <openrct2/zoo/rides/ZooRideSet.h>
 
 #include <algorithm>
+#include <array>
 
 using namespace OpenRCT2;
 using namespace OpenRCT2::Zoo;
@@ -44,6 +45,9 @@ namespace
     constexpr std::string_view kBoatHire = "rct2.ride.rboat";
     constexpr std::string_view kBurgerBar = "rct2.ride.burgb";
     constexpr std::string_view kAquarium = "zoo.ride.aquarium";
+    constexpr std::array<std::string_view, 5> kHouses{ "zoo.ride.house_reptile", "zoo.ride.house_bird",
+                                                       "zoo.ride.house_jungle", "zoo.ride.house_small_mammal",
+                                                       "zoo.ride.house_nocturnal" };
 } // namespace
 
 class ZooResearchCategory : public ZooTestFixture
@@ -151,6 +155,55 @@ TEST_F(ZooResearchCategory, TheAquariumIsListedUnderTheShopTab)
     ASSERT_TRUE(aquarium.loadObject(kAquarium).finish().success);
 
     EXPECT_EQ(Sim::NewRideTab(gameState(), RIDE_TYPE_AQUARIUM), ResearchCategory::shop);
+}
+
+// D-3821: the five exhibit houses get their own New Ride tab, a presentation split of the shop tab. The aquarium
+// proper and the stalls stay on Shops; the houses are researched where they always were.
+TEST_F(ZooResearchCategory, TheHousesListUnderTheAnimalHousesTabAndStallsStayOnShops)
+{
+    buildPark(true);
+    ScriptedParkBuilder houses(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+    houses.loadObject(kAquarium);
+    for (auto id : kHouses)
+        houses.loadObject(id);
+    ASSERT_TRUE(houses.finish().success);
+
+    for (auto id : kHouses)
+    {
+        const auto entry = context->GetObjectManager().GetLoadedObjectEntryIndex(id);
+        EXPECT_TRUE(Sim::ListsAsAnimalHouse(gameState(), entry)) << id;
+    }
+    for (auto id : { kAquarium, kBurgerBar })
+    {
+        const auto entry = context->GetObjectManager().GetLoadedObjectEntryIndex(id);
+        EXPECT_FALSE(Sim::ListsAsAnimalHouse(gameState(), entry)) << id << " stays on Shops";
+    }
+    // The tab is a UI listing: research still files a house under the same category as before.
+    EXPECT_EQ(Sim::EffectiveResearchCategory(gameState(), rideItem(kHouses[0])), ResearchCategory::module);
+}
+
+TEST_F(ZooResearchCategory, NoAnimalHousesTabInAnUpstreamPark)
+{
+    buildPark(false);
+    ScriptedParkBuilder houses(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+    ASSERT_TRUE(houses.loadObject(kHouses[0]).finish().success);
+    const auto entry = context->GetObjectManager().GetLoadedObjectEntryIndex(kHouses[0]);
+    EXPECT_FALSE(Sim::ListsAsAnimalHouse(gameState(), entry));
+}
+
+TEST_F(ZooResearchCategory, HouseResearchItemsAreLabelledAnimalHouses)
+{
+    buildPark(true);
+    ScriptedParkBuilder houses(gameState(), *context, ScriptedParkBuilder::Mode::attach);
+    ASSERT_TRUE(houses.loadObject(kHouses[1]).loadObject(kAquarium).finish().success);
+    EXPECT_EQ(rideItem(kHouses[1]).getCategoryName(), STR_ZOO_RESEARCH_ANIMAL_HOUSES);
+    EXPECT_EQ(rideItem(kAquarium).getCategoryName(), STR_ZOO_RESEARCH_CATEGORY_ANIMALS)
+        << "only the exhibit houses are relabelled";
+    EXPECT_EQ(rideItem(kBurgerBar).getCategoryName(), STR_ZOO_RESEARCH_GUEST_SERVICES);
+    EXPECT_EQ(
+        nextDesign({ rideItem(kBurgerBar), rideItem(kHouses[1]) }, EnumToFlag(ResearchCategory::module)),
+        rideItem(kHouses[1]))
+        << "the Animals priority still researches houses";
 }
 
 TEST_F(ZooResearchCategory, EveryZooRideTypeIsListedUnderAShownNewRideTab)

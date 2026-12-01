@@ -5565,3 +5565,27 @@ Decisions made during the build:
 
   Gate 4 pack results at this HEAD: Cobble Green won day 275 of 490 (seed 7); Ironworks Wildlife Park won day 602 of 735
   (seed 7, 16.5 ms a day); Frostfell Ridge reached 800 per mille at the deadline (seed 7).
+
+## Animal Houses tab and house research (D-3821, D-3822; 2026-11-30)
+
+- **D-3821: the five exhibit houses get an "Animal Houses" build tab, between Water and Shops.** In a zoo park the New Ride
+  window lists `zoo.ride.house_*` (any aquarium-type ride object whose `zooHouse` theme is not the aquarium) on a new tab and
+  no longer on Shops; stalls and the aquarium itself stay on Shops. It is a UI-only mapping: `ResearchCategory` is an 8-bit
+  priority mask, so no category was added. A park-sim module answers a new `listsAsAnimalHouse(gameState, rideEntry)` hook
+  (`Sim::ListsAsAnimalHouse`) and the window files the entry under `HOUSE_TAB` instead of the shop tab its ride type names.
+  Research, its priorities and the saved category are untouched (houses are still researched under Animals). The tab shows only
+  while a house is on offer, so an upstream park never has it and its tab row is unchanged. The Research window labels a house
+  "Animal Houses" through a second hook, `researchItemCategoryLabel` (`ResearchItem::getCategoryName`); the invention string is
+  unchanged. The icon is RCT2's park-entrance tab sprite, drawn still (no new art). Strings 7992 (label, window title) and
+  7993 (tab tip). A capture of the tab on the Bronx park in RCT2 mode is in `~/.leo/agents/zoo-screenshots/houses-tab/`.
+- **D-3822: generated zoos research the houses their species need.** The layout generator marked every planned house invented,
+  so a zoo whose recipe held house species had nothing to unlock. Now only the houses the layout prebuilds start invented. Every
+  other house that can hold a recipe or research species (the map is `HouseResearch.h`, which `fictional/species.py` reads, so
+  the two cannot drift) joins the research list as a `rides` step just before the first research species it can house; a house
+  that holds a starting species has nothing to wait for and leads the list; a house with no eligible species is left out.
+  Pins: `HouseResearch` in `test_fictional_layout.py` and `HousesAreInventedWhenPrebuiltAndResearchedBeforeTheirFirstSpecies`
+  in `ZooScenarioPackTests.cpp`. The five scripted starters already research houses (`StarterScenarios.cpp`) and the Bronx
+  replica prebuilds its houses with no research list, so both are unchanged.
+- **The three shipped recipes hold no house species** (checked against `HouseResearch.h` and `species.is_display_only`): their
+  layouts did not change, so the re-baked parks differ only in builder noise (two consecutive builds of the same layout differ
+  byte-wise) and the committed parks stay. The rule bites from the first recipe with a display-only species (M32).

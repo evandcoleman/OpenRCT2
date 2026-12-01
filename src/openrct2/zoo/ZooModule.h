@@ -90,6 +90,10 @@ namespace OpenRCT2::Zoo
         [[nodiscard]] std::optional<ResearchCategory> researchCategory(
             const GameState_t& gameState, const ResearchItem& item) const override;
         [[nodiscard]] StringId researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const override;
+        // The exhibit houses are researched under Animals but labelled, and listed in the New Ride window, as Animal
+        // Houses (D-3821).
+        [[nodiscard]] StringId researchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item) const override;
+        [[nodiscard]] bool listsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry) const override;
         // Over a pen, track keeps its supports on footing tiles only (D-2804).
         [[nodiscard]] bool paintsTrackSupports(
             const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const override;

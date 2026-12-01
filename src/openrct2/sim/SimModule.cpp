@@ -124,6 +124,23 @@ namespace OpenRCT2::Sim
         return std::nullopt;
     }
 
+    StringId SimModuleRegistry::researchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (const auto label = module->researchItemCategoryLabel(gameState, item); label != kStringIdNone)
+                return label;
+        }
+        return kStringIdNone;
+    }
+
+    bool SimModuleRegistry::listsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry) const
+    {
+        return std::any_of(_modules.begin(), _modules.end(), [&](const auto& module) {
+            return module->listsAsAnimalHouse(gameState, rideEntry);
+        });
+    }
+
     StringId SimModuleRegistry::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const
     {
         for (const auto& module : _modules)

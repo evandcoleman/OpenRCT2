@@ -2036,6 +2036,9 @@ enum : StringId
     STR_ZOO_TANK_PAGE = 7990,
     // D-3802: the scenario list heading for real-zoo replicas.
     STR_ZOO_REAL_ZOOS = 7991,
+    // D-3821: the exhibit houses' New Ride tab (its window title and research label, and its tab tip).
+    STR_ZOO_RESEARCH_ANIMAL_HOUSES = 7992,
+    STR_ZOO_ANIMAL_HOUSES_TIP = 7993,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working
     /* MAX_STR_COUNT = 32768 */ // MAX_STR_COUNT - upper limit for number of strings, not the current count strings

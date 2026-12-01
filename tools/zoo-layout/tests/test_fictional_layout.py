@@ -400,6 +400,105 @@ class PenSpecies(unittest.TestCase):
                 self.assertEqual(bool(pens), level == "working")
 
 
+class HouseResearch(unittest.TestCase):
+    """D-3822: a house the layout prebuilds starts invented; every other house that can hold a recipe or research species is
+    researched, just before the first species it can house (HouseResearch.h's map); a house with no eligible species is left out."""
+
+    HOUSES = {h: set(sp) for h, sp in fs.house_research()}
+
+    def items(self, layout):
+        """The research list after the two invented steps, flattened to (kind, id) in order."""
+        return [(kind, i) for step in layout["research"]["steps"][2:] for kind, body in step.items() for i in body["uninvented"]]
+
+    def check(self, r, layout):
+        """The rule, applied to the recipe's species and the layout's prebuilt houses."""
+        prebuilt = {h["object"] for h in layout["houses"]}
+        invented = set(layout["research"]["steps"][1]["rides"]["invented"])
+        self.assertEqual(invented & set(self.HOUSES), prebuilt, "only prebuilt houses start invented")
+        items = self.items(layout)
+        animals = [i for kind, i in items if kind == "animals"]
+        for house, species in self.HOUSES.items():
+            position = [n for n, item in enumerate(items) if item == ("rides", house)]
+            first = next((n for n, (kind, i) in enumerate(items) if kind == "animals" and i in species), None)
+            eligible = first is not None or bool(set(r.species) & species)
+            if house in prebuilt or not eligible:
+                self.assertEqual(position, [], f"{house} is {'prebuilt' if house in prebuilt else 'left out'}")
+                continue
+            self.assertEqual(len(position), 1, f"{house} is researched once")
+            # nothing but other houses between it and its first species; a starting species' house precedes all species
+            limit = first if first is not None else next((n for n, (kind, _) in enumerate(items) if kind == "animals"), len(items))
+            self.assertTrue(all(items[n][1].startswith("zoo.ride.house_") for n in range(position[0], limit)),
+                            f"{house} sits just before {'its first species' if first is not None else 'the research species'}")
+        self.assertEqual(len(animals), len(set(animals)))
+
+    def test_the_map_is_the_headers(self):
+        self.assertEqual(list(self.HOUSES), ["zoo.ride.house_reptile", "zoo.ride.house_bird", "zoo.ride.house_jungle",
+                                             "zoo.ride.house_small_mammal", "zoo.ride.house_nocturnal"])
+        self.assertIn("zoo.animal.komodo_dragon", self.HOUSES["zoo.ride.house_reptile"])
+        self.assertEqual([len(v) for v in self.HOUSES.values()], [7, 9, 11, 4, 6])
+
+    def test_a_header_entry_that_does_not_parse_is_an_error_not_a_dropped_house(self):
+        header = ('constexpr std::array<std::string_view, 1> kBirdHouseSpecies{ "zoo.animal.inca_tern" };\n'
+                  'constexpr std::array<HouseResearchStep, %d> kHouseResearchOrder{ {\n%s} };\n')
+        good = '    { "zoo.ride.house_bird", kBirdHouseSpecies },\n'
+        odd = '    {"zoo.ride.house_bird",kBirdHouseSpecies},\n'  # no spaces: still parsed
+        bad = '    { "zoo.ride.house_new", kNewHouseSpecies() },\n'  # a shape the parser does not know
+        with tempfile.TemporaryDirectory() as tmp:
+            def read(entries):
+                path = os.path.join(tmp, "HouseResearch.h")
+                with open(path, "w") as f:
+                    f.write(header % (len(entries), "".join(entries)))
+                return fs.house_research(path)
+            self.assertEqual(read([odd]), [("zoo.ride.house_bird", ["zoo.animal.inca_tern"])])
+            with self.assertRaises(ValueError):
+                read([good, bad])
+
+    def test_every_fixture_and_shipped_layout_follows_the_rule(self):
+        for r, layout, _ in each():
+            with self.subTest(fixture=r.id):
+                self.check(r, layout)
+
+    def recipe_with(self, research_ids, level="working", species=None):
+        base = recipe.load(os.path.join(HERE, "fixtures", "recipes", "fixture-coast.json"))
+        steps = tuple(recipe.ResearchStep("animals", (i,)) for i in research_ids)
+        return dataclasses.replace(base, level=level, research=steps, species=tuple(species or base.species))
+
+    def layout_of(self, r):
+        return json.loads(fl.files(r)[f"{r.id}.json"])
+
+    def test_a_house_is_researched_just_before_the_first_species_it_can_house(self):
+        # coast's species include birds, so the bird house is prebuilt and invented; the later species pull the rest in
+        r = self.recipe_with(["zoo.animal.polar_bear", "zoo.animal.blue_iguana", "zoo.animal.king_cobra",
+                              "zoo.animal.aye_aye", "zoo.animal.chinchilla"])
+        layout = self.layout_of(r)
+        self.assertEqual({h["object"] for h in layout["houses"]}, {"zoo.ride.house_bird"})
+        self.assertEqual([i for _, i in self.items(layout)], [
+            "zoo.animal.polar_bear", "zoo.ride.house_reptile", "zoo.animal.blue_iguana", "zoo.animal.king_cobra",
+            "zoo.ride.house_nocturnal", "zoo.animal.aye_aye", "zoo.ride.house_small_mammal", "zoo.animal.chinchilla"])
+        self.check(r, layout)
+
+    def test_a_house_holding_species_in_two_themes_goes_before_the_earlier_one(self):
+        r = self.recipe_with(["zoo.animal.polar_bear", "zoo.animal.naked_mole_rat", "zoo.animal.aye_aye"])
+        layout = self.layout_of(r)
+        ids = [i for _, i in self.items(layout)]
+        self.assertEqual(ids[:3], ["zoo.animal.polar_bear", "zoo.ride.house_small_mammal", "zoo.animal.naked_mole_rat"])
+        self.check(r, layout)
+
+    def test_a_house_for_a_starting_species_leads_the_research_list(self):
+        # The jungle house holds the fosa, a recipe species: nothing to wait for, so it comes first.
+        r = self.recipe_with(["zoo.animal.polar_bear"], level="empty", species=["zoo.animal.capybara", "zoo.animal.fosa"])
+        layout = self.layout_of(r)
+        self.assertEqual(layout["houses"], [])
+        self.assertEqual(self.items(layout), [("rides", "zoo.ride.house_jungle"), ("animals", "zoo.animal.polar_bear")])
+        self.check(r, layout)
+
+    def test_a_house_with_no_eligible_species_is_left_out(self):
+        r = self.recipe_with(["zoo.animal.polar_bear"], level="empty", species=["zoo.animal.capybara", "zoo.animal.otter"])
+        layout = self.layout_of(r)
+        self.assertEqual(self.items(layout), [("animals", "zoo.animal.polar_bear")])
+        self.assertEqual(layout["research"]["steps"][1]["rides"]["invented"], list(fl.BASIC_RIDES))
+
+
 class Network(unittest.TestCase):
     def test_no_walking_path_is_a_dead_end(self):
         for r, layout, _ in each():

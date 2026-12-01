@@ -17,6 +17,7 @@ from replica.validate import runs_of
 from . import placement
 from . import recipe as reciplib
 from . import site as sitelib
+from . import species as specieslib
 from . import terrain as ft
 
 FEES = {"beginner": 4.0, "challenging": 5.0, "expert": 6.0}
@@ -152,13 +153,44 @@ def unloaded_species(recipe):
 
 
 def research(recipe, plan):
-    """Animals step: the recipe's species, invented. Rides step: the basic stalls and the zoo's own houses, invented. Then the
-    recipe's research steps, uninvented, in order."""
-    rides = list(BASIC_RIDES) + [h["spec"][0] for h in plan.houses if h["spec"][0] not in BASIC_RIDES]
+    """Animals step: the recipe's species, invented. Rides step: the basic stalls and the houses the layout prebuilds,
+    invented. Then the recipe's research steps, uninvented, in order, with every other house that can hold one of the
+    recipe's or research species researched just before the first species it can house (D-3822)."""
+    built = [h["spec"][0] for h in plan.houses]
+    rides = list(BASIC_RIDES) + [h for h in built if h not in BASIC_RIDES]
     steps = [{"animals": {"invented": list(recipe.species), "uninvented": []}},
              {"rides": {"invented": rides, "uninvented": []}}]
-    steps += [{s.kind: {"invented": [], "uninvented": list(s.ids)}} for s in recipe.research]
+    steps += researched_houses(recipe, set(built))
     return {"funding": "normal", "uninventedSceneryGroups": [], "steps": steps}
+
+
+def researched_houses(recipe, built):
+    """The recipe's research steps, uninvented, with the unbuilt houses that can hold its species as rides steps ahead of
+    the first research species each can house (HouseResearch.h's map). A house for a starting species has nothing to wait
+    for and leads the list; a house with no eligible species is left out."""
+    starting = set(recipe.species)
+    research_species = [i for step in recipe.research if step.kind == "animals" for i in step.ids]
+    ahead, leading = {}, []
+    for house, species in specieslib.house_research():
+        if house in built:
+            continue
+        first = next((i for i in research_species if i in species), None)
+        if first is not None and not starting & set(species):
+            ahead.setdefault(first, []).append(house)
+        elif starting & set(species):
+            leading.append(house)
+    steps = [{"rides": {"invented": [], "uninvented": [house]}} for house in leading]
+    for step in recipe.research:
+        run = []
+        for item in step.ids:
+            for house in ahead.get(item, []) if step.kind == "animals" else []:
+                if run:
+                    steps.append({step.kind: {"invented": [], "uninvented": run}})
+                    run = []
+                steps.append({"rides": {"invented": [], "uninvented": [house]}})
+            run.append(item)
+        steps.append({step.kind: {"invented": [], "uninvented": run}})
+    return steps
 
 
 # -- forest trees --
