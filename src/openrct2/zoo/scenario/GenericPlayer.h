@@ -12,6 +12,7 @@
 #include "ScenarioPlayers.h"
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 /**
@@ -19,8 +20,10 @@
  * its objective, through the same game actions a player has, and pays for everything: it never changes a sim rule.
  *
  * Each day it does the first of these it can:
- *  1. hire a vet while it has none, or one more for every kIllPerVet animals ill or hurt;
- *  2. hire a keeper for every kAnimalsPerKeeper animals;
+ *  1. hire a vet while it has none, or one more for every kIllPerVet animals ill or hurt, when the cash covers the
+ *     vet's first pay packet (D-3829: no reserve, so a vet comes whenever it can be paid);
+ *  2. hire a keeper for every kAnimalsPerKeeper animals (avgWelfareBy: every kWelfareAnimalsPerKeeper, D-3827);
+ *     under avgWelfareBy it then stops once the park houses the target plus 10% (D-3827): no more animals or exhibits;
  *  3. when the objective needs a species in an exhibit kind it has none in (requiredKind), house one there: build an
  *     aviary or a water exhibit, or stock an aquarium tank the park already has;
  *  4. (speciesCount) build an exhibit for a species the park does not keep yet, else stock a tank with one;
@@ -30,13 +33,20 @@
  * water exhibit (both the starters' 4x6, through Aviary and WaterExhibit). It never builds an aquarium or adds a tank.
  * Under birthsBy it builds another breeding-pair pen each day it can afford one, down to the reserve (accepted, S7 review).
  * Every purchase leaves kGenericReserve in hand, and it never borrows, so cash stays above zero.
+ * D-3828: it scans the map for pen sites at most once a day, and reuses that scan for every shape it tries that day.
  */
 namespace OpenRCT2::Zoo
 {
     // What every purchase leaves in hand, for the wages and feed that fall due before the gate takings come in.
     constexpr money64 kGenericReserve = 200.00_GBP;
 
-    ScenarioPlayer GenericPlayer();
+    // Seams for tests (D-3828): onSiteScan runs each time the player scans the map for pen sites.
+    struct GenericPlayerHooks
+    {
+        std::function<void(const GameState_t&)> onSiteScan;
+    };
+
+    ScenarioPlayer GenericPlayer(GenericPlayerHooks hooks = {});
 
     /**
      * The first site, row by row from the map's north-west, for a `width` x `depth` pen: every tile owned, flat, dry,

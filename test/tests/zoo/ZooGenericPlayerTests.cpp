@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <set>
 #include <gtest/gtest.h>
 #include <openrct2/Context.h>
@@ -119,6 +120,17 @@ namespace
     {
         const auto spec = ZooObjectiveFromObjective(gameState.scenarioOptions.objective);
         return spec.has_value() && IsZooObjectiveMet(*spec, CollectZooObjectiveFacts(gameState));
+    }
+
+    // D-3827: a welfare objective for `target` animals at a mean welfare the fixture's capybaras can reach.
+    json_t AvgWelfare(int target)
+    {
+        return { { "kind", "avgWelfareBy" }, { "year", 2 }, { "target", target }, { "welfare", 100 } };
+    }
+
+    uint32_t HousedAnimals(const GameState_t& gameState)
+    {
+        return CollectZooObjectiveFacts(gameState).housedAnimals;
     }
 
     Patch Vets(uint32_t vets)
@@ -277,7 +289,9 @@ protected:
         return parkPath;
     }
 
-    ZooSimResult run(const std::string& park, uint32_t days, uint64_t seed = 1, std::optional<std::string> savePark = {})
+    ZooSimResult run(
+        const std::string& park, uint32_t days, uint64_t seed = 1, std::optional<std::string> savePark = {},
+        PlayerLookup lookup = FindScenarioPlayer)
     {
         ZooSimConfig config;
         config.source = park;
@@ -285,7 +299,7 @@ protected:
         config.days = days;
         config.seed = seed;
         config.check = true;
-        config.playerLookup = FindScenarioPlayer;
+        config.playerLookup = std::move(lookup);
         config.overrides = { { "player", "generic" } };
         config.savePark = std::move(savePark);
         auto result = RunZooSim(*context, config);
@@ -425,6 +439,54 @@ TEST_F(ZooGenericPlayer, StocksAnAquariumTankForTheTankKind)
         2);
     EXPECT_TRUE(NewEnclosures(gameState()).empty());
     EXPECT_TRUE(ObjectiveMet(gameState()));
+}
+
+// D-3827: under avgWelfareBy the player buys animals only until the park houses the target plus 10% (4 -> 5), then
+// spends nothing more on headcount: no restock to the pen's capacity of 6, no new pen.
+TEST_F(ZooGenericPlayer, StopsBuyingOnceWelfareHeadcountIsMet)
+{
+    constexpr uint32_t kDays = 10;
+    run(writePark({ OwnPen(1), Objective(AvgWelfare(4)) }), kDays);
+    EXPECT_EQ(HousedAnimals(gameState()), 5u);
+    EXPECT_TRUE(NewEnclosures(gameState()).empty());
+}
+
+// D-3827: under avgWelfareBy the player staffs more densely, a keeper for every 5 animals: 6 animals get 2 keepers where
+// a headcount park's ratio of 10 gives them 1.
+TEST_F(ZooGenericPlayer, HiresDenserKeepersForAvgWelfareBy)
+{
+    run(writePark({ OwnPen(kFullOwnPen), Objective(AvgWelfare(4)) }), kFewDays);
+    EXPECT_EQ(HousedAnimals(gameState()), kFullOwnPen);
+    EXPECT_EQ(CountStaff(StaffType::zookeeper), 2u);
+}
+
+// D-3828: the player scans the map for pen sites at most once a day, however many exhibits it plans or tries; the scan
+// counter is injected. The park builds a pen within the run, so some day both decides and builds.
+TEST_F(ZooGenericPlayer, ScansForPenSiteAtMostOncePerDay)
+{
+    std::map<std::pair<int32_t, int32_t>, uint32_t> scansByDay;
+    GenericPlayerHooks hooks;
+    hooks.onSiteScan = [&scansByDay](const GameState_t& gs) {
+        scansByDay[{ gs.date.GetMonthsElapsed(), gs.date.GetDay() }]++;
+    };
+    const PlayerLookup lookup = [hooks](const GameState_t&, PlayerStrategy) { return GenericPlayer(hooks); };
+    run(writePark({ OwnPen(kFullOwnPen) }), kFewDays, 1, std::nullopt, lookup);
+    ASSERT_EQ(NewEnclosures(gameState()).size(), 1u) << "the player built no pen, so it never scanned for a site";
+    ASSERT_FALSE(scansByDay.empty());
+    for (const auto& [day, scans] : scansByDay)
+        EXPECT_LE(scans, 1u) << "month " << day.first << " day " << day.second;
+}
+
+// D-3829: a vet's hire needs the cash for its first pay packet (a week of the vet's wage), with no reserve: short of it
+// the player hires no vet, though an animal is ill; with it, the vet comes.
+TEST_F(ZooGenericPlayer, VetHireNeverTakesCashBelowZero)
+{
+    const auto ill = OwnPen(kFullOwnPen, { { "ill", kFullOwnPen } });
+    run(writePark({ Vets(0), ill, Cash(10.00) }), 1);
+    EXPECT_EQ(CountStaff(StaffType::vet), 0u);
+
+    run(writePark({ Vets(0), ill, Cash(15.00) }), 1);
+    EXPECT_EQ(CountStaff(StaffType::vet), 1u);
 }
 
 // D-3800: the generic player wins the beginner starter as its own competent player does, by the deadline. Prints the
