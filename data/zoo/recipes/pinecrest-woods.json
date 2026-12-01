@@ -15,10 +15,10 @@
   },
   "species": [
     "zoo.animal.capybara",
-    "zoo.animal.meerkat",
     "zoo.animal.flamingo",
     "zoo.animal.otter",
-    "zoo.animal.ring_tailed_lemur"
+    "zoo.animal.red_panda",
+    "zoo.animal.red_kangaroo"
   ],
   "research": [
     {
@@ -33,8 +33,9 @@
     }
   ],
   "objective": {
-    "kind": "animalsBy",
+    "kind": "birthsBy",
     "year": 2,
-    "target": 86
+    "target": 25,
+    "housed": 96
   }
 }

@@ -1590,9 +1590,10 @@
   "details": "Botanical gardens in a river valley, turned zoo and then neglected. The pens are cramped, a few of the animals are ill and the bank is owed: nurse it back and fill it.",
   "category": "beginner",
   "objective": {
-   "kind": "animalsBy",
+   "kind": "birthsBy",
    "year": 2,
-   "target": 58
+   "target": 28,
+   "housed": 60
   }
  },
  "unloadSpecies": [
@@ -1988,7 +1989,7 @@
   "mechanics": 0
  },
  "finances": {
-  "cash": 10000.0,
+  "cash": 8000.0,
   "loan": 5000.0,
   "maxLoan": 15000.0
  },

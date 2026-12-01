@@ -657,9 +657,10 @@
   "details": "A small woodland zoo that the pines have half swallowed. The paths are laid, the first pens are full and the visitors are coming: clear some ground and keep it growing.",
   "category": "beginner",
   "objective": {
-   "kind": "animalsBy",
+   "kind": "birthsBy",
    "year": 2,
-   "target": 86
+   "target": 25,
+   "housed": 96
   }
  },
  "unloadSpecies": [
@@ -695,6 +696,7 @@
   "zoo.animal.malayan_tapir",
   "zoo.animal.maleo",
   "zoo.animal.matschies_tree_kangaroo",
+  "zoo.animal.meerkat",
   "zoo.animal.moon_jelly",
   "zoo.animal.naked_mole_rat",
   "zoo.animal.nicobar_pigeon",
@@ -703,9 +705,8 @@
   "zoo.animal.poison_dart_frog",
   "zoo.animal.polar_bear",
   "zoo.animal.radiated_tortoise",
-  "zoo.animal.red_kangaroo",
-  "zoo.animal.red_panda",
   "zoo.animal.red_ruffed_lemur",
+  "zoo.animal.ring_tailed_lemur",
   "zoo.animal.rodrigues_fruit_bat",
   "zoo.animal.roseate_spoonbill",
   "zoo.animal.sand_cat",
@@ -739,10 +740,10 @@
     "animals": {
      "invented": [
       "zoo.animal.capybara",
-      "zoo.animal.meerkat",
       "zoo.animal.flamingo",
       "zoo.animal.otter",
-      "zoo.animal.ring_tailed_lemur"
+      "zoo.animal.red_panda",
+      "zoo.animal.red_kangaroo"
      ],
      "uninvented": []
     }
@@ -830,38 +831,6 @@
     "troughs": 1,
     "enrichment": 1,
     "foliage": 3,
-    "ponds": 0
-   },
-   "animals": [
-    {
-     "species": "zoo.animal.meerkat",
-     "count": 8
-    }
-   ],
-   "surface": "rct2.terrain_surface.sand"
-  },
-  {
-   "rects": [
-    [
-     20,
-     48,
-     25,
-     51
-    ]
-   ],
-   "barrier": "zoo.wall.fence_wood",
-   "gate": {
-    "tile": [
-     20,
-     50
-    ],
-    "edge": "west",
-    "object": "zoo.wall.fence_gate"
-   },
-   "habitat": {
-    "troughs": 1,
-    "enrichment": 1,
-    "foliage": 3,
     "ponds": 2
    },
    "animals": [
@@ -875,19 +844,19 @@
   {
    "rects": [
     [
-     26,
-     13,
-     30,
-     17
+     20,
+     48,
+     24,
+     52
     ]
    ],
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     27,
-     17
+     20,
+     50
     ],
-    "edge": "south",
+    "edge": "west",
     "object": "zoo.wall.fence_gate"
    },
    "habitat": {
@@ -905,15 +874,46 @@
    "pool": {
     "rects": [
      [
-      27,
-      16,
-      29,
-      16
+      21,
+      49,
+      22,
+      51
      ]
     ],
     "depth": 2,
-    "glass": "south"
+    "glass": "west"
    }
+  },
+  {
+   "rects": [
+    [
+     26,
+     14,
+     31,
+     17
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     27,
+     17
+    ],
+    "edge": "south",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.red_panda",
+     "count": 4
+    }
+   ]
   },
   {
    "rects": [
@@ -941,8 +941,8 @@
    },
    "animals": [
     {
-     "species": "zoo.animal.ring_tailed_lemur",
-     "count": 8
+     "species": "zoo.animal.red_kangaroo",
+     "count": 4
     }
    ]
   },
@@ -999,38 +999,6 @@
     "troughs": 1,
     "enrichment": 1,
     "foliage": 3,
-    "ponds": 0
-   },
-   "animals": [
-    {
-     "species": "zoo.animal.meerkat",
-     "count": 8
-    }
-   ],
-   "surface": "rct2.terrain_surface.sand"
-  },
-  {
-   "rects": [
-    [
-     55,
-     60,
-     58,
-     65
-    ]
-   ],
-   "barrier": "zoo.wall.fence_wood",
-   "gate": {
-    "tile": [
-     55,
-     64
-    ],
-    "edge": "west",
-    "object": "zoo.wall.fence_gate"
-   },
-   "habitat": {
-    "troughs": 1,
-    "enrichment": 1,
-    "foliage": 3,
     "ponds": 2
    },
    "animals": [
@@ -1044,16 +1012,47 @@
   {
    "rects": [
     [
-     77,
+     55,
+     60,
+     58,
+     65
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     55,
+     64
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.red_panda",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     29,
      81,
-     81,
+     33,
      85
     ]
    ],
    "barrier": "zoo.wall.fence_wood",
    "gate": {
     "tile": [
-     78,
+     30,
      81
     ],
     "edge": "north",
@@ -1074,9 +1073,9 @@
    "pool": {
     "rects": [
      [
-      78,
+      30,
       82,
-      80,
+      32,
       82
      ]
     ],
@@ -1110,8 +1109,8 @@
    },
    "animals": [
     {
-     "species": "zoo.animal.ring_tailed_lemur",
-     "count": 8
+     "species": "zoo.animal.red_kangaroo",
+     "count": 4
     }
    ]
   }
@@ -1467,12 +1466,6 @@
      [
       1,
       80,
-      23,
-      87
-     ],
-     [
-      32,
-      80,
       44,
       87
      ],
@@ -1485,13 +1478,25 @@
      [
       67,
       80,
+      76,
+      87
+     ],
+     [
+      85,
+      80,
       94,
-      88
+      87
      ],
      [
       1,
       88,
       57,
+      88
+     ],
+     [
+      67,
+      88,
+      94,
       88
      ],
      [
