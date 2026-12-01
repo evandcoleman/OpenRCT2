@@ -1,0 +1,1999 @@
+{
+ "schemaVersion": 1,
+ "seed": [
+  3107,
+  22051
+ ],
+ "map": {
+  "width": 96,
+  "height": 96
+ },
+ "terrain": {
+  "baseHeight": 14,
+  "heightmap": {
+   "png": "riverbend-gardens-height.png",
+   "origin": [
+    1,
+    1
+   ],
+   "low": 8,
+   "high": 30
+  }
+ },
+ "water": [
+  {
+   "level": 10,
+   "polygons": [
+    [
+     [
+      0,
+      60
+     ],
+     [
+      1,
+      60
+     ],
+     [
+      1,
+      59
+     ],
+     [
+      4,
+      59
+     ],
+     [
+      4,
+      58
+     ],
+     [
+      5,
+      58
+     ],
+     [
+      5,
+      57
+     ],
+     [
+      6,
+      57
+     ],
+     [
+      6,
+      56
+     ],
+     [
+      7,
+      56
+     ],
+     [
+      7,
+      55
+     ],
+     [
+      8,
+      55
+     ],
+     [
+      8,
+      54
+     ],
+     [
+      9,
+      54
+     ],
+     [
+      9,
+      53
+     ],
+     [
+      10,
+      53
+     ],
+     [
+      10,
+      51
+     ],
+     [
+      11,
+      51
+     ],
+     [
+      11,
+      50
+     ],
+     [
+      12,
+      50
+     ],
+     [
+      12,
+      49
+     ],
+     [
+      13,
+      49
+     ],
+     [
+      13,
+      47
+     ],
+     [
+      14,
+      47
+     ],
+     [
+      14,
+      46
+     ],
+     [
+      15,
+      46
+     ],
+     [
+      15,
+      45
+     ],
+     [
+      16,
+      45
+     ],
+     [
+      16,
+      43
+     ],
+     [
+      17,
+      43
+     ],
+     [
+      17,
+      42
+     ],
+     [
+      18,
+      42
+     ],
+     [
+      18,
+      41
+     ],
+     [
+      19,
+      41
+     ],
+     [
+      19,
+      40
+     ],
+     [
+      20,
+      40
+     ],
+     [
+      20,
+      39
+     ],
+     [
+      21,
+      39
+     ],
+     [
+      21,
+      38
+     ],
+     [
+      28,
+      38
+     ],
+     [
+      28,
+      39
+     ],
+     [
+      29,
+      39
+     ],
+     [
+      29,
+      40
+     ],
+     [
+      30,
+      40
+     ],
+     [
+      30,
+      41
+     ],
+     [
+      31,
+      41
+     ],
+     [
+      31,
+      42
+     ],
+     [
+      32,
+      42
+     ],
+     [
+      32,
+      43
+     ],
+     [
+      33,
+      43
+     ],
+     [
+      33,
+      44
+     ],
+     [
+      34,
+      44
+     ],
+     [
+      34,
+      45
+     ],
+     [
+      35,
+      45
+     ],
+     [
+      35,
+      47
+     ],
+     [
+      36,
+      47
+     ],
+     [
+      36,
+      48
+     ],
+     [
+      37,
+      48
+     ],
+     [
+      37,
+      49
+     ],
+     [
+      38,
+      49
+     ],
+     [
+      38,
+      51
+     ],
+     [
+      39,
+      51
+     ],
+     [
+      39,
+      52
+     ],
+     [
+      40,
+      52
+     ],
+     [
+      40,
+      53
+     ],
+     [
+      41,
+      53
+     ],
+     [
+      41,
+      55
+     ],
+     [
+      42,
+      55
+     ],
+     [
+      42,
+      56
+     ],
+     [
+      43,
+      56
+     ],
+     [
+      43,
+      57
+     ],
+     [
+      44,
+      57
+     ],
+     [
+      44,
+      58
+     ],
+     [
+      45,
+      58
+     ],
+     [
+      45,
+      59
+     ],
+     [
+      52,
+      59
+     ],
+     [
+      52,
+      58
+     ],
+     [
+      53,
+      58
+     ],
+     [
+      53,
+      57
+     ],
+     [
+      54,
+      57
+     ],
+     [
+      54,
+      56
+     ],
+     [
+      55,
+      56
+     ],
+     [
+      55,
+      54
+     ],
+     [
+      56,
+      54
+     ],
+     [
+      56,
+      53
+     ],
+     [
+      57,
+      53
+     ],
+     [
+      57,
+      52
+     ],
+     [
+      58,
+      52
+     ],
+     [
+      58,
+      50
+     ],
+     [
+      59,
+      50
+     ],
+     [
+      59,
+      49
+     ],
+     [
+      60,
+      49
+     ],
+     [
+      60,
+      47
+     ],
+     [
+      61,
+      47
+     ],
+     [
+      61,
+      46
+     ],
+     [
+      62,
+      46
+     ],
+     [
+      62,
+      44
+     ],
+     [
+      63,
+      44
+     ],
+     [
+      63,
+      43
+     ],
+     [
+      64,
+      43
+     ],
+     [
+      64,
+      42
+     ],
+     [
+      65,
+      42
+     ],
+     [
+      65,
+      40
+     ],
+     [
+      66,
+      40
+     ],
+     [
+      66,
+      39
+     ],
+     [
+      67,
+      39
+     ],
+     [
+      67,
+      38
+     ],
+     [
+      68,
+      38
+     ],
+     [
+      68,
+      37
+     ],
+     [
+      69,
+      37
+     ],
+     [
+      69,
+      36
+     ],
+     [
+      76,
+      36
+     ],
+     [
+      76,
+      37
+     ],
+     [
+      78,
+      37
+     ],
+     [
+      78,
+      38
+     ],
+     [
+      80,
+      38
+     ],
+     [
+      80,
+      39
+     ],
+     [
+      81,
+      39
+     ],
+     [
+      81,
+      40
+     ],
+     [
+      82,
+      40
+     ],
+     [
+      82,
+      41
+     ],
+     [
+      83,
+      41
+     ],
+     [
+      83,
+      42
+     ],
+     [
+      84,
+      42
+     ],
+     [
+      84,
+      43
+     ],
+     [
+      85,
+      43
+     ],
+     [
+      85,
+      44
+     ],
+     [
+      87,
+      44
+     ],
+     [
+      87,
+      45
+     ],
+     [
+      88,
+      45
+     ],
+     [
+      88,
+      46
+     ],
+     [
+      89,
+      46
+     ],
+     [
+      89,
+      47
+     ],
+     [
+      90,
+      47
+     ],
+     [
+      90,
+      48
+     ],
+     [
+      92,
+      48
+     ],
+     [
+      92,
+      49
+     ],
+     [
+      94,
+      49
+     ],
+     [
+      94,
+      50
+     ],
+     [
+      96,
+      50
+     ],
+     [
+      96,
+      52
+     ],
+     [
+      94,
+      52
+     ],
+     [
+      94,
+      51
+     ],
+     [
+      92,
+      51
+     ],
+     [
+      92,
+      50
+     ],
+     [
+      90,
+      50
+     ],
+     [
+      90,
+      49
+     ],
+     [
+      89,
+      49
+     ],
+     [
+      89,
+      48
+     ],
+     [
+      88,
+      48
+     ],
+     [
+      88,
+      47
+     ],
+     [
+      87,
+      47
+     ],
+     [
+      87,
+      46
+     ],
+     [
+      85,
+      46
+     ],
+     [
+      85,
+      45
+     ],
+     [
+      84,
+      45
+     ],
+     [
+      84,
+      44
+     ],
+     [
+      83,
+      44
+     ],
+     [
+      83,
+      43
+     ],
+     [
+      82,
+      43
+     ],
+     [
+      82,
+      42
+     ],
+     [
+      81,
+      42
+     ],
+     [
+      81,
+      41
+     ],
+     [
+      80,
+      41
+     ],
+     [
+      80,
+      40
+     ],
+     [
+      78,
+      40
+     ],
+     [
+      78,
+      39
+     ],
+     [
+      76,
+      39
+     ],
+     [
+      76,
+      38
+     ],
+     [
+      74,
+      38
+     ],
+     [
+      74,
+      37
+     ],
+     [
+      71,
+      37
+     ],
+     [
+      71,
+      38
+     ],
+     [
+      69,
+      38
+     ],
+     [
+      69,
+      39
+     ],
+     [
+      68,
+      39
+     ],
+     [
+      68,
+      40
+     ],
+     [
+      67,
+      40
+     ],
+     [
+      67,
+      41
+     ],
+     [
+      66,
+      41
+     ],
+     [
+      66,
+      43
+     ],
+     [
+      65,
+      43
+     ],
+     [
+      65,
+      44
+     ],
+     [
+      64,
+      44
+     ],
+     [
+      64,
+      45
+     ],
+     [
+      63,
+      45
+     ],
+     [
+      63,
+      47
+     ],
+     [
+      62,
+      47
+     ],
+     [
+      62,
+      48
+     ],
+     [
+      61,
+      48
+     ],
+     [
+      61,
+      50
+     ],
+     [
+      60,
+      50
+     ],
+     [
+      60,
+      51
+     ],
+     [
+      59,
+      51
+     ],
+     [
+      59,
+      53
+     ],
+     [
+      58,
+      53
+     ],
+     [
+      58,
+      54
+     ],
+     [
+      57,
+      54
+     ],
+     [
+      57,
+      55
+     ],
+     [
+      56,
+      55
+     ],
+     [
+      56,
+      57
+     ],
+     [
+      55,
+      57
+     ],
+     [
+      55,
+      58
+     ],
+     [
+      54,
+      58
+     ],
+     [
+      54,
+      59
+     ],
+     [
+      53,
+      59
+     ],
+     [
+      53,
+      60
+     ],
+     [
+      52,
+      60
+     ],
+     [
+      52,
+      61
+     ],
+     [
+      50,
+      61
+     ],
+     [
+      50,
+      60
+     ],
+     [
+      47,
+      60
+     ],
+     [
+      47,
+      61
+     ],
+     [
+      45,
+      61
+     ],
+     [
+      45,
+      60
+     ],
+     [
+      44,
+      60
+     ],
+     [
+      44,
+      59
+     ],
+     [
+      43,
+      59
+     ],
+     [
+      43,
+      58
+     ],
+     [
+      42,
+      58
+     ],
+     [
+      42,
+      57
+     ],
+     [
+      41,
+      57
+     ],
+     [
+      41,
+      56
+     ],
+     [
+      40,
+      56
+     ],
+     [
+      40,
+      54
+     ],
+     [
+      39,
+      54
+     ],
+     [
+      39,
+      53
+     ],
+     [
+      38,
+      53
+     ],
+     [
+      38,
+      52
+     ],
+     [
+      37,
+      52
+     ],
+     [
+      37,
+      50
+     ],
+     [
+      36,
+      50
+     ],
+     [
+      36,
+      49
+     ],
+     [
+      35,
+      49
+     ],
+     [
+      35,
+      48
+     ],
+     [
+      34,
+      48
+     ],
+     [
+      34,
+      46
+     ],
+     [
+      33,
+      46
+     ],
+     [
+      33,
+      45
+     ],
+     [
+      32,
+      45
+     ],
+     [
+      32,
+      44
+     ],
+     [
+      31,
+      44
+     ],
+     [
+      31,
+      43
+     ],
+     [
+      30,
+      43
+     ],
+     [
+      30,
+      42
+     ],
+     [
+      29,
+      42
+     ],
+     [
+      29,
+      41
+     ],
+     [
+      28,
+      41
+     ],
+     [
+      28,
+      40
+     ],
+     [
+      26,
+      40
+     ],
+     [
+      26,
+      39
+     ],
+     [
+      23,
+      39
+     ],
+     [
+      23,
+      40
+     ],
+     [
+      21,
+      40
+     ],
+     [
+      21,
+      41
+     ],
+     [
+      20,
+      41
+     ],
+     [
+      20,
+      42
+     ],
+     [
+      19,
+      42
+     ],
+     [
+      19,
+      43
+     ],
+     [
+      18,
+      43
+     ],
+     [
+      18,
+      44
+     ],
+     [
+      17,
+      44
+     ],
+     [
+      17,
+      46
+     ],
+     [
+      16,
+      46
+     ],
+     [
+      16,
+      47
+     ],
+     [
+      15,
+      47
+     ],
+     [
+      15,
+      48
+     ],
+     [
+      14,
+      48
+     ],
+     [
+      14,
+      50
+     ],
+     [
+      13,
+      50
+     ],
+     [
+      13,
+      51
+     ],
+     [
+      12,
+      51
+     ],
+     [
+      12,
+      52
+     ],
+     [
+      11,
+      52
+     ],
+     [
+      11,
+      54
+     ],
+     [
+      10,
+      54
+     ],
+     [
+      10,
+      55
+     ],
+     [
+      9,
+      55
+     ],
+     [
+      9,
+      56
+     ],
+     [
+      8,
+      56
+     ],
+     [
+      8,
+      57
+     ],
+     [
+      7,
+      57
+     ],
+     [
+      7,
+      58
+     ],
+     [
+      6,
+      58
+     ],
+     [
+      6,
+      59
+     ],
+     [
+      5,
+      59
+     ],
+     [
+      5,
+      60
+     ],
+     [
+      4,
+      60
+     ],
+     [
+      4,
+      61
+     ],
+     [
+      1,
+      61
+     ],
+     [
+      1,
+      62
+     ],
+     [
+      0,
+      62
+     ]
+    ]
+   ],
+   "shore": true
+  }
+ ],
+ "ownership": {
+  "ownAll": true,
+  "unown": [
+   [
+    48,
+    1,
+    48,
+    2
+   ]
+  ]
+ },
+ "entrances": [
+  {
+   "tile": [
+    48,
+    3
+   ],
+   "facing": "south"
+  }
+ ],
+ "paths": [
+  {
+   "from": [
+    20,
+    19
+   ],
+   "to": [
+    38,
+    19
+   ]
+  },
+  {
+   "from": [
+    48,
+    19
+   ],
+   "to": [
+    57,
+    19
+   ]
+  },
+  {
+   "from": [
+    38,
+    21
+   ],
+   "to": [
+    55,
+    21
+   ]
+  },
+  {
+   "from": [
+    20,
+    27
+   ],
+   "to": [
+    23,
+    27
+   ]
+  },
+  {
+   "from": [
+    57,
+    27
+   ],
+   "to": [
+    76,
+    27
+   ]
+  },
+  {
+   "from": [
+    75,
+    32
+   ],
+   "to": [
+    76,
+    32
+   ]
+  },
+  {
+   "from": [
+    22,
+    43
+   ],
+   "to": [
+    23,
+    43
+   ]
+  },
+  {
+   "from": [
+    75,
+    48
+   ],
+   "to": [
+    76,
+    48
+   ]
+  },
+  {
+   "from": [
+    19,
+    49
+   ],
+   "to": [
+    22,
+    49
+   ]
+  },
+  {
+   "from": [
+    19,
+    51
+   ],
+   "to": [
+    21,
+    51
+   ]
+  },
+  {
+   "from": [
+    59,
+    51
+   ],
+   "to": [
+    76,
+    51
+   ]
+  },
+  {
+   "from": [
+    21,
+    61
+   ],
+   "to": [
+    59,
+    61
+   ]
+  },
+  {
+   "from": [
+    57,
+    68
+   ],
+   "to": [
+    76,
+    68
+   ]
+  },
+  {
+   "from": [
+    19,
+    76
+   ],
+   "to": [
+    57,
+    76
+   ]
+  },
+  {
+   "from": [
+    19,
+    50
+   ],
+   "to": [
+    19,
+    50
+   ]
+  },
+  {
+   "from": [
+    19,
+    52
+   ],
+   "to": [
+    19,
+    75
+   ]
+  },
+  {
+   "from": [
+    20,
+    20
+   ],
+   "to": [
+    20,
+    26
+   ]
+  },
+  {
+   "from": [
+    21,
+    52
+   ],
+   "to": [
+    21,
+    60
+   ]
+  },
+  {
+   "from": [
+    22,
+    44
+   ],
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "from": [
+    23,
+    28
+   ],
+   "to": [
+    23,
+    35
+   ]
+  },
+  {
+   "from": [
+    23,
+    42
+   ],
+   "to": [
+    23,
+    42
+   ]
+  },
+  {
+   "from": [
+    38,
+    20
+   ],
+   "to": [
+    38,
+    20
+   ]
+  },
+  {
+   "from": [
+    48,
+    1
+   ],
+   "to": [
+    48,
+    2
+   ]
+  },
+  {
+   "from": [
+    48,
+    4
+   ],
+   "to": [
+    48,
+    18
+   ]
+  },
+  {
+   "from": [
+    55,
+    20
+   ],
+   "to": [
+    55,
+    20
+   ]
+  },
+  {
+   "from": [
+    57,
+    20
+   ],
+   "to": [
+    57,
+    26
+   ]
+  },
+  {
+   "from": [
+    57,
+    69
+   ],
+   "to": [
+    57,
+    75
+   ]
+  },
+  {
+   "from": [
+    59,
+    52
+   ],
+   "to": [
+    59,
+    60
+   ]
+  },
+  {
+   "from": [
+    75,
+    33
+   ],
+   "to": [
+    75,
+    33
+   ]
+  },
+  {
+   "from": [
+    75,
+    41
+   ],
+   "to": [
+    75,
+    47
+   ]
+  },
+  {
+   "from": [
+    76,
+    28
+   ],
+   "to": [
+    76,
+    31
+   ]
+  },
+  {
+   "from": [
+    76,
+    49
+   ],
+   "to": [
+    76,
+    50
+   ]
+  },
+  {
+   "from": [
+    76,
+    52
+   ],
+   "to": [
+    76,
+    67
+   ]
+  },
+  {
+   "from": [
+    75,
+    34
+   ],
+   "to": [
+    75,
+    40
+   ],
+   "bridge": {
+    "height": 14
+   }
+  },
+  {
+   "from": [
+    23,
+    41
+   ],
+   "to": [
+    23,
+    36
+   ],
+   "bridge": {
+    "height": 14
+   }
+  }
+ ],
+ "peepSpawns": [
+  {
+   "tile": [
+    48,
+    1
+   ],
+   "facing": "north"
+  }
+ ],
+ "scenario": {
+  "name": "Riverbend Gardens",
+  "details": "Botanical gardens in a river valley, turned zoo and then neglected. The pens are cramped, a few of the animals are ill and the bank is owed: nurse it back and fill it.",
+  "category": "beginner",
+  "objective": {
+   "kind": "birthsBy",
+   "year": 2,
+   "target": 28,
+   "housed": 60
+  }
+ },
+ "unloadSpecies": [
+  "zoo.animal.andean_cock_of_the_rock",
+  "zoo.animal.aye_aye",
+  "zoo.animal.blacktip_reef_shark",
+  "zoo.animal.blue_iguana",
+  "zoo.animal.chinchilla",
+  "zoo.animal.clownfish",
+  "zoo.animal.common_vampire_bat",
+  "zoo.animal.coquerels_sifaka",
+  "zoo.animal.eastern_hellbender",
+  "zoo.animal.ebony_langur",
+  "zoo.animal.egyptian_fruit_bat",
+  "zoo.animal.elephant",
+  "zoo.animal.fly_river_turtle",
+  "zoo.animal.fosa",
+  "zoo.animal.giant_cloud_rat",
+  "zoo.animal.giant_elephant_shrew",
+  "zoo.animal.giant_pacific_octopus",
+  "zoo.animal.giraffe",
+  "zoo.animal.gorilla",
+  "zoo.animal.green_anaconda",
+  "zoo.animal.hippo",
+  "zoo.animal.humboldt_penguin",
+  "zoo.animal.inca_tern",
+  "zoo.animal.indian_gharial",
+  "zoo.animal.king_cobra",
+  "zoo.animal.komodo_dragon",
+  "zoo.animal.kookaburra",
+  "zoo.animal.lettered_aracari",
+  "zoo.animal.lion",
+  "zoo.animal.malayan_tapir",
+  "zoo.animal.maleo",
+  "zoo.animal.matschies_tree_kangaroo",
+  "zoo.animal.moon_jelly",
+  "zoo.animal.naked_mole_rat",
+  "zoo.animal.nicobar_pigeon",
+  "zoo.animal.nile_crocodile",
+  "zoo.animal.otter",
+  "zoo.animal.panther_chameleon",
+  "zoo.animal.poison_dart_frog",
+  "zoo.animal.polar_bear",
+  "zoo.animal.radiated_tortoise",
+  "zoo.animal.red_kangaroo",
+  "zoo.animal.red_ruffed_lemur",
+  "zoo.animal.rodrigues_fruit_bat",
+  "zoo.animal.roseate_spoonbill",
+  "zoo.animal.sand_cat",
+  "zoo.animal.scarlet_ibis",
+  "zoo.animal.scarlet_macaw",
+  "zoo.animal.slow_loris",
+  "zoo.animal.tiger",
+  "zoo.animal.tufted_puffin",
+  "zoo.animal.two_toed_sloth",
+  "zoo.animal.white_cheeked_gibbon",
+  "zoo.animal.white_rhino",
+  "zoo.animal.white_throated_bee_eater"
+ ],
+ "objects": [],
+ "sceneryGroups": [
+  "rct2.scenery_group.scgpathx",
+  "zoo.scenery_group.plants",
+  "zoo.scenery_group.fences",
+  "rct2.scenery_group.scgwater",
+  "rct2.scenery_group.scgtrees",
+  "rct2.scenery_group.scgshrub",
+  "rct2.scenery_group.scggardn",
+  "rct2.scenery_group.scgurban",
+  "rct2.scenery_group.scgwalls"
+ ],
+ "research": {
+  "funding": "normal",
+  "uninventedSceneryGroups": [],
+  "steps": [
+   {
+    "animals": {
+     "invented": [
+      "zoo.animal.capybara",
+      "zoo.animal.meerkat",
+      "zoo.animal.flamingo",
+      "zoo.animal.ring_tailed_lemur",
+      "zoo.animal.red_panda"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "rides": {
+     "invented": [
+      "rct2.ride.burgb",
+      "rct2.ride.drnks",
+      "rct2.ride.tlt1",
+      "rct2.ride.infok"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.zebra"
+     ]
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.giant_tortoise"
+     ]
+    }
+   }
+  ]
+ },
+ "pens": [
+  {
+   "rects": [
+    [
+     54,
+     16,
+     57,
+     18
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     55,
+     18
+    ],
+    "edge": "south",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.capybara",
+     "count": 4,
+     "state": {
+      "ill": 1,
+      "health": 200,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "dung": 6
+  },
+  {
+   "rects": [
+    [
+     77,
+     51,
+     80,
+     53
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     77,
+     52
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.meerkat",
+     "count": 8,
+     "state": {
+      "ill": 1,
+      "health": 200,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand",
+   "dung": 6
+  },
+  {
+   "rects": [
+    [
+     72,
+     61,
+     75,
+     63
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     75,
+     62
+    ],
+    "edge": "east",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.flamingo",
+     "count": 6,
+     "state": {
+      "ill": 0,
+      "health": 200,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand",
+   "dung": 6
+  },
+  {
+   "rects": [
+    [
+     77,
+     61,
+     79,
+     64
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     77,
+     62
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.ring_tailed_lemur",
+     "count": 8,
+     "state": {
+      "ill": 0,
+      "health": 200,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "dung": 6
+  },
+  {
+   "rects": [
+    [
+     71,
+     65,
+     74,
+     67
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     73,
+     67
+    ],
+    "edge": "south",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.red_panda",
+     "count": 4,
+     "state": {
+      "ill": 0,
+      "health": 200,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "dung": 6
+  },
+  {
+   "rects": [
+    [
+     62,
+     69,
+     65,
+     71
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     64,
+     69
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 1,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.capybara",
+     "count": 4,
+     "state": {
+      "ill": 0,
+      "health": 200,
+      "needs": {
+       "food": 70,
+       "water": 60,
+       "enrichment": 40
+      }
+     }
+    }
+   ],
+   "dung": 6
+  }
+ ],
+ "houses": [],
+ "moats": [],
+ "scatter": [],
+ "footprints": [],
+ "shops": [
+  {
+   "object": "rct2.ride.burgb",
+   "tile": [
+    47,
+    6
+   ],
+   "facing": "east"
+  },
+  {
+   "object": "rct2.ride.drnks",
+   "tile": [
+    49,
+    6
+   ],
+   "facing": "west"
+  }
+ ],
+ "rides": [],
+ "staff": {
+  "zookeepers": 3,
+  "vets": 2,
+  "mechanics": 0
+ },
+ "finances": {
+  "cash": 8000.0,
+  "loan": 5000.0,
+  "maxLoan": 15000.0
+ },
+ "entranceFee": 4.0,
+ "startingGuests": 0,
+ "open": true
+}

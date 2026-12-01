@@ -1,0 +1,41 @@
+{
+  "recipeVersion": 1,
+  "id": "pinecrest-woods",
+  "name": "Pinecrest Woods",
+  "blurb": "A small woodland zoo that the pines have half swallowed. The paths are laid, the first pens are full and the visitors are coming: clear some ground and keep it growing.",
+  "tier": "beginner",
+  "size": 96,
+  "style": "forest",
+  "seed": 3104,
+  "level": "working",
+  "money": {
+    "cash": 10000.0,
+    "loan": 0.0,
+    "maxLoan": 15000.0
+  },
+  "species": [
+    "zoo.animal.capybara",
+    "zoo.animal.flamingo",
+    "zoo.animal.otter",
+    "zoo.animal.red_panda",
+    "zoo.animal.red_kangaroo"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "birthsBy",
+    "year": 2,
+    "target": 25,
+    "housed": 96
+  }
+}

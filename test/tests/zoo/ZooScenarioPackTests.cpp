@@ -501,7 +501,8 @@ TEST_F(ZooScenarioPackFixtures, ReplicaParkOpensOnTheEntrance)
 
 // ---- M31 S9 (D-3800): winnability, behind ZOO_LONG_TESTS ----
 // One case per (scenario, seed). Beginner and challenging scenarios must win under the generic player by the deadline,
-// and not on an opening buy-out (no earlier than kEarliestWinShare of it, Evan's S8 review bar); expert ones must reach
+// and not on an opening buy-out (no earlier than kEarliestChallengingWinShare of it for a challenging scenario, or
+// kEarliestBeginnerWinShare for a beginner one); expert ones must reach
 // 600 per mille of the objective by the deadline (their full win is Evan's playtest). A scenario that starts with animals
 // must also run 30 days with no player: no deaths, every animal housed (--check) and every path connected. Each case
 // prints its build ms (baking the layout) and its sim ms per day. ZooSimConfig has no early stop (adding one is a harness
@@ -511,7 +512,9 @@ namespace
     constexpr uint32_t kDaysPerGameYear = 245; // March to October
     constexpr uint32_t kSettleDays = 30;
     constexpr uint32_t kExpertBar = 600; // per mille
-    constexpr double kEarliestWinShare = 0.4;
+    // Orchestrator pacing rule (M31 S8, revised M32): beginner >= 25%, challenging >= 40% of the deadline.
+    constexpr double kEarliestChallengingWinShare = 0.4;
+    constexpr double kEarliestBeginnerWinShare = 0.25;
     constexpr std::array<uint64_t, 2> kPackSeeds{ 4, 7 };
 
     bool LongTestsEnabled()
@@ -622,7 +625,9 @@ TEST_P(ZooScenarioPackLong, WinsUnderGenericPlayer)
         static_cast<unsigned long long>(GetParam().seed), objective.status.c_str(), won, deadline());
     EXPECT_EQ(objective.status, "success");
     EXPECT_LE(won, deadline());
-    EXPECT_GE(won, static_cast<uint32_t>(kEarliestWinShare * deadline())) << "won on an opening buy-out";
+    // Orchestrator pacing rule (M31 S8, revised M32): beginner >= 25%, challenging >= 40% of the deadline.
+    const auto earliestShare = tier() == "challenging" ? kEarliestChallengingWinShare : kEarliestBeginnerWinShare;
+    EXPECT_GE(won, static_cast<uint32_t>(earliestShare * deadline())) << "won on an opening buy-out";
     EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
 }
 
