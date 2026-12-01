@@ -12,6 +12,7 @@ DISPLAYS_PER_HOUSE = 6
 AQUARIUM = "zoo.ride.aquarium"
 AQUARIUM_NAME = "Aquarium"
 HOUSE_RESEARCH = os.path.join(ROOT, "src", "openrct2", "zoo", "aquarium", "HouseResearch.h")
+TANK_KINDS = os.path.join(ROOT, "src", "openrct2", "zoo", "aquarium", "TankKind.cpp")
 
 
 @functools.lru_cache(maxsize=None)
@@ -145,17 +146,67 @@ def house_displays(species):
     return options[0] if options else None
 
 
+@functools.lru_cache(maxsize=None)
+def tank_specs(path=TANK_KINDS):
+    """{display kind name: (capacity, temperature)} of every tank kind, read from the engine's own table (TankKind.cpp:
+    kTankSpecs in the order of kTankKindNames) so the two cannot drift. Raises ValueError when they do not line up."""
+    with open(path, encoding="utf-8") as f:
+        source = f.read()
+    names = re.search(r"kTankKindNames\s*=\s*\{(.*?)\}\s*;", source, re.S)
+    rows = re.findall(r"\.capacity\s*=\s*(\d+)\s*,\s*\.temperature\s*=\s*WaterTemperature::(\w+)", source)
+    kinds = re.findall(r'"([^"]+)"', names.group(1)) if names else []
+    if not kinds or len(kinds) != len(rows):
+        raise ValueError(f"{path}: {len(rows)} tank specs for {len(kinds)} tank kind names")
+    return {kind: (int(capacity), temperature) for kind, (capacity, temperature) in zip(kinds, rows)}
+
+
+def can_stock(kind, load, already, sid, adding):
+    """Whether a tank of `kind`, holding `load` size units and `already` of `sid`, can take `adding` more of the aquarium
+    animal `sid` (AquariumRules.cpp CanStock: kind, temperature, the most one tank holds of it, then the tank's capacity)."""
+    tank = properties(sid)["aquarium"]
+    capacity, temperature = tank_specs()[kind]
+    if kind not in tank["tankKinds"] or temperature not in tank["temperature"]:
+        return False
+    if tank.get("maxPerTank") and already + adding > tank["maxPerTank"]:
+        return False
+    return load + tank["size"] * adding <= capacity
+
+
+def stock_group(sid):
+    """How many of the aquarium animal `sid` one stocking adds: its group minimum, capped at what a tank holds."""
+    tank = properties(sid)["aquarium"]
+    count = max(tank.get("groupMin", 1), 1)
+    return min(count, tank["maxPerTank"]) if tank.get("maxPerTank") else count
+
+
 def aquarium_option(species):
-    """(AQUARIUM, name, [(kind, species id, count)]) with a tank for each aquarium animal in `species` (at most
-    DISPLAYS_PER_HOUSE of them, in the order given), or None when there are none. The count is the group the animal needs, capped
-    at what a tank holds."""
+    """(AQUARIUM, name, [(kind, species id, count)]) with a tank for each aquarium animal in `species` that its own tank can
+    stock (at most DISPLAYS_PER_HOUSE of them, in the order given), or None when there are none. The count is the group the
+    animal needs, capped at what a tank holds."""
     displays = []
     for sid in species:
-        if not is_aquarium(sid):
-            continue
-        tank = properties(sid)["aquarium"]
-        count = max(tank.get("groupMin", 1), 1)
-        if tank.get("maxPerTank"):
-            count = min(count, tank["maxPerTank"])
-        displays.append((tank_kind(sid), sid, count))
+        if is_aquarium(sid) and can_stock(tank_kind(sid), 0, 0, sid, stock_group(sid)):
+            displays.append((tank_kind(sid), sid, stock_group(sid)))
     return (AQUARIUM, AQUARIUM_NAME, displays[:DISPLAYS_PER_HOUSE]) if displays else None
+
+
+def tank_species_housed(displays, candidates):
+    """The aquarium species a prebuilt aquarium with `displays` ((kind, sid, count) each, one tank apiece) ends up with: the
+    ones it shows, then the `candidates` the generic player stocks into those tanks, cheapest first, each tank in turn and
+    each species once (GenericPlayer PlanTank: a group at a time, wherever CanStock allows it)."""
+    tanks = [(kind, {sid: count}) for kind, sid, count in displays]
+    housed = {sid for _, sid, _ in displays}
+    pool = sorted((c for c in dict.fromkeys(candidates) if c not in housed), key=lambda c: (properties(c).get("price", 0), c))
+    stocked = True
+    while stocked and pool:
+        stocked = False
+        for kind, stock in tanks:
+            load = sum(properties(sid)["aquarium"]["size"] * n for sid, n in stock.items())
+            pick = next((c for c in pool if can_stock(kind, load, stock.get(c, 0), c, stock_group(c))), None)
+            if pick is not None:
+                stock[pick] = stock.get(pick, 0) + stock_group(pick)
+                housed.add(pick)
+                pool.remove(pick)
+                stocked = True
+                break
+    return housed

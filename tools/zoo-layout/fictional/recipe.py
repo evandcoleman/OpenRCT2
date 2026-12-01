@@ -308,18 +308,24 @@ def parse(data, objects=None, stem=None, winnable=False):
 
 
 def check_winnable(recipe):
-    """RecipeError at $.objective.target when a speciesCount target is above the distinct species the generic player can house
-    (D-3825): the pen, water and aviary species of species plus research, the display species the level prebuilds houses
-    for, and the aquarium species whose tank kind the prebuilt aquarium has. A requiredKind keeps only the species that
-    kind of exhibit holds. The cap protects winnability only: a human can still build houses."""
+    """RecipeError when a speciesCount objective is out of the generic player's reach (D-3825). The engine wins it when the
+    distinct species housed reach the target and at least one of them is of the requiredKind (ZooObjectives.cpp), so: the
+    target (at $.objective.target) may not pass every species the player can house (pen, water and aviary species of species
+    plus research, the species the level prebuilds houses for, the aquarium species it can stock into the prebuilt tanks), and
+    a requiredKind (at $.objective.requiredKind) needs one such species of that kind. A human can still build houses."""
     if recipe.objective.kind != "speciesCount":
         return
     from . import placement  # placement reads recipes, so it is imported here
-    reachable = placement.player_housable(recipe)
-    if recipe.objective.target > len(reachable):
-        raise RecipeError([f"$.objective.target: {recipe.objective.target} species, but the generic player can house only "
-                           f"{len(reachable)} species of this recipe's"
-                           + (f" ({recipe.objective.requiredKind} exhibits)" if recipe.objective.requiredKind else "")])
+    housable = placement.player_housable(recipe)
+    problems = []
+    if recipe.objective.target > len(housable):
+        problems.append(f"$.objective.target: {recipe.objective.target} species, but the generic player can house only "
+                        f"{len(housable)} species of this recipe's")
+    kind = recipe.objective.requiredKind
+    if kind is not None and not any(placement.exhibit_kind(s) == kind for s in housable):
+        problems.append(f"$.objective.requiredKind: the generic player can house no species of this recipe's in a {kind}")
+    if problems:
+        raise RecipeError(problems)
 
 
 def load(path, objects=None, winnable=False):

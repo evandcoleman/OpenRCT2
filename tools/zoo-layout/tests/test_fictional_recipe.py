@@ -7,11 +7,12 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
-from fictional import recipe  # noqa: E402
+from fictional import recipe, species as fs  # noqa: E402
 
 VALID = {
     "recipeVersion": 1,
@@ -181,10 +182,10 @@ class Winnable(RecipeTest):
             data["objective"]["requiredKind"] = required
         return data
 
-    def refused(self, data):
+    def refused(self, data, path="$.objective.target"):
         with self.assertRaises(recipe.RecipeError) as caught:
             recipe.parse(data, winnable=True)
-        self.assertIn("$.objective.target", str(caught.exception))
+        self.assertIn(path, str(caught.exception))
         return str(caught.exception)
 
     def test_a_target_above_the_pen_species_is_refused_and_one_at_it_loads(self):
@@ -202,11 +203,30 @@ class Winnable(RecipeTest):
         self.assertEqual(recipe.parse(data, winnable=True).objective.target, 2)
         self.refused(self.species_count(3, level="working"))
 
-    def test_a_tank_objective_counts_the_aquarium_species_a_prebuilt_tank_takes(self):
-        fish = ["zoo.animal.capybara", "zoo.animal.clownfish", "zoo.animal.blacktip_reef_shark"]
-        data = self.species_count(2, level="working", species=fish, required="tank")
-        self.assertEqual(recipe.parse(data, winnable=True).objective.requiredKind, "tank")
-        self.refused(self.species_count(3, level="working", species=fish, required="tank"))
+    FISH = ["zoo.animal.capybara", "zoo.animal.clownfish", "zoo.animal.blacktip_reef_shark"]
+
+    def test_a_tank_objective_caps_the_target_at_every_housable_species_and_needs_one_tank_species(self):
+        """The engine wins at target species housed in all, with at least one in the required kind (ZooObjectives.cpp)."""
+        data = self.species_count(3, level="working", species=self.FISH, required="tank")
+        self.assertEqual(recipe.parse(data, winnable=True).objective.target, 3)
+        self.refused(self.species_count(4, level="working", species=self.FISH, required="tank"))
+
+    def test_a_kind_objective_with_no_housable_species_of_that_kind_is_refused(self):
+        data = self.species_count(2, level="working", species=["zoo.animal.capybara", "zoo.animal.zebra"], required="tank")
+        self.refused(data, "$.objective.requiredKind")
+
+    def test_a_species_the_prebuilt_tank_cannot_stock_is_not_housable(self):
+        """D-3825 counts what the displays can stock (AquariumRules CanStock): a clownfish group too big for the reef tank is
+        not one."""
+        real = fs.properties
+
+        def cramped(object_id):
+            props = real(object_id)
+            return dict(props, aquarium=dict(props["aquarium"], size=13)) if object_id == "zoo.animal.clownfish" else props
+
+        data = self.species_count(2, level="working", species=["zoo.animal.capybara", "zoo.animal.clownfish"], required="tank")
+        with unittest.mock.patch.object(fs, "properties", cramped):
+            self.refused(data, "$.objective.requiredKind")
 
     def test_the_cap_is_not_enforced_unless_asked_for(self):
         self.assertEqual(recipe.parse(self.species_count(9)).objective.target, 9)
