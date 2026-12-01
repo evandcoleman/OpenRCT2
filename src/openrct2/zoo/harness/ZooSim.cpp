@@ -534,6 +534,8 @@ namespace OpenRCT2::Zoo
                 completedDay = day;
             if (day % config.sampleEveryDays == 0)
                 result.daily.push_back(CaptureZooSimDaySample(gameState, day));
+            if (config.stopWhenObjectiveMet && completedDay)
+                break;
         }
         result.final = CaptureZooSimSnapshot(gameState);
         result.final.objective.completedDay = completedDay;

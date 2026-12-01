@@ -528,7 +528,7 @@ protected:
     }
 
     // Bakes the layout (timed, as the build ms) and plays the shipped park as a scenario for `days`.
-    ZooSimResult play(uint32_t days, bool withPlayer)
+    ZooSimResult play(uint32_t days, bool withPlayer, bool stopWhenMet = false)
     {
         const auto& [id, seed] = GetParam();
         const auto scratch = ScratchPark(id + "-long");
@@ -548,6 +548,7 @@ protected:
         {
             config.playerLookup = FindScenarioPlayer;
             config.overrides = { { "player", "generic" }, { "earlyCompletion", "1" } };
+            config.stopWhenObjectiveMet = stopWhenMet;
         }
         const auto simStart = std::clock();
         auto result = RunZooSim(*context, config);
@@ -566,7 +567,7 @@ TEST_P(ZooScenarioPackLong, WinsUnderGenericPlayer)
 {
     if (tier() == "expert")
         GTEST_SKIP() << "an expert scenario is held to ReachesSixtyPercentByDeadline";
-    const auto result = play(deadline(), true);
+    const auto result = play(deadline(), true, true);
     ASSERT_TRUE(result.success) << result.error;
     const auto& objective = result.final.objective;
     const auto won = objective.completedDay.value_or(0);

@@ -244,6 +244,40 @@ TEST_F(ZooSimPlayer, MediumRestocksExistingPensOnly)
     EXPECT_EQ(medium.final.research.inventedAnimals, doNothing.final.research.inventedAnimals);
 }
 
+// S1 (M32): stopWhenObjectiveMet ends the run on the day the objective is decided and reports the same day a full run does.
+TEST_F(ZooSimPlayer, StopWhenObjectiveMetEndsOnTheCompletedDay)
+{
+    constexpr uint32_t kRunDays = 6;
+    constexpr uint32_t kDecidedAfterTick = 3 * 40;
+    const auto play = [&](bool stopEarly) {
+        const auto& scenario = StarterScenarios().front();
+        ZooSimConfig config;
+        config.source = std::string(ZOO_SOURCE_DATA_DIR) + "/scenarios/" + std::string(scenario.id) + ".park";
+        config.asScenario = true;
+        config.days = kRunDays;
+        config.seed = 1;
+        config.overrides = { { "earlyCompletion", "1" } };
+        config.stopWhenObjectiveMet = stopEarly;
+        uint32_t ticks = 0;
+        // The untouched scenario fails at its deadline: move the date there so the objective is decided mid-run.
+        config.traceSink = [&](GameState_t& gs) {
+            if (++ticks == kDecidedAfterTick)
+                gs.date = Date{ static_cast<uint32_t>(MONTH_COUNT * scenario.objective.year), 0 };
+        };
+        return RunZooSim(*context, config);
+    };
+    const auto full = play(false);
+    ASSERT_TRUE(full.success) << full.error;
+    ASSERT_TRUE(full.final.objective.completedDay.has_value());
+    const auto stopped = play(true);
+    ASSERT_TRUE(stopped.success) << stopped.error;
+    EXPECT_EQ(stopped.final.objective.completedDay, full.final.objective.completedDay);
+    ASSERT_FALSE(stopped.daily.empty());
+    EXPECT_EQ(stopped.daily.back().day, *stopped.final.objective.completedDay);
+    EXPECT_LT(stopped.daily.size(), full.daily.size());
+    EXPECT_EQ(full.daily.size(), kRunDays);
+}
+
 TEST_F(ZooSimPlayer, StatsReportObjectiveAwardsAndResearch)
 {
     const auto result = run({});
