@@ -1,0 +1,41 @@
+{
+  "recipeVersion": 1,
+  "id": "mistral-fells",
+  "name": "Mistral Fells",
+  "blurb": "A windswept highland zoo that already has its keepers, its pens and its visitors. The fells are cold and exposed: keep the herds healthy and well housed until the first foals and cubs arrive, and keep them coming.",
+  "tier": "challenging",
+  "size": 96,
+  "style": "highland",
+  "seed": 3111,
+  "level": "working",
+  "money": {
+    "cash": 10000.0,
+    "loan": 0.0,
+    "maxLoan": 20000.0
+  },
+  "species": [
+    "zoo.animal.red_panda",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.ring_tailed_lemur",
+    "zoo.animal.zebra",
+    "zoo.animal.capybara"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "birthsBy",
+    "year": 3,
+    "target": 33,
+    "housed": 40
+  }
+}
