@@ -66,6 +66,7 @@ def rect_tiles(r):
     return [(x, y) for y in range(r[1], r[3] + 1) for x in range(r[0], r[2] + 1)]
 
 
+COVERAGE = 0.6  # the share of the buildable land that must lie within size // 8 tiles of the walking network
 PLOT_LAND = 350  # land tiles per expansion plot
 PLOT_SHARE = 0.9  # a draw may fall this far short of the target (hills squeeze the network); fewer is re-drawn
 SHORE_RING = 2  # tiles this near water cannot hold a pad at path height
@@ -148,12 +149,78 @@ def pen_species(recipe):
     return {s: shape for s, shape in shapes.items() if shape}
 
 
+def house_specs(recipe):
+    """The exhibit houses a working zoo prebuilds, within HOUSES for its size: the aquarium for the recipe's tank animals
+    first (D-3824), then the houses showing the most of its display-only species. Empty above the working level."""
+    if recipe.level != "working":
+        return []
+    aquarium = fs.aquarium_option(recipe.species)
+    options = fs.house_options([s for s in recipe.species if fs.is_display_only(s)])
+    return ([aquarium] if aquarium else []) + options[:HOUSES[recipe.size] - bool(aquarium)]
+
+
+def displayed_species(recipe):
+    """The species the recipe's prebuilt houses show."""
+    return {sid for _, _, displays in house_specs(recipe) for _, sid, _ in displays}
+
+
+def researched_animals(recipe):
+    return [i for step in recipe.research if step.kind == "animals" for i in step.ids]
+
+
+def tank_species_housed(recipe):
+    """The aquarium species the prebuilt aquarium holds or the generic player can stock into its tanks (research never makes
+    an aquarium available, so no aquarium means none)."""
+    aquarium = next((spec for spec in house_specs(recipe) if spec[0] == fs.AQUARIUM), None)
+    if aquarium is None:
+        return set()
+    return fs.tank_species_housed(aquarium[2], [s for s in list(recipe.species) + researched_animals(recipe) if fs.is_aquarium(s)])
+
+
+def unhoused_tank_species(recipe):
+    """[(JSON path, species)] of the recipe's aquarium species no prebuilt tank can hold: nothing researches an aquarium, so a
+    tank animal at a level with no aquarium (or whose kind has no tank in it, or whose group no tank can stock) would be
+    bought and never housed. Species entries first, then research entries."""
+    housed = tank_species_housed(recipe)
+    out = [(f"$.species[{i}]", s) for i, s in enumerate(recipe.species) if fs.is_aquarium(s) and s not in housed]
+    for j, step in enumerate(recipe.research):
+        if step.kind == "animals":
+            out += [(f"$.research[{j}].animals[{k}]", s) for k, s in enumerate(step.ids)
+                    if fs.is_aquarium(s) and s not in housed and s not in recipe.species]
+    return out
+
+
+def exhibit_kind(sid):
+    """The kind of exhibit the objective counts an animal in (ZooObjectives.cpp): tank (an aquarium tank or any other house
+    display: they share the aquarium's record), water (pool), aviary (a flyer that needs a net) or pen."""
+    if fs.is_aquarium(sid) or fs.is_display_only(sid):
+        return "tank"
+    if fs.water_exhibit(sid):
+        return "water"
+    return "pen" if fs.lives_in_pen(sid) else "aviary"
+
+
+def player_housable(recipe):
+    """The distinct species the generic player can house for the recipe (D-3825), as a set: the pen, water and aviary species
+    of species plus research (it builds those), the species the prebuilt houses show, and the aquarium species it can stock
+    into the prebuilt tanks (it never builds a house or an aquarium)."""
+    pool = list(dict.fromkeys(list(recipe.species) + researched_animals(recipe)))
+    return ({s for s in pool if not fs.is_aquarium(s) and not fs.is_display_only(s)} | displayed_species(recipe)
+            | tank_species_housed(recipe))
+
+
 def check_recipe(recipe):
     """RecipeError at $.species when the recipe's level prebuilds pens and none of its species can fill one (penguins alone
-    at rundown: no rundown pen holds them; display-only species: they live in houses)."""
+    at rundown: no rundown pen holds them; display-only species: they live in houses), or at the JSON path of every aquarium
+    species no prebuilt tank holds (D-3824: said, not dropped)."""
     if recipe.level in BANDS and not pen_species(recipe):
         raise reciplib.RecipeError([f"$.species: a {recipe.level} zoo prebuilds pens, but no pen at that level holds any of "
                                     f"{', '.join(recipe.species)}"])
+    lost = unhoused_tank_species(recipe)
+    if lost:
+        raise reciplib.RecipeError([f"{path}: {sid} lives in an aquarium tank, and a {recipe.level} {recipe.size}x{recipe.size} "
+                                    f"zoo prebuilds no tank that can hold it (research never makes an aquarium available)"
+                                    for path, sid in lost])
 
 
 def items_for(recipe, site):
@@ -166,11 +233,7 @@ def items_for(recipe, site):
         sid = species[i % len(species)]
         count, w, h = shapes[sid]
         pens.append(padlib.Item("pen", sid, count, tuple(sorted({(w, h), (h, w)}))))
-    houses = []
-    if level == "working":
-        options = fs.house_options([s for s in recipe.species if fs.is_display_only(s)])
-        houses = [padlib.Item("house", dims=((padlib.HOUSE_PAD, padlib.HOUSE_PAD),), spec=o)
-                  for o in options[:HOUSES[size]]]
+    houses = [padlib.Item("house", dims=((padlib.HOUSE_PAD, padlib.HOUSE_PAD),), spec=o) for o in house_specs(recipe)]
     plots = [padlib.Item("plot", dims=padlib.PLOT_SIDES) for _ in range(plots_needed(site) + PLOT_EXTRA)]
     return padlib.interleave(pens, houses, plots)
 
@@ -331,7 +394,28 @@ def place(recipe, site):
     problems = check_paths(site, plan)
     if problems:
         raise LayoutProblem(f"paths off the slope rules: {problems[:4]}")
+    covered = coverage(site, plan)
+    if covered < COVERAGE:
+        raise LayoutProblem(f"the network covers only {covered:.2f} of the land (under {COVERAGE})")
     return site, plan
+
+
+def coverage(site, plan):
+    """The share of the buildable land within size // 8 tiles (either axis) of the walking network guests reach from the
+    entrance (paths and bridge decks)."""
+    walking = plan.paths | {t for d in plan.decks for t in d.tiles}
+    reached, todo = {plan.entrance.front}, [plan.entrance.front]
+    for t in todo:
+        for dx, dy in N4:
+            m = (t[0] + dx, t[1] + dy)
+            if m in walking and m not in reached:
+                reached.add(m)
+                todo.append(m)
+    reach = site.size // 8
+    near = {(x + dx, y) for x, y in reached for dx in range(-reach, reach + 1)}
+    near = {(x, y + dy) for x, y in near for dy in range(-reach, reach + 1)}
+    land = network.land_of(site)
+    return len(land & near) / len(land)
 
 
 def verify(site, plan, edges, pads):

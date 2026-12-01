@@ -1,0 +1,39 @@
+{
+  "recipeVersion": 1,
+  "id": "coast-aquarium-96",
+  "name": "Coast Aquarium 96",
+  "blurb": "A 96x96 coast test map at the working level, with a prebuilt aquarium.",
+  "tier": "challenging",
+  "size": 96,
+  "style": "coast",
+  "seed": 3101,
+  "level": "working",
+  "money": {
+    "cash": 20000.0,
+    "loan": 10000.0,
+    "maxLoan": 30000.0
+  },
+  "species": [
+    "zoo.animal.clownfish",
+    "zoo.animal.moon_jelly",
+    "zoo.animal.blacktip_reef_shark",
+    "zoo.animal.giant_pacific_octopus",
+    "zoo.animal.otter",
+    "zoo.animal.humboldt_penguin",
+    "zoo.animal.capybara",
+    "zoo.animal.zebra",
+    "zoo.animal.meerkat"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 4,
+    "target": 8
+  }
+}

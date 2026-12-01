@@ -1,0 +1,38 @@
+{
+  "recipeVersion": 1,
+  "id": "highland-working-96",
+  "name": "Highland Working 96",
+  "blurb": "A 96x96 highland test map at the working level.",
+  "tier": "beginner",
+  "size": 96,
+  "style": "highland",
+  "seed": 3102,
+  "level": "working",
+  "money": {
+    "cash": 25000.0,
+    "loan": 0.0,
+    "maxLoan": 25000.0
+  },
+  "species": [
+    "zoo.animal.red_panda",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.capybara",
+    "zoo.animal.zebra",
+    "zoo.animal.meerkat",
+    "zoo.animal.lion",
+    "zoo.animal.ring_tailed_lemur",
+    "zoo.animal.giant_tortoise"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.hippo"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 3,
+    "target": 60
+  }
+}

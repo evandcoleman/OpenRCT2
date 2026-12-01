@@ -7,11 +7,12 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
-from fictional import recipe  # noqa: E402
+from fictional import recipe, species as fs  # noqa: E402
 
 VALID = {
     "recipeVersion": 1,
@@ -164,3 +165,68 @@ class Rejections(RecipeTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Winnable(RecipeTest):
+    """D-3825: a speciesCount target above the species the generic player can house is refused at $.objective.target. It
+    counts the pen, water and aviary species in species plus research, the display species a working zoo prebuilds houses
+    for, and the tank species the prebuilt aquarium has a tank kind for. A human can still build houses; the cap only
+    keeps the pack winnable by the player."""
+
+    def species_count(self, target, level="empty", size=64, species=None, research=None, required=None):
+        data = copy.deepcopy(VALID)
+        data.update(level=level, size=size, species=species or data["species"],
+                    research=research or [{"animals": ["zoo.animal.aye_aye"]}])
+        data["objective"] = {"kind": "speciesCount", "year": 3, "target": target}
+        if required:
+            data["objective"]["requiredKind"] = required
+        return data
+
+    def refused(self, data, path="$.objective.target"):
+        with self.assertRaises(recipe.RecipeError) as caught:
+            recipe.parse(data, winnable=True)
+        self.assertIn(path, str(caught.exception))
+        return str(caught.exception)
+
+    def test_a_target_above_the_pen_species_is_refused_and_one_at_it_loads(self):
+        """Capybara is the only pen species (chinchilla and aye-aye live in houses an empty zoo does not build)."""
+        message = self.refused(self.species_count(2))
+        self.assertIn("1 species", message)
+        self.assertEqual(recipe.parse(self.species_count(1), winnable=True).objective.target, 1)
+
+    def test_research_pen_species_count(self):
+        data = self.species_count(2, research=[{"animals": ["zoo.animal.zebra"]}])
+        self.assertEqual(recipe.parse(data, winnable=True).objective.target, 2)
+
+    def test_a_working_zoos_prebuilt_house_species_count(self):
+        data = self.species_count(2, level="working")
+        self.assertEqual(recipe.parse(data, winnable=True).objective.target, 2)
+        self.refused(self.species_count(3, level="working"))
+
+    FISH = ["zoo.animal.capybara", "zoo.animal.clownfish", "zoo.animal.blacktip_reef_shark"]
+
+    def test_a_tank_objective_caps_the_target_at_every_housable_species_and_needs_one_tank_species(self):
+        """The engine wins at target species housed in all, with at least one in the required kind (ZooObjectives.cpp)."""
+        data = self.species_count(3, level="working", species=self.FISH, required="tank")
+        self.assertEqual(recipe.parse(data, winnable=True).objective.target, 3)
+        self.refused(self.species_count(4, level="working", species=self.FISH, required="tank"))
+
+    def test_a_kind_objective_with_no_housable_species_of_that_kind_is_refused(self):
+        data = self.species_count(2, level="working", species=["zoo.animal.capybara", "zoo.animal.zebra"], required="tank")
+        self.refused(data, "$.objective.requiredKind")
+
+    def test_a_species_the_prebuilt_tank_cannot_stock_is_not_housable(self):
+        """D-3825 counts what the displays can stock (AquariumRules CanStock): a clownfish group too big for the reef tank is
+        not one."""
+        real = fs.properties
+
+        def cramped(object_id):
+            props = real(object_id)
+            return dict(props, aquarium=dict(props["aquarium"], size=13)) if object_id == "zoo.animal.clownfish" else props
+
+        data = self.species_count(2, level="working", species=["zoo.animal.capybara", "zoo.animal.clownfish"], required="tank")
+        with unittest.mock.patch.object(fs, "properties", cramped):
+            self.refused(data, "$.objective.requiredKind")
+
+    def test_the_cap_is_not_enforced_unless_asked_for(self):
+        self.assertEqual(recipe.parse(self.species_count(9)).objective.target, 9)

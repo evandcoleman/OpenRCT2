@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zlib
 from concurrent.futures import ProcessPoolExecutor
 
@@ -55,6 +56,14 @@ def level_stall_sites(layout, files, rid, front, reach):
             and max(abs(m[0] - front[0]), abs(m[1] - front[1])) > 1]
 
 
+def coverage(layout, files, r):
+    """The share of the buildable land within size // 8 tiles of the in-park walking network."""
+    land = buildable(layout, files, r.id)
+    reach_ = r.size // 8
+    near = {(x + dx, y + dy) for x, y in in_park(layout) for dy in range(-reach_, reach_ + 1) for dx in range(-reach_, reach_ + 1)}
+    return len(land & near) / len(land)
+
+
 def plots_needed(land):
     """Expansion plots of at least 6x6 for the generic player: about one per 350 tiles of land a pad could take."""
     return -(-len(land) // PLOT_LAND)
@@ -73,12 +82,16 @@ def ahead(tile, facing):
     return (tile[0] + STEP[facing][0], tile[1] + STEP[facing][1])
 
 
-def built(path):
-    if path not in _cache:
-        r = recipe.load(path)
+def built_recipe(r):
+    """(recipe, layout, files) for a recipe, laid out once per process (a recipe is frozen, so it is the cache key)."""
+    if r not in _cache:
         files = fl.files(r)
-        _cache[path] = (r, json.loads(files[f"{r.id}.json"]), files)
-    return _cache[path]
+        _cache[r] = (r, json.loads(files[f"{r.id}.json"]), files)
+    return _cache[r]
+
+
+def built(path):
+    return built_recipe(recipe.load(path))
 
 
 def each():
@@ -249,7 +262,7 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(sorted(r.style for r in small), sorted(ft.STYLES))
         for level in recipe.LEVELS:
             self.assertGreaterEqual(sum(r.level == level for r in small), 2, level)
-            self.assertEqual(sum(r.level == level for r in recipes if r.size == 96), 1, level)
+            self.assertGreaterEqual(sum(r.level == level for r in recipes if r.size == 96), 1, level)
 
     def test_the_committed_layouts_match_a_fresh_build(self):
         for path in FIXTURES + SHIPPED:
@@ -269,7 +282,7 @@ class Fixtures(unittest.TestCase):
         })
 
     def test_the_output_is_the_same_under_any_hash_seed(self):
-        picks = [p for p in FIXTURES if any(s in p for s in ("forest", "delta"))]
+        picks = [p for p in FIXTURES if os.path.basename(p) in ("fixture-forest.json", "fixture-delta.json", "coast-aquarium-96.json")]
         outs = []
         for hashseed in ("1", "2"):
             with tempfile.TemporaryDirectory() as out:
@@ -278,10 +291,11 @@ class Fixtures(unittest.TestCase):
                                check=True, capture_output=True)
                 outs.append({n: read_file(os.path.join(out, n)) for n in sorted(os.listdir(out))})
         self.assertEqual(outs[0], outs[1])
-        self.assertEqual(len(outs[0]), 4)
+        self.assertEqual(len(outs[0]), 6)
 
 
-SWEEP_SEEDS = {64: (101, 202, 303), 96: (101, 202, 303), 128: (202,)}  # fixed samples; the levels go in turn by seed
+SWEEP_SEEDS = {64: (101, 202, 303), 96: (101, 202, 303), 128: (202, 303, 404)}  # fixed samples; the levels go in turn by seed
+FULL_SWEEP = os.environ.get("ZOO_FULL_SWEEP") == "1"  # every 128 seed for every style; the default takes one per style
 SWEEP_JOBS = min(8, os.cpu_count() or 1)
 
 
@@ -295,10 +309,9 @@ def recipe_problems(r, case):
     orphan landing, every pen, stall and house reachable from the gate, prebuilt pens at least the level's floor, every
     pen's habitat within the loader's limits, and the expansion plots at least the land's target."""
     try:
-        files = fl.files(r)
+        _, layout, files = built_recipe(r)
     except ValueError as e:
         return [f"{case}: does not lay out: {str(e)[:160]}"]
-    layout = json.loads(files[f"{r.id}.json"])
     out = []
     if deadends.dead_ends(layout, door_fronts):
         out.append(f"dead ends {deadends.dead_ends(layout, door_fronts)[:3]}")
@@ -317,12 +330,26 @@ def recipe_problems(r, case):
     need = math.ceil(PLOT_SHARE * plots_needed(plot_land(layout, files, r.id)))
     if len(free_plots(layout, files, r.id)) < need:
         out.append(f"plots {len(free_plots(layout, files, r.id))} under {need}")
+    covered = coverage(layout, files, r)
+    if covered < COVERAGE:
+        out.append(f"the network covers {covered:.2f} of the land, under {COVERAGE}")
     return [f"{case}: {p}" for p in out]
+
+
+def sweep_cases():
+    """(style, size, seed) of the sweep. A 128 map costs about a minute to lay out, so unless ZOO_FULL_SWEEP=1 each style takes
+    one 128 seed, the three spread over the levels (seeds go empty, rundown, working by seed % 3) in turn."""
+    cases = []
+    for i, style in enumerate(ft.STYLES):
+        for size in ft.SIZES:
+            seeds = SWEEP_SEEDS[size] if size < 128 or FULL_SWEEP else (SWEEP_SEEDS[size][i % len(SWEEP_SEEDS[size])],)
+            cases += [(style, size, seed) for seed in seeds]
+    return cases
 
 
 class Seeds(unittest.TestCase):
     def test_every_style_and_size_lays_out_a_sound_zoo_from_a_sample_of_seeds(self):
-        cases = [(st, sz, sd) for st in ft.STYLES for sz in ft.SIZES for sd in SWEEP_SEEDS[sz]]
+        cases = sweep_cases()
         if SWEEP_JOBS > 1:
             with ProcessPoolExecutor(SWEEP_JOBS) as pool:
                 found = [p for ps in pool.map(layout_problems, cases) for p in ps]
@@ -336,6 +363,37 @@ class Shipped(unittest.TestCase):
         found = [p for path in SHIPPED for p in recipe_problems(recipe.load(path), os.path.basename(path))]
         self.assertTrue(SHIPPED)
         self.assertEqual(found, [])
+
+    def test_the_shipped_recipes_set_objectives_the_generic_player_can_reach(self):
+        """D-3825: make_fictional loads the pack with the winnability cap, so no recipe can ship above it."""
+        for path in SHIPPED:
+            with self.subTest(recipe=os.path.basename(path)):
+                recipe.load(path, winnable=True)
+
+
+class Coverage(unittest.TestCase):
+    def test_a_draw_whose_network_leaves_the_land_uncovered_is_redrawn(self):
+        """Seed 3104's neighbour 3103 covered only 0.53 of delta 128's land on its first draw: the generator re-draws it."""
+        r = fixture_recipe("delta-empty-128", seed=3103, id="delta-128-coverage")
+        _, layout, files = built_recipe(r)
+        self.assertGreaterEqual(coverage(layout, files, r), COVERAGE)
+
+
+class NewFixtures(unittest.TestCase):
+    """M32 S2: the working level on highland and the 128 map were never generated before."""
+
+    def test_highland_working_places_the_working_pen_floor(self):
+        r = fixture_recipe("highland-working-96")
+        self.assertEqual((r.style, r.level, r.size), ("highland", "working", 96))
+        self.assertEqual(recipe_problems(r, r.id), [])
+        self.assertGreaterEqual(len(built_recipe(r)[1]["pens"]), placement.PEN_FLOOR["working"][96])
+
+    def test_delta_at_128_lays_out_empty_and_rundown(self):
+        base = fixture_recipe("delta-empty-128")
+        for level in ("empty", "rundown"):
+            with self.subTest(level=level):
+                r = dataclasses.replace(base, level=level)
+                self.assertEqual(recipe_problems(r, f"{r.id}-{level}"), [])
 
 
 class Prune(unittest.TestCase):
@@ -400,6 +458,90 @@ class PenSpecies(unittest.TestCase):
                 self.assertEqual(bool(pens), level == "working")
 
 
+def fixture_recipe(name, **changes):
+    return dataclasses.replace(recipe.load(os.path.join(HERE, "fixtures", "recipes", f"{name}.json")), **changes)
+
+
+class Aquarium(unittest.TestCase):
+    """D-3824: an aquarium species in a working recipe gets a prebuilt zoo.ride.aquarium with a tank for each of them
+    (it counts against the houses cap); a species no exhibit at the level can hold, and that is not on the research list,
+    is refused at $.species instead of being dropped."""
+
+    TANKS = {"zoo.animal.clownfish": "reef", "zoo.animal.moon_jelly": "jellyfish",
+             "zoo.animal.blacktip_reef_shark": "shark_tunnel", "zoo.animal.giant_pacific_octopus": "octopus_den"}
+
+    def test_aquarium_species_get_a_prebuilt_aquarium(self):
+        r = fixture_recipe("coast-aquarium-96")
+        _, layout, _ = built_recipe(r)
+        aquariums = [h for h in layout["houses"] if h["object"] == "zoo.ride.aquarium"]
+        self.assertEqual(len(aquariums), 1)
+        shown = {s["id"]: d["kind"] for d in aquariums[0]["displays"] for s in d["species"]}
+        self.assertEqual(shown, self.TANKS)
+        for display in aquariums[0]["displays"]:
+            for row in display["species"]:
+                self.assertGreaterEqual(row["count"], fs.properties(row["id"])["aquarium"]["groupMin"], row)
+        self.assertIn("zoo.ride.aquarium", layout["research"]["steps"][1]["rides"]["invented"])
+        self.assertLessEqual(len(layout["houses"]), placement.HOUSES[r.size])
+
+    def test_the_aquarium_takes_a_house_slot_even_when_a_display_house_shows_more(self):
+        """Five bird displays outnumber the aquarium's four tanks; both are still prebuilt."""
+        r = fixture_recipe("coast-aquarium-96", species=fixture_recipe("coast-aquarium-96").species
+                           + ("zoo.animal.tufted_puffin", "zoo.animal.inca_tern", "zoo.animal.scarlet_ibis",
+                                    "zoo.animal.roseate_spoonbill", "zoo.animal.white_throated_bee_eater"))
+        _, layout, _ = built_recipe(r)
+        objects = [h["object"] for h in layout["houses"]]
+        self.assertEqual(sorted(objects), ["zoo.ride.aquarium", "zoo.ride.house_bird"])
+
+    def test_an_aquarium_species_no_aquarium_holds_is_refused_at_its_species(self):
+        base = fixture_recipe("coast-aquarium-96")
+        cases = {"a rundown zoo": dataclasses.replace(base, level="rundown"),
+                 "an empty zoo": dataclasses.replace(base, level="empty")}
+        for label, r in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(recipe.RecipeError) as caught:
+                    fl.files(r)
+                self.assertIn("$.species", str(caught.exception))
+                self.assertIn("zoo.animal.clownfish", str(caught.exception))
+
+    def test_a_display_species_without_a_prebuilt_house_is_not_refused(self):
+        """Its house is researched instead (D-3822), so a human can still build it."""
+        placement.check_recipe(fixture_recipe("fixture-coast", level="empty"))
+
+    def test_a_researched_tank_species_is_refused_at_its_research_entry(self):
+        """Research never makes an aquarium available, so a tank species there needs a prebuilt display that can hold it."""
+        base = fixture_recipe("coast-aquarium-96")
+        for label, level, keep in (("a rundown zoo", "rundown", lambda s: not fs.is_aquarium(s)),
+                                   ("a working zoo whose aquarium has no jellyfish tank", "working",
+                                    lambda s: s != "zoo.animal.moon_jelly")):
+            with self.subTest(label):
+                r = dataclasses.replace(base, level=level, species=tuple(filter(keep, base.species)),
+                                        research=(recipe.ResearchStep("animals", ("zoo.animal.moon_jelly",)),))
+                with self.assertRaises(recipe.RecipeError) as caught:
+                    placement.check_recipe(r)
+                self.assertIn("$.research[0].animals[0]", str(caught.exception))
+
+    def test_a_tank_species_its_tank_cannot_stock_is_refused_at_its_species(self):
+        real = fs.properties
+
+        def cramped(object_id):
+            props = real(object_id)
+            return dict(props, aquarium=dict(props["aquarium"], size=13)) if object_id == "zoo.animal.clownfish" else props
+
+        with unittest.mock.patch.object(fs, "properties", cramped):
+            with self.assertRaises(recipe.RecipeError) as caught:
+                placement.check_recipe(fixture_recipe("coast-aquarium-96"))
+        self.assertIn("$.species[0]", str(caught.exception))
+
+    def test_a_tank_stocks_what_its_kind_temperature_and_capacity_allow(self):
+        octopus, clown = "zoo.animal.giant_pacific_octopus", "zoo.animal.clownfish"
+        self.assertTrue(fs.can_stock("octopus_den", 0, 0, octopus, 1))
+        self.assertFalse(fs.can_stock("octopus_den", 0, 1, octopus, 1), "the den takes one octopus")
+        self.assertFalse(fs.can_stock("octopus_den", 4, 0, octopus, 1), "the den's capacity is 4")
+        self.assertFalse(fs.can_stock("shark_tunnel", 0, 0, clown, 2), "clownfish live in the reef")
+        self.assertTrue(fs.can_stock("reef", 0, 0, clown, 2))
+        self.assertFalse(fs.can_stock("reef", 22, 0, clown, 2), "a 24-unit reef holds 11 clownfish")
+
+
 class HouseResearch(unittest.TestCase):
     """D-3822: a house the layout prebuilds starts invented; every other house that can hold a recipe or research species is
     researched, just before the first species it can house (HouseResearch.h's map); a house with no eligible species is left out."""
@@ -412,7 +554,7 @@ class HouseResearch(unittest.TestCase):
 
     def check(self, r, layout):
         """The rule, applied to the recipe's species and the layout's prebuilt houses."""
-        prebuilt = {h["object"] for h in layout["houses"]}
+        prebuilt = {h["object"] for h in layout["houses"]} - {fs.AQUARIUM}  # the aquarium is not a researched house
         invented = set(layout["research"]["steps"][1]["rides"]["invented"])
         self.assertEqual(invented & set(self.HOUSES), prebuilt, "only prebuilt houses start invented")
         items = self.items(layout)
@@ -558,11 +700,7 @@ class Network(unittest.TestCase):
     def test_the_network_covers_the_buildable_land(self):
         for r, layout, files in each():
             with self.subTest(fixture=r.id):
-                land = buildable(layout, files, r.id)
-                reach_ = r.size // 8
-                near = {(x + dx, y + dy) for x, y in in_park(layout) for dy in range(-reach_, reach_ + 1)
-                        for dx in range(-reach_, reach_ + 1)}
-                self.assertGreaterEqual(len(land & near) / len(land), COVERAGE)
+                self.assertGreaterEqual(coverage(layout, files, r), COVERAGE)
 
     def test_bridges_clear_the_ground_and_land_on_flat_path(self):
         for r, layout, files in each():
@@ -706,7 +844,7 @@ class Pieces(unittest.TestCase):
                 self.assertGreater(layout["startingGuests"], 0)
                 self.assertGreaterEqual(len(layout["pens"]), 2)
                 self.assertGreaterEqual(len(layout["shops"]), 2)
-                displays = [s for s in r.species if fs.is_display_only(s)]
+                displays = [s for s in r.species if fs.is_display_only(s) or fs.is_aquarium(s)]
                 self.assertEqual(bool(layout["houses"]), bool(displays))
                 queue = run_tiles(layout["paths"], queue=True)
                 for house in layout["houses"]:
