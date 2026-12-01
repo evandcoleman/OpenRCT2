@@ -1,0 +1,45 @@
+{
+  "recipeVersion": 1,
+  "id": "sandpiper-isle",
+  "name": "Sandpiper Isle",
+  "blurb": "A small island ringed with reef and sand, with little dry land to spare. Every enclosure has to earn its ground: fill the island with animals before the lease runs out.",
+  "tier": "challenging",
+  "size": 64,
+  "style": "island",
+  "seed": 3108,
+  "level": "empty",
+  "money": {
+    "cash": 9000.0,
+    "loan": 4000.0,
+    "maxLoan": 15000.0
+  },
+  "species": [
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.flamingo",
+    "zoo.animal.otter",
+    "zoo.animal.ring_tailed_lemur"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.red_panda"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 3,
+    "target": 36
+  }
+}
