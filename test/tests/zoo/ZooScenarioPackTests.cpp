@@ -505,8 +505,8 @@ TEST_F(ZooScenarioPackFixtures, ReplicaParkOpensOnTheEntrance)
 // kEarliestBeginnerWinShare for a beginner one); expert ones must reach
 // 600 per mille of the objective by the deadline (their full win is Evan's playtest). A scenario that starts with animals
 // must also run 30 days with no player: no deaths, every animal housed (--check) and every path connected. Each case
-// prints its build ms (baking the layout) and its sim ms per day. ZooSimConfig has no early stop (adding one is a harness
-// change), so a winning run plays to its deadline; the pack stays inside the plan's CPU budget that way.
+// prints its build ms (baking the layout) and its sim ms per day. A winning run stops on the day the objective is decided
+// (ZooSimConfig::stopWhenObjectiveMet, M32 S1).
 namespace
 {
     constexpr uint32_t kDaysPerGameYear = 245; // March to October
