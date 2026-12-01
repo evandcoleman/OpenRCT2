@@ -477,15 +477,20 @@ TEST_F(ZooGenericPlayer, ScansForPenSiteAtMostOncePerDay)
         EXPECT_LE(scans, 1u) << "month " << day.first << " day " << day.second;
 }
 
-// D-3829: a vet's hire needs the cash for its first pay packet (a week of the vet's wage), with no reserve: short of it
-// the player hires no vet, though an animal is ill; with it, the vet comes.
-TEST_F(ZooGenericPlayer, VetHireNeverTakesCashBelowZero)
+// D-3829 (D-3800): a vet is hired only when cash covers the next weekly payroll with the vet on it. Three keepers draw
+// £33.60 a week and a vet £15, so £45 covers the keepers' payroll and the feed but not the vet's too: no vet comes and
+// cash stays at or above zero through the next payday. With £50 the vet comes on the first day.
+TEST_F(ZooGenericPlayer, VetHireKeepsCashThroughTheNextPayday)
 {
-    const auto ill = OwnPen(kFullOwnPen, { { "ill", kFullOwnPen } });
-    run(writePark({ Vets(0), ill, Cash(10.00) }), 1);
+    constexpr uint32_t kPastPayday = 8; // wages fall due once a week
+    const Patch threeKeepers = [](json_t& doc) { doc["staff"]["zookeepers"] = 3; };
+    const auto result = run(writePark({ Vets(0), threeKeepers, Cash(45.00) }), kPastPayday);
+    ASSERT_EQ(result.daily.size(), kPastPayday);
+    for (const auto& sample : result.daily)
+        EXPECT_GE(sample.cash, 0) << "day " << sample.day;
     EXPECT_EQ(CountStaff(StaffType::vet), 0u);
 
-    run(writePark({ Vets(0), ill, Cash(15.00) }), 1);
+    run(writePark({ Vets(0), threeKeepers, Cash(50.00) }), 1);
     EXPECT_EQ(CountStaff(StaffType::vet), 1u);
 }
 

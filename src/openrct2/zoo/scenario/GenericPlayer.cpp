@@ -58,7 +58,7 @@ namespace OpenRCT2::Zoo
         // more often, and no animal bought once the park houses kWelfareHeadroomPercent of the target.
         constexpr uint32_t kWelfareAnimalsPerKeeper = 5;
         constexpr uint32_t kWelfareHeadroomPercent = 110;
-        // D-3829: wages are paid a quarter of the month's at a time (FinancePayWages), so a hire's first pay packet.
+        // D-3829: each staff member is paid a quarter of the month's wage every week (FinancePayWages).
         constexpr money64 kPayPacketsPerMonth = 4;
         // A new pen is sized for kPenHeadcount at the species' space, at least kMinPenSide and at most kMaxPenSide a
         // side; for a welfare objective it is kRoomyPercent of that, so the same animals have room to spare.
@@ -132,10 +132,20 @@ namespace OpenRCT2::Zoo
             return CeilDiv(census.animals, perKeeper);
         }
 
-        // D-3829: the cash a hire takes, its first pay packet; no reserve applies, so a vet comes whenever it is there.
+        // The next weekly payroll, as FinancePayWages charges it: every staff member's pay packet.
+        money64 WeeklyPayroll()
+        {
+            money64 payroll = 0;
+            for (const auto* staff : EntityList<Staff>())
+                payroll += GetStaffWage(staff->assignedStaffType) / kPayPacketsPerMonth;
+            return payroll;
+        }
+
+        // D-3829 (D-3800): a hire needs the cash for the next payroll with the new hand on it, so the payday after it
+        // cannot take cash below zero; no reserve applies, so a vet comes whenever that payroll is covered.
         bool CanAffordHire(const GameState_t& gameState, StaffType type)
         {
-            return CanAfford(gameState, GetStaffWage(type) / kPayPacketsPerMonth);
+            return CanAfford(gameState, WeeklyPayroll() + GetStaffWage(type) / kPayPacketsPerMonth);
         }
 
         // D-3827: a welfare objective's headcount, with room to spare, is housed: buying more would only dilute the mean.

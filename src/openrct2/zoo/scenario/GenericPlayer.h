@@ -21,7 +21,7 @@
  *
  * Each day it does the first of these it can:
  *  1. hire a vet while it has none, or one more for every kIllPerVet animals ill or hurt, when the cash covers the
- *     vet's first pay packet (D-3829: no reserve, so a vet comes whenever it can be paid);
+ *     next weekly payroll with the vet on it (D-3829: no reserve, so a vet comes whenever that payroll is covered);
  *  2. hire a keeper for every kAnimalsPerKeeper animals (avgWelfareBy: every kWelfareAnimalsPerKeeper, D-3827);
  *     under avgWelfareBy it then stops once the park houses the target plus 10% (D-3827): no more animals or exhibits;
  *  3. when the objective needs a species in an exhibit kind it has none in (requiredKind), house one there: build an
@@ -32,7 +32,9 @@
  * S7b: a species gets a fenced pen (sized from its space) when it lives in one and needs no pool, else an aviary, else a
  * water exhibit (both the starters' 4x6, through Aviary and WaterExhibit). It never builds an aquarium or adds a tank.
  * Under birthsBy it builds another breeding-pair pen each day it can afford one, down to the reserve (accepted, S7 review).
- * Every purchase leaves kGenericReserve in hand, and it never borrows, so cash stays above zero.
+ * Every purchase (an animal, an exhibit, a tank's stock) and every keeper hire leaves kGenericReserve in hand; a vet hire
+ * needs only the next payroll with the vet on it (D-3829). It never borrows. Running costs it does not choose (feed,
+ * research funding, a payroll that outgrows the takings) can still take cash below zero.
  * D-3828: it scans the map for pen sites at most once a day, and reuses that scan for every shape it tries that day.
  */
 namespace OpenRCT2::Zoo
