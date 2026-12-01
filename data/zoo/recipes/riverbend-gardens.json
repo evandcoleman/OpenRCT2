@@ -1,0 +1,40 @@
+{
+  "recipeVersion": 1,
+  "id": "riverbend-gardens",
+  "name": "Riverbend Gardens",
+  "blurb": "Botanical gardens in a river valley, turned zoo and then neglected. The pens are cramped, a few of the animals are ill and the bank is owed: nurse it back and fill it.",
+  "tier": "beginner",
+  "size": 96,
+  "style": "valley-river",
+  "seed": 3107,
+  "level": "rundown",
+  "money": {
+    "cash": 8000.0,
+    "loan": 5000.0,
+    "maxLoan": 15000.0
+  },
+  "species": [
+    "zoo.animal.capybara",
+    "zoo.animal.meerkat",
+    "zoo.animal.flamingo",
+    "zoo.animal.ring_tailed_lemur",
+    "zoo.animal.red_panda"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "animalsBy",
+    "year": 2,
+    "target": 52
+  }
+}
