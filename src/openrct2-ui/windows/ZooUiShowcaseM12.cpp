@@ -160,13 +160,13 @@ namespace OpenRCT2::Ui::Windows::Showcase
                     std::_Exit(2);
                 }
                 _steps.push_back([this] { captureList(); });
-                _steps.push_back([this] { scrollListToEnd(); });
-                _steps.push_back([this] { captureListEnd(); });
                 for (size_t i = 0; i < m12Rows.size(); i++)
                 {
                     _steps.push_back([this, row = m12Rows[i]] { pointAt(row); });
                     _steps.push_back([this, i, row = m12Rows[i]] { capture(i, row); });
                 }
+                _steps.push_back([this] { scrollListToEnd(); });
+                _steps.push_back([this] { captureListEnd(); });
                 _steps.push_back([] { QuitShowcase(); });
                 settle();
             }
