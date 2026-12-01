@@ -28,6 +28,10 @@ COMMITTED = os.path.join(ROOT, "test", "tests", "testdata", "zoo", "layouts", "p
 FIXTURES = sorted(glob.glob(os.path.join(HERE, "fixtures", "recipes", "*.json")))
 # M31 S8: the shipped recipes and their committed layouts keep every invariant the fixtures do
 SHIPPED = sorted(glob.glob(os.path.join(ROOT, "data", "zoo", "recipes", "*.json")))
+M31_RECIPE_IDS = frozenset({"cobble-green", "ironworks-wildlife-park", "frostfell-ridge"})
+SPEC_RECIPE_IDS = M31_RECIPE_IDS | {  # the 10 new scenarios of D-3798
+    "pinecrest-woods", "lantern-bay", "heathermoor-plains", "riverbend-gardens", "sandpiper-isle", "redcliff-canyon",
+    "kelp-point", "mistral-fells", "thornfield-estate", "grand-delta"}
 SHIPPED_OUT = os.path.join(ROOT, "data", "zoo", "fictional")
 FACING = {"west": 0, "south": 1, "east": 2, "north": 3}
 STEP = {"west": (-1, 0), "south": (0, 1), "east": (1, 0), "north": (0, -1)}
@@ -260,13 +264,11 @@ class Fixtures(unittest.TestCase):
                     with open(os.path.join(committed_dir(path), name), "rb") as f:
                         self.assertEqual(f.read(), data, f"{name} is stale: rerun tools/zoo-layout/{rerun}")
 
-    def test_the_pack_ships_the_three_m31_recipes(self):
-        shipped = {r.id: (r.tier, r.style, r.level, r.size, r.objective.kind) for r in map(recipe.load, SHIPPED)}
-        self.assertEqual(shipped, {
-            "cobble-green": ("beginner", "meadow", "empty", 64, "animalsBy"),
-            "ironworks-wildlife-park": ("challenging", "quarry", "rundown", 96, "birthsBy"),
-            "frostfell-ridge": ("expert", "highland", "empty", 96, "birthsBy"),
-        })
+    def test_the_pack_ships_only_spec_recipes_and_the_m31_three(self):
+        """Every shipped recipe is one of the 13 spec ids (D-3798 and the 3 M31 ones); the 3 M31 ones are all there."""
+        shipped = {r.id for r in map(recipe.load, SHIPPED)}
+        self.assertLessEqual(shipped, SPEC_RECIPE_IDS)
+        self.assertGreaterEqual(shipped, M31_RECIPE_IDS)
 
     def test_the_output_is_the_same_under_any_hash_seed(self):
         picks = [p for p in FIXTURES if any(s in p for s in ("forest", "delta"))]

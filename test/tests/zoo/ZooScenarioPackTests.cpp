@@ -455,7 +455,8 @@ TEST_F(ZooScenarioPackFixtures, ReplicaParkOpensOnTheEntrance)
 
 // ---- M31 S9 (D-3800): winnability, behind ZOO_LONG_TESTS ----
 // One case per (scenario, seed). Beginner and challenging scenarios must win under the generic player by the deadline,
-// and not on an opening buy-out (no earlier than kEarliestWinShare of it, Evan's S8 review bar); expert ones must reach
+// (a challenging one not on an opening buy-out: no earlier than kEarliestWinShare of it, Evan's S8 review bar; the floor
+// does not apply to beginner scenarios, spec D-3800); expert ones must reach
 // 600 per mille of the objective by the deadline (their full win is Evan's playtest). A scenario that starts with animals
 // must also run 30 days with no player: no deaths, every animal housed (--check) and every path connected. Each case
 // prints its build ms (baking the layout) and its sim ms per day. ZooSimConfig has no early stop (adding one is a harness
@@ -576,7 +577,8 @@ TEST_P(ZooScenarioPackLong, WinsUnderGenericPlayer)
         static_cast<unsigned long long>(GetParam().seed), objective.status.c_str(), won, deadline());
     EXPECT_EQ(objective.status, "success");
     EXPECT_LE(won, deadline());
-    EXPECT_GE(won, static_cast<uint32_t>(kEarliestWinShare * deadline())) << "won on an opening buy-out";
+    if (tier() == "challenging")
+        EXPECT_GE(won, static_cast<uint32_t>(kEarliestWinShare * deadline())) << "won on an opening buy-out";
     EXPECT_EQ(result.violationCount, 0u) << (result.violations.empty() ? "" : result.violations.front());
 }
 

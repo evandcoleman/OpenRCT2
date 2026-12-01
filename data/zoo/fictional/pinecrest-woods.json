@@ -654,12 +654,12 @@
  ],
  "scenario": {
   "name": "Pinecrest Woods",
-  "details": "A small woodland zoo that the pines have half swallowed. A timber estate has endowed it with a generous fund: spend it well and fill the clearings in a single year.",
+  "details": "A small woodland zoo that the pines have half swallowed. The paths are laid, the first pens are full and the visitors are coming: clear some ground and keep it growing.",
   "category": "beginner",
   "objective": {
    "kind": "animalsBy",
-   "year": 1,
-   "target": 175
+   "year": 2,
+   "target": 86
   }
  },
  "unloadSpecies": [
@@ -1615,9 +1615,9 @@
   "mechanics": 0
  },
  "finances": {
-  "cash": 50000.0,
+  "cash": 10000.0,
   "loan": 0.0,
-  "maxLoan": 20000.0
+  "maxLoan": 15000.0
  },
  "entranceFee": 4.0,
  "startingGuests": 120,
