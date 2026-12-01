@@ -1,0 +1,41 @@
+{
+  "recipeVersion": 1,
+  "id": "thornfield-estate",
+  "name": "Thornfield Estate",
+  "blurb": "A grand woodland estate gone to seed, with a mountain of debt, tired pens and ailing animals. Clear the bank's claim and bring the whole collection back to good health.",
+  "tier": "expert",
+  "size": 96,
+  "style": "forest",
+  "seed": 3112,
+  "level": "rundown",
+  "money": {
+    "cash": 12000.0,
+    "loan": 20000.0,
+    "maxLoan": 30000.0
+  },
+  "species": [
+    "zoo.animal.zebra",
+    "zoo.animal.meerkat",
+    "zoo.animal.capybara",
+    "zoo.animal.red_kangaroo",
+    "zoo.animal.red_panda"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giraffe"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "avgWelfareBy",
+    "year": 3,
+    "target": 28,
+    "welfare": 125
+  }
+}
