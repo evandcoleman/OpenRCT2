@@ -1,0 +1,66 @@
+{
+  "recipeVersion": 1,
+  "id": "kelp-point",
+  "name": "Kelp Point",
+  "blurb": "A windswept headland where a small zoo has found its feet around a new aquarium. The pens are open, the tanks are stocked and the trustees want a wider collection, with the sea creatures at its heart.",
+  "tier": "challenging",
+  "size": 96,
+  "style": "coast",
+  "seed": 3110,
+  "level": "working",
+  "money": {
+    "cash": 24000.0,
+    "loan": 10000.0,
+    "maxLoan": 25000.0
+  },
+  "species": [
+    "zoo.animal.clownfish",
+    "zoo.animal.moon_jelly",
+    "zoo.animal.meerkat",
+    "zoo.animal.capybara",
+    "zoo.animal.red_kangaroo"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.zebra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.giant_tortoise"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.ring_tailed_lemur"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.red_panda"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.flamingo"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.kookaburra"
+      ]
+    },
+    {
+      "animals": [
+        "zoo.animal.otter"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 3,
+    "target": 12,
+    "requiredKind": "tank"
+  }
+}
