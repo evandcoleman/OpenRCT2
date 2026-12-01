@@ -148,12 +148,67 @@ def pen_species(recipe):
     return {s: shape for s, shape in shapes.items() if shape}
 
 
+def house_specs(recipe):
+    """The exhibit houses a working zoo prebuilds, within HOUSES for its size: the aquarium for the recipe's tank animals
+    first (D-3824), then the houses showing the most of its display-only species. Empty above the working level."""
+    if recipe.level != "working":
+        return []
+    aquarium = fs.aquarium_option(recipe.species)
+    options = fs.house_options([s for s in recipe.species if fs.is_display_only(s)])
+    return ([aquarium] if aquarium else []) + options[:HOUSES[recipe.size] - bool(aquarium)]
+
+
+def displayed_species(recipe):
+    """The species the recipe's prebuilt houses show."""
+    return {sid for _, _, displays in house_specs(recipe) for _, sid, _ in displays}
+
+
+def unhoused_species(recipe):
+    """The recipe's aquarium species that no prebuilt aquarium shows and that are not on its research list. Only the aquarium
+    is checked: a display species whose house is not prebuilt has its house researched (D-3822), but nothing researches an
+    aquarium, so a tank animal at a level with no aquarium would be bought and never housed."""
+    researched = {i for step in recipe.research if step.kind == "animals" for i in step.ids}
+    shown = displayed_species(recipe)
+    return [s for s in recipe.species if fs.is_aquarium(s) and s not in shown and s not in researched]
+
+
+def exhibit_kind(sid):
+    """The kind of exhibit an animal lives in: tank, display (an exhibit house), water (pool), aviary (a flyer that needs a
+    net) or pen."""
+    if fs.is_aquarium(sid):
+        return "tank"
+    if fs.is_display_only(sid):
+        return "display"
+    if fs.water_exhibit(sid):
+        return "water"
+    return "pen" if fs.lives_in_pen(sid) else "aviary"
+
+
+def player_housable(recipe):
+    """The distinct species the generic player can house for the recipe (D-3825), as a set, narrowed to the objective's
+    requiredKind: the pen, water and aviary species of species plus research (it builds those), the species the prebuilt
+    houses show, and the aquarium species of species plus research that the prebuilt aquarium has a tank kind for (it stocks
+    existing tanks, never builds one)."""
+    pool = list(dict.fromkeys(list(recipe.species) + [i for st in recipe.research if st.kind == "animals" for i in st.ids]))
+    tank_kinds = {kind for _, _, displays in house_specs(recipe) for kind, _, _ in displays}
+    out = {s for s in pool if exhibit_kind(s) in ("pen", "water", "aviary")}
+    out |= displayed_species(recipe)
+    out |= {s for s in pool if fs.is_aquarium(s) and fs.tank_kind(s) in tank_kinds}
+    required = recipe.objective.requiredKind
+    return {s for s in out if exhibit_kind(s) == required} if required else out
+
+
 def check_recipe(recipe):
     """RecipeError at $.species when the recipe's level prebuilds pens and none of its species can fill one (penguins alone
-    at rundown: no rundown pen holds them; display-only species: they live in houses)."""
+    at rundown: no rundown pen holds them; display-only species: they live in houses), or when a species lives only in a
+    tank no aquarium of its level shows and is not researched (D-3824: said, not dropped)."""
     if recipe.level in BANDS and not pen_species(recipe):
         raise reciplib.RecipeError([f"$.species: a {recipe.level} zoo prebuilds pens, but no pen at that level holds any of "
                                     f"{', '.join(recipe.species)}"])
+    lost = unhoused_species(recipe)
+    if lost:
+        raise reciplib.RecipeError([f"$.species: a {recipe.level} {recipe.size}x{recipe.size} zoo prebuilds no exhibit that "
+                                    f"holds {', '.join(lost)}, and they are not on the research list"])
 
 
 def items_for(recipe, site):
@@ -166,11 +221,7 @@ def items_for(recipe, site):
         sid = species[i % len(species)]
         count, w, h = shapes[sid]
         pens.append(padlib.Item("pen", sid, count, tuple(sorted({(w, h), (h, w)}))))
-    houses = []
-    if level == "working":
-        options = fs.house_options([s for s in recipe.species if fs.is_display_only(s)])
-        houses = [padlib.Item("house", dims=((padlib.HOUSE_PAD, padlib.HOUSE_PAD),), spec=o)
-                  for o in options[:HOUSES[size]]]
+    houses = [padlib.Item("house", dims=((padlib.HOUSE_PAD, padlib.HOUSE_PAD),), spec=o) for o in house_specs(recipe)]
     plots = [padlib.Item("plot", dims=padlib.PLOT_SIDES) for _ in range(plots_needed(site) + PLOT_EXTRA)]
     return padlib.interleave(pens, houses, plots)
 

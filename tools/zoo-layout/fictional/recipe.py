@@ -269,9 +269,11 @@ def _objective(data, problems):
     return Objective(kind, year, target, welfare, housed, required_kind)
 
 
-def parse(data, objects=None, stem=None):
+def parse(data, objects=None, stem=None, winnable=False):
     """The Recipe in the JSON document `data`, or RecipeError with every problem. `objects` is the set of object ids that
-    exist (default: data/zoo/objects); `stem`, when given, is the file name the id must match."""
+    exist (default: data/zoo/objects); `stem`, when given, is the file name the id must match. `winnable` also refuses a
+    speciesCount target the generic player cannot reach (check_winnable): the pack's recipes are loaded with it, the test
+    fixtures (which probe the generator, not the player) without."""
     objects = object_ids() if objects is None else objects
     problems = []
     reader = _Reader(data, "$", problems)
@@ -299,10 +301,28 @@ def parse(data, objects=None, stem=None):
     reader.finish(KEYS)
     if problems:
         raise RecipeError(problems)
-    return Recipe(id=ident, money=money, species=species, research=research, objective=objective, **fields)
+    loaded = Recipe(id=ident, money=money, species=species, research=research, objective=objective, **fields)
+    if winnable:
+        check_winnable(loaded)
+    return loaded
 
 
-def load(path, objects=None):
+def check_winnable(recipe):
+    """RecipeError at $.objective.target when a speciesCount target is above the distinct species the generic player can house
+    (D-3825): the pen, water and aviary species of species plus research, the display species the level prebuilds houses
+    for, and the aquarium species whose tank kind the prebuilt aquarium has. A requiredKind keeps only the species that
+    kind of exhibit holds. The cap protects winnability only: a human can still build houses."""
+    if recipe.objective.kind != "speciesCount":
+        return
+    from . import placement  # placement reads recipes, so it is imported here
+    reachable = placement.player_housable(recipe)
+    if recipe.objective.target > len(reachable):
+        raise RecipeError([f"$.objective.target: {recipe.objective.target} species, but the generic player can house only "
+                           f"{len(reachable)} species of this recipe's"
+                           + (f" ({recipe.objective.requiredKind} exhibits)" if recipe.objective.requiredKind else "")])
+
+
+def load(path, objects=None, winnable=False):
     """The Recipe in the file at `path` (its id must match the file name), or RecipeError."""
     stem = os.path.splitext(os.path.basename(path))[0]
     try:
@@ -310,4 +330,4 @@ def load(path, objects=None):
             data = json.load(f)
     except (OSError, ValueError) as e:
         raise RecipeError([f"{os.path.basename(path)}: not a readable JSON file ({e})"]) from e
-    return parse(data, objects, stem)
+    return parse(data, objects, stem, winnable)

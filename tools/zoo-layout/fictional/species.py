@@ -9,6 +9,8 @@ from .recipe import OBJECTS, ROOT
 
 WOOD, STEEL = "zoo.wall.fence_wood", "zoo.wall.fence_steel"
 DISPLAYS_PER_HOUSE = 6
+AQUARIUM = "zoo.ride.aquarium"
+AQUARIUM_NAME = "Aquarium"
 HOUSE_RESEARCH = os.path.join(ROOT, "src", "openrct2", "zoo", "aquarium", "HouseResearch.h")
 
 
@@ -59,6 +61,16 @@ def water_needs(sid):
 
 def is_display_only(sid):
     return bool(properties(sid).get("displayOnly"))
+
+
+def is_aquarium(sid):
+    """A tank animal: it lives in the aquarium, one tank of its kind each."""
+    return bool(properties(sid).get("aquarium"))
+
+
+def tank_kind(sid):
+    """The first tank kind the aquarium animal lives in (reef, jellyfish, shark_tunnel, octopus_den)."""
+    return properties(sid)["aquarium"]["tankKinds"][0]
 
 
 def lives_in_pen(sid):
@@ -131,3 +143,19 @@ def house_displays(species):
     """The house that shows the most of the display-only `species` (ties to the first by id), or None."""
     options = house_options(species)
     return options[0] if options else None
+
+
+def aquarium_option(species):
+    """(AQUARIUM, name, [(kind, species id, count)]) with a tank for each aquarium animal in `species` (at most
+    DISPLAYS_PER_HOUSE of them, in the order given), or None when there are none. The count is the group the animal needs, capped
+    at what a tank holds."""
+    displays = []
+    for sid in species:
+        if not is_aquarium(sid):
+            continue
+        tank = properties(sid)["aquarium"]
+        count = max(tank.get("groupMin", 1), 1)
+        if tank.get("maxPerTank"):
+            count = min(count, tank["maxPerTank"])
+        displays.append((tank_kind(sid), sid, count))
+    return (AQUARIUM, AQUARIUM_NAME, displays[:DISPLAYS_PER_HOUSE]) if displays else None

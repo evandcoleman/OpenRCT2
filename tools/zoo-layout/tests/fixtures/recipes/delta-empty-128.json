@@ -1,0 +1,37 @@
+{
+  "recipeVersion": 1,
+  "id": "delta-empty-128",
+  "name": "Delta Empty 128",
+  "blurb": "A 128x128 delta test map at the empty level.",
+  "tier": "expert",
+  "size": 128,
+  "style": "delta",
+  "seed": 3104,
+  "level": "empty",
+  "money": {
+    "cash": 40000.0,
+    "loan": 10000.0,
+    "maxLoan": 50000.0
+  },
+  "species": [
+    "zoo.animal.hippo",
+    "zoo.animal.zebra",
+    "zoo.animal.capybara",
+    "zoo.animal.flamingo",
+    "zoo.animal.meerkat",
+    "zoo.animal.giraffe"
+  ],
+  "research": [
+    {
+      "animals": [
+        "zoo.animal.white_rhino",
+        "zoo.animal.elephant"
+      ]
+    }
+  ],
+  "objective": {
+    "kind": "speciesCount",
+    "year": 3,
+    "target": 7
+  }
+}
