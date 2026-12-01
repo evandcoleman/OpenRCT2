@@ -110,6 +110,7 @@ Recipe batches touch only `data/zoo/recipes/<id>.json`, `data/zoo/fictional/<id>
 
 ## Gates (at each lane merge, plus the final gate)
 Gates 1-8 from M31 are unchanged, with these differences:
+- Gate 2 also runs the full 128 sweep: `ZOO_FULL_SWEEP=1 python3 -m unittest discover -s tools/zoo-layout/tests`.
 - Gate 4 runs in 2 shards (D-3830).
 - Gate 6's allowed drift is only the new parks; the M31 parks and fixtures stay byte-identical.
 - Gate 7's bundle self-check expects 16 parks: 5 starters, Bronx, and 10 new.
