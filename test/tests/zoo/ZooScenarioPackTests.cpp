@@ -39,6 +39,8 @@
 #include <openrct2/management/Research.h>
 #include <openrct2/world/Map.h>
 #include <openrct2/world/tile_element/SurfaceElement.h>
+#include <openrct2/zoo/ZooState.h>
+#include <openrct2/zoo/aquarium/AquariumState.h>
 #include <openrct2/zoo/aquarium/HouseResearch.h>
 #include <openrct2/zoo/harness/ZooSim.h>
 #include <openrct2/zoo/layout/LayoutBuilder.h>
@@ -123,7 +125,7 @@ namespace
     }
 
     // The recipe's objective as the loader would set it (LayoutParse.cpp ParseObjective: birthsBy's `housed` rides in
-    // `welfare`).
+    // `welfare`; requiredKind rides as the exhibit kind).
     ZooObjectiveSpec ObjectiveOf(const json_t& objective)
     {
         const auto kind = objective["kind"].get<std::string>();
@@ -139,6 +141,14 @@ namespace
             spec.welfare = objective["welfare"].get<uint8_t>();
         if (objective.contains("housed"))
             spec.welfare = objective["housed"].get<uint8_t>();
+        if (objective.contains("requiredKind"))
+        {
+            const auto required = objective["requiredKind"].get<std::string>();
+            spec.requiredKind = required == "pen" ? ExhibitKind::pen
+                : required == "water"             ? ExhibitKind::water
+                : required == "aviary"            ? ExhibitKind::aviary
+                                                  : ExhibitKind::tank;
+        }
         return spec;
     }
 
@@ -394,6 +404,42 @@ TEST_P(ZooScenarioPack, HousesAreInventedWhenPrebuiltAndResearchedBeforeTheirFir
                 << house << " is not just before its first species";
         }
     }
+}
+
+// D-3824: Kelp Point is a working park whose recipe species include tank animals, so it prebuilds one aquarium, and the
+// aquarium opens stocked: each tank the layout shows is there with exactly the layout's species and counts.
+TEST_P(ZooScenarioPack, KelpPointPrebuildsAStockedAquarium)
+{
+    if (id() != "kelp-point")
+        GTEST_SKIP() << "only Kelp Point is the aquarium scenario";
+    const auto parsed = ParseLayoutFile(layoutPath());
+    ASSERT_TRUE(parsed.errors.empty()) << Describe(id() + ".json", parsed.errors);
+    std::vector<const LayoutHouse*> aquariums;
+    for (const auto& house : parsed.layout.houses)
+        if (house.object == "zoo.ride.aquarium")
+            aquariums.push_back(&house);
+    ASSERT_EQ(aquariums.size(), 1u) << "one prebuilt aquarium";
+    const auto& displays = aquariums.front()->displays;
+    ASSERT_FALSE(displays.empty()) << "the aquarium has tanks";
+
+    ASSERT_TRUE(context->LoadParkFromFile(committedPark(), false, true));
+    const auto& records = GetZooState(gameState()).aquariums.aquariums;
+    ASSERT_EQ(records.size(), 1u) << "the loaded park has one aquarium record";
+    const auto& tanks = records.front().tanks;
+    ASSERT_EQ(tanks.size(), displays.size());
+    for (size_t i = 0; i < displays.size(); i++)
+    {
+        EXPECT_EQ(tanks[i].kind, displays[i].kind) << "tank " << i;
+        ASSERT_FALSE(displays[i].species.empty()) << "tank " << i << " is stocked";
+        for (const auto& stocked : displays[i].species)
+        {
+            const auto index = SpeciesIndex(stocked.species);
+            ASSERT_NE(index, kObjectEntryIndexNull) << stocked.species;
+            EXPECT_EQ(CountOf(tanks[i], index), stocked.count) << stocked.species << " in tank " << i;
+        }
+    }
+    // The recipe's objective counts a tank species, so some tank species must be on show.
+    EXPECT_GE(DistinctSpecies(records.front()), 1u);
 }
 
 // D-3800: every path is connected (ExpectEveryPathConnected).

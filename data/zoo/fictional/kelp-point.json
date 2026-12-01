@@ -1,0 +1,1276 @@
+{
+ "schemaVersion": 1,
+ "seed": [
+  3110,
+  22054
+ ],
+ "map": {
+  "width": 96,
+  "height": 96
+ },
+ "terrain": {
+  "baseHeight": 14,
+  "heightmap": {
+   "png": "kelp-point-height.png",
+   "origin": [
+    1,
+    1
+   ],
+   "low": 8,
+   "high": 22
+  }
+ },
+ "water": [
+  {
+   "level": 10,
+   "polygons": [
+    [
+     [
+      0,
+      68
+     ],
+     [
+      1,
+      68
+     ],
+     [
+      1,
+      69
+     ],
+     [
+      6,
+      69
+     ],
+     [
+      6,
+      70
+     ],
+     [
+      10,
+      70
+     ],
+     [
+      10,
+      71
+     ],
+     [
+      14,
+      71
+     ],
+     [
+      14,
+      72
+     ],
+     [
+      20,
+      72
+     ],
+     [
+      20,
+      73
+     ],
+     [
+      22,
+      73
+     ],
+     [
+      22,
+      74
+     ],
+     [
+      24,
+      74
+     ],
+     [
+      24,
+      75
+     ],
+     [
+      26,
+      75
+     ],
+     [
+      26,
+      76
+     ],
+     [
+      28,
+      76
+     ],
+     [
+      28,
+      77
+     ],
+     [
+      31,
+      77
+     ],
+     [
+      31,
+      78
+     ],
+     [
+      34,
+      78
+     ],
+     [
+      34,
+      77
+     ],
+     [
+      36,
+      77
+     ],
+     [
+      36,
+      76
+     ],
+     [
+      38,
+      76
+     ],
+     [
+      38,
+      75
+     ],
+     [
+      39,
+      75
+     ],
+     [
+      39,
+      74
+     ],
+     [
+      41,
+      74
+     ],
+     [
+      41,
+      73
+     ],
+     [
+      42,
+      73
+     ],
+     [
+      42,
+      72
+     ],
+     [
+      44,
+      72
+     ],
+     [
+      44,
+      71
+     ],
+     [
+      45,
+      71
+     ],
+     [
+      45,
+      70
+     ],
+     [
+      51,
+      70
+     ],
+     [
+      51,
+      71
+     ],
+     [
+      53,
+      71
+     ],
+     [
+      53,
+      72
+     ],
+     [
+      54,
+      72
+     ],
+     [
+      54,
+      73
+     ],
+     [
+      55,
+      73
+     ],
+     [
+      55,
+      74
+     ],
+     [
+      56,
+      74
+     ],
+     [
+      56,
+      75
+     ],
+     [
+      57,
+      75
+     ],
+     [
+      57,
+      76
+     ],
+     [
+      58,
+      76
+     ],
+     [
+      58,
+      77
+     ],
+     [
+      59,
+      77
+     ],
+     [
+      59,
+      78
+     ],
+     [
+      60,
+      78
+     ],
+     [
+      60,
+      79
+     ],
+     [
+      61,
+      79
+     ],
+     [
+      61,
+      80
+     ],
+     [
+      68,
+      80
+     ],
+     [
+      68,
+      79
+     ],
+     [
+      69,
+      79
+     ],
+     [
+      69,
+      78
+     ],
+     [
+      70,
+      78
+     ],
+     [
+      70,
+      77
+     ],
+     [
+      71,
+      77
+     ],
+     [
+      71,
+      76
+     ],
+     [
+      72,
+      76
+     ],
+     [
+      72,
+      75
+     ],
+     [
+      74,
+      75
+     ],
+     [
+      74,
+      74
+     ],
+     [
+      75,
+      74
+     ],
+     [
+      75,
+      73
+     ],
+     [
+      76,
+      73
+     ],
+     [
+      76,
+      72
+     ],
+     [
+      77,
+      72
+     ],
+     [
+      77,
+      71
+     ],
+     [
+      80,
+      71
+     ],
+     [
+      80,
+      70
+     ],
+     [
+      82,
+      70
+     ],
+     [
+      82,
+      71
+     ],
+     [
+      85,
+      71
+     ],
+     [
+      85,
+      72
+     ],
+     [
+      87,
+      72
+     ],
+     [
+      87,
+      73
+     ],
+     [
+      89,
+      73
+     ],
+     [
+      89,
+      74
+     ],
+     [
+      91,
+      74
+     ],
+     [
+      91,
+      75
+     ],
+     [
+      93,
+      75
+     ],
+     [
+      93,
+      76
+     ],
+     [
+      96,
+      76
+     ],
+     [
+      96,
+      96
+     ],
+     [
+      0,
+      96
+     ]
+    ]
+   ],
+   "shore": true
+  }
+ ],
+ "ownership": {
+  "ownAll": true,
+  "unown": [
+   [
+    48,
+    1,
+    48,
+    2
+   ]
+  ]
+ },
+ "entrances": [
+  {
+   "tile": [
+    48,
+    3
+   ],
+   "facing": "south"
+  }
+ ],
+ "paths": [
+  {
+   "from": [
+    41,
+    4
+   ],
+   "to": [
+    48,
+    4
+   ]
+  },
+  {
+   "from": [
+    41,
+    15
+   ],
+   "to": [
+    76,
+    15
+   ]
+  },
+  {
+   "from": [
+    19,
+    16
+   ],
+   "to": [
+    41,
+    16
+   ]
+  },
+  {
+   "from": [
+    76,
+    45
+   ],
+   "to": [
+    84,
+    45
+   ]
+  },
+  {
+   "from": [
+    76,
+    52
+   ],
+   "to": [
+    79,
+    52
+   ]
+  },
+  {
+   "from": [
+    19,
+    57
+   ],
+   "to": [
+    21,
+    57
+   ]
+  },
+  {
+   "from": [
+    56,
+    58
+   ],
+   "to": [
+    76,
+    58
+   ]
+  },
+  {
+   "from": [
+    44,
+    61
+   ],
+   "to": [
+    56,
+    61
+   ]
+  },
+  {
+   "from": [
+    21,
+    62
+   ],
+   "to": [
+    40,
+    62
+   ]
+  },
+  {
+   "from": [
+    40,
+    63
+   ],
+   "to": [
+    56,
+    63
+   ]
+  },
+  {
+   "from": [
+    19,
+    17
+   ],
+   "to": [
+    19,
+    56
+   ]
+  },
+  {
+   "from": [
+    21,
+    58
+   ],
+   "to": [
+    21,
+    61
+   ]
+  },
+  {
+   "from": [
+    41,
+    5
+   ],
+   "to": [
+    41,
+    14
+   ]
+  },
+  {
+   "from": [
+    44,
+    16
+   ],
+   "to": [
+    44,
+    60
+   ]
+  },
+  {
+   "from": [
+    48,
+    1
+   ],
+   "to": [
+    48,
+    2
+   ]
+  },
+  {
+   "from": [
+    56,
+    59
+   ],
+   "to": [
+    56,
+    60
+   ]
+  },
+  {
+   "from": [
+    56,
+    62
+   ],
+   "to": [
+    56,
+    62
+   ]
+  },
+  {
+   "from": [
+    76,
+    16
+   ],
+   "to": [
+    76,
+    44
+   ]
+  },
+  {
+   "from": [
+    76,
+    46
+   ],
+   "to": [
+    76,
+    51
+   ]
+  },
+  {
+   "from": [
+    76,
+    53
+   ],
+   "to": [
+    76,
+    57
+   ]
+  },
+  {
+   "from": [
+    79,
+    51
+   ],
+   "to": [
+    79,
+    51
+   ]
+  },
+  {
+   "from": [
+    84,
+    46
+   ],
+   "to": [
+    84,
+    48
+   ]
+  },
+  {
+   "from": [
+    81,
+    52
+   ],
+   "to": [
+    84,
+    52
+   ],
+   "queue": true
+  },
+  {
+   "from": [
+    81,
+    51
+   ],
+   "to": [
+    81,
+    51
+   ],
+   "queue": true
+  },
+  {
+   "from": [
+    84,
+    49
+   ],
+   "to": [
+    84,
+    51
+   ],
+   "queue": true
+  }
+ ],
+ "peepSpawns": [
+  {
+   "tile": [
+    48,
+    1
+   ],
+   "facing": "north"
+  }
+ ],
+ "scenario": {
+  "name": "Kelp Point",
+  "details": "A windswept headland where a small zoo has found its feet around a new aquarium. The pens are open, the tanks are stocked and the trustees want a wider collection, with the sea creatures at its heart.",
+  "category": "challenging",
+  "objective": {
+   "kind": "speciesCount",
+   "year": 3,
+   "target": 12,
+   "requiredKind": "tank"
+  }
+ },
+ "unloadSpecies": [
+  "zoo.animal.andean_cock_of_the_rock",
+  "zoo.animal.aye_aye",
+  "zoo.animal.blacktip_reef_shark",
+  "zoo.animal.blue_iguana",
+  "zoo.animal.chinchilla",
+  "zoo.animal.common_vampire_bat",
+  "zoo.animal.coquerels_sifaka",
+  "zoo.animal.eastern_hellbender",
+  "zoo.animal.ebony_langur",
+  "zoo.animal.egyptian_fruit_bat",
+  "zoo.animal.elephant",
+  "zoo.animal.fly_river_turtle",
+  "zoo.animal.fosa",
+  "zoo.animal.giant_cloud_rat",
+  "zoo.animal.giant_elephant_shrew",
+  "zoo.animal.giant_pacific_octopus",
+  "zoo.animal.giraffe",
+  "zoo.animal.gorilla",
+  "zoo.animal.green_anaconda",
+  "zoo.animal.hippo",
+  "zoo.animal.humboldt_penguin",
+  "zoo.animal.inca_tern",
+  "zoo.animal.indian_gharial",
+  "zoo.animal.king_cobra",
+  "zoo.animal.komodo_dragon",
+  "zoo.animal.lettered_aracari",
+  "zoo.animal.lion",
+  "zoo.animal.malayan_tapir",
+  "zoo.animal.maleo",
+  "zoo.animal.matschies_tree_kangaroo",
+  "zoo.animal.naked_mole_rat",
+  "zoo.animal.nicobar_pigeon",
+  "zoo.animal.nile_crocodile",
+  "zoo.animal.panther_chameleon",
+  "zoo.animal.poison_dart_frog",
+  "zoo.animal.polar_bear",
+  "zoo.animal.radiated_tortoise",
+  "zoo.animal.red_ruffed_lemur",
+  "zoo.animal.rodrigues_fruit_bat",
+  "zoo.animal.roseate_spoonbill",
+  "zoo.animal.sand_cat",
+  "zoo.animal.scarlet_ibis",
+  "zoo.animal.scarlet_macaw",
+  "zoo.animal.slow_loris",
+  "zoo.animal.tiger",
+  "zoo.animal.tufted_puffin",
+  "zoo.animal.two_toed_sloth",
+  "zoo.animal.white_cheeked_gibbon",
+  "zoo.animal.white_rhino",
+  "zoo.animal.white_throated_bee_eater"
+ ],
+ "objects": [],
+ "sceneryGroups": [
+  "rct2.scenery_group.scgpathx",
+  "zoo.scenery_group.plants",
+  "zoo.scenery_group.fences",
+  "rct2.scenery_group.scgwater",
+  "rct2.scenery_group.scgtrees",
+  "rct2.scenery_group.scgshrub",
+  "rct2.scenery_group.scggardn",
+  "rct2.scenery_group.scgurban",
+  "rct2.scenery_group.scgwalls"
+ ],
+ "research": {
+  "funding": "normal",
+  "uninventedSceneryGroups": [],
+  "steps": [
+   {
+    "animals": {
+     "invented": [
+      "zoo.animal.clownfish",
+      "zoo.animal.moon_jelly",
+      "zoo.animal.meerkat",
+      "zoo.animal.capybara",
+      "zoo.animal.red_kangaroo"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "rides": {
+     "invented": [
+      "rct2.ride.burgb",
+      "rct2.ride.drnks",
+      "rct2.ride.tlt1",
+      "rct2.ride.infok",
+      "zoo.ride.aquarium"
+     ],
+     "uninvented": []
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.zebra"
+     ]
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.giant_tortoise"
+     ]
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.ring_tailed_lemur"
+     ]
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.red_panda"
+     ]
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.flamingo"
+     ]
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.kookaburra"
+     ]
+    }
+   },
+   {
+    "animals": {
+     "invented": [],
+     "uninvented": [
+      "zoo.animal.otter"
+     ]
+    }
+   }
+  ]
+ },
+ "pens": [
+  {
+   "rects": [
+    [
+     42,
+     7,
+     47,
+     10
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     42,
+     9
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.meerkat",
+     "count": 8
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  },
+  {
+   "rects": [
+    [
+     58,
+     16,
+     61,
+     21
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     60,
+     16
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.capybara",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     67,
+     11,
+     72,
+     14
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     68,
+     14
+    ],
+    "edge": "south",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.red_kangaroo",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     70,
+     30,
+     75,
+     33
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     75,
+     32
+    ],
+    "edge": "east",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.meerkat",
+     "count": 8
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  },
+  {
+   "rects": [
+    [
+     77,
+     39,
+     82,
+     42
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     77,
+     40
+    ],
+    "edge": "west",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.capybara",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     67,
+     59,
+     70,
+     64
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     69,
+     59
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.red_kangaroo",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     65,
+     54,
+     70,
+     57
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     69,
+     57
+    ],
+    "edge": "south",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.meerkat",
+     "count": 8
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  },
+  {
+   "rects": [
+    [
+     46,
+     64,
+     51,
+     67
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     49,
+     64
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 2
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.capybara",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     31,
+     56,
+     34,
+     61
+    ]
+   ],
+   "barrier": "zoo.wall.fence_steel",
+   "gate": {
+    "tile": [
+     33,
+     61
+    ],
+    "edge": "south",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.red_kangaroo",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "rects": [
+    [
+     31,
+     63,
+     34,
+     68
+    ]
+   ],
+   "barrier": "zoo.wall.fence_wood",
+   "gate": {
+    "tile": [
+     33,
+     63
+    ],
+    "edge": "north",
+    "object": "zoo.wall.fence_gate"
+   },
+   "habitat": {
+    "troughs": 1,
+    "enrichment": 1,
+    "foliage": 3,
+    "ponds": 0
+   },
+   "animals": [
+    {
+     "species": "zoo.animal.meerkat",
+     "count": 8
+    }
+   ],
+   "surface": "rct2.terrain_surface.sand"
+  }
+ ],
+ "houses": [
+  {
+   "object": "zoo.ride.aquarium",
+   "name": "Aquarium House",
+   "tile": [
+    79,
+    47
+   ],
+   "facing": "south",
+   "displays": [
+    {
+     "kind": "reef",
+     "species": [
+      {
+       "id": "zoo.animal.clownfish",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "kind": "jellyfish",
+     "species": [
+      {
+       "id": "zoo.animal.moon_jelly",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "moats": [],
+ "scatter": [],
+ "footprints": [],
+ "shops": [
+  {
+   "object": "rct2.ride.burgb",
+   "tile": [
+    46,
+    5
+   ],
+   "facing": "north"
+  },
+  {
+   "object": "rct2.ride.drnks",
+   "tile": [
+    76,
+    59
+   ],
+   "facing": "north"
+  },
+  {
+   "object": "rct2.ride.tlt1",
+   "tile": [
+    20,
+    47
+   ],
+   "facing": "west"
+  },
+  {
+   "object": "rct2.ride.infok",
+   "tile": [
+    75,
+    18
+   ],
+   "facing": "east"
+  },
+  {
+   "object": "rct2.ride.burgb",
+   "tile": [
+    42,
+    64
+   ],
+   "facing": "north"
+  },
+  {
+   "object": "rct2.ride.drnks",
+   "tile": [
+    22,
+    15
+   ],
+   "facing": "south"
+  },
+  {
+   "object": "rct2.ride.tlt1",
+   "tile": [
+    43,
+    33
+   ],
+   "facing": "east"
+  },
+  {
+   "object": "rct2.ride.infok",
+   "tile": [
+    84,
+    44
+   ],
+   "facing": "south"
+  }
+ ],
+ "rides": [],
+ "staff": {
+  "zookeepers": 4,
+  "vets": 1,
+  "mechanics": 0
+ },
+ "finances": {
+  "cash": 24000.0,
+  "loan": 10000.0,
+  "maxLoan": 25000.0
+ },
+ "entranceFee": 5.0,
+ "startingGuests": 120,
+ "open": true
+}
