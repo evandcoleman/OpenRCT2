@@ -16,6 +16,7 @@
 #include "../world/Location.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 enum class AwardType : uint16_t;
@@ -86,6 +87,9 @@ namespace OpenRCT2::Sim
     // names for its ride type (the zoo's exhibit houses, D-3821). Presentation only: research and the saved category
     // are untouched, and a park no module owns never has the tab.
     [[nodiscard]] bool ListsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry);
+    // The research item the owning module says comes with `item` when it is invented (an animal house brings the
+    // first species it can hold, D-3832); empty when none, or in a park no module owns.
+    [[nodiscard]] std::optional<ResearchItem> ModuleBundledResearch(const GameState_t& gameState, const ResearchItem& item);
     // The owning module's label for a research category (the zoo's labels, D-2802); kStringIdNone keeps upstream's.
     [[nodiscard]] StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category);
     // The owning module's label for one research item, over its category's (D-3821); kStringIdNone keeps the category's.

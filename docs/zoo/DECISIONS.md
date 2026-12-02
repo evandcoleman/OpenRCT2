@@ -5578,6 +5578,10 @@ Decisions made during the build:
   "Animal Houses" through a second hook, `researchItemCategoryLabel` (`ResearchItem::getCategoryName`); the invention string is
   unchanged. The icon is RCT2's park-entrance tab sprite, drawn still (no new art). Strings 7992 (label, window title) and
   7993 (tab tip). A capture of the tab on the Bronx park in RCT2 mode is in `~/.leo/agents/zoo-screenshots/houses-tab/`.
+- **D-3821 amendment (2026-12-01): the aquarium lists on the Animal Houses tab too.** The first cut kept the aquarium on
+  Shops (its `zooHouse` theme is 0), so Evan still saw it under Guest Services. `listsAsAnimalHouse` now keys on the ride type
+  (aquarium-type objects: the aquarium and the five houses, Kelp Point's prebuilt aquarium included); the Research window label
+  follows. Stalls stay on Shops. Pin: `TheHousesListUnderTheAnimalHousesTabAndStallsStayOnShops`.
 - **D-3822: generated zoos research the houses their species need.** The layout generator marked every planned house invented,
   so a zoo whose recipe held house species had nothing to unlock. Now only the houses the layout prebuilds start invented. Every
   other house that can hold a recipe or research species (the map is `HouseResearch.h`, which `fictional/species.py` reads, so
@@ -5589,6 +5593,42 @@ Decisions made during the build:
 - **The three shipped recipes hold no house species** (checked against `HouseResearch.h` and `species.is_display_only`): their
   layouts did not change, so the re-baked parks differ only in builder noise (two consecutive builds of the same layout differ
   byte-wise) and the committed parks stay. The rule bites from the first recipe with a display-only species (M32).
+
+## Animal houses wait for a species (D-3832; 2026-12-01; open to Evan's veto)
+
+Evan: "we shouldnt have animal houses unlocked unless there are available species to place in them" and "the house itself
+should be what is researched and it should just come with one species for it unlocked". Kelp Point showed it: every loaded
+house was available at start because a house in no research list counts as researched. D-3822's python placement also read a
+hand table (`HouseResearch.h`) for which species a house holds; the rules below use the game's own placement data instead.
+
+- **"Can hold" is the game's placement rule** (`HouseHolds`, `HouseResearchGate.h`): the species' `themes` name the building's
+  theme (D-3768) and its `kinds` include a kind the theme allows (`ThemeAllows`); a tank species of the legacy `aquarium` block
+  carries the aquarium theme. No second table. **Veto point:** six pen species also have a display block (giant tortoise,
+  Nile crocodile, gorilla, ring-tailed lemur, Humboldt penguin, scarlet macaw), so each counts as a species its house can
+  hold: a zoo that starts with penguins starts with the bird house, and a researched house can bring the tortoise. Counting
+  only display-only species would be one filter in `CollectHouseGateInput`.
+- **Rule 1, research brings a species.** Researching a house or the aquarium also invents the first species in the park's
+  research order that it can hold and that is still waiting (`BundledSpecies`); that species leaves the list, so it is not
+  researched twice. Only a real research completion does it: a scenario replays every invented item at its start
+  (`ResearchResetCurrentItem`), and that replay must not hand out species (pin: `ReplayingAnAvailableHouse...`). The news reads
+  "<building> invented, with <species>" (`STR_ZOO_NEWS_RESEARCH_HOUSE_WITH_SPECIES`, 7994).
+- **Rule 2, no house-only species ahead of its building.** A researched building goes just ahead of the first species it
+  holds, so no species it holds waits before it; a species a building held at the start has no wait. Nothing needs moving, so
+  the planner has no reorder step.
+- **Rule 3, scenario start.** A building that is built, or that holds a species available at the start, starts available.
+  Otherwise, if a research species can live in it, it is researched (rule 2's placement). Otherwise it is unloaded from the
+  scenario. Kelp Point's prebuilt stocked aquarium is built, so it and its fish are untouched.
+- **Rule 5, who it covers.** `ScriptedParkBuilder::gateHouseResearch()` applies it at `finish()`: the five starters, and every
+  generated scenario through the layout key `gateHouses` (set by `tools/zoo-layout`, which no longer places houses itself, so
+  D-3822's python logic and its `HouseResearch.h` reader are gone). The Bronx replica does not ask: see the report below.
+- **Shipped parks.** The 13 generated parks and the 5 starters were rebuilt (`build_pack.sh --all`, `zoo scenarios`);
+  `kDuckweedCommonDigest` moved with the starter. Pins: `ZooHouseResearch`, `HouseResearchGatePlanner`,
+  `AnimalHousesAreOnlyOfferedWithASpeciesToPutInThem` (the gate's own plan is a no-op on every shipped park),
+  `StartersOfferAHouseOnlyWithASpeciesToPutInIt...`.
+- **Bronx report (not changed).** Run as a dry run over `bronx-zoo.park`: all five houses are built (so available), the
+  aquarium is not built but is available because the replica starts with tank species. The gate would unload nothing and
+  re-place nothing (research list 7 items before and after, no stranded species), so asking it would change nothing; it
+  stays off for replicas (no `gateHouses` key) so a replica's start is never bent by this rule.
 
 ## M32 scenario pack: the other 10 (D-3823..D-3830) (plan docs/plans/2026-12-01-m32-scenario-pack.md, 2026-12-01)
 

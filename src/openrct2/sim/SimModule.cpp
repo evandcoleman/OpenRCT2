@@ -141,6 +141,16 @@ namespace OpenRCT2::Sim
         });
     }
 
+    std::optional<ResearchItem> SimModuleRegistry::bundledResearch(const GameState_t& gameState, const ResearchItem& item) const
+    {
+        for (const auto& module : _modules)
+        {
+            if (auto bundled = module->bundledResearch(gameState, item); bundled.has_value())
+                return bundled;
+        }
+        return std::nullopt;
+    }
+
     StringId SimModuleRegistry::researchCategoryLabel(const GameState_t& gameState, ResearchCategory category) const
     {
         for (const auto& module : _modules)

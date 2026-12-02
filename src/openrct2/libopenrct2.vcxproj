@@ -864,6 +864,7 @@
     <ClInclude Include="zoo\presentation\HabitatStringIds.h" />
     <ClInclude Include="zoo\presentation\HabitatText.h" />
     <ClInclude Include="zoo\research\AnimalResearch.h" />
+    <ClInclude Include="zoo\research\HouseResearchGate.h" />
     <ClInclude Include="zoo\rides\Footings.h" />
     <ClInclude Include="zoo\rides\RideViewBonus.h" />
     <ClInclude Include="zoo\rides\OpenTrackSet.h" />
@@ -1598,6 +1599,7 @@
     <ClCompile Include="zoo\presentation\HabitatNeeds.cpp" />
     <ClCompile Include="zoo\presentation\HabitatText.cpp" />
     <ClCompile Include="zoo\research\AnimalResearch.cpp" />
+    <ClCompile Include="zoo\research\HouseResearchGate.cpp" />
     <ClCompile Include="zoo\rides\Footings.cpp" />
     <ClCompile Include="zoo\rides\RideViewBonus.cpp" />
     <ClCompile Include="zoo\rides\OpenTrackSet.cpp" />

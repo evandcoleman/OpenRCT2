@@ -46,6 +46,7 @@
 #include <openrct2/zoo/layout/LayoutBuilder.h>
 #include <openrct2/zoo/layout/LayoutParse.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
+#include <openrct2/zoo/research/HouseResearchGate.h>
 #include <openrct2/zoo/scenario/GenericPlayer.h>
 #include <openrct2/zoo/scenario/ZooObjectives.h>
 #include <string>
@@ -333,76 +334,25 @@ TEST_P(ZooScenarioPack, OnlyTheRecipeSpeciesAreOnOfferAndOnlyItsResearchCanBeRes
     EXPECT_EQ(researchable, research);
 }
 
-// D-3822: the houses follow the same rule. A house the layout prebuilds starts invented; every other house that can hold a
-// recipe or research species (HouseResearch.h) is researched, just before the first species it can house; the rest are not
-// in the park's research at all.
-TEST_P(ZooScenarioPack, HousesAreInventedWhenPrebuiltAndResearchedBeforeTheirFirstSpecies)
+// D-3832: the animal houses and the aquarium are only on offer where a species can live in them. In every shipped park a
+// loaded building is built, or a species it holds is available, or it waits in research just ahead of the first species it
+// holds; a building no species could live in is not loaded. That is the gate's own plan being a no-op on the park.
+TEST_P(ZooScenarioPack, AnimalHousesAreOnlyOfferedWithASpeciesToPutInThem)
 {
-    const auto data = recipe();
-    std::set<std::string> starting;
-    for (const auto& id : data["species"])
-        starting.insert(id.get<std::string>());
-    std::vector<std::string> researchSpecies;
-    for (const auto& step : data["research"])
-        if (step.contains("animals"))
-            for (const auto& id : step["animals"])
-                researchSpecies.push_back(id.get<std::string>());
-    const auto parsed = ParseLayoutFile(layoutPath());
-    ASSERT_TRUE(parsed.errors.empty()) << Describe(id() + ".json", parsed.errors);
-    std::set<std::string> prebuilt;
-    for (const auto& house : parsed.layout.houses)
-        prebuilt.insert(house.object);
-
     ASSERT_TRUE(context->LoadParkFromFile(committedPark(), false, true));
     auto& objects = context->GetObjectManager();
-    std::map<ObjectEntryIndex, std::string> speciesIds;
-    for (const auto& id : SpeciesCatalog())
-        if (const auto index = SpeciesIndex(id); index != kObjectEntryIndexNull)
-            speciesIds[index] = id;
-    std::map<ObjectEntryIndex, std::string> houseIds;
-    for (const auto& step : kHouseResearchOrder)
-        if (const auto index = objects.GetLoadedObjectEntryIndex(step.house); index != kObjectEntryIndexNull)
-            houseIds[index] = std::string(step.house);
-    std::vector<std::string> pending; // the uninvented research, houses and species in list order
-    for (const auto& item : gameState().researchItemsUninvented)
+    const auto input = CollectHouseGateInput(objects, gameState());
+    const auto plan = PlanHouseResearch(input);
+
+    EXPECT_TRUE(plan.unload.empty()) << "a building no species can live in is still loaded";
+    EXPECT_TRUE(plan.stranded.empty()) << "a species waits that no building can hold";
+    EXPECT_EQ(plan.research, gameState().researchItemsUninvented)
+        << "a building is not just ahead of the first species it holds";
+    for (const auto& house : input.houses)
     {
-        const auto& names = item.type == Research::EntryType::animal ? speciesIds : houseIds;
-        if (item.type != Research::EntryType::scenery && names.count(item.entryIndex) != 0)
-            pending.push_back(names.at(item.entryIndex));
-    }
-    for (const auto& step : kHouseResearchOrder)
-    {
-        const std::string house(step.house);
-        const auto entry = objects.GetLoadedObjectEntryIndex(step.house);
-        const auto position = std::find(pending.begin(), pending.end(), house);
-        auto first = pending.end();
-        bool holdsStarting = false;
-        for (const auto species : step.species)
-        {
-            holdsStarting |= starting.count(std::string(species)) != 0;
-            first = std::min(first, std::find(pending.begin(), pending.end(), std::string(species)));
-        }
-        const bool eligible = holdsStarting || first != pending.end();
-        if (prebuilt.count(house) != 0)
-        {
-            ASSERT_NE(entry, kObjectEntryIndexNull) << house << " is built, so loaded";
-            EXPECT_TRUE(RideEntryIsInvented(entry)) << house << " is prebuilt: invented at load";
-            EXPECT_EQ(position, pending.end()) << house << " is not also researched";
-        }
-        else if (!eligible)
-        {
-            EXPECT_EQ(position, pending.end()) << house << " has no species here: not researched";
-        }
-        else
-        {
-            ASSERT_NE(position, pending.end()) << house << " can hold a recipe or research species: researched";
-            EXPECT_FALSE(RideEntryIsInvented(entry)) << house;
-            const auto limit = holdsStarting ? std::find_if(pending.begin(), pending.end(), [&](const std::string& id) {
-                return id.rfind("zoo.animal.", 0) == 0;
-            }) : first;
-            EXPECT_TRUE(std::all_of(position, limit, [](const std::string& id) { return id.rfind("zoo.ride.house_", 0) == 0; }))
-                << house << " is not just before its first species";
-        }
+        const bool waiting = std::ranges::find(plan.research, house.item) != plan.research.end();
+        EXPECT_EQ(RideEntryIsInvented(house.item.entryIndex), !waiting) << "building " << house.item.entryIndex;
+        EXPECT_EQ(std::ranges::find(plan.invented, house.item.entryIndex) != plan.invented.end(), !waiting);
     }
 }
 

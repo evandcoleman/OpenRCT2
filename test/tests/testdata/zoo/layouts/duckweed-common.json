@@ -410,5 +410,6 @@
     "loan": 4000.0,
     "maxLoan": 4000.0
   },
-  "open": true
+  "open": true,
+  "gateHouses": true
 }

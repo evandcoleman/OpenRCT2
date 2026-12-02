@@ -715,6 +715,7 @@ namespace OpenRCT2::Zoo::Layout
             layout.startingGuests = static_cast<uint32_t>(root.integer("startingGuests", 0, kMaxStartingGuests).value_or(0));
             layout.marketing = ParseMarketingList(root.get("marketing"), root.pathOf("marketing"), layout.rides.size(), errors);
             layout.isOpen = root.boolean("open").value_or(true);
+            layout.gateHouses = root.boolean("gateHouses").value_or(false);
             layout.credits = ReadCredits(root);
             root.finish();
         }

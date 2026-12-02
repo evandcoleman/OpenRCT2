@@ -151,6 +151,12 @@ namespace OpenRCT2::Sim
         return context != nullptr && context->GetSimModules().listsAsAnimalHouse(gameState, rideEntry);
     }
 
+    std::optional<ResearchItem> ModuleBundledResearch(const GameState_t& gameState, const ResearchItem& item)
+    {
+        auto* context = GetContext();
+        return context != nullptr ? context->GetSimModules().bundledResearch(gameState, item) : std::nullopt;
+    }
+
     StringId ModuleResearchCategoryLabel(const GameState_t& gameState, ResearchCategory category)
     {
         auto* context = GetContext();

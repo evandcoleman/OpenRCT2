@@ -228,7 +228,8 @@ static void MarkResearchItemInvented(const ResearchItem& researchItem)
  *
  *  rct2: 0x006848D4
  */
-void ResearchFinishItem(const ResearchItem& researchItem)
+// `bundled` is the item that comes with a freshly researched one (D-3832); empty when replaying an invented item.
+static void ResearchFinishItemWith(const ResearchItem& researchItem, const std::optional<ResearchItem>& bundled)
 {
     auto& gameState = getGameState();
     gameState.researchLastItem = researchItem;
@@ -284,9 +285,19 @@ void ResearchFinishItem(const ResearchItem& researchItem)
 
             Formatter ft;
 
+            // A zoo's animal house brings the first species it can hold, retired from research here (D-3832).
+            const auto* bundledProvider = bundled.has_value() ? ModuleResearchFor(bundled->type) : nullptr;
+
+            if (bundled.has_value() && bundledProvider != nullptr)
+            {
+                MarkResearchItemInvented(*bundled);
+                availabilityString = STR_ZOO_NEWS_RESEARCH_HOUSE_WITH_SPECIES;
+                ft.Add<StringId>(GetRideNaming(base_ride_type, rideEntry).Name);
+                ft.Add<StringId>(bundledProvider->name(*bundled));
+            }
             // If a vehicle is the first to be invented for its ride type, show the ride type/group name.
             // Independently listed vehicles (like all flat rides and shops) should always be announced as such.
-            if (GetRideTypeDescriptor(base_ride_type).flags.has(RtdFlag::listVehiclesSeparately)
+            else if (GetRideTypeDescriptor(base_ride_type).flags.has(RtdFlag::listVehiclesSeparately)
                 || researchItem.flags & RESEARCH_ENTRY_FLAG_FIRST_OF_TYPE)
             {
                 RideNaming naming = GetRideNaming(base_ride_type, rideEntry);
@@ -350,6 +361,11 @@ void ResearchFinishItem(const ResearchItem& researchItem)
     }
 }
 
+void ResearchFinishItem(const ResearchItem& researchItem)
+{
+    ResearchFinishItemWith(researchItem, std::nullopt);
+}
+
 /**
  *
  *  rct2: 0x00684C7A
@@ -402,7 +418,10 @@ void ResearchUpdate()
                 break;
             case RESEARCH_STAGE_COMPLETING_DESIGN:
                 MarkResearchItemInvented(*gameState.researchNextItem);
-                ResearchFinishItem(*gameState.researchNextItem);
+                // Only a design that was really researched brings its species; replaying an invented item at a
+                // scenario's start (ResearchResetCurrentItem) must not (D-3832).
+                ResearchFinishItemWith(
+                    *gameState.researchNextItem, Sim::ModuleBundledResearch(gameState, *gameState.researchNextItem));
                 gameState.researchProgress = 0;
                 gameState.researchProgressStage = RESEARCH_STAGE_INITIAL_RESEARCH;
                 ResearchCalculateExpectedDate();

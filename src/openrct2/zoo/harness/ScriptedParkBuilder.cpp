@@ -69,6 +69,7 @@
 #include "../entity/Dung.h"
 #include "../aquarium/AquariumRide.h"
 #include "../research/AnimalResearch.h"
+#include "../research/HouseResearchGate.h"
 #include "../welfare/Habitat.h"
 
 #include <algorithm>
@@ -1260,11 +1261,28 @@ namespace OpenRCT2::Zoo
         return *this;
     }
 
+    ScriptedParkBuilder& ScriptedParkBuilder::gateHouseResearch()
+    {
+        _gateHouses = true;
+        return *this;
+    }
+
+    void ScriptedParkBuilder::applyHouseGate()
+    {
+        auto& objects = _context.GetObjectManager();
+        const auto plan = PlanHouseResearch(CollectHouseGateInput(objects, _gameState));
+        if (!plan.stranded.empty())
+            fail("a species waits in research that no animal house can hold");
+        ApplyHouseGate(objects, _gameState, plan);
+    }
+
     ScriptedParkResult ScriptedParkBuilder::finish()
     {
         _finished = true;
         if (_mode == Mode::build)
         {
+            if (_gateHouses && _error.empty())
+                applyHouseGate();
             inventSceneryGroups();
             inventAquarium();
             gLegacyScene = LegacyScene::playing;
