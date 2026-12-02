@@ -22,7 +22,7 @@
 namespace OpenRCT2::Zoo
 {
     /**
-     * D-3831: an animal house (or the aquarium) is only on offer where a species can live in it, and researching the
+     * D-3832: an animal house (or the aquarium) is only on offer where a species can live in it, and researching the
      * building brings one species with it.
      *
      * "Can live in it" is the placement rule the game already has: the species belongs to the house's theme (its
@@ -71,7 +71,7 @@ namespace OpenRCT2::Zoo
         std::vector<ObjectEntryIndex> stranded;
     };
 
-    // Rules 2 and 3 (D-3831).
+    // Rules 2 and 3 (D-3832).
     [[nodiscard]] HouseGatePlan PlanHouseResearch(const HouseGateInput& input);
 
     // The planner's input read from a park: every loaded aquarium-type ride object (the aquarium and the houses), every

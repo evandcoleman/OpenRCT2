@@ -2039,7 +2039,7 @@ enum : StringId
     // D-3821: the exhibit houses' New Ride tab (its window title and research label, and its tab tip).
     STR_ZOO_RESEARCH_ANIMAL_HOUSES = 7992,
     STR_ZOO_ANIMAL_HOUSES_TIP = 7993,
-    // D-3831: the news when researching an animal house also brings a species ("Aquarium invented, with Clownfish").
+    // D-3832: the news when researching an animal house also brings a species ("Aquarium invented, with Clownfish").
     STR_ZOO_NEWS_RESEARCH_HOUSE_WITH_SPECIES = 7994,
 
     // Have to include resource strings (from scenarios and objects) for the time being now that language is partially working

@@ -558,7 +558,7 @@ class Aquarium(unittest.TestCase):
 
 
 class HouseResearch(unittest.TestCase):
-    """D-3831: the engine gates the animal houses and the aquarium (ScriptedParkBuilder::gateHouseResearch), so a layout asks
+    """D-3832: the engine gates the animal houses and the aquarium (ScriptedParkBuilder::gateHouseResearch), so a layout asks
     for it and lists no house of its own in the research steps except the ones it prebuilds."""
 
     def test_every_fixture_and_shipped_layout_asks_the_engine_to_gate_its_houses(self):

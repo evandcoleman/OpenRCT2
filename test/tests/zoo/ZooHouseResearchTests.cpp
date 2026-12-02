@@ -7,7 +7,7 @@
  * OpenRCT2 is licensed under the GNU General Public License version 3.
  *****************************************************************************/
 
-// D-3831: an animal house (or the aquarium) is only on offer where a species can live in it, researching the building
+// D-3832: an animal house (or the aquarium) is only on offer where a species can live in it, researching the building
 // brings the first species it can hold, and a house-only species never waits ahead of every building that can hold it.
 
 #include "ZooTestFixture.h"

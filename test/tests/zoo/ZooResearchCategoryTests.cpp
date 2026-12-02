@@ -147,8 +147,9 @@ TEST_F(ZooResearchCategory, TheAquariumIsResearchedUnderAnimals)
 }
 
 // D-3570: the New Ride window lists a ride under the tab NewRideTab names. The aquarium is researched under Animals,
-// which has no tab, so it was invented yet listed nowhere.
-TEST_F(ZooResearchCategory, TheAquariumIsListedUnderTheShopTab)
+// which has no tab, so it was invented yet listed nowhere. This pins the ride type's own category (shop); the Animal
+// Houses tab is a UI-only split on top of it (D-3821, next test).
+TEST_F(ZooResearchCategory, TheAquariumsRideTypeCategoryIsStillTheShopTab)
 {
     buildPark(true);
     ScriptedParkBuilder aquarium(gameState(), *context, ScriptedParkBuilder::Mode::attach);

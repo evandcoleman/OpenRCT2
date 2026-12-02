@@ -87,7 +87,7 @@ def make(recipe):
                                 for k, a in enumerate(entry["animals"])]
             entry["dung"] = RUNDOWN_DUNG
     layout["research"] = research(recipe, plan)
-    layout["gateHouses"] = True  # D-3831: the engine places and unlocks the animal houses (see research())
+    layout["gateHouses"] = True  # D-3832: the engine places and unlocks the animal houses (see research())
     layout["unloadSpecies"] = unloaded_species(recipe)
     del layout["credits"]  # a fictional map credits no data source (the key is optional; empty is an error)
     return order(layout), site, plan
@@ -155,7 +155,7 @@ def unloaded_species(recipe):
 
 def research(recipe, plan):
     """Animals step: the recipe's species, invented. Rides step: the basic stalls and the houses the layout prebuilds,
-    invented. Then the recipe's research steps, uninvented, in order. Every other house is the engine's to place (D-3831):
+    invented. Then the recipe's research steps, uninvented, in order. Every other house is the engine's to place (D-3832):
     `gateHouses` has it research one just ahead of the first species it can hold, or start with it when a species is
     available, or drop it when none can live in it."""
     built = [h["spec"][0] for h in plan.houses]

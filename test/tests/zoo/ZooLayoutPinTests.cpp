@@ -35,7 +35,8 @@ namespace
     // their own), so their parks gained those four objects and nothing else; duckweed-common already listed them.
     constexpr uint64_t kBronxV0Digest = 18118592841384401735ULL;
     constexpr uint64_t kScale160Digest = 15785073361276483712ULL;
-    constexpr uint64_t kDuckweedCommonDigest = 13005764915300278559ULL;
+    // D-3832: duckweed-common's layout asks for the animal-house gate, so its houses wait for a species.
+    constexpr uint64_t kDuckweedCommonDigest = 8688565922063432687ULL;
 
     constexpr uint64_t kFnvOffset = 14695981039346656037ULL;
     constexpr uint64_t kFnvPrime = 1099511628211ULL;

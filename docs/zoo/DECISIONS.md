@@ -5594,7 +5594,7 @@ Decisions made during the build:
   layouts did not change, so the re-baked parks differ only in builder noise (two consecutive builds of the same layout differ
   byte-wise) and the committed parks stay. The rule bites from the first recipe with a display-only species (M32).
 
-## Animal houses wait for a species (D-3831; 2026-12-01; open to Evan's veto)
+## Animal houses wait for a species (D-3832; 2026-12-01; open to Evan's veto)
 
 Evan: "we shouldnt have animal houses unlocked unless there are available species to place in them" and "the house itself
 should be what is researched and it should just come with one species for it unlocked". Kelp Point showed it: every loaded

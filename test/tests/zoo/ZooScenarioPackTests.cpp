@@ -334,7 +334,7 @@ TEST_P(ZooScenarioPack, OnlyTheRecipeSpeciesAreOnOfferAndOnlyItsResearchCanBeRes
     EXPECT_EQ(researchable, research);
 }
 
-// D-3831: the animal houses and the aquarium are only on offer where a species can live in them. In every shipped park a
+// D-3832: the animal houses and the aquarium are only on offer where a species can live in them. In every shipped park a
 // loaded building is built, or a species it holds is available, or it waits in research just ahead of the first species it
 // holds; a building no species could live in is not loaded. That is the gate's own plan being a no-op on the park.
 TEST_P(ZooScenarioPack, AnimalHousesAreOnlyOfferedWithASpeciesToPutInThem)

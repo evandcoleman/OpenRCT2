@@ -255,7 +255,7 @@ Schema v1, in short (unknown keys are errors; only `schemaVersion` and `map` are
 - **Optional keys** (schema 1 still; absent, the build is what it was): `pens[].animals[].state` and `pens[].dung` for a
   rundown zoo (D-3803, below), `startingGuests` and `marketing` (D-3792, D-3793, below), and `unloadSpecies`, a list of
   `zoo.animal.*` ids unloaded before the build (neither bought nor researched; a starter's `absent` species, D-3637), and
-  `gateHouses` (boolean, D-3831): gate the animal houses and the aquarium on the species that can live in them at the end
+  `gateHouses` (boolean, D-3832): gate the animal houses and the aquarium on the species that can live in them at the end
   of the build (a house starts available only with a species available, else it is researched just ahead of the first
   species it holds, else it leaves the scenario; researching one brings that species).
 - **Units.** Tiles are `[x, y]`, rects `[x0, y0, x1, y1]` inclusive. Heights and water levels are land-height units (2 per

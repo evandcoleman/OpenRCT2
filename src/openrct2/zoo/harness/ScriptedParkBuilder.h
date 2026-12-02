@@ -334,7 +334,7 @@ namespace OpenRCT2::Zoo
         // map() resets it to the map's north corner; only a park that wants another opening view calls this, so the
         // scripted starters keep theirs.
         ScriptedParkBuilder& openOn(const TileCoordsXY& tile);
-        // D-3831: at finish(), gate the animal houses and the aquarium on the species that can live in them (see
+        // D-3832: at finish(), gate the animal houses and the aquarium on the species that can live in them (see
         // HouseResearchGate.h): a building starts available only with a species available, else it is researched just
         // ahead of the first species it holds, else it leaves the scenario. A builder that never asks keeps every loaded
         // house available.

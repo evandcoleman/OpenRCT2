@@ -228,7 +228,7 @@ static void MarkResearchItemInvented(const ResearchItem& researchItem)
  *
  *  rct2: 0x006848D4
  */
-// `bundled` is the item that comes with a freshly researched one (D-3831); empty when replaying an invented item.
+// `bundled` is the item that comes with a freshly researched one (D-3832); empty when replaying an invented item.
 static void ResearchFinishItemWith(const ResearchItem& researchItem, const std::optional<ResearchItem>& bundled)
 {
     auto& gameState = getGameState();
@@ -285,7 +285,7 @@ static void ResearchFinishItemWith(const ResearchItem& researchItem, const std::
 
             Formatter ft;
 
-            // A zoo's animal house brings the first species it can hold, retired from research here (D-3831).
+            // A zoo's animal house brings the first species it can hold, retired from research here (D-3832).
             const auto* bundledProvider = bundled.has_value() ? ModuleResearchFor(bundled->type) : nullptr;
 
             if (bundled.has_value() && bundledProvider != nullptr)
@@ -419,7 +419,7 @@ void ResearchUpdate()
             case RESEARCH_STAGE_COMPLETING_DESIGN:
                 MarkResearchItemInvented(*gameState.researchNextItem);
                 // Only a design that was really researched brings its species; replaying an invented item at a
-                // scenario's start (ResearchResetCurrentItem) must not (D-3831).
+                // scenario's start (ResearchResetCurrentItem) must not (D-3832).
                 ResearchFinishItemWith(
                     *gameState.researchNextItem, Sim::ModuleBundledResearch(gameState, *gameState.researchNextItem));
                 gameState.researchProgress = 0;

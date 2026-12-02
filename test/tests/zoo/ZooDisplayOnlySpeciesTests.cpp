@@ -524,7 +524,7 @@ TEST_F(ZooDisplayOnlyHouse, EveryZooParkHasTheHousesAndTheirSpeciesLoaded)
 
 TEST_F(ZooDisplayOnlyHouse, StartersOfferAHouseOnlyWithASpeciesToPutInItAndResearchTheRestBeforeTheirSpecies)
 {
-    // D-3831: the gate leaves each starter's research as its own plan: no loaded building without a species, each
+    // D-3832: the gate leaves each starter's research as its own plan: no loaded building without a species, each
     // researched building just ahead of the first species it holds.
     for (const auto& scenario : StarterScenarios())
     {
