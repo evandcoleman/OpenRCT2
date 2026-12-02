@@ -5578,6 +5578,10 @@ Decisions made during the build:
   "Animal Houses" through a second hook, `researchItemCategoryLabel` (`ResearchItem::getCategoryName`); the invention string is
   unchanged. The icon is RCT2's park-entrance tab sprite, drawn still (no new art). Strings 7992 (label, window title) and
   7993 (tab tip). A capture of the tab on the Bronx park in RCT2 mode is in `~/.leo/agents/zoo-screenshots/houses-tab/`.
+- **D-3821 amendment (2026-12-01): the aquarium lists on the Animal Houses tab too.** The first cut kept the aquarium on
+  Shops (its `zooHouse` theme is 0), so Evan still saw it under Guest Services. `listsAsAnimalHouse` now keys on the ride type
+  (aquarium-type objects: the aquarium and the five houses, Kelp Point's prebuilt aquarium included); the Research window label
+  follows. Stalls stay on Shops. Pin: `TheHousesListUnderTheAnimalHousesTabAndStallsStayOnShops`.
 - **D-3822: generated zoos research the houses their species need.** The layout generator marked every planned house invented,
   so a zoo whose recipe held house species had nothing to unlock. Now only the houses the layout prebuilds start invented. Every
   other house that can hold a recipe or research species (the map is `HouseResearch.h`, which `fictional/species.py` reads, so

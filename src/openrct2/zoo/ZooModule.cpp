@@ -399,7 +399,8 @@ namespace OpenRCT2::Zoo
         if (!RidesHidden(gameState, _speciesLookup))
             return false;
         const auto* entry = GetRideEntryByIndex(rideEntry);
-        return entry != nullptr && entry->zooHouseTheme != 0;
+        // The aquarium (theme 0) and the exhibit houses are all aquarium-type ride objects; stalls are not.
+        return entry != nullptr && entry->GetFirstNonNullRideType() == RIDE_TYPE_AQUARIUM;
     }
 
     bool ZooModule::paintsTrackSupports(const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const

@@ -157,8 +157,8 @@ TEST_F(ZooResearchCategory, TheAquariumIsListedUnderTheShopTab)
     EXPECT_EQ(Sim::NewRideTab(gameState(), RIDE_TYPE_AQUARIUM), ResearchCategory::shop);
 }
 
-// D-3821: the five exhibit houses get their own New Ride tab, a presentation split of the shop tab. The aquarium
-// proper and the stalls stay on Shops; the houses are researched where they always were.
+// D-3821 (amended): the aquarium and the five exhibit houses get their own New Ride tab, a presentation split of the
+// shop tab. Only the stalls stay on Shops; the houses are researched where they always were.
 TEST_F(ZooResearchCategory, TheHousesListUnderTheAnimalHousesTabAndStallsStayOnShops)
 {
     buildPark(true);
@@ -173,11 +173,11 @@ TEST_F(ZooResearchCategory, TheHousesListUnderTheAnimalHousesTabAndStallsStayOnS
         const auto entry = context->GetObjectManager().GetLoadedObjectEntryIndex(id);
         EXPECT_TRUE(Sim::ListsAsAnimalHouse(gameState(), entry)) << id;
     }
-    for (auto id : { kAquarium, kBurgerBar })
-    {
-        const auto entry = context->GetObjectManager().GetLoadedObjectEntryIndex(id);
-        EXPECT_FALSE(Sim::ListsAsAnimalHouse(gameState(), entry)) << id << " stays on Shops";
-    }
+    // The aquarium is an animal house too (Evan, 2026-12-01: "i still see aquarium under guest services").
+    const auto aquariumEntry = context->GetObjectManager().GetLoadedObjectEntryIndex(kAquarium);
+    EXPECT_TRUE(Sim::ListsAsAnimalHouse(gameState(), aquariumEntry)) << kAquarium << " must not list under Guest Services";
+    const auto stallEntry = context->GetObjectManager().GetLoadedObjectEntryIndex(kBurgerBar);
+    EXPECT_FALSE(Sim::ListsAsAnimalHouse(gameState(), stallEntry)) << kBurgerBar << " stays on Shops";
     // The tab is a UI listing: research still files a house under the same category as before.
     EXPECT_EQ(Sim::EffectiveResearchCategory(gameState(), rideItem(kHouses[0])), ResearchCategory::module);
 }
@@ -197,8 +197,8 @@ TEST_F(ZooResearchCategory, HouseResearchItemsAreLabelledAnimalHouses)
     ScriptedParkBuilder houses(gameState(), *context, ScriptedParkBuilder::Mode::attach);
     ASSERT_TRUE(houses.loadObject(kHouses[1]).loadObject(kAquarium).finish().success);
     EXPECT_EQ(rideItem(kHouses[1]).getCategoryName(), STR_ZOO_RESEARCH_ANIMAL_HOUSES);
-    EXPECT_EQ(rideItem(kAquarium).getCategoryName(), STR_ZOO_RESEARCH_CATEGORY_ANIMALS)
-        << "only the exhibit houses are relabelled";
+    EXPECT_EQ(rideItem(kAquarium).getCategoryName(), STR_ZOO_RESEARCH_ANIMAL_HOUSES)
+        << "the aquarium is an animal house like the exhibit houses";
     EXPECT_EQ(rideItem(kBurgerBar).getCategoryName(), STR_ZOO_RESEARCH_GUEST_SERVICES);
     EXPECT_EQ(
         nextDesign({ rideItem(kBurgerBar), rideItem(kHouses[1]) }, EnumToFlag(ResearchCategory::module)),
