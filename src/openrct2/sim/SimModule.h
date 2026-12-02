@@ -284,6 +284,14 @@ namespace OpenRCT2::Sim
             return false;
         }
 
+        // In a park this module owns, the research item that comes with this one when it is invented (D-3831: an
+        // animal house brings the first species it can hold). Read-only: the research code retires the item and
+        // announces both.
+        [[nodiscard]] virtual std::optional<ResearchItem> bundledResearch(const GameState_t&, const ResearchItem&) const
+        {
+            return std::nullopt;
+        }
+
         // Whether the supports of this track element paint on `tile` (M18, D-2804). Called from support painting, on
         // the paint threads, so it only reads. True keeps upstream's supports.
         [[nodiscard]] virtual bool paintsTrackSupports(const GameState_t&, const TrackElement&, const TileCoordsXY&) const
@@ -382,6 +390,8 @@ namespace OpenRCT2::Sim
         [[nodiscard]] StringId researchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item) const;
         // True when any module lists this ride object under the Animal Houses tab (D-3821).
         [[nodiscard]] bool listsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry) const;
+        // The first module's bundled item for this research item, in registration order (D-3831).
+        [[nodiscard]] std::optional<ResearchItem> bundledResearch(const GameState_t& gameState, const ResearchItem& item) const;
         // Upstream's answer (true) unless rides are hidden; then true when a module hiding them still allows the type.
         [[nodiscard]] bool rideTypeAllowed(
             const GameState_t& gameState, ride_type_t rideType, const Object* rideObject) const;

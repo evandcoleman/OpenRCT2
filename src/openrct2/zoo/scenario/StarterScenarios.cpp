@@ -763,13 +763,17 @@ namespace OpenRCT2::Zoo
             .researchAnimals({}, kTankSpeciesResearchOrder)
             // D-3460: the rest of RCT2's stalls, once the zoo's own research is in the queue.
             .researchRides({}, scenario.ridesLater);
-        // M27 (D-3751): last of all, each house theme and then its display species, so nothing earlier moves.
+        // M27 (D-3751): last of all, each house theme and then its display species, so nothing earlier moves. The gate
+        // (D-3831) keeps this order and drops, starts or reorders the houses by what can live in them.
         for (const auto& step : kHouseResearchOrder)
         {
             const std::array<std::string_view, 1> house{ step.house };
             builder.researchRides({}, house).researchAnimals({}, step.species);
         }
+        // D-3831: the houses and the aquarium wait for a species that can live in them: researched just ahead of the first
+        // species they hold, available at once when one is, or out of the scenario when none can.
         return builder.researchFunding(scenario.researchFunding)
+            .gateHouseResearch()
             .finances(scenario.cash, scenario.loan, scenario.maxLoan)
             .openPark()
             .finish();

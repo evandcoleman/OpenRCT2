@@ -94,6 +94,9 @@ namespace OpenRCT2::Zoo
         // Houses (D-3821).
         [[nodiscard]] StringId researchItemCategoryLabel(const GameState_t& gameState, const ResearchItem& item) const override;
         [[nodiscard]] bool listsAsAnimalHouse(const GameState_t& gameState, ObjectEntryIndex rideEntry) const override;
+        // Researching an animal house or the aquarium brings the first species it can hold (D-3831).
+        [[nodiscard]] std::optional<ResearchItem> bundledResearch(
+            const GameState_t& gameState, const ResearchItem& item) const override;
         // Over a pen, track keeps its supports on footing tiles only (D-2804).
         [[nodiscard]] bool paintsTrackSupports(
             const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const override;

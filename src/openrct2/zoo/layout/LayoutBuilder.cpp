@@ -647,6 +647,8 @@ namespace OpenRCT2::Zoo::Layout
         for (size_t i = 0; i < layout.footprints.size(); i++)
             steps.run(IndexPath("$.footprints", i), [&] { BuildFootprint(builder, layout, layout.footprints[i]); });
         BuildFinish(builder, steps, layout);
+        if (layout.gateHouses)
+            builder.gateHouseResearch();
         if (openOnEntrance && !layout.entrances.empty())
             steps.run(layout.entrances.front().path, [&] { builder.openOn(layout.entrances.front().tile); });
         BuildMarketing(builder, steps, layout);

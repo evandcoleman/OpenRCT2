@@ -47,6 +47,8 @@
 #include "entity/Animal.h"
 #include "entity/AnimalEntityType.h"
 #include "encounter/EncounterResearch.h"
+#include "aquarium/AquariumRide.h"
+#include "research/HouseResearchGate.h"
 #include "encounter/HatchPlacement.h"
 #include "entity/Dung.h"
 #include "object/AnimalObject.h"
@@ -401,6 +403,15 @@ namespace OpenRCT2::Zoo
         const auto* entry = GetRideEntryByIndex(rideEntry);
         // The aquarium (theme 0) and the exhibit houses are all aquarium-type ride objects; stalls are not.
         return entry != nullptr && entry->GetFirstNonNullRideType() == RIDE_TYPE_AQUARIUM;
+    }
+
+    std::optional<ResearchItem> ZooModule::bundledResearch(const GameState_t& gameState, const ResearchItem& item) const
+    {
+        if (item.type != Research::EntryType::ride || !listsAsAnimalHouse(gameState, item.entryIndex))
+            return std::nullopt;
+        const auto* entry = GetRideEntryByIndex(item.entryIndex);
+        const auto theme = entry == nullptr ? HouseTheme::aquarium : static_cast<HouseTheme>(entry->zooHouseTheme);
+        return BundledSpecies(theme, gameState.researchItemsUninvented, TankSpeciesFrom(_speciesLookup));
     }
 
     bool ZooModule::paintsTrackSupports(const GameState_t& gameState, const TrackElement& track, const TileCoordsXY& tile) const

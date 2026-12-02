@@ -11,7 +11,6 @@ WOOD, STEEL = "zoo.wall.fence_wood", "zoo.wall.fence_steel"
 DISPLAYS_PER_HOUSE = 6
 AQUARIUM = "zoo.ride.aquarium"
 AQUARIUM_NAME = "Aquarium"
-HOUSE_RESEARCH = os.path.join(ROOT, "src", "openrct2", "zoo", "aquarium", "HouseResearch.h")
 TANK_KINDS = os.path.join(ROOT, "src", "openrct2", "zoo", "aquarium", "TankKind.cpp")
 
 
@@ -92,27 +91,6 @@ def houses():
             if house:
                 out.append((name, house["theme"], tuple(house["displays"])))
     return out
-
-
-def house_research(path=HOUSE_RESEARCH):
-    """[(house object id, [display species ids])] in the order a park researches them: the engine's own map from a house to
-    the species it is researched with (src/openrct2/zoo/aquarium/HouseResearch.h, read from there so the two cannot drift).
-    Raises ValueError when an entry of kHouseResearchOrder does not parse, so a new house is never dropped silently."""
-    with open(path, encoding="utf-8") as f:
-        source = f.read()
-    lists = {name: re.findall(r'"([^"]+)"', body)
-             for name, body in re.findall(r"std::array<std::string_view,\s*\d+>\s+k(\w+)HouseSpecies\s*\{(.*?)\}\s*;", source, re.S)}
-    block = re.search(r"kHouseResearchOrder\s*\{\s*\{(.*?)\}\s*\}\s*;", source, re.S)
-    if block is None:
-        raise ValueError(f"{path}: no kHouseResearchOrder")
-    entries = re.findall(r'\{\s*"([^"]+)"\s*,\s*k(\w+)HouseSpecies\s*\}', block.group(1))
-    declared = len(re.findall(r'"[^"]+"', block.group(1)))
-    if not entries or len(entries) != declared:
-        raise ValueError(f"{path}: parsed {len(entries)} of {declared} kHouseResearchOrder entries")
-    missing = [name for _, name in entries if name not in lists]
-    if missing:
-        raise ValueError(f"{path}: no species list for {', '.join(missing)}")
-    return [(house, lists[name]) for house, name in entries]
 
 
 def house_options(species):

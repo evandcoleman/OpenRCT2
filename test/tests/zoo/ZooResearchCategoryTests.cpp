@@ -140,7 +140,7 @@ TEST_F(ZooResearchCategory, TheAquariumIsResearchedUnderAnimals)
     const auto item = rideItem(kAquarium);
 
     EXPECT_EQ(Sim::EffectiveResearchCategory(gameState(), item), ResearchCategory::module);
-    EXPECT_EQ(item.getCategoryName(), STR_ZOO_RESEARCH_CATEGORY_ANIMALS);
+    EXPECT_EQ(item.getCategoryName(), STR_ZOO_RESEARCH_ANIMAL_HOUSES) << "labelled with the houses (D-3821 amended)";
     EXPECT_EQ(item.getCategoryInventionString(), STR_ZOO_RESEARCH_NEW_ANIMALS);
     EXPECT_EQ(nextDesign({ rideItem(kBurgerBar), item }, EnumToFlag(ResearchCategory::module)), item)
         << "researching Animals researches the aquarium";

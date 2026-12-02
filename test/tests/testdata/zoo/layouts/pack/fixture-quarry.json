@@ -511,5 +511,6 @@
  },
  "entranceFee": 5.0,
  "startingGuests": 0,
- "open": true
+ "open": true,
+ "gateHouses": true
 }

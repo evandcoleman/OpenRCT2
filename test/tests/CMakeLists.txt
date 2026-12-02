@@ -216,6 +216,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooOpenTrackSetTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooRideObjectTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooResearchCategoryTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooHouseResearchTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooResearchLayoutTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ScriptedParkBuilderRideTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooTrackOverPenTests.cpp"

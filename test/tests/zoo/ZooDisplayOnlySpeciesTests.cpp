@@ -38,6 +38,7 @@
 #include <openrct2/zoo/enclosure/PlacementCheck.h>
 #include <openrct2/zoo/object/AnimalObject.h>
 #include <openrct2/zoo/research/AnimalResearch.h>
+#include <openrct2/zoo/research/HouseResearchGate.h>
 #include <openrct2/zoo/scenario/StarterScenarios.h>
 
 using namespace OpenRCT2;
@@ -521,40 +522,20 @@ TEST_F(ZooDisplayOnlyHouse, EveryZooParkHasTheHousesAndTheirSpeciesLoaded)
     }
 }
 
-TEST_F(ZooDisplayOnlyHouse, StartersResearchEachHouseBeforeItsSpecies)
+TEST_F(ZooDisplayOnlyHouse, StartersOfferAHouseOnlyWithASpeciesToPutInItAndResearchTheRestBeforeTheirSpecies)
 {
-    const auto uninventedAt = [this](const ResearchItem& item) -> std::optional<size_t> {
-        const auto& list = gameState().researchItemsUninvented;
-        const auto it = std::ranges::find(list, item);
-        return it == list.end() ? std::nullopt : std::optional<size_t>(static_cast<size_t>(it - list.begin()));
-    };
-    const auto rideItem = [this](std::string_view object) {
-        const auto entry = loadedIndex(object);
-        const auto* rideEntry = GetRideEntryByIndex(entry);
-        const auto type = rideEntry == nullptr ? kRideTypeNull : rideEntry->GetFirstNonNullRideType();
-        return ResearchItem(Research::EntryType::ride, entry, type, ResearchCategory::shop, 0);
-    };
+    // D-3831: the gate leaves each starter's research as its own plan: no loaded building without a species, each
+    // researched building just ahead of the first species it holds.
     for (const auto& scenario : StarterScenarios())
     {
         SCOPED_TRACE(std::string(scenario.id));
         const auto built = BuildStarterScenario(gameState(), *context, scenario);
         ASSERT_TRUE(built.success) << built.error;
-        const auto aquarium = uninventedAt(rideItem(kAquariumObjectId));
-        ASSERT_TRUE(aquarium.has_value());
-        for (const auto& step : kHouseResearchOrder)
-        {
-            const auto house = uninventedAt(rideItem(step.house));
-            ASSERT_TRUE(house.has_value()) << step.house << " is not waiting to be researched";
-            EXPECT_GT(*house, *aquarium) << "the existing aquarium research comes first";
-            std::optional<size_t> last = house;
-            for (const auto id : step.species)
-            {
-                const auto at = uninventedAt(AnimalResearchItem(loadedIndex(id)));
-                ASSERT_TRUE(at.has_value()) << id << " is not waiting to be researched";
-                EXPECT_GT(*at, *last) << id << " comes before its house or an earlier species";
-                last = at;
-            }
-        }
+        const auto input = CollectHouseGateInput(context->GetObjectManager(), gameState());
+        const auto plan = PlanHouseResearch(input);
+        EXPECT_TRUE(plan.unload.empty()) << "a building no species can live in is still loaded";
+        EXPECT_TRUE(plan.stranded.empty());
+        EXPECT_EQ(plan.research, gameState().researchItemsUninvented);
     }
 }
 

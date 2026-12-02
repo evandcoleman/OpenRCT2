@@ -414,6 +414,9 @@ namespace OpenRCT2::Zoo::Layout
         uint32_t startingGuests{};
         // D-3793: campaigns started when the park is built, paid from `finances`.
         std::vector<LayoutMarketing> marketing;
+        // D-3831: the animal houses and the aquarium are gated on the species that can live in them (see
+        // ScriptedParkBuilder::gateHouseResearch). Absent: every loaded house is available, as before.
+        bool gateHouses{ false };
         bool isOpen{ true };
         // M29 (D-3773): attribution for the data the layout was drawn from; kept with the layout, not written into the park.
         std::string credits;
