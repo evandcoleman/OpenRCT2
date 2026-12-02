@@ -209,6 +209,7 @@ set(test_files
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooRct2StallTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooFamilyCrowdTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooPathFurnitureTests.cpp"
+   "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooShippedQueueLineTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooCarouselOpenModeTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooVehicleAnchorTests.cpp"
    "${CMAKE_CURRENT_SOURCE_DIR}/zoo/ZooOpenTrackCoverageTests.cpp"

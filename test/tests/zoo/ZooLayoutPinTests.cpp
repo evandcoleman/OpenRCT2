@@ -31,8 +31,10 @@ using namespace OpenRCT2::ZooTest;
 
 namespace
 {
-    constexpr uint64_t kBronxV0Digest = 10584463859398744850ULL;
-    constexpr uint64_t kScale160Digest = 8783036629327879136ULL;
+    // D-3831: re-pinned once. Every layout park now opens with RCT2's four queue surfaces (the two files below list none of
+    // their own), so their parks gained those four objects and nothing else; duckweed-common already listed them.
+    constexpr uint64_t kBronxV0Digest = 18118592841384401735ULL;
+    constexpr uint64_t kScale160Digest = 15785073361276483712ULL;
     constexpr uint64_t kDuckweedCommonDigest = 13005764915300278559ULL;
 
     constexpr uint64_t kFnvOffset = 14695981039346656037ULL;

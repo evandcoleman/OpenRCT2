@@ -27,6 +27,7 @@
 #include "../../world/tile_element/SurfaceElement.h"
 #include "../enclosure/EnclosureDetector.h"
 #include "../enclosure/EnclosureMapView.h"
+#include "../MinimalPark.h"
 #include "../harness/Scenarios.h"
 #include "../rides/Footings.h"
 #include "../scenario/StarterScenarios.h"
@@ -146,6 +147,10 @@ namespace OpenRCT2::Zoo::Layout
             }
             const auto species = Views(layout.unloadSpecies);
             steps.run("$.unloadSpecies", [&] { builder.unloadSpecies(species); });
+            // D-3831: RCT2's queue lines open in every layout park, whatever its recipe lists, so the Footpath window always
+            // offers a queue (the starters do the same, D-3530).
+            for (const auto surface : kQueueSurfaceObjects)
+                steps.run("$.objects", [&] { builder.loadObject(surface); });
             for (size_t i = 0; i < layout.objects.size(); i++)
                 steps.run(IndexPath("$.objects", i), [&] { builder.loadObject(layout.objects[i]); });
             for (size_t i = 0; i < layout.sceneryGroups.size(); i++)
