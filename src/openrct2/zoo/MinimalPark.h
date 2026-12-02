@@ -11,6 +11,7 @@
 
 #include "../world/Location.hpp"
 
+#include <array>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -30,6 +31,14 @@ namespace OpenRCT2::Zoo
     constexpr std::string_view kPathRailingsObject = "rct2.footpath_railings.wood";
     // D-3530: the queue surface a scripted queueLine() lays, one of the four the starters offer.
     constexpr std::string_view kQueueSurfaceObject = "rct2.footpath_surface.queue_blue";
+    // D-3530: RCT2's four queue lines. Every shipped park loads all of them, so the Footpath window's queue button always
+    // has something to list; a park that loads none leaves the player unable to place a queue line.
+    constexpr std::array<std::string_view, 4> kQueueSurfaceObjects{
+        "rct2.footpath_surface.queue_blue",
+        "rct2.footpath_surface.queue_red",
+        "rct2.footpath_surface.queue_green",
+        "rct2.footpath_surface.queue_yellow",
+    };
 
     /**
      * Unloads everything, then loads kMinimumRequiredObjects, the minimal-park set

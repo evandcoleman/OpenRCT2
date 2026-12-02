@@ -182,6 +182,8 @@ namespace OpenRCT2::Ui::Windows::Showcase
     std::unique_ptr<ITour> CreateM23Tour(std::filesystem::path outDir);
     // The M24 aquarium tour (ZooUiShowcaseM24.cpp).
     std::unique_ptr<ITour> CreateM24Tour(std::filesystem::path outDir);
+    // ZOO_UI_SHOWCASE_TOUR=queue (D-3831): the Footpath window's queue dropdown, then a queue line placed through it.
+    std::unique_ptr<ITour> CreateQueueTour(std::filesystem::path outDir);
     // Habitat info (D-3490): the pen window's Habitat tab and the species card. ZOO_UI_SHOWCASE_TOUR=habitat.
     std::unique_ptr<ITour> CreateHabitatTour(std::filesystem::path outDir);
     // ZOO_UI_SHOWCASE_TOUR=newride (D-3573): the build window's shown tabs, one capture each, on any loaded park.

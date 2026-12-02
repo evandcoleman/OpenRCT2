@@ -5656,3 +5656,21 @@ Decisions made during the build:
   = 30% (beginner floor 25%); Kelp 332/735 = 45%, Mistral 351/735 = 48%, Sandpiper 395/735 = 54%, Redcliff 366/735 = 50%
   (challenging floor 40%). The 30-day no-player runs (the 6 new working or rundown recipes) show no deaths and every path
   connected. Captures: `~/.leo/agents/zoo-screenshots/m32/` (never committed).
+
+## Queue lines in every shipped park (regression of D-3530)
+
+- **D-3831 (2026-12-01): Every layout park opens with RCT2's four queue lines.** "I'm unable to create queue lines again": D-3530
+  gave the five starters the four `rct2.footpath_surface.queue_*` objects, but the M25..M32 layout parks (13 fictional
+  scenarios and the Bronx replica) were built from `ParkLayout`s whose `objects` list is empty and never loaded a queue
+  surface of their own (`ScriptedParkBuilder::queueLine` loads only `queue_blue`, and only for a layout that lays one). The
+  Footpath window's queue button lists the loaded queue surfaces and nothing else, so it had nothing to offer. The old pin,
+  `ZooPathFurniture.EveryStarterOffersTheFourRct2QueueLines`, walks `StarterScenarios()` only, so it never saw the
+  layout parks. Fix: `LayoutBuilder` loads `kQueueSurfaceObjects` (now shared in `MinimalPark.h` with the starters) in every
+  layout, whatever the recipe lists; the shipped parks were rebuilt with `build_pack.sh`/`zoo buildpark`. New pin:
+  `ZooShippedQueueLine.ThePlayerCanOfferAndLayAQueueLine` runs over every file in `data/zoo/scenarios`: it loads the park as
+  shipped, asks what the window lists (the same filter as `WindowFootpathShowFootpathTypesDialog`) and lays a queue with
+  `FootpathPlaceAction(IsQueue)` on open ground. A new scenario is covered the moment its `.park` lands.
+  `ZooLayoutPin` re-pinned `bronx-v0` and `scale-160` (they list no queue objects, so they gained the four surfaces).
+  `ZOO_UI_SHOWCASE_TOUR=queue` opens the Footpath window, uses its queue button and lays a queue line; the capture
+  (Cobble Green, RCT2 mode) is in `~/.leo/agents/zoo-screenshots/queue-fix/`, never committed. `ZooStarterScenarios.
+  ResearchGatesNewSpecies` exceeds its 5 s CPU cap on a loaded host (5.6 s here, 5.55 s on unmodified `zoo/foundation`).

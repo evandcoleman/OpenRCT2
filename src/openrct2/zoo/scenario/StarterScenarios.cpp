@@ -19,6 +19,7 @@
 #include "../../scenario/Scenario.h"
 #include "../../ride/ted/TrackElemType.h"
 #include "../../scenario/ScenarioCategory.h"
+#include "../MinimalPark.h"
 #include "../aquarium/AquariumRide.h"
 #include "../aquarium/TankKind.h"
 #include "../harness/Scenarios.h"
@@ -630,13 +631,6 @@ namespace OpenRCT2::Zoo
         constexpr auto kServicedStallsLater = std::span<const std::string_view>(kStallsLater).subspan(kStartingStalls);
 
         // ---- Paths and scenery (D-3530..D-3533) ----
-        // RCT2's four queue lines, so the path tool offers a queue beside the ordinary path.
-        constexpr std::array<std::string_view, 4> kQueueSurfaces{
-            "rct2.footpath_surface.queue_blue",
-            "rct2.footpath_surface.queue_red",
-            "rct2.footpath_surface.queue_green",
-            "rct2.footpath_surface.queue_yellow",
-        };
         // "Signs and Items for Footpaths" (the bench, bin, two lamps and the queue TV) opens from the start as RCT2's own
         // group: nothing of the zoo's shares its tab. Trees, shrubs, hedges, flower beds, fences and walls do not load as
         // RCT2's groups: the zoo's plants and fences groups list RCT2's members beside the zoo's own, so the scenery window
@@ -654,7 +648,7 @@ namespace OpenRCT2::Zoo
 
         void LoadRct2PathsAndScenery(ScriptedParkBuilder& builder)
         {
-            for (const auto surface : kQueueSurfaces)
+            for (const auto surface : kQueueSurfaceObjects)
                 builder.loadObject(surface);
             for (const auto group : kSceneryFromStart)
                 builder.loadSceneryGroup(group);
